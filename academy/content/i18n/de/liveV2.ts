@@ -59,7 +59,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "Die Leiste, der Song und die Tasten, wie oben beschrieben." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Auf einem breiten Bildschirm im Querformat und auf dem Duo, aufgeklappt wie ein Buch, zeigt eine Spalte neben dem Song den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste umrandet mit seinem Einstieg darunter), den Akkord für jetzt und den nächsten in groß, wo die Band ist („Strophe 1 · Takt 7“) und eine Karte der Teile. Tippe in der Spalte auf einen Song, um dorthin zu gehen. Eine Titelzeile über dem Song zeigt **Du leitest**, **Du folgst**, **Vorschau** oder **Auf eigene Faust**. **Optionen** rückt ans Ende der unteren Reihe.",
+            text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Handy, aufgeklappt wie ein Buch, zeigt eine Spalte neben dem Song den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste umrandet mit seinem Einstieg darunter), den Akkord für jetzt und den nächsten in groß, wo die Band ist („Strophe 1 · Takt 7“) und eine Karte der Teile. Tippe in der Spalte auf einen Song, um dorthin zu gehen. Eine Titelzeile über dem Song zeigt **Du leitest**, **Du folgst**, **Vorschau** oder **Auf eigene Faust**. **Optionen** rückt ans Ende der unteren Reihe.",
           },
           {
             devices: ["tablet"],
@@ -100,7 +100,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mitlaufende Markierung**", "Eingeschaltet leuchtet der Akkord für jetzt auf, während die Band spielt. Ausgeschaltet ist er auf diesem Gerät verborgen (siehe [[live-v2-chords-on-the-beat]])."],
           ["**Nächsten Akkord zeigen**", "**Aus**, **½ Schlag** oder **1 Schlag**: wie früh der nächste Akkord umrandet wird, auf diesem Gerät."],
           ["**Verbindung**", "**Internet** und **Bluetooth**: Ein leuchtender Punkt heißt, dass diese Verbindung zur Band gerade funktioniert."],
-          ["**Für Proben**", "**Klick** und **Einzählen** öffnen den Klick und die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
+          ["**Für Proben**", "**Klick** startet oder stoppt den Klick. **Einzählen** öffnet die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
           ["**Während der Song läuft**", "**Wiederholen** und **Tap Tempo** des Leaders, sichtbar während die Band den Song spielt (siehe [[live-v2-lead-a-song]])."],
           ["Deine Notizen", "Der Schalter und die Tasten für deine eigenen Notizen zu diesem Song (siehe [[my-notes-and-files]])."],
           ["**Regie: Audio von hier**", "Admins und das für das Event als Regie gewählte Mitglied: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
@@ -235,7 +235,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "Akkorde, die als Zeile oben in einem Teil stehen, zum Beispiel ♪ [Am] [F] [C] [G], sind die Akkordfolge dieses Teils: Sie wiederholen sich Takt für Takt unter den gesungenen Zeilen, und die Zeile bleibt leicht hervorgehoben, solange sie läuft. Taktstriche (|) oder eine breitere Lücke markieren die Takte; ohne sie ist jeder Akkord ein Takt.",
-          "Eine Zeile, nach der nichts gesungen wird, etwa ein Intro oder ein Solo, spielt ihre Takte so oft, wie ihr **x2**, **(x3)** oder **repeat** sagt. Wörter wie **to top** oder **D.C.** werden angezeigt, nicht gespielt.",
+          "Eine Zeile, nach der nichts gesungen wird, etwa ein Intro oder ein Solo, spielt ihre Takte so oft, wie ihr „x2“, „(x3)“ oder „repeat“ sagt. Wörter wie „to top“ oder „D.C.“ werden angezeigt, nicht gespielt.",
           "Ein Teil ohne eigene Akkorde, etwa eine zweite Strophe, spielt die Zeile des letzten Teils derselben Art. Sein Akkord erscheint in **Große Akkorde** und auf breiten Bildschirmen neben dem Song; im anderen Teil leuchtet nichts.",
           "Der nächste Akkord wird etwas früher umrandet, damit du den Wechsel kommen siehst. Eine Wiederholung des laufenden Akkords wird nicht umrandet.",
           "Wähle in **Optionen** unter **Nächsten Akkord zeigen**, wie früh: **Aus**, **½ Schlag** oder **1 Schlag**. Am Anfang ist es **½ Schlag**.",
@@ -324,7 +324,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "devices",
         rows: [
           { devices: ["tablet", "web", "duoBook"], text: "Im Querformat steht der Einstieg auch unter dem nächsten Song in der Setlist-Spalte." },
-          { devices: ["tablet", "duoLaptop"], text: "Auf einem Tablet im Hochformat und auf der flachen Hälfte des Duo steht der Einstieg des nächsten Songs den ganzen Song über auf dem Deck: eine gefüllte Karte **Du fängst an**, wenn du dran bist, sonst eine Zeile." },
+          { devices: ["tablet", "duoLaptop"], text: "Auf einem Tablet im Hochformat und auf der flachen Hälfte eines wie ein Laptop gefalteten Dual-Screen-Handys steht der Einstieg des nächsten Songs den ganzen Song über auf dem Deck: eine gefüllte Karte **Du fängst an**, wenn du dran bist, sonst eine Zeile." },
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Zur Aufnahme mittippen",
-        items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf dem iPhone Duo in der Laptop-Haltung stehen die Zeilen oben und die Tasten unten, unter deinen Händen.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
+        items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf einem wie ein Laptop gefalteten Dual-Screen-Gerät stehen die Zeilen oben und die Tasten unten, unter deinen Händen.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Zeilen synchronisieren, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },
       {

@@ -60,11 +60,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Sur iPad, l’assistant tient sur un seul écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectifs, note et tâches**, plus un **Aperçu en direct** « Tel que le groupe le voit ». La bande des dates affiche **7 prochains jours** avec le nombre de membres libres chaque jour **Des agendas du groupe**. Tu peux aussi écrire un **Objectif / notes (facultatif)** pour le groupe. Touche **Planifier la répétition** quand le compteur des cartes est complet.",
+              text: "Sur une tablette, l’assistant tient sur un seul écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectifs, note et tâches**, plus un **Aperçu en direct** « Tel que le groupe le voit ». La bande des dates affiche **7 prochains jours** avec le nombre de membres libres chaque jour **Des agendas du groupe**. Tu peux aussi écrire un **Objectif / notes (facultatif)** pour le groupe. Touche **Planifier la répétition** quand le compteur des cartes est complet.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Sur iPhone Duo, c’est l’assistant du téléphone qui est utilisé. Les commandes de fermeture et de retour passent dans le rail latéral quand il est affiché.",
+              text: "Sur un téléphone à double écran, c’est l’assistant du téléphone qui est utilisé. Les commandes de fermeture et de retour passent dans le rail latéral quand il est affiché.",
             },
           ],
         },
@@ -154,7 +154,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Les répétitions passées se modifient de la même façon, y compris sur iPad. Les membres voient la page sans crayons ni **MODIFIER**.",
+          text: "Les répétitions passées se modifient de la même façon, y compris sur une tablette. Les membres voient la page sans crayons ni **MODIFIER**.",
         },
       ],
     },
@@ -215,7 +215,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "Sur iPad, l’éditeur sur un seul écran a son propre bouton d’enregistrement en brouillon dans l’en-tête." }],
+          rows: [{ devices: ["tablet"], text: "Sur une tablette, l’éditeur sur un seul écran a son propre bouton d’enregistrement en brouillon dans l’en-tête." }],
         },
       ],
     },
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. Les prochaines dates s’affichent dans le calendrier sur environ quatre mois, jusqu’à 24 dates.",
+          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche ses prochaines dates, jusqu’à 24 ; la grille du mois en montre davantage, jusqu’à deux ans à l’avance.",
         },
         {
           type: "table",
@@ -268,6 +268,7 @@ const together: AreaText = {
             "**Tu viens ?** : la carte de réponse pour les membres invités (voir [[answer-a-rehearsal-invite]]).",
             "**Ouvrir Live**, le bouton lecture en haut à droite (dans la barre latérale sur un appareil à double écran), sur les répétitions à venir (le jour de la répétition, c’est plutôt le grand bouton en bas) : les morceaux à travailler avec paroles, accords et clic, l’admin qui guide. Voir [[stage-mode]].",
             "Tuiles horaires : **DÉBUT**, **FIN** et **SALLE**.",
+            "**Régie**, sous les morceaux à travailler (admins) : laisse un membre lancer l’audio des morceaux et faire avancer l’écran de tous, pour cette répétition seulement. Voir [[stage-manager]].",
             "**PRÉSENCES** : qui est invité et ce qu’il a répondu.",
             "**MORCEAUX À BOSSER** : jusqu’à huit morceaux, avec **+ {count} AUTRES** et **SETLIST** pour voir toute la liste.",
             "**NOTES** : la note de la répétition, s’il y en a une.",
@@ -287,7 +288,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Le coût total de la salle, c’est de l’argent du groupe : il reste réservé aux admins. Pendant un sondage, les membres ne voient que leur part (« 12 € chacun »).",
+          text: "Le coût total de la salle, c’est de l’argent du groupe : il reste réservé aux admins. Pendant un sondage, les membres ne voient que leur part (« 12 $ chacun »).",
         },
       ],
     },
@@ -326,7 +327,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur iPhone Duo, **Options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur un téléphone à double écran, **Options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
         },
       ],
     },
@@ -352,7 +353,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins du groupe reçoivent une notification « Nouvelle proposition de répétition » et un push. Sur ton accueil et dans le **Calendrier**, la proposition apparaît comme **Ta proposition de répétition** avec **Attente admin** et **Ouverte jusqu’au** son dernier jour : le dernier de tes jours préférés dans la semaine qui suit, ou 7 jours sans jour choisi. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou que ce jour passe : elle quitte alors toutes les listes.",
+          text: "Les admins du groupe reçoivent une notification « Nouvelle proposition de répétition » et un push. Dans le **Calendrier**, la proposition apparaît comme **Ta proposition de répétition** avec **Attente admin** et **Ouverte jusqu’au** son dernier jour : le dernier de tes jours préférés dans la semaine qui suit, ou 7 jours sans jour choisi. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou que ce jour passe : elle quitte alors toutes les listes.",
         },
         {
           type: "note",
@@ -386,7 +387,7 @@ const together: AreaText = {
             "Trouve la proposition sur l’accueil dans **À vous** (**Proposition de répétition**) ou dans le **Calendrier** sous **Planification des répétitions**. Sa carte dans le Calendrier affiche **Proposition de répétition d’un membre**, **Proposée par**, les **Jours préférés** et la note. Tu peux aussi l’ouvrir depuis la notification « Nouvelle proposition de répétition ».",
             "Touche la carte de la proposition, ou son bouton **Créer sondage** (dans la feuille de la notification : **Créer un sondage à partir de la proposition**). Le créateur de sondage s’ouvre avec le thème comme titre, la note, et les jours préférés présélectionnés.",
             "Ajoute des créneaux et publie comme dans [[create-a-rehearsal-poll]].",
-            "Ou touche **Refuser** pour fermer la proposition sans sondage. Dans **Refuser cette proposition ?**, saisis si tu veux un **Motif**, puis touche **Refuser**. Le membre qui l’a proposée reçoit « Proposition de répétition refusée » (notification et push) avec ton motif.",
+            "Ou touche **Refuser** pour fermer la proposition sans sondage. Dans **Refuser cette proposition ?**, saisis si tu veux un **Motif (facultatif, … le verra)**, puis touche **Refuser**. Le membre qui l’a proposée reçoit « Proposition de répétition refusée » (notification et push) avec ton motif.",
             "Si tu ne fais rien, la proposition quitte la liste après le jour indiqué dans **Ouverte jusqu’au**.",
           ],
         },
@@ -445,7 +446,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Sur iPad, le sondage est un éditeur sur un seul écran, **Répétition** avec « Sondage · les membres votent les dates ». Cartes : **Séance et effectif**, **Créneaux proposés** (une bande de la semaine colorée selon le nombre de membres libres ; touche un jour pour l’ajouter avec les horaires choisis), **Lieu, coût et morceaux** et **Date limite du vote et note**. Un **Aperçu en direct** montre les créneaux « Comme les membres votent », avec la **Favorite**.",
+              text: "Sur une tablette, le sondage est un éditeur sur un seul écran, **Répétition** avec « Sondage · les membres votent les dates ». Cartes : **Séance et effectif**, **Créneaux proposés** (une bande de la semaine colorée selon le nombre de membres libres ; touche un jour pour l’ajouter avec les horaires choisis), **Lieu, coût et morceaux** et **Date limite du vote et note**. Un **Aperçu en direct** montre les créneaux « Comme les membres votent », avec la **Favorite**.",
             },
           ],
         },
@@ -473,8 +474,8 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Seuls les membres invités reçoivent la notification du sondage et peuvent voter. Les autres membres du groupe peuvent ouvrir le sondage en lecture seule, avec la mention **Non invité** ; le serveur refuse leurs votes.",
-            "Les admins du groupe voient toujours le sondage. L’admin qui le publie fait toujours partie de la liste.",
+            "Seuls les membres invités reçoivent le sondage et peuvent voter. Les membres que tu laisses de côté ne le reçoivent pas et ne peuvent pas l’ouvrir : le serveur le leur cache.",
+            "Les admins du groupe voient toujours le sondage. Un admin qui n’est pas dans la liste l’ouvre en lecture seule, avec la mention **Non invité**. L’admin qui le publie fait toujours partie de la liste.",
             "Quand tu valides une date, seuls les membres invités sont mis sur la répétition : toi aussi si tu étais invité ou as voté. Dans tous les cas, c’est toi qui la gères.",
             "La part du coût de la salle est divisée par le nombre de personnes invitées à voter.",
           ],
@@ -526,7 +527,7 @@ const together: AreaText = {
           type: "list",
           title: "Ce que tu vois pendant le vote",
           items: [
-            "Le lieu et ta part de la salle (« Blackbox Studios · 12 € chacun ») et les morceaux à travailler.",
+            "Le lieu et ta part de la salle (« Blackbox Studios · 12 $ chacun ») et les morceaux à travailler.",
             "« {answered} sur {total} ont répondu », et la date limite du vote s’il y en a une.",
             "Sous **Réponses**, qui a voté pour quelle date, dès que quelqu’un a voté.",
           ],
@@ -632,7 +633,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les sondages où tu dois encore voter et les propositions qui attendent un admin apparaissent sur l’accueil dans **À vous**. Toutes les propositions et tous les sondages ouverts sont en haut du **Calendrier** sous **Planification des répétitions (…)**. Dans le **Calendrier**, ils suivent le filtre de groupe.",
+          text: "Les sondages où tu dois encore voter apparaissent sur l’accueil dans **À vous** ; les admins y voient aussi les propositions envoyées par les membres. Ta propre proposition n’est pas sur l’accueil : tu la trouves dans le **Calendrier**. Toutes les propositions et tous les sondages ouverts sont en haut du **Calendrier** sous **Planification des répétitions (…)**. Dans le **Calendrier**, ils suivent le filtre de groupe.",
         },
         {
           type: "roles",
@@ -685,7 +686,7 @@ const together: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet", "duoBook", "duoLand"], text: "La liste et la discussion ouverte sont côte à côte ; la discussion ouverte est surlignée dans la liste." },
-            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur iPhone Duo, le champ de recherche se trouve dans le rail latéral." },
+            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur un téléphone à double écran, le champ de recherche se trouve dans le rail latéral." },
           ],
         },
         {
@@ -751,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre à un message",
           items: [
-            "Sur un téléphone ou une tablette, fais glisser le message vers la droite. À la souris, survole-le et clique sur **Répondre au message**.",
+            "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle. À la souris, survole-le et clique sur **Répondre au message**.",
             "La zone de saisie affiche **Réponse à …**. Écris et envoie. Touche **Annuler la réponse** pour arrêter.",
           ],
         },
@@ -822,11 +823,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Avec deux volets (un iPad en paysage, ou un iPhone Duo ouvert), un panneau de contexte à côté du fil affiche les horaires (**Arrivée**, **Balance**, **Concert**, **Fin**), le lieu, le statut, **Dans ce chat · Formation …/…** et qui est en ligne, avec **Ouvrir le concert**.",
+              text: "Avec deux volets (une tablette en paysage, ou un téléphone à double écran ouvert), un panneau de contexte à côté du fil affiche les horaires (**Arrivée**, **Balance**, **Concert**, **Fin**), le lieu, le statut, **Dans ce chat · Formation …/…** et qui est en ligne, avec **Ouvrir le concert**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement sur iPad, avec le bandeau de l’événement et le panneau de contexte." },
+        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement sur une tablette, avec le bandeau de l’événement et le panneau de contexte." },
         {
           type: "note",
           tone: "tip",
@@ -914,7 +915,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans la liste, fais glisser la discussion vers la gauche et touche le bouton de suppression. Ou ouvre la discussion et touche **Supprimer la discussion** (la corbeille) en haut à droite.",
+            "Dans la liste, fais glisser la discussion vers la gauche et touche le bouton de suppression. Ou ouvre la discussion, touche **Options** (…) en haut à droite, puis **Supprimer la discussion**.",
             "Confirme avec **Supprimer**, ou touche **Annuler**.",
           ],
         },
@@ -983,8 +984,8 @@ const together: AreaText = {
     },
     {
       q: "Pourquoi un sondage indique-t-il Non invité ?",
-      a: "L’admin t’a exclu sous **Qui vote**. Tu peux lire le sondage, mais seuls les membres invités votent.",
-      roles: ["member"],
+      a: "Tu es admin du groupe, et l’admin qui a publié le sondage t’a laissé de côté sous **Qui vote**. Tu peux lire le sondage, mais seuls les membres invités votent. Les membres laissés de côté ne voient pas du tout le sondage.",
+      roles: ["admin"],
     },
     {
       q: "Le sondage se ferme-t-il à la date limite du vote ?",
@@ -992,7 +993,7 @@ const together: AreaText = {
     },
     {
       q: "Les membres voient-ils combien coûte la salle de répétition ?",
-      a: "Pendant un sondage, ils ne voient que leur part (« 12 € chacun »). Le coût total du studio sur la page de la répétition n’est montré qu’aux admins.",
+      a: "Pendant un sondage, ils ne voient que leur part (« 12 $ chacun »). Le coût total du studio sur la page de la répétition n’est montré qu’aux admins.",
     },
     {
       q: "Puis-je écrire en privé à un autre membre ?",
@@ -1014,7 +1015,7 @@ const together: AreaText = {
     },
     {
       q: "Que deviennent les messages envoyés sans connexion ?",
-      a: "Ils ne partent pas. Le texte revient dans la zone de saisie pour que tu puisses le renvoyer une fois en ligne.",
+      a: "Ils attendent dans la discussion, avec la mention En attente de connexion, et partent tout seuls quand la connexion revient. Un message que le serveur refuse indique Non envoyé, avec un moyen de réessayer.",
     },
     {
       q: "Les remplaçants peuvent-ils utiliser le chat ?",

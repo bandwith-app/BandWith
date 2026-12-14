@@ -67,11 +67,11 @@ const together: AreaModule = {
           rows: [
             {
               devices: ['tablet'],
-              text: 'On an iPad the wizard is one screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & tasks**, plus a **Live preview** "As the band sees it". The date strip shows **Next 7 days** with how many members are free each day **From band calendars**. You can also write a **Goal / notes (optional)** for the band. Tap **Schedule rehearsal** when the card counter is complete.',
+              text: 'On a tablet the wizard is one screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & tasks**, plus a **Live preview** "As the band sees it". The date strip shows **Next 7 days** with how many members are free each day **From band calendars**. You can also write a **Goal / notes (optional)** for the band. Tap **Schedule rehearsal** when the card counter is complete.',
             },
             {
               devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'],
-              text: 'On iPhone Duo the phone wizard is used. Close and back controls move to the side rail when the rail is shown.',
+              text: 'On a dual-screen phone the phone wizard is used. Close and back controls move to the side rail when the rail is shown.',
             },
           ],
         },
@@ -161,7 +161,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Past rehearsals are edited the same way, also on an iPad. Members see the page without the pencils and **EDIT**.',
+          text: 'Past rehearsals are edited the same way, also on a tablet. Members see the page without the pencils and **EDIT**.',
         },
       ],
     },
@@ -222,7 +222,7 @@ const together: AreaModule = {
         },
         {
           type: 'devices',
-          rows: [{ devices: ['tablet'], text: 'On an iPad the one-screen composer has its own save-as-draft button in the header.' }],
+          rows: [{ devices: ['tablet'], text: 'On a tablet the one-screen composer has its own save-as-draft button in the header.' }],
         },
       ],
     },
@@ -237,7 +237,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The next dates are shown in the calendar about four months ahead, up to 24 dates.',
+          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows its next dates, up to 24 of them; the month grid shows more, up to two years ahead.',
         },
         {
           type: 'table',
@@ -267,7 +267,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'Open a rehearsal from the **Calendar** or Home. Its page is blue, the rehearsal colour, and has these parts:',
+          text: 'Open a rehearsal from the **Calendar** or Home. Its page is blue, the rehearsal color, and has these parts:',
         },
         {
           type: 'list',
@@ -275,6 +275,7 @@ const together: AreaModule = {
             '**Are you coming?**: the answer card for invited members (see [[answer-a-rehearsal-invite]]).',
             '**Open Live**, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals (on the rehearsal day it is the big button at the bottom instead): the focus songs with lyrics, chords and the click, the admin leading. See [[stage-mode]].',
             'Time tiles: **START**, **END** and **ROOM**.',
+            '**Stage manager**, under the focus songs (admins): let one member play the songs\' audio and move everyone\'s screen for this rehearsal only. See [[stage-manager]].',
             '**ATTENDANCE**: who is invited and what they answered.',
             '**FOCUS SONGS**: up to eight songs, with **+ {count} MORE** and **SETLIST** to see the whole list.',
             '**NOTES**: the rehearsal note, when there is one.',
@@ -294,7 +295,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'privacy',
-          text: 'The room\'s total cost is band money and stays with admins. During a poll, members see only their share ("€12 each").',
+          text: 'The room\'s total cost is band money and stays with admins. During a poll, members see only their share ("$12 each").',
         },
       ],
     },
@@ -333,7 +334,7 @@ const together: AreaModule = {
         },
         {
           type: 'devices',
-          rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On iPhone Duo, **Options** sits in the side rail with the other header actions.' }],
+          rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On a dual-screen phone, **Options** sits in the side rail with the other header actions.' }],
         },
       ],
     },
@@ -359,7 +360,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'The band admins get a "New Rehearsal Proposal" notification and push. On your Home screen and in the **Calendar**, the proposal shows as **Your rehearsal proposal** with **Pending admin** and **Open until** its last day: the last of your preferred days in the coming week, or 7 days without one. It stays until an admin turns it into a poll or declines it, or that day passes: then it leaves every list.',
+          text: 'The band admins get a "New Rehearsal Proposal" notification and push. In the **Calendar**, the proposal shows as **Your rehearsal proposal** with **Pending admin** and **Open until** its last day: the last of your preferred days in the coming week, or 7 days without one. It stays until an admin turns it into a poll or declines it, or that day passes: then it leaves every list.',
         },
         {
           type: 'note',
@@ -393,7 +394,7 @@ const together: AreaModule = {
             'Find the proposal on Home under **Your turn** (**Rehearsal proposal**) or in the **Calendar** under **Rehearsal scheduling**. Its card in the Calendar shows **Member rehearsal proposal**, **Proposed by**, the **Preferred days** and the note. You can also open it from the "New Rehearsal Proposal" notification.',
             'Tap the proposal card, or **Build poll** on it (in the notification sheet: **Build poll from proposal**). The poll builder opens with the topic as title, the note, and the preferred days preselected.',
             'Add date slots and publish as in [[create-a-rehearsal-poll]].',
-            'Or tap **Decline** to close the proposal without a poll. In **Decline this proposal?**, optionally type a **Reason**, then tap **Decline**. The member who proposed it gets "Rehearsal proposal declined" (a notification and a push) with your reason.',
+            'Or tap **Decline** to close the proposal without a poll. In **Decline this proposal?**, optionally type a **Reason (optional, … will see it)**, then tap **Decline**. The member who proposed it gets "Rehearsal proposal declined" (a notification and a push) with your reason.',
             'If you do nothing, the proposal leaves the list after the day shown in **Open until**.',
           ],
         },
@@ -452,7 +453,7 @@ const together: AreaModule = {
           rows: [
             {
               devices: ['tablet'],
-              text: 'On an iPad the poll is a one-screen composer, **New rehearsal** with "Poll · members vote on dates". Cards: **Session & roster**, **Candidate slots** (a week strip coloured by how many members are free; tap a day to add it with the chosen times), **Place, cost & songs** and **Vote deadline & note**. A **Live preview** shows the slots "As members vote", with the **Top pick**.',
+              text: 'On a tablet the poll is a one-screen composer, **New rehearsal** with "Poll · members vote on dates". Cards: **Session & roster**, **Candidate slots** (a week strip colored by how many members are free; tap a day to add it with the chosen times), **Place, cost & songs** and **Vote deadline & note**. A **Live preview** shows the slots "As members vote", with the **Top pick**.',
             },
           ],
         },
@@ -480,15 +481,15 @@ const together: AreaModule = {
         {
           type: 'list',
           items: [
-            'Only invited members get the poll notification and can vote. The others in the band can open the poll read-only, marked **Not invited**; the server refuses their votes.',
-            'Admins of the band always see the poll. The admin who publishes it is always on the list.',
+            'Only invited members get the poll and can vote. Members you leave out don’t receive it and can’t open it: the server keeps it from them.',
+            'Admins of the band always see the poll. An admin who is not on the list opens it read-only, marked **Not invited**. The admin who publishes it is always on the list.',
             'When you lock in a date, only the invited members are put on the rehearsal: you too if you were invited or voted. Either way you manage it.',
             'The share of the room cost is divided by the number of people asked to vote.',
           ],
         },
         {
           type: 'p',
-          text: '**Vote by** is a day between today and the first candidate slot, plus a time (6 PM unless you change it). Members see "Vote by Fri 11 Dec, 6 PM" in the poll.',
+          text: '**Vote by** is a day between today and the first candidate slot, plus a time (6 PM unless you change it). Members see "Vote by Fri, Dec 11, 6 PM" in the poll.',
         },
         {
           type: 'note',
@@ -533,7 +534,7 @@ const together: AreaModule = {
           type: 'list',
           title: 'What you see while voting',
           items: [
-            'Place and your share of the room ("Blackbox Studios · €12 each") and the focus songs.',
+            'Place and your share of the room ("Blackbox Studios · $12 each") and the focus songs.',
             '"{answered} of {total} answered", and the vote-by date when there is one.',
             'Under **Responses**, who voted for which date, once someone has voted.',
           ],
@@ -639,7 +640,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Polls you still have to vote on and proposals waiting for an admin appear on Home under **Your turn**. Every open proposal and poll is at the top of the **Calendar** under **Rehearsal scheduling ({count})**. In the **Calendar** they follow the band filter.',
+          text: 'Polls you still have to vote on appear on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it in the **Calendar**. Every open proposal and poll is at the top of the **Calendar** under **Rehearsal scheduling ({count})**. In the **Calendar** they follow the band filter.',
         },
         {
           type: 'roles',
@@ -692,7 +693,7 @@ const together: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet', 'duoBook', 'duoLand'], text: 'The list and the open conversation sit side by side; the open chat is highlighted in the list.' },
-            { devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On iPhone Duo the search field lives in the side rail.' },
+            { devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On a dual-screen phone the search field lives in the side rail.' },
           ],
         },
         {
@@ -758,7 +759,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Reply to one message',
           items: [
-            'On a phone or tablet, swipe the message to the right. With a mouse, hover over it and click **Reply to message**.',
+            'On a phone or tablet, swipe the message to the right, or hold its bubble. With a mouse, hover over it and click **Reply to message**.',
             'The composer shows **Replying to {name}**. Type and send. Tap **Cancel reply** to stop.',
           ],
         },
@@ -829,11 +830,11 @@ const together: AreaModule = {
           rows: [
             {
               devices: ['tablet', 'duoBook', 'duoLand'],
-              text: 'With two panes (an iPad in landscape, or iPhone Duo open), a context pane beside the thread shows the times (**Load in**, **Soundcheck**, **Show**, **Out**), the place, the status, **In this chat · Lineup {count}/{total}** and who is online, with **Open gig**.',
+              text: 'With two panes (a tablet in landscape, or a dual-screen phone open), a context pane beside the thread shows the times (**Load in**, **Soundcheck**, **Show**, **Out**), the place, the status, **In this chat · Lineup {count}/{total}** and who is online, with **Open gig**.',
             },
           ],
         },
-        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat on iPad with the event strip and the context pane.' },
+        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat on a tablet with the event strip and the context pane.' },
         {
           type: 'note',
           tone: 'tip',
@@ -895,8 +896,8 @@ const together: AreaModule = {
           rows: [
             ['Clock (**Sending**)', 'Your message is on its way.'],
             ['One tick (**Sent**)', 'Saved on the server.'],
-            ['Two grey ticks (**Delivered**)', 'It reached the other people\'s phones.'],
-            ['Two coloured ticks (**Read**)', 'They opened the chat after your message.'],
+            ['Two gray ticks (**Delivered**)', 'It reached the other people\'s phones.'],
+            ['Two colored ticks (**Read**)', 'They opened the chat after your message.'],
           ],
         },
         {
@@ -921,7 +922,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In the chat list, swipe the chat to the left and tap the delete button. Or open the chat and tap **Delete chat** (the bin) at the top right.',
+            'In the chat list, swipe the chat to the left and tap the delete button. Or open the chat, tap **Options** (…) at the top right, then **Delete chat**.',
             'Confirm with **Delete**, or tap **Cancel**.',
           ],
         },
@@ -990,8 +991,8 @@ const together: AreaModule = {
     },
     {
       q: 'Why does a poll say Not invited?',
-      a: 'The admin left you out under **Who votes**. You can read the poll, but only invited members vote on it.',
-      roles: ['member'],
+      a: 'You are an admin of the band, and the admin who published the poll left you out under **Who votes**. You can read the poll, but only invited members vote on it. Members who were left out don’t see the poll at all.',
+      roles: ['admin'],
     },
     {
       q: 'Does the poll close at the vote-by time?',
@@ -999,7 +1000,7 @@ const together: AreaModule = {
     },
     {
       q: 'Can members see what the rehearsal room costs?',
-      a: 'During a poll they see only their share ("€12 each"). The total studio cost on the rehearsal page is shown to admins only.',
+      a: 'During a poll they see only their share ("$12 each"). The total studio cost on the rehearsal page is shown to admins only.',
     },
     {
       q: 'Can I message another member directly?',
@@ -1021,7 +1022,7 @@ const together: AreaModule = {
     },
     {
       q: 'What happens to messages I send without a connection?',
-      a: 'They are not sent. The text goes back into the composer so you can send it again once you are online.',
+      a: 'They wait in the chat, marked Waiting for connection, and are sent by themselves when the connection is back. A message the server refuses says Not sent, with a way to try again.',
     },
     {
       q: 'Can deputies use the chat?',

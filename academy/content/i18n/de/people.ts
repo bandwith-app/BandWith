@@ -32,11 +32,11 @@ const people: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
+            "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
             "Tippe auf eine Zeile, um die Seite der Person zu öffnen. Siehe [[member-detail]].",
             "Tippe in einer Zeile auf **⋯** (**Aktionen für {name}**) für ein kurzes Menü: **E-Mail**; in deiner eigenen Zeile **Band verlassen**; für Admins in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
-            "Admins sehen außerdem den Button **Mitglied einladen** (oben rechts und unten) und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
+            "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
         {
@@ -46,7 +46,7 @@ const people: AreaText = {
             { role: "member", text: "Sieht alle und ihre Kontaktdaten und kann ihnen mailen. Kein Einladungs-Button, keine Rollenänderungen, keine Liste der Vertretungen." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Bandmitglieder aus Sicht eines Admins: Zähler, Besetzung und der Button Mitglied einladen." },
+        { type: "shot", id: "people-band-members", caption: "Bandmitglieder aus Sicht eines Admins: die Größe der Band, die Besetzung und der Button Mitglied einladen." },
         {
           type: "devices",
           rows: [
@@ -72,7 +72,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Bandmitglieder** auf **Mitglied einladen** (das + oben rechts oder den Button unten).",
+            "Tippe bei **Bandmitglieder** unten auf **Mitglied einladen**.",
             "Gib im Suchfeld mindestens 3 Zeichen eines Namens oder einer E-Mail-Adresse ein.",
             "Ist die Person schon auf BandWith, erscheint sie unter **Auf BandWith gefunden**. Tippe daneben auf **Einladung**.",
             "Wird niemand gefunden, gib die ganze E-Mail-Adresse ein und tippe auf **{email} einladen**.",
@@ -86,7 +86,7 @@ const people: AreaText = {
           items: [
             "Bestehende Nutzer: Sie bekommen eine Mitteilung und beim nächsten Öffnen von BandWith eine Karte **Band-Einladung**. Du siehst „Einladung an {name} gesendet“.",
             "Neue Person: BandWith verschickt die Einladung per E-Mail, wenn das geht. Du siehst „Einladung per E-Mail an {name} gesendet“ oder, ohne E-Mail, „Einladung für {name} erstellt. Teile sie, damit die Person beitreten kann.“",
-            "Eine Einladung gilt 7 Tage. Bleiben noch 2 Tage oder weniger, bekommt die eingeladene Adresse eine Erinnerungs-E-Mail. Läuft sie ab, bekommst du eine E-Mail.",
+            "Eine Einladung gilt 7 Tage. Ist sie an Tag 7 noch offen, verlängert BandWith sie einmal von selbst um weitere 7 Tage und schickt der eingeladenen Adresse eine Erinnerungs-E-Mail. Läuft sie danach ab, an Tag 14, bekommst du eine E-Mail.",
             "Lädst du dieselbe Adresse noch einmal ein, verlängert sich die Einladung um weitere 7 Tage.",
             "Wenn die Person beitritt, bekommen alle in der Band „{name} ist jetzt bei {band}“.",
           ],
@@ -95,7 +95,7 @@ const people: AreaText = {
           type: "list",
           title: "Sieh, wer noch nicht beigetreten ist",
           items: [
-            "Admins sehen offene Einladungen in **Bandmitglieder** unter **Eingeladen**: die E-Mail, die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**.",
+            "Admins sehen offene Einladungen in **Bandmitglieder** unter **Eingeladen**: den Namen der Person mit teilweise verdeckter E-Mail, wenn sie BandWith schon nutzt (die volle E-Mail bei jemand Neuem), die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**.",
             "Tippe neben einer Einladung auf ⋯ und dann auf **Erneut senden**: Die Einladung gilt 7 Tage länger und geht noch einmal raus. Bei einer abgelaufenen oder abgelehnten Einladung heißt der Button **Erneut einladen**.",
             "**Link kopieren** kopiert den Einladungslink, damit du ihn selbst an jemanden schickst, der neu bei BandWith ist.",
             "**Einladung zurückziehen** und dann **Ja, zurückziehen**: Link und Code funktionieren nicht mehr.",
@@ -133,6 +133,7 @@ const people: AreaText = {
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
         },
+        { type: "p", text: "Ohne den Link registriert? Wenn die App fragt, was dich herführt, tippe auf **Meiner Band beitreten**: Füge den Code unter **Einladungscode oder -link** ein oder tippe auf **Bandleitung fragen**, um ihr eine fertige Nachricht zu schicken. Eine Einladung, die an deine E-Mail ging, erscheint dort von selbst; **Erneut prüfen** sucht danach." },
         {
           type: "list",
           title: "Wenn es nicht klappt",
@@ -162,7 +163,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Eine Band braucht mindestens einen Admin. Die App lässt dich den letzten Admin nicht entfernen oder zum Mitglied machen: „Eine Band braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin.“ Dieselbe Regel verhindert, dass du dein Konto löschst, solange du der einzige Admin einer Band bist." },
-        { type: "p", text: "Ein Admin kann jede Person in der Band zum Admin machen. Hat der Tarif der Band keinen Platz für einen weiteren Admin, ist **Zum Admin machen** ausgegraut und zeigt, wie viele Admins der Tarif erlaubt." },
+        { type: "p", text: "Ein Admin kann jede Person in der Band zum Admin machen." },
         { type: "p", text: "Die vollständige Liste, welche Daten jede Rolle lesen kann, findest du unter [[who-sees-what]]." },
       ],
     },
@@ -483,7 +484,7 @@ const people: AreaText = {
             "„Dieser Link funktioniert nicht.“ Die Band hat die Vertretung getrennt, oder der Link ist falsch. Bitte die Band, die Anfrage noch einmal zu schicken.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Der Link ist der Schlüssel: Wer ihn hat, kann antworten. Ist er bei der falschen Person gelandet, kann ein Admin die Vertretung trennen; dabei wird jeder Link ersetzt ([[unlink-a-deputy]])." },
+        { type: "note", tone: "privacy", text: "Der Link ist der Schlüssel: Wer ihn hat, kann antworten. Ist er bei der falschen Person gelandet, kann ein Admin die Vertretung trennen; dabei wird jeder Link ersetzt ([[unlink-a-deputy]]). Bei einer Vertretung ohne BandWith-Konto öffnet der Admin die Vertretung und tippt auf **Gesendete Links widerrufen**." },
       ],
     },
     {
@@ -630,8 +631,8 @@ const people: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Admins: Tippe auf Start unter **Schnellzugriff** auf **Equipment**.",
-            "Alle: Tippe auf deinen Avatar und dann unter **Band-Ressourcen & Abläufe** auf die Kachel **Equipment**.",
+            "Tippe auf Start unter **Schnellzugriff** auf **Equipment**.",
+            "Oder tippe auf deinen Avatar und dann unter **Band-Ressourcen & Abläufe** auf die Kachel **Equipment**.",
           ],
         },
         {
@@ -641,7 +642,7 @@ const people: AreaText = {
             "Zwei Tabs: **Teile** und **Kits** ([[gear-kits]]).",
             "Ein Suchfeld (**Equipment, Mikros, Kabel suchen…**) und Kategorie-Chips mit Zahlen: **Alle**, **Instrumente**, **Kabel**, **Mikrofone**, **Lautsprecher**, **Ständer**, **Licht**, **Koffer**, die eigenen Kategorien der Band, dann **Sonstiges**.",
             "Jedes Teil: Name, Statuspunkt und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie, „Anz. {count}“ und dem Ort.",
-            "Teile, die du ändern darfst, haben einen Bearbeiten- und einen Löschen-Button. Teile, die du nicht ändern darfst, zeigen ein Schloss, und ein Hinweis unter der Liste sagt, wer sie ändern kann.",
+            "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss, und ein Hinweis unter der Liste sagt, wer sie ändern kann.",
           ],
         },
         {
@@ -674,7 +675,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Equipment** auf **Equipment hinzufügen** (Admins) oder **Meine Ausrüstung hinzufügen** (Mitglieder) oder oben rechts auf das +.",
+            "Tippe bei **Equipment** auf **Equipment hinzufügen** (Admins) oder **Meine Ausrüstung hinzufügen** (Mitglieder).",
             "Gib den **Name des Postens** ein, zum Beispiel „Shure SM58“.",
             "Admins: Wähle unter **Gehört** **Der Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
             "Wähle eine **Kategorie** und einen **Status**, lege die **Menge** fest und fülle **Ort / wer es hat** aus.",
@@ -865,11 +866,11 @@ const people: AreaText = {
     { q: "Sehen Mitglieder, was die anderen bekommen?", a: "Nein. Ein Mitglied sieht nur die eigene Gage bei jedem Gig und die eigenen Jahressummen. Admins sehen die aller." },
     { q: "Wie verlasse ich eine Band?", a: "Tippe bei **Bandmitglieder** in deiner eigenen Zeile auf **⋯**, dann auf **Band verlassen** und bestätige. Ein Admin kann gehen, solange die Band einen weiteren Admin hat. Siehe [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Warum kann ich den letzten Admin nicht entfernen?", a: "Jede Band braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin und ändere oder entferne dann den ersten.", roles: ["admin"] },
-    { q: "Wie lange gilt eine Einladung?", a: "7 Tage. Die eingeladene Adresse bekommt eine Erinnerung, wenn noch 2 Tage übrig sind. Lädst du dieselbe Adresse noch einmal ein, wird sie verlängert.", roles: ["admin"] },
+    { q: "Wie lange gilt eine Einladung?", a: "7 Tage. An Tag 7 wird sie einmal von selbst um weitere 7 Tage verlängert, mit einer Erinnerung an die eingeladene Adresse. Lädst du dieselbe Adresse noch einmal ein, wird sie ebenfalls verlängert.", roles: ["admin"] },
     { q: "Die eingeladene Person sagt, die Einladung funktioniert nicht.", a: "Sie muss sich mit genau der E-Mail-Adresse anmelden, die du eingeladen hast. Ist die Einladung abgelaufen, lade sie noch einmal ein.", roles: ["admin"] },
     { q: "Braucht eine Vertretung die App?", a: "Nein. Der Link in der Anfrage öffnet eine Webseite, auf der sie mit einem Tippen antwortet. Mit der App bekommt sie Mitteilungen und sieht alle ihre Anfragen in Vertretungs-Gigs." },
     { q: "Kann eine Vertretung den Preis des Gigs oder den Kunden sehen?", a: "Nein. Eine Vertretung sieht nur die Logistik, ihre Rolle und die ihr angebotene Gage. Die Straße erscheint, nachdem sie zugesagt hat." },
-    { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Bandmitglieder, tippe auf „Konto trennen“ und bestätige. Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
+    { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Bandmitglieder, tippe auf „Konto trennen“ und bestätige (bei einer Vertretung ohne Konto „Gesendete Links widerrufen“). Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
     { q: "Können Mitglieder Equipment hinzufügen?", a: "Ja, ihr eigenes persönliches Equipment mit „Meine Ausrüstung hinzufügen“. Ändern oder löschen können sie nur dieses. Das Equipment der Band verwalten die Admins.", roles: ["member"] },
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
     { q: "Wo ändere ich das Band-Logo?", a: "Profil und Konto, Karte der aktuellen Band, Ändern, Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },

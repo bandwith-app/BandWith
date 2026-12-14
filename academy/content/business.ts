@@ -45,14 +45,14 @@ const business: AreaModule = {
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
         { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with ✕ and choose **Save draft**. See [[quote-drafts]]." },
-        { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, only its calendar event is kept and the app says: \"Offline: the event was saved, but the quote itself needs a connection. Create it again when you are back online.\"" },
+        { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: "The iPad opens a one-screen composer instead of the steps: five cards (**Client & event**, **Lineup & rate**, **Date & venue**, **Production & travel**, **Billing & terms**) beside a **Live PDF** preview \"As the client sees it\", in the client's language. **Edit** on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has **Save draft**. At the bottom of the preview you get **Share** and **Send quote**." },
+            { devices: ['tablet'], text: "A tablet opens a one-screen composer instead of the steps: five cards (**Client & event**, **Lineup & rate**, **Date & venue**, **Production & travel**, **Billing & terms**) beside a **Live PDF** preview \"As the client sees it\", in the client's language. **Edit** on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has **Save draft**. At the bottom of the preview you get **Share** and **Send quote**." },
             { devices: ['duoBook'], text: 'Opened like a book, steps 1 and 2 show the live quote on the other page while you type.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.' },
-            { devices: ['duoClosed'], text: 'On the closed Duo the close button sits in the side rail, under the clock.' },
+            { devices: ['duoClosed'], text: 'On a closed dual-screen phone the close button sits in the side rail, under the clock.' },
           ],
         },
         {
@@ -123,13 +123,13 @@ const business: AreaModule = {
             'Open **Multi-option proposal & terms**.',
             'Turn on **Multi-option comparison** to offer several lineup sizes side by side. The app fills in tiers from your packages; change each **Tier name**, **Musicians**, **Gross fee**, **Discount** and **Lineup / instrumentation**, tap **Add option tier** for more, or remove one. The PDF gets a summary page with the comparison table.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
-            'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash**.',
+            'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
             'Write anything the client should read under **Client message / notes**.',
           ],
         },
         { type: 'p', text: 'The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.' },
-        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Deposit received** on the accepted quote and pick how it came: the gig is confirmed. **PayPal** stays switched off." },
+        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Deposit received** on the accepted quote and pick how it came: the gig is confirmed." },
       ],
     },
     {
@@ -198,7 +198,7 @@ const business: AreaModule = {
             'Tap it and use **Share quote** when it is ready to go.',
           ],
         },
-        { type: 'p', text: 'On iPad, **Save draft** is in the composer header.' },
+        { type: 'p', text: 'On a tablet, **Save draft** is in the composer header.' },
         { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. They only get the card asking them to keep the date free, with the day, the time and the place. See [[ask-lineup-availability]]." },
       ],
     },
@@ -275,7 +275,7 @@ const business: AreaModule = {
           title: 'Where you find it',
           items: [
             "The quote share screen (**PDF ready**), under the PDF preview. Changing it rebuilds the PDF in the new language.",
-            'The iPad quote composer, under the **Live PDF**.',
+            'The tablet quote composer, under the **Live PDF**.',
             'The contract and rider **Send to client** sheet.',
           ],
         },
@@ -311,9 +311,9 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['phone', 'tablet'], text: 'In the phone and tablet apps, **Open PDF** opens the file in the device\'s own viewer: a PDF app on Android, Quick Look on iPhone and iPad. Save, share or print it from there.' },
+            { devices: ['phone', 'tablet'], text: 'In the phone and tablet apps, **Open PDF** opens the file in the device\'s own viewer: the system\'s own PDF viewer. Save, share or print it from there.' },
             { devices: ['web'], text: 'On a computer the button is **Download PDF** and saves the file to your computer; there is no system share sheet, so **Share PDF document** downloads it.' },
-            { devices: ['tablet'], text: 'The iPad composer adds **Send quote**, which emails the link straight away: see [[send-quote-by-email]].' },
+            { devices: ['tablet'], text: 'The tablet composer adds **Send quote**, which emails the link straight away: see [[send-quote-by-email]].' },
           ],
         },
       ],
@@ -321,7 +321,7 @@ const business: AreaModule = {
     {
       id: 'send-quote-by-email',
       title: 'Send a quote by email',
-      summary: 'Email the client their personal quote link with the PDF, from the share screen or with Send quote on iPad.',
+      summary: 'Email the client their personal quote link with the PDF, from the share screen or with Send quote on a tablet.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['email quote', 'send quote', 'mail', 'ipad send'],
@@ -338,7 +338,7 @@ const business: AreaModule = {
         },
         {
           type: 'steps',
-          title: 'On iPad',
+          title: 'On a tablet',
           items: [
             'Fill the composer, including the client email.',
             'Tap **Send quote** under the live PDF. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
@@ -379,6 +379,7 @@ const business: AreaModule = {
             ['Declined', '"You declined this quote." They can still accept it or write to you.'],
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],
+            ['The quote’s date was given to another gig', '"This date is no longer available." Accept and decline disappear.'],
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The page shows only the summary you published, the band name and the conversation. Never the musicians, their fees or your internal notes.' },
@@ -420,7 +421,7 @@ const business: AreaModule = {
         },
         { type: 'p', text: 'Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and **Open the quote** ([[notifications-inbox]]).' },
         { type: 'note', tone: 'warning', text: '**New link** and **Turn off link** ask first, because the client\'s current link stops working right away.' },
-        { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An **accepted** quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, **Duplicate** it.' },
+        { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, **Duplicate** it.' },
       ],
     },
     {
@@ -592,7 +593,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: "\"Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.\" The linked quote goes back to where it was before the yes: **Viewed** or **Sent** if the client had it, **Draft** if it was never shared." },
-        { type: 'p', text: "Rehearsals and personal gigs have no **Revert to quote**: they never were quotes, so there is nothing to go back to." },
+        { type: 'p', text: "Rehearsals and personal gigs have no **Revert to quote**: they never were quotes, so there is nothing to go back to. A past gig has none either." },
         { type: 'note', tone: 'tip', text: "A member who opens a link to the gig meanwhile sees \"Not confirmed yet\": it comes back to their calendar as soon as you confirm it again." },
       ],
     },
@@ -625,7 +626,7 @@ const business: AreaModule = {
           title: 'Delete',
           items: ['Open the quote, tap **Delete this quote** and confirm "Delete {label}? This cannot be undone."'],
         },
-        { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone, and its client link stops working. To free the date too, delete the quote event from the calendar.' },
+        { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.' },
       ],
     },
     {
@@ -641,12 +642,12 @@ const business: AreaModule = {
         {
           type: 'list',
           items: [
-            '**Pipeline potential**: the value of every quote not declined or expired. Below it, one dot column per quote (up to seven): taller is bigger, bright means closer to a yes (accepted is in the accent colour). Tap a column to see its amount.',
+            '**Pipeline potential**: the value of every quote not declined or expired. Below it, one dot column per quote (up to seven): taller is bigger, bright means closer to a yes (accepted is in the accent color). Tap a column to see its amount.',
             '**All quotes**: one card per quote with its title, status tag, number of items and date. Tap a card to open it.',
             '**+** (**New quote**) at the top right starts a quote.',
           ],
         },
-        { type: 'p', text: 'Quotes also live in the calendar as tentative events. Use the **Quote** filter there; draft quotes show only to you.' },
+        { type: 'p', text: 'Quotes also live in the calendar as tentative events. Use the **Quote** filter there. Draft quotes show to every admin of the band, marked as not shared; members never see them.' },
         { type: 'p', text: 'The quote itself shows the date, the **Line items** with subtotal, discount, VAT and **Total**, the deposit, how many days it is still valid, when it was sent and opened, the **Client** details, then [[client-confirmation|Client confirmation]] and the actions.' },
       ],
     },
@@ -775,7 +776,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           title: 'Export or print',
-          items: ['Tap the contract, then **PDF** (or **⋯** > **Download PDF**). In the phone and tablet apps the PDF opens in the device\'s own viewer (a PDF app on Android, Quick Look on iPhone and iPad): save, share or print it from there. On a computer it is downloaded: print it from the saved file.'],
+          items: ['Tap the contract, then **PDF** (or **⋯** > **Download PDF**; in the phone and tablet apps the item is **Open PDF**). In the phone and tablet apps the PDF opens in the device\'s own viewer (the system\'s own PDF viewer): save, share or print it from there. On a computer it is downloaded: print it from the saved file.'],
         },
         {
           type: 'steps',
@@ -895,27 +896,27 @@ const business: AreaModule = {
       keywords: ['payout', 'pay musicians', 'mark paid', 'paid', 'owed', 'fee', 'not paid yet'],
       related: ['how-a-musician-was-paid', 'my-money', 'what-members-see-of-money', 'analytics', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'A payout is due when a band gig is over (confirmed or completed), the musician confirmed, has a fee above zero and is not marked paid yet. This is the band paying its musicians, not the client paying the band.' },
+        { type: 'p', text: 'A payout is due when a band gig is over (confirmed or completed), the musician confirmed, has a fee above zero and has not been paid yet. This is the band paying its musicians, not the client paying the band. The musicians’ shares unlock once the client has paid the gig in full.' },
         {
           type: 'steps',
           title: 'Pay one musician or all of them (admins)',
           items: [
-            'On Home, under **Your turn**, tap **Payouts due** (or its **Pay** button). You can also open the gig and tap **FEE & PAYOUTS**.',
-            'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee and **PAID** or **PENDING**.',
-            'Tap the round toggle next to a musician to mark them paid: a sheet asks how and when ([[how-a-musician-was-paid]]). Tap it again to undo.',
-            'Or tap **MARK ALL AS PAID**. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.',
+            'On Home, under Your turn, tap **Payouts due** (or its **Pay** button). You can also open the gig and tap **FEE & PAYOUTS**.',
+            'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee. A musician still owed has a **Pay** button. While the client has not paid in full, the sheet says **SHARES LOCKED** and **Pay** is off.',
+            'Tap **Pay** next to a musician: a sheet asks how and when ([[how-a-musician-was-paid]]). The row then reads “Sent” with the method and the day, and **Not confirmed yet**. It becomes “Paid” when the musician taps **Received**. After 30 days with no answer, you can **Close** it yourself.',
+            'Or tap **MARK ALL AS PAID**. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are. The button is hidden while the shares are locked.',
           ],
         },
-        { type: 'p', text: 'Analytics has the same list with **MARK ALL AS PAID** per gig, see [[analytics]]. A paid musician leaves the list at once.' },
+        { type: 'p', text: 'Analytics has the same list with **MARK ALL AS PAID** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm.' },
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Sees every musician owed on every gig and marks them paid.' },
-            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under **Your turn** on Home, with **Open**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and **PAID** or **PENDING**. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
+            { role: 'admin', text: 'Sees every musician owed on every gig, records each payment and sees who confirmed it.' },
+            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
             { role: 'deputy', text: 'Like a member: only their own fee for the gig they cover.' },
           ],
         },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'On iPad the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
+        { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
       ],
     },
     {
@@ -931,14 +932,14 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the pricing sheet and tap **Rules & tax**.',
-            'Under **1. Country & currency**, tap your **Country**. It sets the currency and its standard VAT rate (for example Italy, EUR, 22%). Pick **Other** if yours is not listed.',
+            'Under **1. Country & currency**, tap your **Country**. It sets the currency and its standard VAT rate (for example United States, USD, 0%: sales tax depends on the state). Pick **Other** if yours is not listed.',
             'Change the **Currency** if needed: EUR €, USD $, GBP £ or CHF.',
             'Under **3. Tax, deposit & validity**, adjust the **Default VAT rate**. Live shows can qualify for a reduced rate.',
             'Tap **Save changes**.',
           ],
         },
         { type: 'p', text: 'Every money label in the app follows the band currency. Each quote keeps the currency it was created with.' },
-        { type: 'note', tone: 'tip', text: 'Kilometres or miles is a personal setting, not a band one: Settings > **Distance**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
+        { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: Settings > **Distance**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
       ],
     },
     {
@@ -957,7 +958,7 @@ const business: AreaModule = {
           rows: [
             ['Quotes', 'Everything', 'Nothing. Members only get a card asking them to keep the date free: day, time and place, no fee'],
             ['Gig fee', '**Band fee**, every musician\'s fee, band fund, deposit', '**Your fee** only'],
-            ['Payouts', 'Everyone owed, how and when each one was paid, every musician’s statement', 'Their own payout and **PAID** / **PENDING**, and their own year in **My money** ([[my-money]])'],
+            ['Payouts', 'Everyone owed, how and when each one was paid, every musician’s statement', 'Their own payout, which they confirm with **Received** when the money arrives; how they want to be paid (**HOW I GET PAID**); and their own year in **My money** ([[my-money]])'],
             ['Invoices and receipts', 'Every final balance, with its number and its PDF ([[invoice-and-receipt]])', 'Nothing'],
             ['Money overview and exports', 'Booked, collected, net, clients who owe, the CSV files and the year-end totals ([[money-overview]], [[exports-and-year-end]])', 'Nothing'],
             ['Contracts and riders', 'Everything', 'Nothing'],
@@ -967,7 +968,7 @@ const business: AreaModule = {
             ['To-do lists', 'Create and edit', 'Read; tick off tasks on their events'],
           ],
         },
-        { type: 'p', text: 'Admins change fees; a member can never change a fee, a role or a payout, even their own.' },
+        { type: 'p', text: 'Admins change fees; a member can never change a fee or a role, even their own. On a payout, a member does one thing: confirm it with **Received**.' },
       ],
     },
     {
@@ -994,8 +995,9 @@ const business: AreaModule = {
           title: 'What you see',
           items: [
             '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
-            '**PAID**, **DUE** and **COMING UP**: what you received, what the band still owes you and the gigs still to come.',
-            'Each gig with its date and your fee. A paid one says how and when, such as Paid · Zelle · Nov 14, with the note the admin wrote.',
+            '**PAID**, **DUE** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT CONFIRMED** shows too while a payment waits for your confirmation.',
+            'Each gig with its date and your fee. A payment the admin recorded says how and when, such as Sent · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid.',
+            '**HOW I GET PAID**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
             'The two chips at the top switch between this year and last year.',
           ],
         },
@@ -1017,7 +1019,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The sheet says **Only you and the band’s admins see this.** Other musicians’ fees, the gig price and the band fund never appear here.' },
-        { type: 'shot', id: 'my-money', caption: 'My money for the year: paid, due, coming up and every gig with your fee.' },
+        { type: 'shot', id: 'my-money', caption: 'My money for the year: paid, not confirmed, due, coming up and every gig with your fee.' },
       ],
     },
 
@@ -1054,8 +1056,8 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On iPad the screen is in two columns: the client’s side on the left, the band’s side on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With the Duo open, **Profit per gig**, **Revenue by event type**, **Payouts due**, **Musicians · year totals** and **Exports & year-end** move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet the screen is in two columns: the client’s side on the left, the band’s side on the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, **Profit per gig**, **Revenue by event type**, **Payouts due**, **Musicians · year totals** and **Exports & year-end** move to the second screen, titled **Where it comes from**.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the money overview and the event totals sit on the top half.' },
           ],
         },
@@ -1123,8 +1125,8 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On iPad the overview is in two columns: the tiles, the chart and the clients who owe on the left; profit per gig, the musicians’ totals and the exports on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With the Duo open, profit per gig, the musicians’ totals and the exports move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet the overview is in two columns: the tiles, the chart and the clients who owe on the left; profit per gig, the musicians’ totals and the exports on the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, profit per gig, the musicians’ totals and the exports move to the second screen, titled **Where it comes from**.' },
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.' },
@@ -1167,7 +1169,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'Year-end totals',
           items: [
-            'Each musician: their gigs, what was paid in the year and what is still to pay.',
+            'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not confirmed**.',
             'Paid in the year goes by payment date: a gig of last year paid in January counts this year.',
             'Each deputy: the fees agreed for the year’s gigs. Deputies are not marked paid in BandWith, and the line says so.',
           ],
@@ -1210,14 +1212,14 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, and a "{amount} not paid yet" tag when the band still owes them.' },
+        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} not paid yet" tag when the band still owes them, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
         {
           type: 'list',
           title: 'How it counts',
           items: [
             'Played: band gigs this year, confirmed or completed, that the musician confirmed and that are in the past. Their fee counts as earned.',
             'Coming up: the same, still to come.',
-            'Rehearsals: past rehearsals they confirmed, not cancelled.',
+            'Rehearsals: past rehearsals they confirmed, not canceled.',
             'Declined: every event they said no to. Awaiting reply: upcoming events they have not answered.',
             'Not paid yet: earned minus what was marked paid.',
           ],
@@ -1316,7 +1318,7 @@ const business: AreaModule = {
           title: 'From the gig form',
           items: ['In a new gig, open the tasks section and tap a list under **Load a to-do list**. You can then add or delete tasks.'],
         },
-        { type: 'p', text: 'Due dates are worked out from the event date: a task due "7 days before" a gig on 20 June is due on 13 June. Tasks the event already has (same title) are skipped: "\"{title}\" already has these tasks".' },
+        { type: 'p', text: 'Due dates are worked out from the event date: a task due "7 days before" a gig on June 20 is due on June 13. Tasks the event already has (same title) are skipped: "\"{title}\" already has these tasks".' },
       ],
     },
     {
@@ -1358,7 +1360,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". Tap Send the update on the quote to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does REVENUE on Home differ from Revenue in Money flow?', a: 'REVENUE on Home adds up this year\'s confirmed gig fees. Money flow adds up the income transactions you recorded.', roles: ['admin'] },
-    { q: 'How do I pay a deputy or a member?', a: 'Pay them outside the app, then mark them paid on the gig\'s Fee & payouts sheet or with MARK ALL AS PAID.', roles: ['admin'] },
+    { q: 'How do I pay a deputy or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or MARK ALL AS PAID) and say how and when: the member confirms with Received. Deputies are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
@@ -1379,7 +1381,7 @@ const business: AreaModule = {
     { term: 'Deposit', definition: 'The share of the total the client pays to lock in the date.', see: 'quote-billing-and-terms' },
     { term: 'Client language', definition: 'The language of the PDF, message and client page, chosen per client and remembered on your device.', see: 'client-language' },
     { term: 'Rider', definition: 'A technical document for the venue: stage, power, sound, hospitality, with the gig\'s stage plot when linked.', see: 'contract-riders' },
-    { term: 'Payout', definition: 'What the band owes a musician for a gig that is over. Marked paid by an admin.', see: 'payouts-due' },
+    { term: 'Payout', definition: 'What the band owes a musician for a gig that is over. An admin records the payment and the musician confirms it with Received.', see: 'payouts-due' },
     { term: 'Money flow', definition: 'The band ledger of recorded income and expenses.', see: 'money-on-home' },
     { term: 'Money overview', definition: 'The year’s booked, collected, to collect, musicians, expenses and net in Analytics. Admins only.', see: 'money-overview' },
     { term: 'Invoice number', definition: 'The number a final balance gets when it is first sent, from the band’s own series for the year.', see: 'invoice-and-receipt' },

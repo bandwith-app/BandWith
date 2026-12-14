@@ -43,8 +43,8 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En un iPad, el asistente es una sola pantalla con cuatro tarjetas: **Sesión**, **Fecha y hora**, **Lugar y coste** y **Enfoque, nota y tareas**, además de una **Vista previa en vivo** «Como lo ve la banda». La franja de fechas muestra los **Próximos 7 días** con cuántos miembros están libres cada día **De los calendarios de la banda**. También puedes escribir un **Objetivo / notas (opcional)** para la banda. Toca **Programar ensayo** cuando el contador de tarjetas esté completo." },
-            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "En el iPhone Duo se usa el asistente de móvil. Los controles de cerrar y volver pasan a la barra lateral cuando se muestra." },
+            { devices: ["tablet"], text: "En una tablet, el asistente es una sola pantalla con cuatro tarjetas: **Sesión**, **Fecha y hora**, **Lugar y coste** y **Enfoque, nota y tareas**, además de una **Vista previa en vivo** «Como lo ve la banda». La franja de fechas muestra los **Próximos 7 días** con cuántos miembros están libres cada día **De los calendarios de la banda**. También puedes escribir un **Objetivo / notas (opcional)** para la banda. Toca **Programar ensayo** cuando el contador de tarjetas esté completo." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "En un móvil de doble pantalla se usa el asistente de móvil. Los controles de cerrar y volver pasan a la barra lateral cuando se muestra." },
           ],
         },
         { type: "shot", id: "shot-rehearsal-wizard", caption: "El asistente de ensayo, paso 1: tipo de sesión y plantilla." },
@@ -117,7 +117,7 @@ const together: AreaText = {
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
         },
-        { type: "note", tone: "tip", text: "Los ensayos pasados se editan igual, también en el iPad. Los miembros ven la página sin lápices ni **EDITAR**." },
+        { type: "note", tone: "tip", text: "Los ensayos pasados se editan igual, también en una tablet. Los miembros ven la página sin lápices ni **EDITAR**." },
       ],
     },
     {
@@ -163,7 +163,7 @@ const together: AreaText = {
         { type: "p", text: "Si falla el guardado, el asistente sigue abierto y el ensayo también se guarda como borrador, así que no pierdes nada de lo que escribiste." },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "En un iPad, el editor en una sola pantalla tiene su propio botón de guardar como borrador en la cabecera." }],
+          rows: [{ devices: ["tablet"], text: "En una tablet, el editor en una sola pantalla tiene su propio botón de guardar como borrador en la cabecera." }],
         },
       ],
     },
@@ -176,7 +176,7 @@ const together: AreaText = {
       keywords: ["ensayo semanal", "repetir", "cada semana", "serie", "quincenal", "mensual"],
       related: ["create-a-rehearsal", "delete-a-rehearsal", "answer-a-rehearsal-invite"],
       body: [
-        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. Las próximas fechas aparecen en el calendario con unos cuatro meses de antelación, hasta 24 fechas." },
+        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. La lista **Próximos** muestra sus próximas fechas, hasta 24; la cuadrícula del mes muestra más, hasta dos años vista." },
         {
           type: "table",
           head: ["Repetición", "Qué muestra el ensayo"],
@@ -206,6 +206,7 @@ const together: AreaText = {
             "**¿Vienes?**: la tarjeta de respuesta para los miembros invitados (consulta [[answer-a-rehearsal-invite]]).",
             "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y clic, con el admin guiando. Consulta [[stage-mode]].",
             "Las casillas de horarios: **INICIO**, **FIN** y **SALA**.",
+            "**Cabina**, bajo las canciones a ensayar (admins): deja que un miembro reproduzca el audio de las canciones y mueva la pantalla de todos, solo en este ensayo. Consulta [[stage-manager]].",
             "**ASISTENCIA**: quién está invitado y qué ha respondido.",
             "**CANCIONES A ENSAYAR**: hasta ocho canciones, con **+ {count} MÁS** y **SETLIST** para ver la lista entera.",
             "**NOTAS**: la nota del ensayo, si la hay.",
@@ -222,7 +223,7 @@ const together: AreaText = {
             { role: "deputy", text: "A los sustitutos se les pide tocar en conciertos, no en ensayos, y no ven los ensayos de la banda." },
           ],
         },
-        { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («12 € cada uno»)." },
+        { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («$12 cada uno»)." },
       ],
     },
     {
@@ -256,7 +257,7 @@ const together: AreaText = {
         { type: "note", tone: "warning", text: "Cuando respondes **NO PUEDO** o te retiras, el ensayo desaparece de tu calendario. Pide a un admin que te vuelva a añadir si quieres ir." },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "En el iPhone Duo, **Opciones** está en la barra lateral con las demás acciones de la cabecera." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "En un móvil de doble pantalla, **Opciones** está en la barra lateral con las demás acciones de la cabecera." }],
         },
       ],
     },
@@ -280,7 +281,7 @@ const together: AreaText = {
             "Toca **Enviar al admin**.",
           ],
         },
-        { type: "p", text: "Los admins de la banda reciben una notificación y una push de nueva propuesta de ensayo. En tu pantalla de Inicio y en el **Calendario**, la propuesta aparece como **Tu propuesta de ensayo** con **Espera admin** y **Abierta hasta el** su último día: el último de tus días preferidos de la semana siguiente, o 7 días si no elegiste ninguno. Sigue ahí hasta que un admin la convierta en encuesta o la rechace, o hasta que pase ese día: entonces sale de todas las listas." },
+        { type: "p", text: "Los admins de la banda reciben una notificación y una push de nueva propuesta de ensayo. En el **Calendario**, la propuesta aparece como **Tu propuesta de ensayo** con **Espera admin** y **Abierta hasta el** su último día: el último de tus días preferidos de la semana siguiente, o 7 días si no elegiste ninguno. Sigue ahí hasta que un admin la convierta en encuesta o la rechace, o hasta que pase ese día: entonces sale de todas las listas." },
         { type: "note", tone: "warning", text: "Puedes enviar una propuesta cada 7 días por banda. Cuando la has usado, la pantalla muestra **Límite semanal alcanzado** y la fecha de la **Próxima propuesta disponible**. El servidor también comprueba el límite." },
         {
           type: "list",
@@ -309,7 +310,7 @@ const together: AreaText = {
             "Busca la propuesta en Inicio, en **Te toca** (**Propuesta de ensayo**), o en el **Calendario**, en **Organización de ensayos**. Su tarjeta en el Calendario muestra **Propuesta de ensayo de un miembro**, **Propuesta de**, los **Días preferidos** y la nota. También puedes abrirla desde la notificación de nueva propuesta de ensayo.",
             "Toca la tarjeta de la propuesta, o su botón **Crear encuesta** (en la hoja de la notificación: **Crear encuesta desde la propuesta**). El editor de encuestas se abre con el tema como título, la nota y los días preferidos ya marcados.",
             "Añade franjas de fecha y publícala como en [[create-a-rehearsal-poll]].",
-            "O toca **Rechazar** para cerrar la propuesta sin encuesta. En **¿Rechazar esta propuesta?**, escribe si quieres un **Motivo** y toca **Rechazar**. El miembro que la propuso recibe «Propuesta de ensayo rechazada» (notificación y push) con tu motivo.",
+            "O toca **Rechazar** para cerrar la propuesta sin encuesta. En **¿Rechazar esta propuesta?**, escribe si quieres un **Motivo (opcional, lo verá …)** y toca **Rechazar**. El miembro que la propuso recibe «Propuesta de ensayo rechazada» (notificación y push) con tu motivo.",
             "Si no haces nada, la propuesta sale de la lista después del día que indica **Abierta hasta el**.",
           ],
         },
@@ -354,7 +355,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En un iPad, la encuesta es un editor en una sola pantalla, **Nuevo ensayo** con «Encuesta · los miembros votan las fechas». Tarjetas: **Sesión y plantilla**, **Horarios propuestos** (una franja semanal coloreada según cuántos miembros están libres; toca un día para añadirlo con las horas elegidas), **Lugar, coste y canciones** y **Plazo de votación y nota**. Una **Vista previa en vivo** muestra los horarios «Como votan los miembros», con la **Favorita**." },
+            { devices: ["tablet"], text: "En una tablet, la encuesta es un editor en una sola pantalla, **Nuevo ensayo** con «Encuesta · los miembros votan las fechas». Tarjetas: **Sesión y plantilla**, **Horarios propuestos** (una franja semanal coloreada según cuántos miembros están libres; toca un día para añadirlo con las horas elegidas), **Lugar, coste y canciones** y **Plazo de votación y nota**. Una **Vista previa en vivo** muestra los horarios «Como votan los miembros», con la **Favorita**." },
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "El editor de encuestas de disponibilidad en un móvil." },
@@ -374,8 +375,8 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Solo los miembros invitados reciben la notificación de la encuesta y pueden votar. Los demás de la banda pueden abrir la encuesta en modo solo lectura, marcada **Sin invitación**; el servidor rechaza sus votos.",
-            "Los admins de la banda siempre ven la encuesta. El admin que la publica siempre está en la lista.",
+            "Solo los miembros invitados reciben la encuesta y pueden votar. Los miembros que dejas fuera no la reciben y no pueden abrirla: el servidor no se la muestra.",
+            "Los admins de la banda siempre ven la encuesta. Un admin que no está en la lista la abre en modo solo lectura, marcada **Sin invitación**. El admin que la publica siempre está en la lista.",
             "Cuando fijas una fecha, solo los miembros invitados entran en el ensayo: tú también si estabas invitado o votaste. En cualquier caso, lo gestionas tú.",
             "La parte del coste de la sala se divide entre el número de personas a las que se pide votar.",
           ],
@@ -417,7 +418,7 @@ const together: AreaText = {
           type: "list",
           title: "Qué ves mientras votas",
           items: [
-            "El lugar y tu parte de la sala («Blackbox Studios · 12 € cada uno») y las canciones a trabajar.",
+            "El lugar y tu parte de la sala («Blackbox Studios · $12 cada uno») y las canciones a trabajar.",
             "«{answered} de {total} han respondido», y la fecha límite de votación si la hay.",
             "En **Respuestas**, quién ha votado qué fecha, en cuanto alguien vota.",
           ],
@@ -503,7 +504,7 @@ const together: AreaText = {
             ["Rechazada, caducada o borrada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],
         },
-        { type: "p", text: "Las encuestas en las que aún tienes que votar y las propuestas que esperan a un admin aparecen en Inicio, en **Te toca**. Todas las propuestas y encuestas abiertas están arriba del **Calendario**, en **Organización de ensayos ({count})**. En el **Calendario** siguen el filtro por banda." },
+        { type: "p", text: "Las encuestas en las que aún tienes que votar aparecen en Inicio, en **Te toca**; los admins ven ahí también las propuestas que han enviado los miembros. Tu propia propuesta no está en Inicio: búscala en el **Calendario**. Todas las propuestas y encuestas abiertas están arriba del **Calendario**, en **Organización de ensayos ({count})**. En el **Calendario** siguen el filtro por banda." },
         {
           type: "roles",
           rows: [
@@ -547,7 +548,7 @@ const together: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet", "duoBook", "duoLand"], text: "La lista y la conversación abierta están una al lado de la otra; el chat abierto aparece resaltado en la lista." },
-            { devices: ["duoClosed", "duoBook", "duoLand"], text: "En el iPhone Duo, el campo de búsqueda está en la barra lateral." },
+            { devices: ["duoClosed", "duoBook", "duoLand"], text: "En un móvil de doble pantalla, el campo de búsqueda está en la barra lateral." },
           ],
         },
         { type: "note", tone: "tip", text: "En modo solista (sin banda) no hay chat de banda: la pestaña **Chat** solo aparece si aún tienes un chat, por ejemplo un chat directo que quedó al salir de una banda." },
@@ -603,7 +604,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responde a un mensaje",
           items: [
-            "En un móvil o una tablet, desliza el mensaje hacia la derecha. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
+            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
             "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
@@ -662,10 +663,10 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (un iPad en horizontal, o el iPhone Duo abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación …/…** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación …/…** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Un chat de evento en el iPad con la franja del evento y el panel de contexto." },
+        { type: "shot", id: "shot-event-chat", caption: "Un chat de evento en una tablet con la franja del evento y el panel de contexto." },
         { type: "note", tone: "tip", text: "Los conciertos personales no tienen chat: «Los chats de evento están disponibles para eventos de la banda.»" },
       ],
     },
@@ -733,7 +734,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "En la lista de chats, desliza el chat hacia la izquierda y toca el botón de eliminar. O abre el chat y toca **Eliminar chat** (la papelera) arriba a la derecha.",
+            "En la lista de chats, desliza el chat hacia la izquierda y toca el botón de eliminar. O abre el chat, toca **Opciones** (…) arriba a la derecha y luego **Eliminar chat**.",
             "Confirma con **Eliminar**, o toca **Cancelar**.",
           ],
         },
@@ -798,8 +799,8 @@ const together: AreaText = {
     },
     {
       q: "¿Por qué una encuesta dice Sin invitación?",
-      a: "El admin te dejó fuera en **Quién vota**. Puedes leer la encuesta, pero solo votan los miembros invitados.",
-      roles: ["member"],
+      a: "Eres admin de la banda, y el admin que publicó la encuesta te dejó fuera en **Quién vota**. Puedes leer la encuesta, pero solo votan los miembros invitados. Los miembros que quedaron fuera no ven la encuesta.",
+      roles: ["admin"],
     },
     {
       q: "¿La encuesta se cierra a la hora límite?",
@@ -807,7 +808,7 @@ const together: AreaText = {
     },
     {
       q: "¿Los miembros ven cuánto cuesta la sala de ensayo?",
-      a: "Durante una encuesta solo ven su parte («12 € cada uno»). El coste total de la sala en la página del ensayo solo lo ven los admins.",
+      a: "Durante una encuesta solo ven su parte («$12 cada uno»). El coste total de la sala en la página del ensayo solo lo ven los admins.",
     },
     {
       q: "¿Puedo escribir directamente a otro miembro?",
@@ -829,7 +830,7 @@ const together: AreaText = {
     },
     {
       q: "¿Qué pasa con los mensajes que envío sin conexión?",
-      a: "No se envían. El texto vuelve al cuadro de texto para que puedas enviarlo otra vez cuando tengas conexión.",
+      a: "Esperan en el chat, marcados como Esperando conexión, y se envían solos cuando vuelve la conexión. Un mensaje que el servidor rechaza dice No enviado, con una forma de volver a intentarlo.",
     },
     {
       q: "¿Los sustitutos pueden usar el chat?",

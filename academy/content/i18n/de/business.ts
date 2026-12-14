@@ -37,14 +37,14 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
         { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit ✕ und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
-        { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nur sein Kalendertermin behalten und die App meldet: „Offline: Das Event wurde gespeichert, aber das Angebot braucht eine Verbindung. Erstelle es erneut, wenn du wieder online bist.“" },
+        { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Das iPad öffnet statt der Schritte einen Editor auf einem Bildschirm: fünf Karten (**Kunde & Event**, **Besetzung & Tarif**, **Datum & Location**, **Produktion & Anfahrt**, **Abrechnung & Bedingungen**) neben einer **Live-PDF**-Vorschau „So sieht es der Kunde“, in der Sprache des Kunden. **Ändern** auf den letzten beiden Karten öffnet ihre Einstellungen in einem Fenster. Die Kopfzeile zeigt, wie viele der 5 Karten fertig sind, und hat **Entwurf speichern**. Unten in der Vorschau findest du **Teilen** und **Angebot senden**." },
+            { devices: ["tablet"], text: "Ein Tablet öffnet statt der Schritte einen Editor auf einem Bildschirm: fünf Karten (**Kunde & Event**, **Besetzung & Tarif**, **Datum & Location**, **Produktion & Anfahrt**, **Abrechnung & Bedingungen**) neben einer **Live-PDF**-Vorschau „So sieht es der Kunde“, in der Sprache des Kunden. **Ändern** auf den letzten beiden Karten öffnet ihre Einstellungen in einem Fenster. Die Kopfzeile zeigt, wie viele der 5 Karten fertig sind, und hat **Entwurf speichern**. Unten in der Vorschau findest du **Teilen** und **Angebot senden**." },
             { devices: ["duoBook"], text: "Wie ein Buch aufgeklappt zeigen die Schritte 1 und 2 das Angebot live auf der anderen Seite, während du tippst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung füllt die Angebotsvorschau die obere Hälfte, das Formular mit seinen Buttons wandert in die untere Hälfte." },
-            { devices: ["duoClosed"], text: "Auf dem zugeklappten Duo sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
+            { devices: ["duoClosed"], text: "Auf einem zugeklappten Dual-Screen-Handy sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
           ],
         },
         {
@@ -115,13 +115,13 @@ const business: AreaText = {
             "Öffne **Mehrfachangebot & Bedingungen**.",
             "Schalte **Optionsvergleich** ein, um mehrere Besetzungsgrößen nebeneinander anzubieten. Die App füllt die Optionen aus deinen Paketen; ändere bei jeder **Name der Option**, **Musiker**, **Bruttogage**, **Rabatt** und **Besetzung / Instrumente**, tippe auf **Option hinzufügen** für weitere oder entferne eine. Das PDF bekommt eine Übersichtsseite mit der Vergleichstabelle.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
-            "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar**.",
+            "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
             "Schreib alles, was der Kunde lesen soll, unter **Nachricht / Notizen an Kunden**.",
           ],
         },
         { type: "p", text: "Die Summen werden auf dem Bildschirm, im PDF, auf der Kundenseite und in der Datenbank gleich berechnet: Zwischensumme, minus Rabatt, plus MwSt., dann die Anzahlung als Anteil an der Gesamtsumme." },
-        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung erhalten** und wähle, wie es kam: Der Gig wird bestätigt. **PayPal** bleibt ausgeschaltet." },
+        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung erhalten** und wähle, wie es kam: Der Gig wird bestätigt." },
       ],
     },
     {
@@ -190,7 +190,7 @@ const business: AreaText = {
             "Tippe darauf und nutze **Teilen**, wenn er fertig zum Versenden ist.",
           ],
         },
-        { type: "p", text: "Auf dem iPad sitzt **Entwurf speichern** in der Kopfzeile des Editors." },
+        { type: "p", text: "Auf einem Tablet sitzt **Entwurf speichern** in der Kopfzeile des Editors." },
         { type: "note", tone: "privacy", text: "Ein Angebotsentwurf wird nicht an den Kunden gesendet, und Mitglieder können ihn nicht öffnen. Sie bekommen nur die Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort. Siehe [[ask-lineup-availability]]." },
       ],
     },
@@ -267,7 +267,7 @@ const business: AreaText = {
           title: "Wo du sie findest",
           items: [
             "Im Teilen-Fenster des Angebots (**PDF bereit**) unter der PDF-Vorschau. Eine Änderung erstellt das PDF in der neuen Sprache neu.",
-            "Im Angebotseditor auf dem iPad unter dem **Live-PDF**.",
+            "Im Angebotseditor auf dem Tablet unter dem **Live-PDF**.",
             "Im Fenster **An Kunden senden** bei Verträgen und Ridern.",
           ],
         },
@@ -303,9 +303,9 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "In den Apps für Handy und Tablet öffnet **PDF öffnen** die Datei im Viewer des Geräts: einer PDF-App auf Android, Quick Look auf iPhone und iPad. Von dort speicherst, teilst oder druckst du sie." },
+            { devices: ["phone", "tablet"], text: "In den Apps für Handy und Tablet öffnet **PDF öffnen** die Datei im Viewer des Geräts: dem systemeigenen PDF-Viewer. Von dort speicherst, teilst oder druckst du sie." },
             { devices: ["web"], text: "Am Computer heißt der Button **PDF herunterladen** und speichert die Datei auf deinem Rechner; ein Teilen-Menü des Systems gibt es nicht, deshalb lädt auch **PDF teilen** sie herunter." },
-            { devices: ["tablet"], text: "Der iPad-Editor hat zusätzlich **Angebot senden**, das den Link sofort per E-Mail verschickt: siehe [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Der Tablet-Editor hat zusätzlich **Angebot senden**, das den Link sofort per E-Mail verschickt: siehe [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Ein Angebot per E-Mail senden",
-      summary: "Schick dem Kunden seinen persönlichen Angebotslink mit dem PDF per E-Mail, aus dem Teilen-Fenster oder mit „Angebot senden“ auf dem iPad.",
+      summary: "Schick dem Kunden seinen persönlichen Angebotslink mit dem PDF per E-Mail, aus dem Teilen-Fenster oder mit „Angebot senden“ auf einem Tablet.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Angebot per E-Mail", "Angebot senden", "Mail", "iPad senden"],
@@ -330,7 +330,7 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Auf dem iPad",
+          title: "Auf einem Tablet",
           items: [
             "Füll den Editor aus, auch die E-Mail des Kunden.",
             "Tippe unter dem Live-PDF auf **Angebot senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
@@ -371,6 +371,7 @@ const business: AreaText = {
             ["Abgelehnt", "„Du hast dieses Angebot abgelehnt.“ Er kann es trotzdem noch annehmen oder dir schreiben."],
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],
+            ["Der Termin des Angebots ging an einen anderen Gig", "„Dieser Termin ist nicht mehr verfügbar.“ Annehmen und Ablehnen verschwinden."],
           ],
         },
         { type: "note", tone: "privacy", text: "Die Seite zeigt nur die Zusammenfassung, die du veröffentlicht hast, den Bandnamen und die Unterhaltung. Nie die Musiker, ihre Gagen oder deine internen Notizen." },
@@ -412,7 +413,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Admins bekommen eine Push- und eine In-App-Mitteilung, wenn der Kunde das Angebot zum ersten Mal öffnet, es annimmt, ablehnt oder schreibt. Eine Annahme bekommt außerdem eine eigene Karte, wenn ein Admin die App das nächste Mal öffnet, mit dem Betrag und **Angebot öffnen** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Neuer Link** und **Link deaktivieren** fragen vorher nach, weil der aktuelle Link des Kunden sofort aufhört zu funktionieren." },
-        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **An Kunden senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein **angenommenes** Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Duplizieren**." },
+        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **An Kunden senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Duplizieren**." },
       ],
     },
     {
@@ -584,7 +585,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "„Zurück zum Angebot: Der Gig verschwindet aus den Kalendern der Musiker, bis du ihn wieder bestätigst. Ihre Antworten bleiben erhalten.“ Das verknüpfte Angebot springt auf den Stand vor der Zusage zurück: **Angesehen** oder **Gesendet**, wenn der Kunde es hatte, **Entwurf**, wenn es nie geteilt wurde." },
-        { type: "p", text: "Proben und private Gigs haben kein **Zurück zum Angebot**: Sie waren nie Angebote, es gibt also nichts, wohin sie zurückkönnten." },
+        { type: "p", text: "Proben und private Gigs haben kein **Zurück zum Angebot**: Sie waren nie Angebote, es gibt also nichts, wohin sie zurückkönnten. Ein vergangener Gig hat es auch nicht." },
         { type: "note", tone: "tip", text: "Ein Mitglied, das in der Zwischenzeit einen Link zum Gig öffnet, sieht „Noch nicht bestätigt“: Der Gig kommt in seinen Kalender zurück, sobald du ihn wieder bestätigst." },
       ],
     },
@@ -617,7 +618,7 @@ const business: AreaText = {
           title: "Löschen",
           items: ["Öffne das Angebot, tippe auf **Dieses Angebot löschen** und bestätige „{label} löschen? Das lässt sich nicht rückgängig machen.“"],
         },
-        { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen, und sein Kundenlink funktioniert nicht mehr. Um auch das Datum freizugeben, lösch den Termin des Angebots im Kalender." },
+        { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen. Sein Kundenlink funktioniert nicht mehr, und auch sein vorläufiger Termin verschwindet aus dem Kalender. Ein Gig, der daraus schon bestätigt wurde, bleibt." },
       ],
     },
     {
@@ -638,7 +639,7 @@ const business: AreaText = {
             "**+** (**Neues Angebot**) oben rechts beginnt ein Angebot.",
           ],
         },
-        { type: "p", text: "Angebote stehen außerdem als vorläufige Termine im Kalender. Nutze dort den Filter **Angebot**; Angebotsentwürfe siehst nur du." },
+        { type: "p", text: "Angebote stehen außerdem als vorläufige Termine im Kalender. Nutze dort den Filter **Angebot**. Angebotsentwürfe sehen alle Admins der Band, markiert als nicht geteilt; Mitglieder sehen sie nie." },
         { type: "p", text: "Das Angebot selbst zeigt das Datum, die **Positionen** mit Zwischensumme, Rabatt, MwSt. und **Gesamt**, die Anzahlung, wie viele Tage es noch gilt, wann es gesendet und geöffnet wurde, die Angaben zum **Kunde**, dann [[client-confirmation|Bestätigung durch den Kunden]] und die Aktionen." },
       ],
     },
@@ -767,7 +768,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Exportieren oder drucken",
-          items: ["Tippe auf den Vertrag und dann auf **PDF** (oder **⋯** > **PDF herunterladen**). In den Apps für Handy und Tablet öffnet sich das PDF im Viewer des Geräts (einer PDF-App auf Android, Quick Look auf iPhone und iPad): Von dort speicherst, teilst oder druckst du es. Am Computer wird es heruntergeladen: Druck es aus der gespeicherten Datei."],
+          items: ["Tippe auf den Vertrag und dann auf **PDF** (oder **⋯** > **PDF herunterladen**; in den Apps für Handy und Tablet heißt der Eintrag **PDF öffnen**). In den Apps für Handy und Tablet öffnet sich das PDF im Viewer des Geräts (dem systemeigenen PDF-Viewer): Von dort speicherst, teilst oder druckst du es. Am Computer wird es heruntergeladen: Druck es aus der gespeicherten Datei."],
         },
         {
           type: "steps",
@@ -887,27 +888,27 @@ const business: AreaText = {
       keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "bezahlt", "geschuldet", "Gage", "noch nicht bezahlt"],
       related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
-        { type: "p", text: "Eine Auszahlung ist fällig, wenn ein Band-Gig vorbei ist (bestätigt oder abgeschlossen), der Musiker zugesagt hat, eine Gage über null hat und noch nicht als bezahlt markiert ist. Hier bezahlt die Band ihre Musiker, nicht der Kunde die Band." },
+        { type: "p", text: "Eine Auszahlung ist fällig, wenn ein Band-Gig vorbei ist (bestätigt oder abgeschlossen), der Musiker zugesagt hat, eine Gage über null hat und noch nicht bezahlt wurde. Hier bezahlt die Band ihre Musiker, nicht der Kunde die Band. Die Anteile der Musiker werden frei, sobald der Kunde den Gig ganz bezahlt hat." },
         {
           type: "steps",
           title: "Einen oder alle Musiker bezahlen (Admins)",
           items: [
-            "Tippe auf Start unter **Du bist dran** auf **Offene Auszahlungen** (oder auf den Button **Bezahlen**). Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
-            "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit Gage und **BEZAHLT** oder **OFFEN**.",
-            "Tippe auf den runden Schalter neben einem Musiker, um ihn als bezahlt zu markieren, oder tippe noch einmal, um es rückgängig zu machen. Beim Markieren als bezahlt fragt ein Blatt, wie und wann ([[how-a-musician-was-paid]]).",
-            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das markiert die Musiker, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist.",
+            "Tippe auf Start unter Du bist dran auf **Offene Auszahlungen** (oder auf den Button **Bezahlen**). Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
+            "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit seiner Gage. Ein Musiker, dem noch etwas zusteht, hat einen Button **Bezahlen**. Solange der Kunde nicht alles bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus.",
+            "Tippe neben einem Musiker auf **Bezahlen**: Ein Blatt fragt, wie und wann ([[how-a-musician-was-paid]]). In der Zeile steht dann „Gesendet“ mit Zahlungsart und Tag, dazu **Noch nicht bestätigt**. Daraus wird „Bezahlt“, wenn der Musiker auf **Erhalten** tippt. Nach 30 Tagen ohne Antwort kannst du selbst auf **Abschließen** tippen.",
+            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das hält die Zahlung für die Musiker fest, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
           ],
         },
-        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **ALLE ALS BEZAHLT MARKIEREN** pro Gig, siehe [[analytics]]. Ein bezahlter Musiker verschwindet sofort aus der Liste." },
+        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **ALLE ALS BEZAHLT MARKIEREN** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, und markiert ihn als bezahlt." },
-            { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter **Du bist dran** auf Start, mit **Öffnen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und **BEZAHLT** oder **OFFEN**. Mitglieder können Gagen und Auszahlungen nicht ändern. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]])." },
+            { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, hält jede Zahlung fest und sieht, wer sie bestätigt hat." },
+            { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter Du bist dran auf Start, mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und die Auszahlung, mit **Erhalten** zum Antippen, wenn das Geld angekommen ist. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]]). Mitglieder können Gagen und Auszahlungen nicht ändern." },
             { role: "deputy", text: "Wie ein Mitglied: nur die eigene Gage für den Gig, bei dem sie einspringt." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Auf dem iPad hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
       ],
     },
     {
@@ -923,7 +924,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Öffne das Preisblatt und tippe auf **Regeln & Steuern**.",
-            "Tippe unter **1. Land & Währung** auf dein **Land**. Es legt die Währung und ihren normalen MwSt.-Satz fest (zum Beispiel Deutschland, EUR, 19 %). Wähle **Sonstiges**, wenn deines nicht in der Liste steht.",
+            "Tippe unter **1. Land & Währung** auf dein **Land**. Es legt die Währung und ihren normalen MwSt.-Satz fest (zum Beispiel USA, USD, 0 %: Die Sales Tax hängt vom Bundesstaat ab). Wähle **Sonstiges**, wenn deines nicht in der Liste steht.",
             "Ändere bei Bedarf die **Währung**: EUR €, USD $, GBP £ oder CHF.",
             "Pass unter **3. Steuer, Anzahlung & Gültigkeit** den **Standard-MwSt.-Satz** an. Für Live-Auftritte kann ein ermäßigter Satz gelten.",
             "Tippe auf **Änderungen sichern**.",
@@ -949,7 +950,7 @@ const business: AreaText = {
           rows: [
             ["Angebote", "Alles", "Nichts. Mitglieder bekommen nur eine Karte mit der Bitte, sich den Termin freizuhalten: Tag, Uhrzeit und Ort, keine Gage"],
             ["Gage des Gigs", "**Band-Gage**, die Gage jedes Musikers, Bandkasse, Anzahlung", "Nur **Deine Gage**"],
-            ["Auszahlungen", "Alle, denen etwas zusteht, wie und wann jeder bezahlt wurde, die Abrechnung jedes Musikers", "Die eigene Auszahlung und **BEZAHLT** / **OFFEN**, und das eigene Jahr in **Mein Geld** ([[my-money]])"],
+            ["Auszahlungen", "Alle, denen etwas zusteht, wie und wann jeder bezahlt wurde, die Abrechnung jedes Musikers", "Die eigene Auszahlung, die sie mit **Erhalten** bestätigen, wenn das Geld ankommt; wie sie bezahlt werden möchten (**SO WERDE ICH BEZAHLT**); und das eigene Jahr in **Mein Geld** ([[my-money]])"],
             ["Zahlungsaufforderungen und Quittungen", "Jeder Restbetrag, mit seiner Nummer und seinem PDF ([[invoice-and-receipt]])", "Nichts"],
             ["Geldübersicht und Exporte", "Gebucht, eingenommen, netto, Kunden mit offenen Beträgen, die CSV-Dateien und die Jahressummen ([[money-overview]], [[exports-and-year-end]])", "Nichts"],
             ["Verträge und Rider", "Alles", "Nichts"],
@@ -959,7 +960,7 @@ const business: AreaText = {
             ["To-do-Listen", "Erstellen und bearbeiten", "Lesen; Aufgaben bei den eigenen Terminen abhaken"],
           ],
         },
-        { type: "p", text: "Gagen ändern Admins; ein Mitglied kann nie eine Gage, eine Rolle oder eine Auszahlung ändern, auch nicht die eigene." },
+        { type: "p", text: "Gagen ändern Admins; ein Mitglied kann nie eine Gage oder eine Rolle ändern, auch nicht die eigene. Bei einer Auszahlung tut ein Mitglied genau eines: sie mit **Erhalten** bestätigen." },
       ],
     },
     {
@@ -986,8 +987,8 @@ const business: AreaText = {
           title: "Was du siehst",
           items: [
             "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
-            "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen.",
-            "Jeden Gig mit Datum und deiner Gage. Ein bezahlter sagt, wie und wann, zum Beispiel Bezahlt · Zelle · 14. Nov., mit der Notiz des Admins.",
+            "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NICHT BESTÄTIGT**, solange eine Zahlung auf deine Bestätigung wartet.",
+            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wie und wann, zum Beispiel Gesendet · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt.", "**SO WERDE ICH BEZAHLT**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
             "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
           ],
         },
@@ -1009,7 +1010,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Auf dem Blatt steht **Das sehen nur du und die Admins der Band.** Die Gagen anderer Musiker, der Preis des Gigs und die Bandkasse erscheinen hier nie." },
-        { type: "shot", id: "my-money", caption: "Mein Geld für das Jahr: bezahlt, offen, demnächst und jeder Gig mit deiner Gage." },
+        { type: "shot", id: "my-money", caption: "Mein Geld für das Jahr: bezahlt, nicht bestätigt, offen, demnächst und jeder Gig mit deiner Gage." },
       ],
     },
 
@@ -1046,8 +1047,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf dem iPad hat der Bildschirm zwei Spalten: links die Seite des Kunden, rechts die Seite der Band." },
-            { devices: ["duoBook", "duoLand"], text: "Bei aufgeklapptem Duo wandern **Gewinn pro Gig**, **Umsatz nach Eventtyp**, **Offene Auszahlungen**, **Musiker · Jahressummen** und **Exporte & Jahresabschluss** auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet hat der Bildschirm zwei Spalten: links die Seite des Kunden, rechts die Seite der Band." },
+            { devices: ["duoBook", "duoLand"], text: "Bei aufgeklapptem Dual-Screen-Handy wandern **Gewinn pro Gig**, **Umsatz nach Eventtyp**, **Offene Auszahlungen**, **Musiker · Jahressummen** und **Exporte & Jahresabschluss** auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die Geldübersicht und die Termin-Summen in der oberen Hälfte." },
           ],
         },
@@ -1115,8 +1116,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf dem iPad hat die Übersicht zwei Spalten: links die Kacheln, das Diagramm und die Kunden mit offenen Beträgen; rechts der Gewinn pro Gig, die Summen der Musiker und die Exporte." },
-            { devices: ["duoBook", "duoLand"], text: "Bei aufgeklapptem Duo wandern der Gewinn pro Gig, die Summen der Musiker und die Exporte auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet hat die Übersicht zwei Spalten: links die Kacheln, das Diagramm und die Kunden mit offenen Beträgen; rechts der Gewinn pro Gig, die Summen der Musiker und die Exporte." },
+            { devices: ["duoBook", "duoLand"], text: "Bei aufgeklapptem Dual-Screen-Handy wandern der Gewinn pro Gig, die Summen der Musiker und die Exporte auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Geldübersicht ist nur für Admins. Für ein Mitglied fragt die App diese Zahlen gar nicht erst an, und der Server weist jeden ab, der kein Admin der Band ist." },
@@ -1159,7 +1160,7 @@ const business: AreaText = {
           type: "list",
           title: "Jahressummen",
           items: [
-            "Jeder Musiker: seine Gigs, was im Jahr bezahlt wurde und was noch offen ist.",
+            "Jeder Musiker: seine Gigs, was im Jahr bezahlt wurde und was noch offen ist. Eine Zahlung, die der Musiker noch nicht bestätigt hat, steht getrennt, als **Gesendet, nicht bestätigt**.",
             "„Im Jahr bezahlt“ geht nach Zahlungsdatum: Ein Gig aus dem letzten Jahr, der im Januar bezahlt wurde, zählt in diesem Jahr.",
             "Jede Vertretung: die für die Gigs des Jahres vereinbarten Gagen. Vertretungen werden in BandWith nicht als bezahlt markiert, und die Zeile sagt das.",
           ],
@@ -1202,7 +1203,7 @@ const business: AreaText = {
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen und ein Tag „{amount} noch nicht bezahlt“, wenn die Band ihm noch etwas schuldet." },
+        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} noch nicht bezahlt“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
         {
           type: "list",
           title: "Wie gezählt wird",
@@ -1350,7 +1351,7 @@ const business: AreaText = {
     { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Tippe im Angebot auf „Update senden“, um ihm Bescheid zu sagen.", roles: ["admin"] },
     { q: "Kann ich das Angebot auf Englisch schicken, während meine App auf Deutsch ist?", a: "Ja. Wähle im Teilen-Fenster unter „Sprache des Kunden“ EN. Das merkt sich das Gerät für diesen Kunden.", roles: ["admin"] },
     { q: "Warum unterscheidet sich EINNAHMEN auf Start von den Einnahmen im Cashflow?", a: "EINNAHMEN auf Start addiert die Gagen der bestätigten Gigs dieses Jahres. Der Cashflow addiert die Einnahmen-Buchungen, die du eingetragen hast.", roles: ["admin"] },
-    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl sie außerhalb der App und markiere sie dann im Fenster „Gage & Auszahlungen“ des Gigs oder mit ALLE ALS BEZAHLT MARKIEREN als bezahlt.", roles: ["admin"] },
+    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Gage & Auszahlungen“ des Gigs auf „Bezahlen“ (oder auf ALLE ALS BEZAHLT MARKIEREN) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },
     { q: "Ist die nummerierte Zahlungsaufforderung eine steuerliche Rechnung?", a: "Nein. Sie ist eine nummerierte Zahlungsaufforderung für deinen Kunden und deine Unterlagen und nach der Zahlung eine Quittung. Wo das Gesetz eine steuerliche Rechnung verlangt, stell sie so aus wie bisher.", roles: ["admin"] },
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },
@@ -1371,7 +1372,7 @@ const business: AreaText = {
     { term: "Anzahlung", definition: "Der Anteil der Summe, den der Kunde zahlt, um das Datum fest zu buchen.", see: "quote-billing-and-terms" },
     { term: "Sprache des Kunden", definition: "Die Sprache von PDF, Nachricht und Kundenseite, pro Kunde gewählt und auf deinem Gerät gespeichert.", see: "client-language" },
     { term: "Rider", definition: "Ein technisches Dokument für die Location: Bühne, Strom, Ton, Verpflegung, mit dem Bühnenplan des Gigs, wenn verknüpft.", see: "contract-riders" },
-    { term: "Auszahlung", definition: "Was die Band einem Musiker für einen vergangenen Gig schuldet. Ein Admin markiert sie als bezahlt.", see: "payouts-due" },
+    { term: "Auszahlung", definition: "Was die Band einem Musiker für einen vergangenen Gig schuldet. Ein Admin hält die Zahlung fest und der Musiker bestätigt sie mit „Erhalten“.", see: "payouts-due" },
     { term: "Cashflow", definition: "Das Kassenbuch der Band mit den eingetragenen Einnahmen und Ausgaben.", see: "money-on-home" },
     { term: "Geldübersicht", definition: "Gebucht, eingenommen, offen, Musiker, Ausgaben und netto für das Jahr, in den Statistiken. Nur für Admins.", see: "money-overview" },
     { term: "Nummer der Zahlungsaufforderung", definition: "Die Nummer, die ein Restbetrag beim ersten Senden bekommt, aus der eigenen Serie der Band für das Jahr.", see: "invoice-and-receipt" },

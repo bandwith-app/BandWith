@@ -36,14 +36,14 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
         { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con ✕ y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
-        { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión solo se guarda su evento en el calendario y la app dice: «Sin conexión: el evento se guardó, pero el presupuesto necesita conexión. Créalo de nuevo cuando vuelvas a estar en línea.»" },
+        { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "El iPad abre un editor en una sola pantalla en lugar de los pasos: cinco tarjetas (**Cliente y evento**, **Formación y tarifa**, **Fecha y sala**, **Producción y viaje**, **Facturación y condiciones**) junto a una vista previa **PDF en vivo** «Como lo ve el cliente», en el idioma del cliente. **Editar** en las dos últimas tarjetas abre sus ajustes en una hoja. La cabecera muestra cuántas de las 5 tarjetas están listas y tiene **Guardar borrador**. Al final de la vista previa tienes **Compartir** y **Enviar presupuesto**." },
+            { devices: ["tablet"], text: "Una tablet abre un editor en una sola pantalla en lugar de los pasos: cinco tarjetas (**Cliente y evento**, **Formación y tarifa**, **Fecha y sala**, **Producción y viaje**, **Facturación y condiciones**) junto a una vista previa **PDF en vivo** «Como lo ve el cliente», en el idioma del cliente. **Editar** en las dos últimas tarjetas abre sus ajustes en una hoja. La cabecera muestra cuántas de las 5 tarjetas están listas y tiene **Guardar borrador**. Al final de la vista previa tienes **Compartir** y **Enviar presupuesto**." },
             { devices: ["duoBook"], text: "Abierto como un libro, los pasos 1 y 2 muestran el presupuesto en directo en la otra página mientras escribes." },
             { devices: ["duoLaptop"], text: "En postura portátil, la vista previa del presupuesto ocupa la mitad de arriba y el formulario, con sus botones, pasa a la de abajo." },
-            { devices: ["duoClosed"], text: "Con el Duo cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
+            { devices: ["duoClosed"], text: "En un móvil de doble pantalla cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
           ],
         },
         {
@@ -114,13 +114,13 @@ const business: AreaText = {
             "Abre **Propuesta con opciones y condiciones**.",
             "Activa **Comparativa de opciones** para ofrecer varios tamaños de formación lado a lado. La app rellena las opciones a partir de tus paquetes; cambia el **Nombre de la opción**, los **Músicos**, el **Caché bruto**, el **Descuento** y la **Formación / instrumentos** de cada una, toca **Añadir opción** para tener más o quita alguna. El PDF incluye una página de resumen con la tabla comparativa.",
             "Escribe un **Subtítulo del presupuesto (opcional)**, que aparece bajo el título en el PDF.",
-            "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo**.",
+            "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo** o **PayPal**.",
             "Elige la **Política de cancelación**: **Flexible**, **Moderada** o **Estricta**.",
             "Escribe lo que el cliente deba leer en **Mensaje / notas para el cliente**.",
           ],
         },
         { type: "p", text: "Los totales se calculan igual en la pantalla, en el PDF, en la página del cliente y en la base de datos: subtotal, menos el descuento, más el IVA, y luego el anticipo como parte del total." },
-        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Anticipo recibido** en el presupuesto aceptado y elige cómo llegó: el concierto queda confirmado. **PayPal** sigue desactivado." },
+        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Anticipo recibido** en el presupuesto aceptado y elige cómo llegó: el concierto queda confirmado." },
       ],
     },
     {
@@ -189,7 +189,7 @@ const business: AreaText = {
             "Tócalo y usa **Compartir** cuando esté listo para enviarlo.",
           ],
         },
-        { type: "p", text: "En el iPad, **Guardar borrador** está en la cabecera del editor." },
+        { type: "p", text: "En una tablet, **Guardar borrador** está en la cabecera del editor." },
         { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Solo reciben la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar. Consulta [[ask-lineup-availability]]." },
       ],
     },
@@ -266,7 +266,7 @@ const business: AreaText = {
           title: "Dónde está",
           items: [
             "En la pantalla de compartir del presupuesto (**PDF listo**), bajo la vista previa del PDF. Al cambiarlo, el PDF se rehace en el nuevo idioma.",
-            "En el editor de presupuestos del iPad, bajo el **PDF en vivo**.",
+            "En el editor de presupuestos de la tablet, bajo el **PDF en vivo**.",
             "En la hoja **Enviar al cliente** de los contratos y los riders.",
           ],
         },
@@ -302,9 +302,9 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "En las apps de móvil y tablet, **Abrir PDF** abre el archivo en el visor del dispositivo: una app de PDF en Android, Quick Look en iPhone y iPad. Desde ahí lo guardas, lo compartes o lo imprimes." },
+            { devices: ["phone", "tablet"], text: "En las apps de móvil y tablet, **Abrir PDF** abre el archivo en el visor del dispositivo: el visor de PDF del propio sistema. Desde ahí lo guardas, lo compartes o lo imprimes." },
             { devices: ["web"], text: "En un ordenador el botón es **Descargar PDF** y guarda el archivo en tu ordenador; no hay hoja de compartir del sistema, así que **Compartir el PDF** lo descarga." },
-            { devices: ["tablet"], text: "El editor del iPad añade **Enviar presupuesto**, que envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "El editor de la tablet añade **Enviar presupuesto**, que envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -312,7 +312,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Envía un presupuesto por email",
-      summary: "Envía al cliente por email su enlace personal al presupuesto con el PDF, desde la pantalla de compartir o con Enviar presupuesto en el iPad.",
+      summary: "Envía al cliente por email su enlace personal al presupuesto con el PDF, desde la pantalla de compartir o con Enviar presupuesto en una tablet.",
       roles: ["admin"],
       kind: "task",
       keywords: ["presupuesto por email", "enviar presupuesto", "correo", "enviar desde el ipad"],
@@ -329,7 +329,7 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "En el iPad",
+          title: "En una tablet",
           items: [
             "Rellena el editor, también el email del cliente.",
             "Toca **Enviar presupuesto** bajo el PDF en vivo. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
@@ -370,6 +370,7 @@ const business: AreaText = {
             ["Rechazado", "«Has rechazado este presupuesto.» Aún puede aceptarlo o escribirte."],
             ["Ha pasado la fecha de validez", "«Este presupuesto caducó el {date}.» Aceptar y rechazar desaparecen; puede escribirte."],
             ["Enlace sustituido o desactivado", "«Este enlace no funciona.» y una indicación para pedir uno nuevo a la banda."],
+            ["La fecha del presupuesto se ha dado a otro concierto", "«Esta fecha ya no está disponible.» Aceptar y rechazar desaparecen."],
           ],
         },
         { type: "note", tone: "privacy", text: "La página solo muestra el resumen que has publicado, el nombre de la banda y la conversación. Nunca los músicos, sus cachés ni tus notas internas." },
@@ -411,7 +412,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Los admins reciben una push y una notificación en la app cuando el cliente abre el presupuesto por primera vez, lo acepta, lo rechaza o escribe. Una aceptación tiene además su propia tarjeta la próxima vez que un admin abre la app, con el importe y **Abrir el presupuesto** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Enlace nuevo** y **Desactivar enlace** preguntan antes, porque el enlace actual del cliente deja de funcionar al momento." },
-        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar al cliente**. También uno enviado que pasas a otro cliente (email o teléfono cambiados o quitados, o un nombre nuevo con un contacto nuevo): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Un presupuesto **aceptado** se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Duplicar**." },
+        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar al cliente**. También uno enviado que pasas a otro cliente (email o teléfono cambiados o quitados, o un nombre nuevo con un contacto nuevo): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Un presupuesto aceptado se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Duplicar**." },
       ],
     },
     {
@@ -583,7 +584,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "«Vuelve a presupuesto: el concierto sale de los calendarios de los músicos hasta que lo confirmes otra vez. Sus respuestas se conservan.» El presupuesto vinculado vuelve a donde estaba antes del sí: **Visto** o **Enviado** si el cliente lo tenía, **Borrador** si nunca se compartió." },
-        { type: "p", text: "Los ensayos y los conciertos personales no tienen **Volver a presupuesto**: nunca fueron presupuestos, así que no hay nada a lo que volver." },
+        { type: "p", text: "Los ensayos y los conciertos personales no tienen **Volver a presupuesto**: nunca fueron presupuestos, así que no hay nada a lo que volver. Un concierto pasado tampoco lo tiene." },
         { type: "note", tone: "tip", text: "Un miembro que abra mientras tanto un enlace al concierto ve «Aún sin confirmar»: vuelve a su calendario en cuanto lo confirmes de nuevo." },
       ],
     },
@@ -616,7 +617,7 @@ const business: AreaText = {
           title: "Eliminar",
           items: ["Abre el presupuesto, toca **Eliminar este presupuesto** y confirma «¿Eliminar {label}? No se puede deshacer.»"],
         },
-        { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer, y su enlace para el cliente deja de funcionar. Para liberar también la fecha, elimina el evento del presupuesto del calendario." },
+        { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer. Su enlace para el cliente deja de funcionar y su fecha provisional también sale del calendario. Un concierto ya confirmado a partir de él se queda." },
       ],
     },
     {
@@ -637,7 +638,7 @@ const business: AreaText = {
             "**+** (**Presupuesto**) arriba a la derecha empieza un presupuesto.",
           ],
         },
-        { type: "p", text: "Los presupuestos también están en el calendario como eventos provisionales. Usa allí el filtro **Presupuesto**; los borradores de presupuesto solo los ves tú." },
+        { type: "p", text: "Los presupuestos también están en el calendario como eventos provisionales. Usa allí el filtro **Presupuesto**. Los borradores de presupuesto los ven todos los admins de la banda, marcados como no compartidos; los miembros nunca los ven." },
         { type: "p", text: "El propio presupuesto muestra la fecha, los **Conceptos** con el subtotal, el descuento, el IVA y el **Total**, el anticipo, cuántos días le quedan de validez, cuándo se envió y se abrió, los datos del **Cliente** y luego la [[client-confirmation|confirmación del cliente]] y las acciones." },
       ],
     },
@@ -764,7 +765,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Exporta o imprime",
-          items: ["Toca el contrato y luego **PDF** (o **⋯** > **Descargar PDF**). En las apps de móvil y tablet el PDF se abre en el visor del dispositivo (una app de PDF en Android, Quick Look en iPhone y iPad): desde ahí lo guardas, lo compartes o lo imprimes. En un ordenador se descarga: imprímelo desde el archivo guardado."],
+          items: ["Toca el contrato y luego **PDF** (o **⋯** > **Descargar PDF**; en las apps de móvil y tablet la opción es **Abrir PDF**). En las apps de móvil y tablet el PDF se abre en el visor del dispositivo (el visor de PDF del propio sistema): desde ahí lo guardas, lo compartes o lo imprimes. En un ordenador se descarga: imprímelo desde el archivo guardado."],
         },
         {
           type: "steps",
@@ -882,27 +883,27 @@ const business: AreaText = {
       keywords: ["pago", "pagar a los músicos", "marcar como pagado", "pagado", "debido", "caché", "aún sin pagar"],
       related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
-        { type: "p", text: "Un pago está pendiente cuando un concierto de la banda ha terminado (confirmado o completado), el músico había confirmado, tiene un caché mayor que cero y aún no está marcado como pagado. Esto es lo que la banda paga a sus músicos, no lo que el cliente paga a la banda." },
+        { type: "p", text: "Un pago está pendiente cuando un concierto de la banda ha terminado (confirmado o completado), el músico había confirmado, tiene un caché mayor que cero y aún no se le ha pagado. Esto es lo que la banda paga a sus músicos, no lo que el cliente paga a la banda. Las partes de los músicos se desbloquean cuando el cliente ha pagado todo el concierto." },
         {
           type: "steps",
           title: "Paga a un músico o a todos (admins)",
           items: [
-            "En Inicio, en **Te toca**, toca **Pagos pendientes** (o su botón **Pagar**). También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
-            "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché y **PAGADO** o **PENDIENTE**.",
-            "Toca el interruptor redondo junto a un músico para marcarlo como pagado, o tócalo otra vez para deshacerlo. Al marcarlo como pagado, un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
-            "O toca **MARCAR TODO COMO PAGADO**. Marca a los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están.",
+            "En Inicio, en Te toca, toca **Pagos pendientes** (o su botón **Pagar**). También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
+            "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché. Un músico al que aún se debe tiene un botón **Pagar**. Mientras el cliente no haya pagado todo, la hoja dice **PARTES BLOQUEADAS** y **Pagar** está desactivado.",
+            "Toca **Pagar** junto a un músico: un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]). La fila dice entonces «Enviado» con el método y el día, y **Aún sin confirmar**. Pasa a «Pagado» cuando el músico toca **Recibido**. Después de 30 días sin respuesta, puedes **Cerrar** el pago tú mismo.",
+            "O toca **MARCAR TODO COMO PAGADO**. Registra el pago de los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están. El botón se oculta mientras las partes están bloqueadas.",
           ],
         },
-        { type: "p", text: "Las estadísticas tienen la misma lista, con **MARCAR TODO COMO PAGADO** por concierto; consulta [[analytics]]. Un músico pagado sale de la lista al momento." },
+        { type: "p", text: "Las estadísticas tienen la misma lista, con **MARCAR TODO COMO PAGADO** por concierto; consulta [[analytics]]. Un músico al que has pagado sale de la lista al momento; en Inicio, **1 pago sin confirmar** sigue en Te toca hasta que lo confirme." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto y los marca como pagados." },
-            { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en **Te toca**, en Inicio, con **Abrir**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y **PAGADO** o **PENDIENTE**. Los miembros no pueden cambiar cachés ni pagos. **Mi dinero** recoge cada concierto y cada pago del año ([[my-money]])." },
+            { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto, registra cada pago y ve quién lo ha confirmado." },
+            { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en Te toca, en Inicio, con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y el pago, con **Recibido** para tocar cuando ha llegado el dinero. Los miembros no pueden cambiar cachés ni pagos. **Mi dinero** recoge cada concierto y cada pago del año ([[my-money]])." },
             { role: "deputy", text: "Como un miembro: solo su propio caché del concierto que cubre." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "En el iPad, el espacio de trabajo del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "En una tablet, el espacio de trabajo del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },
       ],
     },
     {
@@ -918,7 +919,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abre la hoja de precios y toca **Reglas e impuestos**.",
-            "En **1. País y moneda**, toca tu **País**. Fija la moneda y su tipo de IVA general (por ejemplo España, EUR, 21%). Elige **Otro** si el tuyo no está en la lista.",
+            "En **1. País y moneda**, toca tu **País**. Fija la moneda y su tipo de IVA general (por ejemplo Estados Unidos, USD, 0%: el impuesto sobre las ventas depende del estado). Elige **Otro** si el tuyo no está en la lista.",
             "Cambia la **Moneda** si hace falta: EUR €, USD $, GBP £ o CHF.",
             "En **3. Impuestos, anticipo y validez**, ajusta el **Tipo de IVA por defecto**. Los conciertos en directo pueden tener un tipo reducido.",
             "Toca **Guardar cambios**.",
@@ -944,7 +945,7 @@ const business: AreaText = {
           rows: [
             ["Presupuestos", "Todo", "Nada. Los miembros solo reciben una tarjeta que les pide reservar la fecha: día, hora y lugar, sin caché"],
             ["Caché del concierto", "**Caché de la banda**, el caché de cada músico, el fondo de la banda, el anticipo", "Solo **Tu caché**"],
-            ["Pagos", "Todos los que se deben, cómo y cuándo se pagó cada uno, el extracto de cada músico", "Su propio pago y **PAGADO** / **PENDIENTE**, y su propio año en **Mi dinero** ([[my-money]])"],
+            ["Pagos", "Todos los que se deben, cómo y cuándo se pagó cada uno, el extracto de cada músico", "Su propio pago, que confirma con **Recibido** cuando llega el dinero; cómo quiere cobrar (**CÓMO ME PAGAN**); y su propio año en **Mi dinero** ([[my-money]])"],
             ["Solicitudes de saldo y recibos", "Cada saldo final, con su número y su PDF ([[invoice-and-receipt]])", "Nada"],
             ["Resumen de dinero y exportaciones", "Contratado, cobrado, neto, clientes que deben, los archivos CSV y los totales de fin de año ([[money-overview]], [[exports-and-year-end]])", "Nada"],
             ["Contratos y riders", "Todo", "Nada"],
@@ -954,7 +955,7 @@ const business: AreaText = {
             ["Listas de tareas", "Crear y editar", "Leer; marcar tareas en sus eventos"],
           ],
         },
-        { type: "p", text: "Los admins cambian los cachés; un miembro nunca puede cambiar un caché, un rol ni un pago, ni siquiera los suyos." },
+        { type: "p", text: "Los admins cambian los cachés; un miembro nunca puede cambiar un caché ni un rol, ni siquiera los suyos. En un pago, un miembro hace una sola cosa: confirmarlo con **Recibido**." },
       ],
     },
     {
@@ -981,8 +982,9 @@ const business: AreaText = {
           title: "Qué ves",
           items: [
             "**CONCIERTOS TOCADOS · {year}**: el total de tus cachés de los conciertos ya tocados ese año.",
-            "**PAGADO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan.",
-            "Cada concierto con su fecha y tu caché. Uno pagado dice cómo y cuándo, por ejemplo Pagado · Zelle · 14 nov, con la nota que escribió el admin.",
+            "**PAGADO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan. También aparece **SIN CONFIRMAR** mientras un pago espera tu confirmación.",
+            "Cada concierto con su fecha y tu caché. Un pago que el admin ha registrado dice cómo y cuándo, por ejemplo Enviado · Zelle · 14 nov, con la nota que escribió el admin y un botón **Recibido**: tócalo cuando haya llegado el dinero y la línea pasa a Pagado.",
+            "**CÓMO ME PAGAN**: el método y el identificador que ven los admins cuando te pagan. Toca **Añadir** (o **Cambiar**) para fijarlo.",
             "Las dos etiquetas de arriba cambian entre este año y el año pasado.",
           ],
         },
@@ -1004,7 +1006,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "El panel dice **Solo lo veis tú y los admins de la banda.** Los cachés de los demás músicos, el precio del concierto y el fondo de la banda nunca aparecen aquí." },
-        { type: "shot", id: "my-money", caption: "Mi dinero del año: pagado, pendiente, próximamente y cada concierto con tu caché." },
+        { type: "shot", id: "my-money", caption: "Mi dinero del año: pagado, sin confirmar, pendiente, próximamente y cada concierto con tu caché." },
       ],
     },
     {
@@ -1039,8 +1041,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En el iPad la pantalla va en dos columnas: el lado del cliente a la izquierda, el de la banda a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con el Duo abierto, **Beneficio por concierto**, **Ingresos por tipo de evento**, **Pagos pendientes**, **Músicos · totales del año** y **Exportaciones y cierre de año** pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tablet la pantalla va en dos columnas: el lado del cliente a la izquierda, el de la banda a la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "Con un móvil de doble pantalla abierto, **Beneficio por concierto**, **Ingresos por tipo de evento**, **Pagos pendientes**, **Músicos · totales del año** y **Exportaciones y cierre de año** pasan a la segunda pantalla, titulada **De dónde viene**." },
             { devices: ["duoLaptop"], text: "En postura portátil, el resumen de dinero y los totales de eventos van en la mitad de arriba." },
           ],
         },
@@ -1108,8 +1110,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En el iPad el resumen va en dos columnas: las casillas, el gráfico y los clientes que deben a la izquierda; el beneficio por concierto, los totales de los músicos y las exportaciones a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con el Duo abierto, el beneficio por concierto, los totales de los músicos y las exportaciones pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tablet el resumen va en dos columnas: las casillas, el gráfico y los clientes que deben a la izquierda; el beneficio por concierto, los totales de los músicos y las exportaciones a la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "Con un móvil de doble pantalla abierto, el beneficio por concierto, los totales de los músicos y las exportaciones pasan a la segunda pantalla, titulada **De dónde viene**." },
           ],
         },
         { type: "note", tone: "privacy", text: "El resumen de dinero es solo para admins. Para un miembro la app ni siquiera pide estos números, y el servidor rechaza a quien no sea admin de la banda." },
@@ -1152,7 +1154,7 @@ const business: AreaText = {
           type: "list",
           title: "Totales de fin de año",
           items: [
-            "Cada músico: sus conciertos, lo que se le pagó en el año y lo que queda por pagar.",
+            "Cada músico: sus conciertos, lo que se le pagó en el año y lo que queda por pagar. Un pago que el músico aún no ha confirmado se muestra aparte, como **Enviado, sin confirmar**.",
             "Lo pagado en el año va por fecha de pago: un concierto del año pasado pagado en enero cuenta este año.",
             "Cada sustituto: los cachés acordados para los conciertos del año. Los sustitutos no se marcan como pagados en BandWith, y la línea lo dice.",
           ],
@@ -1195,7 +1197,7 @@ const business: AreaText = {
       keywords: ["estadísticas por miembro", "asistencia", "conciertos tocados", "ganado", "se le debe", "antiguo miembro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La tarjeta **Miembros**, al final de las estadísticas, muestra a cada músico con una línea como «{count} tocados · {count} próximos · {count} ensayos», además de los rechazos y los «sin responder» cuando los hay, sus ganancias y una etiqueta «{amount} pendiente de pago» cuando la banda aún le debe dinero." },
+        { type: "p", text: "La tarjeta **Miembros**, al final de las estadísticas, muestra a cada músico con una línea como «{count} tocados · {count} próximos · {count} ensayos», además de los rechazos y los «sin responder» cuando los hay, sus ganancias, una etiqueta «{amount} pendiente de pago» cuando la banda aún le debe dinero y una etiqueta «{amount} sin confirmar» mientras un pago espera su confirmación." },
         {
           type: "list",
           title: "Cómo cuenta",
@@ -1341,7 +1343,7 @@ const business: AreaText = {
     { q: "He cambiado un presupuesto después de enviarlo. ¿El cliente ve el cambio?", a: "Sí, su página muestra la nueva versión con «Actualizado el». Toca Enviar la actualización en el presupuesto para avisarle.", roles: ["admin"] },
     { q: "¿Puedo enviar el presupuesto en inglés aunque mi app esté en español?", a: "Sí. Elige EN en Idioma del cliente, en la pantalla de compartir. Se recuerda para ese cliente en este dispositivo.", roles: ["admin"] },
     { q: "¿Por qué INGRESOS en Inicio no coincide con Ingresos en Flujo de caja?", a: "INGRESOS en Inicio suma los cachés de este año de los conciertos confirmados. Flujo de caja suma los movimientos de ingreso que has registrado.", roles: ["admin"] },
-    { q: "¿Cómo pago a un sustituto o a un miembro?", a: "Págales fuera de la app y luego márcalos como pagados en la hoja Caché y pagos del concierto o con MARCAR TODO COMO PAGADO.", roles: ["admin"] },
+    { q: "¿Cómo pago a un sustituto o a un miembro?", a: "Paga a un miembro fuera de la app, luego toca Pagar en la hoja Caché y pagos del concierto (o MARCAR TODO COMO PAGADO) y di cómo y cuándo: el miembro confirma con Recibido. A los sustitutos no se les marca como pagados en BandWith: los totales de fin de año muestran el caché acordado con ellos.", roles: ["admin"] },
     { q: "¿La solicitud de saldo numerada es una factura fiscal?", a: "No. Es una solicitud de pago numerada para tu cliente y para tus cuentas, y un recibo cuando está pagada. Donde la ley pide una factura fiscal, emítela como lo haces hoy.", roles: ["admin"] },
     { q: "¿BandWith presenta un 1099 o guarda los formularios W-9?", a: "No. Guarda un sí o un no para «W-9 archivado» y marca quién llega al umbral del 1099-NEC o lo supera, como recordatorio para tus propias cuentas. No es asesoramiento fiscal.", roles: ["admin"] },
     { q: "¿Un miembro puede cambiar su propio caché?", a: "No. Solo los admins cambian los cachés y los pagos.", roles: ["member"] },
@@ -1362,7 +1364,7 @@ const business: AreaText = {
     { term: "Anticipo", definition: "La parte del total que paga el cliente para asegurar la fecha.", see: "quote-billing-and-terms" },
     { term: "Idioma del cliente", definition: "El idioma del PDF, del mensaje y de la página del cliente, elegido por cliente y recordado en tu dispositivo.", see: "client-language" },
     { term: "Rider", definition: "Un documento técnico para el local: escenario, corriente, sonido, hospitalidad, con el plano de escenario del concierto si está vinculado.", see: "contract-riders" },
-    { term: "Pago", definition: "Lo que la banda debe a un músico por un concierto que ya ha terminado. Un admin lo marca como pagado.", see: "payouts-due" },
+    { term: "Pago", definition: "Lo que la banda debe a un músico por un concierto que ya ha terminado. Un admin registra el pago y el músico lo confirma con Recibido.", see: "payouts-due" },
     { term: "Flujo de caja", definition: "El libro de cuentas de la banda con los ingresos y gastos registrados.", see: "money-on-home" },
     { term: "Resumen de dinero", definition: "Lo contratado, cobrado, por cobrar, músicos, gastos y neto del año en Estadísticas. Solo para admins.", see: "money-overview" },
     { term: "Número de solicitud", definition: "El número que recibe un saldo final la primera vez que se envía, de la serie propia de la banda para ese año.", see: "invoice-and-receipt" },

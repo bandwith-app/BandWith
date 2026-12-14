@@ -33,7 +33,7 @@ const gigs: AreaText = {
             "Bist du in zwei oder mehr Bands, hat jede Band ihre eigene Farbe: ein kleiner umrandeter Punkt am Tag, neben dem Bandnamen auf den Karten und im Tagesfenster sowie auf den Pillen des Bandfilters. Ein Admin wählt sie in den Banddetails ([[band-logo-and-details]]).",
             "Die Legende unter dem Raster: **Gig**, **Probe**, **Angebot** (nur Admins) und **privat**. Admins mit gespeicherten Entwürfen sehen zusätzlich **Entwurf · nur du** (ein gestricheltes, blasses Quadrat).",
             "**Demnächst**: eine Karte pro Termin, der nächste zuerst. Wiederkehrende Proben zeigen jeden ihrer nächsten Termine als eigene Karte.",
-            "Ganz unten **{count} vergangene Termine** mit dem Link **Archiv vergangener Termine**. **Alle ansehen** neben **Demnächst** öffnet dasselbe Archiv.",
+            "Ganz unten **{count} vergangene Termine** mit dem Link **Archiv vergangener Termine**.",
           ],
         },
         {
@@ -109,7 +109,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Tippe im **Kalender** auf **Termine suchen** (die Lupe oben rechts in der Kopfzeile).",
-            "Tippe in das Feld. Gesucht wird in **Titel, Location, Stadt, Kunde** und Notizen.",
+            "Tippe in das Feld. Gesucht wird in Titel, Location, Stadt, Kunde und Notizen.",
             "Grenze die Ergebnisse mit den Tabs ein: **ALLE**, **GIGS**, **PROBEN**, **ANGEBOTE** (nur Admins) und **VERGANGEN**.",
             "Tippe auf ein Ergebnis, um es zu öffnen.",
             "Tippe auf **Suche schließen** (oben links) oder drück Escape, um zurückzugehen. Beim Schließen wird die Suche geleert.",
@@ -199,7 +199,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im iPad-Editor steht der Monat direkt in der Karte **Datum & Uhrzeit**, mit denselben Zahlen darunter." },
+            { devices: ["tablet"], text: "Im Tablet-Editor steht der Monat direkt in der Karte **Datum & Uhrzeit**, mit denselben Zahlen darunter." },
             { devices: ["duoLaptop"], text: "Der Planer zeigt oben die **Freie Wochenenden** des Monats. Siehe [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -315,7 +315,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Geld der Band",
           items: [
-            "**Band-Zuschlag / Leistungen**: Geld, das die Band zusätzlich zu den Gagen der Musiker berechnet. Leistungs-Chips wie **+ Sound (300 €)** fügen die aktiven Leistungen der Band aus den Preiseinstellungen hinzu.",
+            "**Band-Zuschlag / Leistungen**: Geld, das die Band zusätzlich zu den Gagen der Musiker berechnet. Leistungs-Chips wie **+ Sound (300 $)** fügen die aktiven Leistungen der Band aus den Preiseinstellungen hinzu.",
             "Die Band-Gage des Gigs ist die Summe der Musikergagen plus Band-Zuschlag. Was nicht an Musiker ausgezahlt wird, kommt in die **Bandkasse**.",
             "**Gage noch offen**: Das Datum steht jetzt fest, das Geld später. Die Gagenfelder verschwinden, jede Gage wird als 0 gespeichert, die Einladungen sagen, dass die Gage noch besprochen wird, und der Gig zeigt **Noch offen**.",
           ],
@@ -338,7 +338,7 @@ const gigs: AreaText = {
           title: "Zeiten",
           items: [
             "**Beginn** und **Ende** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
-            "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet. Erst dann wird er zu einem vergangenen Gig.",
+            "Auf seiner eigenen Seite bleibt ein Gig anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet. Die Liste im Kalender und das Archiv vergangener Termine richten sich nach dem Datum: Dort wandert der Gig in die Vergangenheit, wenn sein Tag vorbei ist.",
             "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **LOAD-IN** und **SOUNDCHECK**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
           ],
         },
@@ -380,8 +380,8 @@ const gigs: AreaText = {
       keywords: ["iPad", "Tablet", "Editor", "Live-Vorschau", "neuer Gig iPad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
-        { type: "p", text: "Auf dem iPad (oder in einem anderen breiten Fenster ohne die Dual-Screen-Leiste) öffnet **Neuer Gig** den Editor. Er hat dieselben Felder und speichert denselben Gig wie der Schritt-Assistent. Danach bearbeitest du einen Gig direkt auf seiner Seite ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "Der iPad-Editor: nummerierte Karten links, die Live-Vorschau rechts." },
+        { type: "p", text: "Auf einem Tablet (oder in einem anderen breiten Fenster ohne die Dual-Screen-Leiste) öffnet **Neuer Gig** den Editor. Er hat dieselben Felder und speichert denselben Gig wie der Schritt-Assistent. Danach bearbeitest du einen Gig direkt auf seiner Seite ([[edit-a-gig]])." },
+        { type: "shot", id: "ipad-gig-composer", caption: "Der Tablet-Editor: nummerierte Karten links, die Live-Vorschau rechts." },
         {
           type: "steps",
           items: [
@@ -456,7 +456,7 @@ const gigs: AreaText = {
             "Öffne den Gig. Admins ändern ihn direkt auf seiner Seite: **Optionen** (der …-Button oben), der Stift neben der Location, die Zeit-Kacheln und **ÄNDERN** neben einem Bereich.",
             "Ein Fenster öffnet sich nur mit diesem Teil, zum Beispiel **Titel, Datum & Zeiten**, **Location & Adresse** oder **Besetzung**.",
             "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, ✕, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
-            "Die Setlist bearbeitest du direkt im Bereich **SETLIST**, mit eigenem **Speichern** (siehe [[edit-a-gig-setlist]]).",
+            "Die Setlist hat ihren eigenen Editor: Tippe neben **SETLIST** auf **ÄNDERN**. Er hat ein eigenes **Speichern** (siehe [[edit-a-gig-setlist]]).",
           ],
         },
         {
@@ -495,7 +495,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Gig und scroll ganz nach unten.",
+            "Öffne den Gig.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diesen Gig löschen** (bei einem vergangenen Gig: **Aus dem Archiv entfernen**).",
             "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um ihn zu behalten.",
           ],
@@ -532,7 +532,7 @@ const gigs: AreaText = {
             "Wähle **Feed** (4:5-Bild für einen Beitrag) oder **Story** (9:16).",
             "Admins: Schreib einen **Öffentlicher Titel**, wenn der Titel des Gigs nicht fürs Publikum gedacht ist, und schalte **Location anzeigen** aus, um nur den Ort zu zeigen.",
             "Admins: Schalte **Öffentlicher Gig** ein, damit der Gig eine eigene Seite bekommt. Der Link erscheint unter der Karte.",
-            "Tippe auf **Teilen** und wähle die App. Am Computer speichert **Bild herunterladen** die Karte und **Link kopieren** kopiert den Link.",
+            "Tippe auf **Teilen** und wähle die App. Am Computer speichert **Bild herunterladen** die Karte. Sobald der Gig öffentlich ist, kopiert **Link kopieren** auf jedem Gerät seinen Link.",
           ],
         },
         {
@@ -583,8 +583,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Der Kopfbereich",
           items: [
-            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), **Live öffnen** (der Play-Button) bei anstehenden Band-Gigs und **Optionen** (…). Siehe [[stage-mode]]. Unten folgt ein großer Button dem Datum: vor dem Gig nennt **Ergänzen: …** was noch fehlt und öffnet es (Admins), am Tag des Gigs ist es **Live öffnen**, nach dem Gig **Als bezahlt markieren**, solange Musiker noch Geld bekommen (Admins).",
-            "Sobald du scrollst, bleibt diese Leiste oben angeheftet, so ist Zurück immer erreichbar. Über dem Kopfbereich behält sie die Farbe des Gigs; weiter unten zeigt sie den Titel des Gigs. Auf dem Handy hat sie außerdem **ÜBERSICHT**, **SETLIST**, **RIDER & BÜHNE** und **GELD** (Admins): Tippe auf eins, um zu diesem Teil der Seite zu springen.",
+            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), **Live öffnen** (der Play-Button) bei anstehenden Band-Gigs und **Optionen** (…). Siehe [[stage-mode]]. Unten folgt ein großer Button dem Datum: vor dem Gig nennt **Ergänzen: …** was noch fehlt und öffnet es (Admins), am Tag des Gigs ist es **Live öffnen**, nach dem Gig **Als bezahlt markieren**, solange Musiker noch Geld bekommen (Admins; nicht, solange die Anteile gesperrt sind, siehe [[fee-and-payouts-on-a-gig]]).",
+            "Sobald du scrollst, bleibt diese Leiste oben angeheftet, so ist Zurück immer erreichbar. Über dem Kopfbereich behält sie die Farbe des Gigs; weiter unten zeigt sie den Titel des Gigs. Auf dem Handy hat sie außerdem **ÜBERSICHT**, **GELD** (Admins), **RIDER & BÜHNE** und **SETLIST**, in der Reihenfolge der Seite: Tippe auf eins, um zu diesem Teil der Seite zu springen.",
             "Chips: **GIG** (oder **VERGANGENER GIG**), **BESTÄTIGT**, **EINLADUNG OFFEN**, solange deine Antwort fehlt, der Eventtyp (**HOCHZEIT**, **CLUB**…) und der Bandname.",
             "Der Titel, der Tag in großen Punkten und der Monat.",
             "Die Location (tippe darauf oder auf **KARTE**, um die Karte zu öffnen), die Adresse und das Datum mit Beginn und Ende.",
@@ -595,17 +595,17 @@ const gigs: AreaText = {
           type: "list",
           title: "Die Abschnitte der Reihe nach",
           items: [
-            "Deine Antwortkarte, wenn deine Einladung noch offen ist: **Deine Antwort** · **Bist du dabei?** mit **ZUSAGEN** und **ABSAGEN**. Siehe [[answer-a-gig-invitation]].",
+            "Deine Antwort, wenn deine Einladung noch offen ist: eine Leiste, fest am unteren Bildschirmrand, mit der Überschrift **Bist du dabei?** und mit **ZUSAGEN** und **ABSAGEN**. Siehe [[answer-a-gig-invitation]].",
             "Zeitkacheln: **LOAD-IN**, **SOUNDCHECK** und **SHOW**.",
             "**SHOW-BEREITSCHAFT** bei anstehenden Gigs. Siehe [[show-readiness]].",
             "**EQUIPMENT-KIT**: das Kit aus dem Inventar, das zu diesem Gig mitgeht. Siehe [[gear-kits]].",
             "Die Gagenkarte: **Band-Gage** mit **GAGE & AUSZAHLUNGEN** für Admins, **Deine Gage** mit **AUSZAHLUNGSDETAILS** für Mitglieder. Siehe [[fee-and-payouts-on-a-gig]].",
-            "**BESETZUNG · {confirmed}/{total}**: wer spielt und wie die Antworten lauten. Tippe darauf oder auf **DETAILS** für die vollständige Liste.",
+            "**BESETZUNG · {confirmed}/{total}**: wer spielt und wie die Antworten lauten. Tippe darauf für die vollständige Liste. Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das die Besetzung zum Ändern öffnet.",
             "**RIDER & BÜHNE** mit **ÖFFNEN**. Siehe [[rider-and-stage]].",
             "**SETLIST** mit der Zahl der Songs. Siehe [[gig-setlist]].",
             "**AUFGABEN** mit **{done} von {total} erledigt**: Tippe auf eine Aufgabe, um sie abzuhaken.",
-            "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf oder auf **DETAILS** für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Admins haben dort **ÄNDERN**, um Kunde und Notizen zu ändern.",
-            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
+            "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das Kunde und Notizen ändert.",
+            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
           ],
         },
         {
@@ -675,9 +675,9 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne einen anstehenden Band-Gig und scroll zu **SETLIST**.",
-            "Drück lange auf einen Song und zieh ihn an eine neue Stelle. Tippe auf das X bei einem Song, um ihn zu entfernen.",
-            "Tippe auf **Songs hinzufügen**, um aus der Bibliothek zu wählen. Bei mehreren Sets wählst du zuerst das Set.",
+            "Öffne einen anstehenden Band-Gig und scroll zu **SETLIST**. Der Bereich ist eine Vorschau nur zum Lesen: die Zahl der Songs und die ersten Songs.",
+            "Tippe neben **SETLIST** auf **ÄNDERN**. Die Setlist öffnet sich in einem Fenster. Drück lange auf einen Song und zieh ihn an eine neue Stelle; tippe auf das X bei einem Song, um ihn zu entfernen.",
+            "Tippe auf **Songs hinzufügen**, um aus der Bibliothek zu wählen. Bei mehreren Sets hat jedes Set sein eigenes **Songs zu Set … hinzufügen**.",
             "Eine Leiste zeigt **Ungespeicherte Änderungen**. Tippe auf **Speichern** oder auf **Abbrechen**, um alles rückgängig zu machen.",
           ],
         },
@@ -686,17 +686,17 @@ const gigs: AreaText = {
           type: "list",
           title: "Was der Abschnitt zeigt",
           items: [
-            "Nummern, die über die Sets hinweg laufen (01, 02…), Titel, Interpret, Tonart, Länge und **TEXTE**, wenn ein Song einen Text oder ein Chart hat.",
+            "Die ersten Songs mit Nummer, Titel, Interpret, Tonart und Länge. Bei Sets zeigt jedes Set seinen Namen, seine Anzahl und seine ersten Songs.",
             "**SET-VERLAUF · ENERGIE**: eine Punktsäule pro Song, so hoch wie der Song lang ist, von **OPENER → ZUGABE** (2 bis 24 Songs).",
             "**{duration} GESAMT** für das ganze Set.",
-            "Tippe auf die Zahl der Songs, um **Setlist · {count}** in einem Fenster zu öffnen.",
+            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist nur zum Lesen.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist hier: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig, im Fenster)." },
-            { role: "member", text: "Sieht die Setlist nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor." },
+            { role: "member", text: "Sieht die Vorschau und die ganze Setlist, nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
         { type: "note", tone: "tip", text: "Die Setlist wird auf dem Handy gespeichert. In einer Location ohne Empfang hat Live die Songs trotzdem. Wurde sie nie geladen, sagt der Abschnitt das." },
@@ -725,17 +725,17 @@ const gigs: AreaText = {
             "Beim Sichern des Plans wird die Kanalliste für dich gefüllt: Jedes Instrument fügt seine üblichen Kanäle in Pult-Reihenfolge hinzu (Drums: Kick, Snare, OH L und OH R; Bass: ein DI-Kanal; eine DI-Box: ihre eigene Leitung). Entfernst du ein Element, verschwinden seine Kanäle.",
             "Tippe neben **Kanalliste** auf **LISTE BEARBEITEN**, um nachzujustieren: **KANAL HINZUFÜGEN**, **QUELLE**, **MIKRO / DI** und **Wer** ändern, für jeden Kanal Stativ, 48V und Notizen für die Tontechnik festlegen ([[input-list-for-the-engineer]]), per Ziehen umsortieren, dann **LISTE SICHERN**. In einem neuen Kanal ist **MIKRO / DI** leer und zeigt das übliche Mikro, SM58, in Grau: Tippe auf ✓ rechts im Feld, um es zu übernehmen, oder gib dein eigenes ein. Deine Änderungen bleiben erhalten, wenn du den Plan erneut sicherst. **AUS DER BESETZUNG ERSTELLEN** im Editor beginnt die Liste neu mit den Instrumenten der Besetzung.",
             "Gibt es noch keine Kanäle, tippe unter **Kanalliste** auf **AUS DER BESETZUNG ERSTELLEN**. Ändert sich die Besetzung später, bietet die Liste **AUS DER BESETZUNG AKTUALISIEREN** oder **DIESE LISTE BEHALTEN** an. Hast du die Liste von Hand bearbeitet, fragt BandWith vorher (**Kanalliste neu erstellen?**), weil deine Änderungen ersetzt würden.",
-            "Tippe neben **Wer bringt was** auf **ÄNDERN**, prüfe die aus der Besetzung vorgeschlagene Liste, schreib **BAND BRINGT** und **LOCATION STELLT** (eins pro Zeile), hak **Die Location hat zugestimmt** an, wenn es geklärt ist, und tippe auf **SICHERN**.",
+            "Tippe neben **Wer bringt was** auf **ÄNDERN**, schreib **BAND BRINGT** und **LOCATION STELLT** (eins pro Zeile), hak **Die Location hat zugestimmt** an, wenn es geklärt ist, und tippe auf **SICHERN**.",
           ],
         },
         {
           type: "steps",
           title: "An die Location schicken",
           items: [
-            "Tippe auf **LINK MIT DER LOCATION TEILEN** (oder **Rider-Link teilen**) und schick ihn auf dem üblichen Weg.",
+            "Tippe auf **TEILEN** (auf einem Tablet **LINK MIT DER LOCATION TEILEN**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg.",
             "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
             "Für das Pult der Tontechnik tippe neben **Kanalliste** auf **CSV**.",
-            "Der Rider zeigt **AN LOCATION GESENDET {date}**. Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
+            "Der Rider zeigt **GESENDET** mit dem Datum (auf einem Tablet **AN LOCATION GESENDET {date}**). Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
           ],
         },
         {
@@ -779,9 +779,9 @@ const gigs: AreaText = {
           title: "Die Details ausfüllen (Admins)",
           items: [
             "Öffne den Gig, tippe neben **RIDER & BÜHNE** auf **ÖFFNEN** und dann neben **Kanalliste** auf **LISTE BEARBEITEN**.",
-            "Tippe auf einen Kanal, um ihn zu öffnen.",
+            "Tippe bei einem Kanal auf den Stift, um ihn zu öffnen.",
             "Wähle unter **STATIV** **Groß**, **Klein**, **Klemme** oder **Keins**.",
-            "Schalte **48V-Phantomspeisung** für ein Kondensatormikrofon oder eine aktive DI ein.",
+            "Schalte **48V** (Phantomspeisung) für ein Kondensatormikrofon oder eine aktive DI ein.",
             "Schreib unter **NOTIZEN** bis zu 60 Zeichen für die Tontechnik, etwa wo das Mikro hinkommt.",
             "Tippe auf **LISTE SICHERN**.",
           ],
@@ -839,9 +839,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Wie BandWith sie wählt",
           items: [
-            "Eine Band, die aus den USA Rechnungen stellt, bekommt Fuß; eine Band in jedem anderen Land bekommt Meter.",
-            "Ist noch kein Land festgelegt, bekommt eine Band, die in US-Dollar kalkuliert, Fuß.",
-            "Bis ein Admin wählt, folgen die Einheiten diesen beiden Regeln.",
+            "Eine Band, die in US-Dollar kalkuliert, bekommt Fuß; eine Band mit jeder anderen Währung bekommt Meter.",
+            "Bis ein Admin wählt, folgen Rider und Bühne eines Gigs dieser Regel. Das Land, aus dem die Band Rechnungen stellt, ändert sie nicht.",
           ],
         },
         {
@@ -855,7 +854,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Ein Wechsel der Einheiten verschiebt nichts: Der Plan behält seine Größe, es ändern sich nur die Zahlen, die du liest und eingibst. Eine ganze Zahl in Fuß bleibt nach dem Sichern ganz." },
-        { type: "p", text: "Meilen oder Kilometer für Anfahrt und Ausgaben folgen derselben Länderregel; siehe [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "Meilen oder Kilometer sind eine eigene Wahl: Die Anfahrt eines Gigs folgt dem Land, aus dem die Band Rechnungen stellt; siehe [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -875,7 +874,7 @@ const gigs: AreaText = {
             "Öffne den Gig, tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**, dann unter **Bühnenplan** auf **ÄNDERN**.",
             "Tippe in der zweiten Reihe der Chips (**Equipment hinzufügen**) auf **Podest**, **Stromanschluss**, **Mikrofonstativ** oder **In-Ear-Empfänger**. Oder halte eine freie Stelle, um genau dort eins hinzuzufügen.",
             "Halte das neue Element, bis es sich anhebt, zieh es an seinen Platz und lass los. Ein neues Podest startet dort, wo meist das Schlagzeug steht.",
-            "Tippe auf ein Podest, um Breite, Tiefe und Höhe einzugeben, in den [[stage-units|Bühneneinheiten]] deiner Band. Es startet mit 8 × 8 ft und 1 ft Höhe (2 × 2 m und 40 cm Höhe bei Metern).",
+            "Tippe auf ein Podest, um Breite, Tiefe und Höhe einzugeben, in den [[stage-units|Bühneneinheiten]] deiner Band. Es startet mit 8 × 8 ft und 1 ft Höhe (2 × 2 m und 0,4 m Höhe bei Metern).",
             "Tippe auf einen Stromanschluss, um **Steckdosen** und **Ampere** festzulegen, und sag mit **Beschriftung**, wo er ist, zum Beispiel Rückwand.",
             "Tippe auf einen In-Ear-Empfänger und fülle **Wer ihn trägt** aus. Auch ein Mikrofonstativ hat eine **Beschriftung**.",
             "Tippe auf **PLAN SICHERN**.",
@@ -955,7 +954,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Auf Seite 2 stehen „Wer bringt was“, die anderen Layouts, die Bedingungen und das Catering." },
-        { type: "note", tone: "tip", text: "Das Papierformat folgt deiner Band wie ihre Bühneneinheiten: US Letter für eine US-Band, sonst A4." },
+        { type: "note", tone: "tip", text: "Das Papierformat folgt den Bühneneinheiten deiner Band: US Letter bei Fuß, A4 bei Metern." },
         { type: "note", tone: "privacy", text: "Die Location sieht die Kontaktperson, die du auf die Karte setzt. Das Tech Pack zeigt nie den Kunden oder irgendeine Gage." },
         { type: "shot", id: "rider-day-of-show", caption: "Das Blatt Showtag: wen die Location am Showtag anruft, Einlass und Sperrstunde." },
       ],
@@ -1193,7 +1192,7 @@ const gigs: AreaText = {
     {
       id: "fee-and-payouts-on-a-gig",
       title: "Gage und Auszahlungen eines Gigs",
-      summary: "Sieh die Band-Gage und was jedem Musiker zusteht, und markiere Musiker nach der Show als bezahlt.",
+      summary: "Sieh die Band-Gage und was jedem Musiker zusteht, bezahl die Musiker nach der Show und bestätige das Geld, das du erhalten hast.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "Bandkasse", "Anzahlung", "meine Gage", "Zahlung", "angenommenes Angebot", "Rabatt"],
@@ -1203,10 +1202,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Die Musiker bezahlen (Admins)",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {paid} VON {total} BEZAHLT**.",
-            "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**), um ihn als bezahlt oder nicht bezahlt zu markieren. Beim Markieren als bezahlt fragt BandWith, wie und wann ([[how-a-musician-was-paid]]).",
-            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**, um alle Musiker zu markieren, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind.",
+            "Bis der Kunde den Gig ganz bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus: Die Anteile der Musiker werden frei, wenn die Zahlung des Kunden vollständig ist.", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Bezahlen**. Das Fenster fragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht bestätigt**. Sie wechselt zu Bezahlt, wenn der Musiker auf **Erhalten** tippt.",
+            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN** für alle Musiker, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
             "Tippe auf den Stift (**Gage bearbeiten**), um die Gagen, **Gage noch offen** oder den Band-Zuschlag zu ändern.",
             "Tippe auf **Ausgabe hinzufügen** für Kosten des Gigs, etwa Fahrtkosten oder eine Miete: Sie gehen von der Bandkasse ab ([[gig-expenses-and-mileage]]).",
           ],
@@ -1218,7 +1217,7 @@ const gigs: AreaText = {
             "Stammt der Gig aus einem Angebot, das der Kunde angenommen hat, zeigt das Gagenfenster **Angenommenes Angebot** mit Nummer und Betrag.",
             "Gibst du einen anderen Betrag ein, fragt das Fenster nach dem Grund: Fülle **Warum es abweicht (Pflicht)** aus, zum Beispiel ein Barzahlungsrabatt oder eine Agenturprovision. Oder tippe auf **Ans Angebot angleichen**, um zum Betrag zurückzukehren, den der Kunde angenommen hat.",
             "Solange die beiden abweichen, sagt die Gagenkarte das in Orange, mit deinem Grund, und **GAGE & AUSZAHLUNGEN** bietet **Ans Angebot angleichen oder Grund nennen** an.",
-            "Stimmen sie überein, zeigt das Fenster **Wie mit dem Kunden vereinbart** und die Angebotsnummer.",
+            "Stimmen sie überein, zeigt das Fenster **Wie vereinbart · …** mit der Nummer des Angebots oder **Wie mit dem Kunden vereinbart**, wenn das Angebot keine Nummer hat.",
           ],
         },
         {
@@ -1226,7 +1225,7 @@ const gigs: AreaText = {
           title: "Was die Gagenkarte zeigt",
           items: [
             "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
-            "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit dem Status bezahlt oder nicht bezahlt öffnet.",
+            "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },
         {
@@ -1235,7 +1234,7 @@ const gigs: AreaText = {
           items: [
             "Nach einem stattgefundenen Band-Gig ist jeder bestätigte Musiker mit einer Gage über null fällig, der nicht als bezahlt markiert ist. Offene und abgesagte Musiker bekommen nichts.",
             "Shows, die nach Mitternacht enden, zählen erst, wenn sie wirklich vorbei sind.",
-            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Bezahlen**: Ein Tipp auf die Zeile öffnet den Gig in diesem Fenster. Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**.",
+            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Bezahlen**: Ein Tipp auf die Zeile öffnet den Gig in diesem Fenster. Solange der Kunde nicht alles bezahlt hat, heißt die Zeile stattdessen **Gagen gesperrt**. Eine Zahlung, die ein Musiker noch nicht bestätigt hat, erscheint als **1 Gage nicht bestätigt**.", "Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht immer nur seine eigene Gage und Auszahlung. Band-Gage, Gagen anderer Musiker, Bandkasse und Anzahlung sind für Admins." },
@@ -1257,7 +1256,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Eine Ausgabe hinzufügen",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Tippe auf **Ausgabe hinzufügen**.",
             "Wähle die Art: **Fahrtkosten**, **Miete**, **Provision**, **Parken und Maut**, **Essen**, **Equipment** oder **Sonstiges**.",
             "Gib bei **Fahrtkosten** die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km** außerhalb der USA). Gib bei **Provision** den Prozentsatz der Gig-Gage ein. Beim Rest gibst du den **Betrag** ein.",
@@ -1282,20 +1281,20 @@ const gigs: AreaText = {
     {
       id: "how-a-musician-was-paid",
       title: "Festhalten, wie und wann ein Musiker bezahlt wurde",
-      summary: "Markiere eine Auszahlung mit Zahlungsart, Datum und einer Notiz und lade für jeden Musiker eine Abrechnung herunter.",
+      summary: "Halte eine Auszahlung mit Zahlungsart, Datum und einer Notiz fest, lass den Musiker sie bestätigen und lade für jeden Musiker eine Abrechnung herunter.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["auszahlung", "bezahlt", "zelle", "venmo", "paypal", "bar", "scheck", "überweisung", "zahlungsdatum", "zahlungsart", "abrechnung", "pdf", "jahresende"],
       related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Wenn du einen Musiker als bezahlt markierst, fragt BandWith, wie und wann. Der Eintrag bleibt beim Gig und kommt in die Abrechnung des Musikers. BandWith hält die Zahlung fest; es überweist kein Geld." },
+        { type: "p", text: "Wenn du einen Musiker bezahlst, fragt BandWith, wie und wann, und der Musiker bestätigt, dass das Geld angekommen ist. Der Eintrag bleibt beim Gig und kommt in die Abrechnung des Musikers. BandWith hält die Zahlung fest; es überweist kein Geld." },
         {
           type: "steps",
           title: "Einen Musiker als bezahlt markieren (Admins)",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
-            "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**). Das Blatt **Als bezahlt markieren** öffnet sich.",
-            "Wähle unter **Wie bezahlt wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**.",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
+            "Tippe neben einem Musiker auf **Bezahlen**. Das Blatt **Als bezahlt markieren** öffnet sich. Hat der Musiker angegeben, wie er bezahlt werden möchte, steht das oben, mit **Öffnen und bezahlen** oder **Kopieren und bezahlen**, um ihn in deiner eigenen App zu bezahlen.",
+            "Wähle unter **Wie bezahlt wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**. **Weitere Methoden** zeigt die anderen.",
             "Prüfe **Bezahlt am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",
             "Füge eine **Notiz (optional)** mit bis zu 120 Zeichen hinzu, zum Beispiel eine Schecknummer.",
             "Tippe auf **Als bezahlt markieren**.",
@@ -1305,10 +1304,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Danach",
           items: [
-            "In der Zeile des Musikers steht zum Beispiel Bezahlt · Zelle · 6. Dez., mit der Notiz darunter.",
+            "In der Zeile des Musikers steht zum Beispiel Gesendet · Zelle · 6. Dez., darunter die Notiz und **Noch nicht bestätigt**.", "Der Musiker tippt auf **Erhalten**, wenn das Geld angekommen ist. In der Zeile steht dann Bezahlt · Zelle · 6. Dez.",
             "Tippe auf diese Zeile (**Auszahlung von {name} bearbeiten**), um **Details der Auszahlung** zu öffnen und Zahlungsart, Datum oder Notiz zu korrigieren. Dann tippe auf **Speichern**.",
             "**ALLE ALS BEZAHLT MARKIEREN** öffnet dasselbe Blatt einmal, für alle Musiker, denen etwas zusteht.",
-            "Tippe noch einmal auf den Schalter, um es rückgängig zu machen: Zahlungsart, Datum und Notiz werden gelöscht.",
+            "Nach 30 Tagen ohne Antwort steht in der Zeile **Seit 30 Tagen nicht bestätigt** und du kannst auf **Abschließen** tippen. Sie zählt dann als bezahlt, mit **Von einem Admin abgeschlossen, nicht bestätigt**.", "Tippe in einer Zeile auf den runden Haken (**{name} bezahlt**), um es rückgängig zu machen: Zahlungsart, Datum und Notiz werden gelöscht.",
           ],
         },
         {
@@ -1318,8 +1317,8 @@ const gigs: AreaText = {
             "Tippe im Gagenblatt auf **Abrechnungen der Musiker**. Das Blatt **Auszahlungsübersicht** öffnet sich.",
             "Wähle den Musiker.",
             "Wähle unter **Zeitraum** **Dieses Jahr**, **Letztes Jahr** oder **Individuell**. Bei **Individuell** legst du **Von** und **Bis** fest.",
-            "Das Blatt zeigt die Summen **BEZAHLT** und **OFFEN** und die Gigs des Zeitraums.",
-            "Tippe auf **PDF herunterladen**.",
+            "Das Blatt zeigt die Summen **BEZAHLT** und **OFFEN**, dazu **NICHT BESTÄTIGT**, wenn eine Zahlung noch auf ihr **Erhalten** wartet, und die Gigs des Zeitraums.",
+            "Tippe auf **PDF herunterladen** (**PDF teilen** in den Apps für Handy und Tablet).",
           ],
         },
         {
@@ -1327,7 +1326,7 @@ const gigs: AreaText = {
           title: "Was in der Abrechnung steht",
           items: [
             "Jeder Gig mit Datum und der Gage des Musikers.",
-            "Bezahlt, offen oder demnächst, mit Zahlungsart und dem Tag der Zahlung.",
+            "Bezahlt, gesendet und noch nicht bestätigt, offen oder demnächst, mit Zahlungsart und dem Tag der Zahlung.",
             "Die Summen des Zeitraums.",
             "Sie listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument.",
           ],
@@ -1335,12 +1334,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Hält Zahlungsart, Datum und Notiz für jeden Musiker fest und lädt die Abrechnung jedes Musikers herunter." },
-            { role: "member", text: "Sieht nur die eigene Zeile beim Gig, zum Beispiel Bezahlt · Bar · 28. Nov. mit der Notiz, und die eigene Abrechnung in [[my-money]]." },
+            { role: "admin", text: "Hält Zahlungsart, Datum und Notiz für jeden Musiker fest, schließt eine Auszahlung ab, die nach 30 Tagen niemand bestätigt hat, und lädt die Abrechnung jedes Musikers herunter." },
+            { role: "member", text: "Sieht nur die eigene Zeile beim Gig, zum Beispiel Gesendet · Bar · 28. Nov. mit der Notiz, tippt auf **Erhalten**, wenn das Geld angekommen ist, und findet die eigene Abrechnung in [[my-money]]." },
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht nie Zahlungsart, Notiz oder Gage eines anderen Musikers. Die Notiz, die du schreibst, liest dieser Musiker: Schreib nur etwas zur Zahlung." },
-        { type: "shot", id: "payout-how-paid", caption: "Einen Musiker als bezahlt markieren: Zahlungsart, Datum und eine Notiz." },
+        { type: "shot", id: "payout-how-paid", caption: "Einen Musiker bezahlen: Zahlungsart, Datum und eine Notiz." },
       ],
     },
 
@@ -1360,7 +1359,7 @@ const gigs: AreaText = {
           title: "Im Gig",
           items: [
             "Öffne den Gig über die Mitteilung oder den Kalender. Der Kopfbereich zeigt **EINLADUNG OFFEN**.",
-            "Tippe bei **Deine Antwort** · **Bist du dabei?** auf **ZUSAGEN** oder **ABSAGEN**.",
+            "Tippe in der Leiste am unteren Bildschirmrand, **Bist du dabei?**, auf **ZUSAGEN** oder **ABSAGEN**.",
             "Hattest du vorher vielleicht geantwortet, steht auf der Karte „Deine Antwort war Vielleicht. Wähle DABEI oder KANN NICHT.“: wähle eins davon.",
           ],
         },
@@ -1392,7 +1391,7 @@ const gigs: AreaText = {
             "Nach einer Absage erscheint **Du hast für dieses Event abgesagt.**; alle Admins der Band erfahren, dass Ersatz nötig ist, und der Gig verschwindet aus deinem Kalender.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder **Noch offen**. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
+        { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder „Noch offen“. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
         { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf die Zeile (oder auf **Antworten**), um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Siehe [[ask-lineup-availability]]." },
       ],
     },
@@ -1430,7 +1429,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Gig und tippe auf **BESETZUNG** (oder **DETAILS**), um **Besetzung · {count}** zu öffnen.",
+            "Öffne den Gig und tippe auf die Karte **BESETZUNG**, um **Besetzung · {count}** zu öffnen.",
             "Tippe neben einem Musiker, der abgesagt hat, auf **Vertretung finden**.",
             "Das Fenster **Ersatz für {name}** listet die Vertretungen der Band auf, das gleiche Instrument zuerst, mit ihrer üblichen Gage.",
             "Für eine Vertretung mit BandWith tippe auf **In der App anfragen**: Sie bekommt eine Mitteilung.",
@@ -1465,16 +1464,16 @@ const gigs: AreaText = {
           title: "Was die Anfrage zeigt",
           items: [
             "Die Band und den Titel des Gigs.",
-            "**Datum**, **Load-in**, **Soundcheck**, **Show** (Beginn und Ende), **Location**, **Stadt** und **Adresse**.",
+            "**Datum**, **Load-in**, **Soundcheck**, **Show** (Beginn und Ende), **Location** und **Stadt**.",
             "Ihre **Rolle** und die ihr **Angebotene Gage**.",
-            "Buttons: **In Karten öffnen**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren** (ein Kalender-Feed aller ihrer Vertretungs-Gigs).",
+            "Nach ihrer Zusage: die **Adresse**, **In Karten öffnen** und die Kalender-Buttons, mit einem Kalender-Feed aller ihrer Gigs mit dieser Band. Bis dahin zeigt die Anfrage nur Location und Stadt.",
           ],
         },
         {
           type: "list",
           title: "Antworten",
           items: [
-            "Bei **Bist du dabei?** tippt die Vertretung auf **Ja**, **Noch unsicher** oder **Nein, ich kann nicht**, optional mit einer **Nachricht an die Band (optional)**.",
+            "Bei **Bist du dabei?** antwortet die Vertretung mit Ja, noch unsicher oder Nein, optional mit einer Nachricht an die Band. Die Seite, die sich über den Link öffnet, beschriftet ihre Buttons etwas anders als die App (zum Beispiel „Ja, ich kann“).",
             "Der Status zeigt dann **Du hast zugesagt**, **Du sagst später Bescheid** oder **Du hast abgesagt**. Mit **Antwort ändern** lässt er sich ändern.",
             "Ändert die Band danach Datum, Zeiten oder Location, zeigt die Anfrage **Etwas hat sich geändert** mit alten und neuen Werten und fragt **Passt weiterhin**.",
             "Ein gelöschter Gig zeigt **Gig abgesagt**, eine zurückgezogene Anfrage **Anfrage zurückgezogen**, ein vergangener Gig **Gig vorbei**.",
@@ -1549,7 +1548,7 @@ const gigs: AreaText = {
           items: [
             "Pinker Kopfbereich mit **PRIVAT** und **NUR DU** sowie die Kacheln **TREFFEN**, **START** und **ENDE**.",
             "Liegt ein Gig oder eine Probe einer Band am selben Datum, erscheint **TERMINKONFLIKT**. Tippe auf **ADMIN VON {band} BENACHRICHTIGEN**, um die Admins dieser Band zu warnen; danach steht dort **ADMIN BENACHRICHTIGT**.",
-            "**EINNAHMEN**: **Meine Gage** und ein Schalter **Bezahlt**. Deine Gagen zählen im Archiv vergangener Termine bei **Verdient** mit.",
+            "**EINNAHMEN**: **Meine Gage** und ein Schalter **Bezahlt**. Die Gage bleibt beim Gig: Für ein Mitglied addiert **Verdient** im Archiv vergangener Termine nur Gagen aus Band-Gigs.",
             "**Optionen** (…): **Ändern**, **Zum Kalender hinzufügen** und **Diesen Gig löschen** (dann **Ja, löschen**).",
           ],
         },
@@ -1568,7 +1567,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im **Kalender** ganz unten auf **Archiv vergangener Termine** (oder auf **Alle ansehen** neben **Demnächst**).",
+            "Tippe im **Kalender** ganz unten auf **Archiv vergangener Termine**.",
             "Lies die beiden Kennzahlen oben: **{year} gespielt** und **Verdient**.",
             "Filtere mit **Alle**, **Bezahlt** oder **Unbezahlt**.",
             "Tippe auf einen Termin, um ihn zu öffnen.",
@@ -1579,10 +1578,10 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "**Verdient** addiert die Band-Gagen der Gigs des Jahres. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
-            { role: "member", text: "**Verdient** addiert deine eigenen Gagen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage als bezahlt markiert ist. Angebote erscheinen nie." },
+            { role: "member", text: "**Verdient** addiert deine eigenen Gagen aus Band-Gigs. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage bezahlt wurde. Angebote erscheinen nie." },
           ],
         },
-        { type: "p", text: "Ein Gig wird zu einem vergangenen, wenn sein Tag vorbei ist, oder bei einer Show über Mitternacht, wenn die Show endet." },
+        { type: "p", text: "Im Kalender und in diesem Archiv wird ein Gig zu einem vergangenen, wenn sein Tag vorbei ist. Eine Show, die nach Mitternacht endet, bleibt auf ihrer eigenen Seite als anstehend offen, bis sie wirklich endet." },
       ],
     },
     {
@@ -1675,7 +1674,7 @@ const gigs: AreaText = {
     {
       id: "calendar-on-tablet-and-duo",
       title: "Der Kalender auf iPad und Dual-Screen-Geräten",
-      summary: "Zwei Bereiche auf dem iPad, dazu Planer, Seiten und Leiste auf Dual-Screen-Handys.",
+      summary: "Zwei Bereiche auf einem Tablet, dazu Planer, Seiten und Leiste auf Dual-Screen-Handys.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["iPad", "Tablet", "Surface Duo", "Dual-Screen", "Laptop-Haltung", "Planer", "Leiste", "Falz"],
@@ -1699,14 +1698,14 @@ const gigs: AreaText = {
     { q: "Warum kann ich keinen Gig erstellen?", a: "Nur Band-Admins erstellen Gigs. Als Mitglied kannst du über **Erstellen** einen privaten Gig eintragen oder eine Probe vorschlagen.", roles: ["member"] },
     { q: "Sehen Mitglieder, was die Band bekommt?", a: "Nein. Mitglieder sehen nur ihre eigene Gage. Band-Gage, Kunde, Anzahlung und die Gagen anderer Musiker erreichen ihre App nie.", roles: ["admin", "member"] },
     { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Du hast abgesagt oder bist ausgestiegen, ein Admin hat dich aus der Besetzung genommen, oder der Gig wurde gelöscht. Auch ein Gig, der wieder zum Angebot wurde, verschwindet aus den Kalendern der Mitglieder.", roles: ["member"] },
-    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt anstehend, bis die Show endet." },
+    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Auf der eigenen Seite des Gigs nicht: Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt dort anstehend, bis die Show endet. Die Liste im Kalender und das Archiv richten sich nach dem Datum." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Schalte im Assistenten **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen legst du später mit dem Stift auf der Gagen-Karte fest (**Gage bearbeiten**).", roles: ["admin"] },
     { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben über **To-do-Liste laden**.", roles: ["admin"] },
     { q: "Wie sage ich einen Gig ab?", a: "Lösch ihn: Öffne den Gig, tippe auf **Optionen**, auf **Diesen Gig löschen** und dann auf **Ja, löschen**. Die Besetzung bekommt eine Absage. Geht er zurück in die Verhandlung, nutze stattdessen **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },
     { q: "Sieht meine Band meine privaten Gigs?", a: "Nein. Sie sieht in den Verfügbarkeitszahlen nur, dass du an dem Tag beschäftigt bist." },
     { q: "Wer sieht meine Gig-Entwürfe?", a: "Nur du. Entwürfe folgen dir auf deine anderen Geräte, aber niemand sonst bekommt sie, bis du den Gig erstellst.", roles: ["admin"] },
     { q: "Ein Musiker hat abgesagt. Wie ersetze ich ihn?", a: "Öffne **BESETZUNG**, tippe neben ihm auf **Vertretung finden** und frag eine der Vertretungen der Band an.", roles: ["admin"] },
-    { q: "Kann ich meine Band-Gigs in den Kalender meines Handys holen?", a: "Tippe in einer Gig-Einladung auf **Zu Google Kalender hinzufügen**. Vertretungen können außerdem **Meine Gigs abonnieren** für einen Live-Kalender-Feed." },
+    { q: "Kann ich meine Band-Gigs in den Kalender meines Handys holen?", a: "Öffne den Gig, tippe auf **Optionen** und auf **Zum Kalender hinzufügen**. In einer Gig-Einladung kannst du auch auf **Zu Google Kalender hinzufügen** tippen. Vertretungen können außerdem **Meine Gigs abonnieren** für einen Live-Kalender-Feed." },
     { q: "Muss ich den Bühnenplan für jeden Gig neu zeichnen?", a: "Nein. Richte den Band-Rider einmal in den **Band-Einstellungen** unter **Anfahrt & Ton** ein: Jeder neue Gig startet mit einer Kopie davon.", roles: ["admin"] },
     { q: "Ich habe den Band-Rider geändert. Hat sich der Rider, den ich schon gesendet habe, auch geändert?", a: "Nein. Jeder Gig behält seine eigene Kopie. **ANSTEHENDE GIGS AKTUALISIEREN** fragt Gig für Gig, und ein schon gesendeter Rider wird zu einer neuen Version, die du erneut teilst.", roles: ["admin"] },
     { q: "Kann ich den Bühnenplan auf dem Handy bearbeiten?", a: "Ja, auf jedem Gerät: Halte ein Element gedrückt, um es zu verschieben, oder halte eine freie Stelle gedrückt, um dort eines hinzuzufügen. Der Plan eines vergangenen Gigs ist nur lesbar.", roles: ["admin"] },
@@ -1717,7 +1716,7 @@ const gigs: AreaText = {
     { term: "Besetzung", definition: "Die Musiker, die ein Admin zu einem Gig hinzugefügt hat, jeweils mit Antwort: bestätigt, vielleicht, offen oder abgesagt.", see: "gig-lineup-and-fees" },
     { term: "Band-Gage", definition: "Was die Band für den Gig berechnet: die Gagen der Musiker plus einen eventuellen Band-Zuschlag. Nur für Admins.", see: "gig-lineup-and-fees" },
     { term: "Bandkasse", definition: "Der Teil der Band-Gage, der nicht an Musiker ausgezahlt wird und bei der Band bleibt.", see: "fee-and-payouts-on-a-gig" },
-    { term: "Auszahlung", definition: "Was die Band einem Musiker für einen Gig schuldet. Sie ist fällig, sobald der Gig vorbei ist, bis ein Admin sie als bezahlt markiert.", see: "fee-and-payouts-on-a-gig" },
+    { term: "Auszahlung", definition: "Was die Band einem Musiker für einen Gig schuldet. Sie ist fällig, sobald der Gig vorbei ist. Ein Admin bezahlt sie, und sie gilt als bezahlt, wenn der Musiker sie mit „Erhalten“ bestätigt.", see: "fee-and-payouts-on-a-gig" },
     { term: "Gage noch offen", definition: "Ein bestätigter Gig, dessen Geld noch verhandelt wird. Die Gagen werden später festgelegt.", see: "gig-lineup-and-fees" },
     { term: "Treffzeiten", definition: "Load-in und Soundcheck: wann die Band vor der Show in der Location sein muss.", see: "gig-times-and-venue" },
     { term: "Show-Bereitschaft", definition: "Die Checkliste mit dem, was für einen Gig geklärt ist und was noch zu tun ist.", see: "show-readiness" },

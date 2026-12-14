@@ -37,14 +37,14 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
         { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con ✕ e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
-        { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline si conserva solo il suo evento in calendario e l’app dice: “Offline: l’evento è stato salvato, ma il preventivo richiede una connessione. Crealo di nuovo quando torni online.”" },
+        { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "L’iPad apre un composer a schermata unica invece dei passaggi: cinque schede (**Cliente ed evento**, **Formazione e tariffa**, **Data e locale**, **Produzione e viaggio**, **Fatturazione e condizioni**) accanto a un’anteprima **PDF dal vivo** “Come lo vede il cliente”, nella lingua del cliente. **Modifica** sulle ultime due schede apre le loro impostazioni in un foglio. L’intestazione mostra quante delle 5 schede sono pronte e ha **Salva bozza**. In fondo all’anteprima trovi **Condividi** e **Invia preventivo**." },
+            { devices: ["tablet"], text: "Un tablet apre un composer a schermata unica invece dei passaggi: cinque schede (**Cliente ed evento**, **Formazione e tariffa**, **Data e locale**, **Produzione e viaggio**, **Fatturazione e condizioni**) accanto a un’anteprima **PDF dal vivo** “Come lo vede il cliente”, nella lingua del cliente. **Modifica** sulle ultime due schede apre le loro impostazioni in un foglio. L’intestazione mostra quante delle 5 schede sono pronte e ha **Salva bozza**. In fondo all’anteprima trovi **Condividi** e **Invia preventivo**." },
             { devices: ["duoBook"], text: "Aperto a libro, ai passi 1 e 2 il preventivo dal vivo compare sull’altra pagina mentre scrivi." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’anteprima del preventivo occupa la metà alta e il modulo, con i suoi pulsanti, passa nella metà bassa." },
-            { devices: ["duoClosed"], text: "Sul Duo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l’orologio." },
+            { devices: ["duoClosed"], text: "Su un telefono a doppio schermo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l’orologio." },
           ],
         },
         {
@@ -115,13 +115,13 @@ const business: AreaText = {
             "Apri **Proposta a più opzioni e condizioni**.",
             "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
-            "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti**.",
+            "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
             "Scrivi tutto quello che il cliente deve leggere in **Messaggio / note per il cliente**.",
           ],
         },
         { type: "p", text: "I totali si calcolano allo stesso modo sullo schermo, nel PDF, nella pagina del cliente e nel database: subtotale, meno lo sconto, più l’IVA, poi l’acconto come quota del totale." },
-        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Acconto ricevuto** sul preventivo accettato e scegli come sono arrivati: il concerto viene confermato. **PayPal** resta disattivato." },
+        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Acconto ricevuto** sul preventivo accettato e scegli come sono arrivati: il concerto viene confermato." },
       ],
     },
     {
@@ -190,7 +190,7 @@ const business: AreaText = {
             "Toccala e usa **Condividi** quando è pronta da inviare.",
           ],
         },
-        { type: "p", text: "Su iPad, **Salva bozza** si trova nell’intestazione del composer." },
+        { type: "p", text: "Su un tablet, **Salva bozza** si trova nell’intestazione del composer." },
         { type: "note", tone: "privacy", text: "Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Ricevono solo la scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo. Vedi [[ask-lineup-availability]]." },
       ],
     },
@@ -267,7 +267,7 @@ const business: AreaText = {
           title: "Dove lo trovi",
           items: [
             "La schermata di condivisione del preventivo (**PDF pronto**), sotto l’anteprima del PDF. Cambiandolo, il PDF viene ricreato nella nuova lingua.",
-            "Il composer dei preventivi su iPad, sotto il **PDF dal vivo**.",
+            "Il composer dei preventivi su tablet, sotto il **PDF dal vivo**.",
             "Il foglio **Invia al cliente** di contratti e rider.",
           ],
         },
@@ -303,9 +303,9 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "Nelle app per telefono e tablet, **Apri PDF** apre il file nel visualizzatore del dispositivo: un’app per i PDF su Android, Quick Look su iPhone e iPad. Da lì lo salvi, lo condividi o lo stampi." },
+            { devices: ["phone", "tablet"], text: "Nelle app per telefono e tablet, **Apri PDF** apre il file nel visualizzatore del dispositivo: il visualizzatore PDF del sistema. Da lì lo salvi, lo condividi o lo stampi." },
             { devices: ["web"], text: "Su un computer il pulsante è **Scarica PDF** e salva il file sul computer; non c’è un foglio di condivisione di sistema, quindi anche **Condividi il PDF** lo scarica." },
-            { devices: ["tablet"], text: "Il composer per iPad aggiunge **Invia preventivo**, che manda subito il link via email: vedi [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Il composer per tablet aggiunge **Invia preventivo**, che manda subito il link via email: vedi [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Invia un preventivo via email",
-      summary: "Manda via email al cliente il suo link personale con il PDF, dalla schermata di condivisione o con Invia preventivo su iPad.",
+      summary: "Manda via email al cliente il suo link personale con il PDF, dalla schermata di condivisione o con Invia preventivo su un tablet.",
       roles: ["admin"],
       kind: "task",
       keywords: ["preventivo via email", "inviare preventivo", "mail", "invio da ipad"],
@@ -330,7 +330,7 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Su iPad",
+          title: "Su un tablet",
           items: [
             "Compila il composer, email del cliente compresa.",
             "Tocca **Invia preventivo** sotto il PDF dal vivo. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
@@ -371,6 +371,7 @@ const business: AreaText = {
             ["Rifiutato", "“Hai rifiutato questo preventivo.” Può ancora accettarlo o scriverti."],
             ["Data di validità superata", "“Questo preventivo è scaduto il {date}.” Accetta e rifiuta spariscono; può scriverti."],
             ["Link sostituito o disattivato", "“Questo link non funziona.” e l’invito a chiederne uno nuovo alla band."],
+            ["La data del preventivo è stata data a un altro gig", "“Questa data non è più disponibile.” Accetta e rifiuta spariscono."],
           ],
         },
         { type: "note", tone: "privacy", text: "La pagina mostra solo il riepilogo che hai pubblicato, il nome della band e la conversazione. Mai i musicisti, i loro compensi o le tue note interne." },
@@ -412,7 +413,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Gli admin ricevono una push e una notifica nell’app quando il cliente apre il preventivo per la prima volta, lo accetta, lo rifiuta o scrive. Quando il cliente accetta compare anche una scheda dedicata alla prossima apertura dell’app da parte di un admin, con l’importo e **Apri il preventivo** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Nuovo link** e **Disattiva link** chiedono conferma, perché il link attuale del cliente smette subito di funzionare." },
-        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia al cliente**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo **accettato** resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Duplica**." },
+        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia al cliente**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Duplica**." },
       ],
     },
     {
@@ -584,7 +585,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "“Torna a preventivo: il gig sparisce dai calendari dei musicisti finché non lo confermi di nuovo. Le loro risposte restano.” Il preventivo collegato torna allo stato di prima del sì: **Visualizzato** o **Inviato** se il cliente l’aveva ricevuto, **Bozza** se non era mai stato condiviso." },
-        { type: "p", text: "Prove e gig personali non hanno **Torna a preventivo**: non sono mai stati preventivi, quindi non c’è niente a cui tornare." },
+        { type: "p", text: "Prove e gig personali non hanno **Torna a preventivo**: non sono mai stati preventivi, quindi non c’è niente a cui tornare. Nemmeno un gig passato ce l’ha." },
         { type: "note", tone: "tip", text: "Un membro che nel frattempo apre un link al gig vede “Non ancora confermato”: il gig torna nel suo calendario appena lo confermi di nuovo." },
       ],
     },
@@ -617,7 +618,7 @@ const business: AreaText = {
           title: "Eliminare",
           items: ["Apri il preventivo, tocca **Elimina questo preventivo** e conferma “Eliminare {label}? Non si può annullare.”"],
         },
-        { type: "note", tone: "warning", text: "Eliminare un preventivo non si può annullare, e il suo link per il cliente smette di funzionare. Per liberare anche la data, elimina l’evento del preventivo dal calendario." },
+        { type: "note", tone: "warning", text: "Eliminare un preventivo non si può annullare. Il suo link per il cliente smette di funzionare e anche la sua data provvisoria esce dal calendario. Un gig già confermato a partire da quel preventivo resta." },
       ],
     },
     {
@@ -638,7 +639,7 @@ const business: AreaText = {
             "**+** (**Nuovo preventivo**) in alto a destra avvia un preventivo.",
           ],
         },
-        { type: "p", text: "I preventivi stanno anche nel calendario come eventi provvisori. Usa lì il filtro **Preventivo**; le bozze di preventivo le vedi solo tu." },
+        { type: "p", text: "I preventivi stanno anche nel calendario come eventi provvisori. Usa lì il filtro **Preventivo**. Le bozze di preventivo le vede ogni admin della band, segnate come non condivise; i membri non le vedono mai." },
         { type: "p", text: "Il preventivo mostra la data, le **Voci** con subtotale, sconto, IVA e **Totale**, l’acconto, per quanti giorni è ancora valido, quando è stato inviato e aperto, i dati del **Cliente**, poi la [[client-confirmation|Conferma del cliente]] e le azioni." },
       ],
     },
@@ -767,7 +768,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Esportare o stampare",
-          items: ["Tocca il contratto, poi **PDF** (o **⋯** > **Scarica PDF**). Nelle app per telefono e tablet il PDF si apre nel visualizzatore del dispositivo (un’app per i PDF su Android, Quick Look su iPhone e iPad): da lì lo salvi, lo condividi o lo stampi. Su un computer viene scaricato: stampalo dal file salvato."],
+          items: ["Tocca il contratto, poi **PDF** (o **⋯** > **Scarica PDF**; nelle app per telefono e tablet la voce è **Apri PDF**). Nelle app per telefono e tablet il PDF si apre nel visualizzatore del dispositivo (il visualizzatore PDF del sistema): da lì lo salvi, lo condividi o lo stampi. Su un computer viene scaricato: stampalo dal file salvato."],
         },
         {
           type: "steps",
@@ -887,27 +888,27 @@ const business: AreaText = {
       keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "pagato", "dovuto", "compenso", "non ancora pagato"],
       related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
-        { type: "p", text: "Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora segnato come pagato. È la band che paga i suoi musicisti, non il cliente che paga la band." },
+        { type: "p", text: "Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora stato pagato. È la band che paga i suoi musicisti, non il cliente che paga la band. Le quote dei musicisti si sbloccano quando il cliente ha pagato tutto il gig." },
         {
           type: "steps",
           title: "Pagare uno o tutti i musicisti (admin)",
           items: [
-            "Nella Home, in **Tocca a te**, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
-            "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso e **PAGATO** o **IN ATTESA**.",
-            "Tocca l’interruttore rotondo accanto a un musicista per segnarlo come pagato, o toccalo di nuovo per annullare. Quando lo segni come pagato, un pannello chiede come e quando ([[how-a-musician-was-paid]]).",
-            "Oppure tocca **SEGNA TUTTI COME PAGATI**. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.",
+            "Nella Home, in Tocca a te, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
+            "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso. Un musicista ancora da pagare ha un pulsante **Paga**. Finché il cliente non ha pagato tutto, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento.",
+            "Tocca **Paga** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora confermato**. Diventa “Pagato” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
+            "Oppure tocca **SEGNA TUTTI COME PAGATI**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
           ],
         },
-        { type: "p", text: "Le statistiche hanno lo stesso elenco con **SEGNA TUTTI COME PAGATI** per ogni gig, vedi [[analytics]]. Un musicista pagato esce subito dall’elenco." },
+        { type: "p", text: "Le statistiche hanno lo stesso elenco con **SEGNA TUTTI COME PAGATI** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede ogni musicista da pagare su ogni gig e lo segna come pagato." },
-            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in **Tocca a te** nella Home, con **Apri**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e **PAGATO** o **IN ATTESA**. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
+            { role: "admin", text: "Vede ogni musicista da pagare su ogni gig, registra ogni pagamento e vede chi l’ha confermato." },
+            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in Tocca a te nella Home, con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e il pagamento, con **Ricevuto** da toccare quando i soldi sono arrivati. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
             { role: "deputy", text: "Come un membro: solo il proprio compenso per il gig in cui sostituisce." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Su iPad lo spazio di lavoro del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Su un tablet lo spazio di lavoro del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },
       ],
     },
     {
@@ -923,7 +924,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Apri il listino prezzi e tocca **Regole e tasse**.",
-            "Sotto **1. Paese e valuta**, tocca il tuo **Paese**. Imposta la valuta e la sua aliquota IVA standard (per esempio Italia, EUR, 22%). Scegli **Altro** se il tuo non è in elenco.",
+            "Sotto **1. Paese e valuta**, tocca il tuo **Paese**. Imposta la valuta e la sua aliquota IVA standard (per esempio Stati Uniti, USD, 0%: l’imposta sulle vendite dipende dallo stato). Scegli **Altro** se il tuo non è in elenco.",
             "Cambia la **Valuta** se serve: EUR €, USD $, GBP £ o CHF.",
             "Sotto **3. Tasse, acconto e validità**, regola l’**Aliquota IVA predefinita**. Gli spettacoli dal vivo possono avere diritto a un’aliquota ridotta.",
             "Tocca **Salva modifiche**.",
@@ -949,7 +950,7 @@ const business: AreaText = {
           rows: [
             ["Preventivi", "Tutto", "Niente. I membri ricevono solo una scheda che chiede di tenere libera la data: giorno, orario e luogo, nessun compenso"],
             ["Compenso del gig", "**Compenso band**, compenso di ogni musicista, cassa della band, acconto", "Solo **Il tuo compenso**"],
-            ["Pagamenti", "Tutti quelli da pagare, come e quando è stato pagato ognuno, l’estratto di ogni musicista", "Il proprio pagamento e **PAGATO** / **IN ATTESA**, e il proprio anno in **I miei compensi** ([[my-money]])"],
+            ["Pagamenti", "Tutti quelli da pagare, come e quando è stato pagato ognuno, l’estratto di ogni musicista", "Il proprio pagamento, che confermano con **Ricevuto** quando arrivano i soldi; come vogliono essere pagati (**COME VENGO PAGATO**); e il proprio anno in **I miei compensi** ([[my-money]])"],
             ["Richieste di saldo e ricevute", "Ogni saldo finale, con il suo numero e il suo PDF ([[invoice-and-receipt]])", "Niente"],
             ["Panoramica dei soldi ed esportazioni", "Prenotato, incassato, netto, clienti che devono pagare, i file CSV e i totali di fine anno ([[money-overview]], [[exports-and-year-end]])", "Niente"],
             ["Contratti e rider", "Tutto", "Niente"],
@@ -959,7 +960,7 @@ const business: AreaText = {
             ["Checklist", "Crea e modifica", "Lettura; spunta le attività dei propri eventi"],
           ],
         },
-        { type: "p", text: "I compensi li cambiano gli admin; un membro non può mai cambiare un compenso, un ruolo o un pagamento, nemmeno i propri." },
+        { type: "p", text: "I compensi li cambiano gli admin; un membro non può mai cambiare un compenso o un ruolo, nemmeno i propri. Su un pagamento un membro fa una cosa sola: lo conferma con **Ricevuto**." },
       ],
     },
     {
@@ -986,8 +987,9 @@ const business: AreaText = {
           title: "Cosa vedi",
           items: [
             "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
-            "**PAGATO**, **DA PAGARE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare.",
-            "Ogni gig con la data e il tuo compenso. Uno pagato dice come e quando, per esempio Pagato · Zelle · 14 nov, con la nota scritta dall’admin.",
+            "**PAGATO**, **DA PAGARE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON CONFERMATO** finché un pagamento aspetta la tua conferma.",
+            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice come e quando, per esempio Inviato · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato.",
+            "**COME VENGO PAGATO**: il metodo e il recapito che gli admin vedono quando ti pagano. Tocca **Aggiungi** (o **Cambia**) per impostarlo.",
             "Le due etichette in alto passano da quest’anno all’anno scorso.",
           ],
         },
@@ -1009,7 +1011,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Il pannello dice **Lo vedete solo tu e gli admin della band.** I compensi degli altri musicisti, il prezzo del gig e la cassa della band qui non compaiono mai." },
-        { type: "shot", id: "my-money", caption: "I miei compensi per l’anno: pagato, da pagare, in arrivo e ogni gig con il tuo compenso." },
+        { type: "shot", id: "my-money", caption: "I miei compensi per l’anno: pagato, non confermato, da pagare, in arrivo e ogni gig con il tuo compenso." },
       ],
     },
 
@@ -1046,8 +1048,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su iPad la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band." },
-            { devices: ["duoBook", "duoLand"], text: "Con il Duo aperto, **Utile per gig**, **Ricavi per tipo di evento**, **Pagamenti da fare**, **Musicisti · totali dell’anno** ed **Esportazioni e fine anno** passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, **Utile per gig**, **Ricavi per tipo di evento**, **Pagamenti da fare**, **Musicisti · totali dell’anno** ed **Esportazioni e fine anno** passano sul secondo schermo, intitolato **Da dove arriva**." },
             { devices: ["duoLaptop"], text: "In posizione laptop la panoramica dei soldi e i totali degli eventi stanno nella metà alta." },
           ],
         },
@@ -1115,8 +1117,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su iPad la panoramica è su due colonne: a sinistra i riquadri, il grafico e i clienti che devono pagare; a destra l’utile per gig, i totali dei musicisti e le esportazioni." },
-            { devices: ["duoBook", "duoLand"], text: "Con il Duo aperto, l’utile per gig, i totali dei musicisti e le esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet la panoramica è su due colonne: a sinistra i riquadri, il grafico e i clienti che devono pagare; a destra l’utile per gig, i totali dei musicisti e le esportazioni." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’utile per gig, i totali dei musicisti e le esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
           ],
         },
         { type: "note", tone: "privacy", text: "La panoramica dei soldi è riservata agli admin. Per un membro l’app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band." },
@@ -1159,7 +1161,7 @@ const business: AreaText = {
           type: "list",
           title: "Totali di fine anno",
           items: [
-            "Ogni musicista: i suoi gig, quanto è stato pagato nell’anno e quanto resta da pagare.",
+            "Ogni musicista: i suoi gig, quanto è stato pagato nell’anno e quanto resta da pagare. Un pagamento che il musicista non ha ancora confermato è mostrato a parte, come **Inviato, non confermato**.",
             "Il pagato nell’anno va per data di pagamento: un gig dell’anno scorso pagato a gennaio conta quest’anno.",
             "Ogni sostituto: i compensi concordati per i gig dell’anno. I sostituti non vengono segnati come pagati in BandWith, e la riga lo dice.",
           ],
@@ -1202,7 +1204,7 @@ const business: AreaText = {
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni e un’etichetta “{amount} ancora da pagare” quando la band gli deve ancora dei soldi." },
+        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni, un’etichetta “{amount} ancora da pagare” quando la band gli deve ancora dei soldi e un’etichetta “{amount} non confermati” finché un pagamento aspetta la sua conferma." },
         {
           type: "list",
           title: "Come conta",
@@ -1350,7 +1352,7 @@ const business: AreaText = {
     { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Tocca Invia l’aggiornamento sul preventivo per avvisarlo.", roles: ["admin"] },
     { q: "Posso mandare il preventivo in inglese mentre la mia app è in italiano?", a: "Sì. Scegli EN sotto Lingua del cliente nella schermata di condivisione. Viene ricordato per quel cliente su questo dispositivo.", roles: ["admin"] },
     { q: "Perché INCASSI nella Home è diverso da Incassi in Flusso di cassa?", a: "INCASSI nella Home somma i compensi dei gig confermati di quest’anno. Flusso di cassa somma le entrate che hai registrato.", roles: ["admin"] },
-    { q: "Come pago un sostituto o un membro?", a: "Pagalo fuori dall’app, poi segnalo come pagato nel foglio Compensi e pagamenti del gig o con SEGNA TUTTI COME PAGATI.", roles: ["admin"] },
+    { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Paga nel foglio Compensi e pagamenti del gig (o SEGNA TUTTI COME PAGATI) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
     { q: "La richiesta di saldo numerata è una fattura?", a: "No. È una richiesta di pagamento numerata per il tuo cliente e per i tuoi conti, e una ricevuta una volta pagata. Dove la legge chiede una fattura, emettila come fai oggi.", roles: ["admin"] },
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },
@@ -1371,7 +1373,7 @@ const business: AreaText = {
     { term: "Acconto", definition: "La quota del totale che il cliente paga per bloccare la data.", see: "quote-billing-and-terms" },
     { term: "Lingua del cliente", definition: "La lingua del PDF, del messaggio e della pagina del cliente, scelta per cliente e ricordata sul tuo dispositivo.", see: "client-language" },
     { term: "Rider", definition: "Un documento tecnico per il locale: palco, corrente, audio, ospitalità, con la pianta del palco del gig quando è collegato.", see: "contract-riders" },
-    { term: "Pagamento", definition: "Quanto la band deve a un musicista per un gig finito. Lo segna come pagato un admin.", see: "payouts-due" },
+    { term: "Pagamento", definition: "Quanto la band deve a un musicista per un gig finito. Un admin registra il pagamento e il musicista lo conferma con Ricevuto.", see: "payouts-due" },
     { term: "Flusso di cassa", definition: "Il registro della band con le entrate e le spese registrate.", see: "money-on-home" },
     { term: "Panoramica dei soldi", definition: "Prenotato, incassato, da incassare, musicisti, spese e netto dell’anno nelle Statistiche. Solo admin.", see: "money-overview" },
     { term: "Numero della richiesta di saldo", definition: "Il numero che un saldo finale riceve al primo invio, dalla serie della band per quell’anno.", see: "invoice-and-receipt" },

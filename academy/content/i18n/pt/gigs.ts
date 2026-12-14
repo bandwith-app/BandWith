@@ -33,7 +33,7 @@ const gigs: AreaText = {
             "Se você está em duas ou mais bandas, cada banda tem a sua cor: um pontinho com borda no dia, ao lado do nome da banda nos cartões e no painel do dia, e nas pílulas do filtro por banda. Um admin escolhe a cor nos detalhes da banda ([[band-logo-and-details]]).",
             "A legenda abaixo da grade: **show**, **ensaio**, **orçamento** (só admins) e **pessoal**. Os admins com rascunhos salvos também veem **rascunho · só você** (um quadrado tracejado e apagado).",
             "**Próximos**: um cartão por evento, do mais próximo ao mais distante. Os ensaios recorrentes mostram cada uma das próximas datas como um cartão.",
-            "No fim, **{count} eventos passados** com o link **Arquivo de eventos passados**. **Ver tudo**, ao lado de **Próximos**, abre o mesmo arquivo.",
+            "No fim, **{count} eventos passados** com o link **Arquivo de eventos passados**.",
           ],
         },
         {
@@ -109,7 +109,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Em **Calendário**, toque em **Buscar eventos** (a lupa no canto superior direito do cabeçalho).",
-            "Digite no campo. A busca procura em **título, local, cidade, cliente** e notas.",
+            "Digite no campo. A busca procura no título, no local, na cidade, no cliente e nas notas.",
             "Refine os resultados com as abas: **TUDO**, **SHOWS**, **ENSAIOS**, **ORÇAMENTOS** (só admins) e **PASSADOS**.",
             "Toque num resultado para abri-lo.",
             "Toque em **Fechar busca** (canto superior esquerdo) ou pressione Esc para voltar. Fechar limpa a busca.",
@@ -199,7 +199,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Na tela de criação do iPad, o mês aparece dentro do cartão **Data e hora**, com os mesmos números embaixo." },
+            { devices: ["tablet"], text: "Na tela de criação do tablet, o mês aparece dentro do cartão **Data e hora**, com os mesmos números embaixo." },
             { devices: ["duoLaptop"], text: "O planejador mostra os **Fins de semana livres** do mês na metade de cima. Veja [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -315,7 +315,7 @@ const gigs: AreaText = {
           type: "list",
           title: "O dinheiro da banda",
           items: [
-            "**Extra da banda / serviços**: o que a banda cobra além dos cachês dos músicos. Atalhos de serviço como **+ Som (€ 300)** adicionam os serviços ativos da banda definidos nos ajustes de preços.",
+            "**Extra da banda / serviços**: o que a banda cobra além dos cachês dos músicos. Atalhos de serviço como **+ Som ($300)** adicionam os serviços ativos da banda definidos nos ajustes de preços.",
             "O cachê da banda no show é a soma dos cachês dos músicos com o extra da banda. O que não é pago aos músicos vai para o **Caixa da banda**.",
             "**Cachê a definir**: a data é confirmada agora e o dinheiro depois. Os campos de cachê somem, todos os cachês são salvos como 0, os convites dizem que o cachê está a combinar e o show mostra **A combinar**.",
           ],
@@ -338,7 +338,7 @@ const gigs: AreaText = {
           title: "Horários",
           items: [
             "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
-            "Um show continua entre os próximos até o dia acabar ou, se passar da meia-noite, até o show terminar de fato. Só então ele vira um show passado.",
+            "Na página dele, um show continua entre os próximos até o dia acabar ou, se passar da meia-noite, até o show terminar de fato. A lista do Calendário e o arquivo de eventos passados seguem a data: ali o show passa para os passados quando o dia acaba.",
             "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **MONTAGEM** e **PASSAGEM**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
         },
@@ -380,8 +380,8 @@ const gigs: AreaText = {
       keywords: ["ipad", "tablet", "tela de criação", "prévia ao vivo", "novo show no ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
-        { type: "p", text: "No iPad (ou em outra janela larga sem a barra lateral de duas telas), **Novo show** abre a tela de criação. Ela tem os mesmos campos e salva o mesmo show que o assistente em etapas. Depois, o show é editado direto na página dele ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do iPad: cartões numerados à esquerda, a prévia ao vivo à direita." },
+        { type: "p", text: "No tablet (ou em outra janela larga sem a barra lateral de duas telas), **Novo show** abre a tela de criação. Ela tem os mesmos campos e salva o mesmo show que o assistente em etapas. Depois, o show é editado direto na página dele ([[edit-a-gig]])." },
+        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do tablet: cartões numerados à esquerda, a prévia ao vivo à direita." },
         {
           type: "steps",
           items: [
@@ -456,7 +456,7 @@ const gigs: AreaText = {
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
             "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, ✕, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
-            "A setlist é editada direto na seção **SETLIST**, com o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
+            "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
         {
@@ -495,7 +495,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o show e role até o fim.",
+            "Abra o show.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este show** (num show passado: **Remover do arquivo**).",
             "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo.",
           ],
@@ -532,7 +532,7 @@ const gigs: AreaText = {
             "Escolha **Feed** (imagem 4:5 para uma publicação) ou **Story** (9:16).",
             "Admins: escreva um **Título público** se o título do show não for para o público, e desligue **Mostrar o local** para mostrar só a cidade.",
             "Admins: ligue **Show público** para dar ao show sua própria página. O link aparece abaixo do cartão.",
-            "Toque em **Compartilhar** e escolha o app. No computador, **Baixar imagem** salva o cartão e **Copiar link** copia o link.",
+            "Toque em **Compartilhar** e escolha o app. No computador, **Baixar imagem** salva o cartão. Quando o show é público, **Copiar link** copia o link dele em qualquer dispositivo.",
           ],
         },
         {
@@ -583,8 +583,8 @@ const gigs: AreaText = {
           type: "list",
           title: "O cabeçalho",
           items: [
-            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), **Abrir o Live** (o botão de play) nos próximos shows da banda e **Opções** (…). Veja [[stage-mode]]. Embaixo, um botão grande segue a data: antes do show **Completar: …** diz o que ainda falta e abre (admins), no dia do show é **Abrir o Live**, depois do show **Marcar pago** enquanto houver músicos a pagar (admins).",
-            "Quando você rola a tela, essa barra fica fixa no topo, então o Voltar está sempre à mão. Sobre o cabeçalho ela mantém a cor do show; mais abaixo, mostra o título do show. No celular ela também tem **VISÃO GERAL**, **SETLIST**, **RIDER E PALCO** e **DINHEIRO** (admins): toque em um para pular para essa parte da página.",
+            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), **Abrir o Live** (o botão de play) nos próximos shows da banda e **Opções** (…). Veja [[stage-mode]]. Embaixo, um botão grande segue a data: antes do show **Completar: …** diz o que ainda falta e abre (admins), no dia do show é **Abrir o Live**, depois do show **Marcar pago** enquanto houver músicos a pagar (admins; não enquanto as partes estiverem bloqueadas, veja [[fee-and-payouts-on-a-gig]]).",
+            "Quando você rola a tela, essa barra fica fixa no topo, então o Voltar está sempre à mão. Sobre o cabeçalho ela mantém a cor do show; mais abaixo, mostra o título do show. No celular ela também tem **VISÃO GERAL**, **DINHEIRO** (admins), **RIDER E PALCO** e **SETLIST**, na ordem da página: toque em um para pular para essa parte da página.",
             "Etiquetas: **SHOW** (ou **SHOW PASSADO**), **CONFIRMADO**, **CONVITE PENDENTE** enquanto a sua resposta está em aberto, o tipo de evento (**CASAMENTO**, **CLUBE**…) e o nome da banda.",
             "O título, o dia em pontos grandes e o mês.",
             "O local (toque nele ou em **MAPA** para abrir os mapas), o endereço e a data com os horários de início e término.",
@@ -595,17 +595,17 @@ const gigs: AreaText = {
           type: "list",
           title: "As seções, na ordem",
           items: [
-            "O cartão da sua resposta, se o seu convite ainda estiver em aberto: **Sua resposta** · **Você topa?** com **ACEITAR** e **RECUSAR**. Veja [[answer-a-gig-invitation]].",
+            "A sua resposta, se o seu convite ainda estiver em aberto: uma barra fixa na parte de baixo da tela, com o título **Você topa?**, com **ACEITAR** e **RECUSAR**. Veja [[answer-a-gig-invitation]].",
             "Blocos de horário: **MONTAGEM**, **PASSAGEM** e **SHOW**.",
             "**PREPARAÇÃO DO SHOW** nos próximos shows. Veja [[show-readiness]].",
             "**KIT DE EQUIPAMENTO**: o kit do equipamento que vai para este show. Veja [[gear-kits]].",
             "O cartão do cachê: **Cachê da banda** com **CACHÊ E PAGAMENTOS** para os admins, **Seu cachê** com **DETALHES DO PAGAMENTO** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
-            "**FORMAÇÃO · {confirmed}/{total}**: quem toca e as respostas. Toque nela ou em **DETALHES** para ver a lista completa.",
+            "**FORMAÇÃO · {confirmed}/{total}**: quem toca e as respostas. Toque nela para ver a lista completa. Os membros têm **DETALHES** ao lado do título; os admins têm **EDITAR**, que abre a formação para mudá-la.",
             "**RIDER E PALCO** com **ABRIR**. Veja [[rider-and-stage]].",
             "**SETLIST** com o número de músicas. Veja [[gig-setlist]].",
             "**TAREFAS** com **{done} de {total} feitas**: toque numa tarefa para marcá-la.",
-            "**CLIENTE E NOTAS** (admins) ou **NOTAS**: toque ou use **DETALHES** para ver **Logística e notas** (local, copiar endereço, contatos do cliente, traje, ambiente, convidados e notas). Os admins têm ali **EDITAR** para mudar o cliente e as notas.",
-            "As ações. No final: **CHAT DO EVENTO**. Em **Opções** (…): os admins têm **Editar título, data e horários**, **Adicionar ao calendário**, **Voltar a orçamento** e **Excluir este show**, e mudam todo o resto na própria seção ([[edit-a-gig]]); os membros têm **Adicionar ao calendário** e **Desistir deste show**. Veja [[event-and-rehearsal-chats]].",
+            "**CLIENTE E NOTAS** (admins) ou **NOTAS**: toque para ver **Logística e notas** (local, copiar endereço, contatos do cliente, traje, ambiente, convidados e notas). Os membros têm **DETALHES** ao lado do título; os admins têm **EDITAR**, que muda o cliente e as notas.",
+            "As ações. No final: **CHAT DO EVENTO**. Em **Opções** (…): os admins têm **Editar título, data e horários**, **Adicionar ao calendário**, **Voltar a orçamento** (não num show passado) e **Excluir este show**, e mudam todo o resto na própria seção ([[edit-a-gig]]); os membros têm **Adicionar ao calendário** e **Desistir deste show**. Veja [[event-and-rehearsal-chats]].",
           ],
         },
         {
@@ -675,9 +675,9 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra um próximo show da banda e role até **SETLIST**.",
-            "Mantenha uma música pressionada e arraste para outro lugar. Toque no X de uma música para removê-la.",
-            "Toque em **Adicionar músicas** para escolher na biblioteca. Com vários sets, você escolhe o set primeiro.",
+            "Abra um próximo show da banda e role até **SETLIST**. A seção é uma prévia só para leitura: o número de músicas e as primeiras músicas.",
+            "Toque em **EDITAR** ao lado de **SETLIST**. A setlist abre num painel. Mantenha uma música pressionada e arraste para outro lugar; toque no X de uma música para removê-la.",
+            "Toque em **Adicionar músicas** para escolher na biblioteca. Com vários sets, cada set tem o próprio **Adicionar músicas ao Set …**.",
             "Uma barra mostra **Alterações não salvas**. Toque em **Salvar**, ou em **Cancelar** para desfazer.",
           ],
         },
@@ -686,17 +686,17 @@ const gigs: AreaText = {
           type: "list",
           title: "O que a seção mostra",
           items: [
-            "Números que continuam de um set para o outro (01, 02…), título, artista, tom, duração e **LETRAS** quando a música tem letra ou cifra.",
+            "As primeiras músicas com número, título, artista, tom e duração. Com sets, cada set mostra o nome, o número de músicas e as primeiras músicas.",
             "**FLUXO DO SET · ENERGIA**: uma coluna de pontos por música, tão alta quanto a música é longa, de **ABERTURA → BIS** (de 2 a 24 músicas).",
             "**{duration} AO TODO** para o set inteiro.",
-            "Toque no número de músicas para abrir **Setlist · {count}** num painel.",
+            "**+ … músicas a mais**, abaixo da prévia, abre a setlist inteira só para leitura.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist aqui: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado, no painel)." },
-            { role: "member", text: "Vê a setlist só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado). No tablet, a aba **SETLIST** é o próprio editor." },
+            { role: "member", text: "Vê a prévia e a setlist inteira, só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "A setlist fica guardada no celular. Num local sem sinal, o Live continua com as músicas. Se ela nunca foi carregada, a seção avisa." },
@@ -725,17 +725,17 @@ const gigs: AreaText = {
             "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
             "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, defina o pedestal, o 48V e as notas de cada canal para o técnico ([[input-list-for-the-engineer]]), arraste para reordenar e toque em **SALVAR LISTA**. Num canal novo, **MIC / DI** fica vazio e mostra em cinza o microfone de sempre, SM58: toque em ✓ à direita do campo para usá-lo, ou digite o seu. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
             "Se ainda não há canais, toque em **CRIAR A PARTIR DA FORMAÇÃO** em **Lista de canais**. Se a formação mudar depois, a lista oferece **ATUALIZAR A PARTIR DA FORMAÇÃO** ou **MANTER ESTA LISTA**. Se você editou a lista à mão, o BandWith pergunta antes (**Refazer a lista de canais?**), porque suas alterações seriam substituídas.",
-            "Ao lado de **Quem leva o quê**, toque em **EDITAR**, confira a lista sugerida a partir da formação, escreva **A BANDA LEVA** e **O LOCAL FORNECE** (um item por linha), marque **O local concordou** quando estiver acertado e toque em **SALVAR**.",
+            "Ao lado de **Quem leva o quê**, toque em **EDITAR**, escreva **A BANDA LEVA** e **O LOCAL FORNECE** (um item por linha), marque **O local concordou** quando estiver acertado e toque em **SALVAR**.",
           ],
         },
         {
           type: "steps",
           title: "Enviar ao local",
           items: [
-            "Toque em **COMPARTILHAR LINK COM O LOCAL** (ou **Compartilhar link do rider**) e envie como de costume.",
+            "Toque em **COMPARTILHAR** (no tablet, **COMPARTILHAR LINK COM O LOCAL**), ou em **Compartilhar link do rider**, e envie como de costume.",
             "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]).",
             "Para a mesa do técnico de som, toque em **CSV** ao lado de **Lista de canais**.",
-            "O rider mostra **ENVIADO AO LOCAL {date}**. A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
+            "O rider mostra **ENVIADO** com a data (no tablet, **ENVIADO AO LOCAL {date}**). A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
           ],
         },
         {
@@ -779,9 +779,9 @@ const gigs: AreaText = {
           title: "Preencher os detalhes (admins)",
           items: [
             "Abra o show, toque em **ABRIR** ao lado de **RIDER E PALCO** e depois em **EDITAR LISTA** ao lado de **Lista de canais**.",
-            "Toque num canal para abri-lo.",
+            "Toque no lápis de um canal para abri-lo.",
             "Em **PEDESTAL**, escolha **Alto**, **Baixo**, **Clipe** ou **Nenhum**.",
-            "Ative **Alimentação phantom 48V** para um microfone condensador ou uma DI ativa.",
+            "Ative **48V** (alimentação phantom) para um microfone condensador ou uma DI ativa.",
             "Em **NOTAS**, escreva até 60 caracteres para o técnico, por exemplo onde fica o microfone.",
             "Toque em **SALVAR LISTA**.",
           ],
@@ -839,9 +839,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Como o BandWith as escolhe",
           items: [
-            "Uma banda que fatura a partir dos Estados Unidos recebe pés; uma banda em qualquer outro país recebe metros.",
-            "Se ainda não há país definido, uma banda que cobra em dólares americanos recebe pés.",
-            "Até um admin escolher, as unidades seguem essas duas regras.",
+            "Uma banda que cobra em dólares americanos recebe pés; uma banda com qualquer outra moeda recebe metros.",
+            "Até um admin escolher, o rider e o palco de um show seguem essa regra. O país de onde a banda fatura não muda isso.",
           ],
         },
         {
@@ -855,7 +854,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Trocar as unidades não move nada: o mapa mantém o tamanho e só mudam os números que você lê e digita. Um número inteiro de pés continua inteiro depois de salvar." },
-        { type: "p", text: "Milhas ou quilômetros para viagem e despesas seguem a mesma regra do país; veja [[gig-expenses-and-mileage]]." },
+        { type: "p", text: "Milhas ou quilômetros são uma escolha à parte: a quilometragem de um show segue o país de onde a banda fatura; veja [[gig-expenses-and-mileage]]." },
       ],
     },
     {
@@ -875,7 +874,7 @@ const gigs: AreaText = {
             "Abra o show, toque em **ABRIR** ao lado de **RIDER E PALCO** e depois em **EDITAR** em **Mapa de palco**.",
             "Na segunda fileira de etiquetas (**Adicionar equipamento**), toque em **Praticável**, **Ponto de energia**, **Pedestal de microfone** ou **Bodypack in-ear**. Ou segure um ponto vazio para adicionar um ali mesmo.",
             "Segure o item novo até ele se levantar, arraste para o lugar e solte. Um praticável novo começa onde a bateria costuma ficar.",
-            "Toque em um praticável para digitar a largura, a profundidade e a altura, nas [[stage-units|unidades do palco]] da sua banda. Ele começa com 8 × 8 ft e 1 ft de altura (2 × 2 m e 40 cm de altura com metros).",
+            "Toque em um praticável para digitar a largura, a profundidade e a altura, nas [[stage-units|unidades do palco]] da sua banda. Ele começa com 8 × 8 ft e 1 ft de altura (2 × 2 m e 0,4 m de altura com metros).",
             "Toque em um ponto de energia para definir **Tomadas** e **Amperes**, e use **Legenda** para dizer onde ele fica, por exemplo Parede do fundo.",
             "Toque em um bodypack in-ear e preencha **Quem o usa**. Um pedestal de microfone também tem **Legenda**.",
             "Toque em **SALVAR MAPA**.",
@@ -955,7 +954,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "A página 2 tem quem leva o quê, os outros layouts, as condições e a hospitalidade." },
-        { type: "note", tone: "tip", text: "O papel segue a sua banda, como as unidades do palco: US Letter para uma banda dos EUA, A4 nos outros países." },
+        { type: "note", tone: "tip", text: "O papel segue as unidades do palco da sua banda: US Letter com pés, A4 com metros." },
         { type: "note", tone: "privacy", text: "O local vê o contato que você coloca no cartão. O tech pack nunca mostra o cliente nem nenhum cachê." },
         { type: "shot", id: "rider-day-of-show", caption: "O painel Dia do show: para quem o local liga no dia, abertura das portas e hora limite." },
       ],
@@ -1193,7 +1192,7 @@ const gigs: AreaText = {
     {
       id: "fee-and-payouts-on-a-gig",
       title: "Cachê e pagamentos de um show",
-      summary: "Veja o cachê da banda e quanto cada músico tem a receber, e marque os músicos como pagos depois do show.",
+      summary: "Veja o cachê da banda e quanto cada músico tem a receber, pague os músicos depois do show e confirme o dinheiro que você recebeu.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pagamento", "pagar músicos", "marcar como pago", "caixa da banda", "sinal", "meu cachê", "acerto", "orçamento aceito", "desconto"],
@@ -1203,10 +1202,12 @@ const gigs: AreaText = {
           type: "steps",
           title: "Pagar os músicos (admins)",
           items: [
-            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No iPad, abra a aba **DINHEIRO**.)",
+            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
             "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor ainda devido e **MÚSICOS · {paid} DE {total} PAGOS**.",
-            "Toque no botão redondo ao lado de um músico (**{name} pago**) para marcá-lo como pago ou não pago. Ao marcar como pago, o BandWith pergunta como e quando ([[how-a-musician-was-paid]]).",
-            "Ou toque em **MARCAR TODOS COMO PAGOS** para marcar todos os músicos que confirmaram, têm cachê e ainda não foram pagos.",
+            "Até o cliente pagar o show por inteiro, o painel diz **PARTES BLOQUEADAS** e **Pagar** fica desativado: as partes dos músicos são liberadas quando o pagamento do cliente está completo.",
+            "Toque em **Pagar** ao lado de um músico que ainda tem a receber. O painel pergunta como e quando ([[how-a-musician-was-paid]]).",
+            "A linha passa a mostrar, por exemplo, Enviado · Zelle · 6 de dez., com **Ainda não confirmado** embaixo. Ela muda para Pago quando o músico toca em **Recebido**.",
+            "Ou toque em **MARCAR TODOS COMO PAGOS** para todos os músicos que confirmaram, têm cachê e ainda não foram pagos. O botão fica oculto enquanto as partes estão bloqueadas.",
             "Toque no lápis (**Editar cachê**) para mudar os cachês, **Cachê a definir** ou o extra da banda.",
             "Toque em **Adicionar despesa** para um custo do show, como quilometragem ou um aluguel: ele sai do caixa da banda ([[gig-expenses-and-mileage]]).",
           ],
@@ -1218,7 +1219,7 @@ const gigs: AreaText = {
             "Quando o show vem de um orçamento que o cliente aceitou, o painel do cachê mostra o **Orçamento aceito** com o número e o valor dele.",
             "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
             "Enquanto os dois forem diferentes, o cartão do cachê avisa em laranja, com o seu motivo, e **CACHÊ E PAGAMENTOS** oferece **Iguale ao orçamento ou diga por quê**.",
-            "Quando eles batem, o painel mostra **Como combinado com o cliente** e o número do orçamento.",
+            "Quando eles batem, o painel mostra **Como combinado · …** com o número do orçamento, ou **Como combinado com o cliente** quando o orçamento não tem número.",
           ],
         },
         {
@@ -1226,7 +1227,7 @@ const gigs: AreaText = {
           title: "O que o cartão do cachê mostra",
           items: [
             "Admins: o **Cachê da banda**, **Pagamentos dos músicos ({count})**, as despesas, o **Caixa da banda** (o que fica com a banda, depois dos pagamentos e das despesas) e o **Sinal** com a parte dele e **pago**. Etiquetas: **SINAL PENDENTE** e **A combinar** (cachê a definir).",
-            "Membros: **Seu cachê** e **DETALHES DO PAGAMENTO**, que abre **Seu cachê definido** com um selo de pago ou não pago.",
+            "Membros: **Seu cachê** e **DETALHES DO PAGAMENTO**, que abre **Seu cachê definido** com o seu pagamento. Depois que um admin paga você, ele mostra como e quando, com um botão **Recebido**: toque nele quando o dinheiro chegar.",
           ],
         },
         {
@@ -1235,7 +1236,8 @@ const gigs: AreaText = {
           items: [
             "Depois de um show da banda que já aconteceu, todo músico confirmado com cachê acima de zero e não marcado como pago tem um pagamento pendente. Músicos pendentes e que recusaram não têm nada a receber.",
             "Shows que terminam depois da meia-noite contam quando acabam de fato.",
-            "Os admins veem **Pagamentos pendentes** em Sua vez, na tela Início, com **Pagar**: um toque na linha abre o show neste painel. Os membros veem **Você tem {amount} a receber** com **Abrir**.",
+            "Os admins veem **Pagamentos pendentes** em Sua vez, na tela Início, com **Pagar**: um toque na linha abre o show neste painel. Enquanto o cliente não pagou tudo, a linha é **Pagamentos bloqueados**. Um pagamento que um músico ainda não confirmou aparece como **1 pagamento não confirmado**.",
+            "Os membros veem **Você tem {amount} a receber** com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Um membro só vê o próprio cachê e o próprio pagamento. O cachê da banda, os cachês dos outros músicos, o caixa da banda e o sinal são para os admins." },
@@ -1257,7 +1259,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Adicionar uma despesa",
           items: [
-            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No iPad, abra a aba **DINHEIRO**.)",
+            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
             "Toque em **Adicionar despesa**.",
             "Escolha o tipo: **Quilometragem**, **Aluguel**, **Comissão**, **Estacionamento e pedágios**, **Comida**, **Equipamento** ou **Outro**.",
             "Em **Quilometragem**, digite as **Milhas** e confira o **Valor por milha** (**Quilômetros** e **Valor por km** fora dos EUA). Em **Comissão**, digite a porcentagem do cachê do show. Nos demais, digite o **Valor**.",
@@ -1282,20 +1284,20 @@ const gigs: AreaText = {
     {
       id: "how-a-musician-was-paid",
       title: "Registrar como e quando um músico foi pago",
-      summary: "Marque um pagamento com a forma, a data e uma nota, e baixe um extrato de cada músico.",
+      summary: "Registre um pagamento com a forma, a data e uma nota, deixe o músico confirmá-lo e baixe um extrato de cada músico.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pagamento", "pago", "zelle", "venmo", "paypal", "dinheiro", "cheque", "transferência", "data do pagamento", "forma de pagamento", "extrato", "pdf", "fim de ano"],
       related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Quando você marca um músico como pago, o BandWith pergunta como e quando. O registro fica no show e vai para o extrato do músico. O BandWith guarda o registro; ele não envia dinheiro." },
+        { type: "p", text: "Quando você paga um músico, o BandWith pergunta como e quando, e o músico confirma que o dinheiro chegou. O registro fica no show e vai para o extrato do músico. O BandWith guarda o registro; ele não envia dinheiro." },
         {
           type: "steps",
           title: "Marcar um músico como pago (admins)",
           items: [
-            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No iPad, abra a aba **DINHEIRO**.)",
-            "Toque no botão redondo ao lado de um músico (**{name} pago**). O painel **Marcar como pago** abre.",
-            "Em **Como foi pago**, escolha **Zelle**, **Venmo**, **PayPal**, **Dinheiro**, **Cheque** ou **Transferência**.",
+            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
+            "Toque em **Pagar** ao lado de um músico. O painel **Marcar como pago** abre. Quando o músico já disse como quer receber, o painel mostra isso no alto, com **Abrir e pagar** ou **Copiar e pagar** para você pagar no seu próprio app.",
+            "Em **Como foi pago**, escolha **Zelle**, **Venmo**, **PayPal**, **Dinheiro**, **Cheque** ou **Transferência**. **Mais métodos** mostra os outros.",
             "Confira **Pago em**: começa em hoje. Escolha um dia anterior se você pagou antes. Um dia futuro não é aceito.",
             "Adicione uma **Nota (opcional)** de até 120 caracteres, por exemplo o número do cheque.",
             "Toque em **Marcar como pago**.",
@@ -1305,10 +1307,12 @@ const gigs: AreaText = {
           type: "list",
           title: "Depois",
           items: [
-            "A linha do músico mostra, por exemplo, Pago · Zelle · 6 de dez., com a nota embaixo.",
+            "A linha do músico mostra, por exemplo, Enviado · Zelle · 6 de dez., com a nota e **Ainda não confirmado** embaixo.",
+            "O músico toca em **Recebido** quando o dinheiro chega. A linha passa a mostrar Pago · Zelle · 6 de dez.",
             "Toque nessa linha (**Editar o pagamento de {name}**) para abrir **Detalhes do pagamento** e corrigir a forma, a data ou a nota. Depois toque em **Salvar**.",
             "**MARCAR TODOS COMO PAGOS** abre o mesmo painel uma vez só, para todos os músicos com algo a receber.",
-            "Toque de novo no botão para desfazer: a forma, a data e a nota são apagadas.",
+            "Depois de 30 dias sem resposta, a linha diz **Não confirmado há 30 dias** e você pode tocar em **Fechar**. Ele passa a contar como pago, com **Fechado por um admin, não confirmado**.",
+            "Toque no visto redondo de uma linha (**{name} pago**) para desfazer: a forma, a data e a nota são apagadas.",
           ],
         },
         {
@@ -1318,8 +1322,8 @@ const gigs: AreaText = {
             "No painel do cachê, toque em **Extratos dos músicos**. O painel **Extrato de pagamentos** abre.",
             "Escolha o músico.",
             "Em **Período**, escolha **Este ano**, **Ano passado** ou **Personalizado**. Com **Personalizado**, defina **De** e **Até**.",
-            "O painel mostra os totais **PAGO** e **A PAGAR** e os shows do período.",
-            "Toque em **Baixar PDF**.",
+            "O painel mostra os totais **PAGO** e **A PAGAR**, **NÃO CONFIRMADO** quando um pagamento ainda espera o seu **Recebido**, e os shows do período.",
+            "Toque em **Baixar PDF** (**Compartilhar PDF** nos apps de celular e tablet).",
           ],
         },
         {
@@ -1327,7 +1331,7 @@ const gigs: AreaText = {
           title: "O que o extrato lista",
           items: [
             "Cada show com a data e o cachê do músico.",
-            "Pago, a pagar ou em breve, com a forma e o dia do pagamento.",
+            "Pago, enviado e ainda não confirmado, a pagar ou em breve, com a forma e o dia do pagamento.",
             "Os totais do período.",
             "Ele lista os pagamentos que a banda registrou no BandWith. Não é um documento fiscal.",
           ],
@@ -1335,12 +1339,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Registra a forma, a data e a nota de cada músico, e baixa o extrato de qualquer um deles." },
-            { role: "member", text: "Vê só a própria linha no show, por exemplo Pago · Dinheiro · 28 de nov. com a nota, e o próprio extrato em [[my-money]]." },
+            { role: "admin", text: "Registra a forma, a data e a nota de cada músico, fecha um pagamento que ninguém confirmou depois de 30 dias e baixa o extrato de qualquer um deles." },
+            { role: "member", text: "Vê só a própria linha no show, por exemplo Enviado · Dinheiro · 28 de nov. com a nota, toca em **Recebido** quando o dinheiro chega e encontra o próprio extrato em [[my-money]]." },
           ],
         },
         { type: "note", tone: "privacy", text: "Um membro nunca vê a forma de pagamento, a nota ou o cachê de outro músico. A nota que você escreve é lida por esse músico: fale só do pagamento." },
-        { type: "shot", id: "payout-how-paid", caption: "Marcar um músico como pago: a forma, a data e uma nota." },
+        { type: "shot", id: "payout-how-paid", caption: "Pagar um músico: a forma, a data e uma nota." },
       ],
     },
 
@@ -1360,7 +1364,7 @@ const gigs: AreaText = {
           title: "Pelo show",
           items: [
             "Abra o show pela notificação ou pelo calendário. O cabeçalho mostra **CONVITE PENDENTE**.",
-            "Em **Sua resposta** · **Você topa?**, toque em **ACEITAR** ou **RECUSAR**.",
+            "Na barra na parte de baixo da tela, **Você topa?**, toque em **ACEITAR** ou **RECUSAR**.",
             "Se antes você respondeu talvez, o cartão diz “Sua resposta era Talvez. Escolha VOU ou NÃO POSSO.”: escolha uma.",
           ],
         },
@@ -1392,7 +1396,7 @@ const gigs: AreaText = {
             "Ao recusar, aparece **Você saiu deste evento.**, todos os admins da banda são avisados de que é preciso um substituto e o show sai do seu calendário.",
           ],
         },
-        { type: "note", tone: "privacy", text: "O convite mostra só o seu cachê, ou **A combinar**. A lista da formação mostra nomes, instrumentos e respostas, nunca o cachê de ninguém." },
+        { type: "note", tone: "privacy", text: "O convite mostra só o seu cachê, ou “a combinar”. A lista da formação mostra nomes, instrumentos e respostas, nunca o cachê de ninguém." },
         { type: "p", text: "Um orçamento também pode pedir que você deixe uma data livre: na tela Início, **Sua vez** lista **Possível show** com o dia, a hora e o local. Toque na linha (ou em **Responder**) para abrir o cartão com **Estou livre** e **Não posso**. A sua resposta é só sobre a data: você entra no show quando o admin o confirmar. Veja [[ask-lineup-availability]]." },
       ],
     },
@@ -1430,7 +1434,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o show e toque em **FORMAÇÃO** (ou **DETALHES**) para abrir **Formação · {count}**.",
+            "Abra o show e toque no cartão **FORMAÇÃO** para abrir **Formação · {count}**.",
             "Ao lado de um músico marcado como recusado, toque em **Achar substituto**.",
             "O painel **No lugar de {name}** lista os substitutos da banda, primeiro os do mesmo instrumento, com o cachê de costume.",
             "Para um substituto que usa o BandWith, toque em **Pedir no app**: ele recebe uma notificação.",
@@ -1465,16 +1469,16 @@ const gigs: AreaText = {
           title: "O que o pedido mostra",
           items: [
             "A banda e o título do show.",
-            "**Data**, **Montagem**, **Passagem de som**, **Show** (início e fim), **Local**, **Cidade** e **Endereço**.",
+            "**Data**, **Montagem**, **Passagem de som**, **Show** (início e fim), **Local** e **Cidade**.",
             "A **Função** dele e o **Cachê oferecido** a ele.",
-            "Botões: **Abrir no Mapas**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows** (um feed de calendário com todos os shows dele como substituto).",
+            "Depois que ele diz sim: o **Endereço**, **Abrir no Mapas** e os botões de calendário, com um feed de calendário de todos os shows dele com aquela banda. Até lá, o pedido mostra só o local e a cidade.",
           ],
         },
         {
           type: "list",
           title: "Como responder",
           items: [
-            "Em **Você pode ir?**, o substituto toca em **Sim**, **Ainda não sei** ou **Não, não posso**, com uma **Mensagem para a banda** opcional.",
+            "Em **Você pode ir?**, o substituto responde sim, ainda não sei ou não, com uma mensagem opcional para a banda. A página que abre pelo link usa nos botões palavras um pouco diferentes das do app (por exemplo, “Sim, estou disponível”).",
             "O status passa a dizer **Você disse sim**, **Você vai confirmar depois** ou **Você disse que não pode**. **Mudar sua resposta** permite alterá-la.",
             "Se a banda mudar depois a data, os horários ou o local, o pedido mostra **Algo mudou** com os valores antigos e novos e pergunta **Ainda posso**.",
             "Um show excluído mostra **Show cancelado**; um pedido retirado, **Pedido retirado**; um show que já acabou, **Show encerrado**.",
@@ -1549,7 +1553,7 @@ const gigs: AreaText = {
           items: [
             "Cabeçalho rosa com **PESSOAL** e **SÓ VOCÊ**, e blocos **CHEGADA**, **INÍCIO** e **FIM**.",
             "Se um show ou ensaio da banda cair na mesma data, aparece **CONFLITO DE AGENDA**. Toque em **AVISE O ADMIN DE {band}** para alertar os admins dessa banda; o botão passa a dizer **ADMIN AVISADO**.",
-            "**GANHOS**: **Meu cachê** e um botão **Pago**. Seus cachês entram em **Ganho** no arquivo de eventos passados.",
+            "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: para um membro, **Ganho** no arquivo de eventos passados soma só os cachês dos shows da banda.",
             "**Opções** (…): **Editar**, **Adicionar ao calendário** e **Excluir este show** (depois **Sim, excluir**).",
           ],
         },
@@ -1568,7 +1572,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Calendário**, toque em **Arquivo de eventos passados** no final (ou em **Ver tudo** ao lado de **Próximos**).",
+            "Em **Calendário**, toque em **Arquivo de eventos passados** no final.",
             "Veja os dois números no alto: **Tocados em {year}** e **Ganho**.",
             "Filtre com **Tudo**, **Pago** ou **Não pago**.",
             "Toque num evento para abri-lo.",
@@ -1579,10 +1583,10 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "**Ganho** soma os cachês da banda nos shows do ano. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
-            { role: "member", text: "**Ganho** soma os seus próprios cachês. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi marcado como pago. Orçamentos nunca aparecem." },
+            { role: "member", text: "**Ganho** soma os seus próprios cachês nos shows da banda. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi pago. Orçamentos nunca aparecem." },
           ],
         },
-        { type: "p", text: "Um show vira passado quando o dia acaba ou, num show que termina depois da meia-noite, quando o show termina." },
+        { type: "p", text: "No Calendário e neste arquivo, um show vira passado quando o dia acaba. Um show que termina depois da meia-noite continua aberto entre os próximos, na página dele, até terminar de fato." },
       ],
     },
     {
@@ -1675,7 +1679,7 @@ const gigs: AreaText = {
     {
       id: "calendar-on-tablet-and-duo",
       title: "O calendário no iPad e em aparelhos de duas telas",
-      summary: "Dois painéis no iPad, e o planejador, as páginas e a barra lateral nos celulares de duas telas.",
+      summary: "Dois painéis no tablet, e o planejador, as páginas e a barra lateral nos celulares de duas telas.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["ipad", "tablet", "surface duo", "duas telas", "posição notebook", "planejador", "barra lateral", "dobra"],
@@ -1699,14 +1703,14 @@ const gigs: AreaText = {
     { q: "Por que não consigo criar um show?", a: "Só os admins da banda criam shows. Como membro, você pode registrar um show pessoal ou propor um ensaio em **Criar**.", roles: ["member"] },
     { q: "Os membros veem quanto a banda recebe?", a: "Não. Os membros veem só o próprio cachê. O cachê da banda, o cliente, o sinal e os cachês dos outros músicos nunca chegam ao app deles.", roles: ["admin", "member"] },
     { q: "Por que um show sumiu do meu calendário?", a: "Você recusou ou desistiu, um admin tirou você da formação ou o show foi excluído. Um show que voltou a ser orçamento também sai do calendário dos membros.", roles: ["member"] },
-    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos até o show terminar." },
+    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Na página do show, não: um show com horário de término anterior ao de início passa da meia-noite e continua ali entre os próximos até terminar. A lista do Calendário e o arquivo seguem a data." },
     { q: "Como confirmo a data antes de acertar o cachê?", a: "Ative **Cachê a definir** no assistente. O show fica confirmado e os convites dizem que o cachê está a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
     { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de um setlist salvo** e as mesmas tarefas em **Carregar uma lista de tarefas**.", roles: ["admin"] },
     { q: "Como eu cancelo um show?", a: "Exclua: abra o show, toque em **Opções**, em **Excluir este show** e depois em **Sim, excluir**. A formação recebe o cancelamento. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },
     { q: "Minha banda vê os meus shows pessoais?", a: "Não. Ela só vê que você está ocupado nesse dia, nas contagens de disponibilidade." },
     { q: "Quem vê os meus rascunhos de show?", a: "Só você. Os rascunhos acompanham você nos seus outros dispositivos, mas ninguém mais os recebe até você criar o show.", roles: ["admin"] },
     { q: "Um músico disse não. Como eu o substituo?", a: "Abra **FORMAÇÃO**, toque em **Achar substituto** ao lado dele e chame um dos substitutos da banda.", roles: ["admin"] },
-    { q: "Posso pôr os shows da banda no calendário do celular?", a: "Num convite para show, toque em **Adicionar ao Google Agenda**. Os substitutos também podem usar **Assinar meus shows** para ter um feed de calendário ao vivo." },
+    { q: "Posso pôr os shows da banda no calendário do celular?", a: "Abra o show, toque em **Opções** e em **Adicionar ao calendário**. Num convite para show, você também pode tocar em **Adicionar ao Google Agenda**. Os substitutos também podem usar **Assinar meus shows** para ter um feed de calendário ao vivo." },
     { q: "Preciso desenhar o mapa de palco de novo a cada show?", a: "Não. Monte o rider da banda uma vez em **Ajustes da banda**, em **Viagem e som**: todo show novo parte de uma cópia dele.", roles: ["admin"] },
     { q: "Mudei o rider da banda. O rider que eu já enviei mudou também?", a: "Não. Cada show guarda a própria cópia. **ATUALIZAR PRÓXIMOS SHOWS** pergunta show por show, e um rider já enviado vira uma nova versão para você compartilhar de novo.", roles: ["admin"] },
     { q: "Posso editar o mapa de palco no celular?", a: "Sim, em qualquer dispositivo: mantenha um item pressionado para movê-lo, ou mantenha um espaço vazio pressionado para adicionar um ali. O mapa de um show passado fica só para leitura.", roles: ["admin"] },
@@ -1717,7 +1721,7 @@ const gigs: AreaText = {
     { term: "Formação", definition: "Os músicos que um admin incluiu num show, cada um com uma resposta: confirmado, talvez, pendente ou recusado.", see: "gig-lineup-and-fees" },
     { term: "Cachê da banda", definition: "O que a banda cobra pelo show: os cachês dos músicos mais o eventual extra da banda. Só admins.", see: "gig-lineup-and-fees" },
     { term: "Caixa da banda", definition: "A parte do cachê da banda que não é paga aos músicos e fica com a banda.", see: "fee-and-payouts-on-a-gig" },
-    { term: "Pagamento", definition: "O que a banda deve a um músico por um show. Fica pendente depois do show, até um admin marcá-lo como pago.", see: "fee-and-payouts-on-a-gig" },
+    { term: "Pagamento", definition: "O que a banda deve a um músico por um show. Fica pendente depois que o show acaba. Um admin paga, e ele está pago quando o músico confirma com Recebido.", see: "fee-and-payouts-on-a-gig" },
     { term: "Cachê a definir", definition: "Um show confirmado cujo dinheiro ainda está sendo combinado. Os cachês são definidos depois.", see: "gig-lineup-and-fees" },
     { term: "Horários de chegada", definition: "Montagem e passagem de som: quando a banda precisa estar no local antes do show.", see: "gig-times-and-venue" },
     { term: "Preparação do show", definition: "A lista de verificação do que já está resolvido num show e do que ainda falta fazer.", see: "show-readiness" },

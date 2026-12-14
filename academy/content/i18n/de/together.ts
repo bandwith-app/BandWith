@@ -60,11 +60,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Auf dem iPad ist der Assistent ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Fokus, Notiz & Aufgaben**, dazu eine **Live-Vorschau** „So sieht es die Band“. Die Datumsleiste zeigt **Nächste 7 Tage** und wie viele Mitglieder an jedem Tag frei sind, **Aus den Band-Kalendern**. Du kannst der Band außerdem ein **Ziel / Notizen (optional)** schreiben. Tippe auf **Probe planen**, wenn der Kartenzähler vollständig ist.",
+              text: "Auf einem Tablet ist der Assistent ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Fokus, Notiz & Aufgaben**, dazu eine **Live-Vorschau** „So sieht es die Band“. Die Datumsleiste zeigt **Nächste 7 Tage** und wie viele Mitglieder an jedem Tag frei sind, **Aus den Band-Kalendern**. Du kannst der Band außerdem ein **Ziel / Notizen (optional)** schreiben. Tippe auf **Probe planen**, wenn der Kartenzähler vollständig ist.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Auf dem iPhone Duo wird der Handy-Assistent genutzt. Schließen und Zurück wandern in die seitliche Leiste, wenn sie angezeigt wird.",
+              text: "Auf einem Dual-Screen-Handy wird der Handy-Assistent genutzt. Schließen und Zurück wandern in die seitliche Leiste, wenn sie angezeigt wird.",
             },
           ],
         },
@@ -154,7 +154,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Vergangene Proben bearbeitest du genauso, auch auf dem iPad. Mitglieder sehen die Seite ohne Stifte und ohne **ÄNDERN**.",
+          text: "Vergangene Proben bearbeitest du genauso, auch auf einem Tablet. Mitglieder sehen die Seite ohne Stifte und ohne **ÄNDERN**.",
         },
       ],
     },
@@ -215,7 +215,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "Auf dem iPad hat der Editor auf einem Bildschirm in der Kopfzeile einen eigenen Button zum Speichern als Entwurf." }],
+          rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Editor auf einem Bildschirm in der Kopfzeile einen eigenen Button zum Speichern als Entwurf." }],
         },
       ],
     },
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die nächsten Termine erscheinen im Kalender etwa vier Monate im Voraus, höchstens 24 Termine.",
+          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt ihre nächsten Termine, höchstens 24; das Monatsraster zeigt mehr, bis zu zwei Jahre im Voraus.",
         },
         {
           type: "table",
@@ -268,6 +268,7 @@ const together: AreaText = {
             "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
             "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Klick, der Admin leitet. Siehe [[stage-mode]].",
             "Zeitkacheln: **START**, **ENDE** und **RAUM**.",
+            "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
             "**FOKUS-SONGS**: bis zu acht Songs, mit **+ … WEITERE** und **SETLIST** für die ganze Liste.",
             "**NOTIZEN**: die Notiz zur Probe, falls es eine gibt.",
@@ -287,7 +288,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Die Gesamtkosten des Raums sind Geld der Band und bleiben bei den Admins. Während einer Umfrage sehen Mitglieder nur ihren Anteil („je 12 €“).",
+          text: "Die Gesamtkosten des Raums sind Geld der Band und bleiben bei den Admins. Während einer Umfrage sehen Mitglieder nur ihren Anteil („je 12 $“).",
         },
       ],
     },
@@ -326,7 +327,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf dem iPhone Duo sitzt **Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf einem Dual-Screen-Handy sitzt **Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],
         },
       ],
     },
@@ -352,7 +353,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins der Band bekommen die Mitteilung „Neuer Probenvorschlag“ und eine Push-Mitteilung. Auf deinem Startbildschirm und im **Kalender** erscheint der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft** und **Offen bis** zu seinem letzten Tag: dem letzten deiner bevorzugten Tage in der kommenden Woche, ohne gewählten Tag nach 7 Tagen. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt oder dieser Tag vorbei ist: dann verschwindet er aus allen Listen.",
+          text: "Die Admins der Band bekommen die Mitteilung „Neuer Probenvorschlag“ und eine Push-Mitteilung. Im **Kalender** erscheint der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft** und **Offen bis** zu seinem letzten Tag: dem letzten deiner bevorzugten Tage in der kommenden Woche, ohne gewählten Tag nach 7 Tagen. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt oder dieser Tag vorbei ist: dann verschwindet er aus allen Listen.",
         },
         {
           type: "note",
@@ -386,7 +387,7 @@ const together: AreaText = {
             "Du findest den Vorschlag auf Start unter **Du bist dran** (**Probenvorschlag**) oder im **Kalender** unter **Probenplanung**. Seine Karte im Kalender zeigt **Probenvorschlag eines Mitglieds**, **Vorgeschlagen von**, die **Bevorzugte Tage** und die Notiz. Du kannst ihn auch über die Mitteilung „Neuer Probenvorschlag“ öffnen.",
             "Tippe auf die Karte des Vorschlags oder auf ihren Button **Zur Umfrage** (im Mitteilungsfenster: **Umfrage aus Vorschlag erstellen**). Der Umfrage-Editor öffnet sich mit dem Thema als Titel, der Notiz und den bevorzugten Tagen schon ausgewählt.",
             "Füge Termine hinzu und starte die Umfrage wie in [[create-a-rehearsal-poll]].",
-            "Oder tippe auf **Ablehnen**, um den Vorschlag ohne Umfrage zu schließen. Gib in **Diesen Vorschlag ablehnen?** optional einen **Grund** ein und tippe auf **Ablehnen**. Das Mitglied, das ihn gemacht hat, bekommt „Probenvorschlag abgelehnt“ (Mitteilung und Push) mit deinem Grund.",
+            "Oder tippe auf **Ablehnen**, um den Vorschlag ohne Umfrage zu schließen. Gib in **Diesen Vorschlag ablehnen?** optional einen **Grund (optional, … sieht ihn)** ein und tippe auf **Ablehnen**. Das Mitglied, das ihn gemacht hat, bekommt „Probenvorschlag abgelehnt“ (Mitteilung und Push) mit deinem Grund.",
             "Tust du nichts, verschwindet der Vorschlag nach dem Tag unter **Offen bis** aus der Liste.",
           ],
         },
@@ -445,7 +446,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Auf dem iPad ist die Umfrage ein Editor auf einem Bildschirm, **Neue Probe** mit „Umfrage · Mitglieder stimmen über Termine ab“. Karten: **Session & Besetzung**, **Terminvorschläge** (eine Wochenleiste, gefärbt danach, wie viele Mitglieder frei sind; tippe auf einen Tag, um ihn mit den gewählten Zeiten hinzuzufügen), **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. Eine **Live-Vorschau** zeigt die Termine „So stimmen die Mitglieder ab“, mit dem **Favorit**.",
+              text: "Auf einem Tablet ist die Umfrage ein Editor auf einem Bildschirm, **Neue Probe** mit „Umfrage · Mitglieder stimmen über Termine ab“. Karten: **Session & Besetzung**, **Terminvorschläge** (eine Wochenleiste, gefärbt danach, wie viele Mitglieder frei sind; tippe auf einen Tag, um ihn mit den gewählten Zeiten hinzuzufügen), **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. Eine **Live-Vorschau** zeigt die Termine „So stimmen die Mitglieder ab“, mit dem **Favorit**.",
             },
           ],
         },
@@ -473,8 +474,8 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Nur eingeladene Mitglieder bekommen die Mitteilung zur Umfrage und können abstimmen. Die anderen in der Band können die Umfrage nur ansehen, markiert mit **Nicht eingeladen**; der Server lehnt ihre Stimmen ab.",
-            "Die Admins der Band sehen die Umfrage immer. Der Admin, der sie startet, steht immer auf der Liste.",
+            "Nur eingeladene Mitglieder bekommen die Umfrage und können abstimmen. Mitglieder, die du auslässt, bekommen sie nicht und können sie nicht öffnen: Der Server hält sie von ihnen fern.",
+            "Die Admins der Band sehen die Umfrage immer. Ein Admin, der nicht auf der Liste steht, kann sie nur ansehen, markiert mit **Nicht eingeladen**. Der Admin, der sie startet, steht immer auf der Liste.",
             "Wenn du einen Termin festlegst, kommen nur die eingeladenen Mitglieder in die Probe: du auch, wenn du eingeladen warst oder abgestimmt hast. Verwalten kannst du sie so oder so.",
             "Der Anteil an den Raumkosten wird durch die Zahl der Personen geteilt, die abstimmen sollen.",
           ],
@@ -526,7 +527,7 @@ const together: AreaText = {
           type: "list",
           title: "Was du beim Abstimmen siehst",
           items: [
-            "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 €“) und die Fokus-Songs.",
+            "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 $“) und die Fokus-Songs.",
             "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Abstimmungsfrist.",
             "Unter **Antworten**, wer für welchen Termin gestimmt hat, sobald jemand abgestimmt hat.",
           ],
@@ -632,7 +633,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Umfragen, in denen du noch abstimmen musst, und Vorschläge, die auf einen Admin warten, erscheinen auf Start unter **Du bist dran**. Alle offenen Vorschläge und Umfragen stehen oben im **Kalender** unter **Probenplanung (…)**. Im **Kalender** folgen sie dem Bandfilter.",
+          text: "Umfragen, in denen du noch abstimmen musst, erscheinen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge, die Mitglieder geschickt haben. Dein eigener Vorschlag steht nicht auf Start: Du findest ihn im **Kalender**. Alle offenen Vorschläge und Umfragen stehen oben im **Kalender** unter **Probenplanung (…)**. Im **Kalender** folgen sie dem Bandfilter.",
         },
         {
           type: "roles",
@@ -685,7 +686,7 @@ const together: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet", "duoBook", "duoLand"], text: "Die Liste und die geöffnete Unterhaltung stehen nebeneinander; der geöffnete Chat ist in der Liste hervorgehoben." },
-            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf dem iPhone Duo sitzt das Suchfeld in der seitlichen Leiste." },
+            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf einem Dual-Screen-Handy sitzt das Suchfeld in der seitlichen Leiste." },
           ],
         },
         {
@@ -751,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Auf eine Nachricht antworten",
           items: [
-            "Wisch auf Handy oder Tablet die Nachricht nach rechts. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
+            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
             "Das Eingabefeld zeigt **Antwort an …**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
           ],
         },
@@ -822,11 +823,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Mit zwei Bereichen (iPad im Querformat oder aufgeklapptes iPhone Duo) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung …/…** und wer online ist, mit **Gig öffnen**.",
+              text: "Mit zwei Bereichen (Tablet im Querformat oder aufgeklapptes Dual-Screen-Handy) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung …/…** und wer online ist, mit **Gig öffnen**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat auf dem iPad mit Event-Leiste und Kontextbereich." },
+        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat auf einem Tablet mit Event-Leiste und Kontextbereich." },
         {
           type: "note",
           tone: "tip",
@@ -914,7 +915,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Wisch den Chat in der Chatliste nach links und tippe auf den Löschen-Button. Oder öffne den Chat und tippe oben rechts auf **Chat löschen** (den Papierkorb).",
+            "Wisch den Chat in der Chatliste nach links und tippe auf den Löschen-Button. Oder öffne den Chat, tippe oben rechts auf **Optionen** (…) und dann auf **Chat löschen**.",
             "Bestätige mit **Löschen** oder tippe auf **Abbrechen**.",
           ],
         },
@@ -983,8 +984,8 @@ const together: AreaText = {
     },
     {
       q: "Warum steht bei einer Umfrage „Nicht eingeladen“?",
-      a: "Der Admin hat dich unter **Wer abstimmt** ausgeschlossen. Du kannst die Umfrage lesen, aber abstimmen dürfen nur eingeladene Mitglieder.",
-      roles: ["member"],
+      a: "Du bist Admin der Band, und der Admin, der die Umfrage gestartet hat, hat dich unter **Wer abstimmt** ausgelassen. Du kannst die Umfrage lesen, aber abstimmen dürfen nur eingeladene Mitglieder. Mitglieder, die ausgelassen wurden, sehen die Umfrage gar nicht.",
+      roles: ["admin"],
     },
     {
       q: "Wird die Umfrage zur Abstimmungsfrist geschlossen?",
@@ -992,7 +993,7 @@ const together: AreaText = {
     },
     {
       q: "Sehen Mitglieder, was der Proberaum kostet?",
-      a: "Während einer Umfrage sehen sie nur ihren Anteil („je 12 €“). Die gesamten Studiokosten auf der Probenseite sehen nur Admins.",
+      a: "Während einer Umfrage sehen sie nur ihren Anteil („je 12 $“). Die gesamten Studiokosten auf der Probenseite sehen nur Admins.",
     },
     {
       q: "Kann ich einem anderen Mitglied direkt schreiben?",
@@ -1014,7 +1015,7 @@ const together: AreaText = {
     },
     {
       q: "Was passiert mit Nachrichten, die ich ohne Verbindung sende?",
-      a: "Sie werden nicht gesendet. Der Text landet wieder im Eingabefeld, damit du ihn erneut senden kannst, sobald du online bist.",
+      a: "Sie warten im Chat, markiert mit „Warte auf Verbindung“, und werden von selbst gesendet, sobald die Verbindung wieder da ist. Bei einer Nachricht, die der Server ablehnt, steht „Nicht gesendet“, mit der Möglichkeit, es erneut zu versuchen.",
     },
     {
       q: "Können Vertretungen den Chat nutzen?",

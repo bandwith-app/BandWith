@@ -37,14 +37,14 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Étape 3 d’un nouveau devis : le résumé, le détail et les trois tiroirs." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu tapes, à chaque étape. Touche une barre d’étape en haut, ou **Line-up** et **Salle** sur la carte de résumé, pour revenir en arrière. Tu ne peux pas aller à l’étape 3 avant d’avoir choisi un type d’événement et une date." },
         { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec ✕ et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
-        { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, seul son événement du calendrier est gardé et l’app indique : « Hors ligne : l’événement a été enregistré, mais le devis nécessite une connexion. Recrée-le une fois de retour en ligne. »" },
+        { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, rien n’est enregistré et l’app indique : « Tu es hors ligne. Les devis ont besoin d’une connexion : rien n’a été enregistré, réessaie une fois en ligne. »" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "L’iPad ouvre un éditeur sur un seul écran au lieu des étapes : cinq cartes (**Client et événement**, **Formation et tarif**, **Date et salle**, **Production et trajet**, **Facturation et conditions**) à côté d’un aperçu **PDF en direct** « Tel que le client le voit », dans la langue du client. **Modifier** sur les deux dernières cartes ouvre leurs réglages dans une feuille. L’en-tête indique combien des 5 cartes sont prêtes et propose **Enregistrer le brouillon**. En bas de l’aperçu, tu as **Partager** et **Envoyer le devis**." },
+            { devices: ["tablet"], text: "Une tablette ouvre un éditeur sur un seul écran au lieu des étapes : cinq cartes (**Client et événement**, **Formation et tarif**, **Date et salle**, **Production et trajet**, **Facturation et conditions**) à côté d’un aperçu **PDF en direct** « Tel que le client le voit », dans la langue du client. **Modifier** sur les deux dernières cartes ouvre leurs réglages dans une feuille. L’en-tête indique combien des 5 cartes sont prêtes et propose **Enregistrer le brouillon**. En bas de l’aperçu, tu as **Partager** et **Envoyer le devis**." },
             { devices: ["duoBook"], text: "Ouvert comme un livre, les étapes 1 et 2 montrent le devis en direct sur l’autre page pendant que tu tapes." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’aperçu du devis occupe la moitié haute et le formulaire, avec ses boutons, passe sur la moitié basse." },
-            { devices: ["duoClosed"], text: "Sur le Duo fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
+            { devices: ["duoClosed"], text: "Sur un téléphone à double écran fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
           ],
         },
         {
@@ -115,13 +115,13 @@ const business: AreaText = {
             "Ouvre **Proposition multi-options et conditions**.",
             "Active **Comparaison d’options** pour proposer plusieurs tailles de line-up côte à côte. L’app remplit les options d’après tes formules ; change pour chacune le **Nom de l’option**, les **Musiciens**, le **Cachet brut**, la **Remise** et **Line-up / instruments**, touche **Ajouter une option** pour en ajouter, ou retires-en une. Le PDF reçoit une page de synthèse avec le tableau comparatif.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
-            "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces**.",
+            "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
             "Écris sous **Message / notes pour le client** tout ce que le client doit lire.",
           ],
         },
         { type: "p", text: "Les totaux sont calculés de la même façon à l’écran, dans le PDF, sur la page du client et dans la base de données : sous-total, moins la remise, plus la TVA, puis l’acompte comme part du total." },
-        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé. **PayPal** reste désactivé." },
+        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé." },
       ],
     },
     {
@@ -190,7 +190,7 @@ const business: AreaText = {
             "Touche-le et utilise **Partager** quand il est prêt à partir.",
           ],
         },
-        { type: "p", text: "Sur iPad, **Enregistrer le brouillon** se trouve dans l’en-tête de l’éditeur." },
+        { type: "p", text: "Sur une tablette, **Enregistrer le brouillon** se trouve dans l’en-tête de l’éditeur." },
         { type: "note", tone: "privacy", text: "Un brouillon de devis n’est pas envoyé au client, et les membres ne peuvent pas l’ouvrir. Ils reçoivent seulement la carte qui leur demande de garder la date libre, avec le jour, l’heure et le lieu. Voir [[ask-lineup-availability]]." },
       ],
     },
@@ -267,7 +267,7 @@ const business: AreaText = {
           title: "Où le trouver",
           items: [
             "L’écran de partage du devis (**PDF prêt**), sous l’aperçu du PDF. Le changer reconstruit le PDF dans la nouvelle langue.",
-            "L’éditeur de devis sur iPad, sous le **PDF en direct**.",
+            "L’éditeur de devis de la tablette, sous le **PDF en direct**.",
             "La feuille **Envoyer au client** des contrats et des fiches techniques.",
           ],
         },
@@ -303,9 +303,9 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "tablet"], text: "Dans les apps pour téléphone et tablette, **Ouvrir le PDF** ouvre le fichier dans la visionneuse de l’appareil : une app PDF sur Android, Quick Look sur iPhone et iPad. De là, tu l’enregistres, tu le partages ou tu l’imprimes." },
+            { devices: ["phone", "tablet"], text: "Dans les apps pour téléphone et tablette, **Ouvrir le PDF** ouvre le fichier dans la visionneuse de l’appareil : la visionneuse PDF du système. De là, tu l’enregistres, tu le partages ou tu l’imprimes." },
             { devices: ["web"], text: "Sur un ordinateur, le bouton s’appelle **Télécharger le PDF** et enregistre le fichier sur ton ordinateur ; il n’y a pas de feuille de partage système, donc **Partager le PDF** le télécharge." },
-            { devices: ["tablet"], text: "L’éditeur iPad ajoute **Envoyer le devis**, qui envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "L’éditeur de la tablette ajoute **Envoyer le devis**, qui envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Envoyer un devis par e-mail",
-      summary: "Envoie par e-mail au client son lien de devis personnel avec le PDF, depuis l’écran de partage ou avec Envoyer le devis sur iPad.",
+      summary: "Envoie par e-mail au client son lien de devis personnel avec le PDF, depuis l’écran de partage ou avec Envoyer le devis sur une tablette.",
       roles: ["admin"],
       kind: "task",
       keywords: ["envoyer le devis par e-mail", "envoyer le devis", "mail", "envoi depuis l’ipad"],
@@ -330,7 +330,7 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Sur iPad",
+          title: "Sur une tablette",
           items: [
             "Remplis l’éditeur, e-mail du client compris.",
             "Touche **Envoyer le devis** sous le PDF en direct. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
@@ -371,6 +371,7 @@ const business: AreaText = {
             ["Refusé", "« Vous avez refusé ce devis. » Il peut encore l’accepter ou t’écrire."],
             ["Date de validité dépassée", "« Ce devis a expiré le {date}. » Accepter et refuser disparaissent ; il peut t’écrire."],
             ["Lien remplacé ou désactivé", "« Ce lien ne fonctionne pas. » et une indication pour demander un nouveau lien au groupe."],
+            ["La date du devis a été donnée à un autre concert", "« Cette date n’est plus disponible. » Accepter et refuser disparaissent."],
           ],
         },
         { type: "note", tone: "privacy", text: "La page ne montre que le résumé que tu as publié, le nom du groupe et la conversation. Jamais les musiciens, leurs cachets ni tes notes internes." },
@@ -412,7 +413,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Les admins reçoivent un push et une notification dans l’app quand le client ouvre le devis pour la première fois, l’accepte, le refuse ou écrit. Une acceptation a aussi sa propre carte à la prochaine ouverture de l’app par un admin, avec le montant et **Ouvrir le devis** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Nouveau lien** et **Désactiver le lien** demandent confirmation, car le lien actuel du client cesse de fonctionner aussitôt." },
-        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer au client** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis **accepté** garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Dupliquer**." },
+        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer au client** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Dupliquer**." },
       ],
     },
     {
@@ -584,7 +585,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "« Retour en devis : le concert quitte le calendrier des musiciens jusqu’à ce que tu le confirmes à nouveau. Leurs réponses sont gardées. » Le devis lié revient là où il en était avant le oui : **Vu** ou **Envoyé** si le client l’avait reçu, **Brouillon** s’il n’a jamais été partagé." },
-        { type: "p", text: "Les répétitions et les concerts perso n’ont pas **Repasser en devis** : ils n’ont jamais été des devis, il n’y a donc rien vers quoi revenir." },
+        { type: "p", text: "Les répétitions et les concerts perso n’ont pas **Repasser en devis** : ils n’ont jamais été des devis, il n’y a donc rien vers quoi revenir. Un concert passé ne l’a pas non plus." },
         { type: "note", tone: "tip", text: "Un membre qui ouvre entre-temps un lien vers le concert voit « Pas encore confirmé » : le concert revient dans son calendrier dès que tu le confirmes à nouveau." },
       ],
     },
@@ -617,7 +618,7 @@ const business: AreaText = {
           title: "Supprimer",
           items: ["Ouvre le devis, touche **Supprimer ce devis** et confirme « Supprimer {label} ? Action irréversible. »"],
         },
-        { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible, et son lien client cesse de fonctionner. Pour libérer aussi la date, supprime l’événement du devis dans le calendrier." },
+        { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible. Son lien client cesse de fonctionner et sa date provisoire quitte aussi le calendrier. Un concert déjà confirmé à partir de ce devis reste." },
       ],
     },
     {
@@ -638,7 +639,7 @@ const business: AreaText = {
             "**+** (**Nouveau devis**) en haut à droite lance un devis.",
           ],
         },
-        { type: "p", text: "Les devis figurent aussi dans le calendrier comme événements provisoires. Utilise-y le filtre **Devis** ; les brouillons de devis ne s’affichent que pour toi." },
+        { type: "p", text: "Les devis figurent aussi dans le calendrier comme événements provisoires. Utilise-y le filtre **Devis**. Les brouillons de devis s’affichent pour tous les admins du groupe, marqués comme non partagés ; les membres ne les voient jamais." },
         { type: "p", text: "Le devis lui-même montre la date, les **Lignes** avec le sous-total, la remise, la TVA et le **Total**, l’acompte, le nombre de jours de validité restants, quand il a été envoyé et ouvert, les infos du **Client**, puis la [[client-confirmation|confirmation du client]] et les actions." },
       ],
     },
@@ -767,7 +768,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Exporter ou imprimer",
-          items: ["Touche le contrat, puis **PDF** (ou **⋯** > **Télécharger le PDF**). Dans les apps pour téléphone et tablette, le PDF s’ouvre dans la visionneuse de l’appareil (une app PDF sur Android, Quick Look sur iPhone et iPad) : de là, tu l’enregistres, tu le partages ou tu l’imprimes. Sur un ordinateur, il est téléchargé : imprime-le depuis le fichier enregistré."],
+          items: ["Touche le contrat, puis **PDF** (ou **⋯** > **Télécharger le PDF** ; dans les apps pour téléphone et tablette, l’option s’appelle **Ouvrir le PDF**). Dans les apps pour téléphone et tablette, le PDF s’ouvre dans la visionneuse de l’appareil (la visionneuse PDF du système) : de là, tu l’enregistres, tu le partages ou tu l’imprimes. Sur un ordinateur, il est téléchargé : imprime-le depuis le fichier enregistré."],
         },
         {
           type: "steps",
@@ -887,27 +888,27 @@ const business: AreaText = {
       keywords: ["paiement", "payer les musiciens", "marquer comme payé", "payé", "dû", "cachet", "pas encore payé"],
       related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
-        { type: "p", text: "Un paiement est à faire quand un concert du groupe est terminé (confirmé ou terminé), que le musicien a confirmé, qu’il a un cachet supérieur à zéro et qu’il n’est pas encore marqué payé. Il s’agit du groupe qui paie ses musiciens, pas du client qui paie le groupe." },
+        { type: "p", text: "Un paiement est à faire quand un concert du groupe est terminé (confirmé ou terminé), que le musicien a confirmé, qu’il a un cachet supérieur à zéro et qu’il n’a pas encore été payé. Il s’agit du groupe qui paie ses musiciens, pas du client qui paie le groupe. Les parts des musiciens se débloquent une fois que le client a payé le concert en entier." },
         {
           type: "steps",
           title: "Payer un musicien ou tous (admins)",
           items: [
-            "Sur l’accueil, dans **À vous**, touche **Paiements à faire** (ou son bouton **Payer**). Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
-            "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet et **PAYÉ** ou **EN ATTENTE**.",
-            "Touche l’interrupteur rond à côté d’un musicien pour le marquer payé, ou touche-le de nouveau pour annuler. Quand tu le marques payé, un panneau demande comment et quand ([[how-a-musician-was-paid]]).",
-            "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela marque les musiciens à qui un paiement est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels.",
+            "Sur l’accueil, dans À vous, touche **Paiements à faire** (ou son bouton **Payer**). Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
+            "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet. Un musicien à qui un paiement est encore dû a un bouton **Payer**. Tant que le client n’a pas tout payé, la feuille indique **PARTS BLOQUÉES** et **Payer** est désactivé.",
+            "Touche **Payer** à côté d’un musicien : un panneau demande comment et quand ([[how-a-musician-was-paid]]). La ligne indique alors « Envoyé » avec le mode et le jour, et **Pas encore confirmé**. Elle passe à « Payé » quand le musicien touche **Reçu**. Après 30 jours sans réponse, tu peux le **Clôturer** toi-même.",
+            "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela note le paiement pour les musiciens à qui il est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels. Le bouton est masqué tant que les parts sont bloquées.",
           ],
         },
-        { type: "p", text: "Les statistiques ont la même liste avec **TOUT MARQUER COMME PAYÉ** par concert, voir [[analytics]]. Un musicien payé quitte la liste aussitôt." },
+        { type: "p", text: "Les statistiques ont la même liste avec **TOUT MARQUER COMME PAYÉ** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit chaque musicien à payer sur chaque concert et le marque payé." },
-            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans **À vous** sur l’accueil, avec **Ouvrir**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et **PAYÉ** ou **EN ATTENTE**. Les membres ne peuvent changer ni les cachets ni les paiements. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]])." },
+            { role: "admin", text: "Voit chaque musicien à payer sur chaque concert, note chaque paiement et voit qui l’a confirmé." },
+            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
             { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Sur iPad, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
       ],
     },
     {
@@ -923,7 +924,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Ouvre la grille tarifaire et touche **Règles et taxes**.",
-            "Sous **1. Pays et devise**, touche ton **Pays**. Il fixe la devise et son taux de TVA standard (par exemple France, EUR, 20 %). Choisis **Autre** si le tien n’est pas dans la liste.",
+            "Sous **1. Pays et devise**, touche ton **Pays**. Il fixe la devise et son taux de TVA standard (par exemple États-Unis, USD, 0 % : la taxe de vente dépend de l’État). Choisis **Autre** si le tien n’est pas dans la liste.",
             "Change la **Devise** si besoin : EUR €, USD $, GBP £ ou CHF.",
             "Sous **3. Taxes, acompte et validité**, ajuste le **Taux de TVA par défaut**. Les spectacles vivants peuvent bénéficier d’un taux réduit.",
             "Touche **Enregistrer**.",
@@ -949,7 +950,7 @@ const business: AreaText = {
           rows: [
             ["Devis", "Tout", "Rien. Les membres reçoivent seulement une carte qui leur demande de garder la date libre : jour, heure et lieu, sans cachet"],
             ["Cachet du concert", "**Cachet du groupe**, le cachet de chaque musicien, caisse du groupe, acompte", "**Ton cachet** seulement"],
-            ["Paiements", "Tous ceux qui sont dus, comment et quand chacun a été payé, le relevé de chaque musicien", "Son propre paiement et **PAYÉ** / **EN ATTENTE**, et sa propre année dans **Mon argent** ([[my-money]])"],
+            ["Paiements", "Tous ceux qui sont dus, comment et quand chacun a été payé, le relevé de chaque musicien", "Son propre paiement, qu’il confirme avec **Reçu** quand l’argent arrive ; la façon dont il veut être payé (**COMMENT ON ME PAIE**) ; et sa propre année dans **Mon argent** ([[my-money]])"],
             ["Demandes de solde et reçus", "Chaque solde final, avec son numéro et son PDF ([[invoice-and-receipt]])", "Rien"],
             ["Vue d’ensemble de l’argent et exports", "Réservé, encaissé, net, les clients qui doivent payer, les fichiers CSV et les totaux de fin d’année ([[money-overview]], [[exports-and-year-end]])", "Rien"],
             ["Contrats et fiches techniques", "Tout", "Rien"],
@@ -959,7 +960,7 @@ const business: AreaText = {
             ["Listes de tâches", "Créer et modifier", "Lire ; cocher les tâches de ses événements"],
           ],
         },
-        { type: "p", text: "Ce sont les admins qui changent les cachets ; un membre ne peut jamais changer un cachet, un rôle ni un paiement, même le sien." },
+        { type: "p", text: "Ce sont les admins qui changent les cachets ; un membre ne peut jamais changer un cachet ni un rôle, même le sien. Sur un paiement, un membre fait une seule chose : le confirmer avec **Reçu**." },
       ],
     },
     {
@@ -986,8 +987,9 @@ const business: AreaText = {
           title: "Ce que tu vois",
           items: [
             "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
-            "**PAYÉ**, **À PAYER** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer.",
-            "Chaque concert avec sa date et ton cachet. Un concert payé dit comment et quand, par exemple Payé · Zelle · 14 nov., avec la note écrite par l’admin.",
+            "**PAYÉ**, **À PAYER** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **NON CONFIRMÉ** s’affiche aussi tant qu’un paiement attend ta confirmation.",
+            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit comment et quand, par exemple Envoyé · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé.",
+            "**COMMENT ON ME PAIE** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
             "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
         },
@@ -1009,7 +1011,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Le panneau indique **Seuls vous et les admins du groupe voyez ceci.** Les cachets des autres musiciens, le prix du concert et la caisse du groupe n’apparaissent jamais ici." },
-        { type: "shot", id: "my-money", caption: "Mon argent pour l’année : payé, à payer, à venir et chaque concert avec ton cachet." },
+        { type: "shot", id: "my-money", caption: "Mon argent pour l’année : payé, non confirmé, à payer, à venir et chaque concert avec ton cachet." },
       ],
     },
 
@@ -1046,8 +1048,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur iPad, l’écran est sur deux colonnes : le côté client à gauche, le côté groupe à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec le Duo ouvert, **Bénéfice par concert**, **Revenus par type d'événement**, **Paiements à faire**, **Musiciens · totaux de l’année** et **Exports et fin d’année** passent sur le deuxième écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette, l’écran est sur deux colonnes : le côté client à gauche, le côté groupe à droite." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, **Bénéfice par concert**, **Revenus par type d'événement**, **Paiements à faire**, **Musiciens · totaux de l’année** et **Exports et fin d’année** passent sur le deuxième écran, intitulé **D’où ça vient**." },
             { devices: ["duoLaptop"], text: "En position ordinateur, la vue d’ensemble de l’argent et les totaux des événements sont sur la moitié haute." },
           ],
         },
@@ -1115,8 +1117,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur iPad, la vue d’ensemble est sur deux colonnes : les tuiles, le graphique et les clients qui doivent payer à gauche ; le bénéfice par concert, les totaux des musiciens et les exports à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec le Duo ouvert, le bénéfice par concert, les totaux des musiciens et les exports passent sur le deuxième écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette, la vue d’ensemble est sur deux colonnes : les tuiles, le graphique et les clients qui doivent payer à gauche ; le bénéfice par concert, les totaux des musiciens et les exports à droite." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, le bénéfice par concert, les totaux des musiciens et les exports passent sur le deuxième écran, intitulé **D’où ça vient**." },
           ],
         },
         { type: "note", tone: "privacy", text: "La vue d’ensemble de l’argent est réservée aux admins. Pour un membre, l’app ne demande même pas ces chiffres, et le serveur refuse quiconque n’est pas admin du groupe." },
@@ -1159,7 +1161,7 @@ const business: AreaText = {
           type: "list",
           title: "Totaux de fin d’année",
           items: [
-            "Chaque musicien : ses concerts, ce qui a été payé dans l’année et ce qui reste à payer.",
+            "Chaque musicien : ses concerts, ce qui a été payé dans l’année et ce qui reste à payer. Un paiement que le musicien n’a pas encore confirmé est affiché à part, comme **Envoyé, non confirmé**.",
             "Le payé dans l’année suit la date de paiement : un concert de l’an dernier payé en janvier compte cette année.",
             "Chaque remplaçant : les cachets convenus pour les concerts de l’année. Les remplaçants ne sont pas marqués payés dans BandWith, et la ligne le dit.",
           ],
@@ -1202,7 +1204,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, et une étiquette « {amount} pas encore payé » quand le groupe lui doit encore de l’argent." },
+        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} pas encore payé » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
         {
           type: "list",
           title: "Comment c’est compté",
@@ -1350,7 +1352,7 @@ const business: AreaText = {
     { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Touche Envoyer la mise à jour sur le devis pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi RECETTES sur l’accueil diffère-t-il de Recettes dans Trésorerie ?", a: "RECETTES sur l’accueil additionne les cachets des concerts confirmés de l’année. Trésorerie additionne les opérations de recette que tu as enregistrées.", roles: ["admin"] },
-    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie-le en dehors de l’app, puis marque-le payé sur la feuille Cachet & paiements du concert ou avec TOUT MARQUER COMME PAYÉ.", roles: ["admin"] },
+    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Cachet & paiements du concert (ou TOUT MARQUER COMME PAYÉ) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
     { q: "La demande de solde numérotée est-elle une facture fiscale ?", a: "Non. C’est une demande de paiement numérotée pour ton client et tes archives, et un reçu une fois payée. Là où la loi demande une facture fiscale, émets-la comme tu le fais aujourd’hui.", roles: ["admin"] },
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },
@@ -1371,7 +1373,7 @@ const business: AreaText = {
     { term: "Acompte", definition: "La part du total que le client paie pour réserver la date.", see: "quote-billing-and-terms" },
     { term: "Langue du client", definition: "La langue du PDF, du message et de la page du client, choisie par client et mémorisée sur ton appareil.", see: "client-language" },
     { term: "Fiche technique", definition: "Un document technique pour la salle : scène, électricité, son, accueil, avec le plan de scène du concert quand elle y est liée.", see: "contract-riders" },
-    { term: "Paiement", definition: "Ce que le groupe doit à un musicien pour un concert terminé. Marqué payé par un admin.", see: "payouts-due" },
+    { term: "Paiement", definition: "Ce que le groupe doit à un musicien pour un concert terminé. Un admin note le paiement et le musicien le confirme avec Reçu.", see: "payouts-due" },
     { term: "Trésorerie", definition: "Le registre du groupe avec les recettes et dépenses enregistrées.", see: "money-on-home" },
     { term: "Vue d’ensemble de l’argent", definition: "Le réservé, l’encaissé, l’à encaisser, les musiciens, les dépenses et le net de l’année dans Statistiques. Admins uniquement.", see: "money-overview" },
     { term: "Numéro de la demande de solde", definition: "Le numéro qu’un solde final reçoit à son premier envoi, dans la série propre au groupe pour l’année.", see: "invoice-and-receipt" },
