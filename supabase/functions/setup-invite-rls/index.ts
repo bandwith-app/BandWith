@@ -70,7 +70,9 @@ serve(async (req) => {
     const supabaseAdmin = adminClient();
 
     // Anyone can type any address here (no sign-in, no proof of the email),
-    // so the answer is only how many invites are waiting: never the band,
+    // so the answer is only whether any invite is waiting (privacy review
+    // 12-13, Q6: never how many; `count` is 1 or 0 so older builds, which
+    // check count > 0, keep working): never the band,
     // its members, its gigs or who sent it. The invitee sees those once
     // signed in with that address (bw_my_pending_invitations), or from the
     // link in the invite email (bw_preview_invitation, token).
@@ -83,7 +85,8 @@ serve(async (req) => {
 
     if (error) throw error;
 
-    return json({ success: true, count: count || 0 });
+    const found = (count ?? 0) > 0;
+    return json({ success: true, found, count: found ? 1 : 0 });
   } catch (error) {
     console.error("lookup_invites error:", error);
     return json({ success: false, error: "Could not check invitations" }, 500);

@@ -27,13 +27,14 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
 -- 217's plan counts without the three unlimited keys), 190 → 219 and 191 → 219
 -- (219 re-creates their Live functions for the gig's stage manager), 217 → 242 (242
--- re-creates 217's two send guards with the band's lock).
+-- re-creates 217's two send guards with the band's lock), 182 → 233 and
+-- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -41,6 +42,12 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
+  -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).
+  -- 178 → 233 hard (its policy calls 178's bw_event_quote_hidden); 182 → 233 and 210 → 233 soft.
+  ('bw_member_calendar_feed', '233', '178', 'OR (bm.id IS NOT NULL AND em.id IS NOT NULL AND lower(btrim(coalesce(em.status::text, ''''))) NOT IN (''declined'', ''dropped_out'', ''removed''))'),
+  ('bw_member_calendar_event', '233', '182', 'OR (bm.id IS NOT NULL AND em.id IS NOT NULL AND lower(btrim(coalesce(em.status::text, ''''))) NOT IN (''declined'', ''dropped_out'', ''removed''))'),
+  ('bw_event_rider_answer', '233', '210', 'IF public.bw_event_quote_hidden(p_event_id) THEN RETURN NULL; END IF;'),
   -- 231 re-creates 221's payout handles reader: a lineup row counts only for an active member
   -- of the gig's band (privacy P3; 221 → 231, hard: plain SQL over 221's member_payout_prefs).
   ('bw_event_payout_prefs', '231', '221', 'AND public.bw_is_band_member(e.band_id, em.user_id)'),
