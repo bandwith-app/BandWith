@@ -59,6 +59,7 @@ import {
   calculateDepositAmount,
   formatQuoteMoney,
 } from '@/lib/services/quoteMath';
+import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
   getBandPricing,
   cachedBandCountry,
@@ -2956,7 +2957,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {estimateSubtitle.split(' · ').map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
-                <span>{part.replace(/ (?=\S*\d)/g, '\u00a0')}</span>
+                <span>{glueLabelToNumber(part)}</span>
               </React.Fragment>
             ))}
           </span>
