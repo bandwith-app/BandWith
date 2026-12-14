@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { quoteTaxLabel } from '../quoteTax';
+import { quoteTaxLabel, quoteTaxCountry } from '../quoteTax';
+
+// 12-14: the app's own screens had no country to ask with; a dollar quote of
+// a band that never picked a country is a US one.
+describe('quoteTaxCountry', () => {
+  it("the band's country wins, else dollars mean the US", () => {
+    expect(quoteTaxCountry('it', 'USD')).toBe('IT');
+    expect(quoteTaxCountry(null, 'USD')).toBe('US');
+    expect(quoteTaxCountry(undefined, 'usd')).toBe('US');
+    expect(quoteTaxCountry(null, 'EUR')).toBeNull();
+    expect(quoteTaxCountry(null, null)).toBeNull();
+  });
+});
 
 // The tax line of a client quote: a line only when it says something.
 // "VAT 0%" on a quote with no tax is noise (a New York band saw it in the

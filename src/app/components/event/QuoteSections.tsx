@@ -10,6 +10,9 @@ import { KeyValueRow, SectionTitle } from './parts';
 import { daysUntil, formatStampShort } from './format';
 import { useT, intlLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
+import { useBand } from '@/lib/BandContext';
+import { quoteTaxText, quoteTaxCountry } from '@/lib/quoteTax';
+import { cachedBandCountry } from '@/lib/services/pricing';
 
 /**
  * The quote saved with an event: by events.quote_id when set, otherwise the
@@ -149,7 +152,12 @@ export const QuoteSummaryCard: React.FC<{
 /** LINE ITEMS: items, Subtotal, VAT, TOTAL. */
 export const QuoteLineItems: React.FC<{ quote: AppQuote | null; fallbackTotal: number }> = ({ quote, fallbackTotal }) => {
   const t = useT();
+  const { selectedBand } = useBand();
   const m = quoteMath(quote, fallbackTotal, t);
+  // The band's own word for it: Sales tax in the US, VAT elsewhere, no row without tax (quoteTax.ts).
+  const taxLabel = quote
+    ? quoteTaxText(t, { ...quote, vatRate: m.vatRate }, quoteTaxCountry(cachedBandCountry(quote.bandId || selectedBand?.id), quote.currency))
+    : '';
   if (!quote && fallbackTotal <= 0) return null;
   return (
     <section className="flex flex-col gap-6">
@@ -161,7 +169,7 @@ export const QuoteLineItems: React.FC<{ quote: AppQuote | null; fallbackTotal: n
         {m.itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
         <KeyValueRow label={t('Subtotal')} value={m.money(m.subtotal)} muted />
         {m.discount > 0 && <KeyValueRow label={t('Discount')} value={`−${m.money(m.discount)}`} muted />}
-        {m.hasMath && <KeyValueRow label={t('VAT {rate}%', { rate: m.vatRate })} value={m.money(m.vat)} muted />}
+        {m.hasMath && taxLabel && <KeyValueRow label={taxLabel} value={m.money(m.vat)} muted />}
         <KeyValueRow label={t('TOTAL')} value={m.money(m.total)} strong />
       </div>
     </section>

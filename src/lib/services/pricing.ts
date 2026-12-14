@@ -749,6 +749,22 @@ export function calculateSmartQuote(
 
 const STORAGE_KEY_PREFIX = 'bandwith_pricing_settings_';
 
+/**
+ * The band's country as its last pricing load left it (BandContext loads the
+ * selected band's on start), without a round trip: quote screens label their
+ * tax with it (quoteTax.ts). Null for members and before the first load.
+ */
+export function cachedBandCountry(bandId: string | null | undefined): string | null {
+  if (!bandId) return null;
+  try {
+    const cached = localStorage.getItem(`${STORAGE_KEY_PREFIX}${bandId}`);
+    const country = cached ? (JSON.parse(cached) as Partial<BandPricingSettings>).country : null;
+    return typeof country === 'string' && country ? country : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;

@@ -3062,6 +3062,8 @@ const dict: Dictionary = {
   "• Lineup: {count} Musicians": "• Formación: {count} músicos",
   "• Total Proposal: {amount} (VAT Exempt)": "• Total de la propuesta: {amount} (exento de IVA)",
   "• Total Proposal: {amount} (incl. {rate}% VAT)": "• Total de la propuesta: {amount} (IVA del {rate}% incluido)",
+  "• Total Proposal: {amount}": "• Total de la propuesta: {amount}",
+  "• Total Proposal: {amount} (incl. {rate}% sales tax)": "• Total de la propuesta: {amount} (impuesto sobre las ventas del {rate}% incluido)",
   "• Booking Deposit ({percent}%): {amount}": "• Señal de reserva ({percent}%): {amount}",
   "• Valid Until: {date}": "• Válido hasta: {date}",
   "📄 View / Download Full PDF Quote:": "📄 Ver / descargar el presupuesto completo en PDF:",
