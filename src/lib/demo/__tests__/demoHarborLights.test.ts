@@ -28,7 +28,7 @@ describe('demo data: Harbor Lights', () => {
 
   it('no demo song keeps a non-English section label', () => {
     for (const s of songs.filter((x) => x.lyrics)) {
-      expect(String(s.lyrics), s.title).not.toMatch(/^\s*\[?(Strofa|Rit\.?|Ritornello|Ponte|Estrofa|Estribillo|Couplet|Refrain|Strophe)\b/im);
+      expect(String(s.lyrics), s.title).not.toMatch(/^\s*(?:#+\s*|\[)?(Strofa|Rit\.?|Ritornello|Ponte|Estrofa|Estribillo|Couplet|Refrain|Strophe)\b/im);
     }
   });
 });
