@@ -964,7 +964,7 @@ const together: AreaText = {
             "Öffnest du die App mit einer ungelesenen Umfrage oder einem ungelesenen Vorschlag, zeigt BandWith ihn einmal in einem kleinen Pop-up.",
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
-            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten.",
+            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
           ],
         },
       ],

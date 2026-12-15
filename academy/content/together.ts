@@ -971,7 +971,7 @@ const together: AreaModule = {
             'When you open the app with an unread poll or proposal, BandWith shows it once in a small pop-up.',
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification.',
+            'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],

@@ -884,7 +884,7 @@ const business: AreaModule = {
             'Tap **Add income** or **Add expense**.',
           ],
         },
-        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins.' },
+        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins. Musicians on that gig see "The client paid for" the gig, with **Open gig**: their own payout is still settled by the admin.' },
       ],
     },
     {

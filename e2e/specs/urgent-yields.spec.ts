@@ -9,7 +9,8 @@ import { tabScreenUp } from '../support/tabs';
  */
 
 // (#298 makes the pop-up a modal alert dialog: role alertdialog.)
-const urgent = (app: App) => app.page.getByRole('alertdialog').filter({ hasText: app.t('Urgent') });
+// UX audit B-15: the "Urgent" tag shows only within 7 days; every pop-up can be dismissed.
+const urgent = (app: App) => app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }) });
 
 /**
  * The suite closes the pop-up whenever it is in the way, also while the app

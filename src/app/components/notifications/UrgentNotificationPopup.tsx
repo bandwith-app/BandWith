@@ -7,15 +7,30 @@ import { springs } from '@/styles/motion';
 import { useT } from '@/lib/i18n';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useSystemBack } from '@/lib/backStack';
+import { formatDayShort } from '@/app/components/event/format';
+import { parseLocalDate } from '@/lib/dates';
+
+/** UX audit B-15: "Urgent" only for an event within the next 7 days. */
+export function isUrgentDate(date: unknown, now: Date = new Date()): boolean {
+  if (typeof date !== 'string' || !date) return false;
+  const d = parseLocalDate(date.slice(0, 10));
+  if (isNaN(d.getTime())) return false;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((d.getTime() - today.getTime()) / 86_400_000);
+  return days >= 0 && days <= 7;
+}
 
 interface UrgentNotificationPopupProps {
   notification: Notification;
+  /** The inviting band's name, for people in more than one band. */
+  bandName?: string;
   onOpen: () => void;
   onDismiss: () => void;
 }
 
 export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = ({
   notification,
+  bandName,
   onOpen: open,
   onDismiss: dismiss,
 }) => {
@@ -48,11 +63,13 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
     ? t('REHEARSAL INVITE')
     : t('GIG INVITATION');
 
+  // UX audit B-15: the button opens the answer sheet, it doesn't answer.
   const actionLabel = isRehearsalPoll
     ? t('VOTE NOW')
     : isRehearsalProposal
     ? t('VIEW')
-    : t('CONFIRM');
+    : t('Answer');
+  const urgent = isUrgentDate(data.event_date);
 
   const title = (data.event_title as string) || notification.title || t('New Urgent Action');
 
@@ -60,9 +77,8 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
     ? t('Select your available dates')
     : isRehearsalProposal
     ? t('New proposal needs poll setup')
-    : data.venue
-    ? `${data.venue}${data.event_date ? ` • ${data.event_date}` : ''}`
-    : t('Urgent response needed');
+    : [formatDayShort(data.event_date as string | undefined), data.venue as string | undefined].filter(Boolean).join(' · ') ||
+      t('Answer when you can');
 
   // A modal alert dialog, above any open sheet: focus moves in, Tab stays in
   // it, and goes back to what had it when it goes. data-bw-urgent: #271's
@@ -105,8 +121,8 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
       style={{ top: 'calc(var(--safe-top) + 4px)', ...leaving }}
     >
       <div className="flex items-center gap-2 min-w-0">
-        <span className="inline-flex items-center h-4 px-1.5 rounded-full bg-destructive-solid text-white bw-label-xs shrink-0">{t('Urgent')}</span>
-        <span className="flex-1 min-w-0 bw-label-xs truncate">{eyebrowLabel}</span>
+        {urgent && <span className="inline-flex items-center h-4 px-1.5 rounded-full bg-destructive-solid text-white bw-label-xs shrink-0">{t('Urgent')}</span>}
+        <span className="flex-1 min-w-0 bw-label-xs truncate">{bandName && isEventInvite ? t('{band} invites you', { band: bandName }) : eyebrowLabel}</span>
         <button
           type="button"
           onClick={(e) => {

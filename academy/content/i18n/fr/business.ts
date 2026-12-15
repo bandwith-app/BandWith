@@ -876,7 +876,7 @@ const business: AreaText = {
             "Touche **Ajouter une recette** ou **Ajouter une dépense**.",
           ],
         },
-        { type: "p", text: "Les totaux et l’**Activité récente** se mettent à jour aussitôt. Chaque recette ajoutée envoie une notification « Paiement reçu » aux admins du groupe." },
+        { type: "p", text: "Les totaux et l’**Activité récente** se mettent à jour aussitôt. Chaque recette ajoutée envoie une notification « Paiement reçu » aux admins du groupe. Les musiciens de ce concert voient « Le client a payé » le concert, avec **Ouvrir le concert** : leur propre paiement reste réglé par l’admin." },
       ],
     },
     {

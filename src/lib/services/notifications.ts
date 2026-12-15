@@ -1070,6 +1070,85 @@ export const notifyEventResponse = async (
   }
 };
 
+/**
+ * UX audit B-13: who hears what when a member says no. Someone who had said
+ * Going and now can't is a dropout (red, "Roster replacement needed"); an
+ * invite never accepted is a calm "can't make it".
+ */
+export const declineNotice = (previous: string | null | undefined): 'dropout' | 'declined' =>
+  String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined';
+
+/** "2027-03-14" → "Sun, Mar 14" (US English: the text the app writes is English). */
+const noticeDay = (date?: string): string => {
+  if (!date) return '';
+  const d = new Date(`${String(date).slice(0, 10)}T12:00:00`);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+/**
+ * UX audit B-13: a member can't make an invite they never accepted. Same type
+ * as a dropout (the only one members may send admins, 071) with
+ * data.response = 'declined': the label reads "Declined", not "Dropout alert",
+ * and other languages get the calm line (090 'dropout.declined').
+ */
+export const notifyMemberDeclined = async (
+  bandId: string,
+  eventId: string,
+  eventTitle: string,
+  eventDate: string | undefined,
+  memberName: string,
+  memberUserId: string,
+  note?: string,
+): Promise<{ error: Error | null }> => {
+  try {
+    const adminUserIds = new Set<string>();
+    if (bandId) {
+      const { data: bandAdmins } = await supabase
+        .from('band_members')
+        .select('user_id')
+        .eq('band_id', bandId)
+        .eq('role', 'admin')
+        .eq('is_active', true);
+      (bandAdmins || []).forEach((a: any) => {
+        if (a.user_id && a.user_id !== memberUserId) adminUserIds.add(a.user_id);
+      });
+    }
+    if (eventId) {
+      const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+      if (ev?.created_by && ev.created_by !== memberUserId) adminUserIds.add(ev.created_by);
+    }
+    const recipients = Array.from(adminUserIds);
+    if (recipients.length === 0) return { error: null };
+
+    const day = noticeDay(eventDate);
+    const title = `${memberName} can't make ${eventTitle}${day ? ` · ${day}` : ''}`;
+    const trimmed = (note || '').trim();
+    const body = trimmed ? `"${trimmed}"` : `${memberName} can't make "${eventTitle}".`;
+    const { error } = await supabase.from('notifications').insert(recipients.map((adminId) => ({
+      user_id: adminId,
+      type: 'member_dropped_out' as NotificationType,
+      title,
+      body,
+      band_id: bandId,
+      data: {
+        event_id: eventId,
+        event_title: eventTitle,
+        event_date: eventDate,
+        member_name: memberName,
+        response: 'declined',
+        ...(trimmed ? { note: trimmed } : {}),
+        subtitle: `Gig · ${eventTitle}`,
+      },
+      read: false,
+    })));
+    if (error) throw error;
+    return { error: null };
+  } catch (error: any) {
+    console.error('Error notifying admins of a declined invite:', error);
+    return { error };
+  }
+};
+
 // Explicit notification when a band member drops out of a gig
 export const notifyMemberDroppedOut = async (
   bandId: string,
@@ -1116,7 +1195,7 @@ export const notifyMemberDroppedOut = async (
 
     const title = `${memberName} dropped out`;
     const subtitle = `Gig Alert · ${eventTitle}`;
-    const dateFormatted = eventDate ? ` on ${eventDate}` : '';
+    const dateFormatted = eventDate ? ` on ${noticeDay(eventDate) || eventDate}` : '';
     const body = `${memberName} dropped out of "${eventTitle}"${dateFormatted}. Roster replacement needed.`;
 
     // 3. Create in-app notification in database

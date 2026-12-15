@@ -876,7 +876,7 @@ const business: AreaText = {
             "Tippe auf **Einnahme hinzufügen** oder **Ausgabe hinzufügen**.",
           ],
         },
-        { type: "p", text: "Die Summen und **Letzte Aktivität** aktualisieren sich sofort. Jede eingetragene Einnahme schickt den Admins der Band die Mitteilung „Zahlung erhalten“." },
+        { type: "p", text: "Die Summen und **Letzte Aktivität** aktualisieren sich sofort. Jede eingetragene Einnahme schickt den Admins der Band die Mitteilung „Zahlung erhalten“. Die Musiker dieses Gigs sehen „Der Kunde hat“ den Gig „bezahlt“, mit **Gig öffnen**: Ihre eigene Auszahlung rechnet weiterhin der Admin ab." },
       ],
     },
     {
