@@ -100,3 +100,11 @@ describe('a chapter link from search', () => {
     expect(script).toMatch(/currentTime = t0/);
   });
 });
+
+describe('the film on YouTube is the current cut', () => {
+  // LGzhzEnhfZ4 is the 12-05 v5 upload, which still closes on "FREE BETA" (on screen and in its subtitles).
+  test('Home links the v7 upload, never the beta cut', () => {
+    expect(FILM_YT).not.toBe('LGzhzEnhfZ4');
+    expect(readFileSync(path.resolve(__dirname, '../index.html'), 'utf8')).not.toContain('LGzhzEnhfZ4');
+  });
+});
