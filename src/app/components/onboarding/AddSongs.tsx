@@ -7,9 +7,11 @@ import {
   X,
   Music,
   Upload,
+  Music2,
 } from '@/app/components/icons';
 import { useOnboarding, OnboardingSong } from '@/lib/OnboardingContext';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT } from '@/lib/songListImport';
+import { findIrealLink, findIrealLinkInHtml, keyLabel, parseIrealLink } from '@/lib/ireal';
 import { DurationField, durationSeconds } from '@/app/components/songs/DurationField';
 import { KeyField } from '@/app/components/songs/KeyField';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
@@ -136,26 +138,68 @@ export const AddSongs: React.FC<AddSongsProps> = ({
 
   const [importMessage, setImportMessage] = useState<string | null>(null);
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setImportMessage(t('That file is too large for a song list (max 2 MB).'));
-      return;
+  const [pastedList, setPastedList] = useState('');
+
+  const importedMessage = (count: number, skipped: number) =>
+    skipped === 0
+      ? count === 1
+        ? t('Imported {count} song.', { count })
+        : t('Imported {count} songs.', { count })
+      : count === 1
+        ? t('Imported {count} new song ({skipped} already in your list).', { count, skipped })
+        : t('Imported {count} new songs ({skipped} already in your list).', { count, skipped });
+
+  /**
+   * One way in for a file and for pasted text (owner 12-15, L5): an iReal Pro
+   * playlist (a link, or the HTML file iReal Pro shares) brings its songs with
+   * their chord charts; anything else is read as a song list, one per line.
+   * Songs already picked are left out; each new one can still be removed.
+   * Returns whether anything was added.
+   */
+  const ingestText = (text: string, html = false): boolean => {
+    const link = html ? findIrealLinkInHtml(text) : findIrealLink(text);
+    if (link) {
+      let charts;
+      try {
+        charts = parseIrealLink(link).songs;
+      } catch {
+        setImportMessage(t('That iReal Pro link has no songs we can read.'));
+        return false;
+      }
+      const known = new Set(songs.map((x) => x.title.trim().toLowerCase()));
+      const fresh = charts.filter((c) => {
+        const k = c.title.trim().toLowerCase();
+        if (known.has(k)) return false;
+        known.add(k);
+        return true;
+      });
+      const stamp = Date.now();
+      addSongs(
+        fresh.map((c, i) => ({
+          id: `ireal-${stamp}-${i}`,
+          title: c.title,
+          artist: c.composer,
+          key: keyLabel(c.key),
+          bpm: c.bpm,
+          chart: c,
+          source: 'import' as const,
+        })),
+      );
+      setImportMessage(importedMessage(fresh.length, charts.length - fresh.length));
+      return fresh.length > 0;
     }
     // One title per line, junk lines skipped, songs already picked left out.
-    // They land in this list, where each one can still be removed.
-    const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
+    const list = analyzeSongList(text, songs);
     const fresh = list.songs;
-    const parsed = { length: fresh.length + list.duplicates.length };
-    if (parsed.length === 0) {
+    const total = fresh.length + list.duplicates.length;
+    if (total === 0) {
       setImportMessage(t('No songs found. Use one song per line or a CSV with a “title” column.'));
-      return;
+      return false;
     }
+    const stamp = Date.now();
     addSongs(
       fresh.map((p, i) => ({
-        id: `import-${Date.now()}-${i}`,
+        id: `import-${stamp}-${i}`,
         title: p.title,
         artist: p.artist,
         key: p.key,
@@ -165,15 +209,25 @@ export const AddSongs: React.FC<AddSongsProps> = ({
         source: 'import' as const,
       })),
     );
-    setImportMessage(
-      fresh.length === parsed.length
-        ? fresh.length === 1
-          ? t('Imported {count} song.', { count: fresh.length })
-          : t('Imported {count} songs.', { count: fresh.length })
-        : fresh.length === 1
-          ? t('Imported {count} new song ({skipped} already in your list).', { count: fresh.length, skipped: parsed.length - fresh.length })
-          : t('Imported {count} new songs ({skipped} already in your list).', { count: fresh.length, skipped: parsed.length - fresh.length }),
-    );
+    setImportMessage(importedMessage(fresh.length, total - fresh.length));
+    return fresh.length > 0;
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setImportMessage(t('That file is too large for a song list (max 2 MB).'));
+      return;
+    }
+    const text = decodeSongListBytes(await file.arrayBuffer());
+    ingestText(text, /\.html?$/i.test(file.name) || /^\s*<(!doctype|html)/i.test(text));
+  };
+
+  const handleAddPasted = () => {
+    if (!pastedList.trim()) return;
+    if (ingestText(pastedList)) setPastedList('');
   };
 
   const handleAddCustomSong = () => {
@@ -467,13 +521,13 @@ export const AddSongs: React.FC<AddSongsProps> = ({
               >
                 <p className="bw-body-sm text-muted-foreground -mt-2 mb-5">
                   {t(
-                    'Pick a song list exported from Excel, Numbers or Google Sheets (CSV), or a plain text list with one song per line, like “Superstition - Stevie Wonder”.',
+                    'Pick a song list exported from Excel, Numbers or Google Sheets (CSV), or a plain text list with one song per line, like “Superstition - Stevie Wonder”. You can also paste the list.',
                   )}
                 </p>
 
                 <div className="flex flex-col gap-3">
                   <label className="w-full flex items-center gap-4 p-4 rounded-[20px] bg-card text-left cursor-pointer active:scale-[0.99] transition-transform">
-                    <input type="file" accept={SONG_LIST_ACCEPT} className="hidden" onChange={handleImportFile} />
+                    <input type="file" accept={`${SONG_LIST_ACCEPT},.html,.htm,text/html`} className="hidden" onChange={handleImportFile} />
                     <span className="w-11 h-11 rounded-full bg-accent text-accent-foreground flex items-center justify-center shrink-0">
                       <Upload className="w-5 h-5" />
                     </span>
@@ -483,6 +537,36 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                     </span>
                     <ArrowUpRight className="w-5 h-5 text-muted-foreground" />
                   </label>
+                  <div role="separator" className="flex items-center gap-3 text-muted-foreground">
+                    <span className="flex-1 h-px bg-border" />
+                    <span className="bw-label-sm">{t('or paste it here')}</span>
+                    <span className="flex-1 h-px bg-border" />
+                  </div>
+                  <textarea
+                    value={pastedList}
+                    onChange={(e) => {
+                      setPastedList(e.target.value);
+                      setImportMessage(null);
+                    }}
+                    aria-label={t('Paste a song list or an iReal Pro link')}
+                    placeholder={'Superstition - Stevie Wonder\nSeptember - Earth, Wind & Fire\n…'}
+                    rows={5}
+                    className="w-full rounded-[16px] bg-field border border-border px-4 py-3 outline-none focus:border-2 focus:border-foreground text-foreground placeholder:text-muted-foreground/70 bw-body-md min-h-[120px] resize-y"
+                  />
+                  <PillButton
+                    variant={pastedList.trim() ? 'dark' : 'outline'}
+                    size="md"
+                    fullWidth={false}
+                    className="self-start"
+                    disabled={!pastedList.trim()}
+                    onClick={handleAddPasted}
+                  >
+                    {t('Add these songs')}
+                  </PillButton>
+                  <p className="flex items-start gap-2 bw-body-sm text-muted-foreground">
+                    <Music2 aria-hidden className="w-4 h-4 mt-0.5 shrink-0" />
+                    <span>{t('iReal Pro: share a playlist as a link or an HTML file and add it here. The songs come with their chord charts.')}</span>
+                  </p>
                   {importMessage && (
                     <p role="status" className="bw-body-sm text-muted-foreground text-center">
                       {importMessage}
