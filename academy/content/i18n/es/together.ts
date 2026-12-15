@@ -539,7 +539,7 @@ const together: AreaText = {
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
             "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca **Borrar búsqueda** para volver.",
-            "Desliza un chat hacia la izquierda para eliminarlo ([[delete-a-chat]]).",
+            "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
             "Empieza un chat nuevo con el + (**Nuevo chat**) de arriba ([[start-a-chat]]).",
           ],
         },
@@ -604,7 +604,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responde a un mensaje",
           items: [
-            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
+            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja (al mantener pulsado un mensaje tuyo se abre un menú: toca **Responder**). Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
             "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
@@ -622,7 +622,7 @@ const together: AreaText = {
           items: [
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
-            "Los mensajes son texto sin formato: no hay adjuntos, reacciones, ni se pueden editar o borrar mensajes sueltos.",
+            "Los mensajes son texto sin formato: no hay adjuntos, reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
             "Una mención se resalta para todos, pero no envía una notificación extra: todos los del chat reciben un aviso de cada mensaje de todos modos.",
           ],
@@ -724,29 +724,33 @@ const together: AreaText = {
     },
     {
       id: "delete-a-chat",
-      title: "Elimina un chat",
-      summary: "Quita un chat de tu lista y borra mensajes para siempre.",
+      title: "Quita un chat de tu lista",
+      summary: "Ordena tu lista de chats sin tocar los mensajes de los demás.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["eliminar conversación", "vaciar chat", "quitar chat", "borrar mensajes"],
+      keywords: ["eliminar conversación", "vaciar chat", "quitar chat", "ocultar chat", "borrar mensaje", "borrar mensajes"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "En la lista de chats, desliza el chat hacia la izquierda y toca el botón de eliminar. O abre el chat, toca **Opciones** (…) arriba a la derecha y luego **Eliminar chat**.",
-            "Confirma con **Eliminar**, o toca **Cancelar**.",
+            "En la lista de chats, desliza el chat hacia la izquierda y toca **Quitar**. O abre el chat, toca **Opciones** (…) arriba a la derecha y luego **Quitar de mi lista**.",
+            "Confirma con **Quitar**, o toca **Cancelar**.",
           ],
         },
         {
           type: "table",
-          head: ["Chat", "Qué se borra"],
+          head: ["Qué haces", "Qué pasa"],
           rows: [
-            ["Chat directo", "Todos los mensajes, para los dos."],
-            ["Chat de banda o de evento", "Solo tus propios mensajes, para todos. Los demás conservan el resto de la conversación."],
+            ["Quitar un chat de tu lista", "Solo cambia tu lista. Los demás conservan todos los mensajes, también los tuyos."],
+            ["Borrar un mensaje tuyo para todos", "Todos en el chat ven «Mensaje eliminado» en su lugar. Solo se pueden borrar tus propios mensajes ([[send-and-reply-to-messages]])."],
           ],
         },
-        { type: "note", tone: "warning", text: "No se puede deshacer. El chat sale de tu lista hasta que llega un mensaje nuevo; entonces vuelve solo con los mensajes nuevos." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Un chat quitado vuelve cuando alguien escribe, solo con los mensajes nuevos. Borrar un mensaje para todos no se puede deshacer.",
+        },
       ],
     },
     {
@@ -822,11 +826,11 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "No. Los mensajes del chat son solo texto. Puedes responder a un mensaje o eliminar el chat entero.",
+      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Editar y enviar fotos no es posible: los mensajes del chat son solo texto.",
     },
     {
-      q: "Si elimino el chat de una banda, ¿la banda pierde la conversación?",
-      a: "No. Solo se borran tus propios mensajes. En un chat directo se borran todos los mensajes para las dos personas.",
+      q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",
+      a: "No. Quitar un chat solo lo saca de tu lista. Los demás conservan todos los mensajes, también los tuyos.",
     },
     {
       q: "¿Qué pasa con los mensajes que envío sin conexión?",

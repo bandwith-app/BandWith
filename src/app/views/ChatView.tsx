@@ -11,8 +11,9 @@ import {
   MessageSquare,
   X,
   Loader2,
+  EyeOff,
 } from '@/app/components/icons';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { cn } from '@/app/components/ui/utils';
@@ -34,7 +35,7 @@ interface ChatViewProps {
   unreadCounts?: { all: number; direct: number; band: number; event: number };
   onChatClick?: (chat: ChatItem) => void;
   onStartChat?: () => void;
-  /** Swipe left → Delete. Removes the chat from my list only. */
+  /** Swipe left → Remove. Removes the chat from my list only; nothing is erased (B-2). */
   onDeleteChat?: (chat: ChatItem) => Promise<void> | void;
   /** Tablet, two panes: the chat open beside the list (highlighted). */
   selectedChatUuid?: string | null;
@@ -444,7 +445,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
             return (
               <SwipeRow
                 key={chat.id}
-                deleteLabel={t('Delete chat with {name}', { name: displayName })}
+                deleteLabel={t('Remove {name} from your list', { name: displayName })}
+                actionText={t('Remove')}
+                actionIcon={<EyeOff className="w-5 h-5" aria-hidden />}
+                actionClassName="bg-foreground text-background"
                 open={openRowId === chat.id}
                 onOpenChange={(o) => setOpenRowId(o ? chat.id : null)}
                 onDelete={() => setPendingDelete(chat)}
@@ -466,10 +470,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
         )}
       </div>
 
-      <DeleteChatSheet
+      <RemoveChatSheet
         open={!!pendingDelete}
-        chatName={pendingDelete?.type === 'direct' ? toTitleCase(pendingDelete.name) : undefined}
-        deleting={deleting}
+        chatName={pendingDelete ? toTitleCase(pendingDelete.name) : undefined}
+        removing={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}
       />

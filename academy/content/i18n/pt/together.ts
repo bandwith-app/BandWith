@@ -677,7 +677,7 @@ const together: AreaText = {
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
             "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em **Limpar busca** para voltar.",
-            "Deslize uma conversa para a esquerda para excluí-la ([[delete-a-chat]]).",
+            "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
             "Comece uma nova conversa com o + (**Nova conversa**) no alto ([[start-a-chat]]).",
           ],
         },
@@ -752,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responder a uma mensagem",
           items: [
-            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
+            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado (ao manter pressionada uma mensagem sua, abre-se um menu: toque em **Responder**). Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
             "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
@@ -770,7 +770,7 @@ const together: AreaText = {
           items: [
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
-            "As mensagens são só texto: não há anexos, reações, edição nem exclusão de mensagens isoladas.",
+            "As mensagens são só texto: não há anexos, reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
             "Uma menção fica destacada para todos, mas não envia uma notificação extra: todos na conversa já são avisados de cada mensagem.",
           ],
@@ -905,32 +905,32 @@ const together: AreaText = {
     },
     {
       id: "delete-a-chat",
-      title: "Excluir uma conversa",
-      summary: "Tire uma conversa da sua lista e apague mensagens de vez.",
+      title: "Remover uma conversa da sua lista",
+      summary: "Organize sua lista de conversas sem mexer nas mensagens dos outros.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["excluir conversa", "limpar chat", "remover conversa", "apagar mensagens"],
+      keywords: ["excluir conversa", "limpar chat", "remover conversa", "ocultar conversa", "apagar mensagem", "apagar mensagens"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Na lista de conversas, deslize a conversa para a esquerda e toque no botão de excluir. Ou abra a conversa, toque em **Opções** (…) no canto superior direito e depois em **Excluir conversa**.",
-            "Confirme com **Excluir** ou toque em **Cancelar**.",
+            "Na lista de conversas, deslize a conversa para a esquerda e toque em **Remover**. Ou abra a conversa, toque em **Opções** (…) no canto superior direito e depois em **Remover da minha lista**.",
+            "Confirme com **Remover** ou toque em **Cancelar**.",
           ],
         },
         {
           type: "table",
-          head: ["Conversa", "O que é apagado"],
+          head: ["O que você faz", "O que acontece"],
           rows: [
-            ["Conversa direta", "Todas as mensagens, para vocês dois."],
-            ["Conversa da banda ou do evento", "Só as suas mensagens, para todos. Os outros ficam com o resto da conversa."],
+            ["Remover uma conversa da sua lista", "Só a sua lista muda. Todos os outros ficam com todas as mensagens, inclusive as suas."],
+            ["Apagar uma mensagem sua para todos", "Todos na conversa veem “Mensagem apagada” no lugar dela. Só é possível apagar as suas próprias mensagens ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "Não dá para desfazer. A conversa sai da sua lista até chegar uma nova mensagem; aí ela volta só com as mensagens novas.",
+          tone: "tip",
+          text: "Uma conversa removida volta quando alguém escreve, só com as mensagens novas. Apagar uma mensagem para todos não dá para desfazer.",
         },
       ],
     },
@@ -1007,11 +1007,11 @@ const together: AreaText = {
     },
     {
       q: "Posso editar ou excluir uma mensagem, ou enviar uma foto?",
-      a: "Não. As mensagens do chat são só texto. Você pode responder a uma mensagem ou excluir a conversa inteira.",
+      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Editar e enviar fotos não é possível: as mensagens do chat são só texto.",
     },
     {
-      q: "Se eu excluir a conversa da banda, a banda perde a conversa?",
-      a: "Não. Só as suas mensagens são apagadas. Numa conversa direta, todas as mensagens são apagadas para as duas pessoas.",
+      q: "Se eu remover uma conversa da minha lista, os outros perdem a conversa?",
+      a: "Não. Remover uma conversa só a tira da sua lista. Todos os outros ficam com todas as mensagens, inclusive as suas.",
     },
     {
       q: "O que acontece com as mensagens que envio sem conexão?",

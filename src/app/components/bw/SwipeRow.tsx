@@ -19,8 +19,12 @@ export const SwipeRow: React.FC<{
   deleteLabel: string;
   /** Background behind the row while it slides (the screen's own). */
   surfaceClassName?: string;
+  /** A gentler action than Delete (chat list: "Remove", B-2): its word, icon and colors. */
+  actionText?: string;
+  actionIcon?: React.ReactNode;
+  actionClassName?: string;
   children: React.ReactNode;
-}> = ({ open, onOpenChange, onDelete, deleteLabel, surfaceClassName = 'bg-background', children }) => {
+}> = ({ open, onOpenChange, onDelete, deleteLabel, surfaceClassName = 'bg-background', actionText, actionIcon, actionClassName, children }) => {
   const t = useT();
   const x = useMotionValue(0);
   // Hidden at rest so no red edge peeks out next to the row.
@@ -40,11 +44,11 @@ export const SwipeRow: React.FC<{
         tabIndex={open ? 0 : -1}
         aria-hidden={!open}
         aria-label={deleteLabel}
-        className="absolute top-2 bottom-2 right-0 flex flex-col items-center justify-center gap-1 rounded-[20px] bg-destructive-solid text-white bw-label-xs active:scale-95 transition-transform"
+        className={cn('absolute top-2 bottom-2 right-0 flex flex-col items-center justify-center gap-1 rounded-[20px] bw-label-xs active:scale-95 transition-transform', actionClassName ?? 'bg-destructive-solid text-white')}
         style={{ width: ACTION_W, opacity: actionOpacity }}
       >
-        <Trash2 className="w-5 h-5" aria-hidden />
-        {t('Delete')}
+        {actionIcon ?? <Trash2 className="w-5 h-5" aria-hidden />}
+        {actionText ?? t('Delete')}
       </motion.button>
       <motion.div
         drag="x"

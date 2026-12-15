@@ -684,7 +684,7 @@ const together: AreaModule = {
             'If you are in two or more bands, a row also shows which band it belongs to.',
             'A green dot on a direct chat means that person is online.',
             'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap **Clear search** to go back.',
-            'Swipe a chat to the left to delete it ([[delete-a-chat]]).',
+            'Swipe a chat to the left and tap **Remove** to take it off your list. Everyone else keeps the conversation ([[delete-a-chat]]).',
             'Start a new chat with the + (**New chat**) at the top ([[start-a-chat]]).',
           ],
         },
@@ -759,7 +759,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Reply to one message',
           items: [
-            'On a phone or tablet, swipe the message to the right, or hold its bubble. With a mouse, hover over it and click **Reply to message**.',
+            'On a phone or tablet, swipe the message to the right, or hold its bubble (holding your own message opens a menu: tap **Reply**). With a mouse, hover over it and click **Reply to message**.',
             'The composer shows **Replying to {name}**. Type and send. Tap **Cancel reply** to stop.',
           ],
         },
@@ -777,7 +777,7 @@ const together: AreaModule = {
           items: [
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
-            'Messages are plain text: there are no attachments, reactions, editing or deleting single messages.',
+            'Messages are plain text: there are no attachments, reactions or editing. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
             'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
             'A mention is highlighted for everyone but does not send an extra notification: everyone in the chat is notified of each message anyway.',
           ],
@@ -912,32 +912,32 @@ const together: AreaModule = {
     },
     {
       id: 'delete-a-chat',
-      title: 'Delete a chat',
-      summary: 'Remove a chat from your list and erase messages for good.',
+      title: 'Remove a chat from your list',
+      summary: 'Tidy your chat list without touching anyone else\'s messages.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['delete conversation', 'clear chat', 'remove chat', 'erase messages'],
+      keywords: ['delete conversation', 'clear chat', 'remove chat', 'hide chat', 'delete message', 'erase messages'],
       related: ['the-chat-inbox'],
       body: [
         {
           type: 'steps',
           items: [
-            'In the chat list, swipe the chat to the left and tap the delete button. Or open the chat, tap **Options** (…) at the top right, then **Delete chat**.',
-            'Confirm with **Delete**, or tap **Cancel**.',
+            'In the chat list, swipe the chat to the left and tap **Remove**. Or open the chat, tap **Options** (…) at the top right, then **Remove from my list**.',
+            'Confirm with **Remove**, or tap **Cancel**.',
           ],
         },
         {
           type: 'table',
-          head: ['Chat', 'What is deleted'],
+          head: ['What you do', 'What happens'],
           rows: [
-            ['Direct chat', 'Every message, for both of you.'],
-            ['Band or event chat', 'Only your own messages, for everyone. The others keep the rest of the conversation.'],
+            ['Remove a chat from your list', 'Only your list changes. Everyone else keeps every message, yours included.'],
+            ['Delete one of your own messages for everyone', 'Everyone in the chat sees "Message deleted" in its place. Only your own messages can be deleted ([[send-and-reply-to-messages]]).'],
           ],
         },
         {
           type: 'note',
-          tone: 'warning',
-          text: 'This cannot be undone. The chat leaves your list until a new message arrives; then it comes back with only the new messages.',
+          tone: 'tip',
+          text: 'A removed chat comes back when someone writes, with only the new messages. Deleting a message for everyone cannot be undone.',
         },
       ],
     },
@@ -1014,11 +1014,11 @@ const together: AreaModule = {
     },
     {
       q: 'Can I edit or delete one message, or send a photo?',
-      a: 'No. Chat messages are text only. You can reply to a message or delete the whole chat.',
+      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. Editing and photos are not available: chat messages are text only.',
     },
     {
-      q: 'If I delete a band chat, does the band lose the conversation?',
-      a: 'No. Only your own messages are erased. In a direct chat, every message is erased for both people.',
+      q: 'If I remove a chat from my list, do the others lose the conversation?',
+      a: 'No. Removing a chat only takes it off your list. Everyone else keeps every message, yours included.',
     },
     {
       q: 'What happens to messages I send without a connection?',

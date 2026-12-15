@@ -677,7 +677,7 @@ const together: AreaText = {
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
             "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf **Suche löschen**, um zurückzugehen.",
-            "Wisch einen Chat nach links, um ihn zu löschen ([[delete-a-chat]]).",
+            "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
             "Starte einen neuen Chat mit dem + (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],
         },
@@ -752,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Auf eine Nachricht antworten",
           items: [
-            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
+            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt (hältst du deine eigene Nachricht gedrückt, öffnet sich ein Menü: tippe auf **Antworten**). Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
             "Das Eingabefeld zeigt **Antwort an …**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
           ],
         },
@@ -770,7 +770,7 @@ const together: AreaText = {
           items: [
             "In Band- und Event-Chats zeigt jede Nachricht den Namen des Absenders, bei Admins mit „ · Admin“.",
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
-            "Nachrichten sind reiner Text: Es gibt keine Anhänge, keine Reaktionen und kein Bearbeiten oder Löschen einzelner Nachrichten.",
+            "Nachrichten sind reiner Text: Es gibt keine Anhänge, keine Reaktionen und kein Bearbeiten. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
             "Eine Erwähnung ist für alle hervorgehoben, schickt aber keine zusätzliche Mitteilung: Alle im Chat werden ohnehin über jede Nachricht informiert.",
           ],
@@ -905,32 +905,32 @@ const together: AreaText = {
     },
     {
       id: "delete-a-chat",
-      title: "Einen Chat löschen",
-      summary: "Entferne einen Chat aus deiner Liste und lösch Nachrichten endgültig.",
+      title: "Einen Chat aus deiner Liste entfernen",
+      summary: "Räum deine Chatliste auf, ohne die Nachrichten anderer anzutasten.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Unterhaltung löschen", "Chat leeren", "Chat entfernen", "Nachrichten löschen"],
+      keywords: ["Unterhaltung löschen", "Chat leeren", "Chat entfernen", "Chat ausblenden", "Nachricht löschen", "Nachrichten löschen"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Wisch den Chat in der Chatliste nach links und tippe auf den Löschen-Button. Oder öffne den Chat, tippe oben rechts auf **Optionen** (…) und dann auf **Chat löschen**.",
-            "Bestätige mit **Löschen** oder tippe auf **Abbrechen**.",
+            "Wisch den Chat in der Chatliste nach links und tippe auf **Entfernen**. Oder öffne den Chat, tippe oben rechts auf **Optionen** (…) und dann auf **Aus meiner Liste entfernen**.",
+            "Bestätige mit **Entfernen** oder tippe auf **Abbrechen**.",
           ],
         },
         {
           type: "table",
-          head: ["Chat", "Was gelöscht wird"],
+          head: ["Was du tust", "Was passiert"],
           rows: [
-            ["Direktchat", "Alle Nachrichten, für euch beide."],
-            ["Band- oder Event-Chat", "Nur deine eigenen Nachrichten, für alle. Die anderen behalten den Rest der Unterhaltung."],
+            ["Einen Chat aus deiner Liste entfernen", "Nur deine Liste ändert sich. Alle anderen behalten jede Nachricht, auch deine."],
+            ["Eine eigene Nachricht für alle löschen", "Alle im Chat sehen an ihrer Stelle „Nachricht gelöscht“. Nur deine eigenen Nachrichten lassen sich löschen ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "Das lässt sich nicht rückgängig machen. Der Chat verschwindet aus deiner Liste, bis eine neue Nachricht kommt; dann ist er wieder da, nur mit den neuen Nachrichten.",
+          tone: "tip",
+          text: "Ein entfernter Chat kommt zurück, sobald jemand schreibt, nur mit den neuen Nachrichten. Eine Nachricht für alle zu löschen lässt sich nicht rückgängig machen.",
         },
       ],
     },
@@ -1007,11 +1007,11 @@ const together: AreaText = {
     },
     {
       q: "Kann ich eine einzelne Nachricht bearbeiten oder löschen oder ein Foto schicken?",
-      a: "Nein. Chatnachrichten sind nur Text. Du kannst auf eine Nachricht antworten oder den ganzen Chat löschen.",
+      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Bearbeiten und Fotos gibt es nicht: Chatnachrichten sind nur Text.",
     },
     {
-      q: "Wenn ich einen Bandchat lösche, verliert die Band dann die Unterhaltung?",
-      a: "Nein. Gelöscht werden nur deine eigenen Nachrichten. In einem Direktchat werden alle Nachrichten für beide gelöscht.",
+      q: "Wenn ich einen Chat aus meiner Liste entferne, verlieren die anderen dann die Unterhaltung?",
+      a: "Nein. Wenn du einen Chat entfernst, verschwindet er nur aus deiner Liste. Alle anderen behalten jede Nachricht, auch deine.",
     },
     {
       q: "Was passiert mit Nachrichten, die ich ohne Verbindung sende?",

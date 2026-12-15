@@ -677,7 +677,7 @@ const together: AreaText = {
             "Se fai parte di due o più band, una riga mostra anche a quale band appartiene.",
             "Un pallino verde su una chat diretta significa che quella persona è online.",
             "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca **Cancella ricerca** per tornare indietro.",
-            "Scorri una chat verso sinistra per eliminarla ([[delete-a-chat]]).",
+            "Scorri una chat verso sinistra e tocca **Rimuovi** per toglierla dal tuo elenco. Gli altri tengono la conversazione ([[delete-a-chat]]).",
             "Inizia una nuova chat con il + (**Nuova chat**) in alto ([[start-a-chat]]).",
           ],
         },
@@ -752,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Rispondere a un messaggio",
           items: [
-            "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
+            "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto (tenendo premuto un tuo messaggio si apre un menu: tocca **Rispondi**). Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
             "Il campo di scrittura mostra **Rispondi a …**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
           ],
         },
@@ -770,7 +770,7 @@ const together: AreaText = {
           items: [
             "Nelle chat della band e degli eventi ogni messaggio mostra il nome di chi scrive, con “ · Admin” per gli admin.",
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
-            "I messaggi sono solo testo: niente allegati, reazioni, modifiche o eliminazione di singoli messaggi.",
+            "I messaggi sono solo testo: niente allegati, reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
             "Senza connessione, il messaggio resta nella chat con la scritta **In attesa di connessione** e viene inviato da solo quando torni online, anche se chiudi la chat. Un messaggio che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**.",
             "Una menzione viene evidenziata per tutti ma non manda una notifica in più: tutti nella chat ricevono comunque una notifica per ogni messaggio.",
           ],
@@ -905,32 +905,32 @@ const together: AreaText = {
     },
     {
       id: "delete-a-chat",
-      title: "Elimina una chat",
-      summary: "Togli una chat dal tuo elenco e cancella i messaggi per sempre.",
+      title: "Togli una chat dal tuo elenco",
+      summary: "Riordina l’elenco delle chat senza toccare i messaggi degli altri.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["eliminare conversazione", "svuotare chat", "rimuovere chat", "cancellare messaggi"],
+      keywords: ["eliminare conversazione", "svuotare chat", "rimuovere chat", "nascondere chat", "eliminare messaggio", "cancellare messaggi"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Nell’elenco delle chat, scorri la chat verso sinistra e tocca il pulsante di eliminazione. Oppure apri la chat, tocca **Opzioni** (…) in alto a destra, poi **Elimina chat**.",
-            "Conferma con **Elimina**, oppure tocca **Annulla**.",
+            "Nell’elenco delle chat, scorri la chat verso sinistra e tocca **Rimuovi**. Oppure apri la chat, tocca **Opzioni** (…) in alto a destra, poi **Togli dalla mia lista**.",
+            "Conferma con **Rimuovi**, oppure tocca **Annulla**.",
           ],
         },
         {
           type: "table",
-          head: ["Chat", "Cosa viene eliminato"],
+          head: ["Cosa fai", "Cosa succede"],
           rows: [
-            ["Chat diretta", "Tutti i messaggi, per entrambi."],
-            ["Chat della band o di un evento", "Solo i tuoi messaggi, per tutti. Gli altri tengono il resto della conversazione."],
+            ["Togli una chat dal tuo elenco", "Cambia solo il tuo elenco. Tutti gli altri tengono ogni messaggio, compresi i tuoi."],
+            ["Elimina un tuo messaggio per tutti", "Tutti nella chat vedono “Messaggio eliminato” al suo posto. Si possono eliminare solo i propri messaggi ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "Non si può annullare. La chat esce dal tuo elenco finché non arriva un nuovo messaggio; allora torna, solo con i messaggi nuovi.",
+          tone: "tip",
+          text: "Una chat rimossa torna quando qualcuno scrive, solo con i messaggi nuovi. Eliminare un messaggio per tutti non si può annullare.",
         },
       ],
     },
@@ -1007,11 +1007,11 @@ const together: AreaText = {
     },
     {
       q: "Posso modificare o eliminare un singolo messaggio, o mandare una foto?",
-      a: "No. I messaggi in chat sono solo testo. Puoi rispondere a un messaggio o eliminare l’intera chat.",
+      a: "Puoi eliminare i tuoi messaggi per tutti: tieni premuto il messaggio, poi tocca Elimina per tutti. Modificare e inviare foto non è possibile: i messaggi in chat sono solo testo.",
     },
     {
-      q: "Se elimino la chat della band, la band perde la conversazione?",
-      a: "No. Vengono cancellati solo i tuoi messaggi. In una chat diretta, invece, tutti i messaggi vengono cancellati per entrambe le persone.",
+      q: "Se tolgo una chat dal mio elenco, gli altri perdono la conversazione?",
+      a: "No. Togliere una chat la rimuove solo dal tuo elenco. Tutti gli altri tengono ogni messaggio, compresi i tuoi.",
     },
     {
       q: "Cosa succede ai messaggi che invio senza connessione?",

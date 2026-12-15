@@ -677,7 +677,7 @@ const together: AreaText = {
             "Si tu fais partie de deux groupes ou plus, une ligne indique aussi à quel groupe elle appartient.",
             "Un point vert sur une discussion privée veut dire que la personne est en ligne.",
             "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche **Effacer la recherche** pour revenir.",
-            "Fais glisser une discussion vers la gauche pour la supprimer ([[delete-a-chat]]).",
+            "Fais glisser une discussion vers la gauche et touche **Retirer** pour l’enlever de ta liste. Les autres gardent la conversation ([[delete-a-chat]]).",
             "Lance une nouvelle discussion avec le + (**Nouvelle discussion**) en haut ([[start-a-chat]]).",
           ],
         },
@@ -752,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre à un message",
           items: [
-            "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle. À la souris, survole-le et clique sur **Répondre au message**.",
+            "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle (maintenir ton propre message ouvre un menu : touche **Répondre**). À la souris, survole-le et clique sur **Répondre au message**.",
             "La zone de saisie affiche **Réponse à …**. Écris et envoie. Touche **Annuler la réponse** pour arrêter.",
           ],
         },
@@ -770,7 +770,7 @@ const together: AreaText = {
           items: [
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
-            "Les messages sont du texte simple : pas de pièces jointes, de réactions, ni de modification ou suppression d’un seul message.",
+            "Les messages sont du texte simple : pas de pièces jointes, de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
             "Sans connexion, le message reste dans la discussion avec la mention **En attente de connexion** et part tout seul quand tu es de nouveau en ligne, même si tu fermes la discussion. Un message qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**.",
             "Une mention est mise en évidence pour tout le monde mais n’envoie pas de notification en plus : chaque personne de la discussion est déjà prévenue de chaque message.",
           ],
@@ -905,32 +905,32 @@ const together: AreaText = {
     },
     {
       id: "delete-a-chat",
-      title: "Supprimer une discussion",
-      summary: "Retire une discussion de ta liste et efface des messages définitivement.",
+      title: "Retirer une discussion de ta liste",
+      summary: "Range ta liste de discussions sans toucher aux messages des autres.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["supprimer la conversation", "vider la discussion", "retirer la discussion", "effacer les messages"],
+      keywords: ["supprimer la conversation", "vider la discussion", "retirer la discussion", "masquer la discussion", "supprimer un message", "effacer les messages"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Dans la liste, fais glisser la discussion vers la gauche et touche le bouton de suppression. Ou ouvre la discussion, touche **Options** (…) en haut à droite, puis **Supprimer la discussion**.",
-            "Confirme avec **Supprimer**, ou touche **Annuler**.",
+            "Dans la liste, fais glisser la discussion vers la gauche et touche **Retirer**. Ou ouvre la discussion, touche **Options** (…) en haut à droite, puis **Retirer de ma liste**.",
+            "Confirme avec **Retirer**, ou touche **Annuler**.",
           ],
         },
         {
           type: "table",
-          head: ["Discussion", "Ce qui est supprimé"],
+          head: ["Ce que tu fais", "Ce qui se passe"],
           rows: [
-            ["Discussion privée", "Tous les messages, pour vous deux."],
-            ["Discussion de groupe ou d’événement", "Seulement tes propres messages, pour tout le monde. Les autres gardent le reste de la conversation."],
+            ["Retirer une discussion de ta liste", "Seule ta liste change. Tous les autres gardent chaque message, les tiens compris."],
+            ["Supprimer un de tes messages pour tout le monde", "Tout le monde voit « Message supprimé » à sa place. Seuls tes propres messages peuvent être supprimés ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "C’est irréversible. La discussion quitte ta liste jusqu’à l’arrivée d’un nouveau message ; elle revient alors avec les nouveaux messages seulement.",
+          tone: "tip",
+          text: "Une discussion retirée revient quand quelqu’un écrit, avec les nouveaux messages seulement. Supprimer un message pour tout le monde est irréversible.",
         },
       ],
     },
@@ -1007,11 +1007,11 @@ const together: AreaText = {
     },
     {
       q: "Puis-je modifier ou supprimer un message, ou envoyer une photo ?",
-      a: "Non. Les messages sont uniquement du texte. Tu peux répondre à un message ou supprimer toute la discussion.",
+      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Modifier et envoyer des photos n’est pas possible : les messages sont uniquement du texte.",
     },
     {
-      q: "Si je supprime la discussion du groupe, le groupe perd-il la conversation ?",
-      a: "Non. Seuls tes propres messages sont effacés. Dans une discussion privée, tous les messages sont effacés pour les deux personnes.",
+      q: "Si je retire une discussion de ma liste, les autres perdent-ils la conversation ?",
+      a: "Non. Retirer une discussion ne fait que l’enlever de ta liste. Tous les autres gardent chaque message, les tiens compris.",
     },
     {
       q: "Que deviennent les messages envoyés sans connexion ?",

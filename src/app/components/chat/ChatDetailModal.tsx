@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   Lock,
   MoreHorizontal,
+  EyeOff,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
@@ -23,10 +24,10 @@ import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, deleteChat, getChat, receiptFor, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
+import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { DeleteChatSheet, RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { toTitleCase } from '@/app/data/chats';
 import { markChatNotificationsAsRead } from '@/lib/services/notifications';
 import { setActiveChat } from '@/lib/services/activeChatTracker';
@@ -162,6 +163,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // Shown above the composer when a message was not sent (the text stays).
   const [sendError, setSendError] = useState('');
   const [deleteError, setDeleteError] = useState('');
+  // Your own message held (or its More button): Reply / Delete for everyone (B-2).
+  const [messageMenu, setMessageMenu] = useState<Message | null>(null);
+  const [eraseTarget, setEraseTarget] = useState<Message | null>(null);
+  const [erasing, setErasing] = useState(false);
+  const [eraseError, setEraseError] = useState('');
   // The chat on screen. The same screen shows another chat when one is picked
   // beside it (two panes) or a push opens one: answers for the old chat are dropped.
   const chatIdRef = useRef(chat.id);
@@ -270,16 +276,39 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // instead (the button stays for the mouse, the keyboard and VoiceOver).
   const [touchReply] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches);
   
+  // Remove from my list (B-2): nothing is erased for anyone.
   const handleDeleteChat = async () => {
     setDeleting(true);
     setDeleteError('');
-    const { error } = await deleteChat(chat.id);
+    const { error } = await removeChatFromList(chat.id);
     setDeleting(false);
     if (!error) {
       onClose();
     } else {
-      setDeleteError(t('Could not delete the chat. Try again.'));
+      setDeleteError(t('Could not remove the chat. Try again.'));
     }
+  };
+
+  /** Your own saved message: one more thing to do than reply (B-2). */
+  const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
+
+  const markErased = (id: string) =>
+    setMessages(prev => prev.map(m => (m.id === id ? { ...m, deleted: true, content: '' } : m)));
+
+  const handleEraseMessage = async () => {
+    if (!eraseTarget) return;
+    setErasing(true);
+    setEraseError('');
+    const { error } = await deleteMessageForEveryone(eraseTarget.id);
+    setErasing(false);
+    if (error) {
+      setEraseError(t('Could not delete the message. Try again.'));
+      return;
+    }
+    markErased(eraseTarget.id);
+    if (replyingTo?.id === eraseTarget.id) setReplyingTo(null);
+    setEraseTarget(null);
+    haptic.tap();
   };
 
   const statusFor = (message: Message): ReceiptStatus =>
@@ -620,6 +649,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       setMessages(prev => appendIncoming(prev, message));
       markRead();
     }, {
+      onDeleted: (id) => {
+        if (live()) markErased(id);
+      },
       onStatus: (status) => {
         sync.onStatus(status);
         if (status !== 'SUBSCRIBED') return;
@@ -1177,16 +1209,38 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         onClose={() => setShowOptions(false)}
         overline={displayTitle}
         zIndex={101}
-        actions={[{ key: 'delete', label: t('Delete chat'), icon: <Trash2 />, danger: true, onSelect: () => setShowDeleteConfirm(true) }]}
+        actions={[{ key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) }]}
       />
 
-      <DeleteChatSheet
+      <RemoveChatSheet
         open={showDeleteConfirm}
-        chatName={chatType === 'direct' ? displayTitle : undefined}
-        deleting={deleting}
+        chatName={displayTitle || undefined}
+        removing={deleting}
         error={deleteError || undefined}
         onCancel={() => { setShowDeleteConfirm(false); setDeleteError(''); }}
         onConfirm={handleDeleteChat}
+      />
+
+      <OptionsSheet
+        open={!!messageMenu}
+        onClose={() => setMessageMenu(null)}
+        overline={messageMenu ? firstWords(messageMenu.content) : undefined}
+        zIndex={101}
+        actions={messageMenu ? [
+          { key: 'reply', label: t('Reply'), icon: <Reply />, onSelect: () => handleReply(messageMenu) },
+          { key: 'erase', label: t('Delete for everyone'), icon: <Trash2 />, danger: true, onSelect: () => setEraseTarget(messageMenu) },
+        ] : []}
+      />
+
+      <DeleteChatSheet
+        open={!!eraseTarget}
+        deleting={erasing}
+        error={eraseError || undefined}
+        onCancel={() => { setEraseTarget(null); setEraseError(''); }}
+        onConfirm={handleEraseMessage}
+        title={t('Delete this message for everyone?')}
+        body={t('Everyone in this chat sees "Message deleted" instead. This can\'t be undone.')}
+        confirmLabel={t('Delete for everyone')}
       />
 
       {/* ── Messages ── (swipe down to hide the keyboard) */}
@@ -1308,6 +1362,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       }}
                       className={cn("flex group gap-1.5", isMe ? "justify-end" : "justify-start")}
                     >
+                      {/* Mouse and keyboard: your own message's More (Reply / Delete for everyone, B-2). */}
+                      {isMe && canErase(message) && (
+                        <button
+                          type="button"
+                          onClick={() => setMessageMenu(message)}
+                          aria-label={t('Message options: {text}', { text: firstWords(message.content) })}
+                          aria-haspopup="dialog"
+                          className="relative after:absolute after:-inset-1.5 after:content-[''] opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground flex items-center justify-center transition-opacity active:scale-90 self-center shrink-0 cursor-pointer"
+                        >
+                          <MoreHorizontal className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {/* Reply button for sent messages */}
                       {isMe && replyButton}
 
@@ -1326,7 +1392,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           enabled={touchReply && canReplyTo(message)}
                           onReply={() => {
                             haptic.tap();
-                            handleReply(message);
+                            // Your own message: Reply or Delete for everyone (B-2).
+                            if (canErase(message)) setMessageMenu(message);
+                            else handleReply(message);
                           }}
                           className={cn(
                           "flex flex-col gap-2 px-4 py-3 rounded-[20px] max-w-full",
@@ -1345,9 +1413,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                             </div>
                           )}
 
-                          <p className="bw-body-md break-words">
-                            {renderMessageContent(message.content, isMe)}
-                          </p>
+                          {message.deleted ? (
+                            <p className="bw-body-md italic opacity-70">{t('Message deleted')}</p>
+                          ) : (
+                            <p className="bw-body-md break-words">
+                              {renderMessageContent(message.content, isMe)}
+                            </p>
+                          )}
                         </HoldToReply>
 
                         {/* Not sent: Try again / Delete are 44 px touch targets (Claude review #291 r4). */}
