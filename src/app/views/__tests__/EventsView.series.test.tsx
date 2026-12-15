@@ -98,6 +98,6 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     renderCalendar([s, moved]);
     expect(screen.getAllByTestId('series-card')).toHaveLength(1);
     expect(screen.getByTestId('series-cancelled').textContent).toMatch(/DATE CANCELLED/);
-    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED FROM/);
+    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO .*instead of /);
   });
 });

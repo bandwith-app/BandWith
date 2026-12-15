@@ -127,12 +127,11 @@ export interface SeriesExceptionCardProps {
 
 /** A date of a series that is not like the others: cancelled, or moved. */
 export const SeriesExceptionCard: React.FC<SeriesExceptionCardProps> = ({ kind, exception, title, date, fromDate, timeLabel, domId, onOpen }) => {
-  const head =
+  const head = exception === 'cancelled' ? t('DATE CANCELLED') : t('MOVED TO {date}', { date: seriesDayLabel(date).toUpperCase() });
+  const sub =
     exception === 'cancelled'
-      ? t('DATE CANCELLED')
-      : fromDate
-        ? t('MOVED FROM {date}', { date: seriesDayLabel(fromDate).toUpperCase() })
-        : t('MOVED');
+      ? seriesDayLabel(date)
+      : [fromDate ? t('instead of {date}', { date: seriesDayLabel(fromDate) }) : null, timeLabel].filter(Boolean).join(' · ');
   return (
     <div
       id={domId}
@@ -146,10 +145,10 @@ export const SeriesExceptionCard: React.FC<SeriesExceptionCardProps> = ({ kind, 
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className={cn('bw-label-xs', exception === 'cancelled' ? 'text-destructive' : 'text-muted-foreground')}>{head}</span>
         <span className={cn('bw-body-md truncate', exception === 'cancelled' && 'line-through text-muted-foreground')}>{title}</span>
+        <span className="bw-label-xs text-muted-foreground">
+          {sub}
+        </span>
       </div>
-      <span className="bw-label-xs whitespace-nowrap text-muted-foreground">
-        {[seriesDayLabel(date), exception === 'moved' ? timeLabel : null].filter(Boolean).join(' · ')}
-      </span>
     </div>
   );
 };
