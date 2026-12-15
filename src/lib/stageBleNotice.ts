@@ -160,5 +160,8 @@ export function followLabel({ following, leaderSeen, leaderHere, connected, blue
   if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for leader');
   // Linked to the leader's phone in any of its states (signed, an older app's, not checkable yet: #288).
   if (!connected && !bleLinked(bluetooth)) return t('Offline');
+  // Online, and the leader's phone no longer on the channel nor linked: they
+  // closed Live or their phone died (audit 12-15 C-6).
+  if (leaderHere === false) return t('Leader left Live');
   return t('Following leader');
 }

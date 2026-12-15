@@ -151,7 +151,7 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     expect(end).not.toBeNull();
     expect(end).toHaveTextContent('End of the setlist');
     expect(end).toHaveTextContent('1 song played');
-    fireEvent.click(within(end).getByRole('button', { name: 'Exit live' }));
+    fireEvent.click(within(end).getByRole('button', { name: 'Exit Live' }));
     expect(onClose).toHaveBeenCalled();
     cleanup();
     // Not the last song: no end card when it is over.

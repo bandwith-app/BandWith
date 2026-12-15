@@ -493,7 +493,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
                 className={cn('w-2 h-2 rounded-full', follow.connected || follow.bluetooth === 'leading' ? 'bg-accent' : 'border border-white/60')}
               />
               {follow.connected || (follow.bluetooth === 'leading' && (follow.bluetoothFollowers ?? 0) > 0)
-                ? t('Band follows you')
+                ? t('Leading · the band follows you')
                 : follow.bluetooth === 'leading'
                   ? t('Live')
                   : t('Offline')}

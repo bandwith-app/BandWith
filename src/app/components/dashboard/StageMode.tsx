@@ -62,6 +62,7 @@ import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangemen
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline } from '@/lib/playhead';
 import { saveArrangement } from '@/lib/services/arrangements';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
 
@@ -411,7 +412,17 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (to === from || to < 0 || to >= songs.length) return;
     haptic.tap();
     live.go(d);
-    if (live.isLeader && swiped) setSwipeUndo(startUndo(from, to, Date.now()));
+    if (live.isLeader) setSwipeUndo(startUndo(from, to, Date.now()));
+  };
+  /**
+   * The leader's song change reaches every phone: for 3 s "Moved the band
+   * to X · Undo" (v1 too, audit 12-15 C-2: an admin tapping a song to read
+   * it moved the whole band with no way back).
+   */
+  const leaderTo = (to: number) => {
+    if (!live) return;
+    const from = Math.max(0, live.index);
+    if (live.isLeader && to !== from && to >= 0 && to < songs.length) setSwipeUndo(startUndo(from, to, Date.now()));
   };
   useEffect(() => {
     if (!swipeUndo) return;
@@ -419,6 +430,15 @@ export const StageMode: React.FC<StageModeProps> = ({
     return () => window.clearTimeout(id);
   }, [swipeUndo]);
   const undoShown = !!live?.isLeader && undoLive(swipeUndo, Date.now(), live.index) ? swipeUndo : null;
+  // Leaving stops this phone's beat light, count-in and Play on every phone:
+  // ask first (audit 12-15 C-10, one mis-tap mid-song stopped the band's click).
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  const runsForBand =
+    !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
+  const requestClose = () => {
+    if (runsForBand) setLeaveAsk(true);
+    else onClose();
+  };
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
@@ -455,7 +475,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const fsLeftAt = useRef(0);
   useSystemBack(true, () => {
     if (Date.now() - fsLeftAt.current < 600) return true;
-    onClose();
+    requestClose();
   });
   // …and the rehearsal summary on top of it first.
   useSystemBack(summaryOpen, closeSummary);
@@ -475,7 +495,7 @@ export const StageMode: React.FC<StageModeProps> = ({
 
   const handleClose = () => {
     haptic.tap();
-    onClose();
+    requestClose();
   };
 
   // Black canvas: light system icons, and the iPhone Duo rail in dark glass.
@@ -919,6 +939,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onStay={live?.stayHere}
             onSetlist={() => setView('setlist')}
             onOptions={() => setOptionsOpen(true)}
+            onExit={handleClose}
             follow={follow}
             accent={accentColor}
             offline={v2Offline}
@@ -1161,10 +1182,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : live.connected || live.bluetooth === 'leading'
-                          ? t('Live')
+                          ? t('Leading · the band follows you')
                           : t('Offline')
                     }
-                    hint={live.connected ? t('Band follows you') : undefined}
                     accentColor={accentColor}
                   />
                 ) : live.followMode === 'peeking' && live.peekUntil && live.stayHere ? (
@@ -1255,7 +1275,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   off="text-white/60"
                   className="min-w-0 -ml-1 overflow-x-auto scrollbar-hide"
                 />
-                <FollowTempoSwitch follow={follow} accent={accentColor} />
+                <FollowTempoSwitch follow={follow} accent={accentColor} canEditSong={live ? !!live.isLeader || !!live.canReorder : true} />
                 {lyricsHasChords && <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={lyricsKey} className="ml-auto" />}
               </div>
               </>
@@ -1521,6 +1541,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   live
                     ? (_, i) => {
                         haptic.tap();
+                        leaderTo(i);
                         live.select(i);
                       }
                     : undefined
@@ -1573,7 +1594,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             }}
             className="self-center shrink-0 min-h-14 px-5 rounded-full border border-white/30 text-white bw-button-sm"
           >
-            {t('Undo: back to {title}', { title: songs[undoShown.from]?.title ?? '' })}
+            {t('Moved the band to {title} · Undo', { title: songs[undoShown.to]?.title ?? '' })}
           </button>
         )}
         {/* Live v2, a song open: A's labelled transport (Prev · state · Next).
@@ -1593,6 +1614,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               disabled={current <= 0}
               onClick={() => {
                 haptic.tap();
+                leaderTo(stepOver(songs, Math.max(0, live.index), -1, live.skipped ?? new Set()));
                 live.go(-1);
               }}
               aria-label={t('Previous song')}
@@ -1617,6 +1639,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               disabled={current >= songs.length - 1}
               onClick={() => {
                 haptic.tap();
+                leaderTo(stepOver(songs, Math.max(0, live.index), 1, live.skipped ?? new Set()));
                 live.go(1);
               }}
               aria-label={t('Next song')}
@@ -1748,6 +1771,18 @@ export const StageMode: React.FC<StageModeProps> = ({
           />
         )}
       </AnimatePresence>
+      <ConfirmSheet
+        open={leaveAsk}
+        title={t('Leave Live?')}
+        body={t('The beat light, the count-in and Play stop for the whole band.')}
+        confirmLabel={t('Leave')}
+        cancelLabel={t('Stay')}
+        onConfirm={() => {
+          setLeaveAsk(false);
+          onClose();
+        }}
+        onCancel={() => setLeaveAsk(false)}
+      />
       {regiaFull && live && (
         <StageRegiaFull
           regia={regia!}
@@ -1846,15 +1881,14 @@ const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
           : t('Live');
 
 /** Leader's live dot and status. */
-const LiveStatus: React.FC<{ on: boolean; label: string; hint?: string; accentColor: string }> = ({ on, label, hint, accentColor }) => (
-  <span className="flex items-center gap-2 bw-label-xs text-white/80 whitespace-nowrap min-w-0" role="status" title={hint}>
+const LiveStatus: React.FC<{ on: boolean; label: string; accentColor: string }> = ({ on, label, accentColor }) => (
+  <span className="flex items-center gap-2 bw-label-xs text-white/80 whitespace-nowrap min-w-0" role="status">
     <span
       aria-hidden
       className="w-2 h-2 rounded-full shrink-0"
       style={on ? { backgroundColor: accentColor } : { border: '1px solid rgba(255,255,255,0.6)' }}
     />
     <span className="truncate">{label}</span>
-    {hint && <span className="sr-only">{` · ${hint}`}</span>}
   </span>
 );
 

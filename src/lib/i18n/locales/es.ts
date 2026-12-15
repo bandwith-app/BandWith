@@ -5943,6 +5943,20 @@ const dict: Dictionary = {
   "Update emailed to {email}": "Actualización enviada por email a {email}",
   "Email the update to {name}": "Enviar la actualización a {name} por email",
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Acaba de salir un email para {email}. Este sale en {seconds} s. Mantén esta pantalla abierta.",
+  "Leading · the band follows you": "Diriges tú · la banda te sigue",
+  "You're browsing · Back to the band": "Estás mirando · Volver con la banda",
+  "Moved the band to {title} · Undo": "Banda movida a {title} · Deshacer",
+  "Leader left Live": "Quien dirige salió de Live",
+  "No BPM yet: ask an admin to add it": "Aún sin BPM: pide a un admin que lo añada",
+  "Start the beat light": "Iniciar la luz del pulso",
+  "Stop the beat light": "Detener la luz del pulso",
+  "Show the beat light": "Mostrar la luz del pulso",
+  "Hide the beat light on this phone": "Ocultar la luz del pulso en este teléfono",
+  "Beat light": "Luz del pulso",
+  "No BPM": "Sin BPM",
+  "Leave Live?": "¿Salir de Live?",
+  "The beat light, the count-in and Play stop for the whole band.": "La luz del pulso, la cuenta y Play se detienen para toda la banda.",
+  "Leave": "Salir",
 };
 
 export default dict;

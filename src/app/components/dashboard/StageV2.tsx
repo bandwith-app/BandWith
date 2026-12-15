@@ -115,12 +115,14 @@ export const StageV2Strip: React.FC<{
   onStay?: () => void;
   onSetlist: () => void;
   onOptions?: () => void;
+  /** Leave Live: a small X beside Options (audit 12-15 C-11, Exit was only inside the Options sheet). */
+  onExit?: () => void;
   follow: FollowTempo;
   accent: string;
   /** Not connected: the pill's words (null online). */
   offline?: string | null;
   className?: string;
-}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const line = setlistLine(songs, index, skipped);
@@ -200,6 +202,19 @@ export const StageV2Strip: React.FC<{
           </button>
         ) : (
           onOptions && <OptionsButton onPress={onOptions} />
+        )}
+        {onExit && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              onExit();
+            }}
+            aria-label={t('Exit Live')}
+            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white"
+          >
+            <X className="w-5 h-5" aria-hidden />
+          </button>
         )}
       </div>
       {offline && <OfflinePill text={offline} className="self-start -mt-1" />}
@@ -537,7 +552,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       zIndex={140}
       footer={
         <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
-          {t('Exit live')}
+          {t('Exit Live')}
         </button>
       }
     >
@@ -656,7 +671,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             <span className="flex gap-2">
               {p.onClick && (
                 <button type="button" onClick={p.onClick} className="min-h-14 px-4 rounded-full bg-white/10 bw-label-xs" style={MONO}>
-                  {t('Click')}
+                  {t('Beat light')}
                 </button>
               )}
               {p.onCountIn && (

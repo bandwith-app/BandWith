@@ -231,7 +231,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const [order, setOrder] = useState<string[] | null>(null);
   const [songId, setSongId] = useState<string | null>(null);
   const [fallbackIndex, setFallbackIndex] = useState(0);
-  /** Following / peeking / on your own (followPeek.ts). Without v2 only following and on your own are used. */
+  /** Following / peeking / on your own (followPeek.ts), v1 and v2 alike. */
   const [peekState, setPeekStateRaw] = useState<FollowPeek>(FOLLOWING);
   const peekRef = useRef(peekState);
   const setPeekState = useCallback((s: FollowPeek) => {
@@ -1342,23 +1342,22 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (count?.on && count.songId !== id && (isLeader || count.from === clientId)) setCountIn(stopCountIn(count));
       if (isLeader) {
         send({ songId: id, order });
-      } else if (v2 && !leaderHereRef.current && peekRef.current.mode !== 'own') {
-        // Live v2, no leader on the channel or linked (offline, say): nobody to come back to, so
+      } else if (!leaderHereRef.current && peekRef.current.mode !== 'own') {
+        // No leader on the channel or linked (offline, say): nobody to come back to, so
         // a step moves this phone on its own, like "Stay here"; Follow (one tap) once a leader is
         // here. Not back by itself: a leader's re-sent state may be stale, another leader's, or
         // a copy dropped as already applied (Codex on #584).
         peekFromRef.current = undefined;
         setPeekState(stayHereState(peekRef.current));
-      } else if (v2) {
-        // Live v2: stepping on your own is a peek; the screen comes back by itself.
+      } else {
+        // Stepping on your own is a peek; the screen comes back by itself
+        // (v1 too since the audit of 12-15, C-1: a member who tapped Next
+        // stayed on the old song mid-set without noticing).
         if (peekRef.current.mode === 'following') peekFromRef.current = ordered[index]?.id ?? null;
         setPeekState(peek(peekRef.current, Date.now(), peekMs));
-      } else if (followingRef.current) {
-        // Stepping on your own: stop following until turned back on.
-        setPeekState(stayHereState(peekRef.current));
       }
     },
-    [ordered, index, isLeader, send, order, setPlayhead, setCountIn, clientId, v2, peekMs, setPeekState],
+    [ordered, index, isLeader, send, order, setPlayhead, setCountIn, clientId, peekMs, setPeekState],
   );
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
@@ -1434,11 +1433,6 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     }, Math.max(0, peekState.until - Date.now()));
     return () => clearTimeout(timer);
   }, [peekState, setFollowing]);
-
-  // v2 switched off while peeking: the old behaviour (on your own until Follow).
-  useEffect(() => {
-    if (!v2 && peekRef.current.mode === 'peeking') setPeekState(stayHereState(peekRef.current));
-  }, [v2, setPeekState]);
 
   /** Leader: move a song in the setlist; saved shortly after the last move. */
   const move = useCallback(

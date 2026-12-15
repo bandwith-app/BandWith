@@ -145,7 +145,9 @@ export const StageClickButton: React.FC<{
 }> = ({ bpm, running, following, hidden, onPress, accent }) => {
   const t = useT();
   const lit = running && !hidden;
-  const label = !bpm && !running ? t('No BPM for this song') : following ? (hidden ? t('Show the click') : t('Hide the click on this phone')) : running ? t('Stop the click') : t('Start the click');
+  // "Beat light", not "Click" (audit 12-15 C-8): musicians read "Click" as
+  // a sound, and this is a light around the screen's edge.
+  const label = !bpm && !running ? t('No BPM for this song') : following ? (hidden ? t('Show the beat light') : t('Hide the beat light on this phone')) : running ? t('Stop the beat light') : t('Start the beat light');
   return (
     <button
       type="button"
@@ -156,8 +158,8 @@ export const StageClickButton: React.FC<{
       className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none disabled:opacity-40', lit ? 'text-black' : 'bg-white/10 text-white')}
       style={lit ? { backgroundColor: accent } : undefined}
     >
-      <span className="bw-num text-[18px] font-semibold">{bpm ?? '—'}</span>
-      <span className="bw-label-xs mt-1">{following && hidden ? t('Hidden') : t('Click')}</span>
+      {bpm ? <span className="bw-num text-[18px] font-semibold">{bpm}</span> : null}
+      <span className={cn('bw-label-xs', bpm && 'mt-1')}>{!bpm && !running ? t('No BPM') : following && hidden ? t('Hidden') : t('Beat light')}</span>
     </button>
   );
 };
