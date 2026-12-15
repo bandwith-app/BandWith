@@ -74,6 +74,8 @@ import {
   maskedBankAccount,
 } from '@/lib/services/pricing';
 import { calculateTravelDistance, venueFields } from '@/lib/services/location';
+import { lazyLayer } from '@/app/components/ui/lazyLayer';
+import { getRecentVenues, hqPlaceLabel, venueRouteQuery, type RecentVenue } from '@/lib/recentVenues';
 import { formatDistance, fromUnit, ratePerUnit, toUnit, useDistanceUnit } from '@/lib/units';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
@@ -83,8 +85,9 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
-import { lazyLayer } from '@/app/components/ui/lazyLayer';
-import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel } from '@/lib/quoteTax';
+import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
+import { MiniNumber } from './MiniNumber';
+import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison } from './QuoteOptionsComparison';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -104,6 +107,9 @@ export interface QuoteBandMember {
   /** What they play (band_members.instrument); `role` is the app role, never shown to clients. */
   instrument?: string | null;
 }
+
+// The band's price list, opened on Travel & sound from the venue's "Change" (band HQ).
+const BandPricingModal = lazyLayer(() => import('./BandPricingModal').then(m => ({ default: m.BandPricingModal })));
 
 export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
 
@@ -190,33 +196,6 @@ const PICKER_PILL =
 /** Pill wrapper for inputs that are not PillFields (venue search, inline numbers). */
 const PILL_WRAP =
   'flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-foreground focus-within:border-2 focus-within:border-foreground transition-[border-color]';
-
-/** Compact numeric pill (44 / 36pt) used inside cards. */
-const MiniNumber: React.FC<
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'size'> & {
-    label: string;
-    prefix?: React.ReactNode;
-    suffix?: React.ReactNode;
-    size?: 'md' | 'sm';
-  }
-> = ({ label, prefix, suffix, size = 'md', className, ...rest }) => (
-  <label
-    className={cn(
-      'flex items-center gap-1 rounded-full bg-field border border-border px-3 text-foreground focus-within:border-foreground',
-      size === 'md' ? 'h-11' : 'h-9',
-      className,
-    )}
-  >
-    <span className="sr-only">{label}</span>
-    {prefix != null && <span className="bw-body-sm text-muted-foreground shrink-0">{prefix}</span>}
-    <input
-      type="number"
-      className={cn('flex-1 min-w-0 w-full bg-transparent outline-none text-right tabular-nums', size === 'md' ? 'bw-body-lg' : 'bw-body-sm font-medium')}
-      {...rest}
-    />
-    {suffix != null && <span className="bw-label-sm text-muted-foreground shrink-0">{suffix}</span>}
-  </label>
-);
 
 /** Choice chip (Figma Selector): selected is black with a check. */
 const Chip: React.FC<{
@@ -491,6 +470,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const pricingOffline = !pricingLoaded && pricingFallbackFor === currentBandId;
   const pricingLoadedRef = useRef(pricingLoaded);
   pricingLoadedRef.current = pricingLoaded;
+  // The band's own recent venues (its gigs and quotes) as one-tap chips under Venue.
+  const [recentVenues, setRecentVenues] = useState<RecentVenue[]>([]);
+  useEffect(() => {
+    let live = true;
+    setRecentVenues([]);
+    getRecentVenues(currentBandId)
+      .then(v => {
+        if (live) setRecentVenues(v);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [currentBandId]);
+  // The price list open on Travel & sound, to set or change the band HQ.
+  const [hqSettingsOpen, setHqSettingsOpen] = useState(false);
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -690,6 +685,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [customItems, setCustomItems] = useState<QuoteCustomItem[]>(
     initialData?.customItems || []
   );
+  // "+ Custom request": a line typed for this quote only (name, price, quantity).
+  const [customDraft, setCustomDraft] = useState<{ id?: string; name: string; price: string; quantity: string } | null>(null);
   // The add-ons picked from a band's list (not typed by hand, not the saved quote's own):
   // on a new quote they go the moment the band changes, at that band's prices or not
   // (Codex on #593: shared ids, a save before the next list lands).
@@ -1091,17 +1088,32 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   );
 
   // A venue picked by the user: its distance (and fee, and mode) start afresh.
+  // The last venue's distance goes at once: a pick whose route fails must never
+  // keep showing the distance of the venue before it (owner, Dec 15).
   const pickVenueForTravel = (venueLoc: string) => {
     travelFeeTypedRef.current = false;
     travelModeSinceVenueRef.current = false;
+    setTravelDistanceKm(undefined);
+    setTravelPending('auto');
     void handleCalculateDistance(venueLoc);
   };
-  const handleCalculateDistance = async (venueLoc: string) => {
+  // No venue yet (TBD): no distance, no travel fee, and no route still on the way.
+  const clearVenueTravel = () => {
+    routeSeqRef.current += 1;
+    setIsCalculatingDistance(false);
+    setVenuePending(null);
+    travelFeeTypedRef.current = false;
+    travelModeSinceVenueRef.current = false;
+    setTravelDistanceKm(undefined);
+    setTravelPending('auto');
+  };
+  const handleCalculateDistance = async (venueLoc: string, originOverride?: string) => {
     if (!pricingLoadedRef.current) {
       setVenuePending(venueLoc);
       return;
     }
     const originAddress =
+      originOverride ||
       pricingSettings.band_origin_address ||
       (selectedBand as any)?.location ||
       (selectedBand as any)?.address;
@@ -1624,6 +1636,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   };
 
   const addPackageOption = () => {
+    if (quoteOptions.length >= MAX_QUOTE_OPTIONS) return;
     const prev = quoteOptions[quoteOptions.length - 1];
     const stepFee =
       pricingSettings.external_sub_rate ||
@@ -1953,6 +1966,100 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Shared Lineup + Extra Sets UI block (used in Step 1 and Edit Accordion 03)
   const lineupCount = selectedMusicians.length;
+  // Lines on this quote that are not from the band's catalog (typed here or in the drawer).
+  const quoteOnlyItems = customItems.filter(
+    it => !activeCatalogServices.some(srv => it.id === srv.id || it.name === srv.name),
+  );
+  const openCustomRequest = (item?: QuoteCustomItem) =>
+    setCustomDraft(
+      item
+        ? { id: item.id, name: item.name || item.description || '', price: String(item.price ?? item.amount ?? ''), quantity: String(item.quantity || 1) }
+        : { name: '', price: '', quantity: '1' },
+    );
+  const draftPrice = customDraft ? Math.max(0, parseFloat(customDraft.price.replace(',', '.')) || 0) : 0;
+  const draftQty = customDraft ? Math.max(1, parseInt(customDraft.quantity) || 1) : 1;
+  const draftReady = !!customDraft && customDraft.name.trim().length > 0;
+  const saveCustomRequest = () => {
+    if (!customDraft || !draftReady) return;
+    const line: QuoteCustomItem = {
+      id: customDraft.id || `custom-${Date.now()}`,
+      name: customDraft.name.trim(),
+      price: draftPrice,
+      amount: draftPrice,
+      quantity: draftQty,
+      taxable: true,
+    };
+    setCustomItems(prev =>
+      customDraft.id ? prev.map(it => (it.id === customDraft.id ? { ...it, ...line } : it)) : [...prev, line],
+    );
+    setCustomDraft(null);
+  };
+  const removeCustomRequest = () => {
+    if (customDraft?.id) setCustomItems(prev => prev.filter(it => it.id !== customDraft.id));
+    setCustomDraft(null);
+  };
+
+  const renderCustomRequestForm = () =>
+    customDraft && (
+      <div
+        role="group"
+        aria-label={customDraft.id ? t('Edit custom request') : t('New custom request')}
+        className="flex flex-col gap-3 p-4 rounded-[24px] bg-card"
+      >
+        <span className="bw-label-sm text-muted-foreground">
+          {customDraft.id ? t('Edit custom request') : t('New custom request')}
+        </span>
+        <input
+          type="text"
+          aria-label={t('Request name')}
+          value={customDraft.name}
+          autoFocus
+          onChange={e => setCustomDraft(d => (d ? { ...d, name: e.target.value } : d))}
+          onKeyDown={e => {
+            if (e.key === 'Enter') saveCustomRequest();
+          }}
+          placeholder={t('e.g. Ceremony string duo, extra hour')}
+          className="w-full h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground outline-none focus:border-foreground placeholder:text-muted-foreground/60"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <MiniNumber
+            label={t('Price')}
+            aria-label={t('Price')}
+            prefix={currencySymbol}
+            min="0"
+            inputMode="decimal"
+            placeholder="0"
+            value={customDraft.price}
+            onChange={e => setCustomDraft(d => (d ? { ...d, price: e.target.value } : d))}
+          />
+          <MiniNumber
+            label={t('Quantity')}
+            aria-label={t('Quantity')}
+            prefix="×"
+            min="1"
+            inputMode="numeric"
+            value={customDraft.quantity}
+            onChange={e => setCustomDraft(d => (d ? { ...d, quantity: e.target.value } : d))}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="bw-label-sm text-foreground tabular-nums">
+            {draftQty > 1 ? `${draftQty} × ${currencySymbol}${draftPrice.toLocaleString(intlLocale())} = ` : ''}
+            {currencySymbol}
+            {(draftPrice * draftQty).toLocaleString(intlLocale())}
+          </span>
+          <div className="flex items-center gap-2">
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={customDraft.id ? removeCustomRequest : () => setCustomDraft(null)}>
+              {customDraft.id ? t('Remove') : t('Cancel')}
+            </PillButton>
+            <PillButton size="sm" fullWidth={false} icon={<Check className="w-4 h-4" />} disabled={!draftReady} onClick={saveCustomRequest}>
+              {customDraft.id ? t('Save') : t('Add')}
+            </PillButton>
+          </div>
+        </div>
+      </div>
+    );
+
   const renderLineupAndExtraSetsSection = () => (
     <div className="flex flex-col gap-4">
       {/* Lineup: adapts to pricingSettings.pricing_mode */}
@@ -2103,48 +2210,73 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </div>
       </div>
 
-      {/* Extra sets & add-ons: 1-tap chips */}
-      {activeCatalogServices.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <FieldLabel>{t('Extra sets & add-ons (optional)')}</FieldLabel>
-            {customItemsTotal > 0 && (
-              <span className="bw-label-sm text-foreground">
-                +{currencySymbol}
-                {customItemsTotal.toLocaleString(intlLocale())}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {activeCatalogServices.map(srv => {
-              const isAdded = customItems.some(it => it.id === srv.id || it.name === srv.name);
-              const qty = getServiceAutoQty(srv);
-              const lineTotal = servicePrice(srv) * qty;
-              return (
-                <Chip key={srv.id} selected={isAdded} onClick={() => toggleBandCustomService(srv)}>
-                  {/* The chip draws its own check once added. */}
-                  {!isAdded && <Plus className="w-3 h-3 shrink-0" />}
-                  <span className="truncate max-w-[180px]">{builtinText(srv.name)}</span>
-                  <span className={cn(!isAdded && 'opacity-85')}>
-                    · {currencySymbol}
-                    {lineTotal.toLocaleString(intlLocale())}
-                  </span>
-                </Chip>
-              );
-            })}
-          </div>
+      {/* Extra sets & add-ons: 1-tap chips from the band's catalog, plus requests
+          typed for this quote only ("+ Custom request", owner Dec 15). */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <FieldLabel>{t('Extra sets & add-ons (optional)')}</FieldLabel>
+          {customItemsTotal > 0 && (
+            <span className="bw-label-sm text-foreground">
+              +{currencySymbol}
+              {customItemsTotal.toLocaleString(intlLocale())}
+            </span>
+          )}
         </div>
-      )}
+        <div className="flex flex-wrap gap-2">
+          {activeCatalogServices.map(srv => {
+            const isAdded = customItems.some(it => it.id === srv.id || it.name === srv.name);
+            const qty = getServiceAutoQty(srv);
+            const lineTotal = servicePrice(srv) * qty;
+            return (
+              <Chip key={srv.id} selected={isAdded} onClick={() => toggleBandCustomService(srv)}>
+                {/* The chip draws its own check once added. */}
+                {!isAdded && <Plus className="w-3 h-3 shrink-0" />}
+                <span className="truncate max-w-[180px]">{builtinText(srv.name)}</span>
+                <span className={cn(!isAdded && 'opacity-85')}>
+                  · {currencySymbol}
+                  {lineTotal.toLocaleString(intlLocale())}
+                </span>
+              </Chip>
+            );
+          })}
+          {quoteOnlyItems.map(it => {
+            const qty = it.quantity || 1;
+            const lineTotal = (it.price ?? it.amount ?? 0) * qty;
+            return (
+              <Chip
+                key={it.id}
+                selected
+                title={t('Edit {name}', { name: it.name || t('custom request') })}
+                onClick={() => openCustomRequest(it)}
+              >
+                <span className="truncate max-w-[180px]">{it.name || t('Custom request')}</span>
+                <span>
+                  {qty > 1 ? ` ×${qty}` : ''} · {currencySymbol}
+                  {lineTotal.toLocaleString(intlLocale())}
+                </span>
+              </Chip>
+            );
+          })}
+          {!customDraft && (
+            <Chip selected={false} onClick={() => openCustomRequest()}>
+              <Plus className="w-3 h-3 shrink-0" />
+              {t('Custom request')}
+            </Chip>
+          )}
+        </div>
+        {customDraft && renderCustomRequestForm()}
+      </div>
     </div>
   );
 
   // Inline Travel Pill (rendered beneath the venue input when venue or distance is set)
   const showInlineTravelPill =
-    (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD') ||
+    (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD' && venueName.trim() !== builtinText('TBD')) ||
     (travelDistanceKm != null && travelDistanceKm > 0);
 
   const renderInlineTravelPill = () => {
     if (!showInlineTravelPill) return null;
+    const hqPlace = hqPlaceLabel(pricingSettings.band_origin_address || (selectedBand as { location?: string } | null)?.location);
     const freeRadius = pricingSettings.free_travel_radius_km || 0;
     const billableKm = travelDistanceKm != null ? Math.max(0, travelDistanceKm - freeRadius) : 0;
     const modeLabel =
@@ -2156,14 +2288,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
     return (
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
+        <div data-testid="quote-travel-pill" className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
           <MapPin className="w-4 h-4 shrink-0" />
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
             ) : travelDistanceKm != null && travelDistanceKm > 0 ? (
               <span className="bw-label-sm block truncate">
-                {t('Travel: {distance} from band HQ', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
+                {/* Measured from the band HQ (named on the line below the pill). */}
+                {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
                 <span className="opacity-85">
                   {' · '}
                   {billableKm === 0
@@ -2194,6 +2327,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {modeLabel}
           </span>
         </div>
+
+        {/* Where the distance is measured from, and a way to change it. */}
+        <p data-testid="quote-travel-line" className="flex items-center gap-1 min-w-0 px-1 bw-body-sm text-muted-foreground">
+          <span className="truncate">
+            {hqPlace ? t('From band HQ: {place}', { place: hqPlace }) : t('No band HQ set yet')}
+          </span>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            onClick={() => setHqSettingsOpen(true)}
+            aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}
+            className="shrink-0 underline underline-offset-2 text-foreground cursor-pointer"
+          >
+            {hqPlace ? t('Change') : t('Set it')}
+          </button>
+        </p>
 
         <div className="flex flex-wrap gap-2">
           <Chip
@@ -2324,6 +2473,21 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       : null;
   const setDurationIdx = MOMENT_DURATION_OPTIONS.indexOf(setDuration);
 
+  const isTbdVenue = !venueName.trim() || venueName.trim() === builtinText('TBD') || venueName.trim().toUpperCase() === 'TBD';
+  const pickTbdVenue = () => {
+    setVenueName(builtinText('TBD'));
+    setVenueAddress('');
+    setVenueCity('');
+    clearVenueTravel();
+  };
+  const pickRecentVenue = (v: RecentVenue) => {
+    setVenueName(v.name);
+    setVenueAddress(v.address || '');
+    setVenueCity(v.city || '');
+    if (v.country) setVenueCountry(v.country);
+    pickVenueForTravel(venueRouteQuery(v));
+  };
+
   const renderStep2 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
       {/* Venue + inline travel pill */}
@@ -2349,24 +2513,47 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {['TBD', 'Main Stage', 'Private Venue'].map(loc => (
+        {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
+        <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2">
+          <Chip selected={isTbdVenue} onClick={pickTbdVenue}>
+            {t('TBD')}
+          </Chip>
+          {recentVenues.map(v => (
             <Chip
-              key={loc}
-              tone="accent"
-              selected={venueName === builtinText(loc)}
-              onClick={() => {
-                setVenueName(builtinText(loc));
-                if (loc !== 'TBD') pickVenueForTravel(loc);
-              }}
+              key={`${v.name}|${v.city || ''}`}
+              selected={!isTbdVenue && venueName === v.name && (!v.city || !venueCity || venueCity === v.city)}
+              title={[v.address, v.city].filter(Boolean).join(', ') || undefined}
+              onClick={() => pickRecentVenue(v)}
             >
-              {builtinText(loc)}
+              <span className="truncate max-w-[200px]">{v.name}</span>
             </Chip>
           ))}
         </div>
       </div>
 
       {renderInlineTravelPill()}
+      {hqSettingsOpen && (
+          <BandPricingModal
+            isOpen
+            initialTab="production"
+            bandId={currentBandId}
+            onClose={() => setHqSettingsOpen(false)}
+            onSaved={settings => {
+              // The list just saved is the band's list: the quote follows it, and the
+              // venue's distance is worked out again from the (new) HQ.
+              loadedPricingRef.current = { bandId: currentBandId, settings };
+              setPricingSettings(settings);
+              setPricingSettingsFor(currentBandId);
+              const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+              if (!isTbdVenue && venueLoc) {
+                travelFeeTypedRef.current = false;
+                setTravelDistanceKm(undefined);
+                setTravelPending('auto');
+                void handleCalculateDistance(venueLoc, settings.band_origin_address || undefined);
+              }
+            }}
+          />
+      )}
 
       {/* Date */}
       <div className="flex flex-col gap-2">
@@ -2886,76 +3073,20 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </div>
 
         {includeProposalSummary && (
-          <div className="flex flex-col gap-2">
-            {quoteOptions.map((opt, idx) => (
-              <div key={opt.id} className="p-4 rounded-[16px] bg-background flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="bw-label-sm text-foreground">
-                    {tax('Option {number} · incl. VAT {amount}', 'Option {number} · incl. sales tax {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale()) })}
-                  </span>
-                  {quoteOptions.length > 1 && (
-                    <IconButton size="sm" variant="ghost" label={t('Remove option {number}', { number: idx + 1 })} icon={<Trash2 />} onClick={() => removePackageOption(opt.id)} />
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1.5 col-span-2">
-                    <span className="bw-label-xs text-muted-foreground">{t('Tier name')}</span>
-                    <input
-                      type="text"
-                      value={builtinText(opt.name) ?? undefined}
-                      onChange={e => updatePackageOption(opt.id, { name: e.target.value })}
-                      className="h-11 px-4 rounded-full bg-field border border-border bw-body-sm font-medium text-foreground outline-none focus:border-foreground"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Musicians')}</span>
-                    <MiniNumber
-                      label={t('Musicians')}
-                      min="1"
-                      value={opt.musiciansCount}
-                      onChange={e => updatePackageOption(opt.id, { musiciansCount: Math.max(1, parseInt(e.target.value) || 1) })}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Gross fee')}</span>
-                    <MiniNumber
-                      label={t('Gross fee')}
-                      prefix={currencySymbol}
-                      value={opt.grossFee}
-                      onChange={e => updatePackageOption(opt.id, { grossFee: Math.max(0, parseFloat(e.target.value) || 0) })}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Discount')}</span>
-                    <MiniNumber
-                      label={t('Discount percentage')}
-                      suffix="%"
-                      min="0"
-                      max="90"
-                      value={opt.discountPercent}
-                      onChange={e =>
-                        updatePackageOption(opt.id, {
-                          discountPercent: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)),
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 col-span-2">
-                    <span className="bw-label-xs text-muted-foreground">{t('Lineup / instrumentation')}</span>
-                    <input
-                      type="text"
-                      value={opt.instrumentsText}
-                      onChange={e => updatePackageOption(opt.id, { instrumentsText: e.target.value })}
-                      className="h-11 px-4 rounded-full bg-field border border-border bw-body-sm text-foreground outline-none focus:border-foreground"
-                    />
-                  </label>
-                </div>
-              </div>
-            ))}
-            <PillButton size="md" variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addPackageOption} disabled={!pricingLoaded}>
-              {t('Add option tier')}
-            </PillButton>
-          </div>
+          <QuoteOptionsComparison
+            options={quoteOptions}
+            currencySymbol={currencySymbol}
+            taxCaption={opt =>
+              opt.vatAmount > 0
+                ? tax('incl. VAT {amount}', 'incl. sales tax {amount}', { amount: formatQuoteMoney(opt.vatAmount, currencySymbol, intlLocale()) })
+                : null
+            }
+            taxRowLabel={taxKnown ? quoteTaxText(t, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry) || null : null}
+            onUpdate={updatePackageOption}
+            onRemove={removePackageOption}
+            onAdd={addPackageOption}
+            addDisabled={!pricingLoaded}
+          />
         )}
       </div>
 

@@ -170,7 +170,8 @@ import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
-import { republishClientQuote } from "@/lib/services/quoteLinks";
+import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
+import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHolds";
@@ -1819,6 +1820,8 @@ export default function AuthenticatedApp() {
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
+  // Point 10: "Send the update" after an edit of a quote the client already has.
+  const [sharingKind, setSharingKind] = useState<QuoteMessageKind>('sent');
   // First-run guided tour (GuidedTour), one per role: admins and members once
   // their band has loaded, so the role is known; an account with no band
   // (solo) at once. Deputies get theirs on DeputyHome. Resumed if left halfway.
@@ -3191,7 +3194,7 @@ export default function AuthenticatedApp() {
   };
 
   /** Saves the quote edited from its event, and keeps the event in step. */
-  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean }) => {
+  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
     if (!editing || quoteSaveRunningRef.current) return;
     quoteSaveRunningRef.current = true;
@@ -3259,12 +3262,19 @@ export default function AuthenticatedApp() {
         : gigConfirmed
           ? { message: t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), type: 'success' }
           : { message: t('Quote updated'), type: 'success' });
-      if (opts?.share) setSharingQuote(saved);
       // Already sent with the client link: the page shows the new version.
-      republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then(({ data: version, error: pubError, newRecipient }) => {
+      // Point 10: then the next step, once it does: the update sheet for a
+      // quote the client already has (emailing it by itself on Send to client).
+      republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then((republished) => {
+        const { data: version, error: pubError, newRecipient } = republished;
         if (pubError) setSaveToast({ message: t('The client page could not be updated. Try again.'), type: 'error' });
         else if (newRecipient) setSaveToast({ message: t('New client, new link: the old one no longer works. Send the quote to the new client.'), type: 'success' });
         else if (version && version > 1) setSaveToast({ message: t('The client’s page now shows version {n}.', { n: version }), type: 'success' });
+        const step = shareStepAfterEdit(opts, republished);
+        if (!step) return;
+        setSharingKind(step.kind);
+        setSharingAutoSend(step.autoSend);
+        setSharingQuote(saved);
       });
       refetchExpandedQuotes();
       refetchEvents().catch(() => {});
@@ -4668,7 +4678,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {
@@ -5161,8 +5171,9 @@ export default function AuthenticatedApp() {
             {sharingQuote && (
               <QuoteShareModal
                 isOpen={!!sharingQuote}
-                onClose={() => { setSharingQuote(null); setSharingAutoSend(false); }}
+                onClose={() => { setSharingQuote(null); setSharingAutoSend(false); setSharingKind('sent'); }}
                 quote={sharingQuote}
+                kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
                 onSent={() => { refetchExpandedQuotes(); }}
                 bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
