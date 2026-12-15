@@ -26,8 +26,8 @@ const basics: AreaModule = {
       keywords: ["sign up", "register", "new account", "get started", "welcome"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "The welcome screen is the first thing you see. It has three ways in: **Get started** (a new account), **Sign in** (an account you already have) and **I have an invite code** (a band asked you to join)." },
-        { type: "shot", id: "basics-welcome", caption: "The welcome screen: Get started, Sign in and I have an invite code." },
+        { type: "p", text: "The welcome screen is the first thing you see. It has three ways in: **Get started** (a new account), **Sign in** (an account you already have) and **Join my band (invite or email)** (a band asked you to join)." },
+        { type: "shot", id: "basics-welcome", caption: "The welcome screen: Get started, Sign in and Join my band (invite or email)." },
         {
           type: "steps",
           items: [
@@ -337,7 +337,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the invite link in the email your band admin sent. Or, on the welcome screen, tap **I have an invite code**, paste it into **Invite code or link** and tap **Join**.",
+            "Open the invite link in the email your band admin sent. Or, on the welcome screen, tap **Join my band (invite or email)**, paste it into **Invite code or link** and tap **Join**.",
             "Wait for **Checking invite code…**. The invite shows **You're invited**, the band, its members and gigs this year, and who invited you and as what role.",
             "Tap **Accept & continue**. To refuse it, tap **Decline invitation**.",
             "On **Join band**, sign up with Google, Apple or your email and a password. If the address already has an account, type its password: the app signs you in.",
@@ -364,7 +364,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the welcome screen, tap **I have an invite code**, then **No code? Find my invite by email**.",
+            "On the welcome screen, tap **Join my band (invite or email)**, then **No code? Find my invite by email**.",
             "On **Find your invite**, type the **Email** where the invitation was sent and tap **Find invite**.",
             "If the app shows **Invite found**, tap **Create account**, or **I already have an account** to sign in. Use that same address.",
             "Once you are in, the invite card on **What brings you here?** (or on Home) shows the band: tap **Join band** ([[accept-a-band-invite]]).",
@@ -378,7 +378,7 @@ const basics: AreaModule = {
             "Check your spam folder.",
             "Tap **Try another email** and use another address.",
             "Ask your band admin to resend the invite.",
-            "Or tap **Or create your own band →**.",
+            "Or tap **Or create your own band**.",
           ],
         },
         { type: "p", text: "**Too many attempts. Wait a minute and try again.** means the lookup was used too often in a short time." },
@@ -1393,8 +1393,8 @@ const basics: AreaModule = {
     { q: "I signed up but can't sign in.", a: "A new account may need its address confirmed first. On **Check your email**, type the 6-digit code from the email; or open the link in that email on the device where you created the account, then sign in. See [[confirm-your-email]]." },
     { q: "Face ID (or fingerprint) stopped working.", a: "Sign in with your password once to turn quick sign-in back on. This happens after a password change or when the saved sign-in expires. See [[quick-sign-in]]." },
     { q: "Why does the app ask for Face ID every time it starts?", a: "That is app lock. In the phone and tablet apps it asks when the app starts after being closed. Turn it off in **Settings & account › Privacy & account › App lock**. See [[app-lock]]." },
-    { q: "How do I join my band?", a: "Open the invite link from the email your band admin sent, or tap **I have an invite code** on the welcome screen and paste it. See [[join-with-an-invite]]." },
-    { q: "I don't have an invite code.", a: "Tap **I have an invite code**, then **No code? Find my invite by email**. Then create your account or sign in with the address the invite was sent to: the invite appears there. See [[find-my-invite-by-email]]." },
+    { q: "How do I join my band?", a: "Open the invite link from the email your band admin sent, or tap **Join my band (invite or email)** on the welcome screen and paste it. See [[join-with-an-invite]]." },
+    { q: "I don't have an invite code.", a: "Tap **Join my band (invite or email)**, then **No code? Find my invite by email**. Then create your account or sign in with the address the invite was sent to: the invite appears there. See [[find-my-invite-by-email]]." },
     { q: "My invite is not found, or it has expired.", a: "Check your spam folder and the address you typed. If it still isn't there, ask your band admin to send it again." },
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },

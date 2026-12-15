@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["inscription", "s’inscrire", "nouveau compte", "créer un compte", "commencer", "accueil"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **J’ai un code d’invitation** (un groupe t’a invité à le rejoindre)." },
-        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et J’ai un code d’invitation." },
+        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **Rejoindre mon groupe (invitation ou e-mail)** (un groupe t’a invité à le rejoindre)." },
+        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et Rejoindre mon groupe (invitation ou e-mail)." },
         {
           type: "steps",
           items: [
@@ -330,7 +330,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **J’ai un code d’invitation**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Attends **Vérification du code…**. L’invitation affiche **Tu es invité**, le groupe, ses membres et ses concerts de l’année, ainsi que qui t’a invité et avec quel rôle.",
             "Touche **Accepter et continuer**. Pour refuser, touche **Refuser l’invitation**.",
             "Sur **Rejoindre**, inscris-toi avec Google, Apple ou ton e-mail et un mot de passe. Si l’adresse a déjà un compte, saisis son mot de passe : l’app te connecte.",
@@ -357,7 +357,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran d’accueil, touche **J’ai un code d’invitation**, puis **Pas de code ? Chercher par e-mail**.",
+            "Sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**.",
             "Sur **Trouve ton invitation**, saisis l’**E-mail** auquel l’invitation a été envoyée et touche **Trouver l’invitation**.",
             "Si l’app affiche **Invitation trouvée**, touche **Créer un compte**, ou **J’ai déjà un compte** pour te connecter. Utilise cette même adresse.",
             "Une fois connecté, la carte d’invitation sur **Qu’est-ce qui t’amène ?** (ou sur l’accueil) montre le groupe : touche **Rejoindre** ([[accept-a-band-invite]]).",
@@ -371,7 +371,7 @@ const basics: AreaText = {
             "Regarde dans tes spams.",
             "Touche **Essayer un autre e-mail** et utilise une autre adresse.",
             "Demande à l’admin de ton groupe de renvoyer l’invitation.",
-            "Ou touche **Ou crée ton propre groupe →**.",
+            "Ou touche **Ou crée ton propre groupe**.",
           ],
         },
         { type: "p", text: "**Trop de tentatives. Attends une minute et réessaie.** signifie que la recherche a été utilisée trop souvent en peu de temps." },
@@ -1386,8 +1386,8 @@ const basics: AreaText = {
     { q: "Je me suis inscrit mais je n’arrive pas à me connecter.", a: "Un nouveau compte peut devoir confirmer son adresse d’abord. Sur **Consulte tes e-mails**, saisis le code à 6 chiffres reçu par e-mail ; ou ouvre le lien de cet e-mail sur l’appareil où tu as créé le compte, puis connecte-toi. Voir [[confirm-your-email]]." },
     { q: "Face ID (ou l’empreinte) ne marche plus.", a: "Connecte-toi une fois avec ton mot de passe pour réactiver la connexion rapide. Cela arrive après un changement de mot de passe ou quand la connexion enregistrée expire. Voir [[quick-sign-in]]." },
     { q: "Pourquoi l’app demande-t-elle Face ID à chaque démarrage ?", a: "C’est le verrouillage de l’app. Dans les apps pour téléphone et tablette, il se déclenche quand l’app démarre après avoir été fermée. Désactive-le dans **Réglages et compte › Confidentialité et compte › Verrouillage de l’app**. Voir [[app-lock]]." },
-    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **J’ai un code d’invitation** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
-    { q: "Je n’ai pas de code d’invitation.", a: "Touche **J’ai un code d’invitation**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
+    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **Rejoindre mon groupe (invitation ou e-mail)** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
+    { q: "Je n’ai pas de code d’invitation.", a: "Touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
     { q: "Mon invitation est introuvable, ou elle a expiré.", a: "Regarde dans tes spams et vérifie l’adresse saisie. Si elle n’y est toujours pas, demande à l’admin de ton groupe de la renvoyer." },
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },

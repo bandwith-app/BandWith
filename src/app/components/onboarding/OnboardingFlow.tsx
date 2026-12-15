@@ -62,7 +62,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     discardOnboardingBand,
   } = useOnboarding();
 
-  const { isAuthenticated, user, authError } = useAuth();
+  const { isAuthenticated, user, authError, signOut } = useAuth();
 
   // From an invite: join the band as soon as the account exists. The profile
   // and welcome screens still follow, but closing the app before them no
@@ -113,6 +113,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [inviteCodeLoading, setInviteCodeLoading] = useState(false);
   const [inviteCodeError, setInviteCodeError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+  // UX audit E-14: the invite is for another address than the one signed in.
+  const [joinMismatch, setJoinMismatch] = useState<{ invited: string; current: string } | null>(null);
   const [joining, setJoining] = useState(false);
   // "Join my band" from "What brings you here?" (signed in, no invite link).
   const [joinMyBand, setJoinMyBand] = useState(false);
@@ -238,12 +240,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       // Joining can fail (expired invite, different email): stay here and say why.
       setJoining(true);
       setJoinError(null);
+      setJoinMismatch(null);
       try {
         await completeOnboarding();
       } catch (e) {
         completingRef.current = false;
         setJoining(false);
         const invitedEmail = inviteData?.email || lookupEmail;
+        if (e instanceof InviteError && e.code === 'invite_email_mismatch' && invitedEmail && user?.email) {
+          setJoinMismatch({ invited: invitedEmail, current: user.email });
+        }
         setJoinError(
           e instanceof InviteError && e.code === 'invite_email_mismatch'
             ? inviteErrorMessage(e.code, invitedEmail || undefined)
@@ -270,7 +276,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       return;
     }
     onComplete();
-  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail]);
+  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email]);
 
   // Welcome screen: validate a pasted invite code or link, then show the invite.
   const handleInviteCodeSubmit = useCallback(
@@ -845,6 +851,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           onComplete={handleComplete}
           joining={joining}
           error={joinError}
+          mismatch={joinMismatch}
+          onSwitchAccount={async () => {
+            // Signed out, the joiner flow shows Create account / Sign in again
+            // with the invited address filled in.
+            await signOut();
+            setJoinMismatch(null);
+            setJoinError(null);
+            goToStep(1);
+          }}
         />
       );
     };

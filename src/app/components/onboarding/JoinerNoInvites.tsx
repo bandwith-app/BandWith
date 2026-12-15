@@ -77,8 +77,9 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
       top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
       footer={
         <>
-          <PillButton variant="ghost" size="sm" onClick={onCreateBand}>
-            {t('Or create your own band →')}
+          {/* Own icon, not a "→" glyph (house rule; UX audit). */}
+          <PillButton variant="ghost" size="sm" onClick={onCreateBand} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+            {t('Or create your own band')}
           </PillButton>
           <PillButton variant="dark" onClick={onBack}>
             {t('Try another email')}

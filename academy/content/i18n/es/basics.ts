@@ -18,8 +18,8 @@ const basics: AreaText = {
       keywords: ["registrarse", "registro", "cuenta nueva", "crear cuenta", "empezar", "bienvenida"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "La pantalla de bienvenida es lo primero que ves. Tiene tres opciones: **Empezar** (una cuenta nueva), **Entrar** (una cuenta que ya tienes) y **Tengo un código de invitación** (una banda te ha invitado)." },
-        { type: "shot", id: "basics-welcome", caption: "La pantalla de bienvenida: Empezar, Entrar y Tengo un código de invitación." },
+        { type: "p", text: "La pantalla de bienvenida es lo primero que ves. Tiene tres opciones: **Empezar** (una cuenta nueva), **Entrar** (una cuenta que ya tienes) y **Unirme a mi banda (invitación o email)** (una banda te ha invitado)." },
+        { type: "shot", id: "basics-welcome", caption: "La pantalla de bienvenida: Empezar, Entrar y Unirme a mi banda (invitación o email)." },
         {
           type: "steps",
           items: [
@@ -329,7 +329,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Tengo un código de invitación**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
+            "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
             "Espera a que termine **Comprobando el código…**. La invitación muestra **Estás invitado**, la banda, sus miembros y sus conciertos de este año, y quién te invita y con qué rol.",
             "Toca **Aceptar y continuar**. Para rechazarla, toca **Rechazar invitación**.",
             "En **Unirme a la banda**, regístrate con Google, con Apple o con tu email y una contraseña. Si la dirección ya tiene cuenta, escribe su contraseña: la app te hace entrar.",
@@ -356,7 +356,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "En la pantalla de bienvenida, toca **Tengo un código de invitación** y luego **¿Sin código? Buscar por email**.",
+            "En la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)** y luego **¿Sin código? Buscar por email**.",
             "En **Encuentra tu invitación**, escribe el **Email** al que se envió la invitación y toca **Buscar invitación**.",
             "Si la app muestra **Invitación encontrada**, toca **Crear cuenta**, o **Ya tengo una cuenta** para entrar. Usa esa misma dirección.",
             "Una vez dentro, la tarjeta de invitación en **¿Qué te trae por aquí?** (o en Inicio) muestra la banda: toca **Unirme a la banda** ([[accept-a-band-invite]]).",
@@ -370,7 +370,7 @@ const basics: AreaText = {
             "Mira en la carpeta de spam.",
             "Toca **Probar otro correo** y usa otra dirección.",
             "Pide a tu admin que vuelva a enviar la invitación.",
-            "O toca **O crea tu propia banda →**.",
+            "O toca **O crea tu propia banda**.",
           ],
         },
         { type: "p", text: "**Demasiados intentos. Espera un minuto e inténtalo de nuevo.** significa que se ha usado la búsqueda demasiadas veces en poco tiempo." },
@@ -1375,8 +1375,8 @@ const basics: AreaText = {
     { q: "Me he registrado pero no puedo entrar.", a: "Puede que una cuenta nueva necesite confirmar primero su dirección. En **Revisa tu email**, escribe el código de 6 dígitos del email; o abre el enlace de ese email en el dispositivo donde creaste la cuenta y luego entra. Consulta [[confirm-your-email]]." },
     { q: "Face ID (o la huella) ha dejado de funcionar.", a: "Entra una vez con tu contraseña para reactivar el inicio rápido. Pasa después de cambiar la contraseña o cuando caduca el acceso guardado. Consulta [[quick-sign-in]]." },
     { q: "¿Por qué la app me pide Face ID cada vez que se abre?", a: "Es el bloqueo de la app. En las apps de móvil y de tablet lo pide cuando la app se abre después de cerrarla. Desactívalo en **Ajustes y cuenta › Privacidad y cuenta › Bloqueo de la app**. Consulta [[app-lock]]." },
-    { q: "¿Cómo me uno a mi banda?", a: "Abre el enlace de invitación del email que te envió tu admin, o toca **Tengo un código de invitación** en la pantalla de bienvenida y pégalo. Consulta [[join-with-an-invite]]." },
-    { q: "No tengo código de invitación.", a: "Toca **Tengo un código de invitación** y luego **¿Sin código? Buscar por email**. Después crea tu cuenta o entra con la dirección a la que se envió la invitación: la invitación aparecerá ahí. Consulta [[find-my-invite-by-email]]." },
+    { q: "¿Cómo me uno a mi banda?", a: "Abre el enlace de invitación del email que te envió tu admin, o toca **Unirme a mi banda (invitación o email)** en la pantalla de bienvenida y pégalo. Consulta [[join-with-an-invite]]." },
+    { q: "No tengo código de invitación.", a: "Toca **Unirme a mi banda (invitación o email)** y luego **¿Sin código? Buscar por email**. Después crea tu cuenta o entra con la dirección a la que se envió la invitación: la invitación aparecerá ahí. Consulta [[find-my-invite-by-email]]." },
     { q: "No se encuentra mi invitación, o ha caducado.", a: "Mira en la carpeta de spam y revisa la dirección que escribiste. Si sigue sin aparecer, pide a tu admin que te la vuelva a enviar." },
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },

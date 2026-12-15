@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUpRight, RefreshCw } from '@/app/components/icons';
 import { AuthScreen, Kicker, PillButton } from '@/app/components/bw/Form';
@@ -13,6 +14,13 @@ interface JoinerWelcomeBandProps {
   onComplete: () => void;
   joining?: boolean;
   error?: string | null;
+  /**
+   * UX audit E-14: signed in with another address than the invite's (Google,
+   * Apple "Hide My Email"). "Try again" can only fail again: offer to switch
+   * account, or to ask the admin to invite this address.
+   */
+  mismatch?: { invited: string; current: string } | null;
+  onSwitchAccount?: () => void;
 }
 
 export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
@@ -20,8 +28,11 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
   onComplete,
   joining = false,
   error = null,
+  mismatch = null,
+  onSwitchAccount,
 }) => {
   const t = useT();
+  const [copied, setCopied] = useState(false);
   const { profileData } = useOnboarding();
   const [showConfetti, setShowConfetti] = useState(true);
 
@@ -56,11 +67,43 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
   // Avatars we can show before joining: the inviter, then a "+N" chip for the rest.
   const othersCount = Math.max(0, memberCount - bandmates.length);
 
+  const askAdmin = async () => {
+    if (!mismatch) return;
+    const text = t('Hi! Invite me to {band} on BandWith with this email: {email}', { band: bandName, email: mismatch.current });
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const { Share } = await import('@capacitor/share');
+        await Share.share({ title: t('Invite me to the band'), text });
+      } else if (navigator.share) {
+        await navigator.share({ title: t('Invite me to the band'), text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      // Share sheet closed.
+    }
+  };
+
   return (
     <AuthScreen
       className="relative overflow-hidden"
       bodyClassName="pt-10 gap-5 relative z-10"
-      footer={
+      footer={mismatch ? (
+        <div className="flex flex-col gap-2">
+          <PillButton onClick={onSwitchAccount}>
+            <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
+          </PillButton>
+          <PillButton variant="outline" onClick={() => void askAdmin()}>
+            <span className="block max-w-[260px] truncate">
+              {copied ? t('Copied') : inviterName
+                ? t('Ask {admin} to invite {email}', { admin: inviterName, email: mismatch.current })
+                : t('Ask an admin to invite {email}', { email: mismatch.current })}
+            </span>
+          </PillButton>
+        </div>
+      ) : (
         <PillButton
           onClick={onComplete}
           loading={joining}
@@ -72,7 +115,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
             {joining ? t('Joining…') : error ? t('Try again') : t('Join {band}', { band: bandName })}
           </span>
         </PillButton>
-      }
+      )}
     >
       {/* Confetti */}
       {showConfetti && (

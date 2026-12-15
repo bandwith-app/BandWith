@@ -203,7 +203,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
         <div className="flex flex-col px-4 pt-2 gap-5">
           <Kicker overline={t('Account')} title={isJoiner ? t('Join band') : t('Create account')} />
           <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground -mt-1">
-            {isJoiner ? t('One step to join the crew.') : t('Your account first, then your band. About two minutes.')}
+            {isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
           </p>
 
           {/* OAuth */}
@@ -227,6 +227,12 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
               Apple
             </PillButton>
           </div>
+          {/* UX audit E-14: Google and Apple accept any address (Apple can hide it): say which one the invite needs. */}
+          {isEmailReadonly && (
+            <p className="bw-body-sm text-muted-foreground -mt-2">
+              {t('Your invite is for {email}. Use Google or Apple only if they use this address.', { email: prefilledEmail })}
+            </p>
+          )}
         </div>
       </div>
       <div className="flex-1 flex flex-col px-4 pt-5 pb-6 gap-5">
