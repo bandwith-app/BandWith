@@ -4,7 +4,7 @@ import { ArrowUpRight, Crown, InstrumentIcon, User, X } from '@/app/components/i
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { ChoicePill, WizardTop, wizardStep } from './OnboardingChrome';
+import { ChoicePill, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 
 interface ProfileSetupProps {
@@ -107,7 +107,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
         </PillButton>
       }
     >
-      <Kicker overline={t('Your profile')} title={t('Tell us about you')} />
+      <Kicker overline={t('Your profile')} title={t('Tell us about you')} className={CLOCK_CLEAR_END} />
 
       {/* Name: asked only when it isn't known yet */}
       {editingName ? (

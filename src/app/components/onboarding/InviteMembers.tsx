@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { InstrumentIcon, Mail, X, Users, Plus, Send } from '@/app/components/icons';
 import { useOnboarding, MemberInvite, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { ChoicePill, DotMatrixRadio, OnboardingSheet, WizardTop, wizardStep } from './OnboardingChrome';
+import { ChoicePill, DotMatrixRadio, OnboardingSheet, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useCloseOnBack } from '@/lib/overlayBack';
@@ -165,7 +165,7 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
         </>
       }
     >
-      <Kicker overline={t('Your crew')} title={t('Invite your bandmates')} />
+      <Kicker overline={t('Your crew')} title={t('Invite your bandmates')} className={CLOCK_CLEAR_END} />
 
       {/* Email Input */}
       <div className="flex items-end gap-2">

@@ -13,7 +13,7 @@ import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT } from '@/lib/so
 import { DurationField, durationSeconds } from '@/app/components/songs/DurationField';
 import { KeyField } from '@/app/components/songs/KeyField';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { ChoicePill, OnboardingSheet, WizardTop, wizardStep } from './OnboardingChrome';
+import { ChoicePill, OnboardingSheet, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
@@ -253,7 +253,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
         </>
       }
     >
-      <Kicker overline={t('Repertoire')} title={t('Build your repertoire')} />
+      <Kicker overline={t('Repertoire')} title={t('Build your repertoire')} className={CLOCK_CLEAR_END} />
 
       {/* Search */}
       <PillField
