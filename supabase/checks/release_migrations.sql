@@ -80,6 +80,8 @@
 -- 244 (payments review 12-13, F5 + F6 + F14 + F15 + F12: one payment, one plan; a line of
 -- its bw_billing_apply, bw_billing_reconcile and bw_checkout_offer, which keep the earlier
 -- lines, and its new bw_billing_attach_waiting; billing: the owner's OK),
+-- 245 (point 8, the client chooses an option: a line of its bw_quote_link_respond, after 187's,
+-- and its new bw_quote_snapshot_choosable),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -242,6 +244,7 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_apply', 'v_flags := array_append(v_flags, ''band_granted'');'),
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
+  ('245', 'bw_quote_link_respond', 'RAISE EXCEPTION ''Choose one of the options to accept'' USING ERRCODE = ''BWQ02'';'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -304,7 +307,8 @@ source(m, pr) AS (VALUES
   ('235', '#572'),
   ('241', '#567'),
   ('243', '#568'),
-  ('244', '#569')
+  ('244', '#569'),
+  ('245', '#606')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -572,7 +576,10 @@ FROM (VALUES
           'bw_billing_apply reads transfer_from'),
   -- 244 (payments F5 + F6 + F14 + F15 + F12): a waiting subscription takes its band.
   ('244', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_attach_waiting'),
-          'function bw_billing_attach_waiting')
+          'function bw_billing_attach_waiting'),
+  -- 245 (point 8): the client chooses an option; the respond function takes it.
+  ('245', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_snapshot_choosable'),
+          'function bw_quote_snapshot_choosable')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
