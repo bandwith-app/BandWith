@@ -309,7 +309,7 @@ source(m, pr) AS (VALUES
   ('241', '#567'),
   ('243', '#568'),
   ('244', '#569'),
-  ('246', '#PRNUM')
+  ('246', '#600')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
