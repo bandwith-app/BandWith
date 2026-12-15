@@ -209,4 +209,44 @@ describe('quote: nothing from the price list before it has loaded', () => {
     const saved = JSON.stringify(onCreate.mock.calls[0][0]);
     expect(saved).not.toMatch(/Sax on the rooftop|srv-sax/);
   }, 20_000);
+
+  it('switching band drops a picked add-on even when the new band lists the same one at another price, and before its list lands', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const onCreate = vi.fn();
+    const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />;
+    const view = render(el());
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
+
+    // Band B sells the same add-on at $800; save before its list has even landed.
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [{ ...bandService, price: 800 }] };
+    view.rerender(el());
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(JSON.stringify(onCreate.mock.calls[0][0])).not.toMatch(/srv-sax|Sax on the rooftop/);
+  }, 20_000);
+
+  it('back on a band whose list landed, an offline answer brings its list back, not the defaults', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />;
+    const view = render(el());
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.fallback = true;
+    pricing.settings = {};
+    view.rerender(el());
+    await land();
+    bandState.band = { id: 'b1', name: 'Hudson Line', members: [] };
+    view.rerender(el());
+    // Before b1's answer: b2's defaults are on screen, not b1's list: nothing offered.
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+  }, 20_000);
 });

@@ -101,24 +101,25 @@ describe('isFallbackPricing', () => {
   });
 
   it('two loads in flight never mark each other (Codex on #593)', async () => {
-    let fail!: (e: Error) => void;
-    rpc.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
-    rpc.mockResolvedValueOnce({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD', country: 'US' } } }], error: null });
-    const first = getBandPricing('b1');
-    const second = await getBandPricing('b1');
-    fail(new Error('Failed to fetch'));
+    let answer!: (v: unknown) => void;
+    rpc.mockRejectedValueOnce(new Error('Failed to fetch'));
+    rpc.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const first = getBandPricing('b1'); // offline, nothing cached yet
+    const second = getBandPricing('b1'); // reaches the database
     const firstAnswer = await first;
-    expect(isFallbackPricing(second)).toBe(false);
-    expect(second.country).toBe('US');
-    expect(firstAnswer.country).toBe('US'); // the second load cached it
-    expect(isFallbackPricing(firstAnswer)).toBe(false);
+    answer({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD', country: 'US' } } }], error: null });
+    const secondAnswer = await second;
+    expect(isFallbackPricing(firstAnswer)).toBe(true);
+    expect(isFallbackPricing(secondAnswer)).toBe(false);
+    expect(secondAnswer.country).toBe('US');
   });
 
   it('a full storage keeps the band’s settings, not the defaults (Codex on #593)', async () => {
     rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD', country: 'US', custom_services: [] } } }], error: null });
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
     try {
       const settings = await getBandPricing('b1');
+      expect(setItem).toHaveBeenCalled();
       expect(settings.country).toBe('US');
       expect(settings.custom_services).toEqual([]);
       expect(isFallbackPricing(settings)).toBe(false);

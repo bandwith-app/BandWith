@@ -460,7 +460,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // settings are the app's defaults: no add-on from them is offered and no tax word
   // is guessed from them (Codex on main, 12-14).
   const [pricingLoadedFor, setPricingLoadedFor] = useState<string | null>(null);
-  const pricingLoaded = pricingLoadedFor === (selectedBand?.id || 'default');
+  // The band `pricingSettings` came from: after a switch they are another band's (or its
+  // fallback) until this band's answer lands (Codex on #593).
+  const [pricingSettingsFor, setPricingSettingsFor] = useState<string | null>(null);
+  const currentBandId = selectedBand?.id || 'default';
+  const pricingLoaded = pricingLoadedFor === currentBandId && pricingSettingsFor === currentBandId;
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -655,6 +659,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [customItems, setCustomItems] = useState<QuoteCustomItem[]>(
     initialData?.customItems || []
   );
+  // The add-ons picked from a band's list (not typed by hand, not the saved quote's own):
+  // on a new quote they go the moment the band changes, at that band's prices or not
+  // (Codex on #593: shared ids, a save before the next list lands).
+  const [pickedFromList, setPickedFromList] = useState<{ bandId: string; ids: string[] }>({ bandId: currentBandId, ids: [] });
+  if (pickedFromList.bandId !== currentBandId) {
+    const dropped = pickedFromList.ids;
+    setPickedFromList({ bandId: currentBandId, ids: [] });
+    if (!isEditing && dropped.length) setCustomItems(prev => prev.filter(it => !dropped.includes(it.id)));
+  }
   const [discountType, setDiscountType] = useState<'none' | 'percentage' | 'fixed'>(
     initialData?.discountType || 'none'
   );
@@ -757,20 +770,19 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       const last = loadedPricingRef.current;
       const fallback = isFallbackPricing(settings);
       // Offline with nothing cached the answer is the app's defaults, not the band's list:
-      // never "loaded" on them, and a list that already landed stays (Codex on #593).
-      if (fallback && last?.bandId === effectiveBandId) return;
-      if (last && last.bandId !== effectiveBandId && !initialData?.id) {
-        // Another band: the add-ons picked from the last band's list go (they would be
-        // saved at its prices); the new band's own and hand-typed lines stay.
-        const lastIds = new Set((last.settings.custom_services || []).map(srv => srv.id));
-        const nextIds = new Set(fallback ? [] : (settings.custom_services || []).map(srv => srv.id));
-        setCustomItems(prev => prev.filter(it => !lastIds.has(it.id) || nextIds.has(it.id)));
+      // never "loaded" on them, and a list that already landed for this band comes back
+      // (a later refresh, or a return from another band) (Codex on #593).
+      if (fallback && last?.bandId === effectiveBandId) {
+        setPricingSettings(last.settings);
+        setPricingSettingsFor(effectiveBandId);
+        return;
       }
       if (!fallback) {
         loadedPricingRef.current = { bandId: effectiveBandId, settings };
         setPricingLoadedFor(effectiveBandId);
       }
       setPricingSettings(settings);
+      setPricingSettingsFor(effectiveBandId);
 
       if (
         !hasInitializedPricingRef.current &&
@@ -1355,6 +1367,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   const toggleBandCustomService = (srv: CustomService) => {
     if (!pricingLoaded) return;
+    const exists = customItems.some(it => it.id === srv.id || it.name === srv.name);
+    setPickedFromList(p => ({ ...p, ids: exists ? p.ids.filter(id => id !== srv.id) : [...p.ids, srv.id] }));
     setCustomItems(prev => {
       const exists = prev.some(it => it.id === srv.id || it.name === srv.name);
       if (exists) {
