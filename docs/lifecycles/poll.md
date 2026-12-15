@@ -59,7 +59,7 @@ stateDiagram-v2
 | `ADD_SLOTS` | Next week, then Add selected days to poll. |
 | `PUBLISH` | Tap Publish poll. |
 | `MEMBER_VOTES_FAST` | As a member, tap Mon, Tue, Mon, Tue, Mon on the poll in quick succession. |
-| `LOCK_IN` | As the admin: Details · Lock in → Lock in on the top pick → Confirm & create event. |
+| `LOCK_IN` | As the admin: Details · Lock in → Lock in on the top pick → Confirm rehearsal. |
 | `CANCEL_REHEARSAL` | Open the new rehearsal and delete it. |
 | `DELETE_POLL` | Details · Lock in → Delete poll → Delete poll. |
 | `RESTRICT_INVITEES` | The seeded poll invites Jonah, Marta and Lena only (not the admin). |

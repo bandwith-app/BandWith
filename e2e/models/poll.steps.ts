@@ -83,7 +83,7 @@ export async function lockInTopPick(app: App, title: string) {
   await openPollDetails(app, title);
   // One poll's details are open at a time: its Lock in buttons are the only ones.
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Lock in'))}$`) }).first().click();
-  await app.page.getByRole('button', { name: app.t('Confirm & create event') }).click();
+  await app.page.getByRole('button', { name: app.t('Confirm rehearsal') }).click();
   await app.settle();
 }
 

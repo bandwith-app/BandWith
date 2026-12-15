@@ -563,8 +563,8 @@ const together: AreaText = {
           items: [
             "Tippe auf der Umfragekarte auf **Details · Festlegen**. Im Mitteilungsfenster schau unter **Antworten · Termin festlegen**.",
             "Tippe neben dem gewünschten Termin (oft dem **Favorit**) auf **Festlegen**.",
-            "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage oder „Proberaum“.",
-            "Tippe auf **Bestätigen & anlegen**.",
+            "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage, sonst bleibt das Feld leer: Leer gelassen ist der Ort der Probe offen, und ihre Seite fragt später danach.",
+            "Tippe auf **Probe bestätigen**. Die Zeile darunter sagt, wie viele eingeladene Mitglieder die Probe in ihren Kalender bekommen.",
           ],
         },
         {

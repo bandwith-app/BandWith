@@ -92,7 +92,7 @@ export const poll = defineLifecycle({
     ADD_SLOTS: { do: 'Next week, then Add selected days to poll.' },
     PUBLISH: { do: 'Tap Publish poll.' },
     MEMBER_VOTES_FAST: { do: 'As a member, tap Mon, Tue, Mon, Tue, Mon on the poll in quick succession.' },
-    LOCK_IN: { do: 'As the admin: Details · Lock in → Lock in on the top pick → Confirm & create event.' },
+    LOCK_IN: { do: 'As the admin: Details · Lock in → Lock in on the top pick → Confirm rehearsal.' },
     CANCEL_REHEARSAL: { do: 'Open the new rehearsal and delete it.' },
     DELETE_POLL: { do: 'Details · Lock in → Delete poll → Delete poll.' },
     RESTRICT_INVITEES: { do: 'The seeded poll invites Jonah, Marta and Lena only (not the admin).' },

@@ -111,7 +111,7 @@ test.describe('poll on Home', () => {
     await openFromHome(app);
     await app.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
     // Lock-in may ask for the room first; confirm whatever it needs.
-    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm & create event')})`, 'i') });
+    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') });
     await expect
       .poll(async () => {
         const db = await app.readDb();
