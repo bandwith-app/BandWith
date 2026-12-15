@@ -5930,6 +5930,12 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Le leader de ton groupe envoie l’invitation depuis BandWith. Ouvre son lien, ou colle le code ici.",
   "Change your name": "Modifier ton nom",
   "We couldn’t create the band. Check your connection and try again.": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
+  "Custom request": "Demande personnalisée",
+  "custom request": "demande personnalisée",
+  "Edit custom request": "Modifier la demande personnalisée",
+  "New custom request": "Nouvelle demande personnalisée",
+  "Request name": "Nom de la demande",
+  "e.g. Ceremony string duo, extra hour": "ex. duo à cordes pour la cérémonie, une heure de plus",
 };
 
 export default dict;

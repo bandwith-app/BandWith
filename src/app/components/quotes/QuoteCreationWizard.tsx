@@ -686,6 +686,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [customItems, setCustomItems] = useState<QuoteCustomItem[]>(
     initialData?.customItems || []
   );
+  // "+ Custom request": a line typed for this quote only (name, price, quantity).
+  const [customDraft, setCustomDraft] = useState<{ id?: string; name: string; price: string; quantity: string } | null>(null);
   // The add-ons picked from a band's list (not typed by hand, not the saved quote's own):
   // on a new quote they go the moment the band changes, at that band's prices or not
   // (Codex on #593: shared ids, a save before the next list lands).
@@ -1949,6 +1951,100 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Shared Lineup + Extra Sets UI block (used in Step 1 and Edit Accordion 03)
   const lineupCount = selectedMusicians.length;
+  // Lines on this quote that are not from the band's catalog (typed here or in the drawer).
+  const quoteOnlyItems = customItems.filter(
+    it => !activeCatalogServices.some(srv => it.id === srv.id || it.name === srv.name),
+  );
+  const openCustomRequest = (item?: QuoteCustomItem) =>
+    setCustomDraft(
+      item
+        ? { id: item.id, name: item.name || item.description || '', price: String(item.price ?? item.amount ?? ''), quantity: String(item.quantity || 1) }
+        : { name: '', price: '', quantity: '1' },
+    );
+  const draftPrice = customDraft ? Math.max(0, parseFloat(customDraft.price.replace(',', '.')) || 0) : 0;
+  const draftQty = customDraft ? Math.max(1, parseInt(customDraft.quantity) || 1) : 1;
+  const draftReady = !!customDraft && customDraft.name.trim().length > 0;
+  const saveCustomRequest = () => {
+    if (!customDraft || !draftReady) return;
+    const line: QuoteCustomItem = {
+      id: customDraft.id || `custom-${Date.now()}`,
+      name: customDraft.name.trim(),
+      price: draftPrice,
+      amount: draftPrice,
+      quantity: draftQty,
+      taxable: true,
+    };
+    setCustomItems(prev =>
+      customDraft.id ? prev.map(it => (it.id === customDraft.id ? { ...it, ...line } : it)) : [...prev, line],
+    );
+    setCustomDraft(null);
+  };
+  const removeCustomRequest = () => {
+    if (customDraft?.id) setCustomItems(prev => prev.filter(it => it.id !== customDraft.id));
+    setCustomDraft(null);
+  };
+
+  const renderCustomRequestForm = () =>
+    customDraft && (
+      <div
+        role="group"
+        aria-label={customDraft.id ? t('Edit custom request') : t('New custom request')}
+        className="flex flex-col gap-3 p-4 rounded-[24px] bg-card"
+      >
+        <span className="bw-label-sm text-muted-foreground">
+          {customDraft.id ? t('Edit custom request') : t('New custom request')}
+        </span>
+        <input
+          type="text"
+          aria-label={t('Request name')}
+          value={customDraft.name}
+          autoFocus
+          onChange={e => setCustomDraft(d => (d ? { ...d, name: e.target.value } : d))}
+          onKeyDown={e => {
+            if (e.key === 'Enter') saveCustomRequest();
+          }}
+          placeholder={t('e.g. Ceremony string duo, extra hour')}
+          className="w-full h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground outline-none focus:border-foreground placeholder:text-muted-foreground/60"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <MiniNumber
+            label={t('Price')}
+            aria-label={t('Price')}
+            prefix={currencySymbol}
+            min="0"
+            inputMode="decimal"
+            placeholder="0"
+            value={customDraft.price}
+            onChange={e => setCustomDraft(d => (d ? { ...d, price: e.target.value } : d))}
+          />
+          <MiniNumber
+            label={t('Quantity')}
+            aria-label={t('Quantity')}
+            prefix="×"
+            min="1"
+            inputMode="numeric"
+            value={customDraft.quantity}
+            onChange={e => setCustomDraft(d => (d ? { ...d, quantity: e.target.value } : d))}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="bw-label-sm text-foreground tabular-nums">
+            {draftQty > 1 ? `${draftQty} × ${currencySymbol}${draftPrice.toLocaleString(intlLocale())} = ` : ''}
+            {currencySymbol}
+            {(draftPrice * draftQty).toLocaleString(intlLocale())}
+          </span>
+          <div className="flex items-center gap-2">
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={customDraft.id ? removeCustomRequest : () => setCustomDraft(null)}>
+              {customDraft.id ? t('Remove') : t('Cancel')}
+            </PillButton>
+            <PillButton size="sm" fullWidth={false} icon={<Check className="w-4 h-4" />} disabled={!draftReady} onClick={saveCustomRequest}>
+              {customDraft.id ? t('Save') : t('Add')}
+            </PillButton>
+          </div>
+        </div>
+      </div>
+    );
+
   const renderLineupAndExtraSetsSection = () => (
     <div className="flex flex-col gap-4">
       {/* Lineup: adapts to pricingSettings.pricing_mode */}
@@ -2099,38 +2195,62 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </div>
       </div>
 
-      {/* Extra sets & add-ons: 1-tap chips */}
-      {activeCatalogServices.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <FieldLabel>{t('Extra sets & add-ons (optional)')}</FieldLabel>
-            {customItemsTotal > 0 && (
-              <span className="bw-label-sm text-foreground">
-                +{currencySymbol}
-                {customItemsTotal.toLocaleString(intlLocale())}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {activeCatalogServices.map(srv => {
-              const isAdded = customItems.some(it => it.id === srv.id || it.name === srv.name);
-              const qty = getServiceAutoQty(srv);
-              const lineTotal = servicePrice(srv) * qty;
-              return (
-                <Chip key={srv.id} selected={isAdded} onClick={() => toggleBandCustomService(srv)}>
-                  {/* The chip draws its own check once added. */}
-                  {!isAdded && <Plus className="w-3 h-3 shrink-0" />}
-                  <span className="truncate max-w-[180px]">{builtinText(srv.name)}</span>
-                  <span className={cn(!isAdded && 'opacity-85')}>
-                    · {currencySymbol}
-                    {lineTotal.toLocaleString(intlLocale())}
-                  </span>
-                </Chip>
-              );
-            })}
-          </div>
+      {/* Extra sets & add-ons: 1-tap chips from the band's catalog, plus requests
+          typed for this quote only ("+ Custom request", owner Dec 15). */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <FieldLabel>{t('Extra sets & add-ons (optional)')}</FieldLabel>
+          {customItemsTotal > 0 && (
+            <span className="bw-label-sm text-foreground">
+              +{currencySymbol}
+              {customItemsTotal.toLocaleString(intlLocale())}
+            </span>
+          )}
         </div>
-      )}
+        <div className="flex flex-wrap gap-2">
+          {activeCatalogServices.map(srv => {
+            const isAdded = customItems.some(it => it.id === srv.id || it.name === srv.name);
+            const qty = getServiceAutoQty(srv);
+            const lineTotal = servicePrice(srv) * qty;
+            return (
+              <Chip key={srv.id} selected={isAdded} onClick={() => toggleBandCustomService(srv)}>
+                {/* The chip draws its own check once added. */}
+                {!isAdded && <Plus className="w-3 h-3 shrink-0" />}
+                <span className="truncate max-w-[180px]">{builtinText(srv.name)}</span>
+                <span className={cn(!isAdded && 'opacity-85')}>
+                  · {currencySymbol}
+                  {lineTotal.toLocaleString(intlLocale())}
+                </span>
+              </Chip>
+            );
+          })}
+          {quoteOnlyItems.map(it => {
+            const qty = it.quantity || 1;
+            const lineTotal = (it.price ?? it.amount ?? 0) * qty;
+            return (
+              <Chip
+                key={it.id}
+                selected
+                title={t('Edit {name}', { name: it.name || t('custom request') })}
+                onClick={() => openCustomRequest(it)}
+              >
+                <span className="truncate max-w-[180px]">{it.name || t('Custom request')}</span>
+                <span>
+                  {qty > 1 ? ` ×${qty}` : ''} · {currencySymbol}
+                  {lineTotal.toLocaleString(intlLocale())}
+                </span>
+              </Chip>
+            );
+          })}
+          {!customDraft && (
+            <Chip selected={false} onClick={() => openCustomRequest()}>
+              <Plus className="w-3 h-3 shrink-0" />
+              {t('Custom request')}
+            </Chip>
+          )}
+        </div>
+        {customDraft && renderCustomRequestForm()}
+      </div>
     </div>
   );
 
