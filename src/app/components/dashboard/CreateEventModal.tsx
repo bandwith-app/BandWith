@@ -661,7 +661,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     province: '',
     zip: '',
     country: '',
-    date: editingEvent?.date || initialDate || todayLocal(),
+    // A new gig has no date until one is picked (owner, Dec 15: today was
+    // taken for a choice); a day tapped on the calendar comes as initialDate.
+    date: editingEvent?.date || initialDate || (modalCategory === 'rehearsal' ? todayLocal() : ''),
     // Saved times come back as 20:00:00; the wizard works in HH:MM.
     startTime: editingEvent?.time?.slice(0, 5) || '20:00',
     endTime: editingEvent?.endTime?.slice(0, 5) || '23:30',
@@ -937,7 +939,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return modalCategory === 'quote' ? t('{type} Quote', { type: typeLabel }) : t('{type} Gig', { type: typeLabel });
   }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
+  // Next without a date: say a date is needed, instead of a dead button.
+  const [dateNudge, setDateNudge] = useState(false);
   const handleNext = () => {
+    if (step === 1 && !details.date) {
+      setDateNudge(true);
+      return;
+    }
     if (step < STEPS.length - 1) setStep(step + 1);
     else handleCreate();
   };
@@ -1197,7 +1205,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     to: details.date,
     start: details.startTime,
     end: details.endTime,
-    enabled: composerOn && !!details.date,
+    // The phone wizard shows the picked day's count under the date too.
+    enabled: !isEditing && modalCategory === 'gig' && !!details.date,
   });
 
   // iPhone Duo book layout (Figma "Duo · 04"): on step 1 the leading page
@@ -1575,9 +1584,23 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
+  const pickedDayFree = !isEditing && details.date ? composerFree?.get(details.date) ?? null : null;
   const renderDateField = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event date')}</FieldLabel>
+      {!details.date && !isEditing ? (
+        // No date yet: the calendar is open, one tap picks the day.
+        <InlineMonthCalendar
+          value={details.date}
+          onChange={d => {
+            setDateNudge(false);
+            setDetails(prev => ({ ...prev, date: d }));
+          }}
+          events={pickerEvents}
+          accent={activeAccentColor}
+          accentFg={activeAccentFg}
+        />
+      ) : (
       <DatePicker
         value={details.date}
         onChange={d => setDetails(prev => ({ ...prev, date: d }))}
@@ -1587,6 +1610,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         events={pickerEvents}
         availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime, excludeEventId: editingEvent?.eventId }}
       />
+      )}
+      {pickedDayFree && (
+        <p className={cn('bw-label-xs flex items-center gap-2', freeTone(pickedDayFree))} aria-live="polite">
+          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+          {heatLevel(pickedDayFree) === 4
+            ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
+            : t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total })}
+        </p>
+      )}
     </div>
   );
 
@@ -2266,7 +2298,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       case 0:
         return eventType !== null;
       case 1:
-        return !!details.date;
+        // Tapping Next without a date explains it (dateNudge).
+        return true;
       case 2:
         return true;
       default:
@@ -2406,7 +2439,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const doneDate = !!details.date;
     const doneLineup = selectedMembers.length > 0;
     const ready = [doneEvent, doneDate, venueSet, doneLineup, feeSet].filter(Boolean).length;
-    const canCreate = !!eventType && !!details.date;
+    // Without a date, Create gig says one is needed (dateNudge).
+    const canCreate = !!eventType;
     const dateShort = details.date
       ? new Date(details.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
           weekday: 'short',
@@ -2446,7 +2480,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <ComposerCard n={2} title={t('Date & time')} done={doneDate}>
         <InlineMonthCalendar
           value={details.date}
-          onChange={d => setDetails(prev => ({ ...prev, date: d }))}
+          onChange={d => {
+            setDateNudge(false);
+            setDetails(prev => ({ ...prev, date: d }));
+          }}
           events={pickerEvents}
           accent={activeAccentColor}
           accentFg={activeAccentFg}
@@ -2592,17 +2629,25 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     );
 
     const createButton = (
-      <PillButton
-        variant="primary"
-        size="lg"
-        icon={<Check className="w-5 h-5" />}
-        onClick={handleCreate}
-        disabled={!canCreate}
-        loading={isSaving}
-        style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
-      >
-        {t('Create gig')}
-      </PillButton>
+      <div className="flex flex-col gap-2 min-w-0">
+        {dateNudge && !details.date && (
+          <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground flex items-center gap-2">
+            <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+            {t('Pick the gig’s date to go on. You can change it later.')}
+          </p>
+        )}
+        <PillButton
+          variant="primary"
+          size="lg"
+          icon={<Check className="w-5 h-5" />}
+          onClick={() => (details.date ? handleCreate() : setDateNudge(true))}
+          disabled={!canCreate}
+          loading={isSaving}
+          style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
+        >
+          {t('Create gig')}
+        </PillButton>
+      </div>
     );
 
     const lineupDots = (
@@ -2873,6 +2918,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
         {/* CTA bar */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+          {step === 1 && dateNudge && !details.date && (
+            <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
+              <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+              {t('Pick the gig’s date to go on. You can change it later.')}
+            </p>
+          )}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" size="lg" onClick={isFirstStep ? requestClose : handleBack}>
               {isFirstStep ? t('Cancel') : t('Back')}

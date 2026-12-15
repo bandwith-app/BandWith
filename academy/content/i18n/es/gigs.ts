@@ -239,7 +239,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Paso 2 · Fecha y sala",
           items: [
-            "Elige la **Fecha del evento**. Es el único campo obligatorio de este paso. El selector muestra cuántos miembros están libres ([[free-slots-and-conflicts]]).",
+            "Elige la **Fecha del evento**: el calendario está abierto sin ningún día elegido, así que toca el día del concierto. Es el único campo obligatorio de este paso; **Siguiente** sin fecha lo avisa. Debajo de la fecha, el día elegido muestra cuántos miembros están libres ([[free-slots-and-conflicts]]).",
             "Fija el **Inicio** y el **Fin** (de entrada, 20:00 y 23:30). La duración aparece junto a **Fin**.",
             "Toca **Añadir** en **Montaje (opcional)** y **Prueba (opcional)** para fijar las horas de llegada.",
             "Busca la **Sala / lugar** y elige un resultado, o toca un atajo: **A def.**, **Escenario principal** o **Espacio privado**.",

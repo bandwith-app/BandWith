@@ -776,6 +776,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} reçoit une notification et dit s'il ou elle en est.",
   "{count} musicians get a notification and say if they’re in.": "{count} musiciens reçoivent une notification et disent s'ils en sont.",
   "Each musician sees only their own fee.": "Chaque musicien ne voit que son propre cachet.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Choisis la date du concert pour continuer. Tu pourras la changer plus tard.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "Le concert est confirmé dans le calendrier ; fixe les cachets une fois l’accord conclu.",
   "Extra band fee / services": "Supplément groupe / services",
   "Venue / location": "Salle / lieu",

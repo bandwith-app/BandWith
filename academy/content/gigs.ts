@@ -251,7 +251,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Step 2 · Date & venue',
           items: [
-            'Pick the **Event date**. It is the only field this step needs. The picker shows how many members are free ([[free-slots-and-conflicts]]).',
+            'Pick the **Event date**: the calendar is open with no day picked, so tap the gig’s day. It is the only field this step needs; **Next** without it says so. Under the date, the picked day shows how many members are free ([[free-slots-and-conflicts]]).',
             'Set **Start time** and **End time** (8 PM and 11:30 PM to start with). The length shows next to **End time**.',
             'Tap **Add** under **Load-in (optional)** and **Soundcheck (optional)** to set call times.',
             'Search the **Venue / location** and pick a result, or tap a quick chip: **TBD**, **Main Stage** or **Private Venue**.',

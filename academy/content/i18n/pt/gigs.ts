@@ -242,7 +242,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Etapa 2 · Data e local",
           items: [
-            "Escolha a **Data do evento**. É o único campo obrigatório desta etapa. O seletor mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
+            "Escolha a **Data do evento**: o calendário está aberto sem dia escolhido, então toque no dia do show. É o único campo obrigatório desta etapa; **Próximo** sem data avisa. Abaixo da data, o dia escolhido mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
             "Defina **Início** e **Fim** (20:00 e 23:30 de início). A duração aparece ao lado de **Fim**.",
             "Toque em **Adicionar** abaixo de **Montagem (opcional)** e **Passagem (opcional)** para definir os horários de chegada.",
             "Busque o **Local / endereço** e escolha um resultado, ou toque num atalho: **A def.**, **Palco principal** ou **Local particular**.",

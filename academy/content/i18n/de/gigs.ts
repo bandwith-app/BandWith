@@ -242,7 +242,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Schritt 2 · Datum & Location",
           items: [
-            "Wähle das **Eventdatum**. Es ist das einzige Pflichtfeld in diesem Schritt. Die Auswahl zeigt, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
+            "Wähle das **Eventdatum**: Der Kalender ist offen, ohne gewählten Tag, also tippe auf den Tag des Gigs. Es ist das einzige Pflichtfeld in diesem Schritt; **Weiter** ohne Datum weist darauf hin. Unter dem Datum zeigt der gewählte Tag, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
             "Lege **Beginn** und **Ende** fest (anfangs 20:00 und 23:30). Die Dauer steht neben **Ende**.",
             "Tippe unter **Load-in (optional)** und **Soundcheck (optional)** auf **Hinzufügen**, um Treffzeiten festzulegen.",
             "Such die **Location / Ort** und wähle ein Ergebnis, oder tippe auf eine Schnellauswahl: **Offen**, **Hauptbühne** oder **Private Location**.",
