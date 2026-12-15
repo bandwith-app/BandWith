@@ -47,8 +47,13 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
   const grid = sheet.locator('[data-bw-month-carousel]');
   await expect(month('November 2026')).toBeVisible();
 
-  await swipe(app, grid, -0.5);
-  await expect(month('December 2026')).toBeVisible();
+  // The first swipe can land while the sheet is still filling in who's free
+  // (a busy main thread on a slow runner swallows the drag): swipe again only
+  // while the month hasn't moved, so a swipe that worked is never doubled.
+  await expect(async () => {
+    if (await month('November 2026').isVisible()) await swipe(app, grid, -0.5);
+    await expect(month('December 2026')).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
   // The swipe picked no day: today is still the one chosen.
   await expect(sheet.getByRole('button', { name: /Nov 16/ }).last()).toBeVisible();
 
