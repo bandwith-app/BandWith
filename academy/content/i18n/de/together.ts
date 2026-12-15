@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
-            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** oder die Kacheln **START** und **ENDE**, die Kachel **RAUM**, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN**, **AUFGABEN** oder **STUDIOKOSTEN**.",
+            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND**, **AUFGABEN** oder **STUDIOKOSTEN**.",
             "Ein Fenster öffnet sich nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
@@ -236,7 +236,7 @@ const together: AreaText = {
           type: "table",
           head: ["Wiederholung", "Anzeige in der Probe"],
           rows: [
-            ["Einmalig", "EINMALIG"],
+            ["Einmalig", "kein Rhythmus-Label: nur PROBE"],
             ["Je Woche", "JEDEN {day}, zum Beispiel JEDEN DIENSTAG"],
             ["14-tägig", "JEDEN ZWEITEN {day}"],
             ["Monatlich", "MONATLICH"],
@@ -267,11 +267,11 @@ const together: AreaText = {
           items: [
             "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
             "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Klick, der Admin leitet. Siehe [[stage-mode]].",
-            "Zeitkacheln: **START**, **ENDE** und **RAUM**.",
+            "Zeitkacheln: **START**, **ENDE** und **DAUER** (wie viele Stunden). Der Ort steht unter dem Titel, mit **KARTE**.",
             "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
             "**FOKUS-SONGS**: bis zu acht Songs, mit **+ … WEITERE** und **SETLIST** für die ganze Liste.",
-            "**NOTIZEN**: die Notiz zur Probe, falls es eine gibt.",
+            "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
             "**AUFGABEN**: die Vorbereitungsaufgaben und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch … Zusagen**, mit dem Betrag **PRO PERSON**.",
             "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die mit dabei geantwortet haben. In **Optionen** (…): **Zum Kalender hinzufügen**, dazu **Diese Probe löschen** für Admins (die alles andere mit **ÄNDERN** im jeweiligen Teil ändern) oder **Aus dieser Probe aussteigen** für Mitglieder.",
