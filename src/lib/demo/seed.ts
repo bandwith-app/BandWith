@@ -616,6 +616,14 @@ export const buildSeed = (): DemoDB => {
     { user_id: IDS.lena, event_date: day(30), start_time: '20:00', end_time: '22:00' },
   ];
 
+  // Days members marked busy themselves (248): busy all day in the counts,
+  // and shown by name in "who is free when".
+  const member_busy_days: Row[] = [
+    { user_id: IDS.lena, day: day(5), created_at: ago(60 * 24) },
+    { user_id: IDS.sam, day: day(12), created_at: ago(60 * 24 * 2) },
+    { user_id: IDS.marta, day: day(19), created_at: ago(60 * 5) },
+  ];
+
   // Quote confirmation link (099): Northwind opened the quote and asked for a change.
   const quote_links: Row[] = [
     {
@@ -646,7 +654,7 @@ export const buildSeed = (): DemoDB => {
   return {
     // Paid plans (L8): the public limits, plans off (./planRows.ts).
     plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
-    band_deputies, event_drafts: [], demo_deputy_gigs, demo_member_busy,
+    band_deputies, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
