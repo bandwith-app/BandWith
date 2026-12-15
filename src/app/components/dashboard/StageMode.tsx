@@ -65,13 +65,60 @@ import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
+import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
 
 export interface StageStep {
   label: string;
+  /** Which phase it is. Absent on the gig's four (load in, soundcheck, show, end): read from their order. */
+  kind?: StageStepKind;
   /** Raw "HH:MM" (24h) used to work out what comes next. */
   time?: string;
   /** Formatted time shown on screen. */
   display: string;
+}
+
+/**
+ * The app's own offline bar is up (no signal, or a hung request): it already says "Offline", what
+ * waits and Send now, so Live doesn't say it again under it (audit 12-15 C-13).
+ */
+function useAppOffline(): boolean {
+  const [offline, setOffline] = useState(() => !getIsNetworkOnline());
+  useEffect(() => {
+    const read = () => setOffline(!getIsNetworkOnline());
+    const off = subscribeNetworkStatus(() => read());
+    window.addEventListener('online', read);
+    window.addEventListener('offline', read);
+    read();
+    return () => {
+      off();
+      window.removeEventListener('online', read);
+      window.removeEventListener('offline', read);
+    };
+  }, []);
+  return offline;
+}
+
+export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
+const GIG_STEP_ORDER: StageStepKind[] = ['loadIn', 'soundcheck', 'show', 'end'];
+
+/**
+ * The run of show as this person needs it (audit 12-15 W-8). Admins and the
+ * leader: the band's four times. A member: their call (the soundcheck, else
+ * the load in: the time their Home card gives), then the show and the end;
+ * the band's load in isn't theirs.
+ */
+export function stageStepsFor(steps: StageStep[], member: boolean, yourCall: string): (StageStep & { kind?: StageStepKind })[] {
+  const kinds = steps.map((s, i) => s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined));
+  const withKind = steps.map((s, i) => ({ ...s, kind: kinds[i] }));
+  if (!member) return withKind;
+  const load = withKind.find((s) => s.kind === 'loadIn');
+  const check = withKind.find((s) => s.kind === 'soundcheck');
+  const call = check?.time ? check : load?.time ? load : null;
+  if (!call) return withKind;
+  return withKind.flatMap((s) => {
+    if (s.kind !== 'loadIn' && s.kind !== 'soundcheck') return [s];
+    return s === call ? [{ ...s, label: yourCall }] : [];
+  });
 }
 
 /**
@@ -506,7 +553,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   useSystemBack(summaryOpen, closeSummary);
 
   // Steps in order on the gig day; an end after midnight lands on the next day.
-  const stepDates = useMemo(() => timelineDates(date, steps.map((s) => s.time)), [date, steps]);
+  // A member's run of show starts at their call (W-8): not the band's load in.
+  const member = !!live && !live.isLeader && !live.canTakeLead;
+  const appOffline = useAppOffline();
+  const yourCall = t('Your call');
+  const shownSteps = useMemo(() => stageStepsFor(steps, member, yourCall), [steps, member, yourCall]);
+  const stepDates = useMemo(() => timelineDates(date, shownSteps.map((s) => s.time)), [date, shownSteps]);
 
   const nextIndex = useMemo(
     () => stepDates.findIndex((at) => (at ? at.getTime() > now.getTime() : false)),
@@ -730,7 +782,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   // title on one line too, so three songs stay in view under it (release gate 12-03, D5).
   const shortScreen = useShortScreen();
   const regiaPlayer = regiaOn && shortScreen;
-  const compactHead = (showLyrics || layoutFull || regiaPlayer) && !split;
+  // The set under way (the show time passed, or the band past the first song): the header
+  // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
+  const showStep = shownSteps.findIndex((s) => s.kind === 'show');
+  const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
+  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time) : '';
+  const compactHead = (showLyrics || layoutFull || regiaPlayer || setUnderWay) && !split;
   // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
   // and the follow scroll takes it off the top. Its head (Turn off, full screen, back to the card) then
   // pins atop the column, during playback and after Stop (release gate 3, D7-follow).
@@ -975,7 +1032,9 @@ export const StageMode: React.FC<StageModeProps> = ({
           <div className="flex flex-col gap-2 min-w-0">
             <span className="flex items-center gap-2 bw-label-sm text-white">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
-              {t('Live · {date}', { date: dateLabel })}
+              {setUnderWay && showTime && !split
+                ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
+                : t('Live · {date}', { date: dateLabel })}
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} className="bw-display-lg text-white" />
             {(venue || city) && !compactHead && (
@@ -983,7 +1042,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}
               </span>
             )}
-            {offlineFrom && (
+            {offlineFrom && !appOffline && (
               <span
                 role="status"
                 className="self-start inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs text-white/80 whitespace-nowrap overflow-hidden text-ellipsis"
@@ -992,7 +1051,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 <span className="truncate">{t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })}</span>
               </span>
             )}
-            <WaitingChangesTag userId={currentUserId} stage />
+            {!appOffline && <WaitingChangesTag userId={currentUserId} stage />}
           </div>
           <RailCover pane />
           {layoutFull ? (
@@ -1014,12 +1073,14 @@ export const StageMode: React.FC<StageModeProps> = ({
         {/* Run of show (its own container: one row of four when short and wide enough) */}
         {/* Hidden while reading lyrics: the song needs the room more than the times. */}
         {/* None on a rehearsal (no steps): no load in, soundcheck or show. */}
-        {steps.length > 0 && (
+        {shownSteps.length > 0 && (
         <div
           className={cn(
             '@container shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-2',
             split && 'col-start-1 row-start-2',
             v2Layout && 'hidden',
+            // The set under way: the times are behind the band, the setlist needs the room (W-13).
+            setUnderWay && !split && 'hidden',
             // Split across two panes the times keep their own column.
             showLyrics && !split && 'hidden',
             // The Regia's player needs the room on a short screen (the Duo closed or as a book) and on
@@ -1029,10 +1090,16 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
         >
         <ol
-          className="grid grid-cols-2 gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))] [@media(max-height:760px)]:@min-[330px]:gap-2"
+          className={cn(
+            'grid gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:gap-2',
+            // A member's three (their call, show, end) stay in one row.
+            shownSteps.length === 3
+              ? 'grid-cols-3'
+              : 'grid-cols-2 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))]',
+          )}
           aria-label={t('Run of show')}
         >
-          {steps.map((s, i) => {
+          {shownSteps.map((s, i) => {
             const next = i === nextIndex;
             const done = isDone(i);
             return (
@@ -1049,7 +1116,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                 </span>
                 {/* No nowrap: "11:30 PM" in a tile narrower than it (the Duo closed on its side) sets PM under the digits, nothing spills. */}
                 <span
-                  className="bw-num min-w-0 text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)] leading-[1.1]"
+                  className={cn(
+                    'bw-num min-w-0 leading-[1.1]',
+                    shownSteps.length === 3
+                      ? 'text-[clamp(18px,6cqw,28px)]'
+                      : 'text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)]',
+                  )}
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
                   {clockLabel(s.time) || s.display || t('TBD')}

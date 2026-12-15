@@ -5974,6 +5974,8 @@ const dict: Dictionary = {
   "Another admin took the lead": "Outro admin assumiu a liderança",
   "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Para escolher, abra a página do orçamento que {band} enviou: escolha uma opção e aceite-a lá.",
   "The client chose {option}": "O cliente escolheu {option}",
+  "Your call": "A tua chamada",
+  "Live · {date} · Show {time}": "Live · {date} · Show {time}",
 };
 
 export default dict;
