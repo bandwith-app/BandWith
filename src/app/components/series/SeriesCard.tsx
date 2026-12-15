@@ -8,7 +8,7 @@
  * Kind-agnostic: the same card serves rehearsals and, later, resident gigs.
  */
 import React from 'react';
-import { ArrowUpRight, Repeat } from 'lucide-react';
+import { ArrowUpRight, Repeat } from '@/app/components/icons';
 import { t, dateName } from '@/lib/i18n';
 import { EventMark, type EventKind } from '@/app/components/bw';
 import { FIT, FitText } from '@/app/components/bw/FitText';
