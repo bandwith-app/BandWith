@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { EyeOff } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
@@ -31,7 +31,8 @@ import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
-import { useMyDateHolds } from '@/app/hooks/useDateHolds';
+import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
+import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
@@ -112,6 +113,8 @@ interface HomeViewProps {
   onOpenEventDraft?: (draft: EventDraft) => void;
   /** "Review payouts": opens the gig on its Fee & payouts sheet. */
   onReviewPayouts?: (eventId: string) => void;
+  /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
+  onOpenQuote?: (quoteId: string) => void;
 }
 
 const formatEventTime = (timeStr?: string): string => {
@@ -252,6 +255,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateTask,
   onOpenEventDraft,
   onReviewPayouts,
+  onOpenQuote,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -458,6 +462,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
   const [holdSheetId, setHoldSheetId] = useState<string | null>(null);
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
+  // A quote accepted (246): admins "create the gig" (this band's quotes),
+  // members "Date confirmed" until Got it. A confirmed date is no longer a
+  // possible gig to answer.
+  const [quoteReminders, setQuoteReminders] = useMyQuoteReminders(!isSolo);
+  const dueReminders = useMemo(() => shownReminders(quoteReminders, contextBand?.id), [quoteReminders, contextBand?.id]);
+  const confirmedIds = useMemo(() => confirmedEventIds(quoteReminders), [quoteReminders]);
+  const ackDate = useCallback(
+    async (quoteId: string) => {
+      // Gone at once; back if the server did not take it.
+      const mark = (acked: boolean) =>
+        setQuoteReminders((cur) => (cur ?? []).map((r) => (r.quoteId === quoteId && r.kind === 'date_confirmed' ? { ...r, acked } : r)));
+      mark(true);
+      const { error } = await ackQuoteReminder(quoteId);
+      if (error) {
+        mark(false);
+        onShowToast?.(t('Not saved. Check your connection and try again.'), 'error');
+      }
+    },
+    [setQuoteReminders, onShowToast, t],
+  );
   // Payouts still due and (M1) the ones sent that wait for a "Received".
   const payoutsStatus = usePayoutsStatus(isSolo ? null : contextBand?.id, currentUserId, !!isAdmin);
   const payoutsDueRaw = payoutsStatus.due;
@@ -530,8 +554,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onSelect: onOpenPoll ? () => onOpenPoll(p) : undefined,
       });
     }
+    // A quote accepted (246): admins make the gig; members take note of the date.
+    for (const r of dueReminders) {
+      items.push(
+        r.kind === 'create_gig'
+          ? {
+              id: `accepted-${r.quoteId}`,
+              title: t('Quote accepted – create the gig'),
+              detail: [r.clientName || r.title, r.date ? holdDay(r.date) : ''].filter(Boolean).join(' · '),
+              kind: 'quote',
+              urgent: true,
+              onSelect: onOpenQuote ? () => onOpenQuote(r.quoteId) : undefined,
+            }
+          : {
+              id: `confirmed-${r.quoteId}`,
+              title: t('Date confirmed'),
+              detail: [r.date ? holdDay(r.date) : '', holdTime(r), holdPlace(r)].filter(Boolean).join(' · '),
+              kind: 'gig',
+              urgent: true,
+              onSelect: () => void ackDate(r.quoteId),
+            },
+      );
+    }
     // Possible gigs to keep free (178): day · time · place, nothing else.
     for (const h of dateHolds || []) {
+      if (confirmedIds.has(h.eventId)) continue;
       items.push({
         id: `hold-${h.eventId}`,
         title: t('Possible gig – keep the date free'),
@@ -591,7 +638,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       });
     }
     return items;
-  }, [activePolls, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
+  }, [activePolls, dueReminders, confirmedIds, onOpenQuote, ackDate, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {
@@ -620,8 +667,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         practise: practiseGroups,
+        accepted: dueReminders
+          .filter((r) => r.kind === 'create_gig')
+          .map((r) => ({ quoteId: r.quoteId, client: r.clientName, title: r.title, date: r.date })),
+        confirmed: dueReminders
+          .filter((r) => r.kind === 'date_confirmed' && r.date)
+          .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
+        confirmedEventIds: confirmedIds,
       }),
-    [todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups],
   );
   const turnHandlers: YourTurnHandlers = {
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
@@ -636,6 +690,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (poll) onConvertProposal?.(poll);
     },
     onFollowUp: () => setExpandedCard('quotes'),
+    onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
+    onAckDate: (quoteId) => void ackDate(quoteId),
     onPractise: (songId) => {
       if (contextBand?.id) void openSongPage(songId, contextBand.id);
     },

@@ -4395,6 +4395,8 @@ const dict: Dictionary = {
   "Remove this file? Only you had it.": "¿Quitar este archivo? Solo lo tenías tú.",
   "Couldn’t remove the file. Try again.": "No se pudo quitar el archivo. Inténtalo de nuevo.",
   "Only you see them": "Solo las ves tú",
+  "Quote accepted – create the gig": "Presupuesto aceptado – crea el concierto",
+  "Date confirmed": "Fecha confirmada",
   "Got it": "Entendido",
   "Your notes and files are yours only: nobody else in the band sees them, admins included.": "Tus notas y archivos son solo tuyos: nadie más de la banda los ve, tampoco los administradores.",
   "Put a note on the whole song, a line, a word or a chord. In Live they show over the band’s version; turn My notes off to hide them.": "Pon una nota en toda la canción, una línea, una palabra o un acorde. En el Live aparecen sobre la versión de la banda; desactiva Mis notas para ocultarlas.",
@@ -5930,6 +5932,10 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "El líder de tu banda envía la invitación desde BandWith. Abre su enlace o pega aquí el código.",
   "Change your name": "Cambiar tu nombre",
   "We couldn’t create the band. Check your connection and try again.": "No pudimos crear la banda. Revisa tu conexión e inténtalo de nuevo.",
+  "Sending the update to {email}…": "Enviando la actualización a {email}…",
+  "Update emailed to {email}": "Actualización enviada por email a {email}",
+  "Email the update to {name}": "Enviar la actualización a {name} por email",
+  "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Acaba de salir un email para {email}. Este sale en {seconds} s. Mantén esta pantalla abierta.",
 };
 
 export default dict;
