@@ -174,7 +174,7 @@ describe('EventDetail: one overview to edit the event', () => {
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES', 'EDIT: TASKS', 'EDIT: FOCUS SONGS']));
+    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES FOR THE BAND', 'EDIT: TASKS', 'EDIT: FOCUS SONGS']));
     expect(screen.queryByRole('button', { name: /^EDIT$/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'EDIT: STUDIO COST' }));
