@@ -34,6 +34,8 @@ export interface EventData {
   venueAddress?: string;
   venueCity?: string;
   guests?: number;
+  /** events.performance_minutes (247): how long the band plays; unset = start to end. */
+  performanceMinutes?: number;
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;

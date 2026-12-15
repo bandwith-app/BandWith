@@ -77,6 +77,7 @@ import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
+import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 
 export interface BandMember {
   id: string;
@@ -169,6 +170,8 @@ interface CreateEventModalProps {
     /** events.indoor_outdoor: also "hybrid" (from quotes). */
     indoorOutdoor?: string;
     guests?: number;
+    /** events.performance_minutes (247): set by hand; unset follows the times. */
+    performanceMinutes?: number;
     notes?: string;
     endTime?: string;
     loadInTime?: string;
@@ -678,11 +681,25 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     loadInTime: editingEvent?.loadInTime?.slice(0, 5) || '',
     soundcheckTime: editingEvent?.soundcheckTime?.slice(0, 5) || '',
     guests: editingEvent?.guests || 0,
-    duration: 120,
+    // Performance duration (247): the saved one, else start to end.
+    duration: performanceMinutes(
+      editingEvent?.performanceMinutes,
+      editingEvent?.time?.slice(0, 5) || '20:00',
+      editingEvent?.endTime?.slice(0, 5) || '23:30',
+    ),
     pay: editingEvent?.price || '',
     };
     return { ...base, ...(ds?.details || {}) } as typeof base;
   });
+  // The duration set by hand stays; until then it follows the start and end times.
+  const [durationManual, setDurationManual] = useState(
+    () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
+  );
+  useEffect(() => {
+    if (durationManual) return;
+    const w = windowMinutes(details.startTime, details.endTime);
+    if (w != null) setDetails(prev => (prev.duration === w ? prev : { ...prev, duration: w }));
+  }, [details.startTime, details.endTime, durationManual]);
   const [titleManuallyEdited, setTitleManuallyEdited] = useState(() => !!editingEvent || !!ds?.titleManuallyEdited);
   const forecast = useGigForecast(details.date, details.city);
   const pickerEvents = useMemo(
@@ -1028,6 +1045,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const eventData = {
       details: {
         ...details,
+        // Saved only when set by hand (247); otherwise the times say it.
+        duration: durationManual ? details.duration : null,
         title: fallbackTitle,
         time: details.startTime,
         pay: feeTbd ? '0' : String(grandTotalFee || details.pay || '0'),
@@ -1091,6 +1110,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setting,
     details,
     titleManuallyEdited,
+    durationManual,
     selectedMembers,
     memberFees,
     setlist,
@@ -1104,7 +1124,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     eventType,
     performanceType,
     setting,
-    details: { ...details, duration: undefined },
+    details: { ...details, duration: durationManual ? details.duration : undefined },
     members: [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
     tasks: tasks.map((t: any) => t.title),
@@ -1695,22 +1715,18 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const renderGuestsField = (label: string) => (
     <div className="flex flex-col gap-2">
-      <FieldLabel>{label}</FieldLabel>
-      <div className="flex items-center gap-3">
-        <IconButton
-          label={t('Fewer guests')}
-          size="sm"
-          icon={<Minus />}
-          onClick={() => setDetails(prev => ({ ...prev, guests: Math.max(0, prev.guests - 10) }))}
-        />
-        <span className="bw-h1 flex-1 text-center tabular-nums">{details.guests}</span>
-        <IconButton
-          label={t('More guests')}
-          size="sm"
-          icon={<Plus />}
-          onClick={() => setDetails(prev => ({ ...prev, guests: prev.guests + 10 }))}
-        />
-      </div>
+      <PillField
+        label={label}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        placeholder={t('Not set')}
+        value={details.guests > 0 ? String(details.guests) : ''}
+        onChange={e => {
+          const n = parseInt(e.target.value, 10);
+          setDetails(prev => ({ ...prev, guests: Number.isFinite(n) && n > 0 ? n : 0 }));
+        }}
+      />
       <div className="flex flex-wrap gap-2">
         {[50, 100, 150, 200, 300].map(n => (
           <Selector
@@ -1719,33 +1735,41 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             selected={details.guests === n}
             onClick={() => setDetails(prev => ({ ...prev, guests: n }))}
           >
-            {n === 300 ? '300+' : n}
+            {String(n)}
           </Selector>
         ))}
       </div>
     </div>
   );
 
-  const renderDurationField = (label: string, withMinutes: boolean) => (
-    <div className="flex flex-col gap-2">
-      <FieldLabel htmlFor="event-duration">{label}</FieldLabel>
-      <div className="relative">
-        <select
-          id="event-duration"
-          value={details.duration}
-          onChange={e => setDetails(prev => ({ ...prev, duration: parseInt(e.target.value) || 0 }))}
-          className="w-full h-[52px] appearance-none rounded-full bg-field border border-border pl-4 pr-12 bw-body-lg text-foreground focus:outline-none focus:border-2 focus:border-foreground cursor-pointer"
-        >
-          {DURATION_15M_OPTIONS.map(m => (
-            <option key={m} value={m} className="bg-card text-foreground">
-              {withMinutes ? `${formatDurationOption(m)} (${m} min)` : formatDurationOption(m)}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-foreground" />
+  const renderDurationField = (label: string) => {
+    const tooLong = longerThanWindow(details.duration, details.startTime, details.endTime);
+    const w = windowMinutes(details.startTime, details.endTime);
+    return (
+      <div className="flex flex-col gap-2">
+        <PillField
+          label={label}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={5}
+          data-testid="performance-minutes"
+          value={String(details.duration)}
+          trailing={<span className="bw-label-sm text-muted-foreground">{t('min')} · {durationLabel(details.duration, t)}</span>}
+          onChange={e => {
+            const n = parseInt(e.target.value, 10);
+            setDurationManual(true);
+            setDetails(prev => ({ ...prev, duration: Number.isFinite(n) && n >= 0 ? n : 0 }));
+          }}
+        />
+        {tooLong && w != null && (
+          <p className="bw-body-sm text-muted-foreground" aria-live="polite">
+            {t('Longer than the time from start to end ({window}).', { window: durationLabel(w, t) })}
+          </p>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderTaskInput = () => (
     <div className="flex items-center gap-2">
@@ -2086,7 +2110,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         {renderSettingField()}
         {renderGuestsField(t('Estimated guests'))}
-        {renderDurationField(t('Performance duration'), true)}
+        {renderDurationField(t('Performance duration'))}
       </EditAccordionCard>
 
       {/* Accordion 3: Tasks & band notes */}
@@ -2151,7 +2175,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
-        {renderDurationField(t('Duration'), false)}
+        {renderDurationField(t('Duration'))}
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
           <span className="bw-h2 tabular-nums">
@@ -2786,7 +2810,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 {renderCallTimes()}
                 {renderSettingField()}
                 {renderGuestsField(t('Estimated guests'))}
-                {renderDurationField(t('Performance duration'), true)}
+                {renderDurationField(t('Performance duration'))}
               </>
             )}
           </div>

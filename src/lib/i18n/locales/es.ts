@@ -766,6 +766,10 @@ const dict: Dictionary = {
   "You · {role}": "Tú · {role}",
   "Fee for {name}": "Caché de {name}",
   "Fee to be discussed (TBD)": "Caché por definir",
+  // Gig guests & duration (247, 12-15)
+  "{h} h": "{h} h",
+  "{h} h {m}": "{h} h {m}",
+  "Longer than the time from start to end ({window}).": "Más largo que el tiempo entre el inicio y el final ({window}).",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "El concierto queda confirmado en el calendario; fija los cachés cuando cierres el trato.",
   "Extra band fee / services": "Extra de la banda / servicios",
   "Venue / location": "Sala / lugar",

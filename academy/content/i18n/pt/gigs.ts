@@ -357,8 +357,8 @@ const gigs: AreaText = {
           items: [
             "Para um show nos próximos sete dias com cidade definida, o assistente mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
-            "**Convidados estimados**: use os botões de menos e mais (de 10 em 10) ou os atalhos 50, 100, 150, 200 e **300+**.",
-            "**Duração da apresentação**: de 15 minutos a 6 horas.",
+            "**Convidados estimados**: digite um número ou toque em 50, 100, 150, 200 ou 300. Cada músico vê isso no show, em **NOTAS**.",
+            "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
           ],
         },
         {

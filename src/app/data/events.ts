@@ -32,7 +32,10 @@ export interface EventItem {
   venueName?: string;
   distance?: string;
   travelTime?: string;
+  /** events.estimated_guests (247). */
   guests?: number;
+  /** events.performance_minutes (247): how long the band plays; unset = start to end. */
+  performanceMinutes?: number;
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;

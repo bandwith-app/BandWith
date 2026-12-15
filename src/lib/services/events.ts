@@ -31,6 +31,9 @@ export interface Event {
   venue_country?: string;
   venue_coordinates?: { lat: number; lng: number };
   indoor_outdoor?: 'indoor' | 'outdoor' | 'hybrid';
+  /** 247: expected audience; how long the band plays (minutes). */
+  estimated_guests?: number | null;
+  performance_minutes?: number | null;
   
   // Financials
   fee?: number;
@@ -332,6 +335,8 @@ export const createEvent = async (
       description: eventData.description || null,
       notes: eventData.notes || null,
       indoor_outdoor: eventData.indoor_outdoor || null,
+      estimated_guests: eventData.estimated_guests ?? null,
+      performance_minutes: eventData.performance_minutes ?? null,
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
       setlist_id: eventData.setlist_id || null,

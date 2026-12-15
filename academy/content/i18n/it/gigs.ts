@@ -357,8 +357,8 @@ const gigs: AreaText = {
           items: [
             "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
-            "**Ospiti stimati**: usa i pulsanti meno e più (a passi di 10) o le etichette 50, 100, 150, 200 e **300+**.",
-            "**Durata dell’esibizione**: da 15 minuti a 6 ore.",
+            "**Ospiti stimati**: scrivi un numero o tocca 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto **NOTE**.",
+            "**Durata dell’esibizione**, in minuti: parte dal tempo tra inizio e fine (dalle 20:00 alle 23:30 sono 210, 3 h 30) e segue gli orari finché non la cambi. Se è più lunga, una riga sotto lo dice.",
           ],
         },
         {

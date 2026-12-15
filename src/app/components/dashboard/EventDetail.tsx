@@ -148,6 +148,7 @@ import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditShee
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
+import { durationLabel } from '@/lib/gigDuration';
 
 interface EventDetailProps {
   event: EventData;
@@ -1803,6 +1804,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (clientName) notesRows.push({ label: t('Client'), value: clientName });
     if (clientPhone) notesRows.push({ label: t('Phone'), value: clientPhone });
     if (event.dressCode) notesRows.push({ label: t('Dress code'), value: event.dressCode });
+    // 247: logistics every member may read (no money).
+    if (event.guests) notesRows.push({ label: t('Guests'), value: t('{count} PAX', { count: event.guests }) });
+    if (event.performanceMinutes != null) notesRows.push({ label: t('Performance'), value: durationLabel(event.performanceMinutes, t) });
   }
   const showNotesSection = !isRehearsal && !isQuote;
 
@@ -3243,7 +3247,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
                 {/* Client & event metadata: only what was entered */}
                 {!isPersonalGig &&
-                  (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.indoorOutdoor) && (
+                  (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.performanceMinutes != null || event.indoorOutdoor) && (
                     <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
                       {clientName && <KeyValueRow label={t('Client')} value={clientName} muted />}
                       {clientPhone && (
@@ -3273,6 +3277,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         <KeyValueRow label={t('Setting')} value={settingShown} muted />
                       )}
                       {event.guests ? <KeyValueRow label={t('Guests')} value={t('{count} PAX', { count: event.guests })} muted /> : null}
+                      {event.performanceMinutes != null ? (
+                        <KeyValueRow label={t('Performance')} value={durationLabel(event.performanceMinutes, t)} muted />
+                      ) : null}
                     </div>
                   )}
 

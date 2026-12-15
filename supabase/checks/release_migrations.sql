@@ -82,6 +82,8 @@
 -- lines, and its new bw_billing_attach_waiting; billing: the owner's OK),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
+-- columns),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -309,7 +311,8 @@ source(m, pr) AS (VALUES
   ('241', '#567'),
   ('243', '#568'),
   ('244', '#569'),
-  ('246', '#600')
+  ('246', '#600'),
+  ('247', '#PR247')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -581,7 +584,11 @@ FROM (VALUES
   -- 246 (quote list 12-15, point 2): the members' cards and the RPC Home reads.
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
-          'function bw_my_quote_reminders, table quote_date_reminders')
+          'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 247 (ux-gigs 12-15): a gig's estimated guests and performance duration.
+  ('247', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'estimated_guests')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'performance_minutes'),
+          'columns events.estimated_guests, events.performance_minutes')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
