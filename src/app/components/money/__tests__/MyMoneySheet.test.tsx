@@ -21,6 +21,9 @@ vi.mock('@/lib/services/payouts', () => ({
   getMyPayoutPref: (...a: unknown[]) => getMyPayoutPref(...a),
   setMyPayoutPref: (...a: unknown[]) => setMyPayoutPref(...a),
   confirmPayoutReceived: (...a: unknown[]) => confirmPayoutReceived(...a),
+  // 254: who sent it and "I haven't received this" (a server before 254 has neither).
+  getPayoutNotes: async () => ({ data: [], error: null, supported: false }),
+  flagPayout: async () => ({ flaggedAt: null, error: null }),
 }));
 vi.mock('@/lib/services/statementPdf', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/statementPdf')>()),
@@ -72,7 +75,7 @@ describe('My money', () => {
     expect(items[0].textContent).toContain('Paid · Zelle · Nov 14');
     expect(items[0].textContent).toContain('Sent after the gig');
     expect(items[0].textContent).toContain('$250.00');
-    expect(items[1].textContent).toContain('Due');
+    expect(items[1].textContent).toContain('Owed'); // D-7: one word for played, not sent yet
     expect(items[2].textContent).toContain('Coming up');
   });
 

@@ -5,7 +5,8 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { statementRange, statementTotals, type StatementRow } from '@/lib/payouts';
-import { confirmPayoutReceived, getMemberStatement, getMyPayoutPref, type PayoutPref } from '@/lib/services/payouts';
+import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
+import { Capacitor } from '@capacitor/core';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { cleanHandle } from '@/lib/payLinks';
 import { usePayoutWords } from '@/app/components/event/payoutWords';
@@ -38,8 +39,10 @@ export const MyMoneySheet: React.FC<{
   /** Their local day, YYYY-MM-DD. */
   today: string;
   formatMoney: (n: number) => string;
+  /** A gig to show first (Home's "You're owed" / "sent to you"). */
+  focusEventId?: string | null;
   zIndex?: number;
-}> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, zIndex = 110 }) => {
+}> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, zIndex = 110 }) => {
   const t = useT();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
@@ -54,6 +57,10 @@ export const MyMoneySheet: React.FC<{
   // undefined: not loaded, or a database before 221 (the row is not shown).
   const [pref, setPref] = useState<PayoutPref | null | undefined>(undefined);
   const [prefOpen, setPrefOpen] = useState(false);
+  // 254: who sent each payout, and "I haven't received this" (null: not on this database).
+  const [notes, setNotes] = useState<Record<string, PayoutNote> | null>(null);
+  const [flagging, setFlagging] = useState<string | null>(null);
+  const [flagDone, setFlagDone] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +69,7 @@ export const MyMoneySheet: React.FC<{
     setOtherPeriod(false);
     setConfirmError(null);
     setPrefOpen(false);
+    setFlagDone(null);
   }, [open, thisYear]);
 
   useEffect(() => {
@@ -110,6 +118,34 @@ export const MyMoneySheet: React.FC<{
     };
   }, [open, bandId, userId, range, t]);
 
+  useEffect(() => {
+    if (!open || !rows) return;
+    let cancelled = false;
+    void getPayoutNotes(rows.filter((r) => r.date < today || r.paidAt).map((r) => r.eventId)).then((res) => {
+      if (cancelled) return;
+      setNotes(res.supported && !res.error ? Object.fromEntries(res.data.filter((n) => n.userId === userId).map((n) => [n.eventId, n])) : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, rows, today, userId]);
+
+  /** "I haven't received this": the band's admins are told (254). */
+  const flag = async (eventId: string) => {
+    if (flagging) return;
+    setFlagging(eventId);
+    setConfirmError(null);
+    const res = await flagPayout(eventId);
+    setFlagging(null);
+    if (res.error) {
+      setConfirmError(t('Could not save. Check your connection and try again.'));
+      return;
+    }
+    const prev = notes?.[eventId];
+    setNotes((cur) => ({ ...(cur ?? {}), [eventId]: { eventId, userId, paidBy: prev?.paidBy ?? null, paidByName: prev?.paidByName ?? null, flaggedAt: res.flaggedAt, flagNote: prev?.flagNote ?? null } }));
+    setFlagDone(eventId);
+  };
+
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
   // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
   const yearTotal = totals ? Math.round((totals.paid + totals.sent + totals.due) * 100) / 100 : 0;
@@ -140,7 +176,8 @@ export const MyMoneySheet: React.FC<{
         title={t('My money')}
         footer={
           <PillButton variant="primary" onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
-            {t('Download statement')}
+            {/* Phones open the share sheet (D-12). */}
+            {Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')}
           </PillButton>
         }
       >
@@ -181,7 +218,7 @@ export const MyMoneySheet: React.FC<{
                   </div>
                 )}
                 <div className={tile} data-testid="my-money-due">
-                  <span className="bw-label-xs text-muted-foreground">{t('DUE', { context: 'payout' })}</span>
+                  <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
                   <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
                 </div>
                 <div className={`${tile} col-span-2 min-[520px]:col-span-1`} data-testid="my-money-upcoming">
@@ -192,7 +229,28 @@ export const MyMoneySheet: React.FC<{
               {rows.length === 0 ? (
                 <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
               ) : (
-                <StatementGigList rows={rows} today={today} formatMoney={formatMoney} onConfirm={(id) => void confirm(id)} confirming={confirming} />
+                <StatementGigList
+                  rows={rows}
+                  today={today}
+                  formatMoney={formatMoney}
+                  onConfirm={(id) => void confirm(id)}
+                  confirming={confirming}
+                  notes={notes ?? undefined}
+                  onFlag={notes ? (id) => void flag(id) : undefined}
+                  flagging={flagging}
+                  focusEventId={focusEventId}
+                />
+              )}
+              {(totals.due > 0 || totals.upcoming > 0) && (
+                // D-9: who pays and when, without a word about the client.
+                <p className="bw-body-sm text-muted-foreground" data-testid="my-money-who-pays">
+                  {t('The band’s admins pay you after the gig. You get a notification when your payout is sent.')}
+                </p>
+              )}
+              {flagDone && (
+                <p className="bw-body-sm text-muted-foreground" role="status">
+                  {t('Done. The band’s admins were told.')}
+                </p>
               )}
               {confirmError && <FormError>{confirmError}</FormError>}
               <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>

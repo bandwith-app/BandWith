@@ -51,6 +51,8 @@ interface DashboardData {
     totalRevenue: number;
     upcomingEvents: number;
     revenueChange?: number;
+    /** This year's fees of the admin's own personal gigs: never in totalRevenue (A-1). */
+    personalRevenue?: number;
   } | null;
   quoteStats: {
     totalQuotes: number;
@@ -65,6 +67,8 @@ interface DashboardData {
     pendingFee: number;
     revenueChange: number;
     confirmedCount: number;
+    /** The year PLAYED counts (lib/homeMoney). */
+    year?: number;
   } | null;
   upcomingEvents: any[];
   recentQuotes: any[];
@@ -115,6 +119,8 @@ interface HomeViewProps {
   onReviewPayouts?: (eventId: string) => void;
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   onOpenQuote?: (quoteId: string) => void;
+  /** Members: "My money", their own pay in this band (a gig to show first). */
+  onOpenMyMoney?: (eventId?: string) => void;
 }
 
 const formatEventTime = (timeStr?: string): string => {
@@ -256,6 +262,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenEventDraft,
   onReviewPayouts,
   onOpenQuote,
+  onOpenMyMoney,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -306,6 +313,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const confirmedCount = isAdmin
     ? (dashboardData?.eventStats?.confirmedEvents || 0)
     : (memberStats?.confirmedCount || 0);
+  const personalRevenue = dashboardData?.eventStats?.personalRevenue || 0;
   const quotesCount = dashboardData?.quoteStats?.totalQuotes || 0;
   const quotesPipeline = dashboardData?.quoteStats?.totalPipeline || 0;
   const rehearsalCount = upcomingRehearsals.length;
@@ -598,7 +606,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           : t("You're owed {amount}", { amount: money(g.total, 'auto') }),
         kind: 'gig',
         urgent: true,
-        onSelect: onReviewPayouts ? () => onReviewPayouts(g.eventId) : onSelectEvent ? () => onSelectEvent(g.eventId) : undefined,
+        onSelect: !isAdmin && onOpenMyMoney
+          ? () => onOpenMyMoney(g.eventId)
+          : onReviewPayouts ? () => onReviewPayouts(g.eventId) : onSelectEvent ? () => onSelectEvent(g.eventId) : undefined,
       });
     }
     // Gigs waiting on your RSVP.
@@ -638,7 +648,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       });
     }
     return items;
-  }, [activePolls, dueReminders, confirmedIds, onOpenQuote, ackDate, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
+  }, [activePolls, dueReminders, confirmedIds, onOpenQuote, ackDate, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, onOpenMyMoney, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {
@@ -680,7 +690,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const turnHandlers: YourTurnHandlers = {
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
     onOpenHold: (id) => setHoldSheetId(id),
-    onPay: (id) => (onReviewPayouts ?? onSelectEvent)?.(id),
+    // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
+    onPay: (id) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
       const poll = activePolls.find((p) => p.id === pollId);
       if (poll) onOpenPoll?.(poll);
@@ -917,16 +928,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ) : (
           <>
             <Metric
-              label={t('UPCOMING PAY')}
+              label={t('PAY COMING UP')}
               value={dashboardLoading ? '-' : formatRevenue(memberStats?.confirmedFee || 0).replace('.0k', 'k')}
               fill={(memberStats?.confirmedFee || 0) / Math.max((memberStats?.confirmedFee || 0) + (memberStats?.pendingFee || 0), 1)}
+              onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
             <Metric
-              label={t('TOTAL EARNED')}
+              label={t('PLAYED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
               value={dashboardLoading ? '-' : formatRevenue(memberStats?.totalEarned || 0).replace('.0k', 'k')}
-              fill={(memberStats?.totalEarned || 0) > 0 ? 1 : 0}
+              fill={(memberStats?.totalEarned || 0) / Math.max((memberStats?.totalEarned || 0) + (memberStats?.confirmedFee || 0), 1)}
+              onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
           </>
+        )}
+        {isAdmin && !isSolo && personalRevenue > 0 && (
+          // A-1: the admin's own personal gigs, apart from the band's revenue.
+          <p className="col-span-2 -mt-4 bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
+            {t('Your personal gigs this year: {amount}. Not in revenue.', { amount: shortMoney(personalRevenue) })}
+          </p>
         )}
       </div>
   );
