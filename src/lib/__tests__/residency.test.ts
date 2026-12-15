@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { RESIDENCY_MAX_NIGHTS, residencyDates, residencyDaysText, residencyErrorText, residencySummary } from '@/lib/residency';
+import {
+  RESIDENCY_MAX_NIGHTS,
+  collapseResidencyNights,
+  residencyDates,
+  residencyDaysText,
+  residencyEndsSoon,
+  residencyErrorText,
+  residencyExtensionDates,
+  residencyMonths,
+  residencyNightHasProblem,
+  residencyNightState,
+  residencySummary,
+} from '@/lib/residency';
 
 // The same rule as bw_gig_series_dates (250); supabase/tests/gig_residency.pglite.mjs
 // checks the database against the same Fri + Sat, Dec 19 → Mar 28 example.
@@ -52,5 +64,55 @@ describe('residencySummary', () => {
   it('turns the RPC codes into plain words', () => {
     expect(residencyErrorText('residency_too_many')).toMatch(/up to 104 nights/);
     expect(residencyErrorText('residency_lineup_not_member')).toMatch(/must be in the band/);
+  });
+});
+
+
+describe('residency nights', () => {
+  it('a night is complete when everyone answered yes or out with a deputy', () => {
+    const s = residencyNightState({ id: 'n', date: '2027-01-08', lineup: [{ userId: 'a', status: 'confirmed' }, { userId: 'b', status: 'declined' }], deputiesFor: ['b'], setlistId: 'sl' });
+    expect(s).toMatchObject({ complete: true, missing: 0, setlistReady: true, cancelled: false });
+    const t = residencyNightState({ id: 'n', date: '2027-01-08', lineup: [{ userId: 'a', status: 'pending' }, { userId: 'b', status: 'declined' }] });
+    expect(t).toMatchObject({ complete: false, missing: 1, waiting: 1 });
+    expect(residencyNightHasProblem(t)).toBe(true);
+    expect(residencyNightHasProblem(residencyNightState({ id: 'n', date: 'x', status: 'cancelled', lineup: [] }))).toBe(true);
+  });
+
+  it('months: totals and paid count over nights not cancelled', () => {
+    const months = residencyMonths([
+      { date: '2027-01-15', fee: 1200, paid: true },
+      { date: '2026-12-19', fee: 1200, paid: true },
+      { date: '2027-01-08', fee: 1000, paid: false },
+      { date: '2027-01-22', fee: 1200, paid: false, status: 'cancelled' },
+    ]);
+    expect(months.map((m) => [m.month, m.count, m.total, m.paidCount])).toEqual([
+      ['2026-12', 1, 1200, 1],
+      ['2027-01', 2, 2200, 1],
+    ]);
+  });
+
+  it('lists keep only the next night of each residency, plus problem nights and the past', () => {
+    const items = [
+      { id: 'past', s: 'r', d: '2026-12-12' },
+      { id: 'n1', s: 'r', d: '2026-12-19' },
+      { id: 'n2', s: 'r', d: '2026-12-25' },
+      { id: 'n3', s: 'r', d: '2026-12-26', problem: true },
+      { id: 'n4', s: 'r', d: '2027-01-01' },
+      { id: 'gig', s: null, d: '2026-12-20' },
+    ];
+    const out = collapseResidencyNights(items, { seriesOf: (x) => x.s, dateOf: (x) => x.d, today: '2026-12-15', problem: (x) => !!x.problem });
+    expect(out.map((x) => x.id)).toEqual(['past', 'n1', 'n3', 'gig']);
+  });
+
+  it('ends soon: from 14 days before the last night', () => {
+    expect(residencyEndsSoon('2027-03-13', '2027-03-27')).toBe(true);
+    expect(residencyEndsSoon('2027-03-12', '2027-03-27')).toBe(false);
+    expect(residencyEndsSoon('2027-03-28', '2027-03-27')).toBe(false);
+    expect(residencyEndsSoon('2027-03-20', '2027-03-27', 'ended')).toBe(false);
+  });
+
+  it('an extension continues the pattern after the last night', () => {
+    const { dates } = residencyExtensionDates([5, 6], '2027-03-27', '2027-03-15', { count: 4 });
+    expect(dates).toEqual(['2027-04-02', '2027-04-03', '2027-04-09', '2027-04-10']);
   });
 });
