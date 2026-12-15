@@ -61,7 +61,8 @@ import type { EventMember, Event } from "@/lib/services/events";
 import { respondToOwnInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
-import { LIVE_REFUSED_EVENT } from "@/lib/liveOutbox";
+import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
@@ -568,16 +569,30 @@ export default function AuthenticatedApp() {
     }
   }, [androidInstall, androidInstallSource]);
 
+  // A gig's title by id, for an offline change the server refused (set once the events are loaded, below).
+  const eventTitleRef = useRef<(id: string) => string | undefined>(() => undefined);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
     setSaveToast({ message: msg, type: 'success' });
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
   }, (dropped) => {
-    // The server kept rejecting these offline changes: say so and show the real data again.
+    // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
+    // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
+    const me = user?.id;
+    const kept = me
+      ? dropped.filter((d) =>
+          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused'),
+        ).length
+      : 0;
+    const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     setSaveToast({
-      message: dropped.length > 1
-        ? t("Couldn't save {count} offline changes", { count: dropped.length })
-        : t("Couldn't save {count} offline change", { count: dropped.length }),
+      message: kept === dropped.length
+        ? dropped.length > 1
+          ? t("Couldn't save {count} offline changes. They're kept in {place}.", { count: dropped.length, place })
+          : t("Couldn't save {count} offline change. It's kept in {place}.", { count: dropped.length, place })
+        : dropped.length > 1
+          ? t("Couldn't save {count} offline changes", { count: dropped.length })
+          : t("Couldn't save {count} offline change", { count: dropped.length }),
       type: 'error',
       duration: 8000,
     });
@@ -959,6 +974,10 @@ export default function AuthenticatedApp() {
     }
     return [];
   }, [masterEventsList, eventMembersMap, isAdminOfBand, user?.id, bandLookup, realBand?.name]);
+  eventTitleRef.current = (id: string) => {
+    const e = events.find((x) => String(x.id) === id || String((x as { eventId?: unknown }).eventId) === id);
+    return typeof e?.title === 'string' ? e.title : undefined;
+  };
 
   // The days before a confirmed gig or a rehearsal, with internet: the phone of whoever can be
   // its stage manager (an admin, or the member named on it, 219) fetches the setlist's song

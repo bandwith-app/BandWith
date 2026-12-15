@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
 import {
@@ -80,8 +81,10 @@ export const GigExpenseSheet: React.FC<{
     return num(amount);
   }, [category, distance, rate, pct, amount, fee]);
 
+  // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
+  const online = useOnline();
   const save = async () => {
-    if (total <= 0 || saving) return;
+    if (total <= 0 || saving || !online) return;
     setSaving(true);
     setError(null);
     const name = title.trim() || (category === 'COMMISSION' && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
@@ -108,9 +111,12 @@ export const GigExpenseSheet: React.FC<{
       overline={t('Admin only')}
       title={t('Add expense')}
       footer={
-        <PillButton variant="primary" onClick={save} disabled={total <= 0} loading={saving}>
-          {total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
-        </PillButton>
+        <div className="flex flex-col gap-2">
+          {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
+          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online} loading={saving}>
+            {total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
+          </PillButton>
+        </div>
       }
     >
       <div className="dark flex flex-col gap-4">

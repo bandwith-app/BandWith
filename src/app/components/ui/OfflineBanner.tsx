@@ -5,6 +5,7 @@ import { cn } from './utils';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
+import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
 
 interface OfflineBannerProps {
   isOnline: boolean;
@@ -15,6 +16,8 @@ interface OfflineBannerProps {
   onSyncNow?: () => void;
   /** When this phone last heard from the band's data (lastSynced.ts); the offline words say it. */
   lastSyncedAt?: number | null;
+  /** The words open what waits on this phone (C-18); absent: plain words. */
+  onOpenWaiting?: () => void;
 }
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
@@ -24,6 +27,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   retryLaterCount = 0,
   onSyncNow,
   lastSyncedAt = null,
+  onOpenWaiting,
 }) => {
   const t = useT();
   const [showReconnected, setShowReconnected] = useState(false);
@@ -99,13 +103,24 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           {!isOnline ? (
             <>
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
-              <span className="flex-1 min-w-0 truncate bw-label-sm">
-                {pendingCount > 0
-                  ? t('You’re offline · {changes} waiting for signal', { changes })
-                  : lastSyncedAt
-                    ? t('Offline · updated {when}', { when: updatedWhen(lastSyncedAt) })
-                    : t('You’re offline · showing cached info')}
-              </span>
+              {pendingCount > 0 && onOpenWaiting ? (
+                // "3 changes waiting": which ones? A tap lists them, with Send now (audit 12-15 C-18).
+                <button
+                  type="button"
+                  onClick={onOpenWaiting}
+                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 min-h-11 -my-3"
+                >
+                  {t('You’re offline · {changes} waiting for signal', { changes })}
+                </button>
+              ) : (
+                <span className="flex-1 min-w-0 truncate bw-label-sm">
+                  {pendingCount > 0
+                    ? t('You’re offline · {changes} waiting for signal', { changes })
+                    : lastSyncedAt
+                      ? t('Offline · updated {when}', { when: updatedWhen(lastSyncedAt) })
+                      : t('You’re offline · showing cached info')}
+                </span>
+              )}
               {onSyncNow ? (
                 // A hung request can leave the app "offline" on a working
                 // connection: this asks the server again (Codex review 12-13 A4).
@@ -172,5 +187,17 @@ export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string |
           if (userId) void sendWaitingNow(userId).catch(() => undefined);
         }
       : undefined;
-  return <OfflineBanner {...rest} pendingCount={pendingCount + live} onSyncNow={sendNow} lastSyncedAt={lastSyncedAt} />;
+  const [waitingOpen, setWaitingOpen] = useState(false);
+  return (
+    <>
+      <OfflineBanner
+        {...rest}
+        pendingCount={pendingCount + live}
+        onSyncNow={sendNow}
+        lastSyncedAt={lastSyncedAt}
+        onOpenWaiting={() => setWaitingOpen(true)}
+      />
+      <WaitingOnPhoneSheet open={waitingOpen} onClose={() => setWaitingOpen(false)} userId={userId} online={rest.isOnline} onSendNow={sendNow} />
+    </>
+  );
 };
