@@ -18,6 +18,10 @@ import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/compone
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
+import { collapseSeries, type SeriesEntry } from '@/lib/series';
+import { clockRange } from '@/lib/clock';
+import { rehearsalCadence } from '@/app/components/event/format';
+import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard';
@@ -497,44 +501,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr]);
 
   const { upcomingEvents, pastEvents } = useMemo(() => {
-    const upcoming: EventData[] = [];
     const past: EventData[] = [];
-
     filteredAllEvents.forEach((event) => {
       const normDate = normalizeDateStr(event.date);
-      if (!normDate) {
-        // Undated drafts or unscheduled events stay in upcoming
-        upcoming.push(event);
-      } else if (isSkippedOccurrence(event as any, normDate)) {
-        // This date of a repeating rehearsal was deleted on its own (audit 05 #4).
-      } else if (normDate >= todayStr) {
-        upcoming.push(event);
-      } else {
-        past.push(event);
-      }
-
-      // Expand recurring rehearsals into upcoming event cards
-      const rec = event as any;
-      if (rec.is_recurring && rec.recurrence_rule && normDate) {
-        const rule = rec.recurrence_rule;
-        const freq = (rule.freq || rule.frequency || '').toLowerCase();
-        if (freq) {
-          const until = rule.until ? new Date(rule.until) : new Date(new Date().getFullYear() + 1, 11, 31);
-          const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(normDate, rule, until, maxCount)) {
-            const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-            if (occDate >= todayStr && occDate !== normDate && !isSkippedOccurrence(rec, occDate)) {
-              upcoming.push({
-                ...event,
-                id: `${event.id}-occ-${occDate}` as any,
-                eventId: event.eventId,
-                date: occDate,
-              });
-            }
-          }
-        }
-      }
+      // A date deleted from a series on its own is not shown as past (audit 05 #4).
+      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate)) past.push(event);
     });
+    // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
+    // or cancelled dates on their own (owner request Dec 15: a weekly
+    // rehearsal with no end made 24 identical cards). lib/series.
+    const upcoming: SeriesEntry<EventData>[] = collapseSeries(filteredAllEvents, todayStr);
 
     // Upcoming sorted ascending (soonest first)
     upcoming.sort((a, b) => {
@@ -815,6 +791,56 @@ export const EventsView: React.FC<EventsViewProps> = ({
     }
   };
 
+
+  // A series once (SeriesCard), its moved / cancelled dates on their own,
+  // everything else the usual card (owner request Dec 15).
+  const renderUpcomingCard = (event: SeriesEntry<EventData>) => {
+    const kind = calendarKind(event);
+    const domId = `bw-ev-card-${event.id}`;
+    const timeLabel = event.time ? clockRange(event.time, event.endTime || '') : undefined;
+    if (event.seriesNext) {
+      const place = (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
+      return (
+        <SeriesCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          typeLabel={event.status?.toUpperCase() === 'REHEARSAL' ? t('REHEARSAL') : t('GIG')}
+          title={event.title}
+          cadenceLabel={rehearsalCadence(true, event.recurrence_rule, event.date)}
+          timeLabel={timeLabel}
+          place={place}
+          nextDates={event.seriesNext}
+          selected={!!selectedEventId && event.eventId === selectedEventId}
+          extraChip={
+            bands.length > 1 && event.band_name ? (
+              <span data-band-chip className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 max-w-[140px]" style={{ backgroundColor: `color-mix(in srgb, var(--accent-${kind}-fg) 12%, transparent)` }}>
+                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
+                <span className="min-w-0 truncate">{event.band_name}</span>
+              </span>
+            ) : undefined
+          }
+          onOpen={() => onEventClick(event)}
+        />
+      );
+    }
+    if (event.seriesException) {
+      return (
+        <SeriesExceptionCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          exception={event.seriesException.kind}
+          title={event.title}
+          date={normalizeDateStr(event.date) || event.date}
+          fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
+          timeLabel={timeLabel}
+          onOpen={() => onEventClick(event)}
+        />
+      );
+    }
+    return renderEventCard(event, false);
+  };
 
   const renderEventCard = (event: EventData, isPast: boolean = false) => {
     // A date on hold (178): the same neutral card and answers as on Home.
@@ -1424,7 +1450,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
             ) : upcomingEvents.length > 0 ? (
-              upcomingEvents.map((event) => renderEventCard(event, false))
+              upcomingEvents.map((event) => renderUpcomingCard(event))
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <Card className="items-center text-center py-10 px-6 gap-3">

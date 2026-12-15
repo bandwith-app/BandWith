@@ -1,0 +1,103 @@
+/**
+ * Owner request Dec 15: a weekly rehearsal with no end date made 24
+ * identical cards in the Calendar list. Now it is ONE series card on its
+ * next date, and a moved or cancelled date has its own card.
+ */
+import React from 'react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { EventsView } from '../EventsView';
+import type { EventData } from '@/app/components/dashboard/EventCard';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const daysFromNow = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+};
+
+const series = (over: Partial<EventData> = {}): EventData =>
+  ({
+    id: 11,
+    eventId: 'series-1',
+    band_id: 'b1',
+    band_name: 'Hudson Line',
+    title: 'Weekly run-through',
+    status: 'REHEARSAL',
+    eventType: 'rehearsal',
+    date: daysFromNow(-20),
+    time: '20:00',
+    endTime: '22:00',
+    location: 'Blackbox Studios, New York',
+    price: '0',
+    members: [],
+    color: 'rehearsal',
+    is_recurring: true,
+    recurrence_rule: { frequency: 'weekly', interval: 1 },
+    ...over,
+  }) as unknown as EventData;
+
+const renderCalendar = (events: EventData[], onEventClick = vi.fn()) =>
+  render(
+    <EventsView
+      eventFilter="ALL"
+      setEventFilter={() => {}}
+      eventSearch=""
+      setEventSearch={() => {}}
+      eventView="calendar"
+      groupedEvents={[]}
+      allEvents={events}
+      rawEvents={events}
+      onEventClick={onEventClick}
+      isAdmin
+      bands={[]}
+      bandFilterOptions={[{ id: 'all', name: '' }]}
+    />,
+  );
+
+describe('Calendar list: a repeating rehearsal is one series card', () => {
+  it('a weekly rehearsal with no end shows ONE card, on its next date, with the cadence', () => {
+    const onEventClick = vi.fn();
+    renderCalendar([series()], onEventClick);
+    const cards = screen.getAllByTestId('series-card');
+    expect(cards).toHaveLength(1);
+    expect(screen.getAllByText('Weekly run-through')).toHaveLength(1);
+    expect(cards[0].textContent).toMatch(/EVERY /);
+    expect(cards[0].textContent).toMatch(/NEXT/);
+    expect(cards[0].textContent).toMatch(/then /);
+    fireEvent.click(cards[0]);
+    // Opens the series on its next date (within the coming week).
+    const opened = onEventClick.mock.calls[0][0] as EventData;
+    expect(opened.eventId).toBe('series-1');
+    expect(opened.date >= daysFromNow(0) && opened.date <= daysFromNow(7)).toBe(true);
+  });
+
+  it('a moved date and a cancelled date get their own cards', () => {
+    const start = daysFromNow(-21);
+    const plus = (n: number) => {
+      const d = new Date(`${start}T12:00:00`);
+      d.setDate(d.getDate() + n);
+      return ymd(d);
+    };
+    // Week 4 moved to two days later, week 6 cancelled.
+    const s = series({ date: start, recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [plus(28), plus(42)] } });
+    const moved = { ...series({ id: 12, eventId: 'one-off', date: plus(30), is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1' } as EventData;
+    renderCalendar([s, moved]);
+    expect(screen.getAllByTestId('series-card')).toHaveLength(1);
+    expect(screen.getByTestId('series-cancelled').textContent).toMatch(/DATE CANCELLED/);
+    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED FROM/);
+  });
+});
