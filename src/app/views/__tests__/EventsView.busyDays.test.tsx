@@ -112,4 +112,14 @@ describe("Calendar: a day you can't make", () => {
     renderCalendar();
     await waitFor(() => expect(cell().getAttribute('aria-label')).toMatch(/you're busy/));
   });
+
+  it('a busy day you selected keeps its selection ring', async () => {
+    store.rows = [{ user_id: 'me', day: ymd }];
+    renderCalendar();
+    await waitFor(() => expect(cell().getAttribute('aria-label')).toMatch(/you're busy/));
+    fireEvent.click(cell());
+    await screen.findByText("You're busy");
+    // The busy outline is an inline box-shadow; it must not wipe out the ring (also a box-shadow).
+    expect(cell().style.boxShadow).toBe('');
+  });
 });

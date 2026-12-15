@@ -1127,7 +1127,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // A day you marked busy (L2): crossed out, still tappable to free it.
           const iAmBusy = !hasEvents && myBusyDays.has(dateKeyStr);
           if (iAmBusy) {
-            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through', boxShadow: 'inset 0 0 0 1.5px var(--border)' };
+            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
+            // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
+            if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
           return (
