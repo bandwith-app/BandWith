@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Manual**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap ✓ at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap ✓ at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -141,7 +141,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
-            'Tap what you want to change: **Options** (…) → **Edit title, date & times** or the **START** and **END** tiles, the **ROOM** tile, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES**, **TASKS** or **STUDIO COST**.',
+            'Tap what you want to change: **Options** (…) → **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND**, **TASKS** or **STUDIO COST**.',
             'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
@@ -243,7 +243,7 @@ const together: AreaModule = {
           type: 'table',
           head: ['Recurrence', 'Shown on the rehearsal'],
           rows: [
-            ['One time', 'ONCE'],
+            ['One time', 'no cadence chip: just REHEARSAL'],
             ['Weekly', 'EVERY {day}, for example EVERY TUESDAY'],
             ['Biweekly', 'EVERY OTHER {day}'],
             ['Monthly', 'MONTHLY'],
@@ -274,11 +274,11 @@ const together: AreaModule = {
           items: [
             '**Are you coming?**: the answer card for invited members (see [[answer-a-rehearsal-invite]]).',
             '**Open Live**, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals (on the rehearsal day it is the big button at the bottom instead): the focus songs with lyrics, chords and the click, the admin leading. See [[stage-mode]].',
-            'Time tiles: **START**, **END** and **ROOM**.',
+            'Time tiles: **START**, **END** and **LENGTH** (how many hours). The place is under the title, with **MAP**.',
             '**Stage manager**, under the focus songs (admins): let one member play the songs\' audio and move everyone\'s screen for this rehearsal only. See [[stage-manager]].',
             '**ATTENDANCE**: who is invited and what they answered.',
             '**FOCUS SONGS**: up to eight songs, with **+ {count} MORE** and **SETLIST** to see the whole list.',
-            '**NOTES**: the rehearsal note, when there is one.',
+            '**NOTES FOR THE BAND**: the rehearsal\'s goal or note, when there is one (the per-song notes are under **REHEARSAL NOTES**).',
             '**TASKS**: the prep tasks and how many are done. Tap a task to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
             'At the bottom: **REHEARSAL CHAT** for admins, and for members who answered going. In **Options** (…): **Add to calendar**, plus **Delete this rehearsal** for admins (who change everything else with **EDIT** on each part) or **Drop out of this rehearsal** for members.',
