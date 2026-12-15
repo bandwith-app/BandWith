@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Scrivi un **Titolo dell’evento**, oppure lascialo vuoto: l’app ne crea uno dal tipo e dal cliente (per esempio “Matrimonio - Emma Parker”), o “Club Gig” senza cliente.",
             "Scrivi il **Cliente / promoter** (facoltativo).",
             "Scegli un **Tipo di evento**: **Matrimonio**, **Aziendale**, **Festa privata**, **Festival**, **Club**, **Pub** o **Altro**. Serve un tipo per andare avanti.",
-            "Scegli una **Formazione tipo** (**Solo**, **Duo**, **Trio** o **Band al completo**) oppure spunta i musicisti uno per uno nella scheda dell’organico. Tocca **Modifica** per aprire l’organico e **Fatto** per richiuderlo.",
+            "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Scegli una **Formazione tipo** (**Solo**, **Duo**, **Trio** o **Band al completo**) oppure spunta i musicisti uno per uno nella scheda dell’organico. Tocca **Modifica** per aprire l’organico e **Fatto** per richiuderlo.",
             "Controlla il compenso di ogni musicista accanto al suo nome, oppure attiva **Compenso da definire**. Aggiungi **Extra band / servizi** se la band chiede più dei compensi dei musicisti. Vedi [[gig-lineup-and-fees]].",
             "Tocca **Avanti**.",
           ],

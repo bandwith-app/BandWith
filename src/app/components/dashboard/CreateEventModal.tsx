@@ -75,6 +75,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
+import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 
@@ -701,8 +702,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         .filter(Boolean);
     }
     if (isEditing) return [];
-    return currentUserMemberId ? [currentUserMemberId] : [];
+    // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
+    return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
+  // The core lineup is applied once, when the price list arrives (no last gig here).
+  const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
   // The user changed the lineup by hand: an empty one stays empty.
   const lineupTouchedRef = useRef(false);
@@ -738,18 +742,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (isCancelled) return;
       setPricingSettings(settings);
       if (!isEditing) {
-        // You start on a new gig's lineup, until you take yourself off.
-        if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
-          setSelectedMembers([currentUserMemberId]);
-          const m = MEMBERS.find(mem => mem.id === currentUserMemberId || mem.user_id === currentUserMemberId);
-          const autoFee =
-            m?.fee && parseFloat(m.fee) > 0 ? m.fee : String(settings.core_member_rate);
-          setMemberFees({ [currentUserMemberId]: autoFee });
-        } else {
+        // A new gig starts from the band's core lineup (owner, Dec 15), you
+        // among them, until the lineup is changed by hand.
+        let lineup = selectedMembers;
+        if (!usualLineupAppliedRef.current && !lineupTouchedRef.current && MEMBERS.length > 0) {
+          usualLineupAppliedRef.current = true;
+          lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
+          setSelectedMembers(lineup);
+        } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
+          lineup = [currentUserMemberId];
+          setSelectedMembers(lineup);
+        }
+        {
           setMemberFees(prev => {
             let changed = false;
             const updated = { ...prev };
-            selectedMembers.forEach((id, index) => {
+            lineup.forEach((id, index) => {
               if (!updated[id] || updated[id] === '0') {
                 const m = MEMBERS.find(mem => mem.id === id || mem.user_id === id);
                 const isCore = index < (settings.core_members_count ?? 1);
@@ -1080,6 +1088,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       return;
     }
     deleteEventDraft(draftIdRef.current);
+    // The next gig starts from this lineup.
+    if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
   };
 
   // ── Drafts ──────────────────────────────────────────────────
