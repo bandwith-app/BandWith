@@ -279,17 +279,19 @@ const StepperCard: React.FC<{
   pick?: { options: readonly number[]; onPick: (value: number) => void; format?: (value: number) => string };
 }> = ({ label, value, onDec, onInc, decDisabled, incDisabled, pick }) => {
   const t = useT();
+  const dotSize = String(value).length > 2 ? 22 : 28;
   return (
   <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card min-w-0">
     <span className="bw-label-sm text-muted-foreground truncate">{label}</span>
-    <div className="flex items-center justify-between gap-2">
+    {/* gap-1 and a smaller 3-digit value: "− 120 +" fits the closed dual-screen phone's half-width card. */}
+    <div className="flex items-center justify-between gap-1">
       <IconButton size="sm" label={t('Decrease {label}', { label: label.toLowerCase() })} icon={<Minus />} onClick={onDec} disabled={decDisabled} />
       {pick ? (
-        <NumberPickButton label={label} value={value} options={pick.options} format={pick.format} onPick={pick.onPick} className="min-w-0 h-11 rounded-2xl">
-          <DotText text={value} size={28} label={`${label}: ${value}`} />
+        <NumberPickButton label={label} value={value} options={pick.options} format={pick.format} onPick={pick.onPick} className="min-w-0 h-11 px-0 rounded-xl">
+          <DotText text={value} size={dotSize} label={`${label}: ${value}`} />
         </NumberPickButton>
       ) : (
-        <DotText text={value} size={28} label={`${label}: ${value}`} />
+        <DotText text={value} size={dotSize} label={`${label}: ${value}`} />
       )}
       <IconButton size="sm" variant="filled" label={t('Increase {label}', { label: label.toLowerCase() })} icon={<Plus />} onClick={onInc} disabled={incDisabled} />
     </div>
