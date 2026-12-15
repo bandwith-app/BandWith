@@ -51,6 +51,7 @@ import {
   buildClientQuoteSnapshot,
   clientLinkMessage,
   getQuoteContact,
+  getQuoteEmailWait,
   getQuoteLinkState,
   isLinkChangedError,
   isVersionChangedError,
@@ -162,6 +163,13 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // below the channels is easy to miss when nobody tapped anything).
   const [autoNote, setAutoNote] = useState<{ text: string; tone: 'ok' | 'error' | 'busy' } | null>(null);
   const autoPendingRef = useRef(false);
+  // Point 10: an email that has to wait (one just went): when it goes by
+  // itself, counted down at the top. `recorded`: the send already recorded
+  // for that version (the server refused the email after it), so the retry
+  // doesn't record it twice.
+  const [emailWait, setEmailWait] = useState<{ until: number } | null>(null);
+  const [waitTick, setWaitTick] = useState(0);
+  const recordedRef = useRef<{ token: string; version: number } | null>(null);
   const flash = (text: string, tone: 'ok' | 'error' = 'ok') => {
     if (autoPendingRef.current) {
       autoPendingRef.current = false;
@@ -305,7 +313,21 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setUploadTried(false);
     autoPendingRef.current = false;
     setAutoNote(null);
+    setEmailWait(null);
+    recordedRef.current = null;
   }, [isOpen]);
+  // Point 10: the countdown, then the email (only while the sheet is open).
+  useEffect(() => {
+    if (!emailWait) return;
+    const timer = window.setInterval(() => setWaitTick((n) => n + 1), 250);
+    return () => window.clearInterval(timer);
+  }, [emailWait]);
+  useEffect(() => {
+    if (!emailWait || Date.now() < emailWait.until) return;
+    setEmailWait(null);
+    void emailLinkRef.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emailWait, waitTick]);
   // "Send quote" (an explicit send from the wizard): the email, once ready.
   const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && settingsReady && pdfSettled;
   useEffect(() => {
@@ -496,38 +518,80 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       .finally(() => setSending(null));
   };
 
+  /** Point 10: what the email did, at the top of the sheet (a flash at the bottom is easy to miss). */
+  const emailNote = (text: string, tone: 'ok' | 'error' | 'busy') => {
+    autoPendingRef.current = false;
+    setAutoNote({ text, tone });
+    if (tone !== 'busy') {
+      setShareFeedback({ text, tone });
+      setTimeout(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
+    }
+  };
+
+  /** Point 10: the email waits (one just went): counted down at the top, then it goes by itself. */
+  const waitThenEmail = (ms: number) => {
+    autoPendingRef.current = false;
+    setAutoNote(null);
+    setEmailWait({ until: Date.now() + Math.max(500, ms) });
+  };
+
   const emailLink = async () => {
     if (!canShareLink || emailing) return;
     if (!current().clientEmail) {
       flash(t('Add the client’s email to the quote first.'), 'error');
       return;
     }
+    const to = current().clientEmail || '';
+    setEmailWait(null);
     setEmailing(true);
     setSending('email');
     setRecipientNow(null);
+    emailNote(kind === 'updated' ? t('Sending the update to {email}…', { email: to }) : t('Sending the quote to {email}…', { email: to }), 'busy');
     try {
       const id = String(quote.id);
       const p = await publishForSend();
-      if (!p) return;
-      // F11: recorded (the plan's limit checked) before the email goes.
-      if (!(await publishAndRecord('email', p))) return;
+      if (!p) {
+        setAutoNote(null);
+        return;
+      }
+      const already = recordedRef.current?.token === p.token && recordedRef.current?.version === p.version;
+      if (!already) {
+        // Point 10: one just went to this link: say when this one goes, and
+        // record it only then (a send recorded now would not be emailed).
+        const wait = await getQuoteEmailWait(id, p.linkId);
+        if (wait > 0) {
+          waitThenEmail(wait);
+          return;
+        }
+        // F11: recorded (the plan's limit checked) before the email goes.
+        if (!(await publishAndRecord('email', p))) {
+          setAutoNote(null);
+          return;
+        }
+        recordedRef.current = { token: p.token, version: p.version };
+      }
       const res = await sendQuoteEmail(id, kind, p.linkId);
       if (!res.ok && res.code === 'link_changed') {
+        recordedRef.current = null;
         setStale(true);
-        flash(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
+        emailNote(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
         return;
       }
       if (!res.ok && res.code === 'too_soon') {
-        flash(t('An email was just sent. Wait a minute and try again.'), 'error');
+        // Recorded already: the retry sends the email only.
+        waitThenEmail((res.retryAfter || 60) * 1000);
         return;
       }
+      recordedRef.current = null;
       if (!res.ok) {
         // The server could not send it (no mail server yet, or offline): hand
         // the same message to the mail app instead.
         const subject = tr('{band} — Quote {ref}', { band: bandName, ref: quote.quoteNumber || '' }).trim();
-        void openExternal(`mailto:${encodeURIComponent(current().clientEmail || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
+        void openExternal(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
+        emailNote(t('Your mail app opened with the message and the link.'), 'ok');
+        return;
       }
-      flash(res.ok ? t('Email sent to {email}', { email: current().clientEmail || '' }) : t('Your mail app opened with the message and the link.'));
+      emailNote(kind === 'updated' ? t('Update emailed to {email}', { email: to }) : t('Email sent to {email}', { email: to }), 'ok');
     } finally {
       setEmailing(false);
       setSending(null);
@@ -789,7 +853,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: current().clientEmail ? t('To {email}, with the PDF', { email: current().clientEmail || '' }) : t('Add the client’s email to the quote first.'),
       icon: emailing ? <Loader2 className="animate-spin" /> : <Mail />,
       onClick: () => void emailLink(),
-      disabled: !linkReady || emailing || !current().clientEmail,
+      disabled: !linkReady || emailing || !!emailWait || !current().clientEmail,
     },
     {
       key: 'link-copy',
@@ -875,9 +939,29 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             </div>
           </header>
 
-          {autoSendEmail && (() => {
-            const note =
-              autoNote ??
+          {/* Point 10: the update has one clear step, to the client by name. */}
+          {kind === 'updated' && canLink && !autoSendEmail && current().clientEmail && !link?.revoked && !stale && (
+            <PillButton
+              icon={emailing ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Mail className="w-[18px] h-[18px]" />}
+              onClick={() => void emailLink()}
+              disabled={!linkReady || emailing || !!emailWait}
+            >
+              {t('Email the update to {name}', { name: firstName || current().clientEmail || '' })}
+            </PillButton>
+          )}
+
+          {(autoSendEmail || autoNote || emailWait) && (() => {
+            // Point 10: an email waiting for its turn says when it goes.
+            const waitSeconds = emailWait ? Math.max(1, Math.ceil((emailWait.until - Date.now()) / 1000)) : 0;
+            const note = emailWait
+              ? {
+                  text: t('An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.', {
+                    email: current().clientEmail || '',
+                    seconds: waitSeconds,
+                  }),
+                  tone: 'busy' as const,
+                }
+              : autoNote ??
               (linkError || generateError || !canLink
                 ? { text: t('The quote could not be sent automatically. Pick a channel below.'), tone: 'error' as const }
                 : null);
@@ -885,6 +969,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             <p
               role="status"
               aria-live="polite"
+              data-testid="quote-email-note"
               className={`flex items-center gap-2 min-h-11 px-4 py-2 rounded-[16px] bw-body-sm ${
                 note?.tone === 'error'
                   ? 'bg-destructive-solid text-white'

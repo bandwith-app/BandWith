@@ -7,8 +7,12 @@
 export const DATE_HOLD_TYPES = ['date_hold', 'date_hold_changed', 'date_hold_released'] as const;
 export const isDateHoldType = (type: string | null | undefined): boolean =>
   !!type && (DATE_HOLD_TYPES as readonly string[]).includes(type);
-/** Notices after which the hold list may be stale: a hold, or its gig confirmed, cancelled or moved. */
-const EVENT_CHANGE_TYPES = ['event_confirmed', 'event_cancelled', 'event_update', 'event_invite'];
+/**
+ * Notices after which the hold list may be stale: a hold, or its gig
+ * confirmed, cancelled or moved; a quote accepted or declined (246: Home's
+ * "Date confirmed" / "create the gig" cards load with the holds).
+ */
+const EVENT_CHANGE_TYPES = ['event_confirmed', 'event_cancelled', 'event_update', 'event_invite', 'quote_accepted', 'quote_declined'];
 export const refreshesDateHolds = (type: string | null | undefined): boolean =>
   isDateHoldType(type) || (!!type && EVENT_CHANGE_TYPES.includes(type));
 

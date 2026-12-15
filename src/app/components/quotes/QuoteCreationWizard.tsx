@@ -74,6 +74,8 @@ import {
   maskedBankAccount,
 } from '@/lib/services/pricing';
 import { calculateTravelDistance, venueFields } from '@/lib/services/location';
+import { lazyLayer } from '@/app/components/ui/lazyLayer';
+import { getRecentVenues, hqPlaceLabel, venueRouteQuery, type RecentVenue } from '@/lib/recentVenues';
 import { formatDistance, fromUnit, ratePerUnit, toUnit, useDistanceUnit } from '@/lib/units';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
@@ -100,6 +102,9 @@ export interface QuoteBandMember {
   /** What they play (band_members.instrument); `role` is the app role, never shown to clients. */
   instrument?: string | null;
 }
+
+// The band's price list, opened on Travel & sound from the venue's "Change" (band HQ).
+const BandPricingModal = lazyLayer(() => import('./BandPricingModal').then(m => ({ default: m.BandPricingModal })));
 
 export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
 
@@ -487,6 +492,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const pricingOffline = !pricingLoaded && pricingFallbackFor === currentBandId;
   const pricingLoadedRef = useRef(pricingLoaded);
   pricingLoadedRef.current = pricingLoaded;
+  // The band's own recent venues (its gigs and quotes) as one-tap chips under Venue.
+  const [recentVenues, setRecentVenues] = useState<RecentVenue[]>([]);
+  useEffect(() => {
+    let live = true;
+    setRecentVenues([]);
+    getRecentVenues(currentBandId)
+      .then(v => {
+        if (live) setRecentVenues(v);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [currentBandId]);
+  // The price list open on Travel & sound, to set or change the band HQ.
+  const [hqSettingsOpen, setHqSettingsOpen] = useState(false);
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -1089,17 +1110,32 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   );
 
   // A venue picked by the user: its distance (and fee, and mode) start afresh.
+  // The last venue's distance goes at once: a pick whose route fails must never
+  // keep showing the distance of the venue before it (owner, Dec 15).
   const pickVenueForTravel = (venueLoc: string) => {
     travelFeeTypedRef.current = false;
     travelModeSinceVenueRef.current = false;
+    setTravelDistanceKm(undefined);
+    setTravelPending('auto');
     void handleCalculateDistance(venueLoc);
   };
-  const handleCalculateDistance = async (venueLoc: string) => {
+  // No venue yet (TBD): no distance, no travel fee, and no route still on the way.
+  const clearVenueTravel = () => {
+    routeSeqRef.current += 1;
+    setIsCalculatingDistance(false);
+    setVenuePending(null);
+    travelFeeTypedRef.current = false;
+    travelModeSinceVenueRef.current = false;
+    setTravelDistanceKm(undefined);
+    setTravelPending('auto');
+  };
+  const handleCalculateDistance = async (venueLoc: string, originOverride?: string) => {
     if (!pricingLoadedRef.current) {
       setVenuePending(venueLoc);
       return;
     }
     const originAddress =
+      originOverride ||
       pricingSettings.band_origin_address ||
       (selectedBand as any)?.location ||
       (selectedBand as any)?.address;
@@ -2256,11 +2292,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Inline Travel Pill (rendered beneath the venue input when venue or distance is set)
   const showInlineTravelPill =
-    (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD') ||
+    (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD' && venueName.trim() !== builtinText('TBD')) ||
     (travelDistanceKm != null && travelDistanceKm > 0);
 
   const renderInlineTravelPill = () => {
     if (!showInlineTravelPill) return null;
+    const hqPlace = hqPlaceLabel(pricingSettings.band_origin_address || (selectedBand as { location?: string } | null)?.location);
     const freeRadius = pricingSettings.free_travel_radius_km || 0;
     const billableKm = travelDistanceKm != null ? Math.max(0, travelDistanceKm - freeRadius) : 0;
     const modeLabel =
@@ -2272,14 +2309,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
     return (
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
+        <div data-testid="quote-travel-pill" className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
           <MapPin className="w-4 h-4 shrink-0" />
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
             ) : travelDistanceKm != null && travelDistanceKm > 0 ? (
               <span className="bw-label-sm block truncate">
-                {t('Travel: {distance} from band HQ', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
+                {/* Measured from the band HQ (named on the line below the pill). */}
+                {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
                 <span className="opacity-85">
                   {' · '}
                   {billableKm === 0
@@ -2310,6 +2348,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {modeLabel}
           </span>
         </div>
+
+        {/* Where the distance is measured from, and a way to change it. */}
+        <p data-testid="quote-travel-line" className="flex items-center gap-1 min-w-0 px-1 bw-body-sm text-muted-foreground">
+          <span className="truncate">
+            {hqPlace ? t('From band HQ: {place}', { place: hqPlace }) : t('No band HQ set yet')}
+          </span>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            onClick={() => setHqSettingsOpen(true)}
+            aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}
+            className="shrink-0 underline underline-offset-2 text-foreground cursor-pointer"
+          >
+            {hqPlace ? t('Change') : t('Set it')}
+          </button>
+        </p>
 
         <div className="flex flex-wrap gap-2">
           <Chip
@@ -2440,6 +2494,21 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       : null;
   const setDurationIdx = MOMENT_DURATION_OPTIONS.indexOf(setDuration);
 
+  const isTbdVenue = !venueName.trim() || venueName.trim() === builtinText('TBD') || venueName.trim().toUpperCase() === 'TBD';
+  const pickTbdVenue = () => {
+    setVenueName(builtinText('TBD'));
+    setVenueAddress('');
+    setVenueCity('');
+    clearVenueTravel();
+  };
+  const pickRecentVenue = (v: RecentVenue) => {
+    setVenueName(v.name);
+    setVenueAddress(v.address || '');
+    setVenueCity(v.city || '');
+    if (v.country) setVenueCountry(v.country);
+    pickVenueForTravel(venueRouteQuery(v));
+  };
+
   const renderStep2 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
       {/* Venue + inline travel pill */}
@@ -2465,24 +2534,47 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {['TBD', 'Main Stage', 'Private Venue'].map(loc => (
+        {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
+        <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2">
+          <Chip selected={isTbdVenue} onClick={pickTbdVenue}>
+            {t('TBD')}
+          </Chip>
+          {recentVenues.map(v => (
             <Chip
-              key={loc}
-              tone="accent"
-              selected={venueName === builtinText(loc)}
-              onClick={() => {
-                setVenueName(builtinText(loc));
-                if (loc !== 'TBD') pickVenueForTravel(loc);
-              }}
+              key={`${v.name}|${v.city || ''}`}
+              selected={!isTbdVenue && venueName === v.name && (!v.city || !venueCity || venueCity === v.city)}
+              title={[v.address, v.city].filter(Boolean).join(', ') || undefined}
+              onClick={() => pickRecentVenue(v)}
             >
-              {builtinText(loc)}
+              <span className="truncate max-w-[200px]">{v.name}</span>
             </Chip>
           ))}
         </div>
       </div>
 
       {renderInlineTravelPill()}
+      {hqSettingsOpen && (
+          <BandPricingModal
+            isOpen
+            initialTab="production"
+            bandId={currentBandId}
+            onClose={() => setHqSettingsOpen(false)}
+            onSaved={settings => {
+              // The list just saved is the band's list: the quote follows it, and the
+              // venue's distance is worked out again from the (new) HQ.
+              loadedPricingRef.current = { bandId: currentBandId, settings };
+              setPricingSettings(settings);
+              setPricingSettingsFor(currentBandId);
+              const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+              if (!isTbdVenue && venueLoc) {
+                travelFeeTypedRef.current = false;
+                setTravelDistanceKm(undefined);
+                setTravelPending('auto');
+                void handleCalculateDistance(venueLoc, settings.band_origin_address || undefined);
+              }
+            }}
+          />
+      )}
 
       {/* Date */}
       <div className="flex flex-col gap-2">
