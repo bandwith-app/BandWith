@@ -249,6 +249,7 @@ marker(m, f, txt) AS (VALUES
   ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
+  ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -313,7 +314,8 @@ source(m, pr) AS (VALUES
   ('243', '#568'),
   ('244', '#569'),
   ('245', '#606'),
-  ('246', '#600')
+  ('246', '#600'),
+  ('252', '#634')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -588,7 +590,11 @@ FROM (VALUES
   -- 246 (quote list 12-15, point 2): the members' cards and the RPC Home reads.
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
-          'function bw_my_quote_reminders, table quote_date_reminders')
+          'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 252 (UX audit B-2): an old build's "Delete chat" only takes the chat off the caller's list.
+  ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
+          AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
+          'bw_delete_chat_history sets cleared_at and deletes no message')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

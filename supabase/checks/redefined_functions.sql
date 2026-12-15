@@ -28,7 +28,7 @@
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
--- 187 → 245.
+-- 187 → 245, 175 → 252.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -109,6 +109,8 @@ FROM (VALUES
   ('bw_chat_scope_ok', '175', '178', 'bw:175-r4'),
   ('bw_chat_scope_ok', '175', '178', 'bw_is_event_participant'),
   ('get_user_chats', '178', '175', 'AND NOT (c.id = ANY ((SELECT public.bw_hidden_quote_chat_ids())::uuid[]));'),
+  -- 252 re-creates 175's (175 → 252, hard: its guard raises without 175's bw_chat_scope_ok_for).
+  ('bw_delete_chat_history', '252', '175', '252: remove from my list only'),
   ('bw_mark_chat_read', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),
