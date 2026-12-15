@@ -1299,16 +1299,27 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             {timeSlots.length === 0 ? (
               <Card className="items-center text-center py-8">
                 <Clock className="w-6 h-6 text-muted-foreground" />
-                <p className="bw-body-sm text-muted-foreground max-w-xs">
-                  {pendingSlots.length > 0
-                    ? t('Publish offers the days picked above: {days}.', {
-                        days: [...pendingSlots]
-                          .sort((a, b) => a.proposed_date.localeCompare(b.proposed_date))
-                          .map(slotLabel)
-                          .join(' · '),
-                      })
-                    : t('No slots yet. Add days above to give the band dates to vote on.')}
-                </p>
+                {pendingSlots.length > 0 ? (
+                  <>
+                    <p id="poll-pending-days" className="bw-body-sm text-muted-foreground max-w-xs">
+                      {t('Publish offers the days picked above:')}
+                    </p>
+                    {/* One line per day: a day and its time never wrap apart. */}
+                    <ul aria-labelledby="poll-pending-days" className="flex flex-col gap-1 bw-body-sm text-foreground">
+                      {[...pendingSlots]
+                        .sort((a, b) => a.proposed_date.localeCompare(b.proposed_date))
+                        .map((slot) => (
+                          <li key={slot.proposed_date} className="whitespace-nowrap">
+                            {slotLabel(slot)}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="bw-body-sm text-muted-foreground max-w-xs">
+                    {t('No slots yet. Add days above to give the band dates to vote on.')}
+                  </p>
+                )}
               </Card>
             ) : (
               <ul className="flex flex-col gap-4">

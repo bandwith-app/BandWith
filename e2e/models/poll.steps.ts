@@ -113,7 +113,7 @@ export const pollSteps = stepsFor(poll, {
       // Phone and Duo builder: the days picked are offered on Publish (UX review
       // Dec 15), so it is on and says which; the tablet composer adds a day
       // only when it is tapped, so it stays off until then.
-      const pending = app.page.getByText(app.t('Publish offers the days picked above: {days}.', { days: '\u0000' }).split('\u0000')[0], { exact: false });
+      const pending = app.page.getByText(app.t('Publish offers the days picked above:'), { exact: false });
       if (await pending.count()) await expect(publishBtn(app).filter({ visible: true }).first()).toBeEnabled();
       else await expect(publishBtn(app)).toBeDisabled();
       await app.check('poll builder');

@@ -6,7 +6,7 @@
  * "Whole week preset", and never said who is asked to vote.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, within, fireEvent, act, cleanup } from '@testing-library/react';
 
 const band = {
   id: 'b1',
@@ -55,7 +55,12 @@ describe('the poll builder, first time', () => {
   it('publishes the days picked without "Add selected days", with the suggested title', async () => {
     vi.setSystemTime(new Date('2026-12-15T10:00:00')); // a Tuesday
     await open();
-    expect(screen.getByText(/Publish offers the days picked above/)).toBeTruthy();
+    // One line per day, so a day and its time never wrap apart on a narrow screen.
+    const pending = screen.getByRole('list', { name: 'Publish offers the days picked above:' });
+    expect(within(pending).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Wed, Dec 16 · 8 PM–10 PM',
+      'Thu, Dec 17 · 8 PM–10 PM',
+    ]);
     expect(publishBtn().disabled).toBe(false);
     await act(async () => { fireEvent.click(publishBtn()); });
     expect(publish).toHaveBeenCalledTimes(1);

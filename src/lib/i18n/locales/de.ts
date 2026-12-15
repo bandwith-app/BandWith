@@ -1014,7 +1014,7 @@ const dict: Dictionary = {
   "Members vote on dates": "Mitglieder stimmen über Termine ab",
   "Days of a week": "Tage einer Woche",
   "One date": "Ein Termin",
-  "Publish offers the days picked above: {days}.": "Veröffentlichen bietet die oben gewählten Tage an: {days}.",
+  "Publish offers the days picked above:": "Veröffentlichen bietet die oben gewählten Tage an:",
   "1 member gets a notification to vote.": "1 Mitglied bekommt eine Benachrichtigung zum Abstimmen.",
   "{count} members get a notification to vote.": "{count} Mitglieder bekommen eine Benachrichtigung zum Abstimmen.",
   "No deadline": "Keine Frist",
