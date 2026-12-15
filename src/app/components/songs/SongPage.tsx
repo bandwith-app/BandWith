@@ -234,7 +234,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       <div className="bw-song-head-tabs px-4 flex flex-col gap-4 w-full">
         <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
           {chips.map((c) => (
-            <li key={c} className="min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center">
+            // The key keeps its case: "Bb" and "F#m" in capitals read as "BB" and a major "F#M".
+            <li key={c} className={cn('min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center', c === songKey && 'normal-case')}>
               {c}
             </li>
           ))}
@@ -302,6 +303,18 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 <SongBody song={content} view={wordsView} size={size} className="w-full flex flex-col gap-8" />
               </VoiceAssignmentScope>
             </TransposeProvider>
+            {/* No words yet: the way to add them (admins) or to send them in (members). */}
+            {!(lyrics || '').trim() && !chart && (
+              isAdmin ? (
+                <PillButton variant="outline" fullWidth={false} icon={<Edit3 className="w-[18px] h-[18px]" />} onClick={() => onEdit(song)}>
+                  {t('Add lyrics & chords')}
+                </PillButton>
+              ) : (
+                <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(song)}>
+                  {t('Suggest the lyrics')}
+                </PillButton>
+              )
+            )}
           </div>
         )}
 
