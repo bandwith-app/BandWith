@@ -279,9 +279,13 @@ describe('quote: Save and Send wait for the band’s price list', () => {
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    // Save asks for the list again; still offline, the answer is the defaults again.
+    await land();
     expect(onCreate).not.toHaveBeenCalled();
     expect((await screen.findByRole('alert')).textContent).toMatch(/price list/i);
+    // The lineup says why it has no prices, rather than "loading" forever.
+    expect(screen.getAllByText("Your price list isn't available offline.").length).toBeGreaterThan(0);
+    expect(screen.queryByText('Loading your price list…')).toBeNull();
   }, 20_000);
 
   it('editing a saved quote saves at once: its currency, tax and deposit are its own', async () => {
@@ -293,6 +297,17 @@ describe('quote: Save and Send wait for the band’s price list', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0]);
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(onCreate.mock.calls[0][0].depositPercentage).toBe(25);
+  }, 20_000);
+
+  it('editing a quote saved with no deposit keeps no deposit (not the 30% default)', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    const saved = { ...quote, id: 'q2', quoteNumber: 'Q-0043', currency: 'USD', vatRate: 0, depositPercentage: 0, depositRequired: true, baseFee: 999, status: 'DRAFT' };
+    render(<QuoteCreationWizard initialData={saved as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText(/Editing/, undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0]);
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].depositPercentage).toBe(0);
   }, 20_000);
 });
 
@@ -384,5 +399,86 @@ describe('quote: the price list sets the quote up once, from the band’s own li
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(onCreate.mock.calls[0][0].depositPercentage).toBe(20);
+  }, 20_000);
+});
+
+describe('quote: a waiting save is safe', () => {
+  const el = (onCreate: () => void, extra: Record<string, unknown> = {}) => (
+    <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} {...extra} />
+  );
+
+  it('offline, then back online: Save asks again and saves with the band’s list', async () => {
+    pricing.settings = {};
+    pricing.fallback = true;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    pricing.fallback = false;
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, default_deposit_rate: 50 };
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(onCreate).not.toHaveBeenCalled();
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0]).toMatchObject({ currency: 'USD', vatRate: 0, depositPercentage: 50 });
+  }, 20_000);
+
+  it('the first press wins: a waiting Share is not turned into a draft by Save draft', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][1]).toMatchObject({ share: true });
+  }, 20_000);
+
+  it('a save pressed for one band is dropped when the band changes before its list lands', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    const view = render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    view.rerender(el(onCreate));
+    await land();
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(onCreate).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it('a deposit picked by hand while the list loads is the one saved', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_deposit_rate: 50 };
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    fireEvent.change(screen.getAllByLabelText('Booking deposit')[0], { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].depositPercentage).toBe(20);
+  }, 20_000);
+
+  it('a distance typed while the list loads is priced from the band’s rates once it lands', async () => {
+    const band = { country: 'IT', currency: 'EUR', travel_rate_per_km: 2, free_travel_radius_km: 0 };
+    pricing.settings = band;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
+    fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const real = await vi.importActual<typeof import('@/lib/services/pricing')>('@/lib/services/pricing');
+    const saved = onCreate.mock.calls[0][0];
+    const bandFee = real.calculateTravelFeeFromSettings(saved.travelDistanceKm, Math.max(1, saved.musicians?.length || 0) || 1, { ...real.DEFAULT_BAND_PRICING, ...band } as never);
+    const defaultsFee = real.calculateTravelFeeFromSettings(saved.travelDistanceKm, Math.max(1, saved.musicians?.length || 0) || 1, real.DEFAULT_BAND_PRICING);
+    expect(saved.travelDistanceKm).toBeGreaterThan(100);
+    expect(bandFee).not.toBe(defaultsFee);
+    expect(saved.travelFee).toBe(bandFee);
   }, 20_000);
 });

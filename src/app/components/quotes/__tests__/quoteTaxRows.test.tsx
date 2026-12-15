@@ -19,6 +19,15 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: new Proxy({}, { get: () => () => chain }), getSafeUser: vi.fn() };
 });
+// The band's pricing as the server answers it (no country: the defaults, or a member).
+const pricingAnswer = vi.hoisted(() => ({ country: null as string | null }));
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown>;
+  return {
+    ...real,
+    getBandPricing: vi.fn(async () => ({ ...(real.DEFAULT_BAND_PRICING as object), ...(pricingAnswer.country ? { country: pricingAnswer.country } : {}) })),
+  };
+});
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: band, bands: [band] }),
   useOptionalBand: () => null,
@@ -62,6 +71,7 @@ beforeEach(() => setCountry('US'));
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  pricingAnswer.country = null;
 });
 
 describe('quote tax rows in the app', () => {
@@ -102,6 +112,22 @@ describe('quote tax rows in the app', () => {
     render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
     expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
     expect(screen.getByText('Tax 22%')).toBeTruthy();
+  });
+
+  it("the quote's page: the band's country, once its pricing answers, gives the word (no cache)", async () => {
+    setCountry(null);
+    pricingAnswer.country = 'IT';
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+    expect(await screen.findByText('VAT 22%')).toBeTruthy();
+  });
+
+  it("the event's line items: a band in Italy billing in dollars reads VAT once its pricing answers", async () => {
+    setCountry(null);
+    pricingAnswer.country = 'IT';
+    render(<QuoteLineItems quote={quote({ vatRate: 22 })} fallbackTotal={0} />);
+    expect(await screen.findByText('VAT 22%')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Sales tax/);
   });
 
   it("the quote's page: a band in Italy reads VAT once its country is known", () => {
