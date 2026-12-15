@@ -841,7 +841,7 @@ const basics: AreaText = {
             "Apri il menu, tocca **Impostazioni e account**, poi **Notifiche**.",
             "Attiva o disattiva **Notifiche push** (inviti ai gig, sondaggi, messaggi in chat).",
             "Attiva o disattiva **Notifiche email** (inviti e nuovi membri via email).",
-            "Attiva o disattiva **Novità del prodotto** (le novità di BandWith, qualche volta all’anno). Resta disattivata finché le notifiche email sono disattivate.",
+            "Attiva o disattiva **Novità del prodotto** (le novità di BandWith, qualche volta all’anno). Resta disattivata finché le notifiche email sono disattivate. In Europa parte disattivata: attivala se ti interessa.",
           ],
         },
         { type: "p", text: "La riga in alto riassume la situazione, per esempio **avvisi push ed email attivi** o **Tutti gli avvisi in pausa**. L’interruttore **Notifiche** del menu attiva o disattiva push ed email insieme." },

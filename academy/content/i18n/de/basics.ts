@@ -841,7 +841,7 @@ const basics: AreaText = {
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Mitteilungen**.",
             "Schalte **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus.",
             "Schalte **E-Mail-Mitteilungen** (Einladungen und neue Mitglieder per E-Mail) ein oder aus.",
-            "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus.",
+            "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus. In Europa ist das anfangs aus: Schalte es ein, wenn du es möchtest.",
           ],
         },
         { type: "p", text: "Die Zeile oben fasst es zusammen, zum Beispiel **Push- & E-Mail-Mitteilungen an** oder **Alle Mitteilungen pausiert**. Der eigene Schalter **Mitteilungen** im Menü schaltet Push und E-Mail gemeinsam ein oder aus." },

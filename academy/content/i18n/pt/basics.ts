@@ -841,7 +841,7 @@ const basics: AreaText = {
             "Abra o menu, toque em **Ajustes e conta** e depois em **Notificações**.",
             "Ative ou desative **Notificações push** (convites para shows, enquetes, mensagens do chat).",
             "Ative ou desative **Notificações por e-mail** (convites e novos membros por e-mail).",
-            "Ative ou desative **Novidades do produto** (o que há de novo no BandWith, algumas vezes por ano). Fica desativado enquanto as notificações por e-mail estiverem desativadas.",
+            "Ative ou desative **Novidades do produto** (o que há de novo no BandWith, algumas vezes por ano). Fica desativado enquanto as notificações por e-mail estiverem desativadas. Na Europa começa desativado: ative se tiver interesse.",
           ],
         },
         { type: "p", text: "A linha no alto resume tudo, por exemplo **alertas push e por e-mail ativados** ou **Todos os alertas pausados**. O botão **Notificações** do próprio menu ativa ou desativa push e e-mail juntos." },

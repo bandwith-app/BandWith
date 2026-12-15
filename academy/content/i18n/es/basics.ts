@@ -836,7 +836,7 @@ const basics: AreaText = {
             "Abre el menú, toca **Ajustes y cuenta** y luego **Notificaciones**.",
             "Activa o desactiva **Notificaciones push** (invitaciones a conciertos, sondeos, mensajes del chat).",
             "Activa o desactiva **Notificaciones por correo** (invitaciones y miembros nuevos por email).",
-            "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén.",
+            "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén. En Europa empieza desactivado: actívalo si te interesa.",
           ],
         },
         { type: "p", text: "La línea de arriba lo resume, por ejemplo **alertas push y por correo activadas** o **Todas las alertas en pausa**. El interruptor **Notificaciones** del propio menú activa o desactiva push y correo a la vez." },

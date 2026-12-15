@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from }, getSafeUser: () => mockGetUser() };
 });
 
-import { saveNotificationPrefs, saveNotificationPref, readLocalPref } from '../notificationPrefs';
+import { saveNotificationPrefs, saveNotificationPref, readLocalPref, inEurope, defaultPref, settleProductUpdatesDefault } from '../notificationPrefs';
 
 beforeEach(() => {
   selectResults.length = 0;
@@ -65,5 +65,37 @@ describe('saveNotificationPrefs', () => {
     selectResults.push({ data: { notification_preferences: { push: true } }, error: null });
     await saveNotificationPref('email', false);
     expect(updateMock).toHaveBeenCalledWith({ notification_preferences: { push: true, email: false } });
+  });
+});
+
+// UX audit W-10: product news is opt-in in Europe.
+describe('product news in Europe', () => {
+  it('Europe is read from the time zone', () => {
+    expect(inEurope('Europe/Rome')).toBe(true);
+    expect(inEurope('Europe/Madrid')).toBe(true);
+    expect(inEurope('Atlantic/Canary')).toBe(true);
+    expect(inEurope('America/New_York')).toBe(false);
+    expect(inEurope('')).toBe(false);
+  });
+
+  it('never chosen: off in Europe, on elsewhere; push and email stay on', () => {
+    expect(defaultPref('product_updates', 'Europe/Rome')).toBe(false);
+    expect(defaultPref('product_updates', 'America/New_York')).toBe(true);
+    expect(defaultPref('push', 'Europe/Rome')).toBe(true);
+    expect(defaultPref('email', 'Europe/Rome')).toBe(true);
+  });
+
+  it('a European account with no choice yet is saved as off, once', async () => {
+    selectResults.push({ data: { notification_preferences: { push: true } }, error: null });
+    selectResults.push({ data: { notification_preferences: { push: true } }, error: null });
+    await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('saved');
+    expect(updateMock).toHaveBeenCalledWith({ notification_preferences: { push: true, product_updates: false } });
+  });
+
+  it('a choice already made stays, and nothing changes outside Europe', async () => {
+    selectResults.push({ data: { notification_preferences: { product_updates: true } }, error: null });
+    await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('kept');
+    await expect(settleProductUpdatesDefault('America/New_York')).resolves.toBe('kept');
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });
