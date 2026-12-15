@@ -148,6 +148,8 @@ export interface FollowLabelInput {
   /** The live channel (internet) is connected. */
   connected: boolean;
   bluetooth?: StageBleStatus;
+  /** The followed leader's first name, when known (C-4). */
+  leaderName?: string | null;
 }
 
 /**
@@ -155,13 +157,15 @@ export interface FollowLabelInput {
  * line: linked to the leader's phone before it picked a song is "hasn't
  * started yet", not "waiting".
  */
-export function followLabel({ following, leaderSeen, leaderHere, connected, bluetooth }: FollowLabelInput): string {
-  if (!following) return t('Follow leader');
+export function followLabel({ following, leaderSeen, leaderHere, connected, bluetooth, leaderName }: FollowLabelInput): string {
+  // The leader's first name when known (audit 12-15 C-4: "Following leader" didn't say who).
+  const who = leaderName?.trim() || null;
+  if (!following) return who ? t('Follow {name}', { name: who }) : t('Follow leader');
   if (!leaderSeen) return leaderHere ? t("Leader hasn't started yet") : t('Waiting for leader');
   // Linked to the leader's phone in any of its states (signed, an older app's, not checkable yet: #288).
   if (!connected && !bleLinked(bluetooth)) return t('Offline');
   // Online, and the leader's phone no longer on the channel nor linked: they
   // closed Live or their phone died (audit 12-15 C-6).
-  if (leaderHere === false) return t('Leader left Live');
-  return t('Following leader');
+  if (leaderHere === false) return who ? t('{name} left Live', { name: who }) : t('Leader left Live');
+  return who ? t('Following {name}', { name: who }) : t('Following leader');
 }

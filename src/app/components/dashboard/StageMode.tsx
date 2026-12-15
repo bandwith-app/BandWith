@@ -103,6 +103,9 @@ export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongF
  * leader" for members, and reordering for the band admin. Without it Stage
  * mode is the plain read-only view.
  */
+/** How long the old leader reads "{name} took the lead" (C-3). */
+const TAKEN_NOTICE_MS = 5000;
+
 export interface StageLiveControls {
   index: number;
   select: (index: number) => void;
@@ -132,6 +135,13 @@ export interface StageLiveControls {
   /** Allow Bluetooth / turn it on. */
   fixBluetooth?: () => void | Promise<void>;
   isLeader: boolean;
+  /** An admin's phone following another leader: Take the lead (audit 12-15 C-3). */
+  canTakeLead?: boolean;
+  takeLead?: () => void;
+  /** The followed leader's first name (C-4). */
+  leaderName?: string | null;
+  /** This phone's lead was taken by another admin (C-3): by whom, and when (Date.now ms). */
+  leadTaken?: { name: string | null; at: number } | null;
   /** The leader may also save (setlist, band settings): an admin, not a member named stage manager. Absent: as `isLeader`. */
   canEdit?: boolean;
   canReorder: boolean;
@@ -433,6 +443,21 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Leaving stops this phone's beat light, count-in and Play on every phone:
   // ask first (audit 12-15 C-10, one mis-tap mid-song stopped the band's click).
   const [leaveAsk, setLeaveAsk] = useState(false);
+  // One leader at a time (C-3): Take the lead asks first while someone leads; the old leader is told.
+  const [takeAsk, setTakeAsk] = useState(false);
+  const [takenShown, setTakenShown] = useState<{ name: string | null; at: number } | null>(null);
+  const leadTaken = live?.leadTaken ?? null;
+  useEffect(() => {
+    if (!leadTaken) return;
+    setTakenShown(leadTaken);
+    const timer = window.setTimeout(() => setTakenShown((s) => (s === leadTaken ? null : s)), TAKEN_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leadTaken]);
+  const takeLeadNow = () => {
+    haptic.confirm();
+    setTakeAsk(false);
+    live?.takeLead?.();
+  };
   const runsForBand =
     !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
   const requestClose = () => {
@@ -1217,6 +1242,20 @@ export const StageMode: React.FC<StageModeProps> = ({
                     </span>
                   </button>
                 )}
+                {live.canTakeLead && live.takeLead && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic.tap();
+                      // Nobody leads now: no one to ask about. Someone leads: ask first.
+                      if (live.leaderHere) setTakeAsk(true);
+                      else takeLeadNow();
+                    }}
+                    className="flex items-center min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap shrink-0"
+                  >
+                    {live.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
+                  </button>
+                )}
               </span>
             )}
           </div>
@@ -1771,6 +1810,27 @@ export const StageMode: React.FC<StageModeProps> = ({
           />
         )}
       </AnimatePresence>
+      <ConfirmSheet
+        open={takeAsk}
+        title={t('Take the lead?')}
+        body={
+          live?.leaderName
+            ? t('{name} leads now. They will be told, and the band follows you from this song.', { name: live.leaderName })
+            : t('Another admin leads now. They will be told, and the band follows you from this song.')
+        }
+        confirmLabel={t('Take the lead')}
+        cancelLabel={t('Cancel')}
+        onConfirm={takeLeadNow}
+        onCancel={() => setTakeAsk(false)}
+      />
+      {takenShown && (
+        <div
+          role="status"
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[130] max-w-[calc(100vw-32px)] px-4 py-3 rounded-full bg-white text-black bw-label-sm shadow-lg"
+        >
+          {takenShown.name ? t('{name} took the lead', { name: takenShown.name }) : t('Another admin took the lead')}
+        </div>
+      )}
       <ConfirmSheet
         open={leaveAsk}
         title={t('Leave Live?')}

@@ -5957,6 +5957,16 @@ const dict: Dictionary = {
   "Leave Live?": "Uscire da Live?",
   "The beat light, the count-in and Play stop for the whole band.": "La luce del tempo, il conteggio e Play si fermano per tutta la band.",
   "Leave": "Esci",
+  "Follow {name}": "Segui {name}",
+  "Following {name}": "Segui {name}",
+  "{name} left Live": "{name} è uscito dal Live",
+  "Take the lead": "Prendi la guida",
+  "Nobody is leading · Take the lead": "Nessuno guida · Prendi la guida",
+  "Take the lead?": "Prendere la guida?",
+  "{name} leads now. They will be told, and the band follows you from this song.": "Ora guida {name}. Glielo diremo, e la band seguirà te da questo brano.",
+  "Another admin leads now. They will be told, and the band follows you from this song.": "Ora guida un altro admin. Glielo diremo, e la band seguirà te da questo brano.",
+  "{name} took the lead": "{name} ha preso la guida",
+  "Another admin took the lead": "Un altro admin ha preso la guida",
 };
 
 export default dict;
