@@ -35,3 +35,36 @@ export function quoteTaxText(tr: Tr, q: TaxQuote, country?: string | null): stri
 export function quoteTaxLabel(lang: Locale, q: TaxQuote, country?: string | null): string {
   return quoteTaxText((s, vars) => translate(lang, s, vars), q, country);
 }
+
+/**
+ * The app's VAT wording in neutral words ("Tax"), for the moment the band's
+ * country isn't known yet (the quote screens before the band's pricing lands
+ * with nothing cached): neither VAT nor sales tax is guessed (Codex, 12-14).
+ * Keys are the VAT strings the quote screens pass to their `tax()` helper.
+ */
+const NEUTRAL_TAX: Record<string, string> = {
+  VAT: 'Tax',
+  'VAT rate': 'Tax rate',
+  'VAT exempt': 'Tax exempt',
+  'Quote at 0% VAT': 'Quote at 0% tax',
+  'Option {number} · incl. VAT {amount}': 'Option {number} · incl. tax {amount}',
+  '{rate}% VAT': '{rate}% tax',
+  'VAT {rate}': 'Tax {rate}',
+  'Billing, discounts, VAT & deposit': 'Billing, discounts, tax & deposit',
+  'Net {net} · VAT {rate}% · total {total}': 'Net {net} · Tax {rate}% · total {total}',
+  'VAT {rate}% {amount}': 'Tax {rate}% {amount}',
+};
+
+export function neutralTaxText(vat: string): string {
+  return NEUTRAL_TAX[vat] ?? vat.replace(/\bVAT\b/g, 'tax').replace(/^tax/, 'Tax');
+}
+
+/** The preview's tax line in neutral words, while the band's country isn't known yet. */
+export function quoteTaxNeutralLabel(lang: Locale, q: TaxQuote): string {
+  const rate = Number(q.vatRate) || 0;
+  if (q.vatExempt || q.reverseCharge) return translate(lang, 'Tax exempt');
+  return rate > 0 ? translate(lang, 'Tax {rate}%', { rate }) : '';
+}
+
+/** Every VAT string the neutral wording covers (tests check each is translated). */
+export const NEUTRAL_TAX_KEYS = Object.freeze({ ...NEUTRAL_TAX });

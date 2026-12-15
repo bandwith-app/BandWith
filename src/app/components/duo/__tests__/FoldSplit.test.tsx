@@ -191,4 +191,11 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     render(<QuoteDeskMode title="Matrimonio" lines={[{ id: 'l1', description: 'Band', quantity: 1, unitPrice: 1000 }]} vatRate={22} taxCountry="IT" onQuantityChange={() => {}} onSend={() => {}} />);
     expect(document.body.textContent).toContain('IVA 22%');
   });
+
+  it('QuoteDeskMode: while the band’s country is not known yet, the neutral Tax, never a guessed VAT (12-14)', () => {
+    tabletop();
+    render(<QuoteDeskMode title="Chen wedding" lines={[{ id: 'l1', description: 'Band', quantity: 1, unitPrice: 1000 }]} vatRate={21} taxCountry={null} taxKnown={false} onQuantityChange={() => {}} onSend={() => {}} />);
+    expect(document.body.textContent).toContain('Tax 21%');
+    expect(document.body.textContent).not.toMatch(/IVA|VAT/);
+  });
 });

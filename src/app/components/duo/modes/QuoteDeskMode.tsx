@@ -75,6 +75,8 @@ export interface QuoteDeskModeProps {
    * to a New York band (12-14).
    */
   taxCountry?: string | null;
+  /** False while the band's country isn't known yet: the neutral word ("Tax"), not a guessed VAT. */
+  taxKnown?: boolean;
   depositPercentage?: number;
   /** Controlled highlighted line; otherwise the last one touched on the Deck. */
   activeLineId?: string | null;
@@ -108,6 +110,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
   vatExempt = false,
   reverseCharge = false,
   taxCountry,
+  taxKnown = true,
   depositPercentage,
   activeLineId,
   onActiveLineChange,
@@ -140,7 +143,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
     [lines, discountType, discountValue, vatRate, vatExempt, reverseCharge],
   );
   const preset = taxCountry ? findCountryPreset(taxCountry) : undefined;
-  const taxLabel = preset ? t(preset.taxLabel) : t('VAT');
+  const taxLabel = !taxKnown ? t('Tax') : preset ? t(preset.taxLabel) : t('VAT');
   const taxLine = vatExempt
     ? t('{tax} exempt', { tax: taxLabel })
     : reverseCharge

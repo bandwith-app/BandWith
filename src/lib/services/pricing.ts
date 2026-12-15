@@ -765,15 +765,32 @@ export function cachedBandCountry(bandId: string | null | undefined): string | n
   }
 }
 
+/** The answers getBandPricing gave as the app's defaults because the band's settings
+ * couldn't be read (offline, nothing cached). Kept per answer, not per band, so two
+ * loads in flight never mark each other (Codex on #593). */
+const fallbackAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True when these settings are the app's defaults that getBandPricing answered in
+ * place of the band's settings it couldn't read (offline with nothing cached). The
+ * quote then offers no add-on and guesses no tax word from them (Codex, 12-14).
+ */
+export function isFallbackPricing(settings: BandPricingSettings): boolean {
+  return fallbackAnswers.has(settings);
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
+  // The band's row was read: with no settings in it, the defaults are the band's own.
+  let readBand = effectiveId === 'default';
 
   try {
     if (effectiveId !== 'default') {
       // Admins only (077): members get no row and never see the band's
       // rates or bank details. Their currency comes from pricing_currency.
       const { data, error } = await getBandPrivate([effectiveId]);
+      if (!error) readBand = true;
 
       if (!error && data.length === 0) {
         // Not an admin of this band: drop any copy an older version cached.
@@ -784,7 +801,8 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       const settings = data[0]?.private?.pricing_settings;
       if (!error && settings) {
         const normalized = normalizeBandPricingSettings(settings as BandPricingSettings, effectiveId);
-        localStorage.setItem(localKey, JSON.stringify(normalized));
+        // A full storage must not throw the band's settings away for the defaults.
+        try { localStorage.setItem(localKey, JSON.stringify(normalized)); } catch { /* storage unavailable */ }
         setActiveCurrency(normalized.currency, effectiveId);
         return normalized;
       }
@@ -804,7 +822,9 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     // Ignore JSON parse errors
   }
 
-  return normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+  const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+  if (!readBand) fallbackAnswers.add(defaults);
+  return defaults;
 }
 
 /**

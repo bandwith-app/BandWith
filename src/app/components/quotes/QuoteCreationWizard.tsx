@@ -62,6 +62,7 @@ import {
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
   getBandPricing,
+  isFallbackPricing,
   cachedBandCountry,
   DEFAULT_BAND_PRICING,
   calculateLineupBaseFromSettings,
@@ -81,7 +82,7 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
-import { quoteTaxCountry, quoteTaxLabel } from '@/lib/quoteTax';
+import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel } from '@/lib/quoteTax';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -455,6 +456,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     void refreshMembers?.();
   }, []);
   const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
+  // The band whose price list has landed (getBandPricing below). Until then the
+  // settings are the app's defaults: no add-on from them is offered and no tax word
+  // is guessed from them (Codex on main, 12-14).
+  const [pricingLoadedFor, setPricingLoadedFor] = useState<string | null>(null);
+  // The band `pricingSettings` came from: after a switch they are another band's (or its
+  // fallback) until this band's answer lands (Codex on #593).
+  const [pricingSettingsFor, setPricingSettingsFor] = useState<string | null>(null);
+  const currentBandId = selectedBand?.id || 'default';
+  const pricingLoaded = pricingLoadedFor === currentBandId && pricingSettingsFor === currentBandId;
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -466,10 +476,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // Until the band's pricing has loaded (the defaults have no country), the country its last load
   // cached: a New York band read "VAT 21%" for a moment (Codex on #587). Only the word: the
   // pricing itself waits for the load (starting from the cache could save stale prices).
-  const bandCountry = pricingSettings.country || cachedBandCountry(selectedBand?.id) || undefined;
+  const cachedCountry = cachedBandCountry(selectedBand?.id);
+  // Before the load the settings are the defaults, or a band we just left (Claude review).
+  const bandCountry = (pricingLoaded ? pricingSettings.country : undefined) || cachedCountry || undefined;
+  // With nothing cached, the defaults' euro made a New York band read "VAT" until the
+  // load: until the band's country is known, the neutral word ("Tax").
+  const taxKnown = pricingLoaded || !!cachedCountry;
   const bandTaxCountry = quoteTaxCountry(bandCountry, quoteCurrency);
   const salesTax = bandTaxCountry === 'US';
-  const tax = (vat: string, sales: string, vars?: Record<string, string | number>) => t(salesTax ? sales : vat, vars);
+  const tax = (vat: string, sales: string, vars?: Record<string, string | number>) =>
+    t(taxKnown ? (salesTax ? sales : vat) : neutralTaxText(vat), vars);
   const currencySymbol = useMemo(() => symbolOf(quoteCurrency), [quoteCurrency]);
 
   const availableMusicians = useMemo<QuoteMusician[]>(() => {
@@ -643,6 +659,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [customItems, setCustomItems] = useState<QuoteCustomItem[]>(
     initialData?.customItems || []
   );
+  // The add-ons picked from a band's list (not typed by hand, not the saved quote's own):
+  // on a new quote they go the moment the band changes, at that band's prices or not
+  // (Codex on #593: shared ids, a save before the next list lands).
+  const [pickedFromList, setPickedFromList] = useState<{ bandId: string; ids: string[] }>({ bandId: currentBandId, ids: [] });
+  if (pickedFromList.bandId !== currentBandId) {
+    const dropped = pickedFromList.ids;
+    setPickedFromList({ bandId: currentBandId, ids: [] });
+    if (!isEditing && dropped.length) setCustomItems(prev => prev.filter(it => !dropped.includes(it.id)));
+  }
   const [discountType, setDiscountType] = useState<'none' | 'percentage' | 'fixed'>(
     initialData?.discountType || 'none'
   );
@@ -732,6 +757,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Smart Initialization on Load
   const hasInitializedPricingRef = useRef(false);
+  // The band whose list last landed, and that list (to keep it over a later fallback, and
+  // to drop its add-ons from a new quote when the band changes).
+  const loadedPricingRef = useRef<{ bandId: string; settings: BandPricingSettings } | null>(null);
 
   useEffect(() => {
     const effectiveBandId = selectedBand?.id || 'default';
@@ -739,7 +767,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
     getBandPricing(effectiveBandId).then(settings => {
       if (isCancelled) return;
+      const last = loadedPricingRef.current;
+      const fallback = isFallbackPricing(settings);
+      // Offline with nothing cached the answer is the app's defaults, not the band's list:
+      // never "loaded" on them, and a list that already landed for this band comes back
+      // (a later refresh, or a return from another band) (Codex on #593).
+      if (fallback && last?.bandId === effectiveBandId) {
+        setPricingSettings(last.settings);
+        setPricingSettingsFor(effectiveBandId);
+        return;
+      }
+      if (!fallback) {
+        loadedPricingRef.current = { bandId: effectiveBandId, settings };
+        setPricingLoadedFor(effectiveBandId);
+      }
       setPricingSettings(settings);
+      setPricingSettingsFor(effectiveBandId);
 
       if (
         !hasInitializedPricingRef.current &&
@@ -865,6 +908,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           setValidityDays(settings.default_validity_days);
         }
       }
+    }).catch(err => {
+      // Never in practice (getBandPricing answers from its cache or the defaults): add-ons stay
+      // hidden and the tax word neutral, rather than guessed.
+      console.warn('[quote] band pricing failed to load:', err);
     });
 
     return () => {
@@ -912,6 +959,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Sync per_person / per_km service quantities in customItems when lineup count or travel distance changes
   useEffect(() => {
+    // The defaults' prices would overwrite a saved quote's add-ons before the band's list lands.
+    if (!pricingLoaded) return;
     const serviceById = new Map(
       (pricingSettings.custom_services || []).map(s => [s.id, s])
     );
@@ -941,7 +990,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       });
       return changed ? next : prev;
     });
-  }, [allMusicians.length, travelDistanceKm, distanceUnit, pricingSettings.custom_services, pricingSettings.core_members_count]);
+  }, [pricingLoaded, allMusicians.length, travelDistanceKm, distanceUnit, pricingSettings.custom_services, pricingSettings.core_members_count]);
 
   // Distance & Flexible Travel Calculation
   const computeTravelFeeForDistance = useCallback(
@@ -1317,6 +1366,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     srv.unit === 'per_km' ? ratePerUnit(srv.price, distanceUnit) : srv.price;
 
   const toggleBandCustomService = (srv: CustomService) => {
+    if (!pricingLoaded) return;
+    const exists = customItems.some(it => it.id === srv.id || it.name === srv.name);
+    setPickedFromList(p => ({ ...p, ids: exists ? p.ids.filter(id => id !== srv.id) : [...p.ids, srv.id] }));
     setCustomItems(prev => {
       const exists = prev.some(it => it.id === srv.id || it.name === srv.name);
       if (exists) {
@@ -1614,9 +1666,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     }
   };
 
+  // Only the band's own list, once it has landed (the defaults' add-ons, at the
+  // defaults' prices, could be picked and saved while it loaded).
   const activeCatalogServices = useMemo(
-    () => (pricingSettings.custom_services || []).filter(s => s.is_active),
-    [pricingSettings.custom_services]
+    () => (pricingLoaded ? (pricingSettings.custom_services || []).filter(s => s.is_active) : []),
+    [pricingLoaded, pricingSettings.custom_services]
   );
 
   const activePackages = useMemo(
@@ -3053,6 +3107,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       reverseCharge={reverseCharge}
       billingCountry={billingCountry}
       taxCountry={bandTaxCountry}
+      taxKnown={taxKnown}
       depositPercentage={depositRequired ? depositPercentage : undefined}
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
@@ -3397,7 +3452,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     ];
     // The same tax line the client gets in the PDF (quoteTax.ts): "Sales tax
     // (exempt)" for a US band, none at all when there is nothing to say.
-    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry);
+    // Until the band's country is known, the neutral word (the total still holds the tax, so
+    // the row stays: it would guess VAT).
+    const vatLabel = taxKnown
+      ? quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry)
+      : quoteTaxNeutralLabel(docLang, { vatExempt, reverseCharge, vatRate });
 
     const clientCard = (
       <ComposerCard n={1} title={t('Client & event')} done={doneClient}>

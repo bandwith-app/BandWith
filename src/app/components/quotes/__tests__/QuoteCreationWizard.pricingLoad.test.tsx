@@ -1,0 +1,252 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
+
+// Codex on main (12-14): until the band's price list has loaded, the quote showed
+// the app's default add-ons (with their default prices) and the tax word of the
+// default currency: a New York band with nothing cached read "VAT" for a moment,
+// and could pick, price and save an add-on the band doesn't sell. Made-up band
+// and client (New York).
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+const bandState = vi.hoisted(() => ({ band: { id: 'b1', name: 'Hudson Line', members: [] as unknown[] } }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: bandState.band, refreshMembers: vi.fn() }),
+  useOptionalBand: () => ({ selectedBand: bandState.band }),
+}));
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const pricing = vi.hoisted(() => ({
+  release: [] as Array<() => void>,
+  settings: {} as Record<string, unknown>,
+  fallback: false,
+  fallbacks: new WeakSet<object>(),
+}));
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown>;
+  return {
+    ...real,
+    isFallbackPricing: (s: object) => pricing.fallbacks.has(s),
+    // Held until the test lets it land.
+    getBandPricing: vi.fn(
+      () =>
+        new Promise((resolve) => {
+          pricing.release.push(() => {
+            const answer = { ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings };
+            if (pricing.fallback) pricing.fallbacks.add(answer);
+            resolve(answer);
+          });
+        }),
+    ),
+  };
+});
+vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
+vi.mock('@/app/components/composer/Composer', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/composer/Composer')>()),
+  useComposerLayout: () => ({ composer: true, landscape: true }),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteCreationWizard } from '../QuoteCreationWizard';
+import { WEDDING_SERVICE_PRESETS } from '@/lib/services/pricing';
+
+afterEach(() => {
+  cleanup();
+  pricing.release = [];
+  pricing.fallback = false;
+  bandState.band = { id: 'b1', name: 'Hudson Line', members: [] };
+  localStorage.clear();
+});
+
+const quote = {
+  clientName: 'Maya Chen',
+  clientEmail: 'maya@example.com',
+  eventName: 'Chen wedding',
+  eventType: 'wedding' as const,
+  eventDate: '2027-06-12',
+  eventTimeStart: '19:00',
+  venueName: 'The Loft, Brooklyn',
+  venueCity: 'Brooklyn',
+};
+
+const bandService = { id: 'srv-sax', name: 'Sax on the rooftop', price: 400, unit: 'flat', is_active: true };
+
+async function openComposer(initialData: Record<string, unknown> = quote) {
+  render(<QuoteCreationWizard initialData={initialData as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+  await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+}
+
+async function land() {
+  await act(async () => {
+    const pending = pricing.release;
+    pricing.release = [];
+    pending.forEach((r) => r());
+    await new Promise((r) => setTimeout(r, 20));
+  });
+}
+
+const presetName = (WEDDING_SERVICE_PRESETS.find((s) => s.is_active) ?? WEDDING_SERVICE_PRESETS[0]).name;
+
+describe('quote: nothing from the price list before it has loaded', () => {
+  it('the default add-ons are not offered while the band’s list loads; the band’s own ones are, once it lands', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    await openComposer();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Sax on the rooftop/ })).toBeNull();
+
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+  }, 20_000);
+
+  it('a New York band with nothing cached never reads VAT while the pricing loads, then reads Sales tax', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    await openComposer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    expect(document.body.textContent).not.toMatch(/VAT|IVA/);
+    expect(document.body.textContent).not.toMatch(/Sales tax/i);
+    expect(screen.getAllByText('Tax exempt').length).toBeGreaterThan(0);
+
+    await land();
+    expect((await screen.findAllByText('Sales tax exempt')).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+  }, 20_000);
+
+  it('a band in Italy with nothing cached reads VAT once its pricing lands (no Sales tax on the way)', async () => {
+    pricing.settings = { country: 'IT', currency: 'EUR', default_vat_rate: 22 };
+    await openComposer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    expect(document.body.textContent).not.toMatch(/Sales tax|VAT/);
+    await land();
+    expect((await screen.findAllByText('VAT exempt')).length).toBeGreaterThan(0);
+  }, 20_000);
+
+  it('a New York band with its country cached reads Sales tax at once, no neutral word on the way', async () => {
+    localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify({ country: 'US', currency: 'USD' }));
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    await openComposer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    expect(screen.getAllByText('Sales tax exempt').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Tax exempt')).toEqual([]);
+  }, 20_000);
+
+  it('offline with nothing cached the answer is the app’s defaults: still no default add-on, no VAT', async () => {
+    pricing.fallback = true;
+    pricing.settings = {};
+    await openComposer();
+    await land();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
+  }, 20_000);
+
+  it('the preview keeps a neutral tax line while loading, so its lines add up to the total', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    await openComposer();
+    expect(document.body.textContent).toMatch(/Tax 21%/);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+  }, 20_000);
+
+  it('a saved quote’s add-on keeps its own price while the list loads', async () => {
+    const preset = WEDDING_SERVICE_PRESETS.find((s) => s.unit === 'per_person')!;
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    render(
+      <QuoteCreationWizard
+        initialData={{ ...quote, id: 'q1', customItems: [{ id: preset.id, name: preset.name, price: 999, amount: 999, quantity: 1 }] } as never}
+        onClose={vi.fn()}
+        onCreate={onCreate}
+        holdsDate={false}
+      />,
+    );
+    await screen.findByText('Editing', undefined, { timeout: 10_000 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.body.textContent).toMatch(/Net €999/);
+    expect(document.body.textContent).not.toMatch(new RegExp(`Net €${(preset.price * 4).toLocaleString('en-US')}\\b`));
+  }, 20_000);
+
+  it('after the band’s list landed, a later offline answer (the defaults) does not replace it', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+
+    // A roster refresh asks again; this time the answer is the offline fallback.
+    bandState.band = { ...bandState.band, members: [{ user_id: 'u1', name: 'Lena P.', instrument: 'Keys', role: 'member' }] };
+    pricing.fallback = true;
+    pricing.settings = {};
+    view.rerender(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await land();
+    expect(screen.getByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/VAT/);
+  }, 20_000);
+
+  it('switching band drops the add-ons picked from the last band’s list (never saved at its prices)', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const onCreate = vi.fn();
+    const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
+    expect(document.body.textContent).toMatch(/\$400/);
+
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [{ ...bandService, id: 'srv-horns', name: 'Horn section' }] };
+    view.rerender(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await land();
+    expect(await screen.findByRole('button', { name: /Horn section/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Sax on the rooftop/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = JSON.stringify(onCreate.mock.calls[0][0]);
+    expect(saved).not.toMatch(/Sax on the rooftop|srv-sax/);
+  }, 20_000);
+
+  it('switching band drops a picked add-on even when the new band lists the same one at another price, and before its list lands', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const onCreate = vi.fn();
+    const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />;
+    const view = render(el());
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
+
+    // Band B sells the same add-on at $800; save before its list has even landed.
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [{ ...bandService, price: 800 }] };
+    view.rerender(el());
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(JSON.stringify(onCreate.mock.calls[0][0])).not.toMatch(/srv-sax|Sax on the rooftop/);
+  }, 20_000);
+
+  it('back on a band whose list landed, an offline answer brings its list back, not the defaults', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />;
+    const view = render(el());
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.fallback = true;
+    pricing.settings = {};
+    view.rerender(el());
+    await land();
+    bandState.band = { id: 'b1', name: 'Hudson Line', members: [] };
+    view.rerender(el());
+    // Before b1's answer: b2's defaults are on screen, not b1's list: nothing offered.
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+  }, 20_000);
+});
