@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Vede ogni musicista da pagare su ogni gig, registra ogni pagamento e vede chi l’ha confermato." },
             { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in Tocca a te nella Home, con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e il pagamento, con **Ricevuto** da toccare quando i soldi sono arrivati. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
-            { role: "deputy", text: "Vede solo il compenso offerto nella sua richiesta. I sostituti non sono in Compensi e pagamenti e in BandWith non vengono segnati come pagati: pagali fuori dall’app." },
+            { role: "deputy", text: "Vede solo il compenso offerto nella sua richiesta. Gli admin vedono il sostituto prenotato sotto **SOSTITUTI · {count}** in Compensi e pagamenti, con quel compenso tolto dalla cassa della band. In BandWith i sostituti non vengono segnati come pagati: pagali fuori dall’app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Su un tablet lo spazio di lavoro del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },

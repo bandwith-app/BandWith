@@ -1452,7 +1452,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda → Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
       ],
     },
     {

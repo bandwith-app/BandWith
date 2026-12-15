@@ -181,6 +181,24 @@ export async function listDeputyRequests(eventId: string) {
 export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]): string[] =>
   requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => r.replaces_user_id as string);
 
+/** A sub booked for the gig, as Fee & payouts lists them (admins only). */
+export interface SubFee {
+  id: string;
+  name: string;
+  role: string | null;
+  fee: number;
+}
+
+/**
+ * Audit 12-15 D-15: the subs booked for a gig (the first yes, 253) and the
+ * fee offered to them. The band pays them out of the band fee, outside the
+ * app, so the band fund and the profit take it off.
+ */
+export const bookedSubs = (requests: Pick<DeputyRequest, 'id' | 'status' | 'deputy_name' | 'role' | 'fee_offered'>[]): SubFee[] =>
+  requests
+    .filter((r) => r.status === 'available')
+    .map((r) => ({ id: r.id, name: r.deputy_name, role: r.role, fee: Math.max(0, Number(r.fee_offered) || 0) }));
+
 /** The same for Home, without loading the whole requests (admins only, by the table's policy). */
 export async function listCoveredMembers(eventId: string): Promise<string[]> {
   const { data, error } = await supabase

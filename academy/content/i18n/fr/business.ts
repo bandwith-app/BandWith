@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert, note chaque paiement et voit qui l’a confirmé." },
             { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
-            { role: "deputy", text: "Voit seulement le cachet proposé dans sa demande. Les remplaçants ne sont pas dans Cachet & paiements et ne sont pas marqués payés dans BandWith : paie-les hors de l’app." },
+            { role: "deputy", text: "Voit seulement le cachet proposé dans sa demande. Les admins voient le remplaçant réservé sous **REMPLAÇANTS · {count}** dans Cachet & paiements, ce cachet étant retiré de la caisse du groupe. Les remplaçants ne sont pas marqués payés dans BandWith : paie-les hors de l’app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },

@@ -1452,7 +1452,7 @@ const gigs: AreaText = {
             "**Annulla richiesta** ritira una richiesta.",
           ],
         },
-        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band → Sostituti.** Vedi [[deputies]]." },
+        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },
       ],
     },
     {

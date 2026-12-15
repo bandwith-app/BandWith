@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, hält jede Zahlung fest und sieht, wer sie bestätigt hat." },
             { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter Du bist dran auf Start, mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und die Auszahlung, mit **Erhalten** zum Antippen, wenn das Geld angekommen ist. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]]). Mitglieder können Gagen und Auszahlungen nicht ändern." },
-            { role: "deputy", text: "Sieht nur die Gage, die in der Anfrage angeboten wird. Vertretungen stehen nicht unter Gage & Auszahlungen und werden in BandWith nicht als bezahlt markiert: bezahle sie außerhalb der App." },
+            { role: "deputy", text: "Sieht nur die Gage, die in der Anfrage angeboten wird. Admins sehen die gebuchte Vertretung unter **VERTRETUNGEN · {count}** bei Gage & Auszahlungen, ihre Gage geht von der Bandkasse ab. Vertretungen werden in BandWith nicht als bezahlt markiert: bezahle sie außerhalb der App." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },

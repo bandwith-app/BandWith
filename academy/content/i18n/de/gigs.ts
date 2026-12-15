@@ -1447,7 +1447,7 @@ const gigs: AreaText = {
             "**Anfrage absagen** zieht eine Anfrage zurück.",
           ],
         },
-        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder → Vertretungen hinzu.** Siehe [[deputies]]." },
+        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
       ],
     },
     {

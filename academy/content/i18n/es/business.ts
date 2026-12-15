@@ -903,7 +903,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto, registra cada pago y ve quién lo ha confirmado." },
             { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en Te toca, en Inicio, con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y el pago, con **Recibido** para tocar cuando ha llegado el dinero. Los miembros no pueden cambiar cachés ni pagos. **Mi dinero** recoge cada concierto y cada pago del año ([[my-money]])." },
-            { role: "deputy", text: "Solo ve el caché ofrecido en su solicitud. Los sustitutos no están en Caché y pagos y en BandWith no se marcan como pagados: págales fuera de la app." },
+            { role: "deputy", text: "Solo ve el caché ofrecido en su solicitud. Los admins ven al sustituto reservado en **SUSTITUTOS · {count}** en Caché y pagos, con ese caché descontado del fondo de la banda. En BandWith los sustitutos no se marcan como pagados: págales fuera de la app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "En una tablet, el espacio de trabajo del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },

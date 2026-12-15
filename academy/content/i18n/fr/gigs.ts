@@ -1452,7 +1452,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe → Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
       ],
     },
     {

@@ -39,8 +39,8 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, preferred_language text);
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
-CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, title text, event_date date, date date, setlist_id uuid);
-CREATE TABLE public.event_members (event_id uuid, user_id uuid);
+CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, title text, event_date date, date date, setlist_id uuid, fee numeric, client_price numeric);
+CREATE TABLE public.event_members (event_id uuid, user_id uuid, fee numeric);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int);
 CREATE TABLE public.setlist_songs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), setlist_id uuid, song_id uuid, position int, set_number int);
 CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid, name text, instrument text, user_id uuid);
@@ -80,8 +80,9 @@ await db.exec(`
 INSERT INTO bands VALUES ('${BAND}', 'The Hudson Line');
 INSERT INTO profiles VALUES ('${ADMIN}', 'en'), ('${BASSIST}', 'it'), ('${DRUMMER}', 'en'), ('${USER_A}', 'en'), ('${USER_B}', 'it'), ('${OUTSIDER}', 'en');
 INSERT INTO band_members VALUES ('${BAND}', '${ADMIN}', 'admin'), ('${BAND}', '${BASSIST}', 'member'), ('${BAND}', '${DRUMMER}', 'member');
-INSERT INTO events VALUES ('${GIG}', '${BAND}', 'Brooklyn Bowl', '2027-01-15', '2027-01-15', '${LIST}');
-INSERT INTO event_members VALUES ('${GIG}', '${ADMIN}'), ('${GIG}', '${DRUMMER}');
+-- The band's fee, the client's price and the members' fees: never on a sub's page (hub condition for 253).
+INSERT INTO events VALUES ('${GIG}', '${BAND}', 'Brooklyn Bowl', '2027-01-15', '2027-01-15', '${LIST}', 4321, 8765);
+INSERT INTO event_members VALUES ('${GIG}', '${ADMIN}', 911), ('${GIG}', '${DRUMMER}', 777);
 INSERT INTO songs VALUES ('${SONG1}', '${BAND}', 'Superstition', 'Stevie Wonder', 'Ebm', 100), ('${SONG2}', '${BAND}', 'September', 'EW&F', 'A', 126),
   ('${OTHER_SONG}', '${BAND}', 'Not on this gig', null, null, null);
 INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${LIST}', '${SONG2}', 2, 1), ('${LIST}', '${SONG1}', 1, 1);
@@ -158,6 +159,16 @@ ok(viewB?.covered === true && !('setlist' in viewB), `a covered sub: "covered", 
 const viewD = await extras('tok-d');
 ok(viewD?.covered === false && !('setlist' in viewD), `a sub not booked yet sees no setlist (${JSON.stringify(viewD)})`);
 ok((await extras('no-such-token')) === null, 'a wrong token reads nothing');
+ok((await extras(null)) === null && (await extras('')) === null, 'a missing or empty token reads nothing');
+// Token A reads request A only: nothing of the other subs' requests (names, fees, notes).
+const aText = JSON.stringify(viewA);
+ok(!/Bea Kim|Cal Ortiz|Dee Park|tok-b|tok-c|tok-d/.test(aText), `token A carries nothing of request B (${aText.slice(0, 120)})`);
+ok(JSON.stringify(await extras('tok-b')) !== aText, 'and token B reads its own request, not A');
+// Privacy: only "covered" and the gig's setlist (title, artist, key, BPM, set), never money.
+ok(Object.keys(viewA ?? {}).every((k) => ['covered', 'setlist'].includes(k)), `extras holds only covered + setlist (${Object.keys(viewA ?? {})})`);
+ok((viewA?.setlist ?? []).every((x) => Object.keys(x).every((k) => ['title', 'artist', 'key', 'bpm', 'set'].includes(k))), 'each song: title, artist, key, BPM, set only');
+ok(!/4321|8765|911|777|\b120\b/.test(aText), 'no band fee, client price, member fee or other sub fee');
+ok(!(viewA?.setlist ?? []).some((x) => x.title === 'Not on this gig'), 'only that gig\'s setlist, not the repertoire');
 
 // The page (anon) reads both.
 const as = async (uid, sql, params) => {

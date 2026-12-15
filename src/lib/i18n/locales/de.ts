@@ -2623,7 +2623,7 @@ const dict: Dictionary = {
   "Replacing {name}": "Ersatz für {name}",
   "Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.": "Sende eine Anfrage für {event} · {date}. WhatsApp, Nachrichten oder Mail öffnet sich mit allen Details.",
   "Could not load the subs. Try again.": "Vertretungen konnten nicht geladen werden. Versuch es noch mal.",
-  "No subs yet. Add them in Band members → Subs.": "Noch keine Vertretungen. Füge sie unter Bandmitglieder → Vertretungen hinzu.",
+  "No subs yet. Add them in Band members, under Subs.": "Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.",
   "Add subs": "Vertretungen hinzufügen",
   "usual fee {fee}": "übliche Gage {fee}",
   "Sub": "Vertretung",
@@ -5964,6 +5964,9 @@ const dict: Dictionary = {
   "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Zum Auswählen öffne die Angebotsseite, die dir {band} geschickt hat: Wähl dort eine Option und nimm sie an.",
   "The client chose {option}": "Der Kunde hat {option} gewählt",
   "(201) 555-0142": "+49 151 2345 6789",
+  "SUBS · {count}": "VERTRETUNGEN · {count}",
+  "Sub · {role}": "Vertretung · {role}",
+  "Pay subs outside the app. Their fee comes out of the band fund.": "Bezahle Vertretungen außerhalb der App. Ihre Gage geht von der Bandkasse ab.",
 };
 
 export default dict;

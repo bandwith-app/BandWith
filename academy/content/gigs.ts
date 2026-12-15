@@ -1461,7 +1461,7 @@ const gigs: AreaModule = {
             '**Cancel request** withdraws a request.',
           ],
         },
-        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only. With no subs yet, the sheet says **No subs yet. Add them in Band members → Subs.** See [[deputies]].' },
+        { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only. With no subs yet, the sheet says **No subs yet. Add them in Band members, under Subs.** See [[deputies]].' },
       ],
     },
     {

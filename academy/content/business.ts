@@ -916,7 +916,7 @@ const business: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig, records each payment and sees who confirmed it.' },
             { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
-            { role: 'deputy', text: 'Sees only the fee offered in their request. Subs are not on Fee & payouts and are not marked paid in BandWith: pay them outside the app.' },
+            { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Fee & payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
           ],
         },
         { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
