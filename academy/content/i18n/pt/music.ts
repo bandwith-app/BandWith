@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Significado"],
           rows: [
-            ["**Pronta**", "A banda toca. As músicas que um admin adiciona ou importa começam aqui."],
-            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada começa aqui."],
+            ["**Pronta**", "A banda toca. As músicas que um admin adiciona começam aqui."],
+            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada e uma lista de músicas importada começam aqui."],
             ["**Sugerida**", "Um membro propôs. Espera um admin aprovar ou recusar."],
           ],
         },
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Uma música que já está na biblioteca fica de fora: mesmo título e artista, ou mesmo título quando a linha não tem artista. Se quase toda linha tiver uma só palavra, a prévia avisa que o texto pode estar quebrado em várias linhas. As músicas importadas entram como **Pronta**.",
+          text: "Uma música que já está na biblioteca fica de fora: mesmo título e artista, ou mesmo título quando a linha não tem artista. Se quase toda linha tiver uma só palavra, a prévia avisa que o texto pode estar quebrado em várias linhas. As músicas importadas entram como **Aprendendo**, para a banda conferir; ligue **Prontas para tocar** na prévia para adicioná-las como **Pronta**.",
         },
         {
           type: "steps",

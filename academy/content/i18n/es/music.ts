@@ -44,8 +44,8 @@ const music: AreaText = {
           type: "table",
           head: ["Estado", "Significado"],
           rows: [
-            ["**Lista**", "La banda la toca. Las canciones que añade o importa un admin empiezan aquí."],
-            ["**Aprendiendo**", "La banda la está preparando. Una sugerencia aprobada empieza aquí."],
+            ["**Lista**", "La banda la toca. Las canciones que añade un admin empiezan aquí."],
+            ["**Aprendiendo**", "La banda la está preparando. Una sugerencia aprobada y una lista de canciones importada empiezan aquí."],
             ["**Sugerida**", "La ha propuesto un miembro. Espera a que un admin la apruebe o la rechace."],
           ],
         },
@@ -799,7 +799,7 @@ const music: AreaText = {
             "Hasta 2000 canciones por archivo.",
           ],
         },
-        { type: "p", text: "Una canción que ya está en la biblioteca se descarta: mismo título y artista, o mismo título si la línea no tiene artista. Si casi todas las líneas son una sola palabra, la vista previa avisa de que el texto puede estar partido en varias líneas. Las canciones importadas se añaden como **Lista**." },
+        { type: "p", text: "Una canción que ya está en la biblioteca se descarta: mismo título y artista, o mismo título si la línea no tiene artista. Si casi todas las líneas son una sola palabra, la vista previa avisa de que el texto puede estar partido en varias líneas. Las canciones importadas se añaden como **Aprendiendo**, para que la banda las revise; activa **Listas para tocar** en la vista previa para añadirlas como **Lista**." },
         {
           type: "steps",
           title: "Elige de nuestra lista de canciones",

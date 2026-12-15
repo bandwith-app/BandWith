@@ -45,6 +45,7 @@ import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/del
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
+import { Toggle } from '@/app/components/bw/Toggle';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
 import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
@@ -489,6 +490,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
   const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
+  const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmNode, confirm] = useConfirm();
@@ -514,6 +517,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         return;
       }
       setNotice(null);
+      setImportAsReady(false);
       setImportPreview({ fileName: file.name, list });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
@@ -536,8 +540,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         bpm: p.bpm,
         duration_seconds: p.duration,
         genre: p.genre,
-        // The import is admin-only (button and RLS): straight into the library.
-        status: 'ready' as const,
+        // The import is admin-only (button and RLS). Learning unless the admin says they are ready.
+        status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
     );
@@ -1356,6 +1360,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   })}
                 </span>
               )}
+              <label className="flex items-start gap-3 pt-2 cursor-pointer">
+                <span className="flex-1 flex flex-col gap-0.5">
+                  <span className="bw-label-md text-sheet-foreground">{t('Ready to play')}</span>
+                  <span className="bw-body-sm">{importAsReady ? t('They come in as Ready.') : t('Off: they come in as Learning, so the band can check them first.')}</span>
+                </span>
+                <Toggle checked={importAsReady} onCheckedChange={setImportAsReady} aria-label={t('Ready to play')} />
+              </label>
             </>
           )
         }
