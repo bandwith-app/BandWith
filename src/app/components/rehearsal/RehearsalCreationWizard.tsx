@@ -53,6 +53,9 @@ import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { defaultSeriesEnd, readSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
+import { rehearsalCadence } from '@/app/components/event/format';
+import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { recentRehearsalPlaces, type PlaceSourceEvent } from '@/lib/rehearsalPlaces';
 import { FitText, FIT } from '@/app/components/bw/FitText';
 
@@ -62,6 +65,9 @@ interface TaskTemplateDB {
   category: string;
   tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
 }
+
+/** The series' end: as picked, else 3 months from its first date (owner request Dec 15). */
+const seriesEndOf = (d: { date: string; seriesEnd?: SeriesEnd }): SeriesEnd => d.seriesEnd ?? defaultSeriesEnd(d.date || '');
 
 function dbSongToRehearsalSong(song: Song): RehearsalSong {
   const secs = song.duration_seconds || 0;
@@ -471,6 +477,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     time: editingEvent?.time?.slice(0, 5) || '20:00',
     duration: '2h',
     recurrence: initialRecurrence,
+    // A series saved without an end keeps none; a new one ends in 3 months (seriesEndOf).
+    seriesEnd: editingEvent && initialRecurrence !== 'once' ? readSeriesEnd((editingEvent as any).recurrence_rule) : undefined,
     venueType: editingEvent?.price && parseFloat(editingEvent.price) > 0 ? 'paid' : 'free',
     showCost: false,
     totalCost: editingEvent?.price || '0',
@@ -547,6 +555,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       ...data,
       title: finalTitle,
       endTime,
+      seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
       ...(isEditing && editingEvent ? {
         _editing: true,
         _editingEventId: editingEvent.eventId,
@@ -942,6 +951,23 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
 
   // ── Shared field groups ───────────────────────────────────
 
+  // "Ends: never / on a date / after N times" under Recurrence (owner request Dec 15).
+  const renderSeriesEnds = () => {
+    if (data.recurrence === 'once' || !data.date) return null;
+    const cadence = { frequency: data.recurrence === 'biweekly' ? 'weekly' : data.recurrence, interval: data.recurrence === 'biweekly' ? 2 : 1 };
+    return (
+      <SeriesEndsField
+        startYmd={String((isEditing && (editingEvent as any)?.seriesDate) || data.date).slice(0, 10)}
+        cadence={cadence}
+        value={seriesEndOf(data)}
+        onChange={(end) => setData((prev) => ({ ...prev, seriesEnd: end }))}
+        cadenceLabel={rehearsalCadence(true, cadence, data.date)}
+        countLabel={(count) => t('{count} rehearsals', { count })}
+        accentColor={activeAccentColor}
+      />
+    );
+  };
+
   const recurrenceOptions: { value: RecurrenceType; label: string }[] = [
     { value: 'once', label: t('One time') },
     { value: 'weekly', label: t('Weekly') },
@@ -1276,6 +1302,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           onChange={(freq) => setData(prev => ({ ...prev, recurrence: freq }))}
         />
       </div>
+      {renderSeriesEnds()}
 
       {/* Venue cost (admin only) */}
       {isAdmin && (
@@ -1579,6 +1606,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               onChange={(freq) => setData(prev => ({ ...prev, recurrence: freq }))}
             />
           </div>
+          {renderSeriesEnds()}
         </RehearsalAccordionCard>
 
         {/* Section 2: Date, time & studio */}
@@ -2170,6 +2198,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             onChange={freq => setData(prev => ({ ...prev, recurrence: freq }))}
           />
         </div>
+        {renderSeriesEnds()}
       </ComposerCard>
     );
 

@@ -119,6 +119,7 @@ import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED } from "@/lib/offline/syncQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
+import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
@@ -3335,6 +3336,24 @@ export default function AuthenticatedApp() {
     refetchDashboard?.();
   };
 
+  // Home's "This series ends … · Extend" (owner request Dec 15): 3 more
+  // months past its last date, the same kind of end.
+  const handleExtendSeries = async (eventId: string) => {
+    const series = eventsRef.current.find((e) => e.eventId === eventId && e.is_recurring && e.recurrence_rule);
+    const start = series?.date;
+    if (!series || !start) return;
+    const rule = withSeriesEnd(series.recurrence_rule, extendedSeriesEnd(start, series.recurrence_rule), start);
+    const { error } = await updateEvent(eventId, { recurrence_rule: rule } as any);
+    if (error) {
+      setSaveToast({ message: t('The series could not be extended. Try again.'), type: 'error' });
+      return;
+    }
+    haptic.confirm();
+    setSaveToast({ message: t('Series extended to {date}', { date: dateName(new Date(`${String(rule.until).slice(0, 10)}T12:00:00`), { month: 'short', day: 'numeric' }) }), type: 'success' });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
     haptic.delete();
@@ -3959,6 +3978,15 @@ export default function AuthenticatedApp() {
         : undefined;
       if (seriesStart === null) delete eventData.event_date;
       else if (seriesStart !== undefined) eventData.event_date = seriesStart;
+      // "Ends: never / on a date / after N times" (owner request Dec 15),
+      // counted from the series' first date.
+      if (isRehearsalWizard && !moveOnly && eventData.recurrence_rule && data.seriesEnd) {
+        const seriesFirst = String(eventData.event_date || editingEventData?.seriesDate || editingEventData?.date || date).slice(0, 10);
+        const ruled = withSeriesEnd(eventData.recurrence_rule, data.seriesEnd, seriesFirst);
+        // A new series stores no empty end keys (null only tells an edit to take one out).
+        if (!data._editingEventId) for (const k of ['until', 'count'] as const) if (ruled[k] == null) delete ruled[k];
+        eventData.recurrence_rule = ruled;
+      }
 
       // "Only this date" (Claude #297 round 4): the date leaves the series as
       // a one-off in one transaction (bw_move_rehearsal_date: every column,
@@ -4709,7 +4737,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {

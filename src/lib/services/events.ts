@@ -3,7 +3,7 @@ import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMem
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { todayLocal, toLocalDateString } from '../dates';
 import { t } from '@/lib/i18n';
-import { mergeRecurrenceRule, sameCadence } from '../recurrenceSkips';
+import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
 // Types
 export type EventType = 'gig' | 'rehearsal' | 'wedding' | 'corporate' | 'private' | 'festival' | 'other';
@@ -409,7 +409,7 @@ export const updateEvent = async (
       const storedRule = (stored as any)?.recurrence_rule;
       // Same repeat as stored (a rename, a time change): the rule is not
       // written, so it can never undo a date deleted meanwhile (Codex #297 round 3).
-      if (sameCadence(storedRule, nextRule)) delete (sanitizedUpdates as any).recurrence_rule;
+      if (sameCadence(storedRule, nextRule) && sameEnd(storedRule, nextRule)) delete (sanitizedUpdates as any).recurrence_rule;
       else (sanitizedUpdates as any).recurrence_rule = mergeRecurrenceRule(storedRule, nextRule);
     }
 

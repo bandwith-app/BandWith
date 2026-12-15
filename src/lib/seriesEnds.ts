@@ -41,14 +41,15 @@ export function withSeriesEnd<T extends Rule>(rule: T, end: SeriesEnd, startYmd:
   const { until: _u, count: _c, ...rest } = rule;
   void _u;
   void _c;
-  if (end.mode === 'on' && DAY.test(end.until)) return { ...rest, until: end.until } as T;
+  // until / count null = none: updateEvent then takes a stored end out (mergeRecurrenceRule).
+  if (end.mode === 'on' && DAY.test(end.until)) return { ...rest, until: end.until, count: null } as T;
   if (end.mode === 'after') {
     const times = Math.min(Math.max(Math.round(end.times), 2), MAX_TIMES);
     const repeats = repeatDates(startYmd.slice(0, 10), { ...rest, skip_dates: [] }, new Date(9999, 0, 1), times - 1);
     const last = repeats.length ? ymd(repeats[repeats.length - 1]) : startYmd.slice(0, 10);
     return { ...rest, count: times - 1, until: last } as T;
   }
-  return rest as T;
+  return { ...rest, until: null, count: null } as T;
 }
 
 /** Every date of a series that ends (deleted dates left out); null when it never ends. */

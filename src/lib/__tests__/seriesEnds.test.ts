@@ -21,7 +21,7 @@ describe('series ends', () => {
 
   it('never takes the end out and keeps deleted dates', () => {
     const rule = withSeriesEnd({ ...weekly, until: '2027-01-01', count: 3, skip_dates: ['2026-12-29'] }, { mode: 'never' }, '2026-12-22');
-    expect(rule).toEqual({ ...weekly, skip_dates: ['2026-12-29'] });
+    expect(rule).toEqual({ ...weekly, skip_dates: ['2026-12-29'], until: null, count: null });
     expect(readSeriesEnd(rule)).toEqual({ mode: 'never' });
     expect(seriesSpan('2026-12-22', rule)).toBeNull();
   });
