@@ -76,6 +76,9 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
   '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
+  '/src/app/components/quotes/QuoteCreationWizard.tsx': {
+    not: 'the "price list hasn\'t loaded" notice of a new quote: role="alert", no controls (it goes by itself or on a tap)',
+  },
   '/src/app/components/dashboard/expanded/QuotesExpanded.tsx': {
     not: 'quote wizard and detail, opened from the Quotes card (the tablet wizard is a ComposerShell)',
   },

@@ -19,6 +19,15 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: new Proxy({}, { get: () => () => chain }), getSafeUser: vi.fn() };
 });
+// The band's pricing as the server answers it (no country: the defaults, or a member).
+const pricingAnswer = vi.hoisted(() => ({ country: null as string | null }));
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown>;
+  return {
+    ...real,
+    getBandPricing: vi.fn(async () => ({ ...(real.DEFAULT_BAND_PRICING as object), ...(pricingAnswer.country ? { country: pricingAnswer.country } : {}) })),
+  };
+});
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: band, bands: [band] }),
   useOptionalBand: () => null,
@@ -36,6 +45,7 @@ globalThis.ResizeObserver = class {
 
 import { QuoteLineItems } from '@/app/components/event/QuoteSections';
 import { QuoteDetailModal } from '../QuoteDetailModal';
+import { forgetAskedBandCountries } from '../useQuoteTaxLabel';
 import { shareTotalLine } from '../QuoteShareModal.parts';
 import { translate } from '@/lib/i18n';
 
@@ -62,6 +72,8 @@ beforeEach(() => setCountry('US'));
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  pricingAnswer.country = null;
+  forgetAskedBandCountries();
 });
 
 describe('quote tax rows in the app', () => {
@@ -84,6 +96,55 @@ describe('quote tax rows in the app', () => {
     expect(document.body.textContent).not.toMatch(/VAT|tax/i);
     cleanup();
     render(<QuoteLineItems quote={quote({ currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    expect(screen.getByText('VAT 22%')).toBeTruthy();
+  });
+
+  it("the event's line items: a euro quote of a band whose country isn't known yet reads Tax, no VAT guessed", () => {
+    setCountry(null);
+    render(<QuoteLineItems quote={quote({ currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+    cleanup();
+    render(<QuoteLineItems quote={quote({ currency: 'EUR', vatExempt: true })} fallbackTotal={0} />);
+    expect(screen.getByText('Tax exempt')).toBeTruthy();
+  });
+
+  it("the quote's page: a euro quote of a band whose country isn't known yet reads Tax, no VAT guessed", () => {
+    setCountry(null);
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+  });
+
+  it("the quote's page: the band's country, once its pricing answers, gives the word (no cache)", async () => {
+    setCountry(null);
+    pricingAnswer.country = 'IT';
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+    expect(await screen.findByText('VAT 22%')).toBeTruthy();
+  });
+
+  it("the band's pricing is asked for once per band, not on every screen that shows a quote", async () => {
+    setCountry(null);
+    const { getBandPricing } = await import('@/lib/services/pricing');
+    const calls = vi.mocked(getBandPricing).mock.calls.length;
+    render(<QuoteLineItems quote={quote({ bandId: 'b-once', currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    render(<QuoteLineItems quote={quote({ bandId: 'b-once', currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(vi.mocked(getBandPricing).mock.calls.length - calls).toBe(1);
+  });
+
+  it("the event's line items: a band in Italy billing in dollars reads VAT once its pricing answers", async () => {
+    setCountry(null);
+    pricingAnswer.country = 'IT';
+    render(<QuoteLineItems quote={quote({ vatRate: 22 })} fallbackTotal={0} />);
+    expect(await screen.findByText('VAT 22%')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Sales tax/);
+  });
+
+  it("the quote's page: a band in Italy reads VAT once its country is known", () => {
+    setCountry('IT');
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
     expect(screen.getByText('VAT 22%')).toBeTruthy();
   });
 

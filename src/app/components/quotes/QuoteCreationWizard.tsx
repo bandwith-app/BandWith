@@ -37,7 +37,8 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
-import { PillButton, PillField } from '@/app/components/bw/Form';
+import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
+import { createPortal } from 'react-dom';
 import {
   Quote,
   QuoteEventType,
@@ -223,14 +224,16 @@ const Chip: React.FC<{
   tone?: 'inverse' | 'accent';
   className?: string;
   title?: string;
-}> = ({ selected, onClick, children, size = 'sm', className, title }) => (
+  disabled?: boolean;
+}> = ({ selected, onClick, children, size = 'sm', className, title, disabled }) => (
   <button
     type="button"
     aria-pressed={selected}
     onClick={onClick}
     title={title}
+    disabled={disabled}
     className={cn(
-      'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)]',
+      'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)] disabled:opacity-40',
       size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
       selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
       className,
@@ -248,12 +251,14 @@ const Segmented = <T extends string>({
   onSelect,
   label,
   track = 'card',
+  disabled,
 }: {
   options: readonly { id: T; label: string }[];
   value: T;
   onSelect: (id: T) => void;
   label: string;
   track?: 'card' | 'field';
+  disabled?: boolean | ((id: T) => boolean);
 }) => (
   <div role="radiogroup" aria-label={label} className={cn('flex gap-1 p-1 rounded-full', track === 'card' ? 'bg-card' : 'bg-field')}>
     {options.map(opt => (
@@ -262,9 +267,10 @@ const Segmented = <T extends string>({
         type="button"
         role="radio"
         aria-checked={value === opt.id}
+        disabled={typeof disabled === 'function' ? disabled(opt.id) : disabled}
         onClick={() => onSelect(opt.id)}
         className={cn(
-          'flex-1 min-w-0 min-h-10 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors',
+          'flex-1 min-w-0 min-h-10 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors disabled:opacity-40',
           value === opt.id ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground',
         )}
       >
@@ -460,11 +466,27 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // settings are the app's defaults: no add-on from them is offered and no tax word
   // is guessed from them (Codex on main, 12-14).
   const [pricingLoadedFor, setPricingLoadedFor] = useState<string | null>(null);
+  // The band whose answer was the app's defaults (offline, nothing cached): its list won't come.
+  const [pricingFallbackFor, setPricingFallbackFor] = useState<string | null>(null);
+  // Asks for the band's list again (Save while it's unavailable, back online).
+  const [pricingReload, setPricingReload] = useState(0);
+  // What the user set by hand: the band's list, landing late, never overwrites it.
+  const depositTouchedRef = useRef(false);
+  const validityTouchedRef = useRef(false);
+  const travelTouchedRef = useRef(false);
+  const travelFeeTypedRef = useRef(false);
+  // A travel mode picked since the last venue: that venue's distance then prices only the fee.
+  const travelModeSinceVenueRef = useRef(false);
+  const productionTouchedRef = useRef(false);
   // The band `pricingSettings` came from: after a switch they are another band's (or its
   // fallback) until this band's answer lands (Codex on #593).
   const [pricingSettingsFor, setPricingSettingsFor] = useState<string | null>(null);
   const currentBandId = selectedBand?.id || 'default';
   const pricingLoaded = pricingLoadedFor === currentBandId && pricingSettingsFor === currentBandId;
+  // Offline with nothing cached: the band's list won't come until it's asked for again.
+  const pricingOffline = !pricingLoaded && pricingFallbackFor === currentBandId;
+  const pricingLoadedRef = useRef(pricingLoaded);
+  pricingLoadedRef.current = pricingLoaded;
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -627,6 +649,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [baseFeeManuallyEdited, setBaseFeeManuallyEdited] = useState(
     Boolean(initialData?.baseFee)
   );
+  const baseFeeManualRef = useRef(baseFeeManuallyEdited);
+  baseFeeManualRef.current = baseFeeManuallyEdited;
   const [travelIncluded, setTravelIncluded] = useState(
     initialData?.travelIncluded !== undefined ? initialData.travelIncluded : false
   );
@@ -635,6 +659,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     initialData?.travelDistanceKm
   );
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
+  // Each route asked gets a number: an answer for an older one (another band's origin,
+  // a distance typed since, a route given up on) is dropped.
+  const routeSeqRef = useRef(0);
 
   const [accommodationNeeded, setAccommodationNeeded] = useState(
     initialData?.accommodationNeeded || false
@@ -677,8 +704,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [depositRequired, setDepositRequired] = useState(
     initialData?.depositRequired !== undefined ? initialData.depositRequired : true
   );
+  // A saved 0% is no deposit, not the 30% default (Codex, 12-15).
   const [depositPercentage, setDepositPercentage] = useState(
-    initialData?.depositPercentage || 30
+    initialData?.depositPercentage ?? 30
   );
   const [depositDueDate] = useState(initialData?.depositDueDate || 'on_acceptance');
   const [balanceDueDate] = useState(initialData?.balanceDueDate || '7_days_after');
@@ -731,6 +759,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [quoteOptions, setQuoteOptions] = useState<QuotePackageOption[]>(
     initialData?.quoteOptions || []
   );
+  // The options are priced from a band's list (tax, deposit, packages): on a new quote
+  // they go when the band changes (Codex, 12-15).
+  const [optionsBandId, setOptionsBandId] = useState(currentBandId);
+  if (optionsBandId !== currentBandId) {
+    setOptionsBandId(currentBandId);
+    if (!isEditing) {
+      setQuoteOptions([]);
+      setIncludeProposalSummary(false);
+    }
+  }
 
   // Helper to compute lineup base from current selection + pricingSettings
   const computeLineupBase = useCallback(
@@ -755,11 +793,14 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     []
   );
 
-  // Smart Initialization on Load
-  const hasInitializedPricingRef = useRef(false);
+  // Smart Initialization on Load: once per band, on the band's own list.
+  const initializedForRef = useRef<string | null>(null);
   // The band whose list last landed, and that list (to keep it over a later fallback, and
   // to drop its add-ons from a new quote when the band changes).
   const loadedPricingRef = useRef<{ bandId: string; settings: BandPricingSettings } | null>(null);
+  // The band whose deposit and validity the quote took: once per band, so a later answer
+  // (the members' list refreshing) never undoes a deposit picked by hand.
+  const termsAppliedForRef = useRef<string | null>(null);
 
   useEffect(() => {
     const effectiveBandId = selectedBand?.id || 'default';
@@ -780,16 +821,23 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       if (!fallback) {
         loadedPricingRef.current = { bandId: effectiveBandId, settings };
         setPricingLoadedFor(effectiveBandId);
+        setPricingFallbackFor(f => (f === effectiveBandId ? null : f));
+      } else {
+        setPricingFallbackFor(effectiveBandId);
       }
       setPricingSettings(settings);
       setPricingSettingsFor(effectiveBandId);
+      // The app's defaults set nothing up (lineup, fee, production, deposit): the band's
+      // own list does, when it lands.
+      if (fallback) return;
 
       if (
-        !hasInitializedPricingRef.current &&
+        !isEditing &&
+        initializedForRef.current !== effectiveBandId &&
         !initialData?.baseFee &&
         (!initialData?.musicians || initialData.musicians.length === 0)
       ) {
-        hasInitializedPricingRef.current = true;
+        initializedForRef.current = effectiveBandId;
 
         if (settings.pricing_mode === 'flat_packages') {
           const activePkgs = (settings.lineup_packages || []).filter(p => p.is_active);
@@ -811,7 +859,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               eventMonth: getEventMonthFromDate(eventDate),
               settings,
             });
-            setBaseFee(computed.totalLineupBase);
+            if (!baseFeeManualRef.current) setBaseFee(computed.totalLineupBase);
           }
         } else {
           // 'per_musician' mode: select first core_members_count || availableMusicians.length members
@@ -846,7 +894,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               eventMonth: getEventMonthFromDate(eventDate),
               settings,
             });
-            setBaseFee(computed.totalLineupBase);
+            if (!baseFeeManualRef.current) setBaseFee(computed.totalLineupBase);
           } else {
             const computed = calculateLineupBaseFromSettings({
               performanceType: 'full_band',
@@ -854,12 +902,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               eventMonth: getEventMonthFromDate(eventDate),
               settings,
             });
-            setBaseFee(computed.totalLineupBase);
+            if (!baseFeeManualRef.current) setBaseFee(computed.totalLineupBase);
           }
         }
 
         // Apply default Travel & Production policies from settings
-        if (initialData?.travelMode === undefined && initialData?.travelIncluded === undefined) {
+        if (initialData?.travelMode === undefined && initialData?.travelIncluded === undefined && !travelTouchedRef.current) {
           const isTravInc =
             Boolean(settings.default_travel_included) ||
             settings.default_travel_mode === 'included';
@@ -873,7 +921,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           );
         }
 
-        if (initialData?.productionTier === undefined && initialData?.soundIncluded === undefined) {
+        if (initialData?.productionTier === undefined && initialData?.soundIncluded === undefined && !productionTouchedRef.current) {
           if (
             settings.default_production_mode === 'client_provided' ||
             settings.default_production_mode === 'none'
@@ -899,12 +947,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         }
       }
 
-      if (!isEditing) {
-        if (settings.default_deposit_rate !== undefined) {
+      if (!isEditing && termsAppliedForRef.current !== effectiveBandId) {
+        termsAppliedForRef.current = effectiveBandId;
+        if (settings.default_deposit_rate !== undefined && !depositTouchedRef.current) {
           setDepositPercentage(settings.default_deposit_rate);
           setDepositRequired(settings.default_deposit_rate > 0);
         }
-        if (settings.default_validity_days) {
+        if (settings.default_validity_days && !validityTouchedRef.current) {
           setValidityDays(settings.default_validity_days);
         }
       }
@@ -928,11 +977,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     initialData?.soundIncluded,
     isEditing,
     eventDate,
+    pricingReload,
   ]);
 
   // Re-apply seasonal adjustment when eventDate changes (if seasonal_pricing_enabled and not manually overridden)
   useEffect(() => {
-    if (!hasInitializedPricingRef.current || baseFeeManuallyEdited) return;
+    // Only on the band's own list: never the defaults (another band whose list hasn't landed).
+    if (initializedForRef.current === null || baseFeeManuallyEdited || !pricingLoaded) return;
     if (!pricingSettings.seasonal_pricing_enabled) return;
     const nextBase = computeLineupBase(
       selectedMusicians,
@@ -945,6 +996,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [
     eventDate,
     pricingSettings,
+    pricingLoaded,
     baseFeeManuallyEdited,
     selectedMusicians,
     performanceType,
@@ -993,6 +1045,32 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [pricingLoaded, allMusicians.length, travelDistanceKm, distanceUnit, pricingSettings.custom_services, pricingSettings.core_members_count]);
 
   // Distance & Flexible Travel Calculation
+  const [travelPending, setTravelPending] = useState<'auto' | 'manual' | null>(null);
+  // A venue picked before the band's list landed (its origin address is in the list).
+  const [venuePending, setVenuePending] = useState<string | null>(null);
+  // Another band: the distance is priced again at its rates (unless the fee was typed).
+  const [travelBandId, setTravelBandId] = useState(currentBandId);
+  if (travelBandId !== currentBandId) {
+    setTravelBandId(currentBandId);
+    if (!isEditing) {
+      // The new band's production prices and defaults, not the last band's.
+      productionTouchedRef.current = false;
+      const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+      const routeAsked = venuePending !== null || isCalculatingDistance;
+      if (!travelFeeTypedRef.current && venueLoc && venueName !== builtinText('TBD') && (routeAsked || (travelDistanceKm ?? 0) > 0)) {
+        // The venue's distance from the new band's origin: the last band's (or its route
+        // still on the way) is dropped, and with no answer the distance stays empty.
+        routeSeqRef.current += 1;
+        setIsCalculatingDistance(false);
+        setTravelDistanceKm(undefined);
+        setTravelPending('manual');
+        setVenuePending(venueLoc);
+      } else if ((travelDistanceKm ?? 0) > 0 && !travelFeeTypedRef.current) {
+        // A distance typed by hand: priced again at the new band's rates.
+        setTravelPending('manual');
+      }
+    }
+  }
   const computeTravelFeeForDistance = useCallback(
     (oneWayKm: number) => {
       const freeRadius = pricingSettings.free_travel_radius_km || 0;
@@ -1008,47 +1086,81 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     [pricingSettings, allMusicians.length]
   );
 
+  // A venue picked by the user: its distance (and fee, and mode) start afresh.
+  const pickVenueForTravel = (venueLoc: string) => {
+    travelFeeTypedRef.current = false;
+    travelModeSinceVenueRef.current = false;
+    void handleCalculateDistance(venueLoc);
+  };
   const handleCalculateDistance = async (venueLoc: string) => {
+    if (!pricingLoadedRef.current) {
+      setVenuePending(venueLoc);
+      return;
+    }
     const originAddress =
       pricingSettings.band_origin_address ||
       (selectedBand as any)?.location ||
       (selectedBand as any)?.address;
     if (!venueLoc || !originAddress) return;
+    const seq = ++routeSeqRef.current;
     setIsCalculatingDistance(true);
     try {
       const origin =
         typeof originAddress === 'string' ? { address: originAddress } : originAddress;
       const distResult = await calculateTravelDistance(origin, { address: venueLoc });
+      if (seq !== routeSeqRef.current) return;
       if (distResult != null) {
+        // Fee and mode from the band's list (now, or when it lands): never the defaults'.
+        // A fee typed or a mode picked since the venue was chosen is the user's.
         setTravelDistanceKm(distResult.distanceKm);
-        const freeRadius = pricingSettings.free_travel_radius_km || 0;
-        const billableKm = Math.max(0, distResult.distanceKm - freeRadius);
-        const autoTravelFee =
-          billableKm > 0 ? computeTravelFeeForDistance(distResult.distanceKm) : 0;
-        setTravelFee(autoTravelFee);
-
-        if (pricingSettings.default_travel_included || billableKm === 0) {
-          setTravelMode('included');
-          setTravelIncluded(true);
-        } else {
-          setTravelMode('separate');
-          setTravelIncluded(false);
-        }
+        setTravelPending(travelFeeTypedRef.current ? null : travelModeSinceVenueRef.current ? 'manual' : 'auto');
       }
     } finally {
-      setIsCalculatingDistance(false);
+      if (seq === routeSeqRef.current) setIsCalculatingDistance(false);
     }
   };
 
   const handleManualDistanceChange = (kmVal?: number) => {
+    // A new distance is priced again, over a fee typed for the old one; a venue's
+    // route still on the way doesn't overwrite it.
+    routeSeqRef.current += 1;
+    setIsCalculatingDistance(false);
+    setVenuePending(null);
+    travelTouchedRef.current = true;
+    travelFeeTypedRef.current = false;
     setTravelDistanceKm(kmVal);
-    if (kmVal && kmVal > 0) {
-      const fee = computeTravelFeeForDistance(kmVal);
-      setTravelFee(fee);
-    } else {
-      setTravelFee(0);
-    }
+    setTravelPending('manual');
   };
+
+  // A distance waiting to be priced: from the band's list, once it has landed (a fee from
+  // the defaults' rates stayed on the quote after the list came, Codex 12-15).
+  useEffect(() => {
+    if (!venuePending || !pricingLoaded) return;
+    const venue = venuePending;
+    setVenuePending(null);
+    void handleCalculateDistance(venue);
+  });
+  useEffect(() => {
+    if (!travelPending || !pricingLoaded) return;
+    const how = travelPending;
+    setTravelPending(null);
+    const km = travelDistanceKm;
+    if (!km || km <= 0) {
+      setTravelFee(0);
+      if (how === 'auto') {
+        setTravelMode('included');
+        setTravelIncluded(true);
+      }
+      return;
+    }
+    const billableKm = Math.max(0, km - (pricingSettings.free_travel_radius_km || 0));
+    setTravelFee(billableKm > 0 ? computeTravelFeeForDistance(km) : 0);
+    if (how === 'auto') {
+      const included = Boolean(pricingSettings.default_travel_included) || billableKm === 0;
+      setTravelMode(included ? 'included' : 'separate');
+      setTravelIncluded(included);
+    }
+  }, [travelPending, pricingLoaded, travelDistanceKm, pricingSettings, computeTravelFeeForDistance]);
 
   // Totals
   const vatRate = useMemo(() => {
@@ -1248,6 +1360,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Select a Flat Lineup Package (when pricing_mode === 'flat_packages')
   const selectFlatPackage = (pkg: LineupPackagePreset) => {
+    if (!pricingLoaded) return;
     setSelectedPackageId(pkg.id);
     setPerformanceType(pkg.performanceType);
     setBaseFeeManuallyEdited(false);
@@ -1268,6 +1381,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Select a Preset Formation (when pricing_mode === 'per_musician')
   const selectPresetLineup = (type: PerformanceType) => {
+    if (!pricingLoaded) return;
     setPerformanceType(type);
     setBaseFeeManuallyEdited(false);
     const fullCount = pricingSettings.core_members_count || availableMusicians.length || 4;
@@ -1293,6 +1407,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   };
 
   const toggleMusician = (musician: QuoteMusician) => {
+    // Their fees come from the band's list.
+    if (!pricingLoaded) return;
     const isSelected = selectedMusicians.some(m => m.id === musician.id);
     let updated: QuoteMusician[];
     if (isSelected) {
@@ -1327,6 +1443,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   };
 
   const updateMusicianFee = (musicianId: string, fee: number) => {
+    if (!pricingLoaded) return;
     setSelectedMusicians(prev => {
       const updated = prev.map(m => (m.id === musicianId ? { ...m, fee } : m));
       if (pricingSettings.pricing_mode === 'per_musician') {
@@ -1438,6 +1555,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   );
 
   const handleToggleProposalSummary = (enabled: boolean) => {
+    // The options are priced (tax, deposit, packages) from the band's list; turning them off needs none.
+    if (enabled && !pricingLoaded) return;
     setIncludeProposalSummary(enabled);
     if (enabled && quoteOptions.length === 0) {
       const discPct =
@@ -1653,8 +1772,48 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     return quoteData;
   };
 
+  // A new quote takes its currency, tax and deposit from the band's price list: Save or
+  // Send pressed before it lands waits for it, rather than going out on the app's
+  // defaults (a New York band's quote saved in euro with 21% VAT). A saved quote keeps
+  // its own, so editing saves at once.
+  const [pendingCreate, setPendingCreate] = useState<{ share: boolean; send: boolean; bandId: string } | null>(null);
+  // Why the quote couldn't be saved: offline (no list), or a list that is taking too long.
+  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route'>(false);
+  // A new quote waits for the band's list; an edit only when a distance waits to be priced.
+  const waitsForPricing = (!isEditing || travelPending !== null || venuePending !== null) && !pricingLoaded;
+  const pricingUnavailable = waitsForPricing && pricingOffline;
+  const busy = submitting || pendingCreate !== null;
+  // The band whose list has landed and settled: the render after it landed, once the
+  // effects it set off (seasonal fee, add-on quantities, travel) have applied.
+  const [pricingSettledFor, setPricingSettledFor] = useState<string | null>(null);
+
+  const travelBusy = travelPending !== null || venuePending !== null || isCalculatingDistance;
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    // A later press can only hold a waiting save back (Send → draft), never push it on.
+    if (pendingCreate) {
+      setPendingCreate(p => (p ? { ...p, share: p.share && sendImmediately, send: p.send && sendToClient } : p));
+      return;
+    }
+    if (waitsForPricing) {
+      if (pricingUnavailable) {
+        // Ask again (back online?): the save waits for the answer.
+        setPricingFallbackFor(null);
+        setPricingReload(n => n + 1);
+      }
+      setPendingCreate({ share: sendImmediately, send: sendToClient, bandId: currentBandId });
+      return;
+    }
+    // A distance still being worked out or priced: the save waits for its fee.
+    if (travelBusy) {
+      setPendingCreate({ share: sendImmediately, send: sendToClient, bandId: currentBandId });
+      return;
+    }
+    saveQuote(sendImmediately, sendToClient);
+  };
+
+  const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
+    setPricingMissing(false);
     const quoteData = buildQuoteData();
     const pending = onCreate(quoteData, {
       share: sendImmediately,
@@ -1665,6 +1824,116 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       (pending as Promise<void>).catch(() => {}).finally(() => setSubmitting(false));
     }
   };
+
+  useEffect(() => {
+    setPricingSettledFor(pricingLoaded ? currentBandId : null);
+  }, [pricingLoaded, currentBandId]);
+
+  // The list landed and settled: the waiting Save or Send goes out with it. Offline with
+  // nothing cached it won't come: say so instead of saving on the defaults. A save
+  // pressed for another band is dropped.
+  useEffect(() => {
+    if (pricingLoaded && (pricingMissing === 'offline' || pricingMissing === 'slow')) setPricingMissing(false);
+    if (!pendingCreate) return;
+    if (pendingCreate.bandId !== currentBandId) {
+      setPendingCreate(null);
+    } else if (
+      (pricingLoaded || (isEditing && !waitsForPricing)) &&
+      (pricingSettledFor === currentBandId || (isEditing && !waitsForPricing)) &&
+      !travelBusy
+    ) {
+      const p = pendingCreate;
+      setPendingCreate(null);
+      if (!submitting) saveQuote(p.share, p.send);
+    } else if (pricingUnavailable) {
+      setPendingCreate(null);
+      setPricingMissing('offline');
+    }
+  });
+
+  // No answer in time (a request that hangs): the buttons don't spin for ever.
+  useEffect(() => {
+    if (!pendingCreate) return;
+    const id = window.setTimeout(() => {
+      setPendingCreate(null);
+      if (pricingLoadedRef.current) {
+        // The list is here, the venue's route isn't: give that up (the distance can be
+        // typed, or the venue picked again), so the next Save isn't held by it.
+        routeSeqRef.current += 1;
+        setIsCalculatingDistance(false);
+        setVenuePending(null);
+        // The distance on the quote was the venue before's: cleared (fee 0) unless typed.
+        if (!travelFeeTypedRef.current) {
+          setTravelDistanceKm(undefined);
+          setTravelPending('manual');
+        }
+        setPricingMissing('route');
+        return;
+      }
+      setPricingFallbackFor(currentBandId);
+      setPricingMissing('slow');
+    }, 15000);
+    return () => window.clearTimeout(id);
+  }, [pendingCreate, currentBandId]);
+
+  // Back online: ask for the band's list again.
+  useEffect(() => {
+    const retry = () => {
+      if (!pricingLoadedRef.current) setPricingReload(n => n + 1);
+    };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
+  // It sits over the wizard's header: it goes by itself (or on a tap), never hiding ✕ for good.
+  useEffect(() => {
+    if (!pricingMissing) return;
+    const id = window.setTimeout(() => setPricingMissing(false), 6000);
+    return () => window.clearTimeout(id);
+  }, [pricingMissing]);
+  const pricingMissingNotice = (
+    <FormError>
+      {pricingMissing === 'route'
+        ? t("The venue's distance is taking a while, so travel isn't priced yet. Enter the distance or try again.")
+        : pricingMissing === 'slow'
+        ? t("Your band's price list is taking a while, so this quote can't be saved yet. Try again in a moment.")
+        : t("Your band's price list hasn't loaded, so this quote can't be saved yet. Connect to the internet and try again.")}
+    </FormError>
+  );
+  // While a save waits for the list, the quote can't change under it (a recipient
+  // edited after Send, Codex 12-15): the pane is held, the list says it's loading.
+  // 'pane': inside the wizard's own pane (phone, Duo closed / open). 'screen': over the
+  // whole screen, above the composer or the laptop pose's Deck (z 105) and under the Duo
+  // rail (z 190); in the laptop pose the words sit on the lower screen, off the fold.
+  const pendingOverlay = (where: 'pane' | 'screen', lowerScreen = false) => {
+    if (!pendingCreate) return null;
+    const layer = (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          where === 'screen' ? 'fixed inset-0 z-[184]' : 'absolute inset-0 z-[6]',
+          'flex justify-center bg-background/70 backdrop-blur-[2px]',
+          lowerScreen ? 'items-end pb-[22vh]' : 'items-center'
+        )}
+      >
+        <p className="px-5 py-3 rounded-full bg-card bw-body-md text-foreground shadow-lg">{t('Loading your price list…')}</p>
+      </div>
+    );
+    return where === 'screen' && typeof document !== 'undefined' ? createPortal(layer, document.body) : layer;
+  };
+  // The tablet composer: on <body>, above it and its sheets, under the Duo rail (z-190).
+  const pricingMissingBanner =
+    pricingMissing && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[185] mx-auto max-w-md bg-background rounded-[20px] shadow-lg"
+            onClick={() => setPricingMissing(false)}
+          >
+            {pricingMissingNotice}
+          </div>,
+          document.body,
+        )
+      : null;
 
   // Only the band's own list, once it has landed (the defaults' add-ons, at the
   // defaults' prices, could be picked and saved while it loaded).
@@ -1692,6 +1961,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             </span>
           )}
         </div>
+        {/* The band's packages and rates, once its list has landed: before, these were
+            the app's defaults (their prices), and a tap priced the lineup from them. */}
+        {!pricingLoaded ? (
+          <p className="bw-body-sm text-muted-foreground">
+            {pricingOffline ? t("Your price list isn't available offline.") : t('Loading your price list…')}
+          </p>
+        ) : (
         <div className="flex flex-wrap gap-2">
           {pricingSettings.pricing_mode === 'flat_packages'
             ? activePackages.map(pkg => {
@@ -1718,6 +1994,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 </Chip>
               ))}
         </div>
+        )}
       </div>
 
       {/* Lineup card: count + customise, avatars, fee */}
@@ -1732,6 +2009,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               size="sm"
               fullWidth={false}
               onClick={() => setIsRosterExpanded(!isRosterExpanded)}
+              // The roster's fees come from the band's list.
+              disabled={!pricingLoaded}
               aria-expanded={isRosterExpanded}
               icon={isRosterExpanded ? <Check className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
             >
@@ -1916,6 +2195,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <Chip
             selected={travelMode === 'included'}
             onClick={() => {
+              travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
+              setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('included');
               setTravelIncluded(true);
             }}
@@ -1925,11 +2207,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <Chip
             selected={travelMode === 'separate'}
             onClick={() => {
+              travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
+              setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('separate');
               setTravelIncluded(false);
-              if (travelFee === 0 && travelDistanceKm && travelDistanceKm > 0) {
-                setTravelFee(computeTravelFeeForDistance(travelDistanceKm));
-              }
+              // Priced from the band's list (now, or when it lands).
+              if (travelFee === 0 && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
             }}
           >
             {t('Separate')}{travelFee > 0 ? ` (+${currencySymbol}${travelFee})` : ''}
@@ -1937,6 +2221,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <Chip
             selected={travelMode === 'client_provided'}
             onClick={() => {
+              travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
+              setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('client_provided');
               setTravelIncluded(true);
             }}
@@ -2051,7 +2338,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 setVenueAddress(isNamedPlace ? place.address || '' : '');
                 if (place.city) setVenueCity(place.city);
                 if (place.country) setVenueCountry(place.country);
-                handleCalculateDistance(place.fullAddress || place.address || place.name || place.city || '');
+                pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
               }}
               placeholder={t('Search venue or location…')}
               className="border-0 pb-0 text-lg font-medium normal-case text-foreground placeholder:text-muted-foreground/60"
@@ -2066,7 +2353,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               selected={venueName === builtinText(loc)}
               onClick={() => {
                 setVenueName(builtinText(loc));
-                if (loc !== 'TBD') handleCalculateDistance(loc);
+                if (loc !== 'TBD') pickVenueForTravel(loc);
               }}
             >
               {builtinText(loc)}
@@ -2262,6 +2549,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               value={depositPercentage}
               onChange={e => {
                 const pct = parseInt(e.target.value) || 0;
+                depositTouchedRef.current = true;
                 setDepositPercentage(pct);
                 setDepositRequired(pct > 0);
               }}
@@ -2282,7 +2570,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <select
               aria-label={t('Quote validity (until {date})', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}
               value={validityDays}
-              onChange={e => setValidityDays(parseInt(e.target.value) || 30)}
+              onChange={e => {
+                validityTouchedRef.current = true;
+                setValidityDays(parseInt(e.target.value) || 30);
+              }}
               className="w-full h-11 pl-3 pr-7 rounded-full bg-field border border-border bw-body-lg text-foreground outline-none focus:border-foreground appearance-none cursor-pointer"
             >
               {[7, 14, 30, 60, 90].map(days => (
@@ -2338,7 +2629,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           {productionTier !== 'none' && (
             <Chip
               selected={soundIncluded}
+              disabled={!pricingLoaded}
               onClick={() => {
+                if (!pricingLoaded) return;
+                productionTouchedRef.current = true;
                 const nextIncluded = !soundIncluded;
                 setSoundIncluded(nextIncluded);
                 if (!nextIncluded && soundFee === 0) {
@@ -2357,6 +2651,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <Segmented
           label={t('Sound & lighting production')}
           track="field"
+          // The fee a tier brings is the band's: not from the defaults while its list loads
+          // (Client PA has none).
+          disabled={pricingLoaded ? undefined : id => id !== 'none'}
           value={productionTier as 'standard' | 'pro' | 'none'}
           options={[
             { id: 'standard', label: t('Standard PA') },
@@ -2364,6 +2661,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             { id: 'none', label: t('Client PA') },
           ]}
           onSelect={id => {
+            if (!pricingLoaded && id !== 'none') return;
+            productionTouchedRef.current = true;
             setProductionTier(id);
             if (id === 'none') {
               setSoundFee(0);
@@ -2399,8 +2698,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             { id: 'client_provided', label: t('Client arranged') },
           ]}
           onSelect={id => {
+            travelTouchedRef.current = true;
             setTravelMode(id);
             setTravelIncluded(id !== 'separate');
+            // The mode is the user's now: a waiting distance only prices the fee.
+            travelModeSinceVenueRef.current = true;
+              setTravelPending(p => (p === 'auto' ? 'manual' : p));
+            if (id === 'separate' && travelFee === 0 && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
           }}
         />
         {travelMode === 'separate' && (
@@ -2416,7 +2720,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               label={t('Travel fee')}
               prefix={currencySymbol}
               value={travelFee || ''}
-              onChange={e => setTravelFee(parseFloat(e.target.value) || 0)}
+              onChange={e => {
+                // A fee typed by hand wins over one priced from the distance.
+                travelTouchedRef.current = true;
+                travelFeeTypedRef.current = true;
+                setTravelPending(null);
+                setTravelFee(parseFloat(e.target.value) || 0);
+              }}
               placeholder="0"
             />
           </div>
@@ -2564,6 +2874,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </span>
           <Toggle
             checked={includeProposalSummary}
+            disabled={!pricingLoaded && !includeProposalSummary}
             onCheckedChange={() => handleToggleProposalSummary(!includeProposalSummary)}
             onClick={e => e.stopPropagation()}
             aria-label={t('Multi-option proposal comparison table')}
@@ -2637,7 +2948,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 </div>
               </div>
             ))}
-            <PillButton size="md" variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addPackageOption}>
+            <PillButton size="md" variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addPackageOption} disabled={!pricingLoaded}>
               {t('Add option tier')}
             </PillButton>
           </div>
@@ -3112,7 +3423,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
       onSend={() => handleCreate(true)}
-      sendDisabled={submitting || (!isEditing && (!eventType || !eventDate))}
+      sendDisabled={busy || (!isEditing && (!eventType || !eventDate))}
     />
   );
   const quoteDesk = renderQuoteDesk();
@@ -3312,13 +3623,21 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <PillButton variant="outline" fullWidth={false} className="px-4" onClick={requestEditClose}>
           {t('Cancel')}
         </PillButton>
-        <PillButton variant="outline" fullWidth={false} className="px-4" disabled={submitting} onClick={() => handleCreate(false)}>
+        <PillButton variant="outline" fullWidth={false} className="px-4" disabled={busy} onClick={() => handleCreate(false)}>
           {t('Save')}
         </PillButton>
-        <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={submitting} onClick={() => handleCreate(true)}>
+        <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
           {t('Save & share')}
         </PillButton>
       </div>
+    );
+    const editActionsWithNotice = pricingMissing ? (
+      <div className="flex flex-col gap-3">
+        <div onClick={() => setPricingMissing(false)}>{pricingMissingNotice}</div>
+        {editActions}
+      </div>
+    ) : (
+      editActions
     );
     return (
       <motion.div
@@ -3357,21 +3676,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <div className="shrink-0">
           {renderLiveEstimateBar()}
           <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
-            <div className="max-w-xl mx-auto w-full">{!laptopPose && editActions}</div>
+            <div className="max-w-xl mx-auto w-full">{!laptopPose && editActionsWithNotice}</div>
           </div>
         </div>
         {/* Laptop pose: the same sections and actions on the Deck. */}
         {renderQuoteDesk(
           <>
             {renderEditAccordionView()}
-            {editActions}
+            {editActionsWithNotice}
           </>,
         )}
+        {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
           body={t('You changed this quote. Save to keep the changes, or discard them.')}
-          saving={submitting}
+          saving={busy}
           onKeepEditing={() => setEditLeaveOpen(false)}
           onDiscard={() => {
             setEditLeaveOpen(false);
@@ -3659,7 +3979,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               size="lg"
               variant="outline"
               icon={<Share2 className="w-5 h-5" />}
-              disabled={!canSend || submitting}
+              disabled={!canSend || busy}
               onClick={() => handleCreate(true)}
             >
               {t('Share')}
@@ -3667,7 +3987,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <PillButton
               size="lg"
               icon={<Send className="w-5 h-5" />}
-              loading={submitting}
+              loading={busy}
               disabled={!canSend}
               onClick={() => handleCreate(true, true)}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
@@ -3757,7 +4077,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </div>
         </BwSheet>
         {quoteDesk}
-        <LeaveWizardSheet
+        {pricingMissingBanner}
+        {pendingOverlay('screen')}
+      <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
           draftHint={
@@ -3793,7 +4115,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
         {t('Back')}
       </PillButton>
-      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={submitting} onClick={() => handleCreate(true)}>
+      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
         {t('Save & share')}
       </PillButton>
     </div>
@@ -3807,6 +4129,17 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <ArrowUpRight className="w-[18px] h-[18px]" />
       </PillButton>
     </div>
+  );
+  // The wizard (phone, Duo): the notice sits right above the buttons just pressed, in the
+  // flow, so it never covers the header, never crosses the open Duo's fold, and stays on
+  // the screen with the buttons in the laptop pose.
+  const stepActionsWithNotice = pricingMissing ? (
+    <div className="flex flex-col gap-3">
+      <div onClick={() => setPricingMissing(false)}>{pricingMissingNotice}</div>
+      {stepActions}
+    </div>
+  ) : (
+    stepActions
   );
   return (
     <motion.div
@@ -3851,7 +4184,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <div className="shrink-0">
         {!(step === 2 && !isEditing) && renderLiveEstimateBar()}
         <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
-          <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActions}</div>
+          <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
         </div>
       </div>
       {renderQuoteDesk(
@@ -3869,10 +4202,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           {/* Like the gig wizard's, the actions stay in reach on the Deck
               (whose own bottom padding already clears the rail). */}
           <div className="sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
-            {stepActions}
+            {stepActionsWithNotice}
           </div>
         </>,
       )}
+      {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"
