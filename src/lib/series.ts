@@ -53,8 +53,9 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   if (!start || !isSeries(ev)) return [];
   const rule = ev.recurrence_rule as RepeatRule & { count?: number };
   const skip = new Set(skippedDates(rule));
-  const now = new Date(`${todayYmd}T12:00:00`);
-  const horizon = new Date(now.getFullYear() + 2, 11, 31);
+  // Two years past today, or past the first date for a series that starts later.
+  const from = new Date(`${start > todayYmd ? start : todayYmd}T12:00:00`);
+  const horizon = new Date(from.getFullYear() + 2, 11, 31);
   const out: string[] = [];
   if (start >= todayYmd && !skip.has(start)) out.push(start);
   for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
