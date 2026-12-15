@@ -43,7 +43,7 @@ export const CHAPTERS: [number, string, string, string][] = [
 ];
 export const FILM_END = 176;
 /** The film on YouTube (the same cut), for readers without JavaScript and for search engines. */
-export const FILM_YT = 'LGzhzEnhfZ4';
+export const FILM_YT = '0qUmNSsRBAQ';
 export const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 /* the tools as pads: [tool page, the pad's name, icon], in the order of a band's week */

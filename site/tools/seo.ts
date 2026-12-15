@@ -33,8 +33,8 @@ export const ORG_EMAIL = 'ciao@bandwith.fun';
 export const SAME_AS: string[] = [];
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
-/** The film on Home (videos/film/one-gig.mp4, 3:04; the same cut went up on YouTube on 12-05). */
-const FILM_DATE = '2026-12-05T12:00:00-05:00';
+/** The film on Home (videos/film/one-gig.mp4, 3:04; the same v7 cut went up on YouTube on 12-14). */
+const FILM_DATE = '2026-12-14T22:00:00-05:00';
 const FILM_DURATION = 'PT3M4S';
 
 export const FAQ_SCHEMA: string[] = ['faq/index.html', 'get/index.html'];
