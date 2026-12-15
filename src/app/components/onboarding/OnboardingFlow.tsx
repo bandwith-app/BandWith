@@ -277,11 +277,27 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
   }, [joinRequest, finishApprovedJoin, onComplete]);
 
-  // While waiting, look again every 20 seconds.
+  // While waiting on this screen with the app in front: look again every
+  // 20 s, every 60 s after 5 minutes; coming back to the app looks at once.
+  // Stops on approve, decline or expiry (status no longer pending).
   useEffect(() => {
     if (joinRequest?.status !== 'pending') return;
-    const id = window.setInterval(() => { void checkJoinRequest(true); }, 20_000);
-    return () => window.clearInterval(id);
+    const started = Date.now();
+    let timer: number | undefined;
+    const schedule = () => {
+      const wait = Date.now() - started > 5 * 60_000 ? 60_000 : 20_000;
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') void checkJoinRequest(true);
+        schedule();
+      }, wait);
+    };
+    schedule();
+    const onVisible = () => { if (document.visibilityState === 'visible') void checkJoinRequest(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [joinRequest?.status, checkJoinRequest]);
 
   const handleComplete = useCallback(async () => {
