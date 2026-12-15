@@ -73,7 +73,7 @@ const together: AreaText = {
           title: "Canciones",
           items: [
             "En la tarjeta **Setlist**, toca **Añadir canciones** y elige canciones de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Manual**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca ✓ a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Manual**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -108,7 +108,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Cerrar la hoja con **Cancelar**, ✕, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
+        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -331,7 +331,7 @@ const together: AreaText = {
           title: "En un móvil",
           items: [
             "Toca **Crear**, elige **Nuevo ensayo** y cambia el **Modo de programación** a **Encuesta**. Se abre el editor de **Encuesta de disponibilidad**.",
-            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el ✓ a su derecha lo usa. Si quieres, añade un **Objetivo / notas (opcional)**.",
+            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el :check: a su derecha lo usa. Si quieres, añade un **Objetivo / notas (opcional)**.",
             "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas.",
             "En **Lugar, coste y canciones**, rellena el **Lugar / sala** (escribe unas letras y elige una sugerencia, o deja lo que escribiste), el **Coste de la sala** (el **Reparto** muestra la parte de cada uno) y las **Canciones a trabajar** (toca **Añadir**).",
             "Añade fechas. Con **Semana completa**, elige **Esta semana** o **Próxima semana**, toca los días en **Incluir días**, fija el **Inicio** y el **Fin** y toca **Añadir los días elegidos a la encuesta**. Cada día muestra cuántos miembros están libres. Con **Fecha / hora a medida**, elige una **Fecha propuesta**, un **Inicio** y un **Fin** y toca **Añadir horario a la encuesta**.",

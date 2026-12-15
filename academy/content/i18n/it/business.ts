@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
-        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con ✕ e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
           type: "devices",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "In un nuovo preventivo, tocca ✕ (**Chiudi creazione preventivo**) o **Annulla**, oppure usa il gesto indietro di sistema.",
+            "In un nuovo preventivo, tocca :x: (**Chiudi creazione preventivo**) o **Annulla**, oppure usa il gesto indietro di sistema.",
             "In **Salvare questo preventivo come bozza?**, tocca **Salva bozza**. **Scarta** butta via quello che hai scritto; **Continua a modificare** torna indietro.",
             "Trovi la bozza in **Bozze** nella Home (come **Preventivo · Bozza**), nella schermata Preventivi con l’etichetta **Bozza** e nel suo giorno sul calendario.",
             "Toccala e usa **Condividi** quando è pronta da inviare.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Apri la schermata di condivisione: **Salva e condividi** nella procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario.",
-            "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca ↻ (**Rigenera anteprima PDF**) dopo una modifica.",
+            "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca :refresh: (**Rigenera anteprima PDF**) dopo una modifica.",
             "Scegli la **Lingua del cliente**.",
             "Sotto **Invia al cliente**, scegli come mandare il link personale: **WhatsApp**, **SMS**, **Email** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
             "Oppure, sotto **Solo PDF**, tocca **Condividi il PDF** (il foglio di condivisione del sistema) per mandare tu il file, o **Apri PDF** per guardarlo, salvarlo o stamparlo.",
@@ -1280,7 +1280,7 @@ const business: AreaText = {
             "Sotto **Nuova attività**, scrivi un’attività (per esempio “Caricare gli in-ear”).",
             "Scegli la **Scadenza**: 14, 7, 3 o 1 giorno prima, **Giorno dell’evento** o 1 giorno dopo.",
             "Tocca **Obbligatorio** per passarla a **Facoltativo** se serve, poi **Aggiungi attività**.",
-            "Ripeti per ogni attività, e togline una con ✕.",
+            "Ripeti per ogni attività, e togline una con :x:.",
             "Tocca **Crea lista ({count} attività)**.",
           ],
         },

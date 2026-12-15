@@ -44,7 +44,7 @@ const business: AreaModule = {
         },
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
-        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with ✕ and choose **Save draft**. See [[quote-drafts]]." },
+        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with :x: and choose **Save draft**. See [[quote-drafts]]." },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
           type: 'devices',
@@ -192,7 +192,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In a new quote, tap ✕ (**Close quote wizard**) or **Cancel**, or use the system back gesture.',
+            'In a new quote, tap :x: (**Close quote wizard**) or **Cancel**, or use the system back gesture.',
             'In **Save this quote as a draft?**, tap **Save draft**. **Discard** throws away what you typed; **Keep editing** goes back.',
             'Find the draft under **Drafts** on Home (shown as **Quote · Draft**), in the Quotes screen with the **Draft** tag, and on its day in the calendar.',
             'Tap it and use **Share quote** when it is ready to go.',
@@ -297,7 +297,7 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the share screen: **Save & share** in the wizard, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event.',
-            'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap ↻ (**Regenerate PDF preview**) after a change.',
+            'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
             'Pick the **Client language**.',
             'Under **Send to client**, pick how the personal link goes out: **WhatsApp**, **Text message**, **Email** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
@@ -1288,7 +1288,7 @@ const business: AreaModule = {
             'Under **New task**, type a task (for example "Charge in-ears").',
             'Pick when it is **Due**: 14, 7, 3 or 1 day before, **Day of event**, or 1 day after.',
             'Tap **Required** to switch it to **Optional** if needed, then **Add task**.',
-            'Repeat for each task, and remove one with ✕.',
+            'Repeat for each task, and remove one with :x:.',
             'Tap **Create list ({count} tasks)**.',
           ],
         },
