@@ -18,6 +18,7 @@ const svc = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   removeChatFromList: vi.fn(async () => ({ error: null })),
   deleteMessageForEveryone: vi.fn(async () => ({ error: null })),
+  setChatMuted: vi.fn(async () => ({ error: null })),
 }));
 
 vi.mock('@/lib/services/chats', () => ({
@@ -34,6 +35,7 @@ vi.mock('@/lib/services/chats', () => ({
   subscribeToReceipts: () => () => {},
   removeChatFromList: svc.removeChatFromList,
   deleteMessageForEveryone: svc.deleteMessageForEveryone,
+  setChatMuted: svc.setChatMuted,
   receiptFor: () => 'sent',
   readersOf: () => ({ read: [], delivered: [], waiting: [] }),
   chatErrorMessage: (e: unknown, fallback: string) => (e instanceof rule.Err ? e.message : fallback),

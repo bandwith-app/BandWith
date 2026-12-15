@@ -50,7 +50,7 @@ describe('splitMentions', () => {
 // UX audit B-6: "Read by" / "Delivered to" lists for one message.
 describe('readersOf', () => {
   const p = (id: string, read: string | null, delivered: string | null, joined = '2026-11-01T00:00:00Z') =>
-    ({ id, last_read_at: read, last_delivered_at: delivered, joined_at: joined });
+    ({ id, last_read_at: read ?? undefined, last_delivered_at: delivered ?? undefined, joined_at: joined });
   it('sorts each person by their marks; later joiners are left out', () => {
     const r = readersOf('2026-11-02T12:00:00Z', [
       p('a', '2026-11-02T12:05:00Z', null),

@@ -1455,6 +1455,27 @@ export const getChatParticipants = async (
 };
 
 /**
+ * UX audit B-10 (phase 1): "Mute this chat". Only my own row: no device rings
+ * for its messages (send-push reads chat_participants.muted), the bell still
+ * gets them, and a mention still rings.
+ */
+export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ error: Error | null }> => {
+  try {
+    const { data: { user } } = await getSafeUser();
+    if (!user) throw new Error('Not signed in');
+    const { error } = await supabase
+      .from('chat_participants')
+      .update({ muted })
+      .eq('chat_id', chatId)
+      .eq('user_id', user.id);
+    if (error) throw error;
+    return { error: null };
+  } catch (error: any) {
+    return { error };
+  }
+};
+
+/**
  * "Remove from my list" (UX audit 12-15 · B-2): only my own cut-off moves.
  * The chat leaves my list and messages up to now no longer load for me;
  * everyone else keeps every message. A new message brings the chat back

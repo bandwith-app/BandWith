@@ -972,6 +972,7 @@ const together: AreaText = {
             "Toucher une notification de sondage ouvre la feuille de vote ; une notification de répétition ouvre la répétition ; une notification de chat ouvre la discussion.",
             "Quand tu ouvres l’app avec un sondage ou une proposition non lus, BandWith l’affiche une fois dans une petite fenêtre.",
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
+            "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
             "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications.",
           ],

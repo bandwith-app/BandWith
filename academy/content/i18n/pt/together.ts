@@ -972,6 +972,7 @@ const together: AreaText = {
             "Tocar numa notificação de enquete abre a janela de votação; uma notificação de ensaio abre o ensaio; uma notificação de chat abre a conversa.",
             "Quando você abre o app com uma enquete ou proposta não lida, o BandWith a mostra uma vez num pequeno pop-up.",
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
+            "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
             "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações.",
           ],

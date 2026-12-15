@@ -18,6 +18,8 @@ import {
   MoreHorizontal,
   EyeOff,
   CheckCheck,
+  BellOff,
+  Bell,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
@@ -25,7 +27,7 @@ import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
+import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
@@ -142,6 +144,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // UX audit B-3 / B-6: who is in this chat; who read one of my messages.
   const [showPeople, setShowPeople] = useState(false);
   const [readByTarget, setReadByTarget] = useState<Message | null>(null);
+  // UX audit B-10: my own "Mute this chat" (no ring; the bell and mentions stay).
+  const [muted, setMuted] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [otherParticipants, setOtherParticipants] = useState<ChatParticipant[]>([]);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -325,6 +329,17 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     haptic.tap();
   };
 
+  const toggleMuted = async (next: boolean) => {
+    setMuted(next);
+    const { error } = await setChatMuted(chat.id, next);
+    if (error) {
+      setMuted(!next);
+      showAppToast(t('Could not save. Try again.'), 'error');
+      return;
+    }
+    showAppToast(next ? t('Chat muted') : t('Chat unmuted'), 'success');
+  };
+
   /** UX audit B-6: "Read by 4 of 5" for one of my messages. */
   const readCount = (message: Message) => {
     const r = readersOf(message.created_at, otherParticipants);
@@ -340,6 +355,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (chatIdRef.current !== id) return;
     if (participants && user) {
       const otherParticipants = participants.filter(p => p.user_id !== user.id);
+      setMuted(!!participants.find(p => p.user_id === user.id)?.muted);
       setChatParticipants(
         otherParticipants.map(p => ({
           id: p.user_id,
@@ -1263,6 +1279,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         zIndex={101}
         actions={[
           ...(isGroup ? [{ key: 'people', label: t('People in this chat'), icon: <Users />, onSelect: () => setShowPeople(true) }] : []),
+          muted
+            ? { key: 'unmute', label: t('Unmute this chat'), icon: <Bell />, onSelect: () => void toggleMuted(false) }
+            : { key: 'mute', label: t('Mute this chat'), hint: t('No sound for its messages. Mentions still notify you.'), icon: <BellOff />, onSelect: () => void toggleMuted(true) },
           { key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) },
         ]}
       />

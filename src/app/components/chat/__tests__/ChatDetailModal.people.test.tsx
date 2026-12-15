@@ -18,6 +18,7 @@ const svc = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   removeChatFromList: vi.fn(async () => ({ error: null })),
   deleteMessageForEveryone: vi.fn(async () => ({ error: null })),
+  setChatMuted: vi.fn(async () => ({ error: null })),
 }));
 
 const real = vi.hoisted(() => ({ readersOf: null as any }));
@@ -38,6 +39,7 @@ vi.mock('@/lib/services/chats', async () => {
   subscribeToReceipts: () => () => {},
   removeChatFromList: svc.removeChatFromList,
   deleteMessageForEveryone: svc.deleteMessageForEveryone,
+  setChatMuted: svc.setChatMuted,
   receiptFor: () => 'sent',
   readersOf: (...a: any[]) => real.readersOf(...a),
   chatErrorMessage: (e: unknown, fallback: string) => (e instanceof rule.Err ? e.message : fallback),
@@ -175,5 +177,18 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle(50);
     expect(svc.sendMessage).toHaveBeenCalled();
     expect(JSON.stringify(svc.sendMessage.mock.calls[0])).toContain('Load-in 5 PM\\nPark on Wythe Ave');
+  });
+
+  it('B-10: Options can mute this chat (mine only), then unmute it', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await settle();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: /Mute this chat/ }));
+    await settle();
+    expect(svc.setChatMuted).toHaveBeenCalledWith('c1', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await settle();
+    expect(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: /Unmute this chat/ })).toBeTruthy();
   });
 });
