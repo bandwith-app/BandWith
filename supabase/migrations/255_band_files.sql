@@ -76,14 +76,13 @@ CREATE TRIGGER band_files_touch BEFORE UPDATE ON public.band_files
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
-  'band-files', 'band-files', false, 52428800,
+  -- 25 MB a file; PDFs, pictures, recordings, plain text and Word (.docx).
+  'band-files', 'band-files', false, 26214400,
   ARRAY[
     'application/pdf', 'image/png', 'image/jpeg', 'image/heic', 'image/webp',
     'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac', 'audio/wav', 'audio/x-wav',
-    'text/plain', 'text/csv',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/msword', 'application/vnd.ms-excel'
+    'text/plain',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   ]
 )
 ON CONFLICT (id) DO UPDATE

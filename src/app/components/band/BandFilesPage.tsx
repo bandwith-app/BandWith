@@ -6,6 +6,7 @@ import { FormError, PillField } from '@/app/components/bw/Form';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { FileText, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
+import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
@@ -141,7 +142,7 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
       role="dialog"
       aria-label={t('Band files')}
     >
-      <ScreenHeader pane onBack={closeBandFiles} overline={bandName} title={t('Band files')} titleSize="h1" />
+      <ScreenHeader pane onBack={closeBandFiles} overline={bandName} title={t('Band files')} titleSize="h1" actions={<AcademyHelpButton article="band-files" />} />
       <div className="flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         <p className="bw-body-sm text-muted-foreground">
           {isAdmin

@@ -37,7 +37,7 @@ import {
   type LiveSong,
 } from './livePack';
 import { anyPackAllowed, packAllowed, readChoice } from './livePackConsent';
-import { downloadPackFile, hasPackFile, packFilesAvailable, removePackFiles } from './livePackFiles';
+import { downloadPackFile, hasPackFile, packFilesAvailable, packFileTooBig, removePackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
@@ -498,6 +498,14 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0]): Promise<Liv
       const tries = same ? (before!.tries ?? 0) : 0;
       if (tries) f.tries = tries;
       const rk = retryKey(args.userId, f);
+      // A band chart over 5 MB stays online only (egress, hub 12-15): checked
+      // once per stored file, then remembered; "Open chart" still opens it.
+      if (!f.local && f.kind === 'chart' && filesWanted) {
+        if ((same && before?.big) || (await packFileTooBig(f))) {
+          f.big = true;
+          continue;
+        }
+      }
       if (!f.local && filesWanted && !((fileRetryAt.get(rk) ?? 0) > now)) {
         f.local = (await downloadPackFile(args.userId, f)) ?? undefined;
         if (f.local) {

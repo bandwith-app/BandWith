@@ -623,6 +623,28 @@ const people: AreaModule = {
       ],
     },
 
+    {
+      id: "band-files",
+      title: "Band files",
+      summary: "One shared list for the band's documents: load-in sheets, stage plots, the W-9, press photos. Admins add them, every member opens them.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["band files", "shared files", "documents", "load-in", "stage plot", "w-9", "press photos", "pdf", "upload", "download"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Open your account hub and tap **Band files** under the band's assets. Tap a file to open it; it downloads only then, never just because the list is open." },
+        { type: "list", items: ["Admins tap **Add files** and pick one or more: a PDF, a picture, a recording, a text file or a Word document, up to 25 MB each.", "Admins can rename a file (the pencil) or **Delete** it. Deleting takes it away for the whole band and can't be undone.", "Offline, the page shows the last list seen on this device; files open and upload again when you're back online."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Adds, renames and deletes the band's files, and opens them." },
+            { role: "member", text: "Opens and downloads the band's files. Can't add, rename or delete." },
+            { role: "deputy", text: "No access: subs see only their gig." },
+          ],
+        },
+      ],
+    },
+
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: 'gear-inventory',
@@ -881,6 +903,7 @@ const people: AreaModule = {
     { q: 'Do members see deputies?', a: 'No. The deputies list and the requests are admin-only.' },
     { q: 'Where do I change the band logo?', a: 'Account Hub, current band card, Edit, Band logo. It also goes on your quote PDFs.', roles: ['admin'] },
     { q: 'Where do I set a member’s default fee?', a: 'On **Band members**, tap the person, then **In the band**: **Default fee** and **Save**. It is used for new gigs.', roles: ['admin'] },
+    { q: "Who can see the band's files?", a: "Every member of the band can open them; only admins add, rename or delete them. Subs and other bands see nothing. See [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

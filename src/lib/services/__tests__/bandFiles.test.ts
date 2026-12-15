@@ -49,12 +49,18 @@ beforeEach(() => {
 });
 
 describe('band files service (D-20)', () => {
-  it('types: documents, pictures, recordings and Office files; not programs', () => {
+  it('types: PDFs, pictures, recordings, text and Word; not programs, spreadsheets or old Office', () => {
     expect(bandFileType({ name: 'load-in.PDF', type: '' })).toBe('application/pdf');
     expect(bandFileType({ name: 'stage-plot.png', type: 'image/png' })).toBe('image/png');
     expect(bandFileType({ name: 'setlist.docx', type: '' })).toContain('wordprocessingml');
     expect(bandFileType({ name: 'setup.exe', type: 'application/x-msdownload' })).toBeNull();
-    expect(bandFileProblem({ name: 'big.wav', type: 'audio/wav', size: 60 * 1024 * 1024 }, t)).toBe('This file is over 50 MB.');
+    // The bucket's list (hub, 12-15): pdf, images, audio, txt, docx; 25 MB.
+    expect(bandFileType({ name: 'notes.txt', type: '' })).toBe('text/plain');
+    expect(bandFileType({ name: 'fees.xlsx', type: '' })).toBeNull();
+    expect(bandFileType({ name: 'old.doc', type: 'application/msword' })).toBeNull();
+    expect(bandFileType({ name: 'list.csv', type: 'text/csv' })).toBeNull();
+    expect(bandFileProblem({ name: 'big.wav', type: 'audio/wav', size: 26 * 1024 * 1024 }, t)).toBe('This file is over 25 MB.');
+    expect(bandFileProblem({ name: 'ok.wav', type: 'audio/wav', size: 25 * 1024 * 1024 }, t)).toBeNull();
   });
 
   it('upload: the file goes in the band folder; a refused row takes it back out', async () => {

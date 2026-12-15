@@ -18,7 +18,7 @@ process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); proce
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
-const [BAND, OTHER_BAND, ADMIN, MEMBER, SUB, OUTSIDER, LEFT] = [1, 2, 3, 4, 5, 6, 7].map(id);
+const [BAND, OTHER_BAND, ADMIN, MEMBER, SUB, OUTSIDER, LEFT, OTHER_MEMBER] = [1, 2, 3, 4, 5, 6, 7, 8].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -47,11 +47,11 @@ CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT a
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
 GRANT EXECUTE ON FUNCTION public.bw_my_band_ids(), public.bw_is_band_admin(uuid, uuid) TO authenticated;
 
-INSERT INTO public.profiles (id) VALUES ('${ADMIN}'), ('${MEMBER}'), ('${SUB}'), ('${OUTSIDER}'), ('${LEFT}');
+INSERT INTO public.profiles (id) VALUES ('${ADMIN}'), ('${MEMBER}'), ('${SUB}'), ('${OUTSIDER}'), ('${LEFT}'), ('${OTHER_MEMBER}');
 INSERT INTO public.bands (id) VALUES ('${BAND}'), ('${OTHER_BAND}');
 INSERT INTO public.band_members (band_id, user_id, role, is_active) VALUES
   ('${BAND}', '${ADMIN}', 'admin', true), ('${BAND}', '${MEMBER}', 'member', true), ('${BAND}', '${LEFT}', 'member', false),
-  ('${OTHER_BAND}', '${OUTSIDER}', 'admin', true);
+  ('${OTHER_BAND}', '${OUTSIDER}', 'admin', true), ('${OTHER_BAND}', '${OTHER_MEMBER}', 'member', true);
 INSERT INTO public.band_deputies (id, band_id, user_id) VALUES ('${id(50)}', '${BAND}', '${SUB}');
 `);
 
@@ -99,7 +99,7 @@ r = await as(MEMBER, `DELETE FROM storage.objects WHERE bucket_id = 'band-files'
 ok(!r.error && r.rows.length === 0, 'a member cannot delete the stored file');
 
 // Subs, people who left, other bands and anon: nothing.
-for (const [who, name] of [[SUB, 'a sub'], [LEFT, 'someone who left'], [OUTSIDER, 'another band\'s admin']]) {
+for (const [who, name] of [[SUB, 'a sub'], [LEFT, 'someone who left'], [OUTSIDER, 'another band\'s admin'], [OTHER_MEMBER, 'another band\'s member']]) {
   r = await as(who, `SELECT id FROM public.band_files`);
   ok(r.rows.length === 0, `${name} sees no band file`);
   r = await as(who, `SELECT id FROM storage.objects WHERE bucket_id = 'band-files'`);
@@ -109,8 +109,19 @@ r = await as(OUTSIDER, `INSERT INTO public.band_files (band_id, name, ref) VALUE
 ok(!!r.error, "another band's admin cannot add to this band");
 r = await as(OUTSIDER, `INSERT INTO storage.objects (bucket_id, name) VALUES ('band-files', '${BAND}/x.pdf')`);
 ok(!!r.error, "another band's admin cannot upload to this band's folder");
+// Nobody but this band's admins can upload or add a row (hub condition for 255).
+for (const [who, name] of [[SUB, 'a sub'], [OTHER_MEMBER, "another band's member"], [LEFT, 'someone who left']]) {
+  r = await as(who, `INSERT INTO storage.objects (bucket_id, name) VALUES ('band-files', '${BAND}/${name.length}.pdf')`);
+  ok(!!r.error, `${name} cannot upload to this band's folder`);
+  r = await as(who, `INSERT INTO public.band_files (band_id, name, ref) VALUES ('${BAND}', 'y.pdf', '${REF(BAND, 'y.pdf')}')`);
+  ok(!!r.error, `${name} cannot add a row`);
+}
 r = await as(null, `SELECT id FROM public.band_files`);
 ok(!!r.error, 'anon has no access');
+r = await as(null, `SELECT id FROM storage.objects WHERE bucket_id = 'band-files'`);
+ok(!!r.error || r.rows.length === 0, `anon cannot list the bucket (${r.error ?? r.rows.length})`);
+r = await as(null, `INSERT INTO storage.objects (bucket_id, name) VALUES ('band-files', '${BAND}/anon.pdf')`);
+ok(!!r.error, 'anon cannot upload');
 
 // The row must point into its own band's folder.
 r = await as(OUTSIDER, `INSERT INTO public.band_files (band_id, name, ref) VALUES ('${OTHER_BAND}', 'x.pdf', '${REF(BAND, 'x.pdf')}')`);
@@ -130,6 +141,13 @@ ok(!r.error && r.rows.length === 1, 'admin deletes the row');
 // The bucket is private.
 r = await db.query(`SELECT public FROM storage.buckets WHERE id = 'band-files'`);
 ok(r.rows[0]?.public === false, 'the band-files bucket is private');
+r = await db.query(`SELECT file_size_limit::bigint AS lim, allowed_mime_types AS types FROM storage.buckets WHERE id = 'band-files'`);
+ok(Number(r.rows[0]?.lim) === 25 * 1024 * 1024, `25 MB a file (${r.rows[0]?.lim})`);
+const types = [...(r.rows[0]?.types ?? [])].sort();
+ok(types.includes('application/pdf') && types.includes('image/jpeg') && types.includes('audio/mpeg') && types.includes('text/plain')
+  && types.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document'), 'pdf, pictures, recordings, text and Word are allowed');
+ok(types.every((m) => m === 'application/pdf' || m === 'text/plain' || m.startsWith('image/') || m.startsWith('audio/')
+  || m === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), `nothing else: no spreadsheets, csv or old Office (${types.join(', ')})`);
 
 // Safe to run twice.
 try {

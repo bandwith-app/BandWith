@@ -244,6 +244,11 @@ export interface LivePackFile {
    * such a file is not ready; the next refresh tries the file again.
    */
   unavailable?: boolean;
+  /**
+   * A band chart over PACK_CHART_MAX_BYTES (hub egress rule, 12-15): not
+   * downloaded by itself, opens online only, doesn't hold the pack back.
+   */
+  big?: boolean;
 }
 
 export interface LivePackPersonal {

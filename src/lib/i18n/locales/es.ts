@@ -5968,10 +5968,11 @@ const dict: Dictionary = {
   "The band won’t see it any more. This can’t be undone.": "La banda ya no lo verá. No se puede deshacer.",
   "The new name wasn’t saved. Check your connection and try again.": "El nuevo nombre no se guardó. Revisa tu conexión e inténtalo de nuevo.",
   "This file is over {mb} MB.": "Este archivo supera los {mb} MB.",
-  "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text or an Office file.": "Este tipo de archivo no se puede compartir. Usa un PDF, una imagen, una grabación, un texto o un archivo de Office.",
+  "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text file or a Word document.": "Este tipo de archivo no se puede compartir. Usa un PDF, una imagen, una grabación, un archivo de texto o un documento de Word.",
   "{name} didn’t open. Check your connection and try again.": "{name} no se abrió. Revisa tu conexión e inténtalo de nuevo.",
   "{name} wasn’t added. Check your connection and try again.": "{name} no se añadió. Revisa tu conexión e inténtalo de nuevo.",
   "{name} wasn’t deleted. Check your connection and try again.": "{name} no se eliminó. Revisa tu conexión e inténtalo de nuevo.",
+  "You’re offline and this chart isn’t on this device. Download the gig’s files with signal before the show.": "Estás sin conexión y esta partitura no está en este dispositivo. Descarga los archivos del concierto con señal antes del show.",
 };
 
 export default dict;

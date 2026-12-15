@@ -617,6 +617,28 @@ const people: AreaText = {
       ],
     },
 
+    {
+      id: "band-files",
+      title: "Band-Dateien",
+      summary: "Eine gemeinsame Liste für die Dokumente der Band: Load-in-Blätter, Bühnenpläne, das W-9, Pressefotos. Admins fügen sie hinzu, jedes Mitglied öffnet sie.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["band-dateien", "geteilte dateien", "dokumente", "load-in", "bühnenplan", "w-9", "pressefotos", "pdf", "hochladen", "herunterladen"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Öffne dein Profil und tippe unter den Band-Ressourcen auf **Band-Dateien**. Tippe auf eine Datei, um sie zu öffnen: Sie wird erst dann geladen, nie nur weil die Liste offen ist." },
+        { type: "list", items: ["Admins tippen auf **Dateien hinzufügen** und wählen eine oder mehrere: ein PDF, ein Bild, eine Aufnahme, eine Textdatei oder ein Word-Dokument, je bis 25 MB.", "Admins können eine Datei umbenennen (der Stift) oder auf **Löschen** tippen. Löschen entfernt sie für die ganze Band und lässt sich nicht rückgängig machen.", "Offline zeigt die Seite die letzte Liste auf diesem Gerät; Dateien öffnen und laden wieder, sobald du online bist."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Fügt die Dateien der Band hinzu, benennt sie um, löscht und öffnet sie." },
+            { role: "member", text: "Öffnet und lädt die Dateien der Band herunter. Kann sie nicht hinzufügen, umbenennen oder löschen." },
+            { role: "deputy", text: "Kein Zugriff: Vertretungen sehen nur ihren Gig." },
+          ],
+        },
+      ],
+    },
+
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: "gear-inventory",
@@ -875,6 +897,7 @@ const people: AreaText = {
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
     { q: "Wo ändere ich das Band-Logo?", a: "Profil und Konto, Karte der aktuellen Band, Ändern, Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
     { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Bandmitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },
+    { q: "Wer sieht die Dateien der Band?", a: "Jedes Mitglied der Band kann sie öffnen; nur Admins fügen sie hinzu, benennen sie um oder löschen sie. Vertretungen und andere Bands sehen nichts. Siehe [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

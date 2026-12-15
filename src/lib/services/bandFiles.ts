@@ -12,10 +12,11 @@ import { getCacheKey, getOfflineItem, setOfflineItem } from '../offline/storage'
 
 export const BAND_FILES_BUCKET = 'band-files';
 const REF_PREFIX = `sb://${BAND_FILES_BUCKET}/`;
-export const BAND_FILE_MAX_BYTES = 50 * 1024 * 1024;
+export const BAND_FILE_MAX_MB = 25;
+export const BAND_FILE_MAX_BYTES = BAND_FILE_MAX_MB * 1024 * 1024;
 
 /** What the picker offers: documents, pictures and recordings. */
-export const BAND_FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.heic,.webp,.mp3,.m4a,.aac,.wav,.txt,.csv,.doc,.docx,.xls,.xlsx,application/pdf,image/*,audio/*';
+export const BAND_FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.heic,.webp,.mp3,.m4a,.aac,.wav,.txt,.docx,application/pdf,image/*,audio/*';
 
 const MIME_BY_EXT: Record<string, string> = {
   pdf: 'application/pdf',
@@ -29,11 +30,7 @@ const MIME_BY_EXT: Record<string, string> = {
   aac: 'audio/aac',
   wav: 'audio/wav',
   txt: 'text/plain',
-  csv: 'text/csv',
-  doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xls: 'application/vnd.ms-excel',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
 export interface BandFile {
@@ -58,8 +55,8 @@ export function bandFileType(file: Pick<File, 'name' | 'type'>): string | null {
 
 /** Why a file can't be shared (the words to show), or null. */
 export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (k: string, v?: Record<string, string | number>) => string): string | null {
-  if (!bandFileType(file)) return t('This kind of file can’t be shared. Use a PDF, a picture, a recording, a text or an Office file.');
-  if (file.size > BAND_FILE_MAX_BYTES) return t('This file is over {mb} MB.', { mb: 50 });
+  if (!bandFileType(file)) return t('This kind of file can’t be shared. Use a PDF, a picture, a recording, a text file or a Word document.');
+  if (file.size > BAND_FILE_MAX_BYTES) return t('This file is over {mb} MB.', { mb: BAND_FILE_MAX_MB });
   return null;
 }
 

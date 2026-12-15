@@ -74,11 +74,15 @@ const files = vi.hoisted(() => ({
   gone: new Set<string>(),
   /** Removing a file really takes it off the device (hasPackFile then says no). */
   removeIsReal: false,
+  /** The stored band chart is over 5 MB (its HEAD says so). */
+  tooBig: false,
+  sizeChecks: 0,
 }));
 vi.mock('../livePackFiles', async (orig) => ({
   ...(await orig<typeof import('../livePackFiles')>()),
   packFilesAvailable: () => files.available,
   downloadPackFile: async () => (files.downloads++, files.local),
+  packFileTooBig: async () => (files.sizeChecks++, files.tooBig),
   removePackFiles: async (fs: Array<{ local?: { path: string } }>) => {
     const paths = fs.filter((f) => f.local).map((f) => f.local!.path);
     files.removed.push(...paths);
@@ -1145,6 +1149,29 @@ describe('the band chart in the pack (D-21)', () => {
     expect(p?.partial).toBeUndefined();
     expect(isPackReady(p)).toBe(true);
     expect((await bandChartFromPacks(me, 'song1'))?.local?.path).toBe('live-pack/u1/chart-song1-paper-boats.pdf');
+  });
+
+  it('a chart over 5 MB stays online only: not downloaded, the pack is still ready, checked once', async () => {
+    files.available = true;
+    files.tooBig = true;
+    files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    try {
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      const p = await readPack(me, 'b1', 'e1');
+      expect(files.downloads).toBe(0);
+      expect(p?.bandCharts?.song1).toMatchObject({ big: true });
+      expect(p?.bandCharts?.song1?.local).toBeUndefined();
+      expect(isPackReady(p)).toBe(true);
+      // The next refresh remembers it: no second HEAD, still no download.
+      const checks = files.sizeChecks;
+      window.dispatchEvent(new Event('online'));
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      expect(files.sizeChecks).toBe(checks);
+      expect(files.downloads).toBe(0);
+    } finally {
+      files.tooBig = false;
+    }
   });
 
   it('a chart link to another site is never downloaded', async () => {
