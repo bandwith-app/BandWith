@@ -826,6 +826,7 @@ const dict: Dictionary = {
   "Task {number}": "Tarea {number}",
   "Task description...": "Descripción de la tarea...",
   "Notes for the band": "Notas para la banda",
+  "NOTES FOR THE BAND": "NOTAS PARA LA BANDA",
   "Any details or notes for the band...": "Detalles o notas para la banda...",
   "Set 1": "Set 1",
   "Create quote": "Crear presupuesto",
