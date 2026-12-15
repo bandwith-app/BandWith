@@ -186,7 +186,7 @@ ok((await as(MEM, () => q(`UPDATE profiles SET live_pack_auto = true, live_pack_
 await db.exec(`DELETE FROM live_pack_refresh_queue; DELETE FROM net.calls;`);
 await db.exec(`UPDATE songs SET times_played = times_played + 1 WHERE id = '${SONG}'`);
 ok((await q(`SELECT count(*)::int n FROM live_pack_refresh_queue`)).rows[0].n === 0, 'play counter change does not queue');
-await db.exec(`UPDATE songs SET lyrics = 'Concrete jungle' WHERE id = '${SONG}'`);
+await db.exec(`UPDATE songs SET lyrics = 'Avenue lights at closing time' WHERE id = '${SONG}'`);
 const q1 = (await q(`SELECT event_id FROM live_pack_refresh_queue ORDER BY event_id`)).rows.map((r) => r.event_id);
 ok(q1.length === 2 && !q1.includes(EV_FAR), `lyrics change queues the 2 window events, got ${q1.length}`);
 ok((await q(`SELECT public.bw_live_pack_refresh_flush() n`)).rows[0].n === 0, 'flush waits for 2 quiet minutes');

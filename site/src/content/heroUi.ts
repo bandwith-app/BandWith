@@ -164,9 +164,9 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   stage: {
     from: 'live-v2-screen',
-    alt: 'Live on a phone: song 1 of 10, Superstition, with September next, the chords of the verse and the chorus, and Prev, Play with the count-in at 100 BPM, and Next',
+    alt: 'Live on a phone: song 1 of 11, Superstition, with September next, the chords of the verse and the chorus, and Prev, Play with the count-in at 100 BPM, and Next',
     screen:
-      `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/10</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
+      `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/11</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
       `<p class="hs-row hs-row--set"><span class="hs-m">Chord chart</span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Live</span></p>` +
       `<ol class="hs-songs">` +
         `<li class="is-on"><span class="hs-m">Verse</span><b data-i18n-skip>E♭m · E♭m</b></li>` +

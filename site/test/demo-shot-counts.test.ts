@@ -22,6 +22,8 @@ const ready = seed.songs.filter((s) => s.status === 'ready').length;
 const step = (shot: string) =>
   Object.values(PAGES).flatMap((p) => p.flow?.steps ?? []).find((s) => s.shot === shot)!;
 
+// The songs page's flow badges aren't drawn by today's feature renderer (featurePage.ts):
+// kept true anyway, since the content is what a renderer will read.
 describe('the site’s words next to the demo’s captures', () => {
   it('the setlist editor’s badge counts the Rooftop set', () => {
     expect(step('music-setlist-editor').badge).toBe(`${setSize} songs`);
@@ -44,14 +46,17 @@ describe('the Academy’s stage manager example, in every language', () => {
 
   it.each(files)('%s: the audio counters count the Rooftop set', (file) => {
     const text = readFileSync(path.join(root, file), 'utf8');
-    // "**Audio on this device** … (for example 3/10)", "**Audio pronto** … (per esempio 10/10)",
-    // and the capture recipe's "Audio ready 10/10".
-    const counts = [
-      ...text.matchAll(/\*\*[^*\n]*udio[^*\n]*\*\*[^\n]{0,80}?\b(\d+)\/(\d+)\b/g),
-      ...text.matchAll(/Audio ready (\d+)\\?\/(\d+)/g),
-    ].map((m) => [Number(m[1]), Number(m[2])]);
-    expect(counts.length, 'the examples are there').toBeGreaterThan(1);
-    for (const [, of] of counts) expect(of, 'songs in the set').toBe(setSize);
-    expect(counts.some(([n]) => n === setSize), 'Audio ready counts every song').toBe(true);
+    // The article's two examples, each on its own: "**Audio on this device** … (for example
+    // 3/11)" (some songs on this phone) and "**Audio ready** … (for example 11/11)" (all of them).
+    const examples = [...text.matchAll(/\*\*[^*\n]*udio[^*\n]*\*\*[^\n]{0,80}?\b(\d+)\/(\d+)\b/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(examples, 'a partial and a full example').toHaveLength(2);
+    expect(examples.map(([, of]) => of)).toEqual([setSize, setSize]);
+    expect(examples.filter(([n]) => n < setSize), 'one partial').toHaveLength(1);
+    expect(examples.filter(([n]) => n === setSize), 'one full').toHaveLength(1);
+  });
+
+  it('the capture recipe waits for every song of the set', () => {
+    const text = readFileSync(path.join(root, 'music.ts'), 'utf8');
+    expect([...text.matchAll(/Audio ready (\d+)\\?\/(\d+)/g)].map((m) => `${m[1]}/${m[2]}`)).toEqual([`${setSize}/${setSize}`]);
   });
 });

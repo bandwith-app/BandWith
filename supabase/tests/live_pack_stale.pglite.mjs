@@ -148,7 +148,7 @@ const cases = [
   ['the gig note on a song', `UPDATE setlist_songs SET notes = 'Count in slow' WHERE setlist_id = '${SL}' AND song_id = '${SONG2}'`, true],
   ['the gig start cue', `UPDATE setlist_songs SET start_cue = '{"bars":2}' WHERE setlist_id = '${SL}' AND song_id = '${SONG2}'`, true],
   ['moved to another set', `UPDATE setlist_songs SET set_number = 2 WHERE setlist_id = '${SL}' AND song_id = '${SONG2}'`, true],
-  ['lyrics edited', `UPDATE songs SET lyrics = 'Concrete jungle' WHERE id = '${SONG}'`, true],
+  ['lyrics edited', `UPDATE songs SET lyrics = 'Avenue lights at closing time' WHERE id = '${SONG}'`, true],
   ['another setlist on the gig', `UPDATE events SET setlist_id = '${SL2}' WHERE id = '${EV}'`, true],
   ['vocal parts for the gig (not in the version)', `UPDATE setlist_songs SET vocal_parts = '{"lead":"Ana"}' WHERE setlist_id = '${SL}'`, false],
   ['a play counted (not in the pack)', `UPDATE songs SET times_played = times_played + 1 WHERE id = '${SONG}'`, false],
