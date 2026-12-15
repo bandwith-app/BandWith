@@ -248,7 +248,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
         disabled={!newTitle.trim()}
         loading={saving}
       >
-        {saving ? t('Saving…') : t('Add & select')}
+        {saving ? t('Saving…') : t('Save & add')}
       </PillButton>
     ) : multiSelect && unselected.size > 0 ? (
       <PillButton icon={<Check className="w-5 h-5" />} onClick={handleConfirmMulti}>
@@ -455,7 +455,7 @@ const SourceTabs: React.FC<{ tab: Tab; onLibrary: () => void; onManual: () => vo
         {t('From library')}
       </Selector>
       <Selector selected={tab === 'add'} onClick={onManual} className={sheetSelector(tab === 'add')}>
-        {t('Manual')}
+        {t('Type it in')}
       </Selector>
     </div>
   );

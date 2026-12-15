@@ -206,7 +206,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Tab", "What it shows", "When"],
           rows: [
-            ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see.", "Always. It is named **Lyrics** when the song has no chords"],
+            ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see. With no words yet, admins get **Add lyrics & chords**, which opens the song form, and members get **Suggest the lyrics**.", "Always. It is named **Lyrics** when the song has no chords"],
             ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link. − and + around the key transpose it for you, the same key as on **Lyrics & chords**.", "When the song has a chord chart, chords inside its lyrics or an uploaded chart"],
             ["**Audio**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app.", "When the song has a recording or a Spotify or YouTube link"],
             ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.”", "Always"],
@@ -1147,8 +1147,8 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
-            "Tap the new setlist in the list to open it.",
-            "Tap **Add songs**. Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**.",
+            "The new setlist opens, with the song picker on top.",
+            "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, tap **Add songs**.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",

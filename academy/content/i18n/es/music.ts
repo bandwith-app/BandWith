@@ -176,7 +176,7 @@ const music: AreaText = {
           type: "table",
           head: ["Pestaña", "Qué muestra", "Cuándo"],
           rows: [
-            ["**Letra y acordes**", "La letra de la canción. La primera línea de las notas para la banda aparece arriba como tarjeta: tócala para ir a **Notas para la banda**. Cambia entre **Letra** y **Letra y acordes**; en los acordes, − y + junto al tono transponen lo que ves.", "Siempre. Se llama **Letra** cuando la canción no tiene acordes"],
+            ["**Letra y acordes**", "La letra de la canción. La primera línea de las notas para la banda aparece arriba como tarjeta: tócala para ir a **Notas para la banda**. Cambia entre **Letra** y **Letra y acordes**; en los acordes, − y + junto al tono transponen lo que ves. Si aún no hay letra, los admins ven **Añadir letra y acordes**, que abre el formulario de la canción, y los miembros **Sugerir la letra**.", "Siempre. Se llama **Letra** cuando la canción no tiene acordes"],
             ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura. − y + junto al tono lo transponen para ti, con el mismo tono que en **Letra y acordes**.", "Cuando la canción tiene un cuadro de acordes, acordes dentro de la letra o un cifrado subido"],
             ["**Audio**", "**Escuchar la grabación** la reproduce en el minirreproductor, y sigue sonando mientras lees la letra; **Pausa** la detiene. Si solo hay un enlace, el botón es **Abrir en Spotify** o **Abrir en YouTube** y se abre fuera de la app.", "Cuando la canción tiene una grabación o un enlace de Spotify o YouTube"],
             ["**Notas para la banda**", "Lo que se anotó en los ensayos y las notas de la banda sobre la canción, o «Aún no hay notas de la banda en esta canción.»", "Siempre"],
@@ -1039,8 +1039,8 @@ const music: AreaText = {
           items: [
             "En el Repertorio, toca **Setlists** y luego **Nueva setlist**. Si aún no hay setlists, también puedes tocar **Crear primera setlist**.",
             "Escribe un **Nombre de la setlist \\***, por ejemplo Noche de jazz 1.er set, y toca **Crear setlist**.",
-            "Toca la nueva setlist en la lista para abrirla.",
-            "Toca **Añadir canciones**. Busca, o toca la etiqueta de un género para filtrar, marca las canciones y toca **Añadir … canciones**.",
+            "La nueva setlist se abre, con el selector de canciones delante.",
+            "Busca, o toca la etiqueta de un género para filtrar, marca las canciones y toca **Añadir … canciones**. Para añadir más después, toca **Añadir canciones**.",
             "Para un segundo set, toca **Nuevo set**: se crea el Set 2 y se abre **Añadir canciones** para él. A partir de ahí cada set tiene su propio **Añadir canciones al Set …** debajo de sus canciones.",
             "Para mover una canción, mantenla pulsada y arrástrala dentro de su set. Para pasarla a otro set, toca ⇄ en su fila y elige el set. Toca la X de una fila para quitarla.",
             "Si quieres, cambia el **Nombre de la setlist** arriba.",

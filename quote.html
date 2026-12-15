@@ -11,7 +11,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; justify-content: center;
-    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: var(--bone); color: #000;
     font-family: 'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     -webkit-text-size-adjust: 100%;
@@ -75,6 +75,19 @@
     background: #F2F1EF; color: #000; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.08);
   }
   input[type="text"]:focus-visible, input[type="checkbox"]:focus-visible { outline: 3px solid #3A7BFF; outline-offset: 2px; }
+  /* 245: the options the client chooses from (choosing one is the acceptance). */
+  fieldset.opts { border: 0; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+  fieldset.opts legend { padding: 0; }
+  label.opt { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+    background: #fff; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.14); font-size: 16px; line-height: 22px; }
+  label.opt.on { box-shadow: inset 0 0 0 2.5px var(--ink); background: rgba(213,251,70,0.28); }
+  label.opt input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #050505; }
+  label.opt input:focus-visible { outline: 3px solid #3A7BFF; outline-offset: 2px; }
+  label.opt .what { flex: 1; min-width: 0; }
+  label.opt .what span { display: block; font-size: 14px; line-height: 19px; color: var(--mute); margin-top: 2px; }
+  label.opt .amt { flex: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  label.opt .amt .kicker { display: block; margin-top: 4px; color: var(--ink); }
+  fieldset.opts[aria-invalid="true"] label.opt { box-shadow: inset 0 0 0 1.5px #C62828; }
   div.check { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 16px; line-height: 22px; cursor: pointer; }
   div.check label { cursor: pointer; }
   div.check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #050505; }
