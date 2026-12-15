@@ -57,7 +57,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗');
+const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗\uFE0E');
 
 // ---------------------------------------------------------------- formatting
 

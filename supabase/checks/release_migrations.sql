@@ -246,7 +246,7 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_apply', 'v_flags := array_append(v_flags, ''band_granted'');'),
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
-  ('245', 'bw_quote_link_respond', 'RAISE EXCEPTION ''Choose one of the options to accept'' USING ERRCODE = ''BWQ02'';'),
+  ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')

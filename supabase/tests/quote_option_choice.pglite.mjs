@@ -158,6 +158,22 @@ const snapOf = (choosable = true) => JSON.stringify({
   options: OPTIONS.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, ...(choosable ? { id: o.id, choice: choice(o) } : {}) })),
 });
 
+// 246's trigger (quote accepted -> members) tells the link page's answers by
+// the link already accepted when the quote's status changes: record what it
+// would see, for both call shapes.
+await db.exec(`
+  CREATE TABLE link_seen (quote_id uuid, link_answered boolean);
+  CREATE FUNCTION rec_link_seen() RETURNS trigger LANGUAGE plpgsql AS $f$
+  BEGIN
+    INSERT INTO link_seen SELECT NEW.id, EXISTS (SELECT 1 FROM quote_links ql
+      WHERE ql.quote_id = NEW.id AND ql.status::text = 'accepted' AND ql.responded_at = now());
+    RETURN NEW;
+  END $f$;
+  CREATE TRIGGER rec_link_seen AFTER UPDATE OF status ON quotes FOR EACH ROW
+    WHEN (lower(coalesce(NEW.status::text, '')) = 'accepted' AND lower(coalesce(OLD.status::text, '')) <> 'accepted')
+    EXECUTE FUNCTION rec_link_seen();`);
+const seen = (quote) => q(`SELECT link_answered FROM link_seen WHERE quote_id = $1`, [quote]).then((r) => r.rows.map((x) => x.link_answered));
+
 let n = 100;
 async function sentQuote({ choosable = true } = {}) {
   const Q = id(n++);
@@ -190,8 +206,10 @@ async function sentQuote({ choosable = true } = {}) {
 {
   const { Q, T, version } = await sentQuote();
   const before = (await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c;
-  const res = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, 'opt-2') v`, [T, version])));
+  const res = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'accept', p_name => 'Emma Carter', p_reason => NULL, p_version => $2, p_option => 'opt-2') v`, [T, version])));
   const v = res.r?.rows[0]?.v;
+  const sawB = await seen(Q);
+  ok(sawB.length === 1 && sawB[0] === true, `2: six named arguments reach the new respond; the link is written before the quote (${JSON.stringify(sawB)})`);
   ok(!res.e && v?.status === 'accepted', `2: choosing option B accepts the quote (${res.e || v?.status})`);
   const l = await link(Q);
   ok(l.version === version + 1 && l.accepted_version === version + 1, `2: a new final version (v${version} -> v${l.version}, accepted v${l.accepted_version})`);
@@ -222,7 +240,8 @@ async function sentQuote({ choosable = true } = {}) {
   // 4. Admins told, final email dispatched once.
   const notes = (await q(`SELECT user_id, title, data FROM notifications WHERE data ->> 'quote_id' = $1 AND type = 'quote_accepted'`, [Q])).rows;
   ok(notes.length === 1 && notes[0].user_id === ADMIN && notes[0].title === 'Emma Carter chose 6pc Lineup · $4,158.00 — accepted'
-     && notes[0].data?.option === '6pc Lineup',
+     && notes[0].data?.option === '6pc Lineup' && notes[0].data?.source === 'quote_link'
+     && notes[0].data?.total === '6pc Lineup · $4,158.00',
     `4: the admin (only) is told who chose what (${notes.map((x) => x.title).join(' | ')})`);
   const sent = (await q(`SELECT type, data FROM dispatched ORDER BY at`)).rows.slice(before);
   ok(sent.length === 1 && sent[0].type === 'quote_final' && sent[0].data?.linkId === l.id && sent[0].data?.version === version + 1,
@@ -247,6 +266,8 @@ async function sentQuote({ choosable = true } = {}) {
     `5: a summary without choosable options is accepted as before, five arguments by name (${res.e || l.status}, v${l.version}, ${r.total})`);
   const notes = (await q(`SELECT title FROM notifications WHERE data ->> 'quote_id' = $1`, [Q])).rows;
   ok(notes.length === 1 && notes[0].title === 'Emma Carter accepted the quote', `5: the old notification (${notes.map((x) => x.title)})`);
+  const saw = await seen(Q);
+  ok(saw.length === 1 && saw[0] === true, `5: the old call shape still writes the link before the quote (${JSON.stringify(saw)})`);
   ok((await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c === before, '5: no final email for an old-style acceptance');
 }
 {
@@ -256,14 +277,27 @@ async function sentQuote({ choosable = true } = {}) {
   ok(!res.e && l.status === 'declined' && l.version === version, `5: a decline needs no option (${res.e || l.status})`);
 }
 
-// ---------------------------------------------------------------- 6. one function, granted
+// ---------------------------------------------------------------- 6. two call shapes, both granted
 {
   const fns = (await q(`SELECT p.oid::regprocedure::text AS sig,
                                 has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
                                 has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth
                            FROM pg_proc p WHERE p.proname = 'bw_quote_link_respond'`)).rows;
-  ok(fns.length === 1 && /integer, ?text\)$/.test(fns[0].sig) && fns[0].anon && fns[0].auth,
-    `6: one respond function (six arguments), for anon and authenticated (${fns.map((f) => `${f.sig} ${f.anon}/${f.auth}`).join('; ')})`);
+  const six = fns.find((f) => /integer, ?text\)$/.test(f.sig));
+  const five = fns.find((f) => /integer\)$/.test(f.sig));
+  ok(fns.length === 2 && six?.anon && six?.auth && five?.anon && five?.auth,
+    `6: 187's five-argument respond is kept next to the six-argument one, both for anon and authenticated (${fns.map((f) => `${f.sig} ${f.anon}/${f.auth}`).join('; ')})`);
+  const noDefault = (await q(`SELECT pronargdefaults AS d FROM pg_proc WHERE oid = 'public.bw_quote_link_respond(text,text,text,text,integer,text)'::regprocedure`)).rows[0].d;
+  ok(noDefault === 0, `6: the six-argument one has no defaults, so a five-argument call is never ambiguous (${noDefault})`);
+  // The shapes the page and older pages send: 2, 4 and 5 named arguments.
+  const { T, version } = await sentQuote({ choosable: false });
+  const shapes = [];
+  for (const sql of [
+    `SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'decline') v`,
+    `SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'decline', p_name => NULL, p_reason => 'Other date') v`,
+  ]) shapes.push(await tryIt(asAnon(() => q(sql, [T]))));
+  shapes.push(await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'accept', p_name => 'Emma Carter', p_reason => NULL, p_version => $2) v`, [T, version]))));
+  ok(shapes.every((x) => !x.e), `6: two, four and five named arguments all resolve (${shapes.map((x) => x.e || 'ok').join(', ')})`);
   const helper = (await q(`SELECT has_function_privilege('anon', 'public.bw_quote_snapshot_choosable(jsonb)', 'EXECUTE') a`).catch(() => ({ rows: [{ a: null }] }))).rows[0].a;
   ok(helper === false, `6: the helper is not callable by anon (${helper})`);
 }

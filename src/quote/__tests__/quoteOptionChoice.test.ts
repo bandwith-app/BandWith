@@ -204,3 +204,12 @@ describe('the page keeps clear of the screen edges (Duo closed: the status colum
     expect(body).toMatch(/max\(16px, env\(safe-area-inset-left\)\)/);
   });
 });
+
+const SRC = import.meta.glob('../../quote.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+describe('the button arrow is text, never an emoji (iOS drew ↗ as a boxed emoji)', () => {
+  it('asks for the text presentation (U+FE0E)', () => {
+    const src = Object.values(SRC)[0];
+    expect(src).toMatch(/const arrow = \(\) => h\('span', \{ class: 'arrow', 'aria-hidden': 'true' \}, '↗\\uFE0E'\);/);
+  });
+});

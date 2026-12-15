@@ -12,10 +12,13 @@
 --
 --   bw_quote_link_respond(token, 'accept', name, NULL, version, option id)
 --
--- 1. A sixth argument, p_option (default NULL). The five-argument version of
---    187 is replaced (dropped and created again in this transaction, with
---    the same grants: anon, authenticated): PostgREST calls by name, so a
---    page that sends five arguments reaches this one with p_option NULL.
+-- 1. A six-argument respond with p_option, next to 187's five-argument one,
+--    which stays (same signature and grants: anon, authenticated) as a thin
+--    wrapper that calls the new one with no option: pages already open or
+--    cached keep working before and after the web deploy. No parameter of
+--    the new one has a default, so a call with five (or fewer) named
+--    arguments only matches the five-argument version, and a call with
+--    p_option only the six-argument one: no ambiguous overload.
 -- 2. On a summary with choosable options, an accept needs one of them
 --    (SQLSTATE BWQ02, nothing written; the page asks the client to choose).
 --    A summary without them (older builds, a single offer) is accepted as
@@ -42,8 +45,11 @@
 --      'quote_final' -> send-email, after commit through pg_net). Without
 --      the dispatcher (a local database) nothing is sent and nothing fails.
 --
--- Additive: one helper, the respond function redefined from 187's body
--- (its checks, lock order and replies unchanged). Runs after 187 only; safe
+-- Additive: one helper, a new six-argument respond from 187's body (its
+-- checks, lock order and replies unchanged: the link is written before the
+-- quote, and bw_quote_notify sends 'quote_accepted' with source quote_link,
+-- which 246's trigger relies on), 187's respond kept as its wrapper. Nothing
+-- is dropped, no grant changes. Runs after 187 only; safe
 -- to run more than once.
 -- ====================================================================
 
@@ -82,15 +88,13 @@ REVOKE ALL ON FUNCTION public.bw_quote_snapshot_choosable(jsonb) FROM PUBLIC, an
 -- 2. Accept / decline, with the option chosen (187's respond + p_option)
 -- --------------------------------------------------------------------
 
-DROP FUNCTION IF EXISTS public.bw_quote_link_respond(text, text, text, text, int);
-
 CREATE OR REPLACE FUNCTION public.bw_quote_link_respond(
   p_token text,
   p_action text,
-  p_name text DEFAULT NULL,
-  p_reason text DEFAULT NULL,
-  p_version int DEFAULT NULL,
-  p_option text DEFAULT NULL
+  p_name text,
+  p_reason text,
+  p_version int,
+  p_option text
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -249,8 +253,11 @@ BEGIN
         coalesce(v_client, 'The client') || ' chose ' || coalesce(nullif(v_opt ->> 'label', ''), 'an option')
           || coalesce(' · ' || nullif(v_total_label, ''), '') || ' — accepted',
         coalesce(v_title, 'Quote') || coalesce(' · ' || nullif(v_total_label, ''), ''),
+        -- 'total' carries the option too: 099 rewrites the title in the
+        -- reader's language and keeps the total in the body.
         jsonb_build_object('kind', 'accepted', 'eventTitle', v_title, 'ref', v_final ->> 'ref',
-                           'accepted_name', v_name, 'total', v_total_label,
+                           'accepted_name', v_name,
+                           'total', concat_ws(' · ', nullif(v_opt ->> 'label', ''), nullif(v_total_label, '')),
                            'option', v_opt ->> 'label', 'option_id', v_opt ->> 'id'));
       -- The final quote to the client, once this commits (pg_net sends after commit).
       IF to_regprocedure('public.bw_dispatch_email(text,jsonb)') IS NOT NULL THEN
@@ -279,6 +286,27 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_quote_link_respond(text, text, text, text, int, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.bw_quote_link_respond(text, text, text, text, int, text) TO anon, authenticated;
+
+-- 187's five-argument respond, kept: the same call with no option chosen.
+CREATE OR REPLACE FUNCTION public.bw_quote_link_respond(
+  p_token text,
+  p_action text,
+  p_name text DEFAULT NULL,
+  p_reason text DEFAULT NULL,
+  p_version int DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  RETURN public.bw_quote_link_respond(p_token => p_token, p_action => p_action, p_name => p_name,
+                                      p_reason => p_reason, p_version => p_version, p_option => NULL::text);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_quote_link_respond(text, text, text, text, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_quote_link_respond(text, text, text, text, int) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 
