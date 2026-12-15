@@ -46,6 +46,11 @@ describe('Ends in the series edit sheet', () => {
     expect(patch.recurrence_rule).toMatchObject({ frequency: 'weekly', interval: 1, until: null, count: null });
   });
 
+  it('cancelled dates are not counted in the summary', () => {
+    open({ ...base, recurrence_rule: { ...base.recurrence_rule, skip_dates: ['2099-12-15'] } });
+    expect(screen.getByTestId('series-summary').textContent).toMatch(/4 rehearsals/i);
+  });
+
   it('a one-time rehearsal shows no Ends', () => {
     open({ ...base, is_recurring: false, recurrence_rule: null });
     expect(screen.queryByTestId('series-ends')).toBeNull();

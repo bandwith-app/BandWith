@@ -306,12 +306,14 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           />
           {v.recurrence !== 'once' && !!v.date && (() => {
             const cadence = { frequency: v.recurrence === 'biweekly' ? 'weekly' : v.recurrence, interval: v.recurrence === 'biweekly' ? 2 : 1 };
+            // Cancelled dates are left out of the summary's count.
+            const counted = { ...cadence, skip_dates: (event as { recurrence_rule?: { skip_dates?: string[] } | null }).recurrence_rule?.skip_dates ?? [] };
             return (
               <div className="pt-2">
                 <SeriesEndsField
                   idPrefix="ovw-ends"
                   startYmd={String(event.seriesDate || v.date).slice(0, 10)}
-                  cadence={cadence}
+                  cadence={counted}
                   value={v.seriesEnd}
                   onChange={(end) => set({ seriesEnd: end })}
                   cadenceLabel={rehearsalCadence(true, cadence, v.date)}
