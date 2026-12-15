@@ -11,8 +11,7 @@ import { daysUntil, formatStampShort } from './format';
 import { useT, intlLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { useBand } from '@/lib/BandContext';
-import { quoteTaxText, quoteTaxCountry } from '@/lib/quoteTax';
-import { cachedBandCountry } from '@/lib/services/pricing';
+import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 
 /**
  * The quote saved with an event: by events.quote_id when set, otherwise the
@@ -155,9 +154,7 @@ export const QuoteLineItems: React.FC<{ quote: AppQuote | null; fallbackTotal: n
   const { selectedBand } = useBand();
   const m = quoteMath(quote, fallbackTotal, t);
   // The band's own word for it: Sales tax in the US, VAT elsewhere, no row without tax (quoteTax.ts).
-  const taxLabel = quote
-    ? quoteTaxText(t, { ...quote, vatRate: m.vatRate }, quoteTaxCountry(cachedBandCountry(quote.bandId || selectedBand?.id), quote.currency))
-    : '';
+  const taxLabel = useQuoteTaxLabel(quote ? { ...quote, vatRate: m.vatRate } : null, quote?.bandId || selectedBand?.id);
   if (!quote && fallbackTotal <= 0) return null;
   return (
     <section className="flex flex-col gap-6">

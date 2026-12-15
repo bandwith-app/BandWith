@@ -37,7 +37,8 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
-import { PillButton, PillField } from '@/app/components/bw/Form';
+import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
+import { createPortal } from 'react-dom';
 import {
   Quote,
   QuoteEventType,
@@ -223,14 +224,16 @@ const Chip: React.FC<{
   tone?: 'inverse' | 'accent';
   className?: string;
   title?: string;
-}> = ({ selected, onClick, children, size = 'sm', className, title }) => (
+  disabled?: boolean;
+}> = ({ selected, onClick, children, size = 'sm', className, title, disabled }) => (
   <button
     type="button"
     aria-pressed={selected}
     onClick={onClick}
     title={title}
+    disabled={disabled}
     className={cn(
-      'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)]',
+      'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)] disabled:opacity-40',
       size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
       selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
       className,
@@ -248,12 +251,14 @@ const Segmented = <T extends string>({
   onSelect,
   label,
   track = 'card',
+  disabled,
 }: {
   options: readonly { id: T; label: string }[];
   value: T;
   onSelect: (id: T) => void;
   label: string;
   track?: 'card' | 'field';
+  disabled?: boolean;
 }) => (
   <div role="radiogroup" aria-label={label} className={cn('flex gap-1 p-1 rounded-full', track === 'card' ? 'bg-card' : 'bg-field')}>
     {options.map(opt => (
@@ -262,9 +267,10 @@ const Segmented = <T extends string>({
         type="button"
         role="radio"
         aria-checked={value === opt.id}
+        disabled={disabled}
         onClick={() => onSelect(opt.id)}
         className={cn(
-          'flex-1 min-w-0 min-h-10 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors',
+          'flex-1 min-w-0 min-h-10 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors disabled:opacity-40',
           value === opt.id ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground',
         )}
       >
@@ -460,6 +466,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // settings are the app's defaults: no add-on from them is offered and no tax word
   // is guessed from them (Codex on main, 12-14).
   const [pricingLoadedFor, setPricingLoadedFor] = useState<string | null>(null);
+  // The band whose answer was the app's defaults (offline, nothing cached): its list won't come.
+  const [pricingFallbackFor, setPricingFallbackFor] = useState<string | null>(null);
   // The band `pricingSettings` came from: after a switch they are another band's (or its
   // fallback) until this band's answer lands (Codex on #593).
   const [pricingSettingsFor, setPricingSettingsFor] = useState<string | null>(null);
@@ -760,6 +768,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // The band whose list last landed, and that list (to keep it over a later fallback, and
   // to drop its add-ons from a new quote when the band changes).
   const loadedPricingRef = useRef<{ bandId: string; settings: BandPricingSettings } | null>(null);
+  // The band whose deposit and validity the quote took: once per band, so a later answer
+  // (the members' list refreshing) never undoes a deposit picked by hand.
+  const termsAppliedForRef = useRef<string | null>(null);
 
   useEffect(() => {
     const effectiveBandId = selectedBand?.id || 'default';
@@ -780,9 +791,14 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       if (!fallback) {
         loadedPricingRef.current = { bandId: effectiveBandId, settings };
         setPricingLoadedFor(effectiveBandId);
+      } else {
+        setPricingFallbackFor(effectiveBandId);
       }
       setPricingSettings(settings);
       setPricingSettingsFor(effectiveBandId);
+      // The app's defaults set nothing up (lineup, fee, production, deposit): the band's
+      // own list does, when it lands.
+      if (fallback) return;
 
       if (
         !hasInitializedPricingRef.current &&
@@ -899,7 +915,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         }
       }
 
-      if (!isEditing) {
+      if (!isEditing && termsAppliedForRef.current !== effectiveBandId) {
+        termsAppliedForRef.current = effectiveBandId;
         if (settings.default_deposit_rate !== undefined) {
           setDepositPercentage(settings.default_deposit_rate);
           setDepositRequired(settings.default_deposit_rate > 0);
@@ -932,7 +949,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Re-apply seasonal adjustment when eventDate changes (if seasonal_pricing_enabled and not manually overridden)
   useEffect(() => {
-    if (!hasInitializedPricingRef.current || baseFeeManuallyEdited) return;
+    // Only on the band's own list: never the defaults (another band whose list hasn't landed).
+    if (!hasInitializedPricingRef.current || baseFeeManuallyEdited || !pricingLoaded) return;
     if (!pricingSettings.seasonal_pricing_enabled) return;
     const nextBase = computeLineupBase(
       selectedMusicians,
@@ -945,6 +963,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [
     eventDate,
     pricingSettings,
+    pricingLoaded,
     baseFeeManuallyEdited,
     selectedMusicians,
     performanceType,
@@ -1248,6 +1267,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Select a Flat Lineup Package (when pricing_mode === 'flat_packages')
   const selectFlatPackage = (pkg: LineupPackagePreset) => {
+    if (!pricingLoaded) return;
     setSelectedPackageId(pkg.id);
     setPerformanceType(pkg.performanceType);
     setBaseFeeManuallyEdited(false);
@@ -1268,6 +1288,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Select a Preset Formation (when pricing_mode === 'per_musician')
   const selectPresetLineup = (type: PerformanceType) => {
+    if (!pricingLoaded) return;
     setPerformanceType(type);
     setBaseFeeManuallyEdited(false);
     const fullCount = pricingSettings.core_members_count || availableMusicians.length || 4;
@@ -1653,8 +1674,27 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     return quoteData;
   };
 
+  // A new quote takes its currency, tax and deposit from the band's price list: Save or
+  // Send pressed before it lands waits for it, rather than going out on the app's
+  // defaults (a New York band's quote saved in euro with 21% VAT). A saved quote keeps
+  // its own, so editing saves at once.
+  const [pendingCreate, setPendingCreate] = useState<{ share: boolean; send: boolean } | null>(null);
+  const [pricingMissing, setPricingMissing] = useState(false);
+  const waitsForPricing = !isEditing && !pricingLoaded;
+  const pricingUnavailable = waitsForPricing && pricingFallbackFor === currentBandId;
+  const busy = submitting || pendingCreate !== null;
+
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    if (waitsForPricing) {
+      if (pricingUnavailable) {
+        setPricingMissing(true);
+        return;
+      }
+      setPendingCreate({ share: sendImmediately, send: sendToClient });
+      return;
+    }
+    setPricingMissing(false);
     const quoteData = buildQuoteData();
     const pending = onCreate(quoteData, {
       share: sendImmediately,
@@ -1665,6 +1705,31 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       (pending as Promise<void>).catch(() => {}).finally(() => setSubmitting(false));
     }
   };
+
+  // The list landed: the waiting Save or Send goes out with it. Offline with nothing
+  // cached it won't come: say so instead of saving on the defaults.
+  useEffect(() => {
+    if (pricingLoaded && pricingMissing) setPricingMissing(false);
+    if (!pendingCreate) return;
+    if (pricingLoaded) {
+      const p = pendingCreate;
+      setPendingCreate(null);
+      handleCreate(p.share, p.send);
+    } else if (pricingUnavailable) {
+      setPendingCreate(null);
+      setPricingMissing(true);
+    }
+  });
+  const pricingMissingBanner =
+    pricingMissing && typeof document !== 'undefined'
+      ? createPortal(
+          // Above the wizard and its sheets, under the Duo rail (z-190).
+          <div className="fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[185] mx-auto max-w-md bg-background rounded-[20px] shadow-lg">
+            <FormError>{t("Your band's price list hasn't loaded, so this quote can't be saved yet. Connect to the internet and try again.")}</FormError>
+          </div>,
+          document.body,
+        )
+      : null;
 
   // Only the band's own list, once it has landed (the defaults' add-ons, at the
   // defaults' prices, could be picked and saved while it loaded).
@@ -1692,6 +1757,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             </span>
           )}
         </div>
+        {/* The band's packages and rates, once its list has landed: before, these were
+            the app's defaults (their prices), and a tap priced the lineup from them. */}
+        {!pricingLoaded ? (
+          <p className="bw-body-sm text-muted-foreground">{t('Loading your price list…')}</p>
+        ) : (
         <div className="flex flex-wrap gap-2">
           {pricingSettings.pricing_mode === 'flat_packages'
             ? activePackages.map(pkg => {
@@ -1718,6 +1788,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 </Chip>
               ))}
         </div>
+        )}
       </div>
 
       {/* Lineup card: count + customise, avatars, fee */}
@@ -2338,7 +2409,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           {productionTier !== 'none' && (
             <Chip
               selected={soundIncluded}
+              disabled={!pricingLoaded}
               onClick={() => {
+                if (!pricingLoaded) return;
                 const nextIncluded = !soundIncluded;
                 setSoundIncluded(nextIncluded);
                 if (!nextIncluded && soundFee === 0) {
@@ -2357,6 +2430,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <Segmented
           label={t('Sound & lighting production')}
           track="field"
+          // The fee a tier brings is the band's: not from the defaults while its list loads.
+          disabled={!pricingLoaded}
           value={productionTier as 'standard' | 'pro' | 'none'}
           options={[
             { id: 'standard', label: t('Standard PA') },
@@ -2364,6 +2439,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             { id: 'none', label: t('Client PA') },
           ]}
           onSelect={id => {
+            if (!pricingLoaded) return;
             setProductionTier(id);
             if (id === 'none') {
               setSoundFee(0);
@@ -3112,7 +3188,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
       onSend={() => handleCreate(true)}
-      sendDisabled={submitting || (!isEditing && (!eventType || !eventDate))}
+      sendDisabled={busy || (!isEditing && (!eventType || !eventDate))}
     />
   );
   const quoteDesk = renderQuoteDesk();
@@ -3312,10 +3388,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <PillButton variant="outline" fullWidth={false} className="px-4" onClick={requestEditClose}>
           {t('Cancel')}
         </PillButton>
-        <PillButton variant="outline" fullWidth={false} className="px-4" disabled={submitting} onClick={() => handleCreate(false)}>
+        <PillButton variant="outline" fullWidth={false} className="px-4" disabled={busy} onClick={() => handleCreate(false)}>
           {t('Save')}
         </PillButton>
-        <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={submitting} onClick={() => handleCreate(true)}>
+        <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
           {t('Save & share')}
         </PillButton>
       </div>
@@ -3371,7 +3447,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           open={editLeaveOpen}
           title={t('Save your changes?')}
           body={t('You changed this quote. Save to keep the changes, or discard them.')}
-          saving={submitting}
+          saving={busy}
           onKeepEditing={() => setEditLeaveOpen(false)}
           onDiscard={() => {
             setEditLeaveOpen(false);
@@ -3659,7 +3735,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               size="lg"
               variant="outline"
               icon={<Share2 className="w-5 h-5" />}
-              disabled={!canSend || submitting}
+              disabled={!canSend || busy}
               onClick={() => handleCreate(true)}
             >
               {t('Share')}
@@ -3667,7 +3743,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <PillButton
               size="lg"
               icon={<Send className="w-5 h-5" />}
-              loading={submitting}
+              loading={busy}
               disabled={!canSend}
               onClick={() => handleCreate(true, true)}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
@@ -3757,7 +3833,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </div>
         </BwSheet>
         {quoteDesk}
-        <LeaveWizardSheet
+        {pricingMissingBanner}
+      <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
           draftHint={
@@ -3793,7 +3870,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
         {t('Back')}
       </PillButton>
-      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={submitting} onClick={() => handleCreate(true)}>
+      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
         {t('Save & share')}
       </PillButton>
     </div>
@@ -3873,6 +3950,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </div>
         </>,
       )}
+      {pricingMissingBanner}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"

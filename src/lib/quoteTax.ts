@@ -59,11 +59,16 @@ export function neutralTaxText(vat: string): string {
   return NEUTRAL_TAX[vat] ?? vat.replace(/\bVAT\b/g, 'tax').replace(/^tax/, 'Tax');
 }
 
+/** The tax line in neutral words, while the band's country isn't known yet (in the app: `useT()`). */
+export function quoteTaxNeutralText(tr: Tr, q: TaxQuote): string {
+  const rate = Number(q.vatRate) || 0;
+  if (q.vatExempt || q.reverseCharge) return tr('Tax exempt');
+  return rate > 0 ? tr('Tax {rate}%', { rate }) : '';
+}
+
 /** The preview's tax line in neutral words, while the band's country isn't known yet. */
 export function quoteTaxNeutralLabel(lang: Locale, q: TaxQuote): string {
-  const rate = Number(q.vatRate) || 0;
-  if (q.vatExempt || q.reverseCharge) return translate(lang, 'Tax exempt');
-  return rate > 0 ? translate(lang, 'Tax {rate}%', { rate }) : '';
+  return quoteTaxNeutralText((s, vars) => translate(lang, s, vars), q);
 }
 
 /** Every VAT string the neutral wording covers (tests check each is translated). */

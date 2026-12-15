@@ -87,6 +87,29 @@ describe('quote tax rows in the app', () => {
     expect(screen.getByText('VAT 22%')).toBeTruthy();
   });
 
+  it("the event's line items: a euro quote of a band whose country isn't known yet reads Tax, no VAT guessed", () => {
+    setCountry(null);
+    render(<QuoteLineItems quote={quote({ currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+    cleanup();
+    render(<QuoteLineItems quote={quote({ currency: 'EUR', vatExempt: true })} fallbackTotal={0} />);
+    expect(screen.getByText('Tax exempt')).toBeTruthy();
+  });
+
+  it("the quote's page: a euro quote of a band whose country isn't known yet reads Tax, no VAT guessed", () => {
+    setCountry(null);
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
+    expect(screen.getByText('Tax 22%')).toBeTruthy();
+  });
+
+  it("the quote's page: a band in Italy reads VAT once its country is known", () => {
+    setCountry('IT');
+    render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    expect(screen.getByText('VAT 22%')).toBeTruthy();
+  });
+
   it("the quote's page: a US band reads Sales tax, never VAT 0%", () => {
     render(<QuoteDetailModal quote={quote()} onClose={vi.fn()} />);
     expect(document.body.textContent).not.toMatch(/VAT/);
