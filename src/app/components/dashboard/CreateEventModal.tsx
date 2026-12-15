@@ -2016,6 +2016,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </div>
       </div>
 
+      {renderNextStep()}
+
       {/* Accordion 1: Setlist & songs */}
       <EditAccordionCard
         isOpen={isReviewSetlistExpanded}
@@ -2045,8 +2047,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         {renderTasksEditor()}
       </EditAccordionCard>
-
-      {renderNextStep()}
     </div>
   );
 
