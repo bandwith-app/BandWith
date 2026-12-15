@@ -1415,6 +1415,59 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "gig-residency",
+      title: "Crie uma residência",
+      summary: "O mesmo local toda semana: todas as noites de uma vez, um só convite para a formação, um só cartão no calendário.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["residência", "residency", "toda sexta", "show semanal", "show recorrente", "banda da casa", "local fixo"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Uma residência é uma série de shows no mesmo local nos mesmos dias, por exemplo toda sexta e sábado no Blue Note de 19 de dezembro a 28 de março. Cada noite é um show de verdade, com a sua formação, o seu setlist e o seu pagamento: você pode mudar uma noite sem mexer nas outras." },
+        {
+          type: "steps",
+          title: "Crie uma residência (admins)",
+          items: [
+            "Comece um show novo ([[create-a-gig]]) e escolha **Residência** no topo do primeiro passo (**Uma noite** é um show avulso).",
+            "Busque o **Local**, escolha os dias (por exemplo sexta e sábado) e defina o horário de início e de fim.",
+            "A primeira noite começa hoje; mude **De** se precisar. Depois escolha quando termina: **Uma última data** ou **Um número de noites**.",
+            "Marque quem toca e confira o cachê por noite de cada músico. Os admins também podem indicar quanto o local paga por noite.",
+            "Confira o resumo, por exemplo “29 noites · toda sex e sáb · 19 dez – 27 mar · Blue Note”, e toque no botão que cria todas as noites.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Criar uma residência precisa de conexão com a internet. Offline, o formulário guarda o que você digitou: tente de novo quando voltar a ficar online." },
+        {
+          type: "list",
+          title: "O que a banda vê",
+          items: [
+            "Cada músico da formação recebe um só convite para todas as noites, só com o próprio cachê.",
+            "Responde uma vez: **Estou em todas as noites**, ou **Algumas noites não posso** para marcar as que não pode. Nessas noites os admins veem como encontrar um substituto, como em qualquer show ([[find-a-deputy]]).",
+            "A lista do calendário e o Início mostram a próxima noite, com uma faixa “Residência · Blue Note · sex e sáb” e as duas noites seguintes. Uma noite que precisa de atenção (alguém fora, ainda sem substituto) aparece à parte. Cada noite tem o ícone de repetição no calendário.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Mude a residência (admins)",
+          items: [
+            "Toque na faixa embaixo da próxima noite, ou em **Parte de uma residência: ver todas as noites** em qualquer uma das noites.",
+            "**Editar todas as próximas noites** muda o horário, a formação ou os cachês. Antes de salvar, diz quantas noites mudam e quantas, editadas à parte, mantêm os próprios valores.",
+            "**Cancelar** ao lado de uma noite cancela só ela. **Encerrar antes** cancela as noites depois da última tocada e mantém as passadas. **Prolongar** adiciona noites com os mesmos dias, horário e formação.",
+            "Cada músico envolvido recebe um só aviso pela mudança, não um por noite.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dinheiro (só admins)",
+          items: [
+            "A página da residência mostra, mês a mês, quanto o local paga e quantas noites estão pagas.",
+            "Toque em **Marcar pago** numa noite, ou marque o mês inteiro como pago: vale para as noites tocadas e ainda não pagas.",
+            "A partir de duas semanas antes da última noite, “Sua vez” no Início pergunta se você quer prolongar.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Os membros veem só o próprio cachê e a logística. Quanto o local paga e quem foi pago ficam com os admins." },
+      ],
+    },
+    {
       id: "find-a-deputy",
       title: "Achar um substituto para um show",
       summary: "Substitua um músico que disse não por um dos substitutos da banda e acompanhe as respostas.",

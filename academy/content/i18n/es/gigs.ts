@@ -1407,6 +1407,59 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "gig-residency",
+      title: "Crea una residencia",
+      summary: "El mismo local cada semana: todas las noches de una vez, una sola invitación para la formación, una sola tarjeta en el calendario.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["residencia", "residency", "cada viernes", "bolo semanal", "bolo recurrente", "banda de la casa", "local fijo"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Una residencia es una serie de bolos en el mismo local los mismos días, por ejemplo cada viernes y sábado en el Blue Note del 19 de diciembre al 28 de marzo. Cada noche es un bolo de verdad, con su formación, su setlist y su pago: puedes cambiar una noche sin tocar las demás." },
+        {
+          type: "steps",
+          title: "Crea una residencia (admins)",
+          items: [
+            "Empieza un bolo nuevo ([[create-a-gig]]) y elige **Residencia** arriba del primer paso (**Una noche** es un bolo suelto).",
+            "Busca la **Sala**, elige los días (por ejemplo viernes y sábado) y pon la hora de inicio y de fin.",
+            "La primera noche empieza hoy; cambia **Desde** si hace falta. Luego elige cuándo termina: **Una última fecha** o **Un número de noches**.",
+            "Marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
+            "Revisa el resumen, por ejemplo “29 noches · cada vie y sáb · 19 dic – 27 mar · Blue Note”, y toca el botón que crea todas las noches.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Para crear una residencia hace falta conexión a internet. Sin conexión, el formulario guarda lo que escribiste: inténtalo de nuevo cuando vuelvas a estar en línea." },
+        {
+          type: "list",
+          title: "Qué ve la banda",
+          items: [
+            "Cada músico de la formación recibe una sola invitación para todas las noches, solo con su propio pago.",
+            "Responde una vez: **Estoy en todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier bolo ([[find-a-deputy]]).",
+            "La lista del calendario y el Inicio muestran la próxima noche, con una franja “Residencia · Blue Note · vie y sáb” y las dos noches siguientes. Una noche que necesita atención (alguien fuera, sin sustituto todavía) aparece aparte. Cada noche lleva el icono de repetición en el calendario.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Cambia la residencia (admins)",
+          items: [
+            "Toca la franja bajo la próxima noche, o **Parte de una residencia: ver todas las noches** en cualquiera de sus noches.",
+            "**Editar todas las próximas noches** cambia el horario, la formación o los pagos. Antes de guardar te dice cuántas noches cambian y cuántas, editadas por separado, conservan sus valores.",
+            "**Cancelar** junto a una noche cancela solo esa. **Terminar antes** cancela las noches después de la última tocada y conserva las pasadas. **Extender** añade noches con los mismos días, horario y formación.",
+            "Cada músico afectado recibe un solo aviso por el cambio, no uno por noche.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dinero (solo admins)",
+          items: [
+            "La página de la residencia muestra, mes a mes, cuánto paga el local y cuántas noches están pagadas.",
+            "Toca **Marcar pagado** en una noche, o marca pagado todo el mes: vale para las noches tocadas y aún sin pagar.",
+            "Desde dos semanas antes de la última noche, “Te toca” en el Inicio pregunta si quieres extenderla.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Los miembros solo ven su propio pago y la logística. Lo que paga el local y a quién se pagó se queda con los admins." },
+      ],
+    },
+    {
       id: "find-a-deputy",
       title: "Busca un sustituto para un concierto",
       summary: "Sustituye a un músico que ha dicho que no por uno de los sustitutos de la banda, y sigue sus respuestas.",

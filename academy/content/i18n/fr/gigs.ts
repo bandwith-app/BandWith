@@ -1415,6 +1415,59 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "gig-residency",
+      title: "Créer une résidence",
+      summary: "La même salle chaque semaine : toutes les soirées d’un coup, une seule invitation pour la formation, une seule carte dans le calendrier.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["résidence", "residency", "chaque vendredi", "concert hebdomadaire", "concert récurrent", "groupe maison", "salle fixe"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Une résidence est une série de concerts dans la même salle les mêmes jours, par exemple chaque vendredi et samedi au Blue Note du 19 décembre au 28 mars. Chaque soirée est un vrai concert, avec sa formation, sa setlist et son paiement : tu peux changer une soirée sans toucher aux autres." },
+        {
+          type: "steps",
+          title: "Créer une résidence (admins)",
+          items: [
+            "Commence un nouveau concert ([[create-a-gig]]) et choisis **Résidence** en haut de la première étape (**Une soirée** est un concert unique).",
+            "Cherche la **Salle**, choisis les jours (par exemple vendredi et samedi) et règle l’heure de début et de fin.",
+            "La première soirée part d’aujourd’hui ; change **Du** si besoin. Puis choisis quand elle se termine : **Une dernière date** ou **Un nombre de soirées**.",
+            "Coche qui joue et vérifie le cachet par soirée de chaque musicien. Les admins peuvent aussi indiquer ce que la salle paie par soirée.",
+            "Vérifie le résumé, par exemple « 29 soirées · chaque ven. et sam. · 19 déc. – 27 mars · Blue Note », et touche le bouton qui crée toutes les soirées.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Créer une résidence demande une connexion internet. Hors ligne, le formulaire garde ce que tu as saisi : réessaie une fois de retour en ligne." },
+        {
+          type: "list",
+          title: "Ce que voit le groupe",
+          items: [
+            "Chaque musicien de la formation reçoit une seule invitation pour toutes les soirées, avec son propre cachet uniquement.",
+            "Il répond une fois : **J'y suis toutes les soirées**, ou **Certaines soirées, je ne peux pas** pour cocher celles qu’il ne peut pas faire. Sur ces soirées, les admins voient comment trouver un remplaçant, comme pour tout concert ([[find-a-deputy]]).",
+            "La liste du calendrier et l’Accueil montrent la prochaine soirée, avec un bandeau « Résidence · Blue Note · ven. et sam. » et les deux soirées suivantes. Une soirée qui demande de l’attention (quelqu’un absent, pas encore de remplaçant) apparaît à part. Chaque soirée porte l’icône de répétition dans le calendrier.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Modifier la résidence (admins)",
+          items: [
+            "Touche le bandeau sous la prochaine soirée, ou **Fait partie d'une résidence : voir toutes les soirées** sur n’importe laquelle de ses soirées.",
+            "**Modifier toutes les prochaines soirées** change l’horaire, la formation ou les cachets. Avant d’enregistrer, il indique combien de soirées changent et combien, modifiées à part, gardent leurs valeurs.",
+            "**Annuler** à côté d’une soirée annule seulement celle-ci. **Terminer plus tôt** annule les soirées après la dernière jouée et garde les passées. **Prolonger** ajoute des soirées avec les mêmes jours, horaire et formation.",
+            "Chaque musicien concerné reçoit un seul avis pour le changement, pas un par soirée.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Argent (admins uniquement)",
+          items: [
+            "La page de la résidence montre, mois par mois, ce que paie la salle et combien de soirées sont payées.",
+            "Touche **Marquer payé** sur une soirée, ou marque payé tout le mois : cela vaut pour les soirées jouées et pas encore payées.",
+            "À partir de deux semaines avant la dernière soirée, « À toi » sur l’Accueil demande si tu veux la prolonger.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Les membres voient seulement leur propre cachet et la logistique. Ce que paie la salle et qui a été payé restent aux admins." },
+      ],
+    },
+    {
       id: "find-a-deputy",
       title: "Trouver un remplaçant pour un concert",
       summary: "Remplace un musicien qui a dit non par l’un des remplaçants du groupe, et suis leurs réponses.",

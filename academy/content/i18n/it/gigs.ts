@@ -1415,6 +1415,59 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "gig-residency",
+      title: "Crea le serate fisse",
+      summary: "Stesso locale ogni settimana: tutte le serate in una volta, un solo invito per la formazione, una sola scheda nel calendario.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["serate fisse", "residency", "ogni venerdì", "gig settimanale", "gig ricorrente", "house band", "locale fisso"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Le serate fisse sono una serie di gig nello stesso locale negli stessi giorni, per esempio ogni venerdì e sabato al Blue Note dal 19 dicembre al 28 marzo. Ogni serata è un gig vero, con la sua formazione, la sua scaletta e il suo pagamento: puoi cambiare una serata senza toccare le altre." },
+        {
+          type: "steps",
+          title: "Crea le serate fisse (admin)",
+          items: [
+            "Inizia un nuovo gig ([[create-a-gig]]) e scegli **Serate fisse** in cima al primo passo (**Una serata** è un gig singolo).",
+            "Cerca il **Locale**, scegli i giorni (per esempio venerdì e sabato) e imposta l’orario di inizio e di fine.",
+            "La prima serata parte da oggi; cambia **Dal** se serve. Poi scegli quando finiscono: **Un'ultima data** o **Un numero di serate**.",
+            "Spunta chi suona e controlla il compenso a serata di ogni musicista. Gli admin possono indicare anche quanto paga il locale a serata.",
+            "Controlla il riepilogo, per esempio “29 serate · ogni ven e sab · 19 dic – 27 mar · Blue Note”, e tocca il pulsante che crea tutte le serate.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Per creare le serate fisse serve una connessione internet. Offline il modulo tiene quello che hai scritto: riprova quando torni online." },
+        {
+          type: "list",
+          title: "Cosa vede la band",
+          items: [
+            "Ogni musicista in formazione riceve un solo invito per tutte le serate, con il proprio compenso e basta.",
+            "Risponde una volta: **Ci sono a tutte le serate**, oppure **Alcune serate non posso** per spuntare quelle che non può fare. Su quelle serate gli admin vedono come trovare un sostituto, come per ogni gig ([[find-a-deputy]]).",
+            "La lista del calendario e la Home mostrano la prossima serata, con una striscia “Serate fisse · Blue Note · ven e sab” e le due serate successive. Una serata che richiede attenzione (qualcuno assente, nessun sostituto ancora) compare a parte. Ogni serata ha l’icona di ripetizione nel calendario.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Cambia le serate fisse (admin)",
+          items: [
+            "Tocca la striscia sotto la prossima serata, oppure **Fa parte delle serate fisse: vedi tutte le serate** in una qualsiasi delle sue serate.",
+            "**Modifica tutte le prossime serate** cambia orario, formazione o compensi. Prima di salvare ti dice quante serate cambiano e quante, modificate a parte, mantengono i loro valori.",
+            "**Annulla** accanto a una serata annulla solo quella. **Chiudi in anticipo** annulla le serate dopo l’ultima suonata e tiene quelle passate. **Prolunga** aggiunge serate con gli stessi giorni, orario e formazione.",
+            "Ogni musicista interessato riceve un solo avviso per la modifica, non uno per serata.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Soldi (solo admin)",
+          items: [
+            "La pagina delle serate fisse mostra, mese per mese, quanto paga il locale e quante serate sono pagate.",
+            "Tocca **Segna pagati** su una serata, oppure segna pagato tutto il mese: vale per le serate suonate e non ancora pagate.",
+            "Da due settimane prima dell’ultima serata, “Tocca a te” in Home chiede se vuoi prolungarle.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "I membri vedono solo il proprio compenso e la logistica. Quanto paga il locale e chi è stato pagato restano agli admin." },
+      ],
+    },
+    {
       id: "find-a-deputy",
       title: "Trova un sostituto per un gig",
       summary: "Sostituisci un musicista che ha detto no con uno dei sostituti della band e segui le loro risposte.",
