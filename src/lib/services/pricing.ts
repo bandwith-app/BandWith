@@ -765,15 +765,32 @@ export function cachedBandCountry(bandId: string | null | undefined): string | n
   }
 }
 
+/** Bands whose last getBandPricing answer was the app's defaults only because the band's
+ * settings couldn't be read (offline, nothing cached): not the band's list. */
+const pricingFellBack = new Set<string>();
+
+/**
+ * True when the last getBandPricing(bandId) gave the app's defaults in place of the
+ * band's settings it couldn't read (offline with nothing cached). The quote then
+ * offers no add-on and guesses no tax word from them (Codex, 12-14).
+ */
+export function pricingIsFallback(bandId: string | null | undefined): boolean {
+  return pricingFellBack.has(bandId || 'default');
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
+  pricingFellBack.delete(effectiveId);
+  // The band's row was read: with no settings in it, the defaults are the band's own.
+  let readBand = effectiveId === 'default';
 
   try {
     if (effectiveId !== 'default') {
       // Admins only (077): members get no row and never see the band's
       // rates or bank details. Their currency comes from pricing_currency.
       const { data, error } = await getBandPrivate([effectiveId]);
+      if (!error) readBand = true;
 
       if (!error && data.length === 0) {
         // Not an admin of this band: drop any copy an older version cached.
@@ -804,6 +821,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     // Ignore JSON parse errors
   }
 
+  if (!readBand) pricingFellBack.add(effectiveId);
   return normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
 }
 

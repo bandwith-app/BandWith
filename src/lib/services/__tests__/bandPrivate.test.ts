@@ -10,7 +10,7 @@ vi.mock('@/lib/currency', async (orig) => ({
 }));
 
 import { BAND_PRIVATE_COLUMNS, BAND_PUBLIC_COLUMNS, getBandPrivate, withBandPrivate } from '../bandPrivate';
-import { getBandPricing } from '../pricing';
+import { getBandPricing, pricingIsFallback } from '../pricing';
 
 beforeEach(() => {
   rpc.mockReset();
@@ -76,5 +76,38 @@ describe('getBandPricing (077)', () => {
     expect(setActiveCurrency).not.toHaveBeenCalled();
     expect(localStorage.getItem('bandwith_pricing_settings_b1')).toBeNull();
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+// 12-14 (Codex): offline with nothing cached, getBandPricing answers the app's
+// defaults; the quote must know they are not the band's list.
+describe('pricingIsFallback', () => {
+  it('offline with nothing cached: the defaults are a fallback', async () => {
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    await getBandPricing('b1');
+    expect(pricingIsFallback('b1')).toBe(true);
+  });
+
+  it('offline with the band cached: the cached list is the band’s', async () => {
+    localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify({ band_id: 'b1', currency: 'USD', country: 'US' }));
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    const settings = await getBandPricing('b1');
+    expect(settings.country).toBe('US');
+    expect(pricingIsFallback('b1')).toBe(false);
+  });
+
+  it('an admin whose band never set its pricing: the defaults are the band’s own', async () => {
+    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: null } }], error: null });
+    await getBandPricing('b1');
+    expect(pricingIsFallback('b1')).toBe(false);
+  });
+
+  it('a later load that reads the band clears the mark', async () => {
+    rpc.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await getBandPricing('b1');
+    expect(pricingIsFallback('b1')).toBe(true);
+    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD' } } }], error: null });
+    await getBandPricing('b1');
+    expect(pricingIsFallback('b1')).toBe(false);
   });
 });
