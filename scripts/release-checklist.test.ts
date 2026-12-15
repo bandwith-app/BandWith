@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '246', '250'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '250'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -283,6 +283,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 244 (payments F5 + F6 + F14 + F15 + F12): the attach helper, and a line of each function it re-creates.
     expect(checkSql).toMatch(/\('244', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_billing_attach_waiting'\)/);
     for (const fn of ['bw_billing_apply', 'bw_billing_reconcile', 'bw_checkout_offer']) expect(markers.some((k) => k.m === '244' && k.fn === fn)).toBe(true);
+    // 245 (point 8): the option helper, and a line of its respond.
+    expect(checkSql).toMatch(/\('245', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_quote_snapshot_choosable'\)/);
+    expect(markers.some((k) => k.m === '245' && k.fn === 'bw_quote_link_respond')).toBe(true);
     // 246 (quote list 12-15, point 2): the RPC and the table, and a line of the trigger and of the RPC.
     expect(checkSql).toMatch(/\('246', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders'\)/);
     for (const fn of ['bw_trg_quote_accepted_notify', 'bw_my_quote_reminders']) expect(markers.some((k) => k.m === '246' && k.fn === fn)).toBe(true);
@@ -506,7 +509,9 @@ END $do$;`;
     // 178 keeps a live 175 body (its DO block returns), so 175's must be live.
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
-    for (const fn of ['bw_quote_link_view', 'bw_quote_link_respond', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
+    for (const fn of ['bw_quote_link_view', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
+    // 245 (point 8) re-creates 187's respond with the client's option.
+    expect(final('bw_quote_link_respond')).toBe('245');
     expect(final('bw_live_pack_window_events')).toBe('178');
     expect(final('bw_trg_dispatch_push')).toBe('178');
     expect(final('bw_stage_key')).toBe('191');
