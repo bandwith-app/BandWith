@@ -14,7 +14,7 @@
  * Kind-agnostic: rehearsals today, resident gigs later.
  */
 import { repeatDates, type RepeatRule } from './recurrence';
-import { skippedDates } from './recurrenceSkips';
+import { isSkippedOccurrence, skippedDates } from './recurrenceSkips';
 
 export interface SeriesSource {
   id: string | number;
@@ -57,11 +57,10 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   const horizon = new Date(now.getFullYear() + 2, 11, 31);
   const out: string[] = [];
   if (start >= todayYmd && !skip.has(start)) out.push(start);
-  const repeats = repeatDates(start, rule, horizon, rule.count || 104);
-  for (const d of repeats) {
+  for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
     if (out.length >= max) break;
     const day = ymd(d);
-    if (day >= todayYmd) out.push(day);
+    if (day >= todayYmd && !isSkippedOccurrence(ev, day)) out.push(day);
   }
   return out;
 }
