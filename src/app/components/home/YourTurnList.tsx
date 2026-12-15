@@ -310,7 +310,8 @@ export const YourTurnList: React.FC<{
   return (
     <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
       <HomeLabel id={headingId} turn>
-        {t('Your turn · {count}', { count: items.length })}
+        {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
+        {t('Your turn')} · {items.length}
       </HomeLabel>
       <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (

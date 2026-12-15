@@ -1195,11 +1195,11 @@ const gigs: AreaText = {
           title: "Pagare i musicisti (admin)",
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {paid} SU {total} PAGATI**.",
+            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} CONFERMATI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “confermati” l’hanno già.",
             "Finché il cliente non ha pagato tutto il gig, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento: le quote dei musicisti si sbloccano quando il pagamento del cliente è completo.",
             "Tocca **Paga** accanto a un musicista ancora da pagare. Il foglio chiede come e quando ([[how-a-musician-was-paid]]).",
             "La riga poi dice, per esempio, Inviato · Zelle · 6 dic, con **Non ancora confermato** sotto. Diventa Pagato quando il musicista tocca **Ricevuto**.",
-            "Oppure tocca **SEGNA TUTTI COME PAGATI** per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati. Il pulsante è nascosto finché le quote sono bloccate.",
+            "Oppure tocca **Segna tutti come inviati** per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati. Non registra nessun metodo per loro: modifica un pagamento per aggiungere come l’hai pagato. Il pulsante è nascosto finché le quote sono bloccate.",
             "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o l’extra band.",
             "Tocca **Aggiungi spesa** per un costo del gig, come il chilometraggio o un noleggio: esce dalla cassa della band ([[gig-expenses-and-mileage]]).",
           ],
@@ -1219,7 +1219,7 @@ const gigs: AreaText = {
           title: "Cosa mostra la scheda del compenso",
           items: [
             "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
-            "Membri: **Il tuo compenso** e **DETTAGLI PAGAMENTO**, che apre **Il compenso assegnato** con il tuo pagamento. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
+            "Membri: **Il tuo compenso** e **DETTAGLI PAGAMENTO**, che apre **Il tuo compenso** con il tuo pagamento: **IN ARRIVO** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
           ],
         },
         {
@@ -1255,7 +1255,7 @@ const gigs: AreaText = {
             "Tocca **Aggiungi spesa**.",
             "Scegli il tipo: **Chilometraggio**, **Noleggio**, **Commissione**, **Parcheggio e pedaggi**, **Cibo**, **Attrezzatura** o **Altro**.",
             "Per **Chilometraggio**, scrivi le **Miglia** e controlla la **Tariffa al miglio** (**Chilometri** e **Tariffa al km** fuori dagli Stati Uniti). Per **Commissione**, scrivi la percentuale del compenso del gig. Per il resto, scrivi l’**Importo**.",
-            "Aggiungi una **Nota (facoltativa)** e tocca il pulsante con l’importo, per esempio Add $91.20.",
+            "Aggiungi una **Descrizione (facoltativa)** e tocca il pulsante con l’importo, per esempio Add $91.20.",
           ],
         },
         {
@@ -1288,11 +1288,11 @@ const gigs: AreaText = {
           title: "Segnare un musicista come pagato (admin)",
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Tocca **Paga** accanto a un musicista. Si apre il pannello **Segna come pagato**. Quando il musicista ha detto come vuole essere pagato, il pannello lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
+            "Tocca **Paga** accanto a un musicista. Si apre il pannello **Segna come inviato**. Quando il musicista ha detto come vuole essere pagato, il pannello lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
             "Sotto **Come è stato pagato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**. **Altri metodi** mostra gli altri.",
             "Controlla **Pagato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",
             "Aggiungi una **Nota (facoltativa)** fino a 120 caratteri, per esempio il numero dell’assegno.",
-            "Tocca **Segna come pagato**.",
+            "Tocca **Segna come inviato**. Diventa pagato quando il musicista tocca **Ricevuto**.",
           ],
         },
         {
@@ -1302,9 +1302,9 @@ const gigs: AreaText = {
             "La riga del musicista dice, per esempio, Inviato · Zelle · 6 dic, con la nota e **Non ancora confermato** sotto.",
             "Il musicista tocca **Ricevuto** quando i soldi sono arrivati. La riga allora dice Pagato · Zelle · 6 dic.",
             "Tocca quella riga (**Modifica il pagamento di {name}**) per aprire **Dettagli del pagamento** e correggere il metodo, la data o la nota. Poi tocca **Salva**.",
-            "**SEGNA TUTTI COME PAGATI** apre lo stesso pannello una sola volta, per tutti i musicisti da pagare.",
+            "**Segna tutti come inviati** apre lo stesso pannello una sola volta, per tutti i musicisti da pagare, senza i metodi: dopo, modifica un pagamento per aggiungere come l’hai pagato.",
             "Dopo 30 giorni senza risposta, la riga dice **Non confermato da 30 giorni** e puoi toccare **Chiudi**. Da quel momento conta come pagato, con **Chiuso da un admin, non confermato**.",
-            "Tocca la spunta rotonda su una riga (**{name} pagato**) per annullare: metodo, data e nota vengono cancellati.",
+            "Per annullare un pagamento, apri **Dettagli del pagamento** e tocca **Annulla questo pagamento**, poi conferma. Metodo, data, nota e il **Ricevuto** del musicista vengono cancellati.",
           ],
         },
         {
@@ -1314,7 +1314,7 @@ const gigs: AreaText = {
             "Nel pannello dei compensi, tocca **Estratti dei musicisti**. Si apre il pannello **Estratto compensi**.",
             "Scegli il musicista.",
             "Sotto **Periodo**, scegli **Quest’anno**, **L’anno scorso** o **Personalizzato**. Con **Personalizzato**, imposta **Dal** e **Al**.",
-            "Il pannello mostra i totali **PAGATO** e **DA PAGARE**, **NON CONFERMATO** quando un pagamento aspetta ancora il suo **Ricevuto**, e i gig del periodo.",
+            "Il pannello mostra i totali **PAGATO** e **DA RICEVERE**, **NON CONFERMATO** quando un pagamento aspetta ancora il suo **Ricevuto**, e i gig del periodo.",
             "Tocca **Scarica PDF** (**Condividi PDF** nelle app per telefono e tablet).",
           ],
         },
@@ -1585,7 +1585,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Tocca **Crea** e scegli **Aggiungi gig personale** (membri) o **Registra gig personale** (admin).",
+            "Tocca **Crea** e scegli **Aggiungi gig personale**.",
             "Compila **Titolo del gig ***, **Data ***, **Inizio *** e **Fine ***.",
             "Se vuoi, aggiungi **Locale / luogo (facoltativo)**, **Il mio compenso (facoltativo)** e **Note personali (facoltative)**.",
             "Tocca **Crea gig personale**.",

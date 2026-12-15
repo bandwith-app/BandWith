@@ -1190,11 +1190,11 @@ const gigs: AreaText = {
           title: "Paga a los músicos (admins)",
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {paid} DE {total} PAGADOS**.",
+            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {sent} ENVIADOS · {paid} CONFIRMADOS DE {total}**: «enviados» esperan el **Recibido** del músico, «confirmados» ya lo tienen.",
             "Hasta que el cliente haya pagado todo el concierto, la hoja dice **PARTES BLOQUEADAS** y **Pagar** está desactivado: las partes de los músicos se desbloquean cuando el pago del cliente está completo.",
             "Toca **Pagar** junto a un músico al que aún se debe. La hoja pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "La fila dice entonces, por ejemplo, Enviado · Zelle · 6 dic, con **Aún sin confirmar** debajo. Pasa a Pagado cuando el músico toca **Recibido**.",
-            "O toca **MARCAR TODO COMO PAGADO** para todos los músicos que confirmaron, tienen caché y aún no están pagados. El botón se oculta mientras las partes están bloqueadas.",
+            "O toca **Marcar todos como enviados** para todos los músicos que confirmaron, tienen caché y aún no están pagados. No registra ningún método para ellos: edita un pago para añadir cómo lo pagaste. El botón se oculta mientras las partes están bloqueadas.",
             "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el extra de la banda.",
             "Toca **Añadir gasto** para un coste del concierto, como el kilometraje o un alquiler: sale del fondo de la banda ([[gig-expenses-and-mileage]]).",
           ],
@@ -1214,7 +1214,7 @@ const gigs: AreaText = {
           title: "Qué muestra la tarjeta del caché",
           items: [
             "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, los gastos, el **Fondo de la banda** (lo que se queda la banda, después de los pagos y los gastos) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
-            "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché asignado** con tu pago. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
+            "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché** con tu pago: **PRÓXIMAMENTE** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
           ],
         },
         {
@@ -1249,7 +1249,7 @@ const gigs: AreaText = {
             "Toca **Añadir gasto**.",
             "Elige el tipo: **Kilometraje**, **Alquiler**, **Comisión**, **Aparcamiento y peajes**, **Comida**, **Equipo** u **Otro**.",
             "Para **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** fuera de EE. UU.). Para **Comisión**, escribe el porcentaje del caché del concierto. Para el resto, escribe el **Importe**.",
-            "Añade una **Nota (opcional)** y toca el botón con el importe, por ejemplo Add $91.20.",
+            "Añade una **Descripción (opcional)** y toca el botón con el importe, por ejemplo Add $91.20.",
           ],
         },
         {
@@ -1282,11 +1282,11 @@ const gigs: AreaText = {
           title: "Marca a un músico como pagado (admins)",
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "Toca **Pagar** junto a un músico. Se abre el panel **Marcar como pagado**. Cuando el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
+            "Toca **Pagar** junto a un músico. Se abre el panel **Marcar como enviado**. Cuando el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
             "En **Cómo se pagó**, elige **Zelle**, **Venmo**, **PayPal**, **Efectivo**, **Cheque** o **Transferencia**. **Más métodos** muestra los demás.",
             "Revisa **Pagado el**: empieza en hoy. Elige un día anterior si pagaste antes. No se acepta un día posterior.",
             "Añade una **Nota (opcional)** de hasta 120 caracteres, por ejemplo el número del cheque.",
-            "Toca **Marcar como pagado**.",
+            "Toca **Marcar como enviado**. Pasa a pagado cuando el músico toca **Recibido**.",
           ],
         },
         {
@@ -1296,9 +1296,9 @@ const gigs: AreaText = {
             "La fila del músico dice, por ejemplo, Enviado · Zelle · 6 dic, con la nota y **Aún sin confirmar** debajo.",
             "El músico toca **Recibido** cuando ha llegado el dinero. La fila dice entonces Pagado · Zelle · 6 dic.",
             "Toca esa línea (**Editar el pago de {name}**) para abrir **Detalles del pago** y corregir el método, la fecha o la nota. Luego toca **Guardar**.",
-            "**MARCAR TODO COMO PAGADO** abre el mismo panel una sola vez, para todos los músicos a los que se debe.",
+            "**Marcar todos como enviados** abre el mismo panel una sola vez, para todos los músicos a los que se debe, sin los métodos: después, edita un pago para añadir cómo lo pagaste.",
             "Después de 30 días sin respuesta, la fila dice **Sin confirmar desde hace 30 días** y puedes tocar **Cerrar**. Entonces cuenta como pagado, con **Cerrado por un admin, sin confirmar**.",
-            "Toca la marca redonda de una fila (**{name} pagado**) para deshacer: el método, la fecha y la nota se borran.",
+            "Para deshacer un pago, abre **Detalles del pago** y toca **Deshacer este pago**; luego confirma. El método, la fecha, la nota y el **Recibido** del músico se borran.",
           ],
         },
         {
@@ -1577,7 +1577,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Toca **Crear** y elige **Añadir concierto personal** (miembros) o **Registrar concierto personal** (admins).",
+            "Toca **Crear** y elige **Añadir concierto personal**.",
             "Rellena **Título del concierto ***, **Fecha ***, **Inicio *** y **Fin ***.",
             "Si quieres, añade **Sala / ubicación (opcional)**, **Mi caché personal (opcional)** y **Notas personales (opcional)**.",
             "Toca **Crear concierto**.",

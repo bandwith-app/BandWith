@@ -27,7 +27,14 @@ interface Shown {
  * the plan reads "Upgrade to Pro" (it opens Settings › Plan, where buying
  * happens under each store's rules). The trial stays for a limit reached.
  */
-export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () => void }> = ({ bandId, onOpenPlan }) => {
+export const PlanLimitSheet: React.FC<{
+  bandId: string | null;
+  onOpenPlan: () => void;
+  /** The band's admin, named to a member who hits a limit (UX audit 12-15 E-4). */
+  admin?: { userId: string; name: string } | null;
+  /** Opens a direct chat with that admin. */
+  onMessageAdmin?: (userId: string) => void;
+}> = ({ bandId, onOpenPlan, admin, onMessageAdmin }) => {
   const t = useT();
   const [shown, setShown] = useState<Shown | null>(null);
   const current = useRef(bandId);
@@ -70,7 +77,9 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
   const body = !key
     ? ''
     : !isAdmin
-      ? t('Your band’s plan has no room for this. Ask your band admin about the plan.')
+      ? admin?.name
+        ? t('Your band’s plan has no room for this. {name}, the admin, looks after the plan.', { name: admin.name })
+        : t('Your band’s plan has no room for this. Ask your band admin about the plan.')
       : near
         ? nearBodyFor(t, key, used, limit, ent ? planName(ent) : null, new Date())
         : bodyFor(t, key, used, limit, ent ? planName(ent) : null);
@@ -125,7 +134,21 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
               </PillButton>
             </>
           ) : (
-            <PillButton onClick={close}>{t('OK')}</PillButton>
+            <>
+              {!isAdmin && admin && onMessageAdmin && (
+                <PillButton
+                  onClick={() => {
+                    close();
+                    onMessageAdmin(admin.userId);
+                  }}
+                >
+                  {t('Message {name}', { name: admin.name })}
+                </PillButton>
+              )}
+              <PillButton variant={!isAdmin && admin && onMessageAdmin ? 'outline' : undefined} onClick={close}>
+                {t('OK')}
+              </PillButton>
+            </>
           )}
         </div>
       }

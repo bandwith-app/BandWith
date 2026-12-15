@@ -307,7 +307,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                   <div className="flex-1 min-w-0 flex flex-col gap-1">
                     <p className="bw-label-sm opacity-80">{t('Personal gig')}</p>
                     <h2 id="personal-gig-title" className="bw-display-lg [overflow-wrap:anywhere]">
-                      {isEditing ? t('Edit personal gig') : t('Log personal gig')}
+                      {isEditing ? t('Edit personal gig') : t('Add personal gig')}
                     </h2>
                   </div>
                   <RailCover pane />

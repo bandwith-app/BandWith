@@ -167,12 +167,12 @@ describe('Next up', () => {
     expect(within(card).queryByText(/Ready/)).toBeNull();
   });
 
-  it('no dates: the admin gets New gig (lime) and Date on hold; a member a calm line', () => {
+  it('no dates: the admin gets New gig (lime) and New quote (A-8: what it opens); a member a calm line', () => {
     const onNewGig = vi.fn();
     const { unmount } = render(<NextUpEmpty isAdmin onNewGig={onNewGig} onDateOnHold={vi.fn()} />);
     const newGig = screen.getByRole('button', { name: 'New gig' });
     expect(newGig.className).toMatch(/bg-accent/);
-    expect(screen.getByRole('button', { name: 'Date on hold' }).className).not.toMatch(/bg-accent/);
+    expect(screen.getByRole('button', { name: 'New quote' }).className).not.toMatch(/bg-accent/);
     fireEvent.click(newGig);
     expect(onNewGig).toHaveBeenCalled();
     unmount();

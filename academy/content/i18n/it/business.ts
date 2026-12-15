@@ -682,7 +682,7 @@ const business: AreaText = {
       keywords: ["contratti", "documenti", "accordo", "rider", "legale"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Nella Home, tocca **Contratti** sotto **Azioni rapide**, oppure apri il tuo profilo e tocca **Contratti & doc**." },
+        { type: "p", text: "Nella Home, tocca **Contratti & doc** sotto **Strumenti della band**, oppure apri il tuo profilo e tocca **Contratti & doc**." },
         { type: "shot", id: "contracts-list", caption: "Contratti e documenti: ricerca, schede, totali e documenti." },
         {
           type: "list",
@@ -847,10 +847,10 @@ const business: AreaText = {
           type: "table",
           head: ["Nella Home", "Cosa conta"],
           rows: [
-            ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati. Toccalo per aprire **Flusso di cassa**."],
+            ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati della band. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Flusso di cassa**."],
             ["**PREVENTIVI ATTIVI** (admin)", "Gli eventi dei preventivi ancora da venire. Toccalo per aprire Preventivi."],
-            ["**COMPENSI IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo."],
-            ["**TOTALE GUADAGNATO** (membri)", "I tuoi compensi per i gig già suonati."],
+            ["**PAGA IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo. Toccalo per aprire **I miei compensi**."],
+            ["**SUONATO · {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
         },
         { type: "p", text: "**Flusso di cassa** è il registro della band: **Utile netto**, **Incassi** e **Spese** di quest’anno, e **Attività recenti**, le entrate e le spese che hai registrato. Tocca **+** (**Aggiungi movimento**) per aggiungerne uno, vedi [[add-a-transaction]]." },
@@ -899,16 +899,16 @@ const business: AreaText = {
             "Nella Home, in Tocca a te, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
             "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso. Un musicista ancora da pagare ha un pulsante **Paga**. Finché il cliente non ha pagato tutto, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento.",
             "Tocca **Paga** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora confermato**. Diventa “Pagato” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
-            "Oppure tocca **SEGNA TUTTI COME PAGATI**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
+            "Oppure tocca **Segna tutti come inviati**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Il foglio Compensi e pagamenti: il compenso della band, i pagamenti da fare e Paga per ogni musicista ancora da pagare." },
-        { type: "p", text: "Le statistiche hanno lo stesso elenco con **SEGNA TUTTI COME PAGATI** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma." },
+        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede ogni musicista da pagare su ogni gig, registra ogni pagamento e vede chi l’ha confermato." },
-            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in Tocca a te nella Home, con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e il pagamento, con **Ricevuto** da toccare quando i soldi sono arrivati. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
+            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in Tocca a te nella Home, con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il tuo compenso** e il pagamento, con **Ricevuto** da toccare quando i soldi sono arrivati. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
             { role: "deputy", text: "Come un membro: solo il proprio compenso per il gig in cui sostituisce." },
           ],
         },
@@ -959,7 +959,7 @@ const business: AreaText = {
             ["Panoramica dei soldi ed esportazioni", "Prenotato, incassato, netto, clienti che devono pagare, i file CSV e i totali di fine anno ([[money-overview]], [[exports-and-year-end]])", "Niente"],
             ["Contratti e rider", "Tutto", "Niente"],
             ["Flusso di cassa", "Tutto", "Niente"],
-            ["Metriche della Home", "**INCASSI**, **PREVENTIVI ATTIVI**", "**COMPENSI IN ARRIVO**, **TOTALE GUADAGNATO** (i propri)"],
+            ["Metriche della Home", "**INCASSI**, **PREVENTIVI ATTIVI**", "**PAGA IN ARRIVO**, **SUONATO · {year}** (i propri)"],
             ["Statistiche", "Tutta la band", "Nessun punto di accesso"],
             ["Checklist", "Crea e modifica", "Lettura; spunta le attività dei propri eventi"],
           ],
@@ -981,9 +981,9 @@ const business: AreaText = {
           type: "steps",
           title: "Aprirlo",
           items: [
-            "Nella Home, sotto **Azioni rapide**, tocca **Membri**.",
-            "Tocca il tuo nome.",
-            "Sotto **Pagato · {year}**, tocca **I miei compensi**.",
+            "Nella Home, tocca **PAGA IN ARRIVO** o **SUONATO · {year}**.",
+            "Oppure tocca il tuo avatar, poi **I miei compensi**.",
+            "Oppure, sotto **Tocca a te**, tocca **Apri** su **Ti spettano {amount}**: I miei compensi si apre su quel gig.",
           ],
         },
         {
@@ -991,8 +991,8 @@ const business: AreaText = {
           title: "Cosa vedi",
           items: [
             "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
-            "**PAGATO**, **DA PAGARE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON CONFERMATO** finché un pagamento aspetta la tua conferma.",
-            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice come e quando, per esempio Inviato · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato.",
+            "**PAGATO**, **DA RICEVERE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON CONFERMATO** finché un pagamento aspetta la tua conferma.",
+            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica.",
             "**COME VENGO PAGATO**: il metodo e il recapito che gli admin vedono quando ti pagano. Tocca **Aggiungi** (o **Cambia**) per impostarlo.",
             "Le due etichette in alto passano da quest’anno all’anno scorso.",
           ],
@@ -1001,7 +1001,7 @@ const business: AreaText = {
           type: "steps",
           title: "Scaricare il tuo estratto",
           items: [
-            "Tocca **Scarica l’estratto** per l’anno sullo schermo.",
+            "Tocca **Scarica l’estratto** (**Condividi estratto** nelle app per telefono e tablet) per l’anno sullo schermo.",
             "Per altre date, tocca **Altro periodo**, scegli **Personalizzato**, imposta **Dal** e **Al**, poi tocca **Scarica PDF**.",
             "Salva o manda il PDF come fai di solito.",
           ],
@@ -1029,7 +1029,7 @@ const business: AreaText = {
       keywords: ["statistiche", "analisi", "numeri", "dati", "ricavi per tipo", "panoramica dei soldi", "entrate e uscite", "report"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Nella Home, in **Azioni rapide**, tocca **Statistiche**. La schermata si chiama **Analisi dati**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Analisi dati**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
         { type: "shot", id: "analytics", caption: "Analisi dati: la panoramica dei soldi, i totali degli eventi e la variazione degli incassi." },
         {
           type: "table",
@@ -1037,12 +1037,12 @@ const business: AreaText = {
           rows: [
             ["**Panoramica dei soldi**", "Sei riquadri per l’anno: **Prenotato** (lo stesso numero di **INCASSI** nella Home), **Incassato**, **Da incassare**, **Musicisti**, **Spese** e **Netto**. Vedi [[money-overview]]."],
             ["**Eventi totali**, **Confermati**, **In arrivo**", "Quanti eventi ha la band, quanti sono confermati e quanti devono ancora arrivare."],
-            ["**Incassi vs periodo precedente**", "La variazione percentuale degli incassi, “--” quando non c’è niente da confrontare."],
+            ["**Incassi vs periodo precedente**", "La variazione percentuale degli incassi, “--” quando non c’è niente da confrontare. I membri vedono **La tua paga rispetto al periodo precedente**, per la propria paga."],
             ["**Entrate e uscite**", "Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell’anno sotto. Tocca un mese per aprirlo nel calendario."],
             ["**Clienti che devono pagare**", "Chi deve ancora soldi alla band, prima quelli in ritardo, con **Chiedi il saldo** o **Invia un promemoria**; un tocco sulla riga apre il foglio del saldo finale."],
             ["**Utile per gig**", "Il compenso di ogni gig meno i suoi musicisti e le sue spese."],
             ["**Ricavi per tipo di evento**", "I gig fissati quest’anno raggruppati per tipo (Matrimonio, Aziendale, Festa privata, Festival, Club, Pub, Gig, Altro), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi."],
-            ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **SEGNA TUTTI COME PAGATI**."],
+            ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **Segna tutti come inviati**."],
             ["**Musicisti · totali dell’anno**", "I gig di ogni musicista, il totale, il pagato e quanto resta da pagare."],
             ["**Esportazioni e fine anno**", "File CSV per data di pagamento e i totali dell’anno per musicista, vedi [[exports-and-year-end]]."],
             ["**Membri**", "Le statistiche dell’anno per membro, vedi [[member-stats]]."],
@@ -1068,7 +1068,7 @@ const business: AreaText = {
       keywords: ["panoramica dei soldi", "prenotato", "incassato", "da incassare", "netto", "utile", "utile per gig", "per cassa", "entrate", "uscite", "clienti che devono pagare", "in ritardo", "pagamento in ritardo", "totali dell’anno"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Nella Home, in **Azioni rapide**, tocca **Statistiche**. La schermata si apre su **Panoramica dei soldi**, per l’anno in corso. È riservata agli admin, e ogni importo ha due decimali." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si apre su **Panoramica dei soldi**, per l’anno in corso. È riservata agli admin, e ogni importo ha due decimali." },
         {
           type: "table",
           head: ["Riquadro", "Cosa conta"],
@@ -1143,7 +1143,7 @@ const business: AreaText = {
           type: "steps",
           title: "Scarica i file",
           items: [
-            "Nella Home, in **Azioni rapide**, tocca **Statistiche**.",
+            "Nella Home, in **Strumenti della band**, tocca **Statistiche**.",
             "Nella scheda **Esportazioni e fine anno**, tocca **Apri le esportazioni**.",
             "In alto nel foglio, scegli quest’anno o l’anno scorso.",
             "Sotto **CSV per data di pagamento**, tocca **Entrata**, **Spese** o **Compensi**.",
@@ -1243,7 +1243,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una checklist è un modello: un insieme di attività con un nome, ciascuna con una scadenza a un certo numero di giorni prima o dopo l’evento. Usando una lista su un gig, una prova o un preventivo, le sue attività vengono copiate su quell’evento con scadenze reali. Poi le attività si spuntano sull’evento stesso." },
-        { type: "p", text: "Apri **Checklist** dalla Home > **Azioni rapide** > **Checklist**, oppure dal tuo profilo. L’intestazione dice “Flussi e checklist”." },
+        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Checklist**, oppure dal tuo profilo. L’intestazione dice “Flussi e checklist”." },
         {
           type: "list",
           items: [
@@ -1356,7 +1356,7 @@ const business: AreaText = {
     { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Dopo il salvataggio si apre Invia l’aggiornamento: tocca il pulsante dell’email per avvisarlo.", roles: ["admin"] },
     { q: "Posso mandare il preventivo in inglese mentre la mia app è in italiano?", a: "Sì. Scegli EN sotto Lingua del cliente nella schermata di condivisione. Viene ricordato per quel cliente su questo dispositivo.", roles: ["admin"] },
     { q: "Perché INCASSI nella Home è diverso da Incassi in Flusso di cassa?", a: "INCASSI nella Home somma i compensi dei gig confermati di quest’anno. Flusso di cassa somma le entrate che hai registrato.", roles: ["admin"] },
-    { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Paga nel foglio Compensi e pagamenti del gig (o SEGNA TUTTI COME PAGATI) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
+    { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Paga nel foglio Compensi e pagamenti del gig (o Segna tutti come inviati) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
     { q: "La richiesta di saldo numerata è una fattura?", a: "No. È una richiesta di pagamento numerata per il tuo cliente e per i tuoi conti, e una ricevuta una volta pagata. Dove la legge chiede una fattura, emettila come fai oggi.", roles: ["admin"] },
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },

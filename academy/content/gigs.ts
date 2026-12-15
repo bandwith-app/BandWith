@@ -1204,11 +1204,11 @@ const gigs: AreaModule = {
           title: 'Pay the musicians (admins)',
           items: [
             'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
-            'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {paid} OF {total} PAID**.',
+            'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}**: sent waits for the musician’s **Received**, confirmed has it.',
             'Until the client has paid the gig in full, the sheet says **SHARES LOCKED** and **Pay** is off: the musicians’ shares unlock when the client’s payment is complete.',
             'Tap **Pay** next to a musician who is still owed. The sheet asks how and when ([[how-a-musician-was-paid]]).',
             'The row then reads, for example, Sent · Zelle · Dec 6, with **Not confirmed yet** under it. It turns to Paid when the musician taps **Received**.',
-            'Or tap **MARK ALL AS PAID** for every musician who confirmed, has a fee and is not paid yet. The button is hidden while the shares are locked.',
+            'Or tap **Mark all as sent** for every musician who confirmed, has a fee and is not paid yet. It records no method for them: edit a payout to add how you paid it. The button is hidden while the shares are locked.',
             'Tap the pencil (**Edit fee**) to change the fees, **Fee to be discussed (TBD)** or the extra band fee.',
             'Tap **Add expense** for a cost of the gig, such as mileage or a rental: it comes out of the band fund ([[gig-expenses-and-mileage]]).',
           ],
@@ -1228,7 +1228,7 @@ const gigs: AreaModule = {
           title: 'What the fee card shows',
           items: [
             'Admins: the **Band fee**, **Musician payouts ({count})**, the expenses, the **Band fund** (what stays with the band, after payouts and expenses) and the **Deposit** with its share and **paid**. Tags: **DEPOSIT DUE** and **To be discussed** (Fee TBD).',
-            'Members: **Your fee**, and **PAYOUT DETAILS**, which opens **Your assigned fee** with your payout. Once an admin has paid you, it shows how and when, with a **Received** button: tap it when the money has arrived.',
+            'Members: **Your fee**, and **PAYOUT DETAILS**, which opens **Your fee** with your payout: **COMING UP** before the gig, **OWED** after it. Once an admin has paid you, it shows how and when, with a **Received** button: tap it when the money has arrived.',
           ],
         },
         {
@@ -1264,7 +1264,7 @@ const gigs: AreaModule = {
             'Tap **Add expense**.',
             'Pick the kind: **Mileage**, **Rental**, **Commission**, **Parking & tolls**, **Food**, **Gear** or **Other**.',
             'For **Mileage**, type the **Miles** and check the **Rate per mile** (**Kilometers** and **Rate per km** outside the US). For **Commission**, type the percent of the gig fee. For the rest, type the **Amount**.',
-            'Add a **Note (optional)** and tap the button with the amount, for example Add $91.20.',
+            'Add a **Description (optional)** and tap the button with the amount, for example Add $91.20.',
           ],
         },
         {
@@ -1297,11 +1297,11 @@ const gigs: AreaModule = {
           title: 'Mark a musician paid (admins)',
           items: [
             'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
-            'Tap **Pay** next to a musician. The **Mark as paid** sheet opens. When the musician has said how they want to be paid, it shows that on top, with **Open and pay** or **Copy and pay** to pay them in your own app.',
+            'Tap **Pay** next to a musician. The **Mark as sent** sheet opens. When the musician has said how they want to be paid, it shows that on top, with **Open and pay** or **Copy and pay** to pay them in your own app.',
             'Under **How it was paid**, pick **Zelle**, **Venmo**, **PayPal**, **Cash**, **Check** or **Bank transfer**. **More methods** shows the others.',
             'Check **Paid on**: it starts on today. Pick an earlier day if you paid before. A later day is not accepted.',
             'Add a **Note (optional)** of up to 120 characters, such as a check number.',
-            'Tap **Mark as paid**.',
+            'Tap **Mark as sent**. It becomes paid when the musician taps **Received**.',
           ],
         },
         {
@@ -1311,9 +1311,9 @@ const gigs: AreaModule = {
             'The musician’s row reads, for example, Sent · Zelle · Dec 6, with the note and **Not confirmed yet** under it.',
             'The musician taps **Received** when the money has arrived. The row then reads Paid · Zelle · Dec 6.',
             'Tap that line (**Edit the payout of {name}**) to open **Payout details** and correct the method, the date or the note. Then tap **Save**.',
-            '**MARK ALL AS PAID** opens the same sheet once, for every musician who is owed.',
+            '**Mark all as sent** opens the same sheet once, for every musician who is owed, without the methods: edit a payout afterwards to add how you paid it.',
             'After 30 days with no answer, the row says **Not confirmed in 30 days** and you can tap **Close**. It then counts as paid, with **Closed by an admin, not confirmed**.',
-            'Tap the round tick on a row (**{name} paid**) to undo: the method, the date and the note are cleared.',
+            'To undo a payout, open **Payout details** and tap **Undo this payout**, then confirm. The method, the date, the note and the musician’s **Received** are cleared.',
           ],
         },
         {
@@ -1323,7 +1323,7 @@ const gigs: AreaModule = {
             'On the fee sheet, tap **Musician statements**. The **Payout statement** sheet opens.',
             'Pick the musician.',
             'Under **Period**, pick **This year**, **Last year** or **Custom**. For **Custom**, set **From** and **To**.',
-            'The sheet shows the **PAID** and **DUE** totals, **NOT CONFIRMED** when a payment still waits for its **Received**, and the gigs of the period.',
+            'The sheet shows the **PAID** and **OWED** totals, **NOT CONFIRMED** when a payment still waits for its **Received**, and the gigs of the period.',
             'Tap **Download PDF** (**Share PDF** in the phone and tablet apps).',
           ],
         },
@@ -1594,7 +1594,7 @@ const gigs: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Tap **Create** and pick **Add personal gig** (members) or **Log personal gig** (admins).',
+            'Tap **Create** and pick **Add personal gig**.',
             'Fill in **Gig title ***, **Date ***, **Start *** and **End ***.',
             'Optionally add **Venue / location (optional)**, **My personal fee (optional)** and **Personal notes (optional)**.',
             'Tap **Create personal gig**.',

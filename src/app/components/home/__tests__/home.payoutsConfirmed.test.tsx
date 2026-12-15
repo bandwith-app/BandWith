@@ -100,14 +100,14 @@ describe('Analytics "Payouts due": locked shares', () => {
 
   it('a locked gig has no "Mark all as paid", and says why', () => {
     render(<AnalyticsPayoutsCard gigs={[gig({ locked: true })]} people={people} />);
-    expect(screen.queryByRole('button', { name: 'MARK ALL AS PAID' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
     expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
   });
 
   it('"Mark all as paid" goes through the function that checks the lock (221)', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: null });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'MARK ALL AS PAID' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
     await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1'));
     expect(markEventPaid).not.toHaveBeenCalled();
   });
@@ -115,7 +115,7 @@ describe('Analytics "Payouts due": locked shares', () => {
   it('refused because the client has not paid: the reason, not a generic error', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: Object.assign(new Error('locked'), { code: 'BW221' }) });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'MARK ALL AS PAID' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
   });
 });

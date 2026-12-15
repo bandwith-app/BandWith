@@ -1195,9 +1195,9 @@ const gigs: AreaText = {
           title: "Die Musiker bezahlen (Admins)",
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
-            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {paid} VON {total} BEZAHLT**.",
+            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {sent} GESENDET · {paid} BESTÄTIGT VON {total}**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „bestätigt“ hat es schon.",
             "Bis der Kunde den Gig ganz bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus: Die Anteile der Musiker werden frei, wenn die Zahlung des Kunden vollständig ist.", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Bezahlen**. Das Fenster fragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht bestätigt**. Sie wechselt zu Bezahlt, wenn der Musiker auf **Erhalten** tippt.",
-            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN** für alle Musiker, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
+            "Oder tippe auf **Alle als gesendet markieren** für alle Musiker, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind. Dabei wird keine Zahlungsart gespeichert: Bearbeite eine Auszahlung, um nachzutragen, wie du bezahlt hast. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
             "Tippe auf den Stift (**Gage bearbeiten**), um die Gagen, **Gage noch offen** oder den Band-Zuschlag zu ändern.",
             "Tippe auf **Ausgabe hinzufügen** für Kosten des Gigs, etwa Fahrtkosten oder eine Miete: Sie gehen von der Bandkasse ab ([[gig-expenses-and-mileage]]).",
           ],
@@ -1217,7 +1217,7 @@ const gigs: AreaText = {
           title: "Was die Gagenkarte zeigt",
           items: [
             "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
-            "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
+            "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **DEMNÄCHST** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },
         {
@@ -1252,7 +1252,7 @@ const gigs: AreaText = {
             "Tippe auf **Ausgabe hinzufügen**.",
             "Wähle die Art: **Fahrtkosten**, **Miete**, **Provision**, **Parken und Maut**, **Essen**, **Equipment** oder **Sonstiges**.",
             "Gib bei **Fahrtkosten** die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km** außerhalb der USA). Gib bei **Provision** den Prozentsatz der Gig-Gage ein. Beim Rest gibst du den **Betrag** ein.",
-            "Füge eine **Notiz (optional)** hinzu und tippe auf die Schaltfläche mit dem Betrag, zum Beispiel Add $91.20.",
+            "Füge eine **Beschreibung (optional)** hinzu und tippe auf die Schaltfläche mit dem Betrag, zum Beispiel Add $91.20.",
           ],
         },
         {
@@ -1285,11 +1285,11 @@ const gigs: AreaText = {
           title: "Einen Musiker als bezahlt markieren (Admins)",
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
-            "Tippe neben einem Musiker auf **Bezahlen**. Das Blatt **Als bezahlt markieren** öffnet sich. Hat der Musiker angegeben, wie er bezahlt werden möchte, steht das oben, mit **Öffnen und bezahlen** oder **Kopieren und bezahlen**, um ihn in deiner eigenen App zu bezahlen.",
+            "Tippe neben einem Musiker auf **Bezahlen**. Das Blatt **Als gesendet markieren** öffnet sich. Hat der Musiker angegeben, wie er bezahlt werden möchte, steht das oben, mit **Öffnen und bezahlen** oder **Kopieren und bezahlen**, um ihn in deiner eigenen App zu bezahlen.",
             "Wähle unter **Wie bezahlt wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**. **Weitere Methoden** zeigt die anderen.",
             "Prüfe **Bezahlt am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",
             "Füge eine **Notiz (optional)** mit bis zu 120 Zeichen hinzu, zum Beispiel eine Schecknummer.",
-            "Tippe auf **Als bezahlt markieren**.",
+            "Tippe auf **Als gesendet markieren**. Bezahlt ist es, sobald der Musiker auf **Erhalten** tippt.",
           ],
         },
         {
@@ -1298,8 +1298,8 @@ const gigs: AreaText = {
           items: [
             "In der Zeile des Musikers steht zum Beispiel Gesendet · Zelle · 6. Dez., darunter die Notiz und **Noch nicht bestätigt**.", "Der Musiker tippt auf **Erhalten**, wenn das Geld angekommen ist. In der Zeile steht dann Bezahlt · Zelle · 6. Dez.",
             "Tippe auf diese Zeile (**Auszahlung von {name} bearbeiten**), um **Details der Auszahlung** zu öffnen und Zahlungsart, Datum oder Notiz zu korrigieren. Dann tippe auf **Speichern**.",
-            "**ALLE ALS BEZAHLT MARKIEREN** öffnet dasselbe Blatt einmal, für alle Musiker, denen etwas zusteht.",
-            "Nach 30 Tagen ohne Antwort steht in der Zeile **Seit 30 Tagen nicht bestätigt** und du kannst auf **Abschließen** tippen. Sie zählt dann als bezahlt, mit **Von einem Admin abgeschlossen, nicht bestätigt**.", "Tippe in einer Zeile auf den runden Haken (**{name} bezahlt**), um es rückgängig zu machen: Zahlungsart, Datum und Notiz werden gelöscht.",
+            "**Alle als gesendet markieren** öffnet dasselbe Blatt einmal, für alle Musiker, denen etwas zusteht, ohne Zahlungsarten: Bearbeite danach eine Auszahlung, um nachzutragen, wie du bezahlt hast.",
+            "Nach 30 Tagen ohne Antwort steht in der Zeile **Seit 30 Tagen nicht bestätigt** und du kannst auf **Abschließen** tippen. Sie zählt dann als bezahlt, mit **Von einem Admin abgeschlossen, nicht bestätigt**.", "Um eine Auszahlung zurückzunehmen, öffne **Details der Auszahlung**, tippe auf **Diese Auszahlung zurücknehmen** und bestätige. Zahlungsart, Datum, Notiz und das **Erhalten** des Musikers werden gelöscht.",
           ],
         },
         {
@@ -1580,7 +1580,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf **Erstellen** und wähle **Privaten Gig hinzufügen** (Mitglieder) oder **Privaten Gig eintragen** (Admins).",
+            "Tippe auf **Erstellen** und wähle **Privaten Gig hinzufügen**.",
             "Füll **Gig-Titel ***, **Datum ***, **Beginn *** und **Ende *** aus.",
             "Ergänze bei Bedarf **Location / Ort (optional)**, **Meine Gage (optional)** und **Private Notizen (optional)**.",
             "Tippe auf **Gig erstellen**.",

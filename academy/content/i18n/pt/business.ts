@@ -682,7 +682,7 @@ const business: AreaText = {
       keywords: ["contratos", "documentos", "acordo", "riders", "jurídico"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Na tela Início, toque em **Contratos** em **Atalhos**, ou abra o seu perfil e conta e toque em **Contratos e docs**." },
+        { type: "p", text: "Na tela Início, toque em **Contratos e docs** em **Ferramentas da banda**, ou abra o seu perfil e conta e toque em **Contratos e docs**." },
         { type: "shot", id: "contracts-list", caption: "Contratos e docs: busca, abas, totais e os documentos." },
         {
           type: "list",
@@ -847,10 +847,10 @@ const business: AreaText = {
           type: "table",
           head: ["Na tela Início", "O que conta"],
           rows: [
-            ["**RECEITA** (admins)", "Os cachês deste ano dos shows confirmados e concluídos. Toque para abrir **Fluxo de caixa**."],
+            ["**RECEITA** (admins)", "Os cachês deste ano dos shows confirmados e concluídos da banda. Os seus shows pessoais não entram aqui: eles têm uma linha própria embaixo dos números. Toque para abrir **Fluxo de caixa**."],
             ["**ORÇAMENTOS ATIVOS** (admins)", "Eventos de orçamento que ainda vão acontecer. Toque para abrir Orçamentos."],
-            ["**CACHÊS A RECEBER** (membros)", "Os seus cachês dos próximos shows confirmados."],
-            ["**TOTAL GANHO** (membros)", "Os seus cachês dos shows já tocados."],
+            ["**PAGAMENTO A VIR** (membros)", "Os seus cachês dos próximos shows confirmados. Toque para abrir **Meu dinheiro**."],
+            ["**TOCADO · {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
         },
         { type: "p", text: "**Fluxo de caixa** é o livro-caixa da banda: **Lucro líquido**, **Receita** e **Despesas** deste ano, e **Atividade recente**, as entradas e despesas que você registrou. Toque em **+** (**Adicionar transação**) para adicionar uma; veja [[add-a-transaction]]." },
@@ -899,16 +899,16 @@ const business: AreaText = {
             "Na tela Início, em Sua vez, toque em **Pagamentos pendentes** (ou no botão **Pagar**). Você também pode abrir o show e tocar em **CACHÊ E PAGAMENTOS**.",
             "O painel **Cachê e pagamentos** mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor, e cada músico com o cachê. Um músico que ainda tem a receber tem um botão **Pagar**. Enquanto o cliente não pagou tudo, o painel diz **PARTES BLOQUEADAS** e **Pagar** fica desativado.",
             "Toque em **Pagar** ao lado de um músico: um painel pergunta como e quando ([[how-a-musician-was-paid]]). A linha passa a mostrar “Enviado” com a forma e o dia, e **Ainda não confirmado**. Ela vira “Pago” quando o músico toca em **Recebido**. Depois de 30 dias sem resposta, você mesmo pode usar **Fechar**.",
-            "Ou toque em **MARCAR TODOS COMO PAGOS**. Isso registra o pagamento dos músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está. O botão fica oculto enquanto as partes estão bloqueadas.",
+            "Ou toque em **Marcar todos como enviados**. Isso registra o pagamento dos músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está. O botão fica oculto enquanto as partes estão bloqueadas.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "A folha Cachê e pagamentos: o cachê da banda, os pagamentos pendentes e Pagar para cada músico a quem ainda se deve." },
-        { type: "p", text: "As estatísticas têm a mesma lista com **MARCAR TODOS COMO PAGOS** por show; veja [[analytics]]. Um músico que você pagou sai da lista na hora; na tela Início, **1 pagamento não confirmado** fica em Sua vez até ele confirmar." },
+        { type: "p", text: "As estatísticas têm a mesma lista com **Marcar todos como enviados** por show; veja [[analytics]]. Um músico que você pagou sai da lista na hora; na tela Início, **1 pagamento não confirmado** fica em Sua vez até ele confirmar." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê todos os músicos com pagamento pendente em todos os shows, registra cada pagamento e vê quem confirmou." },
-            { role: "member", text: "Vê só o próprio pagamento: **Você tem {amount} a receber** em Sua vez, na tela Início, com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**. No show, **DETALHES DO PAGAMENTO** mostra **Seu cachê definido** e o pagamento, com **Recebido** para tocar quando o dinheiro chegar. Os membros não podem mudar cachês nem pagamentos. **Meu dinheiro** lista cada show e cada pagamento do ano ([[my-money]])." },
+            { role: "member", text: "Vê só o próprio pagamento: **Você tem {amount} a receber** em Sua vez, na tela Início, com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**. No show, **DETALHES DO PAGAMENTO** mostra **Seu cachê** e o pagamento, com **Recebido** para tocar quando o dinheiro chegar. Os membros não podem mudar cachês nem pagamentos. **Meu dinheiro** lista cada show e cada pagamento do ano ([[my-money]])." },
             { role: "deputy", text: "Como um membro: só o próprio cachê do show que ele cobre." },
           ],
         },
@@ -959,7 +959,7 @@ const business: AreaText = {
             ["Resumo do dinheiro e exportações", "Fechado, recebido, líquido, clientes em dívida, os arquivos CSV e os totais de fim de ano ([[money-overview]], [[exports-and-year-end]])", "Nada"],
             ["Contratos e riders", "Tudo", "Nada"],
             ["Fluxo de caixa", "Tudo", "Nada"],
-            ["Números da tela Início", "**RECEITA**, **ORÇAMENTOS ATIVOS**", "**CACHÊS A RECEBER**, **TOTAL GANHO** (os próprios)"],
+            ["Números da tela Início", "**RECEITA**, **ORÇAMENTOS ATIVOS**", "**PAGAMENTO A VIR**, **TOCADO · {year}** (os próprios)"],
             ["Estatísticas", "A banda inteira", "Sem acesso"],
             ["Listas de tarefas", "Cria e edita", "Lê; marca as tarefas dos próprios eventos"],
           ],
@@ -981,9 +981,9 @@ const business: AreaText = {
           type: "steps",
           title: "Abrir",
           items: [
-            "Na tela Início, em **Atalhos**, toque em **Membros**.",
-            "Toque no seu próprio nome.",
-            "Embaixo de **Pago · {year}**, toque em **Meu dinheiro**.",
+            "Na tela Início, toque em **PAGAMENTO A VIR** ou **TOCADO · {year}**.",
+            "Ou toque no seu avatar e depois em **Meu dinheiro**.",
+            "Ou, em **Sua vez**, toque em **Abrir** em **Você tem {amount} a receber**: Meu dinheiro abre nesse show.",
           ],
         },
         {
@@ -991,8 +991,8 @@ const business: AreaText = {
           title: "O que você vê",
           items: [
             "**SHOWS TOCADOS · {year}**: o total dos seus cachês dos shows já tocados naquele ano.",
-            "**PAGO**, **A PAGAR** e **EM BREVE**: o que você recebeu, o que a banda ainda deve a você e os shows que ainda vêm. **NÃO CONFIRMADO** também aparece enquanto um pagamento espera a sua confirmação.",
-            "Cada show com a data e o seu cachê. Um pagamento que o admin registrou diz como e quando, por exemplo Enviado · Zelle · 14 de nov., com a nota que o admin escreveu e um botão **Recebido**: toque nele quando o dinheiro chegar, e a linha muda para Pago.",
+            "**PAGO**, **A RECEBER** e **EM BREVE**: o que você recebeu, o que a banda ainda deve a você e os shows que ainda vêm. **NÃO CONFIRMADO** também aparece enquanto um pagamento espera a sua confirmação.",
+            "Cada show com a data e o seu cachê. Um pagamento que o admin registrou diz quem enviou, como e quando, por exemplo Enviado por Mike · Zelle · 14 de nov., com a nota que o admin escreveu e um botão **Recebido**: toque nele quando o dinheiro chegar, e a linha muda para Pago. Não chegou nada? Toque em **Não recebi**: os admins da banda recebem uma notificação.",
             "**COMO EU RECEBO**: o método e o identificador que os admins veem quando pagam você. Toque em **Adicionar** (ou **Trocar**) para definir.",
             "As duas etiquetas no topo alternam entre este ano e o ano passado.",
           ],
@@ -1001,7 +1001,7 @@ const business: AreaText = {
           type: "steps",
           title: "Baixar o seu extrato",
           items: [
-            "Toque em **Baixar extrato** para o ano que está na tela.",
+            "Toque em **Baixar extrato** (**Compartilhar extrato** nos apps para celular e tablet) para o ano que está na tela.",
             "Para outras datas, toque em **Outro período**, escolha **Personalizado**, defina **De** e **Até** e toque em **Baixar PDF**.",
             "Salve ou envie o PDF como de costume.",
           ],
@@ -1029,7 +1029,7 @@ const business: AreaText = {
       keywords: ["estatísticas", "análise", "números", "dados", "receita por tipo", "resumo do dinheiro", "entradas e saídas", "relatórios"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Na tela Início, em **Atalhos**, toque em **Estatísticas**. A tela se chama **Análise de dados**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
+        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela se chama **Análise de dados**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
         { type: "shot", id: "analytics", caption: "Análise de dados: o resumo do dinheiro, os totais de eventos e a variação da receita." },
         {
           type: "table",
@@ -1037,12 +1037,12 @@ const business: AreaText = {
           rows: [
             ["**Resumo do dinheiro**", "Seis blocos para o ano: **Fechado** (o mesmo número de **RECEITA** na tela Início), **Recebido**, **A receber**, **Músicos**, **Despesas** e **Líquido**. Veja [[money-overview]]."],
             ["**Total de eventos**, **Confirmados**, **Próximos**", "Quantos eventos a banda tem, quantos estão confirmados e quantos ainda vão acontecer."],
-            ["**Receita vs período anterior**", "A variação percentual da receita, “--” quando não há com o que comparar."],
+            ["**Receita vs período anterior**", "A variação percentual da receita, “--” quando não há com o que comparar. Os membros veem **Seu pagamento vs. período anterior**, para o próprio pagamento."],
             ["**Entradas e saídas**", "Os últimos seis meses por data de pagamento: pagamentos dos clientes entrando, músicos e despesas saindo, com os totais do ano abaixo. Toque num mês para abri-lo no calendário."],
             ["**Clientes em dívida**", "Quem ainda deve à banda, os atrasados primeiro, com **Pedir o saldo** ou **Enviar um lembrete**; um toque na linha abre a folha do saldo final."],
             ["**Lucro por show**", "O cachê de cada show menos os músicos e as despesas dele."],
             ["**Receita por tipo de evento**", "Os shows fechados deste ano agrupados por tipo (casamento, corporativo, festa particular, festival, clube, bar, show, outro), do maior para o menor, com o número de shows, o valor e a participação. Ensaios e shows pessoais ficam de fora."],
-            ["**Pagamentos pendentes**", "Um cartão por show que já terminou e ainda deve aos músicos: quem tem quanto a receber, o total e **MARCAR TODOS COMO PAGOS**."],
+            ["**Pagamentos pendentes**", "Um cartão por show que já terminou e ainda deve aos músicos: quem tem quanto a receber, o total e **Marcar todos como enviados**."],
             ["**Músicos · totais do ano**", "Os shows de cada músico, o total, o pago e o que falta pagar."],
             ["**Exportações e fim de ano**", "Arquivos CSV por data de pagamento e os totais do ano por músico; veja [[exports-and-year-end]]."],
             ["**Membros**", "Estatísticas do ano por membro; veja [[member-stats]]."],
@@ -1068,7 +1068,7 @@ const business: AreaText = {
       keywords: ["resumo do dinheiro", "fechado", "recebido", "a receber", "líquido", "lucro", "lucro por show", "regime de caixa", "entradas", "saídas", "clientes em dívida", "atrasado", "pagamento em atraso", "totais do ano"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Na tela Início, em **Atalhos**, toque em **Estatísticas**. A tela abre em **Resumo do dinheiro**, para o ano atual. É só para admins, e todo valor tem duas casas decimais." },
+        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela abre em **Resumo do dinheiro**, para o ano atual. É só para admins, e todo valor tem duas casas decimais." },
         {
           type: "table",
           head: ["Bloco", "O que conta"],
@@ -1143,7 +1143,7 @@ const business: AreaText = {
           type: "steps",
           title: "Baixar os arquivos",
           items: [
-            "Na tela Início, em **Atalhos**, toque em **Estatísticas**.",
+            "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**.",
             "No cartão **Exportações e fim de ano**, toque em **Abrir exportações**.",
             "No alto da folha, escolha este ano ou o ano passado.",
             "Em **CSV por data de pagamento**, toque em **Receita**, **Despesas** ou **Pagamentos**.",
@@ -1243,7 +1243,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Uma lista de tarefas é um modelo: um conjunto de tarefas com nome, cada uma com prazo em dias antes ou depois do evento. Usar uma lista num show, ensaio ou orçamento copia as tarefas para esse evento, com prazos reais. Depois, as tarefas são marcadas no próprio evento." },
-        { type: "p", text: "Abra **Tarefas** em Início > **Atalhos** > **Tarefas**, ou pelo seu perfil e conta. O cabeçalho diz “Fluxos e checklists”." },
+        { type: "p", text: "Abra **Tarefas** em Início > **Ferramentas da banda** > **Tarefas**, ou pelo seu perfil e conta. O cabeçalho diz “Fluxos e checklists”." },
         {
           type: "list",
           items: [
@@ -1356,7 +1356,7 @@ const business: AreaText = {
     { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Ao salvar, Enviar a atualização abre: toque no botão do email para avisá-lo.", roles: ["admin"] },
     { q: "Posso enviar o orçamento em italiano com o app em português?", a: "Sim. Escolha IT em Idioma do cliente na tela de compartilhamento. A escolha fica lembrada para esse cliente neste dispositivo.", roles: ["admin"] },
     { q: "Por que a RECEITA da tela Início é diferente da Receita do Fluxo de caixa?", a: "A RECEITA da tela Início soma os cachês dos shows confirmados deste ano. O Fluxo de caixa soma as transações de entrada que você registrou.", roles: ["admin"] },
-    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Pagar no painel Cachê e pagamentos do show (ou em MARCAR TODOS COMO PAGOS) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
+    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Pagar no painel Cachê e pagamentos do show (ou em Marcar todos como enviados) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
     { q: "O pedido de saldo numerado é uma fatura fiscal?", a: "Não. É um pedido de pagamento numerado para o seu cliente e para os seus registros, e um recibo depois de pago. Onde a lei pede uma nota ou fatura fiscal, emita como você faz hoje.", roles: ["admin"] },
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },

@@ -1656,9 +1656,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
   const owedNow = activeMembers.filter((m) => isOwedPayout(m));
   const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
+  // D-7: not paid yet reads COMING UP before the gig, OWED after it.
+  const gigAhead = !!event.date && String(event.date).slice(0, 10) > todayLocal();
+  // D-6: taking a payout back removes the musician's "Received" too, so it is asked first.
+  const askUndoPayout = async (userId: string) => {
+    const m = activeMembers.find((x) => x.userId === userId);
+    if (!m) return false;
+    const ok = await confirm({
+      title: t('Undo this payout?'),
+      body: t('Undo the {amount} payout to {name}? Their “Received” is removed too.', { amount: formatMoneyCents(Number(m.fee) || 0), name: m.name }),
+      confirmLabel: t('Undo payout'),
+      zIndex: 140,
+    });
+    if (!ok) return false;
+    return !!(await setPaid(userId, false));
+  };
   const askPaid = (userId: string, paid: boolean) => {
     if (paid && payoutDetailsSupported) setPayoutFor({ kind: 'one', userId });
-    else void setPaid(userId, paid);
+    else if (paid) void setPaid(userId, true);
+    else void askUndoPayout(userId);
   };
   const askMarkAll = () => {
     haptic.confirm();
@@ -2383,6 +2399,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     feeLabel={t('Band fee')}
                     feeValue={feeShownValue}
                     members={activeMembers}
+                    gigAhead={gigAhead}
                     bandFund={bandFund}
                     bandFundPct={bandFundPct}
                     paidSupported={paidSupported}
@@ -2403,7 +2420,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
-                      {t('MARK ALL AS PAID')}
+                      {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
                     </PillButton>
                   )}
                   {canAskBalance && (
@@ -3193,7 +3210,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {t('MARK ALL AS PAID')}
+                {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
               </PillButton>
             ) : undefined
           }
@@ -3202,9 +3219,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
-                feeLabel={isAdmin ? t('Band fee') : t('Your assigned fee')}
+                feeLabel={isAdmin ? t('Band fee') : t('Your fee')}
                 feeValue={feeShownValue}
                 members={activeMembers}
+                gigAhead={gigAhead}
                 bandFund={bandFund}
                 bandFundPct={bandFundPct}
                 paidSupported={paidSupported}
@@ -3761,6 +3779,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               : null
           }
           onConfirm={(details) => void confirmPayout(details)}
+          bulk={payoutFor?.kind === 'all'}
+          onUndo={
+            payoutFor?.kind === 'edit'
+              ? () => {
+                  const userId = payoutFor.userId;
+                  void askUndoPayout(userId).then((done) => {
+                    if (done) setPayoutFor(null);
+                  });
+                }
+              : undefined
+          }
           saving={markingPaid || !!settingPaid}
           error={markError}
           awaitsReceipt={receiptsOn && !(payoutFor?.kind === 'one' && payoutFor.userId === currentUserId)}

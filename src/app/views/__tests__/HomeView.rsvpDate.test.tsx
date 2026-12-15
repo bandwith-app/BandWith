@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, within, screen, fireEvent } from '@testing-library/react';
 import { occurrenceOn, openDateFor } from '@/lib/recurrenceSkips';
 import appSrc from '@/app/AuthenticatedApp.tsx?raw';
 
@@ -17,14 +17,11 @@ vi.mock('@/lib/BandContext', async (orig) => ({
   useOptionalBand: () => ({ isAdmin: false, selectedBand: { id: 'b1', name: 'Band' } }),
 }));
 
-type Item = { id: string; title: string; detail?: string; onSelect?: () => void };
-const seen: Item[][] = [];
+// The desk (laptop pose) shows Home's own Your turn list (UX audit 12-15 A-2):
+// the stand-in renders what Home hands it.
 vi.mock('@/app/components/duo', async (orig) => ({
   ...(await orig<typeof import('@/app/components/duo')>()),
-  BandDeskMode: ({ actionItems }: { actionItems: Item[] }) => {
-    seen.push(actionItems);
-    return null;
-  },
+  BandDeskMode: ({ turn }: { turn?: React.ReactNode }) => <div data-testid="desk">{turn}</div>,
 }));
 
 import { HomeView } from '../HomeView';
@@ -37,7 +34,6 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
-  seen.length = 0;
 });
 
 const rule = { frequency: 'weekly', interval: 1, until: '2099-03-31' };
@@ -81,9 +77,11 @@ describe('Home: the RSVP item opens the date it shows', () => {
         onSelectEvent={onSelectEvent}
       />,
     );
-    const rsvp = (seen[seen.length - 1] ?? []).find((it) => it.id === 'rsvp-r1');
-    expect(rsvp?.detail).toMatch(/14/);
-    rsvp?.onSelect?.();
+    const desk = screen.getByTestId('desk');
+    const rows = desk.querySelectorAll('[data-turn="rsvp"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toMatch(/14/);
+    fireEvent.click(within(rows[0] as HTMLElement).getByRole('button'));
     expect(onSelectEvent).toHaveBeenCalledWith('r1', '2099-01-14');
   });
 
