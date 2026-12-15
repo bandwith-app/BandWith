@@ -225,16 +225,16 @@ const gigs: AreaText = {
             "Der Assistent öffnet sich bei **Schritt 1 von 3 · Event & Besetzung**. Die drei Segmente oben zeigen, wo du bist: Tippe auf ein Segment, um zu einem Schritt zu springen, den du schon erreicht hast.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: Titel, Kunde, Eventtyp, Besetzungsvorlage und Besetzung." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: Titel, Kunde, Eventtyp und wer spielt." },
         {
           type: "steps",
           title: "Schritt 1 · Event & Besetzung",
           items: [
-            "Gib einen **Eventtitel** ein oder lass ihn leer: Die App bildet einen aus Typ und Kunde (zum Beispiel „Hochzeit - Kunde A“) oder „Club-Gig“ ohne Kunde.",
+            "Gib einen **Eventtitel** ein oder lass ihn leer: Die App bildet einen aus Typ und Kunde (zum Beispiel „Hochzeit - Kunde A“) ohne Kunde aus der Location (zum Beispiel „Gig im Blue Lantern“) oder „Club-Gig“ ohne beides.",
             "Gib den **Kunde / Veranstalter** ein (optional).",
-            "Wähle einen **Eventtyp**: **Hochzeit**, **Firmenevent**, **Privatfeier**, **Festival**, **Club**, **Kneipe** oder **Sonstiges**. Ohne Typ geht es nicht weiter.",
-            "Wähle eine **Besetzungsvorlage** (**Solo**, **Duo**, **Trio** oder **Ganze Band**) oder hak die Musiker einzeln in der Besetzungskarte an. Tippe auf **Anpassen**, um die Besetzung zu öffnen, und auf **Fertig**, um sie zuzuklappen.",
-            "Prüfe die Gage jedes Musikers neben seinem Namen oder schalte **Gage noch offen** ein. Ergänze einen **Band-Zuschlag / Leistungen**, wenn die Band mehr berechnet als die Gagen der Musiker. Siehe [[gig-lineup-and-fees]].",
+            "Wähle einen **Eventtyp** in der Chip-Reihe: **Hochzeit**, **Firmenevent**, **Privatfeier**, **Festival**, **Club**, **Kneipe** oder **Sonstiges**. Ohne Typ geht es nicht weiter.",
+            "Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**, oder hak die Musiker einzeln in der Musiker-Karte an. Tippe auf **Anpassen**, um sie zu öffnen, und auf **Fertig**, um sie zuzuklappen.",
+            "Prüfe die Gage jedes Musikers neben seinem Namen oder schalte **Gage noch offen** ein. Ergänze einen **Band-Zuschlag / Leistungen**, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]].",
             "Tippe auf **Weiter**.",
           ],
         },
@@ -242,10 +242,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Schritt 2 · Datum & Location",
           items: [
-            "Such die **Location / Ort** und wähle ein Ergebnis, oder tippe auf eine Schnellauswahl: **Offen**, **Hauptbühne** oder **Private Location**.",
             "Wähle das **Eventdatum**. Es ist das einzige Pflichtfeld in diesem Schritt. Die Auswahl zeigt, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
             "Lege **Beginn** und **Ende** fest (anfangs 20:00 und 23:30). Die Dauer steht neben **Ende**.",
             "Tippe unter **Load-in (optional)** und **Soundcheck (optional)** auf **Hinzufügen**, um Treffzeiten festzulegen.",
+            "Such die **Location / Ort** und wähle ein Ergebnis, oder tippe auf eine Schnellauswahl: **Offen**, **Hauptbühne** oder **Private Location**.",
             "Tippe auf **Weiter**.",
           ],
         },
@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Besetzung** oder **Datum & Location**, um zurückzugehen.",
             "Öffne **Setlist & Songs**, um Songs hinzuzufügen (optional). Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
-            "Öffne **Logistik, Gäste & Ort** (optional): **Ort** (**Drinnen** oder **Draußen**), **Geschätzte Gäste** und **Spieldauer**.",
+            "Öffne **Drinnen oder draußen** (optional) und wähle den **Ort**: **Drinnen** oder **Draußen**.",
             "Öffne **Aufgaben & Band-Notizen** (optional): Lade eine Liste über **To-do-Liste laden**, tippe Aufgaben ein und tippe auf **Hinzufügen**, und schreib **Band-Notizen** für Anfahrt oder Details.",
-            "Tippe auf **Gig erstellen**.",
+            "Lies die Zeile über den Buttons: Sie sagt, wer benachrichtigt und gefragt wird, ob er dabei ist, und dass jeder Musiker nur die eigene Gage sieht. Tippe dann auf **Gig erstellen**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Zeiten, Location und Logistik eines Gigs",
-      summary: "Beginn und Ende, Treffzeiten, Shows über Mitternacht, die Location-Suche, Wettervorhersage, Ort und Gäste.",
+      summary: "Beginn und Ende, Treffzeiten, Shows über Mitternacht, die Location-Suche, Wettervorhersage und Ort.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Load-in", "Soundcheck", "Treffzeit", "nach Mitternacht", "Location", "Adresse", "Wetter", "Vorhersage", "Gäste", "drinnen", "draußen"],
@@ -357,8 +357,6 @@ const gigs: AreaText = {
           items: [
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der Assistent **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
-            "**Geschätzte Gäste**: Nutze die Minus- und Plus-Buttons (in Zehnerschritten) oder die Chips 50, 100, 150, 200 und **300+**.",
-            "**Spieldauer**: von 15 Minuten bis 6 Stunden.",
           ],
         },
         {
@@ -391,7 +389,7 @@ const gigs: AreaText = {
             "Such in der Karte **3 Location** die Location.",
             "Wähle in der Karte **4 Besetzung** eine Vorlage oder hak Musiker an und prüfe ihre Gagen.",
             "Wähle in der Karte **5 Gage** **Fest** oder **Offen**. Die Karte zeigt **Musiker {amount}** und **Band {amount}**.",
-            "Füge mit den Buttons unter den Karten Extras hinzu: **Setlist**, **Rider & Bühne**, **Logistik** (Treffzeiten, Ort, Gäste, Dauer) und **Aufgaben**. Jeder öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
+            "Füge mit den Buttons unter den Karten Extras hinzu: **Setlist**, **Rider & Bühne**, **Logistik** (Treffzeiten und Ort) und **Aufgaben**. Jeder öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
             "Prüfe die **Live-Vorschau** (**So sieht es die Band**) und die Checkliste darunter.",
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],

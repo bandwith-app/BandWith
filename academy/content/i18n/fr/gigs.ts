@@ -225,16 +225,16 @@ const gigs: AreaText = {
             "L’assistant s’ouvre sur **Étape 1 sur 3 · Événement et line-up**. Les trois segments en haut montrent où tu en es : touche un segment pour revenir à une étape déjà atteinte.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Étape 1 de l’assistant de concert : titre, client, type d’événement, line-up type et effectif." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Étape 1 de l’assistant de concert : titre, client, type d’événement et qui joue." },
         {
           type: "steps",
           title: "Étape 1 · Événement et line-up",
           items: [
-            "Saisis un **Titre de l’événement**, ou laisse-le vide : l’app en crée un à partir du type et du client (par exemple « Mariage - Emma Parker »), ou « Concert Club » sans client.",
+            "Saisis un **Titre de l’événement**, ou laisse-le vide : l’app en crée un à partir du type et du client (par exemple « Mariage - Emma Parker »), à partir de la salle sans client (par exemple « Concert à Blue Lantern »), ou « Concert Club » sans les deux.",
             "Saisis le **Client / organisateur** (facultatif).",
-            "Choisis un **Type d’événement** : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**. Il faut un type pour continuer.",
-            "Choisis un **Line-up type** (**Solo**, **Duo**, **Trio** ou **Groupe complet**) ou coche les musiciens un par un dans la carte de l’effectif. Touche **Modifier** pour ouvrir l’effectif et **OK** pour le replier.",
-            "Vérifie le cachet de chaque musicien à côté de son nom, ou active **Cachet à définir**. Ajoute un **Supplément groupe / services** si le groupe facture plus que les cachets des musiciens. Voir [[gig-lineup-and-fees]].",
+            "Choisis un **Type d’événement** dans la rangée de pastilles : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**. Il faut un type pour continuer.",
+            "Sous **Qui joue**, choisis **Solo**, **Duo**, **Trio** ou **Groupe complet**, ou coche les musiciens un par un dans la carte Musiciens. Touche **Modifier** pour l’ouvrir et **OK** pour la replier.",
+            "Vérifie le cachet de chaque musicien à côté de son nom, ou active **Cachet à définir**. Ajoute un **Supplément groupe / services** pour ce que le groupe garde en plus des cachets des musiciens : les membres ne le voient pas. Voir [[gig-lineup-and-fees]].",
             "Touche **Suivant**.",
           ],
         },
@@ -242,10 +242,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Étape 2 · Date et salle",
           items: [
-            "Cherche la **Salle / lieu** et choisis un résultat, ou touche une pastille rapide : **À déf.**, **Scène principale** ou **Lieu privé**.",
             "Choisis la **Date de l’événement**. C’est le seul champ obligatoire de cette étape. Le sélecteur montre combien de membres sont libres ([[free-slots-and-conflicts]]).",
             "Règle **Début** et **Fin** (20:00 et 23:30 au départ). La durée s’affiche à côté de **Fin**.",
             "Touche **Ajouter** sous **Arrivée (facult.)** et **Balance (facult.)** pour fixer les heures de rendez-vous.",
+            "Cherche la **Salle / lieu** et choisis un résultat, ou touche une pastille rapide : **À déf.**, **Scène principale** ou **Lieu privé**.",
             "Touche **Suivant**.",
           ],
         },
@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Vérifie la carte de résumé : titre, date et horaires, salle et line-up. Touche **Line-up** ou **Date et salle** pour revenir en arrière.",
             "Ouvre **Setlist et morceaux** pour ajouter des morceaux (facultatif). Touche **Partir d'une setlist enregistrée**, ou **Ajouter morceaux** pour choisir dans ta bibliothèque. **Nouveau set** ajoute un autre set, avec son propre **Ajouter des morceaux au Set …**. Voir [[build-a-setlist]].",
-            "Ouvre **Logistique, invités et cadre** (facultatif) : **Cadre** (**Intérieur** ou **Extérieur**), **Invités estimés** et **Durée de la prestation**.",
+            "Ouvre **Intérieur ou extérieur** (facultatif) et choisis le **Cadre** : **Intérieur** ou **Extérieur**.",
             "Ouvre **Tâches et notes pour le groupe** (facultatif) : charge une liste sous **Charger une liste de tâches**, saisis des tâches et touche **Ajouter**, et écris des **Notes pour le groupe** pour l’itinéraire ou les détails.",
-            "Touche **Créer le concert**.",
+            "Lis la ligne au-dessus des boutons : elle dit qui reçoit une notification et doit dire s’il en est, et que chaque musicien ne voit que son propre cachet. Touche ensuite **Créer le concert**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Horaires, salle et logistique du concert",
-      summary: "Heures de début et de fin, heures de rendez-vous, concerts qui finissent après minuit, recherche de salle, météo, cadre et invités.",
+      summary: "Heures de début et de fin, heures de rendez-vous, concerts qui finissent après minuit, recherche de salle, météo et cadre.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["arrivée", "balance", "heure de rendez-vous", "après minuit", "salle", "adresse", "météo", "prévisions", "invités", "intérieur", "extérieur"],
@@ -357,8 +357,6 @@ const gigs: AreaText = {
           items: [
             "Pour un concert dans les sept prochains jours avec une ville, l’assistant affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
             "**Cadre** : **Intérieur** ou **Extérieur**. Modifier un concert garde le cadre enregistré (y compris **MIXTE** venant des devis) sauf si tu le changes.",
-            "**Invités estimés** : utilise les boutons moins et plus (par pas de 10) ou les pastilles 50, 100, 150, 200 et **300+**.",
-            "**Durée de la prestation** : de 15 minutes à 6 heures.",
           ],
         },
         {
@@ -391,7 +389,7 @@ const gigs: AreaText = {
             "Dans la carte **3 Salle**, cherche la salle.",
             "Dans la carte **4 Line-up**, choisis un line-up type ou coche des musiciens et vérifie leurs cachets.",
             "Dans la carte **5 Cachet**, choisis **Fixe** ou **À déf.**. La carte affiche **Musiciens {amount}** et **Groupe {amount}**.",
-            "Ajoute des compléments avec les boutons sous les cartes : **Setlist**, **Fiche technique & scène**, **Logistique** (heures de rendez-vous, cadre, invités, durée) et **Tâches**. Chacun ouvre une feuille ; touche **OK** pour la fermer.",
+            "Ajoute des compléments avec les boutons sous les cartes : **Setlist**, **Fiche technique & scène**, **Logistique** (heures de rendez-vous et cadre) et **Tâches**. Chacun ouvre une feuille ; touche **OK** pour la fermer.",
             "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la liste de contrôle en dessous.",
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],
