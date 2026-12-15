@@ -3225,6 +3225,7 @@ const dict: Dictionary = {
   "MOVED TO {date}": "DÉPLACÉE AU {date}",
   "instead of {date}": "au lieu du {date}",
   "DATE CANCELLED": "DATE ANNULÉE",
+  "repeat": "répétition de la série",
   "To cancel this date, switch to {band} first.": "Pour annuler cette date, passe d’abord à {band}.",
   "UPCOMING DATES": "PROCHAINES DATES",
   "{date}, open now": "{date}, ouverte",

@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra a série uma vez só: um cartão com ↻ e a frequência, a data **PRÓXIMA** em destaque e as duas seguintes. Uma data movida sozinha (**MOVIDA PARA …**) ou cancelada (**DATA CANCELADA**) tem seu próprio cartão. O Início mostra só a próxima data. A grade do mês mostra todas as datas, até dois anos à frente.",
+          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra a série uma vez só: um cartão com ↻ e a frequência, a data **PRÓXIMA** em destaque e as duas seguintes. Uma data movida sozinha (**MOVIDA PARA …**) ou cancelada (**DATA CANCELADA**) tem seu próprio cartão. O Início mostra só a próxima data. A grade do mês mostra todas as datas, até dois anos à frente: a próxima na cor dos ensaios, as seguintes contornadas com ↻ (**repetição** na legenda). Na página do ensaio, **PRÓXIMAS DATAS** lista as próximas 8 (**VER MAIS** para o resto); toque numa data para abri-la. Os admins tocam ⋯ numa data para **Mover esta data** ou **Cancelar esta data** sozinha, ou tocam **EDITAR TODA A SÉRIE**.",
         },
         {
           type: "table",

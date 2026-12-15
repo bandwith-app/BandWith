@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra la serie una volta sola: una scheda con ↻ e ogni quanto si ripete, la data **PROSSIMA** in grande e le due dopo. Una data spostata da sola (**SPOSTATA A …**) o annullata (**DATA ANNULLATA**) ha la sua scheda. La Home mostra solo la prossima data. La griglia del mese mostra tutte le date, fino a due anni avanti.",
+          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra la serie una volta sola: una scheda con ↻ e ogni quanto si ripete, la data **PROSSIMA** in grande e le due dopo. Una data spostata da sola (**SPOSTATA A …**) o annullata (**DATA ANNULLATA**) ha la sua scheda. La Home mostra solo la prossima data. La griglia del mese mostra tutte le date, fino a due anni avanti: la prossima nel colore delle prove, le successive contornate con ↻ (**ripetizione** nella legenda). Nella pagina della prova, **PROSSIME DATE** elenca le prossime 8 (**MOSTRA ALTRE** per le altre); tocca una data per aprirla. Gli admin toccano ⋯ su una data per **Sposta questa data** o **Annulla questa data** da sola, oppure toccano **MODIFICA TUTTA LA SERIE**.",
         },
         {
           type: "table",

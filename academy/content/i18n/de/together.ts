@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit ↻ und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus.",
+          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit ↻ und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus: den nächsten in der Probenfarbe, die späteren umrandet mit ↻ (**Wiederholung** in der Legende). Auf der Probenseite listet **NÄCHSTE TERMINE** die nächsten 8 (**MEHR ANZEIGEN** für den Rest); tippe auf einen Termin, um ihn zu öffnen. Admins tippen bei einem Termin auf ⋯, um **Diesen Termin verschieben** oder **Diesen Termin absagen** einzeln, oder tippen auf **GANZE SERIE BEARBEITEN**.",
         },
         {
           type: "table",

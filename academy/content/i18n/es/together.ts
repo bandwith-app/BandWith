@@ -176,7 +176,7 @@ const together: AreaText = {
       keywords: ["ensayo semanal", "repetir", "cada semana", "serie", "quincenal", "mensual"],
       related: ["create-a-rehearsal", "delete-a-rehearsal", "answer-a-rehearsal-invite"],
       body: [
-        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. La lista **Próximos** muestra la serie una sola vez: una tarjeta con ↻ y cada cuánto se repite, la fecha **PRÓXIMA** en grande y las dos siguientes. Una fecha movida sola (**MOVIDA AL …**) o cancelada (**FECHA CANCELADA**) tiene su propia tarjeta. Inicio muestra solo la próxima fecha. La cuadrícula del mes muestra todas las fechas, hasta dos años vista." },
+        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. La lista **Próximos** muestra la serie una sola vez: una tarjeta con ↻ y cada cuánto se repite, la fecha **PRÓXIMA** en grande y las dos siguientes. Una fecha movida sola (**MOVIDA AL …**) o cancelada (**FECHA CANCELADA**) tiene su propia tarjeta. Inicio muestra solo la próxima fecha. La cuadrícula del mes muestra todas las fechas, hasta dos años vista: la próxima en el color de los ensayos, las siguientes con contorno y ↻ (**repetición** en la leyenda). En la página del ensayo, **PRÓXIMAS FECHAS** lista las próximas 8 (**VER MÁS** para el resto); toca una fecha para abrirla. Los admins tocan ⋯ en una fecha para **Mover esta fecha** o **Cancelar esta fecha** sola, o tocan **EDITAR TODA LA SERIE**." },
         {
           type: "table",
           head: ["Repetición", "Qué muestra el ensayo"],

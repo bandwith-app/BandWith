@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec ↻ et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance.",
+          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec ↻ et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance : la prochaine dans la couleur des répétitions, les suivantes cerclées avec ↻ (**répétition de la série** dans la légende). Sur la page de la répétition, **PROCHAINES DATES** liste les 8 prochaines (**VOIR PLUS** pour le reste) ; touche une date pour l’ouvrir. Les admins touchent ⋯ sur une date pour **Déplacer cette date** ou **Annuler cette date** seule, ou touchent **MODIFIER TOUTE LA SÉRIE**.",
         },
         {
           type: "table",

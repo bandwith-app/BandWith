@@ -159,7 +159,7 @@ describe('Event detail: a repeating rehearsal lists its upcoming dates', () => {
   it('Edit the whole series opens the series edit', async () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /EDIT THE WHOLE SERIES/ }));
-    expect(await screen.findByRole('dialog', { name: /Rehearsal|Edit/i })).toBeTruthy();
+    expect(await screen.findByLabelText('Rehearsal date')).toBeTruthy();
   });
 
   it('a member sees the dates, without the admin choices', () => {

@@ -7,7 +7,7 @@
  * Kind-agnostic, like SeriesCard: rehearsals now, resident gigs later.
  */
 import React, { useState } from 'react';
-import { Calendar, ChevronRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Calendar, ChevronRight, MoreHorizontal, Pencil, Trash2 } from '@/app/components/icons';
 import { t } from '@/lib/i18n';
 import { ActionSheet } from '@/app/components/bw/Sheets';
 import { seriesDayLabel } from './SeriesCard';
