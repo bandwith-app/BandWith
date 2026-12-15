@@ -1259,6 +1259,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [restoringDate, setRestoringDate] = useState<string | null>(null);
   // "Move this date" from Upcoming dates: open that date, then its date & times.
   const [moveDatePending, setMoveDatePending] = useState<string | null>(null);
+  useEffect(() => {
+    if (moveDatePending && occurrenceDate(event.date) === moveDatePending) {
+      setMoveDatePending(null);
+      openEdit('event');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moveDatePending, event.date]);
   // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
   const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
   const [expenseOpen, setExpenseOpen] = useState(false);
@@ -1412,13 +1419,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isRehearsal && !!event.is_recurring && !!onOpenSeriesDate
       ? seriesUpcomingDates({ id: event.id, date: event.seriesDate || event.date, is_recurring: true, recurrence_rule: event.recurrence_rule }, todayYmd)
       : [];
-  useEffect(() => {
-    if (moveDatePending && occurrenceDate(event.date) === moveDatePending) {
-      setMoveDatePending(null);
-      openEdit('event');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moveDatePending, event.date]);
   const restoreDate = async (day: string) => {
     if (!onRestoreDate || restoringDate) return;
     setRestoringDate(day);
