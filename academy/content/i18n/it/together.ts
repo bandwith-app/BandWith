@@ -746,7 +746,7 @@ const together: AreaText = {
           title: "Inviare",
           items: [
             "Apri una chat e tocca **Scrivi un messaggio…** in basso.",
-            "Scrivi il messaggio e tocca **Invia messaggio** (o premi Invio sulla tastiera).",
+            "Scrivi il messaggio e tocca **Invia messaggio**. Il campo cresce mentre scrivi e mantiene gli a capo, così un indirizzo o una scaletta incollati restano come sono. Su una tastiera Invio invia e Maiusc+Invio va a capo; su un touch screen Invio va a capo.",
           ],
         },
         {
@@ -762,7 +762,7 @@ const together: AreaText = {
           title: "Menzionare qualcuno",
           items: [
             "Scrivi @ e l’inizio di un nome.",
-            "Tocca la persona tra i suggerimenti (Invio sceglie la prima). Le menzioni compaiono in grassetto.",
+            "Tocca la persona tra i suggerimenti (Invio sceglie la prima). Il nome compare in grassetto.",
           ],
         },
         {
@@ -771,9 +771,9 @@ const together: AreaText = {
           items: [
             "Nelle chat della band e degli eventi ogni messaggio mostra il nome di chi scrive, con “ · Admin” per gli admin.",
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
-            "I messaggi sono solo testo: niente allegati, reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
+            "I messaggi sono testo: per ora niente allegati, reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
             "Senza connessione, il messaggio resta nella chat con la scritta **In attesa di connessione** e viene inviato da solo quando torni online, anche se chiudi la chat. Un messaggio che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**.",
-            "Una menzione viene evidenziata per tutti ma non manda una notifica in più: tutti nella chat ricevono comunque una notifica per ogni messaggio.",
+            "La persona che menzioni riceve una notifica “{name} ti ha menzionato”.",
           ],
         },
         {
@@ -899,8 +899,17 @@ const together: AreaText = {
           text: "Nelle chat della band e degli eventi le spunte cambiano solo quando tutti hanno ricevuto o letto il messaggio. Chi è entrato dopo l’invio non conta.",
         },
         {
+          type: "steps",
+          title: "Vedere chi ha letto il tuo messaggio",
+          items: [
+            "In una chat di band o di evento, tieni premuto un tuo messaggio (con il mouse, passaci sopra e fai clic sul pulsante …).",
+            "Il menu mostra **Info messaggio** con “Letto da {count} su {total}”. Toccalo.",
+            "Il foglio elenca le persone sotto **Letto da**, **Consegnato a** e **Non ancora consegnato**.",
+          ],
+        },
+        {
           type: "p",
-          text: "L’intestazione di una chat diretta mostra **Online** o **Offline**. Le chat di gruppo mostrano “{count} membri · {count} online”.",
+          text: "L’intestazione di una chat diretta mostra **Online** o **Offline**. Le chat di gruppo mostrano “{count} membri · {count} online”: toccala (oppure **Opzioni**, poi **Persone in questa chat**) per vedere tutti nella chat, chi è admin e chi è online. In una chat di evento ogni persona mostra anche la sua risposta al gig.",
         },
       ],
     },
@@ -964,6 +973,7 @@ const together: AreaText = {
             "Toccando la notifica di un sondaggio si apre il foglio del voto; quella di una prova apre la prova; quella di una chat apre la chat.",
             "Quando apri l’app con un sondaggio o una proposta non letti, BandWith te li mostra una volta in un piccolo pop-up.",
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
+            "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
             "Disattiva tutte le push in **Impostazioni** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche.",
           ],

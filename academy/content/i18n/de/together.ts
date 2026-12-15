@@ -746,7 +746,7 @@ const together: AreaText = {
           title: "Senden",
           items: [
             "Öffne einen Chat und tippe unten auf **Nachricht schreiben…**.",
-            "Schreib deine Nachricht und tippe auf **Nachricht senden** (oder drück auf einer Tastatur die Eingabetaste).",
+            "Schreib deine Nachricht und tippe auf **Nachricht senden**. Das Feld wächst beim Schreiben mit und behält Zeilenumbrüche, sodass eine eingefügte Adresse oder Setlist so bleibt, wie sie ist. Auf einer Tastatur sendet die Eingabetaste und Umschalt+Eingabetaste beginnt eine neue Zeile; auf einem Touchscreen beginnt die Eingabetaste eine neue Zeile.",
           ],
         },
         {
@@ -762,7 +762,7 @@ const together: AreaText = {
           title: "Jemanden erwähnen",
           items: [
             "Tippe @ und den Anfang eines Namens.",
-            "Tippe in den Vorschlägen auf die Person (die Eingabetaste wählt die erste). Erwähnungen werden fett angezeigt.",
+            "Tippe in den Vorschlägen auf die Person (die Eingabetaste wählt die erste). Der Name wird fett angezeigt.",
           ],
         },
         {
@@ -771,9 +771,9 @@ const together: AreaText = {
           items: [
             "In Band- und Event-Chats zeigt jede Nachricht den Namen des Absenders, bei Admins mit „ · Admin“.",
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
-            "Nachrichten sind reiner Text: Es gibt keine Anhänge, keine Reaktionen und kein Bearbeiten. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
+            "Nachrichten sind Text: Anhänge, Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
-            "Eine Erwähnung ist für alle hervorgehoben, schickt aber keine zusätzliche Mitteilung: Alle im Chat werden ohnehin über jede Nachricht informiert.",
+            "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],
         },
         {
@@ -899,8 +899,17 @@ const together: AreaText = {
           text: "In Band- und Event-Chats ändern sich die Häkchen erst, wenn alle die Nachricht bekommen oder gelesen haben. Wer nach dem Senden dazukam, zählt nicht mit.",
         },
         {
+          type: "steps",
+          title: "Sehen, wer deine Nachricht gelesen hat",
+          items: [
+            "Halte in einem Band- oder Event-Chat eine eigene Nachricht gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button).",
+            "Das Menü zeigt **Nachrichteninfo** mit „Von {count} von {total} gelesen“. Tippe darauf.",
+            "Das Blatt listet die Personen unter **Gelesen von**, **Zugestellt an** und **Noch nicht zugestellt** auf.",
+          ],
+        },
+        {
           type: "p",
-          text: "Die Kopfzeile eines Direktchats zeigt **Online** oder **Offline**. Gruppenchats zeigen „{count} Mitglieder · {count} online“.",
+          text: "Die Kopfzeile eines Direktchats zeigt **Online** oder **Offline**. Gruppenchats zeigen „{count} Mitglieder · {count} online“: Tippe darauf (oder auf **Optionen**, dann **Leute in diesem Chat**), um alle im Chat zu sehen, wer Admin ist und wer online ist. In einem Event-Chat zeigt jede Person auch ihre Antwort auf den Gig.",
         },
       ],
     },
@@ -964,6 +973,7 @@ const together: AreaText = {
             "Eine Mitteilung zu einer Umfrage öffnet das Abstimmungsfenster, eine zu einer Probe öffnet die Probe, eine Chat-Mitteilung öffnet den Chat.",
             "Öffnest du die App mit einer ungelesenen Umfrage oder einem ungelesenen Vorschlag, zeigt BandWith ihn einmal in einem kleinen Pop-up.",
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
+            "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
             "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten.",
           ],

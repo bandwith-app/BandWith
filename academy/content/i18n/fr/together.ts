@@ -746,7 +746,7 @@ const together: AreaText = {
           title: "Envoyer",
           items: [
             "Ouvre une discussion et touche **Écris un message…** en bas.",
-            "Écris ton message et touche **Envoyer le message** (ou appuie sur Entrée sur un clavier).",
+            "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un écran tactile, Entrée passe à la ligne.",
           ],
         },
         {
@@ -762,7 +762,7 @@ const together: AreaText = {
           title: "Mentionner quelqu’un",
           items: [
             "Tape @ et le début d’un nom.",
-            "Touche la personne dans les suggestions (Entrée choisit la première). Les mentions s’affichent en gras.",
+            "Touche la personne dans les suggestions (Entrée choisit la première). Le nom s’affiche en gras.",
           ],
         },
         {
@@ -771,9 +771,9 @@ const together: AreaText = {
           items: [
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
-            "Les messages sont du texte simple : pas de pièces jointes, de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
+            "Les messages sont du texte : pas encore de pièces jointes, de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
             "Sans connexion, le message reste dans la discussion avec la mention **En attente de connexion** et part tout seul quand tu es de nouveau en ligne, même si tu fermes la discussion. Un message qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**.",
-            "Une mention est mise en évidence pour tout le monde mais n’envoie pas de notification en plus : chaque personne de la discussion est déjà prévenue de chaque message.",
+            "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],
         },
         {
@@ -899,8 +899,17 @@ const together: AreaText = {
           text: "Dans les discussions de groupe et d’événement, les coches ne changent que quand tout le monde a reçu ou lu le message. Les personnes arrivées après l’envoi ne comptent pas.",
         },
         {
+          type: "steps",
+          title: "Voir qui a lu ton message",
+          items: [
+            "Dans une discussion de groupe ou d’événement, maintiens un de tes messages (à la souris, survole-le et clique sur le bouton …).",
+            "Le menu affiche **Infos du message** avec « Lu par {count} sur {total} ». Touche-le.",
+            "La feuille liste les personnes sous **Lu par**, **Distribué à** et **Pas encore distribué**.",
+          ],
+        },
+        {
           type: "p",
-          text: "L’en-tête d’une discussion privée affiche **En ligne** ou **Hors ligne**. Les discussions de groupe affichent « {count} membres · {count} en ligne ».",
+          text: "L’en-tête d’une discussion privée affiche **En ligne** ou **Hors ligne**. Les discussions de groupe affichent « {count} membres · {count} en ligne » : touche-le (ou **Options**, puis **Personnes dans cette discussion**) pour voir tout le monde dans la discussion, qui est admin et qui est en ligne. Dans une discussion d’événement, chaque personne affiche aussi sa réponse au gig.",
         },
       ],
     },
@@ -964,6 +973,7 @@ const together: AreaText = {
             "Toucher une notification de sondage ouvre la feuille de vote ; une notification de répétition ouvre la répétition ; une notification de chat ouvre la discussion.",
             "Quand tu ouvres l’app avec un sondage ou une proposition non lus, BandWith l’affiche une fois dans une petite fenêtre.",
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
+            "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
             "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications.",
           ],

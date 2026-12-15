@@ -753,7 +753,7 @@ const together: AreaModule = {
           title: 'Send',
           items: [
             'Open a chat and tap **Write a message…** at the bottom.',
-            'Type your message and tap **Send message** (or press Enter on a keyboard).',
+            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a touch screen, Return starts a new line.',
           ],
         },
         {
@@ -769,7 +769,7 @@ const together: AreaModule = {
           title: 'Mention someone',
           items: [
             'Type @ and the start of a name.',
-            'Tap the person in the suggestions (Enter picks the first one). Mentions are shown in bold.',
+            'Tap the person in the suggestions (Enter picks the first one). The name is shown in bold.',
           ],
         },
         {
@@ -778,9 +778,9 @@ const together: AreaModule = {
           items: [
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
-            'Messages are plain text: there are no attachments, reactions or editing. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
+            'Messages are text: there are no attachments, reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
             'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
-            'A mention is highlighted for everyone but does not send an extra notification: everyone in the chat is notified of each message anyway.',
+            'The person you mention gets a "{name} mentioned you" notification.',
           ],
         },
         {
@@ -906,8 +906,17 @@ const together: AreaModule = {
           text: 'In band and event chats the ticks change only when everyone has received or read the message. People who joined after it was sent do not count.',
         },
         {
+          type: 'steps',
+          title: 'See who read your message',
+          items: [
+            'In a band or event chat, hold your own message (with a mouse, hover over it and click the … button).',
+            'The menu shows **Message info** with "Read by {count} of {total}". Tap it.',
+            'The sheet lists who it was **Read by**, who it was **Delivered to**, and who it is **Not delivered yet**.',
+          ],
+        },
+        {
           type: 'p',
-          text: 'The header of a direct chat shows **Online** or **Offline**. Group chats show "{count} members · {count} online".',
+          text: 'The header of a direct chat shows **Online** or **Offline**. Group chats show "{count} members · {count} online": tap it (or **Options**, then **People in this chat**) to see everyone in the chat, who is an admin and who is online. In an event chat each person also shows their answer to the gig.',
         },
       ],
     },
@@ -971,6 +980,7 @@ const together: AreaModule = {
             'Tapping a poll notification opens the vote sheet; a rehearsal notification opens the rehearsal; a chat notification opens the chat.',
             'When you open the app with an unread poll or proposal, BandWith shows it once in a small pop-up.',
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
+            'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
             'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification.',
           ],

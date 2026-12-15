@@ -746,7 +746,7 @@ const together: AreaText = {
           title: "Enviar",
           items: [
             "Abra uma conversa e toque em **Escreva uma mensagem…** embaixo.",
-            "Digite a mensagem e toque em **Enviar mensagem** (ou aperte Enter num teclado).",
+            "Digite a mensagem e toque em **Enviar mensagem**. O campo cresce enquanto você escreve e mantém as quebras de linha, então um endereço ou um repertório colado fica como está. Num teclado, Enter envia e Shift+Enter começa uma nova linha; numa tela de toque, Enter começa uma nova linha.",
           ],
         },
         {
@@ -762,7 +762,7 @@ const together: AreaText = {
           title: "Mencionar alguém",
           items: [
             "Digite @ e o começo de um nome.",
-            "Toque na pessoa nas sugestões (Enter escolhe a primeira). As menções aparecem em negrito.",
+            "Toque na pessoa nas sugestões (Enter escolhe a primeira). O nome aparece em negrito.",
           ],
         },
         {
@@ -771,9 +771,9 @@ const together: AreaText = {
           items: [
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
-            "As mensagens são só texto: não há anexos, reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
+            "As mensagens são texto: ainda não há anexos, reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
-            "Uma menção fica destacada para todos, mas não envia uma notificação extra: todos na conversa já são avisados de cada mensagem.",
+            "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],
         },
         {
@@ -899,8 +899,17 @@ const together: AreaText = {
           text: "Nas conversas da banda e dos eventos, os tiques só mudam quando todos receberam ou leram a mensagem. Quem entrou depois do envio não conta.",
         },
         {
+          type: "steps",
+          title: "Ver quem leu a sua mensagem",
+          items: [
+            "Numa conversa de banda ou de evento, mantenha pressionada uma mensagem sua (com mouse, passe o cursor sobre ela e clique no botão …).",
+            "O menu mostra **Informações da mensagem** com “Lida por {count} de {total}”. Toque nele.",
+            "A folha lista as pessoas em **Lida por**, **Entregue a** e **Ainda não entregue**.",
+          ],
+        },
+        {
           type: "p",
-          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”.",
+          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”: toque nele (ou em **Opções**, depois **Pessoas nesta conversa**) para ver todos na conversa, quem é admin e quem está online. Numa conversa de evento, cada pessoa também mostra a resposta ao gig.",
         },
       ],
     },
@@ -964,6 +973,7 @@ const together: AreaText = {
             "Tocar numa notificação de enquete abre a janela de votação; uma notificação de ensaio abre o ensaio; uma notificação de chat abre a conversa.",
             "Quando você abre o app com uma enquete ou proposta não lida, o BandWith a mostra uma vez num pequeno pop-up.",
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
+            "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
             "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações.",
           ],

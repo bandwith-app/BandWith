@@ -17,6 +17,9 @@ import {
   Lock,
   MoreHorizontal,
   EyeOff,
+  CheckCheck,
+  BellOff,
+  Bell,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
@@ -24,9 +27,11 @@ import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
+import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
+import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
+import { splitMentions } from '@/lib/chatMentions';
 import { DeleteChatSheet, RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { toTitleCase } from '@/app/data/chats';
 import { markChatNotificationsAsRead } from '@/lib/services/notifications';
@@ -97,30 +102,31 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
   past: Calendar,
 };
 
-const renderMessageContent = (content: string, isMe: boolean) => {
-  const mentionRegex = /@(\w+(?:\s+\w+)?)/g;
-  const parts = content.split(mentionRegex);
-  
-  if (parts.length === 1) return <span>{content}</span>;
-  
+/** UX audit B-7: Enter sends with a mouse and keyboard; on touch, Return adds a line. */
+const enterSends = () =>
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
+
+/** UX audit B-8: @mentions bolded on the chat's own names (same rule as the notice). */
+const renderMessageContent = (content: string, isMe: boolean, names: string[]) => {
+  const parts = splitMentions(content, names);
+  if (parts.length === 1 && !parts[0].mention) return <span>{content}</span>;
   return (
     <>
-      {parts.map((part, index) => {
-        if (index % 2 === 1) {
-          return (
-            <span
-              key={index}
-              className={cn(
-                "font-bold",
-                isMe ? "underline decoration-accent-foreground/60" : "text-accent-ink"
-              )}
-            >
-              @{part}
-            </span>
-          );
-        }
-        return <span key={index}>{part}</span>;
-      })}
+      {parts.map((part, index) =>
+        part.mention ? (
+          <span
+            key={index}
+            className={cn(
+              "font-bold",
+              isMe ? "underline decoration-accent-foreground/60" : "text-accent-ink"
+            )}
+          >
+            {part.text}
+          </span>
+        ) : (
+          <span key={index}>{part.text}</span>
+        )
+      )}
     </>
   );
 };
@@ -135,6 +141,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [newMessage, setNewMessage] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  // UX audit B-3 / B-6: who is in this chat; who read one of my messages.
+  const [showPeople, setShowPeople] = useState(false);
+  const [readByTarget, setReadByTarget] = useState<Message | null>(null);
+  // UX audit B-10: my own "Mute this chat" (no ring; the bell and mentions stay).
+  const [muted, setMuted] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [otherParticipants, setOtherParticipants] = useState<ChatParticipant[]>([]);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -191,7 +202,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const showContextPane = !!eventContext && twoPane && (!wide || landscapeWide);
-  const contextLineup = useLineupSoFar(showContextPane ? eventContext?.id : null, eventContext?.details.bandId, user?.id);
+  const contextLineup = useLineupSoFar(showContextPane || showPeople ? eventContext?.id : null, eventContext?.details.bandId, user?.id);
   useEffect(() => {
     if (!showContextPane) return;
     const root = document.documentElement;
@@ -199,7 +210,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     return () => root.removeAttribute('data-bw-chat-context');
   }, [showContextPane]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // UX audit B-7: the composer grows with its text (CSS caps it at 6 lines).
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [newMessage]);
   // Push and notification opens don't know the chat type: getChat corrects it.
   const [chatType, setChatType] = useState<ChatKind>(chat.type);
   const chatTypeRef = useRef<ChatKind>(chat.type);
@@ -234,7 +252,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     p.name.toLowerCase().includes(mentionQuery.toLowerCase()) && p.id !== user?.id
   );
   
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     const cursorPos = e.target.selectionStart || 0;
     setNewMessage(value);
@@ -245,7 +263,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     
     if (lastAtIndex !== -1) {
       const textAfterAt = textBeforeCursor.substring(lastAtIndex + 1);
-      if (!textAfterAt.includes(' ') || textAfterAt.split(' ').length <= 2) {
+      if (!textAfterAt.includes('\n') && (!textAfterAt.includes(' ') || textAfterAt.split(' ').length <= 2)) {
         setMentionQuery(textAfterAt);
         setMentionStartIndex(lastAtIndex);
         setShowMentionSuggestions(true);
@@ -311,6 +329,23 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     haptic.tap();
   };
 
+  const toggleMuted = async (next: boolean) => {
+    setMuted(next);
+    const { error } = await setChatMuted(chat.id, next);
+    if (error) {
+      setMuted(!next);
+      showAppToast(t('Could not save. Try again.'), 'error');
+      return;
+    }
+    showAppToast(next ? t('Chat muted') : t('Chat unmuted'), 'success');
+  };
+
+  /** UX audit B-6: "Read by 4 of 5" for one of my messages. */
+  const readCount = (message: Message) => {
+    const r = readersOf(message.created_at, otherParticipants);
+    return { count: r.read.length, total: r.read.length + r.delivered.length + r.waiting.length };
+  };
+
   const statusFor = (message: Message): ReceiptStatus =>
     message.id.startsWith('temp-') ? 'sending' : receiptFor(message.created_at, otherParticipants);
 
@@ -320,6 +355,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (chatIdRef.current !== id) return;
     if (participants && user) {
       const otherParticipants = participants.filter(p => p.user_id !== user.id);
+      setMuted(!!participants.find(p => p.user_id === user.id)?.muted);
       setChatParticipants(
         otherParticipants.map(p => ({
           id: p.user_id,
@@ -1087,6 +1123,27 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     presenceReady && chatParticipants.length > 0
       ? chatParticipants.some(p => onlineUserIds.has(p.id))
       : !!chat.isOnline;
+  // UX audit B-8: mentions are bolded on the names of the people in this chat.
+  const mentionNames = chatParticipants.map(p => p.name);
+  // UX audit B-3: who is in this chat (gig chats: with each one's answer).
+  const isGroup = chatType === 'band' || chatType === 'event';
+  const lineupAnswer = new Map((contextLineup?.people ?? []).map(p => [p.userId, p.status] as const));
+  const toPerson = (id: string, name: string, you = false): ChatPerson => ({
+    id,
+    name,
+    you,
+    admin: bandAdminIds.has(id),
+    online: presenceReady && onlineUserIds.has(id),
+    answer: chatType === 'event' ? lineupAnswer.get(id) ?? null : null,
+  });
+  const chatPeople: ChatPerson[] = [
+    ...(user?.id ? [toPerson(user.id, t('You'), true)] : []),
+    ...chatParticipants.map(p => toPerson(p.id, p.name)),
+  ];
+  // UX audit B-6: who read one of my messages (band and gig chats).
+  const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');
+  const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
+  const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
   const EventIcon = EVENT_ICON[eventKind];
   const eventTile = eventTileStyle({ kind: eventKind, past: !!chat.eventPast });
@@ -1152,7 +1209,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             <h3 className="bw-h3 text-foreground truncate">
               {displayTitle}
             </h3>
-            <p className="bw-body-sm text-muted-foreground truncate flex items-center gap-1.5">
+            {/* UX audit B-3: the count opens who is in this chat. */}
+            <p
+              className={cn("bw-body-sm text-muted-foreground truncate flex items-center gap-1.5", isGroup && "cursor-pointer hover:text-foreground")}
+              {...(isGroup ? {
+                role: 'button',
+                tabIndex: 0,
+                'aria-haspopup': 'dialog' as const,
+                'aria-label': t('People in this chat'),
+                onClick: () => setShowPeople(true),
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowPeople(true); } },
+              } : {})}
+            >
               <span className="sr-only">{chatTypeLabel} · </span>
               {chatType === 'direct' ? (
                 isOtherOnline ? (
@@ -1209,7 +1277,24 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         onClose={() => setShowOptions(false)}
         overline={displayTitle}
         zIndex={101}
-        actions={[{ key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) }]}
+        actions={[
+          ...(isGroup ? [{ key: 'people', label: t('People in this chat'), icon: <Users />, onSelect: () => setShowPeople(true) }] : []),
+          muted
+            ? { key: 'unmute', label: t('Unmute this chat'), icon: <Bell />, onSelect: () => void toggleMuted(false) }
+            : { key: 'mute', label: t('Mute this chat'), hint: t('No sound for its messages. Mentions still notify you.'), icon: <BellOff />, onSelect: () => void toggleMuted(true) },
+          { key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) },
+        ]}
+      />
+
+      <ChatPeopleSheet open={showPeople} onClose={() => setShowPeople(false)} chatName={displayTitle || undefined} people={chatPeople} />
+
+      <ReadBySheet
+        open={!!readBy}
+        onClose={() => setReadByTarget(null)}
+        overline={readByTarget ? firstWords(readByTarget.content) : undefined}
+        read={readBy ? asPeople(readBy.read) : []}
+        delivered={readBy ? asPeople(readBy.delivered) : []}
+        waiting={readBy ? asPeople(readBy.waiting) : []}
       />
 
       <RemoveChatSheet
@@ -1228,6 +1313,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         zIndex={101}
         actions={messageMenu ? [
           { key: 'reply', label: t('Reply'), icon: <Reply />, onSelect: () => handleReply(messageMenu) },
+          ...(isGroup && !messageMenu.id.startsWith('temp-') ? [{ key: 'info', label: t('Message info'), hint: t('Read by {count} of {total}', { ...readCount(messageMenu) }), icon: <CheckCheck />, onSelect: () => setReadByTarget(messageMenu) }] : []),
           { key: 'erase', label: t('Delete for everyone'), icon: <Trash2 />, danger: true, onSelect: () => setEraseTarget(messageMenu) },
         ] : []}
       />
@@ -1416,8 +1502,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           {message.deleted ? (
                             <p className="bw-body-md italic opacity-70">{t('Message deleted')}</p>
                           ) : (
-                            <p className="bw-body-md break-words">
-                              {renderMessageContent(message.content, isMe)}
+                            <p className="bw-body-md break-words whitespace-pre-wrap">
+                              {renderMessageContent(message.content, isMe, mentionNames)}
                             </p>
                           )}
                         </HoldToReply>
@@ -1543,9 +1629,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   )}
                 </AnimatePresence>
                 
-                <input
+                {/* UX audit B-7: a textarea that grows (up to 6 lines), so a pasted
+                    address or set list keeps its lines. A hardware keyboard sends
+                    with Enter (Shift+Enter: new line); on touch, Return is a new line. */}
+                <textarea
                   ref={inputRef}
-                  type="text"
+                  rows={1}
                   value={newMessage}
                   onChange={handleInputChange}
                   onKeyDown={(e) => {
@@ -1554,7 +1643,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       if (showMentionSuggestions) e.preventDefault();
                       setShowMentionSuggestions(false);
                     }
-                    else if (e.key === 'Enter' && !showMentionSuggestions) handleSend();
+                    else if (e.key === 'Enter' && !showMentionSuggestions && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) {
+                      e.preventDefault();
+                      void handleSend();
+                    }
                     else if (e.key === 'Enter' && showMentionSuggestions && filteredParticipants.length > 0) {
                       e.preventDefault();
                       insertMention(filteredParticipants[0]);
@@ -1564,7 +1656,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   aria-label={t('Message')}
                   // A half-written message keeps its caret: a tap must never select it.
                   data-select-on-focus="off"
-                  className="w-full h-12 px-4 rounded-full bg-field text-foreground bw-body-md placeholder:text-muted-foreground/60 border border-border focus:border-2 focus:border-foreground focus:outline-none transition-colors"
+                  className="block w-full min-h-12 max-h-36 resize-none overflow-y-auto px-4 py-3 rounded-[24px] bg-field text-foreground bw-body-md placeholder:text-muted-foreground/60 border border-border focus:border-2 focus:border-foreground focus:outline-none transition-colors"
                 />
               </div>
               
