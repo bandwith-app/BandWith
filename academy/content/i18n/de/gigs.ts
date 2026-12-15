@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Wähle das **Eventdatum**: Der Kalender ist offen, ohne gewählten Tag, also tippe auf den Tag des Gigs. Es ist das einzige Pflichtfeld in diesem Schritt; **Weiter** ohne Datum weist darauf hin. Unter dem Datum zeigt der gewählte Tag, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
             "Lege **Beginn** und **Ende** fest (anfangs 20:00 und 23:30). Die Dauer steht neben **Ende**.",
             "Tippe unter **Load-in (optional)** und **Soundcheck (optional)** auf **Hinzufügen**, um Treffzeiten festzulegen.",
-            "Such die **Location / Ort** und wähle ein Ergebnis, oder tippe auf eine Schnellauswahl: **Offen**, **Hauptbühne** oder **Private Location**.",
+            "Such die **Location / Ort** und wähle ein Ergebnis, oder tippe auf **Offen** oder eine der letzten Locations der Band (aus ihren Gigs und Angeboten, die neueste zuerst): eine letzte Location trägt auch Adresse und Stadt ein.",
             "Tippe auf **Weiter**.",
           ],
         },

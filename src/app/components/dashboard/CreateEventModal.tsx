@@ -73,6 +73,7 @@ import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
+import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 
 export interface BandMember {
   id: string;
@@ -493,6 +494,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setLibraryError(err ? t("Couldn't load saved templates: {error}", { error: err.message }) : null);
     };
     fetchLibrary();
+    return () => {
+      live = false;
+    };
+  }, [selectedBand?.id]);
+
+  // The band's own recent venues (its gigs and quotes) as one-tap chips under Venue.
+  const [recentVenues, setRecentVenues] = useState<RecentVenue[]>([]);
+  useEffect(() => {
+    let live = true;
+    setRecentVenues([]);
+    if (!selectedBand?.id) return;
+    getRecentVenues(selectedBand.id)
+      .then(v => {
+        if (live) setRecentVenues(v);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -1928,16 +1945,33 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
 
-      {/* Quick-select chips */}
-      <div className="flex flex-wrap gap-2 -mt-1">
-        {['TBD', 'Main Stage', 'Private Venue'].map(loc => (
+      {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
+      <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 -mt-1">
+        <Selector
+          size="sm"
+          selected={details.venue === builtinText('TBD')}
+          onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
+        >
+          {builtinText('TBD')}
+        </Selector>
+        {recentVenues.map(v => (
           <Selector
-            key={loc}
+            key={`${v.name}|${v.city || ''}`}
             size="sm"
-            selected={details.venue === builtinText(loc)}
-            onClick={() => setDetails(prev => ({ ...prev, venue: builtinText(loc) }))}
+            selected={details.venue === v.name && (!v.city || !details.city || details.city === v.city)}
+            onClick={() =>
+              setDetails(prev => ({
+                ...prev,
+                venue: v.name,
+                address: v.address || '',
+                city: v.city || '',
+                province: '',
+                zip: '',
+                ...(v.country ? { country: v.country } : {}),
+              }))
+            }
           >
-            {builtinText(loc)}
+            {v.name}
           </Selector>
         ))}
       </div>

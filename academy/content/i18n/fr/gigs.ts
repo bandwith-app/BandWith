@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Choisis la **Date de l’événement** : le calendrier est ouvert sans jour choisi, touche donc le jour du concert. C’est le seul champ obligatoire de cette étape ; **Suivant** sans date le signale. Sous la date, le jour choisi montre combien de membres sont libres ([[free-slots-and-conflicts]]).",
             "Règle **Début** et **Fin** (20:00 et 23:30 au départ). La durée s’affiche à côté de **Fin**.",
             "Touche **Ajouter** sous **Arrivée (facult.)** et **Balance (facult.)** pour fixer les heures de rendez-vous.",
-            "Cherche la **Salle / lieu** et choisis un résultat, ou touche une pastille rapide : **À déf.**, **Scène principale** ou **Lieu privé**.",
+            "Cherche la **Salle / lieu** et choisis un résultat, ou touche **À déf.** ou l’une des salles récentes du groupe (de ses concerts et devis, la plus récente d’abord) : une salle récente remplit aussi l’adresse et la ville.",
             "Touche **Suivant**.",
           ],
         },

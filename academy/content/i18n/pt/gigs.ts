@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Escolha a **Data do evento**: o calendário está aberto sem dia escolhido, então toque no dia do show. É o único campo obrigatório desta etapa; **Próximo** sem data avisa. Abaixo da data, o dia escolhido mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
             "Defina **Início** e **Fim** (20:00 e 23:30 de início). A duração aparece ao lado de **Fim**.",
             "Toque em **Adicionar** abaixo de **Montagem (opcional)** e **Passagem (opcional)** para definir os horários de chegada.",
-            "Busque o **Local / endereço** e escolha um resultado, ou toque num atalho: **A def.**, **Palco principal** ou **Local particular**.",
+            "Busque o **Local / endereço** e escolha um resultado, ou toque em **A def.** ou num dos locais recentes da banda (dos seus shows e orçamentos, o mais recente primeiro): um local recente preenche também o endereço e a cidade.",
             "Toque em **Próximo**.",
           ],
         },
