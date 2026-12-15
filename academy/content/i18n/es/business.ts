@@ -202,7 +202,7 @@ const business: AreaText = {
       keywords: ["tarifas", "motor universal de presupuestos", "ajustes de la banda", "paquetes", "catálogo", "kilometraje", "precios de temporada", "recargo", "fondo de la banda"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Motor universal de presupuestos»." },
+        { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Ajustes de la banda»." },
         { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios." },
         {
           type: "table",
