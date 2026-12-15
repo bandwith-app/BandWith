@@ -121,7 +121,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer several lineup sizes side by side. The app fills in tiers from your packages; change each **Tier name**, **Musicians**, **Gross fee**, **Discount** and **Lineup / instrumentation**, tap **Add option tier** for more, or remove one. The PDF gets a summary page with the comparison table.',
+            'Turn on **Multi-option comparison** to offer several lineup sizes side by side. The app fills in tiers from your packages; change each **Tier name**, **Musicians**, **Gross fee**, **Discount** and **Lineup / instrumentation**, tap **Add option tier** for more, or remove one. The PDF gets a summary page with the comparison table. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -364,6 +364,7 @@ const business: AreaModule = {
           items: [
             'A greeting with the band name, the quote title and number, date, time, venue, city, guests, line-up and music.',
             "**What's in the quote**: the line items, subtotal, discount, VAT, total, deposit and validity date, plus options, notes and terms. A **Download the PDF** button.",
+            "**Choose your option** (a quote with options): the options as cards with their total and deposit; picking one shows that option in the quote. Accepting accepts the option picked.",
             '**Does it work for you?**: to accept, the client types **Your full name**, ticks "I accept this quote ({ref}, version {n})." and taps **Accept the quote**.',
             '**Decline the quote**: an optional reason, then **Decline**.',
             '**Questions or changes?**: the client writes a message and taps **Send message**. Your reply appears on the same page.',
@@ -376,6 +377,7 @@ const business: AreaModule = {
           rows: [
             ['You edited the quote after sending it', '"Updated on {date}". If they had the page open, accepting shows "The quote was just updated." and nothing is recorded until they check the new version.'],
             ['Accepted', '"Accepted. Thank you!" with who and when. Accept and decline disappear; they can still write to you.'],
+            ["Accepted with an option", "\"Accepted option: {option}\". The quote is now that option, and the client gets the final quote by email."],
             ['Declined', '"You declined this quote." They can still accept it or write to you.'],
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],

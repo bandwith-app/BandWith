@@ -296,6 +296,8 @@ export interface Quote {
   selectedMoments?: QuoteSelectedMoment[];
   includeProposalSummary?: boolean;
   quoteOptions?: QuotePackageOption[];
+  /** 245 (point 8): the option the client chose on the quote page (its id in quoteOptions); the quote is that option now. */
+  acceptedOptionId?: string;
 }
 
 // Available band members for selection

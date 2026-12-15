@@ -186,6 +186,8 @@ interface SingleQuotePageParams {
   logoImg: HTMLImageElement | null;
   signatureImg: HTMLImageElement | null;
   optionOverride?: QuotePackageOption;
+  /** 245: the option the client chose: its lineup and instruments (the quote's totals are already its). */
+  chosen?: QuotePackageOption;
   lang: Locale;
 }
 
@@ -217,18 +219,19 @@ const lines = (...rows: (DetailLine | null | false | undefined)[]): DetailLine[]
   rows.filter((r): r is DetailLine => !!r && !!r.text && !!r.text.trim());
 
 const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
-  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang } = params;
+  const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen } = params;
   const tr = trIn(lang);
   const formatMoney = moneyIn(lang);
   const sym = getCurrencySymbol(quote.currency || settings.currency);
   const money = (n: number) => formatMoney(n, sym);
+  const named = optionOverride ?? chosen;
   const theme = brandTheme(settings.brand_color);
   const docTitle = tr('Quote').toUpperCase();
 
   // ---- the numbers: always the shared quote math (quoteMath.ts), as the app shows them
   const musiciansList = quote.musicians || [];
   const musiciansCount =
-    optionOverride?.musiciansCount || (musiciansList.length > 0 ? musiciansList.length : settings.core_members_count || 6);
+    named?.musiciansCount || (musiciansList.length > 0 ? musiciansList.length : settings.core_members_count || 6);
   const mainBandFee = optionOverride?.grossFee ?? (quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0);
   const vatRate = optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
   const quoteTotals = totalsForQuote(
@@ -282,7 +285,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     numSets === 1
       ? tr('1 set of {minutes} minutes, or equivalent', { minutes: setDur })
       : tr('{count} sets of {minutes} minutes, or equivalent', { count: numSets, minutes: setDur });
-  const lineup = optionOverride?.lineupLabel || lineupName(musiciansCount, lang);
+  const lineup = named?.lineupLabel || lineupName(musiciansCount, lang);
   items.push({
     title: tr('MAIN BAND'),
     detail: lines(
@@ -290,7 +293,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
       { label: tr('Sets'), text: setsValue },
       {
         label: tr('Instruments'),
-        text: clientInstrument(builtinText(optionOverride?.instrumentsDetail, lang)) || instruments.join(', '),
+        text: clientInstrument(builtinText(named?.instrumentsDetail, lang)) || instruments.join(', '),
       },
     ),
     amount: money(mainBandFee),
@@ -748,6 +751,11 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillText(tr('Event Proposal Summary'), leftMargin, 340, tableWidth);
+  // 245 (point 8): a PDF can't take an answer; the client chooses on the quote page.
+  // No link here (176: a PDF never carries the client's token).
+  ctx.font = fnt(400, 22);
+  const chooseLines = wrapTextLines(ctx, tr('To choose, open the quote page {band} sent you: pick one option and accept it there.', { band: bandName || 'Band' }), tableWidth);
+  chooseLines.slice(0, 2).forEach((l, i) => put(ctx, l, leftMargin, 408 + i * 30, fnt(400, 22), '#555555', 'left', tableWidth));
 
   // 3. Client & Event Date
   let y = 495;
@@ -1050,7 +1058,9 @@ export async function generateQuotePdf(
     }
     sheets.push(renderProposalSummaryPage({ quote, bandName, settings, logoImg, options, lang }));
   } else {
-    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang }));
+    // 245: the option the client chose names the lineup (the quote's money is already that option's).
+    const chosen = quote.acceptedOptionId ? options.find((o) => o.id === quote.acceptedOptionId) : undefined;
+    sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen }));
   }
   drawFooters(sheets, bandName, settings, lang, mark);
   const pages: RenderedPage[] = sheets.map((s) => ({ dataUrl: s.canvas.toDataURL('image/jpeg', 0.94), text: s.text }));

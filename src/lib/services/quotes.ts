@@ -1073,6 +1073,8 @@ const PRESENTATION_KEYS = [
   'musicianCount', 'quoteDescription', 'validityDays', 'customDisclaimer', 'productionTier',
   'productionBullets', 'travelMode', 'accommodationMode', 'accommodationRooms', 'accommodationNights',
   'mealsMode', 'showBankDetailsOnPdf', 'paymentTermsText', 'selectedMoments', 'includeProposalSummary',
+  // 245: set by the server when the client chose an option; a later save keeps it.
+  'acceptedOptionId',
 ] as const;
 
 const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null => {
