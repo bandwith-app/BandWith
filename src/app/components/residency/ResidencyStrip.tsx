@@ -1,5 +1,5 @@
 /**
- * Under a residency's next night in the lists: "↻ Residency · Blue Note ·
+ * Under a residency's next night in the lists: "(repeat icon) Residency · Blue Note ·
  * Fri & Sat", the two nights after it, and a way into the residency's page.
  * One card for the whole residency; the other nights stay off the list unless
  * one needs attention.
