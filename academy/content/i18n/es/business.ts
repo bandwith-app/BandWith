@@ -433,7 +433,7 @@ const business: AreaText = {
             "En **¿El cliente respondió por teléfono o en persona?**, toca **Aceptado** o **Rechazado**.",
           ],
         },
-        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario: «Presupuesto aceptado. El concierto está confirmado.» Se avisa a la formación. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. A ti no te llega ninguna notificación, porque lo has hecho tú." },
+        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario: «Presupuesto aceptado. El concierto está confirmado.» Se avisa a la formación. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. A ti no te llega ninguna notificación, porque lo has hecho tú; los demás admins reciben **Presupuesto aceptado**, y los miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente)." },
         { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada." },
       ],
     },
@@ -450,7 +450,7 @@ const business: AreaText = {
           type: "steps",
           title: "Desde el presupuesto",
           items: [
-            "Cuando el cliente acepte en la página, abre el presupuesto.",
+            "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
             "En la tarjeta de aceptado, toca **Crear concierto del presupuesto** (o **Confirmar y abrir el concierto** si el presupuesto ya tiene su evento en el calendario).",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
@@ -464,7 +464,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "El evento provisional pasa a ser un concierto confirmado. Si el presupuesto no tenía evento (un presupuesto antiguo), se crea un concierto confirmado nuevo con la fecha, el lugar, el cliente y el total, y los músicos del presupuesto pasan a ser su formación con sus cachés. Quien lo crea queda confirmado; a los demás se les pide que respondan." },
-        { type: "note", tone: "tip", text: "El sí del cliente en la página no confirma el concierto por sí solo: decides tú cuándo, con uno de los botones de arriba. En cambio, registrar **Aceptado** en la app lo confirma al momento." },
+        { type: "note", tone: "tip", text: "El sí del cliente en la página no confirma el concierto por sí solo: decides tú cuándo, con uno de los botones de arriba. En cambio, registrar **Aceptado** en la app lo confirma al momento. En ambos casos los miembros reciben **Fecha confirmada** (solo día, hora y lugar) en cuanto se acepta el presupuesto." },
         { type: "note", tone: "warning", text: "Los músicos escritos solo por su nombre, sin cuenta de BandWith, no se pueden añadir a un concierto. Si no se pudo guardar la formación, la app dice «Concierto creado, pero no se ha añadido la formación. Añade los músicos en el concierto.»" },
         {
           type: "roles",

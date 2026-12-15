@@ -4395,6 +4395,8 @@ const dict: Dictionary = {
   "Remove this file? Only you had it.": "Rimuovere questo file? Lo avevi solo tu.",
   "Couldn’t remove the file. Try again.": "Impossibile rimuovere il file. Riprova.",
   "Only you see them": "Le vedi solo tu",
+  "Quote accepted – create the gig": "Preventivo accettato – crea il gig",
+  "Date confirmed": "Data confermata",
   "Got it": "Ho capito",
   "Your notes and files are yours only: nobody else in the band sees them, admins included.": "Le tue note e i tuoi file sono solo tuoi: nessun altro nella band li vede, nemmeno gli admin.",
   "Put a note on the whole song, a line, a word or a chord. In Live they show over the band’s version; turn My notes off to hide them.": "Metti una nota su tutto il brano, una riga, una parola o un accordo. In Live compaiono sopra la versione della band; disattiva Le mie note per nasconderle.",

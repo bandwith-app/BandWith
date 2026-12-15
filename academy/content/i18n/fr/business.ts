@@ -434,7 +434,7 @@ const business: AreaText = {
             "Sous **Le client a répondu par téléphone ou en personne ?**, touche **Accepté** ou **Refusé**.",
           ],
         },
-        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert : « Devis accepté. Le concert est confirmé. » Le line-up est prévenu. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ni de refuser. Tu ne reçois pas de notification, puisque c’est toi qui l’as fait." },
+        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert : « Devis accepté. Le concert est confirmé. » Le line-up est prévenu. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ni de refuser. Tu ne reçois pas de notification, puisque c’est toi qui l’as fait ; les autres admins reçoivent **Devis accepté**, et les membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client)." },
         { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé." },
       ],
     },
@@ -451,7 +451,7 @@ const business: AreaText = {
           type: "steps",
           title: "Depuis le devis",
           items: [
-            "Quand le client accepte sur la page, ouvre le devis.",
+            "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À vous** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
             "Dans la carte d’acceptation, touche **Créer le concert depuis le devis** (ou **Confirmer et ouvrir le concert** quand le devis a déjà son événement dans le calendrier).",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
@@ -465,7 +465,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "L’événement provisoire devient un concert confirmé. Si le devis n’avait pas d’événement (un ancien devis), un nouveau concert confirmé est créé avec la date, la salle, le client et le total, et les musiciens du devis deviennent son line-up avec leurs cachets. La personne qui le crée est confirmée ; les autres sont invités à répondre." },
-        { type: "note", tone: "tip", text: "Le oui du client sur la page ne confirme pas le concert tout seul : c’est toi qui décides quand, avec l’un des boutons ci-dessus. Enregistrer **Accepté** dans l’app, en revanche, le confirme tout de suite." },
+        { type: "note", tone: "tip", text: "Le oui du client sur la page ne confirme pas le concert tout seul : c’est toi qui décides quand, avec l’un des boutons ci-dessus. Enregistrer **Accepté** dans l’app, en revanche, le confirme tout de suite. Dans les deux cas, les membres reçoivent **Date confirmée** (jour, heure et lieu seulement) dès que le devis est accepté." },
         { type: "note", tone: "warning", text: "Les musiciens saisis par leur nom sans compte BandWith ne peuvent pas être ajoutés à un concert. Si le line-up n’a pas pu être enregistré, l’app indique « Concert créé, mais la formation n’a pas été ajoutée. Ajoute les musiciens dans le concert. »" },
         {
           type: "roles",

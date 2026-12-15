@@ -442,7 +442,7 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig: \"Quote accepted. The gig is confirmed.\" The lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it." },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig: \"Quote accepted. The gig is confirmed.\" The lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and the members get **Date confirmed** with the day, the time and the place (never the price or the client)." },
         { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing.' },
       ],
     },
@@ -459,7 +459,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'From the quote',
           items: [
-            'When the client accepts on the page, open the quote.',
+            'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
             'In the accepted card, tap **Create gig from quote** (or **Confirm & open gig** when the quote already has its calendar event).',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
@@ -473,7 +473,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'The tentative event becomes a confirmed gig. If the quote had no event (an old quote), a new confirmed gig is created with the date, venue, client and total, and the quote\'s musicians become its lineup with their fees. The creator is confirmed; the others are asked to RSVP.' },
-        { type: 'note', tone: 'tip', text: "A client's yes on the page does not confirm the gig by itself: you decide when, with one of the buttons above. Recording **Accepted** in the app, on the other hand, confirms it right away." },
+        { type: 'note', tone: 'tip', text: "A client's yes on the page does not confirm the gig by itself: you decide when, with one of the buttons above. Recording **Accepted** in the app, on the other hand, confirms it right away. Either way the members are told **Date confirmed** (day, time and place only) as soon as the quote is accepted." },
         { type: 'note', tone: 'warning', text: 'Musicians typed by name without a BandWith account cannot be added to a gig. If the lineup could not be saved, the app says "Gig created, but its lineup was not added. Add the musicians in the gig."' },
         {
           type: 'roles',
