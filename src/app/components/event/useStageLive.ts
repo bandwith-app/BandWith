@@ -398,10 +398,32 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * Only that leader counts (Codex on #280): another admin still online but no
    * longer leading holds nothing back.
    */
+  /** Phones whose presence left the channel (a leave beats a still-fresh state: they closed Live). */
+  const presenceGoneRef = useRef(new Set<string>());
   const leadingOnline = useCallback((at: number = Date.now()) => {
     const leader = trustedRef.current?.from;
     return !!leader && leader !== clientId && at - (liveLeadRef.current.get(leader) ?? -Infinity) < LIVE_LEAD_FRESH_MS;
   }, [clientId]);
+  /** The leader followed was heard lately (state or beat) and its presence didn't leave. */
+  const [leadFresh, setLeadFresh] = useState(false);
+  useEffect(() => {
+    if (!live || leads) {
+      setLeadFresh(false);
+      return;
+    }
+    const tick = () => {
+      const from = trustedRef.current?.from;
+      setLeadFresh(leadingOnline() && !!from && !presenceGoneRef.current.has(from));
+    };
+    let id: ReturnType<typeof setTimeout>;
+    const loop = () => {
+      tick();
+      id = setTimeout(loop, 1_000);
+    };
+    loop();
+    return () => clearTimeout(id);
+  }, [live, leads, leadingOnline]);
+
 
   /**
    * A leader's state from either path; the newest wins, with limits on
@@ -1024,6 +1046,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         msg?.newPresences?.forEach((p) => rememberName(msg.key, p?.name));
         if (msg?.key) present.add(msg.key);
         const joined = msg?.key;
+        if (joined) presenceGoneRef.current.delete(joined);
         if (joined && msg?.newPresences?.some((p) => p?.lead === true)) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
         // (A reopened leader's next state is taken by receive: a leader not heard before.)
         // The click's or the playhead's leader (re)joined while this phone has no measure of its
@@ -1063,6 +1086,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (msg?.currentPresences?.length) return;
         if (msg?.key) present.delete(msg.key);
         const gone = msg?.key;
+        if (gone) presenceGoneRef.current.add(gone);
         if (gone) setRtLeaders((s) => (s.has(gone) ? new Set([...s].filter((k) => k !== gone)) : s));
         if (msg?.key && msg.key !== clientId) regiaRef.current?.current.left?.(msg.key);
         // The click's leader left (closed Stage mode or lost the network): stop showing its click.
@@ -1605,7 +1629,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // Linked in any of its states (signed, an older app's, not checkable yet: #288).
   const bleLinked = !leads && linkedOverBle(ble.status);
   // On the channel only while this phone is (its internet gone, no leave reaches it: Codex on #584).
-  const leaderOnline = connected && rtLeaders.size > 0;
+  // Or its live state or beat just heard, its presence not in yet (presence can lag the first
+  // state; then "left Live" showed on a phone that was following it). A leave still wins.
+  const leaderOnline = connected && (rtLeaders.size > 0 || leadFresh);
   const leaderHere = !leads && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
