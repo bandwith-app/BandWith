@@ -5943,6 +5943,13 @@ const dict: Dictionary = {
   "Update emailed to {email}": "Actualización enviada por email a {email}",
   "Email the update to {name}": "Enviar la actualización a {name} por email",
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Acaba de salir un email para {email}. Este sale en {seconds} s. Mantén esta pantalla abierta.",
+  "Your yes to {title} couldn't be sent: you may no longer be on it.": "Tu sí a {title} no se pudo enviar: quizá ya no estás en él.",
+  "Your answer to {title} couldn't be sent: you may no longer be on it.": "Tu respuesta a {title} no se pudo enviar: quizá ya no estás en él.",
+  "Saved on this phone. Your yes will be sent when you're back online.": "Guardado en este teléfono. Tu sí se enviará cuando vuelvas a tener conexión.",
+  "Saved on this phone. Your answer will be sent when you're back online.": "Guardado en este teléfono. Tu respuesta se enviará cuando vuelvas a tener conexión.",
+  "Your yes wasn't saved: you may no longer be on this event.": "Tu sí no se guardó: quizá ya no estás en este evento.",
+  "Your yes will be sent when you're back online.": "Tu sí se enviará cuando vuelvas a tener conexión.",
+  "Your answer will be sent when you're back online.": "Tu respuesta se enviará cuando vuelvas a tener conexión.",
 };
 
 export default dict;
