@@ -703,5 +703,30 @@ describe('quote: a venue’s route that is out of date', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   }, 20_000);
+
+  it('a route given up on leaves no distance from the venue before it', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    await release();
+    route.km = 300;
+    fireEvent.click(screen.getAllByRole('button', { name: 'Private Venue' })[0]);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+      await act(async () => { vi.advanceTimersByTime(15_100); });
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const saved = onCreate.mock.calls[0][0];
+    expect(saved.travelDistanceKm ?? 0).not.toBe(120);
+    expect(saved.travelFee ?? 0).toBe(0);
+  }, 20_000);
 });
 

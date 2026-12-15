@@ -1862,6 +1862,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         routeSeqRef.current += 1;
         setIsCalculatingDistance(false);
         setVenuePending(null);
+        // The distance on the quote was the venue before's: cleared (fee 0) unless typed.
+        if (!travelFeeTypedRef.current) {
+          setTravelDistanceKm(undefined);
+          setTravelPending('manual');
+        }
         setPricingMissing('route');
         return;
       }
