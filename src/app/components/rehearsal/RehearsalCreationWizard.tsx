@@ -782,8 +782,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         <span className="bw-label-xs text-muted-foreground">{t('From open rehearsal notes')}</span>
         <div className="flex flex-wrap gap-2">
           {focusLeft.map((s) => (
-            <Selector key={s.id} size="md" selected={false} onClick={() => addSuggested(s)} ariaLabel={t('Add focus song: {title}', { title: s.title })}>
-              <Plus className="w-3.5 h-3.5" />
+            <Selector key={s.id} size="md" selected={false} onClick={() => addSuggested(s)} ariaLabel={t('Add focus song: {title}', { title: s.title })} icon={<Plus className="w-3.5 h-3.5" />}>
               {s.title}
             </Selector>
           ))}
@@ -2185,8 +2184,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
                 <X aria-hidden className="w-3.5 h-3.5 opacity-60" />
               </button>
             ))}
-            <Selector size="md" selected={false} onClick={() => setSongPickerOpen(true)}>
-              <Plus className="w-3.5 h-3.5" />
+            <Selector size="md" selected={false} onClick={() => setSongPickerOpen(true)} icon={<Plus className="w-3.5 h-3.5" />}>
               {t('Add')}
             </Selector>
           </div>

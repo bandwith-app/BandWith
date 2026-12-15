@@ -909,12 +909,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
               <fieldset className="flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
                 <div className="flex flex-wrap gap-2">
-                  <Selector size="md" selected={formType === 'contract'} onClick={() => setFormType('contract')}>
-                    <FileText className="w-4 h-4" />
+                  <Selector size="md" selected={formType === 'contract'} onClick={() => setFormType('contract')} icon={<FileText className="w-4 h-4" />}>
                     {t('Contract')}
                   </Selector>
-                  <Selector size="md" selected={formType === 'rider'} onClick={() => setFormType('rider')}>
-                    <ScrollText className="w-4 h-4" />
+                  <Selector size="md" selected={formType === 'rider'} onClick={() => setFormType('rider')} icon={<ScrollText className="w-4 h-4" />}>
                     {t('Rider')}
                   </Selector>
                 </div>

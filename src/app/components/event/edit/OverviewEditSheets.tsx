@@ -1060,8 +1060,8 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[] }> = ({ open, onClos
                 onClick={() =>
                   setRows(tpl.tasks.map((task, i) => ({ key: `tpl-${tpl.id}-${i}`, title: task.title, dueOffset: task.dueOffset })))
                 }
+                icon={<Folder className="w-3.5 h-3.5" />}
               >
-                <Folder className="w-3.5 h-3.5" />
                 {tpl.name}
                 <span className="opacity-60">({tpl.tasks.length})</span>
               </Selector>

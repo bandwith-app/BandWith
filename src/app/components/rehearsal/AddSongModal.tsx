@@ -889,8 +889,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                     </Selector>
                   ))}
                   {!showNewGenre && (
-                    <Selector size="md" selected={false} onClick={() => setShowNewGenre(true)} className="border-dashed">
-                      <Plus className="w-3.5 h-3.5" />
+                    <Selector size="md" selected={false} onClick={() => setShowNewGenre(true)} className="border-dashed" icon={<Plus className="w-3.5 h-3.5" />}>
                       {t('Genre')}
                     </Selector>
                   )}

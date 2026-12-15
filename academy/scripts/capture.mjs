@@ -337,7 +337,7 @@ const RECIPES = {
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
   'money-overview': ['click:Analytics', 'wait:2000', 'top:Money in and out|150', 'wait:400'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
-  'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800'],
+  'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -414,11 +414,11 @@ const RECIPES = {
   // Show readiness › No contract yet: Create contract, filled in for the gig.
   'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
   // Emma Parker, Wedding, Full band: the roster with each member's fee.
-  'gig-wizard-step1': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
+  'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
   // Tablet and web: one composer, no steps.
-  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
-  'ipad-gig-composer': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
+  'ipad-gig-composer': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'scroll:Add songs to Set 1', 'wait:800'],
@@ -428,12 +428,12 @@ const RECIPES = {
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'click:Northwind Conferences', 'wait:1800', 'top:Client confirmation|24'],
   'quote-share': ['click:Active quotes', 'wait:1200', 'click:Rachel Kim 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
   // Rachel Kim, today's date: step 3, the summary, the breakdown and the drawers.
-  'quote-wizard-review': ['click:Create', 'wait:800', 'click:New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Rachel Kim', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
+  'quote-wizard-review': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Rachel Kim', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
   'shot-chat-inbox': ['click:Chat', 'wait:1200'],
   'shot-event-chat': ['click:Chat', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
-  'shot-poll-builder': ['click:Create', 'wait:800', 'click:New rehearsal', 'wait:1500', 'click:Poll availability', 'wait:1000'],
+  'shot-poll-builder': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New rehearsal', 'wait:1500', 'click:Poll availability', 'wait:1000'],
   'shot-poll-card': ['click:Vote: Pick a rehearsal date', 'wait:1500'],
-  'shot-rehearsal-wizard': ['click:Create', 'wait:800', 'click:New rehearsal', 'wait:1500'],
+  'shot-rehearsal-wizard': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New rehearsal', 'wait:1500'],
   // Home's Your turn with the songs to practise from last week's rehearsal.
   'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500'],
   // The stage manager on tonight's gig: every song's audio loaded, September playing.
@@ -663,7 +663,7 @@ async function step(send, s) {
   if (kind === 'click' || kind === 'clickin' || kind === 'scroll') {
     const [sel, text] = kind === 'clickin' ? arg.split('|') : ['body', arg];
     for (let tries = 0; tries < 20; tries++) {
-      const ok = await evaluate(send, `(() => { const el = (${FIND})(document.querySelector(${JSON.stringify(sel)}), ${JSON.stringify(text)});
+      const ok = await evaluate(send, `(() => { const root = document.querySelector(${JSON.stringify(sel)}); if (!root) return false; const el = (${FIND})(root, ${JSON.stringify(text)});
         if (!el) return false;
         ${kind === 'scroll'
           ? `el.scrollIntoView({ block: 'start' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight) { p.scrollTop -= p.clientHeight / 4; break; } p = p.parentElement; }`
