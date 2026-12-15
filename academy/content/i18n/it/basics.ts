@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Nessuna email? Guarda nella cartella spam, poi tocca **Invia un nuovo codice**. Il pulsante diventa **Nuovo codice inviato** e il codice precedente smette di funzionare.",
           ],
         },
+        { type: "p", text: "Hai chiuso l’app prima di scrivere il codice? Accedi con email e password come al solito: l’app ti chiede il codice lì, e **Invia un nuovo codice** funziona subito." },
         { type: "note", tone: "tip", text: "L’email contiene anche un link che conferma l’indirizzo. Aprilo sul dispositivo con cui ti sei registrato: un link aperto su un altro dispositivo non può completare lì la registrazione." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Tocca **Continua con Google** o **Continua con Apple** se ti sei registrato così.",
             "Altrimenti scrivi **Email** e **Password**. Tocca l’icona dell’occhio per **Mostra password** mentre scrivi.",
             "Tocca **Accedi**.",
-            "Se l’app chiede **Attivare Face ID?** (o l’impronta), tocca **Attiva Face ID** per accedere più in fretta la prossima volta, oppure **Non ora** (vedi [[quick-sign-in]]).",
+            "Una volta dentro, l’app può chiedere **Attivare Face ID?** (o l’impronta): tocca **Attiva Face ID** per accedere più in fretta la prossima volta, oppure **Non ora** (vedi [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Se su questo dispositivo l’accesso rapido è attivo, sotto **Accedi** trovi un grande pulsante **Usa Face ID** (o impronta): toccalo invece di scrivere la password." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quando l’accesso non funziona",
           items: [
             "**Inserisci email e password**: uno dei due campi è vuoto.",
-            "Password sbagliata: tocca **Password dimenticata?** sotto il campo della password (vedi [[forgot-password]]).",
+            "**Email o password errata.**: controlla entrambe. Ti sei registrato con Google o Apple? Quell’account non ha una password: usa **Continua con Google** o **Continua con Apple**. Oppure tocca **Password dimenticata?** sotto il campo della password (vedi [[forgot-password]]).",
+            "Email non ancora confermata: l’app mostra **Controlla la tua email** e chiede il codice di 6 cifre che ti abbiamo mandato. Scrivilo, oppure tocca **Invia un nuovo codice** (vedi [[confirm-your-email]]).",
             "Un accesso con Google o Apple annullato, o un link email scaduto, dice cosa è andato storto: nell’app nella schermata di accesso, sul web in una schermata apposita con **Torna all’accesso**. Riprova.",
             "**Impossibile caricare le tue band**: hai fatto l’accesso, ma l’app non è riuscita a caricare le tue band (niente connessione, errore del server, app non aggiornata). Le tue band sono al sicuro. Tocca **Riprova** oppure aggiorna BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Nella schermata di accesso, tocca **Password dimenticata?**.",
-            "In **Reimposta password**, scrivi l’**Email** con cui ti sei registrato e tocca **Invia link**.",
-            "Apri l’email e tocca il link. Vale per un’ora.",
+            "In **Reimposta password**, controlla l’**Email** (quella scritta nella schermata di accesso è già lì) e tocca **Invia link**.",
+            "Apri l’email sullo stesso telefono, tablet o computer e tocca il link. Vale per un’ora.",
             "L’app si apre su **Imposta una nuova password**. Scrivi una **Nuova password** di almeno 8 caratteri e ripetila in **Conferma nuova password**.",
             "Tocca **Salva nuova password**. In **Password aggiornata**, tocca **Continua**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "impronta digitale", "biometria", "accesso rapido"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "L’accesso rapido ti viene proposto nella schermata di accesso quando entri con email e password. Conserva un token di accesso nella memoria sicura del telefono (Portachiavi o Keystore), mai la tua password." },
+        { type: "p", text: "L’accesso rapido ti viene proposto subito dopo che hai effettuato l’accesso con email e password, mai prima che la password sia stata controllata. Conserva un token di accesso nella memoria sicura del telefono (Portachiavi o Keystore), mai la tua password." },
         {
           type: "steps",
           items: [
             "Nella schermata di accesso, scrivi email e password e tocca **Accedi**.",
-            "Quando **Accesso più rapido** chiede **Attivare Face ID?** (o **Attivare Impronta digitale?**), tocca **Attiva Face ID**.",
+            "Una volta dentro, **Accesso più rapido** chiede **Attivare Face ID?** (o **Attivare Impronta digitale?**): tocca **Attiva Face ID**.",
             "La volta successiva, tocca **Usa Face ID** nella schermata di accesso.",
           ],
         },

@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Keine E-Mail da? Schau im Spam-Ordner nach und tippe dann auf **Neuen Code senden**. Der Button wechselt zu **Neuer Code gesendet**, und der vorherige Code gilt nicht mehr.",
           ],
         },
+        { type: "p", text: "Die App geschlossen, bevor du den Code eingegeben hast? Melde dich wie gewohnt mit E-Mail und Passwort an: Die App fragt dort nach dem Code, und **Neuen Code senden** funktioniert sofort." },
         { type: "note", tone: "tip", text: "Die E-Mail enthält auch einen Link, der deine Adresse bestätigt. Öffne ihn auf dem Gerät, auf dem du dich registriert hast: Auf einem anderen Gerät lässt sich die Registrierung damit nicht abschließen." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Tippe auf **Weiter mit Google** oder **Weiter mit Apple**, wenn du dich so registriert hast.",
             "Sonst gib deine **E-Mail** und dein **Passwort** ein. Mit dem Augen-Button kannst du beim Tippen **Passwort anzeigen**.",
             "Tippe auf **Anmelden**.",
-            "Fragt die App **Face ID aktivieren?** (oder Fingerabdruck), tippe auf **Face ID aktivieren**, um dich beim nächsten Mal schneller anzumelden, oder auf **Nicht jetzt** (siehe [[quick-sign-in]]).",
+            "Sobald du drin bist, fragt die App eventuell **Face ID aktivieren?** (oder Fingerabdruck): Tippe auf **Face ID aktivieren**, um dich beim nächsten Mal schneller anzumelden, oder auf **Nicht jetzt** (siehe [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Ist die Schnellanmeldung auf diesem Gerät aktiv, steht unter **Anmelden** ein großer Button **Face ID verwenden** (oder Fingerabdruck): Tippe darauf, statt dein Passwort einzugeben." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Wenn die Anmeldung nicht klappt",
           items: [
             "**Bitte gib E-Mail und Passwort ein**: Eines der beiden Felder ist leer.",
-            "Falsches Passwort: Tippe unter dem Passwortfeld auf **Passwort vergessen?** (siehe [[forgot-password]]).",
+            "**E-Mail oder Passwort falsch.**: Prüfe beides. Hast du dich mit Google oder Apple registriert? Dieses Konto hat kein Passwort: Nutze **Weiter mit Google** oder **Weiter mit Apple**. Oder tippe unter dem Passwortfeld auf **Passwort vergessen?** (siehe [[forgot-password]]).",
+            "E-Mail noch nicht bestätigt: Die App zeigt **Sieh in dein Postfach** und fragt nach dem 6-stelligen Code, den wir dir gemailt haben. Gib ihn ein oder tippe auf **Neuen Code senden** (siehe [[confirm-your-email]]).",
             "Eine abgebrochene Google- oder Apple-Anmeldung oder ein abgelaufener E-Mail-Link sagt dir, was schiefging: in der App auf dem Anmeldebildschirm, im Web auf einem eigenen Bildschirm mit **Zurück zur Anmeldung**. Versuch es einfach noch mal.",
             "**Deine Bands können nicht geladen werden**: Du bist angemeldet, aber die App konnte deine Bands nicht laden (keine Verbindung, Serverfehler, veraltete App). Deine Bands sind sicher. Tippe auf **Erneut versuchen** oder aktualisiere BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe auf dem Anmeldebildschirm auf **Passwort vergessen?**.",
-            "Gib bei **Passwort zurücksetzen** die **E-Mail** ein, mit der du dich registriert hast, und tippe auf **Link senden**.",
-            "Öffne die E-Mail und tippe auf den Link. Er gilt eine Stunde lang.",
+            "Prüfe bei **Passwort zurücksetzen** die **E-Mail** (die vom Anmeldebildschirm steht schon da) und tippe auf **Link senden**.",
+            "Öffne die E-Mail auf demselben Handy, Tablet oder Computer und tippe auf den Link. Er gilt eine Stunde lang.",
             "Die App öffnet **Neues Passwort festlegen**. Gib ein **Neues Passwort** mit mindestens 8 Zeichen ein und wiederhole es bei **Neues Passwort bestätigen**.",
             "Tippe auf **Neues Passwort speichern**. Tippe bei **Passwort aktualisiert** auf **Weiter**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["Face ID", "Touch ID", "Fingerabdruck", "biometrisch", "Schnellanmeldung", "schneller anmelden"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "Die Schnellanmeldung wird dir auf dem Anmeldebildschirm angeboten, wenn du dich mit E-Mail und Passwort anmeldest. Sie legt ein Anmelde-Token im sicheren Speicher des Handys ab (Schlüsselbund oder Keystore), niemals dein Passwort." },
+        { type: "p", text: "Die Schnellanmeldung wird dir direkt nach der Anmeldung mit E-Mail und Passwort angeboten, nie bevor das Passwort geprüft wurde. Sie legt ein Anmelde-Token im sicheren Speicher des Handys ab (Schlüsselbund oder Keystore), niemals dein Passwort." },
         {
           type: "steps",
           items: [
             "Gib auf dem Anmeldebildschirm E-Mail und Passwort ein und tippe auf **Anmelden**.",
-            "Fragt **Schneller anmelden** nach **Face ID aktivieren?** (oder **Fingerabdruck aktivieren?**), tippe auf **Face ID aktivieren**.",
+            "Sobald du drin bist, fragt **Schneller anmelden** nach **Face ID aktivieren?** (oder **Fingerabdruck aktivieren?**): Tippe auf **Face ID aktivieren**.",
             "Tippe beim nächsten Mal auf dem Anmeldebildschirm auf **Face ID verwenden**.",
           ],
         },

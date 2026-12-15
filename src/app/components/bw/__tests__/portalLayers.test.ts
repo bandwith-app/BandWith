@@ -28,6 +28,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/legal/LegalSheet.tsx': 'dialog',
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
+  '/src/app/components/onboarding/QuickSignInOffer.tsx': 'dialog',
   // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
   '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
@@ -111,7 +112,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/components/onboarding/SignInScreen.tsx': 'modal',
   '/src/app/components/onboarding/RoleTourModal.tsx': 'modal',
   '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',

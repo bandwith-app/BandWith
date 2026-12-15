@@ -53,21 +53,27 @@ describe('auth errors in the app language', () => {
     expect(authErrorMessage({ status: 503 })).not.toBe(authErrorMessage({ message: 'x' }));
   });
 
+  // E-13: an unconfirmed email is told to use the code, not to "open the link".
+  it('asks for the 6-digit code when the email is not confirmed yet', () => {
+    expect(authErrorMessage({ code: 'email_not_confirmed' })).toBe('Confirm your email first. Enter the 6-digit code we emailed you.');
+  });
+
   it('translates', () => {
     setLocalePref('it');
     expect(authErrorMessage({ code: 'invalid_credentials' })).toBe('Email o password errata.');
   });
 
-  // Migration 128 refuses a new account when every beta spot is taken; Auth
-  // answers with its generic database error, which then means "full".
-  it('tells the person the beta is full, and what to do', () => {
+  // Migration 128 refuses a new account when the sign-up cap is reached; Auth
+  // answers with its generic database error. E-19: no waitlist or beta words.
+  it('says accounts are paused, without waitlist words, and what to do', () => {
     const refused = { status: 500, code: 'unexpected_failure', message: 'Database error saving new user' };
     expect(authErrorKind(refused)).toBe('beta_full');
-    expect(authErrorMessage(refused)).toBe('BandWith is full for now. Join the waitlist on bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.');
+    expect(authErrorMessage(refused)).toBe('We can’t create new accounts right now. Try again in a few hours, or write to ciao@bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.');
+    expect(authErrorMessage(refused)).not.toMatch(/waitlist|beta|full for now/i);
     for (const lang of ['it', 'es', 'fr', 'de', 'pt'] as const) {
       setLocalePref(lang);
       expect(authErrorMessage(refused), lang).not.toContain('Invited by a band');
-      expect(authErrorMessage(refused), lang).toContain('bandwith.fun');
+      expect(authErrorMessage(refused), lang).toContain('ciao@bandwith.fun');
     }
   });
 });

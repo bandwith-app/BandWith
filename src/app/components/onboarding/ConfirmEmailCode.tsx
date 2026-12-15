@@ -12,7 +12,7 @@ import {
   signupCodeErrorKind,
   signupCodeErrorMessage,
 } from '@/lib/signupCode';
-import { FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
+import { BackButton, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -22,8 +22,15 @@ import { useLaptopKeyboard } from '@/app/hooks/useLaptopKeyboard';
 interface ConfirmEmailCodeProps {
   /** The address the code was sent to. */
   email: string;
-  step: number;
-  total: number;
+  /** Left out (Sign in, E-13): a plain Back, no step count. */
+  step?: number;
+  total?: number;
+  /**
+   * The code went out some time ago, from another screen or another visit
+   * (Sign in on an unconfirmed address, UX audit 12-15 · E-13): a new one can
+   * be sent at once, and a refused code may be wrong or expired.
+   */
+  codeSentEarlier?: boolean;
   /** Back to the Create account form. */
   onBack: () => void;
   /** The code was right: the person is signed in. */
@@ -57,6 +64,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   onSignIn,
   linkError,
   onLinkErrorShown,
+  codeSentEarlier = false,
 }) => {
   const t = useT();
   const hintId = useId();
@@ -77,13 +85,15 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const [error, setError] = useState<string | null>(null);
   /** When the last code went out: the sign-up itself, then each "Send a new code". */
   const [sentAt, setSentAt] = useState(() => Date.now());
+  /** False until this screen sends a code itself (codeSentEarlier): its age is unknown. */
+  const [sentKnown, setSentKnown] = useState(!codeSentEarlier);
   const [resend, setResend] = useState<'idle' | 'sending' | 'sent'>('idle');
   /**
    * "Send a new code" waits until then: a minute after every email (Supabase
    * sends one a minute per address), the sign-up's own included, or as long
    * as Supabase says when it refuses one for coming too soon.
    */
-  const [resendAt, setResendAt] = useState(() => Date.now() + SIGNUP_CODE_RESEND_COOLDOWN_MS);
+  const [resendAt, setResendAt] = useState(() => (codeSentEarlier ? Date.now() : Date.now() + SIGNUP_CODE_RESEND_COOLDOWN_MS));
   const [now, setNow] = useState(() => Date.now());
   const waitSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   // Checking a code and sending a new one never overlap: a new code makes the
@@ -159,6 +169,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     verifyingRef.current = false;
     setVerifying(false);
     if (signupCodeErrorKind(err, sentAt) === 'other') setError(authErrorMessage(err));
+    else if (!sentKnown) setCodeError(t('That code doesn’t match or has expired. Send a new one.'));
     else setCodeError(signupCodeErrorMessage(err, sentAt));
   };
 
@@ -235,13 +246,17 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     setCode('');
     setCodeError(null);
     setSentAt(Date.now());
+    setSentKnown(true);
     waitFor(SIGNUP_CODE_RESEND_COOLDOWN_MS);
     setResend('sent');
   };
 
-  const [sentBefore, sentAfter = ''] = t(
-    'We sent a {digits}-digit code to {email}. Enter it here to confirm your address and finish creating your account.',
-    { digits: SIGNUP_CODE_LENGTH, email: '\u0000' },
+  const [sentBefore, sentAfter = ''] = (codeSentEarlier
+    ? t('Confirm your email first. Enter the {digits}-digit code we emailed to {email}, or send a new one.', { digits: SIGNUP_CODE_LENGTH, email: '\u0000' })
+    : t(
+        'We sent a {digits}-digit code to {email}. Enter it here to confirm your address and finish creating your account.',
+        { digits: SIGNUP_CODE_LENGTH, email: '\u0000' },
+      )
   ).split('\u0000');
 
   return (
@@ -249,7 +264,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     <div className="bw-auth-screen bw-code-screen bw-fold-form min-h-[100dvh] bg-background text-foreground flex flex-col">
       <div className="shrink-0" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="h-14 shrink-0 flex items-center px-4 bw-status-clear">
-          <WizardTop onBack={onBack} step={step} total={total} />
+          {step && total ? <WizardTop onBack={onBack} step={step} total={total} /> : <BackButton onClick={onBack} />}
         </div>
         {/* Closed iPhone Duo, upright: the clock / camera block reaches down
             beside the title and the first lines, wider than the top bar's

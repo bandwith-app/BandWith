@@ -26,7 +26,7 @@ interface AccountCreationProps {
   onComplete: () => void;
   prefilledEmail?: string;
   /** Joining with an existing account and a wrong password: "Forgot password?". */
-  onForgotPassword?: () => void;
+  onForgotPassword?: (email?: string) => void;
   /** "Check your email", confirmed through the email's link instead of its code → "I’ve confirmed it: sign in". */
   onSignIn?: () => void;
 }
@@ -244,7 +244,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
               >
                 <FormError>{error}</FormError>
                 {wrongPassword && onForgotPassword && (
-                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={onForgotPassword} className="mt-2 -mx-3 text-muted-foreground">
+                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => onForgotPassword(email.trim())} className="mt-2 -mx-3 text-muted-foreground">
                     {t('Forgot password?')}
                   </PillButton>
                 )}

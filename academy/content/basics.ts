@@ -71,6 +71,7 @@ const basics: AreaModule = {
             "No email? Look in your spam folder, then tap **Send a new code**. The button changes to **New code sent**, and the code sent before stops working.",
           ],
         },
+        { type: "p", text: "Closed the app before typing the code? Sign in with your email and password as usual: the app asks for the code there, and **Send a new code** works straight away." },
         { type: "note", tone: "tip", text: "The email also has a link that confirms your address. Open it on the device where you signed up: a link opened on another device can't finish the sign-up there." },
       ],
     },
@@ -90,7 +91,7 @@ const basics: AreaModule = {
             "Tap **Continue with Google** or **Continue with Apple** if that is how you signed up.",
             "Otherwise type your **Email** and **Password**. Tap the eye button to **Show password** while you type.",
             "Tap **Sign in**.",
-            "If the app asks **Enable Face ID?** (or fingerprint), tap **Enable Face ID** to sign in faster next time, or **Not now** (see [[quick-sign-in]]).",
+            "Once you are in, the app may ask **Enable Face ID?** (or fingerprint): tap **Enable Face ID** to sign in faster next time, or **Not now** (see [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "If quick sign-in is on for this device, a large **Use Face ID** (or fingerprint) button sits under **Sign in**: tap it instead of typing your password." },
@@ -99,7 +100,8 @@ const basics: AreaModule = {
           title: "When signing in doesn't work",
           items: [
             "**Please enter email and password**: one of the two fields is empty.",
-            "Wrong password: tap **Forgot password?** under the password field (see [[forgot-password]]).",
+            "**Wrong email or password.**: check both. Signed up with Google or Apple? That account has no password: use **Continue with Google** or **Continue with Apple**. Or tap **Forgot password?** under the password field (see [[forgot-password]]).",
+            "Email not confirmed yet: the app shows **Check your email** and asks for the 6-digit code we emailed you. Type it, or tap **Send a new code** (see [[confirm-your-email]]).",
             "A Google or Apple sign-in that was canceled, or an expired email link, says what went wrong: in the app on the sign-in screen, on the web on its own screen with **Back to sign in**. Try again.",
             "**Can’t load your bands**: you are signed in but the app couldn't load your bands (no connection, server error, outdated app). Your bands are safe. Tap **Try again**, or update BandWith.",
           ],
@@ -122,8 +124,8 @@ const basics: AreaModule = {
           type: "steps",
           items: [
             "On the sign-in screen, tap **Forgot password?**.",
-            "On **Reset password**, type the **Email** you signed up with and tap **Send reset link**.",
-            "Open the email and tap the link. It works for one hour.",
+            "On **Reset password**, check the **Email** (the one you typed on the sign-in screen is already there) and tap **Send reset link**.",
+            "Open the email on the same phone, tablet or computer and tap the link. It works for one hour.",
             "The app opens on **Set a new password**. Type a **New password** of at least 8 characters and the same again in **Confirm new password**.",
             "Tap **Save new password**. On **Password updated**, tap **Continue**.",
           ],
@@ -143,12 +145,12 @@ const basics: AreaModule = {
       keywords: ["face id", "touch id", "fingerprint", "biometric", "faster sign-in"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "Quick sign-in is offered on the sign-in screen when you sign in with your email and password. It keeps a sign-in token in the phone's secure storage (Keychain or Keystore), never your password." },
+        { type: "p", text: "Quick sign-in is offered right after you sign in with your email and password, never before the password is checked. It keeps a sign-in token in the phone's secure storage (Keychain or Keystore), never your password." },
         {
           type: "steps",
           items: [
             "On the sign-in screen, type your email and password and tap **Sign in**.",
-            "When **Faster sign-in** asks **Enable Face ID?** (or **Enable Fingerprint?**), tap **Enable Face ID**.",
+            "Once you are in, **Faster sign-in** asks **Enable Face ID?** (or **Enable Fingerprint?**): tap **Enable Face ID**.",
             "Next time, tap **Use Face ID** on the sign-in screen.",
           ],
         },

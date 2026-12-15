@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Não recebeu nada? Olhe a pasta de spam e toque em **Enviar um novo código**. O botão muda para **Novo código enviado** e o código anterior deixa de funcionar.",
           ],
         },
+        { type: "p", text: "Fechou o app antes de digitar o código? Entre com e-mail e senha como de costume: o app pede o código ali, e **Enviar um novo código** funciona na hora." },
         { type: "note", tone: "tip", text: "O e-mail também traz um link que confirma o endereço. Abra-o no dispositivo em que você se cadastrou: um link aberto em outro dispositivo não consegue concluir o cadastro ali." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Toque em **Continuar com Google** ou **Continuar com Apple** se foi assim que você se cadastrou.",
             "Se não, digite seu **E-mail** e sua **Senha**. Toque no botão do olho para **Mostrar senha** enquanto digita.",
             "Toque em **Entrar**.",
-            "Se o app perguntar **Ativar Face ID?** (ou impressão digital), toque em **Ativar Face ID** para entrar mais rápido da próxima vez, ou em **Agora não** (veja [[quick-sign-in]]).",
+            "Depois que você entrar, o app pode perguntar **Ativar Face ID?** (ou impressão digital): toque em **Ativar Face ID** para entrar mais rápido da próxima vez, ou em **Agora não** (veja [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Se o acesso rápido estiver ativado neste dispositivo, um botão grande **Usar Face ID** (ou impressão digital) aparece abaixo de **Entrar**: toque nele em vez de digitar a senha." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quando não dá para entrar",
           items: [
             "**Digite seu e-mail e senha**: um dos dois campos está vazio.",
-            "Senha errada: toque em **Esqueceu a senha?** abaixo do campo de senha (veja [[forgot-password]]).",
+            "**E-mail ou senha incorretos.**: confira os dois. Você se cadastrou com Google ou Apple? Essa conta não tem senha: use **Continuar com Google** ou **Continuar com Apple**. Ou toque em **Esqueceu a senha?** abaixo do campo de senha (veja [[forgot-password]]).",
+            "E-mail ainda não confirmado: o app mostra **Confira seu e-mail** e pede o código de 6 dígitos que enviamos. Digite-o, ou toque em **Enviar um novo código** (veja [[confirm-your-email]]).",
             "Um login com Google ou Apple cancelado, ou um link de e-mail expirado, diz o que deu errado: no app na tela de login, na web numa tela própria com **Voltar ao login**. Tente de novo.",
             "**Não foi possível carregar suas bandas**: você entrou, mas o app não conseguiu carregar suas bandas (sem conexão, erro no servidor, app desatualizado). Suas bandas estão seguras. Toque em **Tentar de novo** ou atualize o BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Na tela de login, toque em **Esqueceu a senha?**.",
-            "Em **Redefinir senha**, digite o **E-mail** do seu cadastro e toque em **Enviar link**.",
-            "Abra o e-mail e toque no link. Ele vale por uma hora.",
+            "Em **Redefinir senha**, confira o **E-mail** (o que você digitou na tela de login já está lá) e toque em **Enviar link**.",
+            "Abra o e-mail no mesmo celular, tablet ou computador e toque no link. Ele vale por uma hora.",
             "O app abre em **Defina uma nova senha**. Digite uma **Nova senha** com pelo menos 8 caracteres e repita em **Confirme a nova senha**.",
             "Toque em **Salvar nova senha**. Em **Senha atualizada**, toque em **Continuar**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "impressão digital", "biometria", "acesso rápido", "digital"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "O acesso rápido é oferecido na tela de login quando você entra com e-mail e senha. Ele guarda um token de acesso no armazenamento seguro do celular (Keychain ou Keystore), nunca a sua senha." },
+        { type: "p", text: "O acesso rápido é oferecido logo depois que você entra com e-mail e senha, nunca antes de a senha ser verificada. Ele guarda um token de acesso no armazenamento seguro do celular (Keychain ou Keystore), nunca a sua senha." },
         {
           type: "steps",
           items: [
             "Na tela de login, digite seu e-mail e sua senha e toque em **Entrar**.",
-            "Quando **Acesso mais rápido** perguntar **Ativar Face ID?** (ou **Ativar Impressão digital?**), toque em **Ativar Face ID**.",
+            "Depois que você entrar, o **Acesso mais rápido** pergunta **Ativar Face ID?** (ou **Ativar Impressão digital?**): toque em **Ativar Face ID**.",
             "Na próxima vez, toque em **Usar Face ID** na tela de login.",
           ],
         },

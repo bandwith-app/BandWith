@@ -102,6 +102,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [lookupEmail, setLookupEmail] = useState('');
   // Where "Forgot password?" goes back to.
   const [forgotFrom, setForgotFrom] = useState<'sign-in' | 'flow'>('sign-in');
+  const [forgotEmail, setForgotEmail] = useState('');
   // "Go to dashboard" (creator / solo): one run at a time, and say if it failed.
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
@@ -519,6 +520,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     return duo(
       <ForgotPasswordScreen
         onBack={() => setScreenMode(forgotFrom)}
+        initialEmail={forgotEmail}
       />
     );
   }
@@ -530,8 +532,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         onSuccess={() => {
           // Auth state change will be handled by the useEffect above
         }}
-        onForgotPassword={() => {
+        onForgotPassword={(typed) => {
           setForgotFrom('sign-in');
+          setForgotEmail(typed ?? '');
           setScreenMode('forgot-password');
         }}
         onCreateAccount={() => {
@@ -813,8 +816,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             onBack={() => goToStep(0)}
             onComplete={() => goToStep(2)}
             prefilledEmail={inviteData?.email || lookupEmail}
-            onForgotPassword={() => {
+            onForgotPassword={(typed) => {
               setForgotFrom('flow');
+              setForgotEmail(typed || inviteData?.email || lookupEmail || '');
               setScreenMode('forgot-password');
             }}
             onSignIn={() => setScreenMode('sign-in')}

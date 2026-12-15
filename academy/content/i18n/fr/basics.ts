@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Pas d’e-mail ? Regarde dans tes spams, puis touche **Envoyer un nouveau code**. Le bouton devient **Nouveau code envoyé** et le code précédent ne fonctionne plus.",
           ],
         },
+        { type: "p", text: "Tu as fermé l’app avant de saisir le code ? Connecte-toi avec ton e-mail et ton mot de passe comme d’habitude : l’app te demande le code là, et **Envoyer un nouveau code** fonctionne tout de suite." },
         { type: "note", tone: "tip", text: "L’e-mail contient aussi un lien qui confirme ton adresse. Ouvre-le sur l’appareil où tu t’es inscrit : un lien ouvert sur un autre appareil ne peut pas y terminer l’inscription." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Touche **Continuer avec Google** ou **Continuer avec Apple** si c’est ainsi que tu t’es inscrit.",
             "Sinon, saisis ton **E-mail** et ton **Mot de passe**. Touche le bouton en forme d’œil pour **Afficher le mot de passe** pendant la saisie.",
             "Touche **Se connecter**.",
-            "Si l’app demande **Activer Face ID ?** (ou l’empreinte), touche **Activer Face ID** pour te connecter plus vite la prochaine fois, ou **Pas maintenant** (voir [[quick-sign-in]]).",
+            "Une fois connecté, l’app peut demander **Activer Face ID ?** (ou l’empreinte) : touche **Activer Face ID** pour te connecter plus vite la prochaine fois, ou **Pas maintenant** (voir [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Si la connexion rapide est activée sur cet appareil, un grand bouton **Utiliser Face ID** (ou empreinte) se trouve sous **Se connecter** : touche-le au lieu de saisir ton mot de passe." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quand la connexion ne marche pas",
           items: [
             "**Saisis ton e-mail et ton mot de passe** : l’un des deux champs est vide.",
-            "Mauvais mot de passe : touche **Mot de passe oublié ?** sous le champ du mot de passe (voir [[forgot-password]]).",
+            "**E-mail ou mot de passe incorrect.** : vérifie les deux. Tu t’es inscrit avec Google ou Apple ? Ce compte n’a pas de mot de passe : utilise **Continuer avec Google** ou **Continuer avec Apple**. Ou touche **Mot de passe oublié ?** sous le champ du mot de passe (voir [[forgot-password]]).",
+            "E-mail pas encore confirmé : l’app affiche **Consulte tes e-mails** et demande le code à 6 chiffres que nous t’avons envoyé. Saisis-le, ou touche **Envoyer un nouveau code** (voir [[confirm-your-email]]).",
             "Une connexion Google ou Apple annulée, ou un lien e-mail expiré, indique ce qui n’a pas marché : dans l’app sur l’écran de connexion, sur le web sur un écran à part avec **Retour à la connexion**. Réessaie.",
             "**Impossible de charger tes groupes** : tu es connecté, mais l’app n’a pas pu charger tes groupes (pas de connexion, erreur serveur, app pas à jour). Tes groupes ne risquent rien. Touche **Réessayer**, ou mets BandWith à jour.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Sur l’écran de connexion, touche **Mot de passe oublié ?**.",
-            "Sur **Réinitialiser le mot de passe**, saisis l’**E-mail** de ton inscription et touche **Envoyer le lien**.",
-            "Ouvre l’e-mail et touche le lien. Il reste valable une heure.",
+            "Sur **Réinitialiser le mot de passe**, vérifie l’**E-mail** (celui saisi sur l’écran de connexion est déjà là) et touche **Envoyer le lien**.",
+            "Ouvre l’e-mail sur le même téléphone, la même tablette ou le même ordinateur et touche le lien. Il reste valable une heure.",
             "L’app s’ouvre sur **Choisis un nouveau mot de passe**. Saisis un **Nouveau mot de passe** d’au moins 8 caractères, puis le même dans **Confirme le mot de passe**.",
             "Touche **Enregistrer**. Sur **Mot de passe mis à jour**, touche **Continuer**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "empreinte digitale", "biométrie", "connexion rapide"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "La connexion rapide est proposée sur l’écran de connexion quand tu te connectes avec ton e-mail et ton mot de passe. Elle garde un jeton de connexion dans le stockage sécurisé du téléphone (Trousseau ou Keystore), jamais ton mot de passe." },
+        { type: "p", text: "La connexion rapide est proposée juste après ta connexion avec ton e-mail et ton mot de passe, jamais avant que le mot de passe soit vérifié. Elle garde un jeton de connexion dans le stockage sécurisé du téléphone (Trousseau ou Keystore), jamais ton mot de passe." },
         {
           type: "steps",
           items: [
             "Sur l’écran de connexion, saisis ton e-mail et ton mot de passe, puis touche **Se connecter**.",
-            "Quand **Connexion plus rapide** demande **Activer Face ID ?** (ou **Activer l’empreinte ?**), touche **Activer Face ID**.",
+            "Une fois connecté, **Connexion plus rapide** demande **Activer Face ID ?** (ou **Activer l’empreinte ?**) : touche **Activer Face ID**.",
             "La prochaine fois, touche **Utiliser Face ID** sur l’écran de connexion.",
           ],
         },

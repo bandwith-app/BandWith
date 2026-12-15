@@ -63,6 +63,7 @@ const basics: AreaText = {
             "¿No te ha llegado? Mira en la carpeta de spam y toca **Enviar un código nuevo**. El botón cambia a **Código nuevo enviado** y el código anterior deja de funcionar.",
           ],
         },
+        { type: "p", text: "¿Cerraste la app antes de escribir el código? Entra con tu email y contraseña como siempre: la app te pide el código allí, y **Enviar un código nuevo** funciona al instante." },
         { type: "note", tone: "tip", text: "El email también trae un enlace que confirma tu dirección. Ábrelo en el dispositivo donde te registraste: un enlace abierto en otro dispositivo no puede terminar el registro allí." },
       ],
     },
@@ -82,7 +83,7 @@ const basics: AreaText = {
             "Toca **Continuar con Google** o **Continuar con Apple** si te registraste así.",
             "Si no, escribe tu **Email** y tu **Contraseña**. Toca el botón del ojo para **Mostrar contraseña** mientras escribes.",
             "Toca **Entrar**.",
-            "Si la app pregunta **¿Activar Face ID?** (o la huella), toca **Activar Face ID** para entrar más rápido la próxima vez, o **Ahora no** (consulta [[quick-sign-in]]).",
+            "Una vez dentro, la app puede preguntar **¿Activar Face ID?** (o la huella): toca **Activar Face ID** para entrar más rápido la próxima vez, o **Ahora no** (consulta [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Si el inicio rápido está activado en este dispositivo, verás un botón grande **Usar Face ID** (o huella) bajo **Entrar**: tócalo en lugar de escribir la contraseña." },
@@ -91,7 +92,8 @@ const basics: AreaText = {
           title: "Si no puedes entrar",
           items: [
             "**Introduce tu email y contraseña**: uno de los dos campos está vacío.",
-            "Contraseña incorrecta: toca **¿Olvidaste la contraseña?** bajo el campo de la contraseña (consulta [[forgot-password]]).",
+            "**Email o contraseña incorrectos.**: revisa los dos. ¿Te registraste con Google o Apple? Esa cuenta no tiene contraseña: usa **Continuar con Google** o **Continuar con Apple**. O toca **¿Olvidaste la contraseña?** bajo el campo de la contraseña (consulta [[forgot-password]]).",
+            "Email aún sin confirmar: la app muestra **Revisa tu email** y pide el código de 6 dígitos que te enviamos. Escríbelo, o toca **Enviar un código nuevo** (consulta [[confirm-your-email]]).",
             "Si cancelas el acceso con Google o Apple, o el enlace del email ha caducado, BandWith dice qué ha fallado: en la app en la pantalla de acceso, en la web en una pantalla propia con **Volver a entrar**. Vuelve a intentarlo.",
             "**No se pueden cargar tus bandas**: has entrado, pero la app no ha podido cargar tus bandas (sin conexión, error del servidor, app desactualizada). Tus bandas están a salvo. Toca **Reintentar** o actualiza BandWith.",
           ],
@@ -114,8 +116,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "En la pantalla de acceso, toca **¿Olvidaste la contraseña?**.",
-            "En **Restablecer contraseña**, escribe el **Email** con el que te registraste y toca **Enviar enlace**.",
-            "Abre el email y toca el enlace. Funciona durante una hora.",
+            "En **Restablecer contraseña**, revisa el **Email** (el que escribiste en la pantalla de acceso ya está ahí) y toca **Enviar enlace**.",
+            "Abre el email en el mismo móvil, tablet u ordenador y toca el enlace. Funciona durante una hora.",
             "La app se abre en **Crea una contraseña nueva**. Escribe una **Contraseña nueva** de al menos 8 caracteres y repítela en **Confirma la contraseña**.",
             "Toca **Guardar contraseña**. En **Contraseña actualizada**, toca **Continuar**.",
           ],
@@ -135,12 +137,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "huella", "huella dactilar", "biometría", "inicio rápido"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "La pantalla de acceso te ofrece el inicio rápido cuando entras con tu email y contraseña. Guarda un token de acceso en el almacenamiento seguro del móvil (Keychain o Keystore), nunca tu contraseña." },
+        { type: "p", text: "El inicio rápido se te ofrece justo después de entrar con tu email y contraseña, nunca antes de comprobar la contraseña. Guarda un token de acceso en el almacenamiento seguro del móvil (Keychain o Keystore), nunca tu contraseña." },
         {
           type: "steps",
           items: [
             "En la pantalla de acceso, escribe tu email y contraseña y toca **Entrar**.",
-            "Cuando **Inicio más rápido** pregunte **¿Activar Face ID?** (o **¿Activar Huella digital?**), toca **Activar Face ID**.",
+            "Una vez dentro, **Inicio más rápido** pregunta **¿Activar Face ID?** (o **¿Activar Huella digital?**): toca **Activar Face ID**.",
             "La próxima vez, toca **Usar Face ID** en la pantalla de acceso.",
           ],
         },
