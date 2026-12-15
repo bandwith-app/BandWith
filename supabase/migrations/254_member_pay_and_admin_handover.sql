@@ -27,8 +27,12 @@
 -- 2. bw_hand_over_admin(band, member): the caller (an active admin) makes an
 --    active member the admin and becomes a member, in one transaction. On a
 --    plan with one admin (Free) the count never goes over: the plan guard on
---    admins (161) is skipped for this one swap only, through a transaction-
---    local setting that only this function sets, for this band. The last-
+--    admins (161) is skipped for this one swap only, through a row of
+--    band_admin_handover_marks (band, member, this transaction's
+--    txid_current()) that only this function writes and removes, through
+--    bw_admin_handover_mark(), which clients cannot execute (the pattern of
+--    250's gig_series_bulk_marks, #615). A session setting a client could
+--    forge bypasses nothing. The last-
 --    admin guard (113) is deferred and sees one admin at commit. Owner,
 --    12-15 (E-1): plans never block handing the band over, leaving it, or
 --    deleting the account. plans_enforced and plan_limits are untouched.
@@ -355,6 +359,30 @@ REVOKE ALL ON FUNCTION public.bw_payout_notes(uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_payout_notes(uuid[]) TO authenticated;
 
 -- ── 2. Hand the band over to another admin ──────────────────────────────────
+-- The mark of a hand-over in progress: RLS on and no grant to the API roles,
+-- so no client reads or writes it; it names the current transaction, and
+-- bw_hand_over_admin removes it before returning (a failed call rolls it back).
+CREATE TABLE IF NOT EXISTS public.band_admin_handover_marks (
+  txid    bigint NOT NULL,
+  band_id uuid   NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
+  user_id uuid   NOT NULL,
+  PRIMARY KEY (txid, band_id, user_id)
+);
+ALTER TABLE public.band_admin_handover_marks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.band_admin_handover_marks FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_admin_handover_mark(p_band_id uuid, p_user_id uuid, p_on boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  IF p_on THEN
+    INSERT INTO band_admin_handover_marks (txid, band_id, user_id) VALUES (txid_current(), p_band_id, p_user_id) ON CONFLICT DO NOTHING;
+  ELSE
+    DELETE FROM band_admin_handover_marks WHERE txid = txid_current() AND band_id = p_band_id AND user_id = p_user_id;
+  END IF;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_admin_handover_mark(uuid, uuid, boolean) FROM PUBLIC, anon, authenticated;
+
 -- 161's bw_trg_plan_admins as live, plus the hand-over: one swap of admins
 -- (bw_hand_over_admin below) keeps the count where it was.
 CREATE OR REPLACE FUNCTION public.bw_trg_plan_admins()
@@ -371,8 +399,9 @@ BEGIN
      AND OLD.role = 'admin' AND COALESCE(OLD.is_active, true) THEN
     RETURN NEW;
   END IF;
-  -- 254: the hand-over (the caller steps down in the same transaction).
-  IF TG_OP = 'UPDATE' AND current_setting('bw.admin_handover', true) = NEW.band_id::text || ':' || NEW.user_id::text THEN
+  -- 254: the hand-over (the caller steps down in the same transaction), marked for this transaction only.
+  IF TG_OP = 'UPDATE' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h
+                                   WHERE h.txid = txid_current() AND h.band_id = NEW.band_id AND h.user_id = NEW.user_id) THEN
     RETURN NEW;
   END IF;
   PERFORM public.bw_plan_guard(NEW.band_id, 'admins', 1);
@@ -404,10 +433,10 @@ BEGIN
 
   -- The new admin first (the caller is still an admin, as 071's guard wants),
   -- then the caller steps down. Same transaction: one admin at commit (113).
-  PERFORM set_config('bw.admin_handover', p_band_id::text || ':' || p_user_id::text, true);
+  PERFORM public.bw_admin_handover_mark(p_band_id, p_user_id, true);
   UPDATE band_members m SET role = 'admin'
    WHERE m.band_id = p_band_id AND m.user_id = p_user_id AND coalesce(m.is_active, true);
-  PERFORM set_config('bw.admin_handover', '', true);
+  PERFORM public.bw_admin_handover_mark(p_band_id, p_user_id, false);
   UPDATE band_members m SET role = 'member'
    WHERE m.band_id = p_band_id AND m.user_id = v_me;
 

@@ -65,7 +65,7 @@ FROM (VALUES
   ('bw_trg_plan_contracts', '242', '161, 217', 'PERFORM public.bw_client_send_lock(NEW.band_id);'),
   -- 254 re-creates 161's admins guard with the hand-over (161 → 254: 161 is live, the
   -- 161 lines stay, so the marker is the hand-over).
-  ('bw_trg_plan_admins', '254', '161', 'current_setting(''bw.admin_handover'', true)'),
+  ('bw_trg_plan_admins', '254', '161', 'FROM band_admin_handover_marks h'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,
   -- 243 re-creates 241's with the store events, 244 re-creates 243's with one payment,
   -- one plan (240 → 241 → 243 → 244, soft: each keeps the earlier lines, so the marker

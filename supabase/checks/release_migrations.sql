@@ -86,7 +86,7 @@
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
--- bw_trg_plan_admins, which keeps 161's body, and the payout_notes table),
+-- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -253,7 +253,7 @@ marker(m, f, txt) AS (VALUES
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
-  ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND current_setting(''bw.admin_handover'', true) = NEW.band_id::text || '':'' || NEW.user_id::text THEN'),
+  ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -597,8 +597,9 @@ FROM (VALUES
           'function bw_my_quote_reminders, table quote_date_reminders'),
   -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
-          AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at'),
-          'function bw_hand_over_admin, table payout_notes')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
+          'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

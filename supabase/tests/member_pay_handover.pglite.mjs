@@ -66,6 +66,9 @@ INSERT INTO public.plan_limits VALUES ('free', 'admins', 1);
 CREATE FUNCTION public.bw_band_effective_plan(p_band_id uuid, p_at timestamptz) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'free' $$;
 -- Supabase's default grants.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+-- As on Supabase: what a migration creates is granted to the API roles unless it revokes it.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
 REVOKE ALL ON public.payout_receipts FROM authenticated;
 
 CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
@@ -200,7 +203,46 @@ await tryAs(MIKE, 'SELECT public.bw_unpay_member($1, $2)', [WEDDING, JONAH]);
 r = await tryAs(JONAH, 'SELECT * FROM public.bw_payout_notes($1)', [[WEDDING]]);
 ok(r.rows?.[0]?.paid_by === null, 'unmarked: the sender goes');
 
+// A client's own transaction, several statements (BEGIN … COMMIT), as that user.
+const txAs = async (user, sql) => {
+  try {
+    await db.exec(`SET ROLE authenticated; SELECT set_config('request.jwt.claims', '{"sub":"${user}","role":"authenticated"}', false);`);
+    await db.exec(sql);
+    return { error: null };
+  } catch (e) {
+    try { await db.exec('ROLLBACK;'); } catch { /* none open */ }
+    return { error: e.message };
+  } finally {
+    await db.exec('RESET ROLE;');
+  }
+};
+const adminsOf = async (band) => Number((await db.query(`SELECT count(*)::int AS n FROM public.band_members WHERE band_id = $1 AND role = 'admin' AND coalesce(is_active, true)`, [band])).rows[0].n);
+const marksLeft = async () => Number((await db.query('SELECT count(*)::int AS n FROM public.band_admin_handover_marks')).rows[0]?.n ?? -1);
+
+// ── The hand-over bypass cannot be forged (hub 12-15: the pattern of 250's bulk marks, #615) ──
+// A client that sets the old session setting, for this transaction or the session, bypasses nothing.
+r = await txAs(MIKE, `BEGIN; SELECT set_config('bw.admin_handover', '${BAND}:${JONAH}', true);
+  UPDATE public.band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${JONAH}'; COMMIT;`);
+ok(/BW_PLAN_LIMIT:admins/.test(r.error ?? ''), 'a client-set transaction setting does not bypass the plan guard');
+r = await txAs(MIKE, `SELECT set_config('bw.admin_handover', '${BAND}:${JONAH}', false);
+  UPDATE public.band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${JONAH}';`);
+ok(/BW_PLAN_LIMIT:admins/.test(r.error ?? ''), 'a client-set session setting does not bypass the plan guard');
+await db.exec(`SELECT set_config('bw.admin_handover', '', false);`);
+// Nor can a client write the mark, read it, or call the helper that writes it.
+r = await tryAs(MIKE, `INSERT INTO public.band_admin_handover_marks (txid, band_id, user_id) VALUES (txid_current(), $1, $2)`, [BAND, JONAH]);
+ok(!!r.error, 'a client cannot write a hand-over mark');
+r = await tryAs(MIKE, `SELECT * FROM public.band_admin_handover_marks`);
+ok(!!r.error, 'a client cannot read the marks');
+r = await tryAs(MIKE, `SELECT public.bw_admin_handover_mark($1, $2, true)`, [BAND, JONAH]);
+ok(!!r.error, 'a client cannot call the helper that writes the mark');
+r = await txAs(MIKE, `BEGIN; SELECT public.bw_admin_handover_mark('${BAND}', '${JONAH}', true);
+  UPDATE public.band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${JONAH}'; COMMIT;`);
+ok(!!r.error, 'not even inside its own transaction');
+ok((await adminsOf(BAND)) === 1, 'after every try the band still has its one admin');
+
 // ── Hand over the band (Free, plans enforced, one admin) ──
+r = await tryAs(OUTSIDER, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, JONAH]);
+ok(!!r.error, 'the admin of another band cannot hand this one over');
 r = await tryAs(MARTA, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, JONAH]);
 ok(!!r.error, 'a member cannot hand the band over');
 r = await tryAs(MIKE, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, STRANGER]);
@@ -209,6 +251,15 @@ r = await tryAs(MIKE, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, JONAH])
 ok(!r.error, `a Free admin hands the band over${r.error ? ': ' + r.error : ''}`);
 const roles = Object.fromEntries((await db.query('SELECT user_id, role FROM public.band_members WHERE band_id = $1', [BAND])).rows.map((x) => [x.user_id, x.role]));
 ok(roles[JONAH] === 'admin' && roles[MIKE] === 'member', 'Jonah is the admin, Mike a member');
+ok((await adminsOf(BAND)) === 1, 'one admin at commit, never zero');
+ok((await marksLeft()) === 0, 'no hand-over mark is left after the call');
+r = await tryAs(JONAH, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, MIKE]);
+ok(!r.error && (await adminsOf(BAND)) === 1, 'and back again: still one admin');
+r = await tryAs(MIKE, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, JONAH]);
+ok(!r.error, 'and to Jonah again');
+// The mark lived only in that transaction: a later plain promotion in a new one is refused.
+r = await txAs(JONAH, `BEGIN; UPDATE public.band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${MIKE}'; COMMIT;`);
+ok(/BW_PLAN_LIMIT:admins/.test(r.error ?? ''), 'the bypass does not outlive the hand-over transaction');
 ok((await notes(JONAH)).some((n) => n.type === 'member_role_changed' && n.title === "You're the admin of Velvet Static"), 'the new admin is told');
 r = await tryAs(MIKE, `DELETE FROM public.band_members WHERE band_id = $1 AND user_id = $2`, [BAND, MIKE]);
 ok(!r.error, 'then Mike can leave the band');
