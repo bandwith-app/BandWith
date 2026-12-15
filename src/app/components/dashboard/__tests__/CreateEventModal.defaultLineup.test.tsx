@@ -74,10 +74,11 @@ const review = {
     titleManuallyEdited: true,
   },
 };
-const createdWith = async () => {
+const createdWith = async (musicians: number) => {
   const onCreate = vi.fn(async () => true);
   render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review as any} currentUserId="me" bandMembers={roster} />);
-  await new Promise(r => setTimeout(r, 30));
+  // The core lineup comes with the price list: wait until the summary shows it (a fixed delay flaked on CI).
+  await screen.findByText(new RegExp(`${musicians} musicians`), undefined, { timeout: 5000 });
   fireEvent.click(screen.getByText('Create gig'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (((onCreate.mock.calls[0] as unknown[])[0] as any).members as { memberId: string }[]).map(m => m.memberId);
@@ -90,12 +91,12 @@ afterEach(() => {
 
 describe('a new gig’s lineup', () => {
   it('is the band’s core lineup, not just you', async () => {
-    expect(await createdWith()).toEqual(['bm-me', 'bm-2', 'bm-3']);
+    expect(await createdWith(3)).toEqual(['bm-me', 'bm-2', 'bm-3']);
   });
 
   it('is the last gig’s lineup when there is one, and the next gig remembers it', async () => {
     rememberGigLineup('band-1', ['bm-2', 'bm-4']);
-    expect(await createdWith()).toEqual(['bm-2', 'bm-4']);
+    expect(await createdWith(2)).toEqual(['bm-2', 'bm-4']);
     expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1')!)).toEqual(['bm-2', 'bm-4']);
   });
 });
