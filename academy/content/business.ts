@@ -615,7 +615,7 @@ const business: AreaModule = {
             'Tap **Save**, or **Save & share** to send it right away.',
           ],
         },
-        { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then use **Send the update** to tell them.' },
+        { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. **Send to client** on the edit emails the update straight away.' },
         {
           type: 'steps',
           title: 'Duplicate',
@@ -1358,7 +1358,7 @@ const business: AreaModule = {
     { q: 'Does the client need an account to accept?', a: 'No. The personal link opens a web page where they type their name, tick the box and tap Accept the quote.', roles: ['admin'] },
     { q: 'Is an accepted quote a signed contract?', a: 'No. It records the name, date and version the client accepted. For a signature, prepare a contract from the accepted quote.', roles: ['admin'] },
     { q: 'The client accepted. Why is the gig not on the calendar yet?', a: 'A yes on the client page does not confirm the gig by itself. Open the quote and tap Create gig from quote, or tap CONFIRM AS GIG on the quote event.', roles: ['admin'] },
-    { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". Tap Send the update on the quote to let them know.', roles: ['admin'] },
+    { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does REVENUE on Home differ from Revenue in Money flow?', a: 'REVENUE on Home adds up this year\'s confirmed gig fees. Money flow adds up the income transactions you recorded.', roles: ['admin'] },
     { q: 'How do I pay a deputy or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or MARK ALL AS PAID) and say how and when: the member confirms with Received. Deputies are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },

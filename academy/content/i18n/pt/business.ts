@@ -607,7 +607,7 @@ const business: AreaText = {
             "Toque em **Salvar**, ou em **Salvar e compartilhar** para enviar na hora.",
           ],
         },
-        { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, use **Enviar a atualização** para avisá-lo." },
+        { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar a atualização para {name} por email** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha. **Enviar ao cliente** na edição envia a atualização por email na hora." },
         {
           type: "steps",
           title: "Duplicar",
@@ -1350,7 +1350,7 @@ const business: AreaText = {
     { q: "O cliente precisa de uma conta para aceitar?", a: "Não. O link pessoal abre uma página web onde ele digita o nome, marca a caixa e toca em Aceitar o orçamento.", roles: ["admin"] },
     { q: "Um orçamento aceito é um contrato assinado?", a: "Não. Ele registra o nome, a data e a versão que o cliente aceitou. Para ter uma assinatura, prepare um contrato a partir do orçamento aceito.", roles: ["admin"] },
     { q: "O cliente aceitou. Por que o show ainda não está no calendário?", a: "Um sim na página do cliente não confirma o show sozinho. Abra o orçamento e toque em Criar show a partir do orçamento, ou toque em CONFIRMAR SHOW no evento do orçamento.", roles: ["admin"] },
-    { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Toque em Enviar a atualização no orçamento para avisá-lo.", roles: ["admin"] },
+    { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Ao salvar, Enviar a atualização abre: toque no botão do email para avisá-lo.", roles: ["admin"] },
     { q: "Posso enviar o orçamento em italiano com o app em português?", a: "Sim. Escolha IT em Idioma do cliente na tela de compartilhamento. A escolha fica lembrada para esse cliente neste dispositivo.", roles: ["admin"] },
     { q: "Por que a RECEITA da tela Início é diferente da Receita do Fluxo de caixa?", a: "A RECEITA da tela Início soma os cachês dos shows confirmados deste ano. O Fluxo de caixa soma as transações de entrada que você registrou.", roles: ["admin"] },
     { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Pagar no painel Cachê e pagamentos do show (ou em MARCAR TODOS COMO PAGOS) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },

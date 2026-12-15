@@ -5932,6 +5932,10 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Le leader de ton groupe envoie l’invitation depuis BandWith. Ouvre son lien, ou colle le code ici.",
   "Change your name": "Modifier ton nom",
   "We couldn’t create the band. Check your connection and try again.": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
+  "Sending the update to {email}…": "Envoi de la mise à jour à {email}…",
+  "Update emailed to {email}": "Mise à jour envoyée par e-mail à {email}",
+  "Email the update to {name}": "Envoyer la mise à jour à {name} par e-mail",
+  "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Un e-mail vient de partir pour {email}. Celui-ci part dans {seconds} s. Gardez cet écran ouvert.",
 };
 
 export default dict;

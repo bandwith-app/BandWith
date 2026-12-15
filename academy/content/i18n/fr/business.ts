@@ -607,7 +607,7 @@ const business: AreaText = {
             "Touche **Enregistrer**, ou **Enregistrer et partager** pour l’envoyer tout de suite.",
           ],
         },
-        { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Utilise ensuite **Envoyer la mise à jour** pour le prévenir." },
+        { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul. **Envoyer au client** sur la modification envoie la mise à jour par e-mail tout de suite." },
         {
           type: "steps",
           title: "Dupliquer",
@@ -1350,7 +1350,7 @@ const business: AreaText = {
     { q: "Le client a-t-il besoin d’un compte pour accepter ?", a: "Non. Le lien personnel ouvre une page web où il saisit son nom, coche la case et touche Accepter le devis.", roles: ["admin"] },
     { q: "Un devis accepté vaut-il contrat signé ?", a: "Non. Il enregistre le nom, la date et la version que le client a acceptés. Pour une signature, prépare un contrat à partir du devis accepté.", roles: ["admin"] },
     { q: "Le client a accepté. Pourquoi le concert n’est-il pas encore dans le calendrier ?", a: "Un oui sur la page du client ne confirme pas le concert tout seul. Ouvre le devis et touche Créer le concert depuis le devis, ou touche CONFIRMER sur l’événement du devis.", roles: ["admin"] },
-    { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Touche Envoyer la mise à jour sur le devis pour le prévenir.", roles: ["admin"] },
+    { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Après l’enregistrement, Envoyer la mise à jour s’ouvre : touche le bouton de l’e-mail pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi RECETTES sur l’accueil diffère-t-il de Recettes dans Trésorerie ?", a: "RECETTES sur l’accueil additionne les cachets des concerts confirmés de l’année. Trésorerie additionne les opérations de recette que tu as enregistrées.", roles: ["admin"] },
     { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Cachet & paiements du concert (ou TOUT MARQUER COMME PAYÉ) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },

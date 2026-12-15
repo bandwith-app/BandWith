@@ -607,7 +607,7 @@ const business: AreaText = {
             "Tippe auf **Speichern** oder auf **Speichern & teilen**, um es sofort zu verschicken.",
           ],
         },
-        { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Sag ihm dann mit **Update senden** Bescheid." },
+        { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst. **An Kunden senden** beim Bearbeiten schickt das Update sofort per E-Mail." },
         {
           type: "steps",
           title: "Duplizieren",
@@ -1349,7 +1349,7 @@ const business: AreaText = {
     { q: "Braucht der Kunde ein Konto, um anzunehmen?", a: "Nein. Der persönliche Link öffnet eine Webseite, auf der er seinen Namen eingibt, das Kästchen anhakt und auf „Angebot annehmen“ tippt.", roles: ["admin"] },
     { q: "Ist ein angenommenes Angebot ein unterschriebener Vertrag?", a: "Nein. Es hält Name, Datum und Version fest, die der Kunde angenommen hat. Für eine Unterschrift bereite aus dem angenommenen Angebot einen Vertrag vor.", roles: ["admin"] },
     { q: "Der Kunde hat angenommen. Warum steht der Gig noch nicht im Kalender?", a: "Eine Zusage auf der Kundenseite bestätigt den Gig nicht von selbst. Öffne das Angebot und tippe auf „Gig aus dem Angebot erstellen“ oder tippe am Termin des Angebots auf GIG BESTÄTIGEN.", roles: ["admin"] },
-    { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Tippe im Angebot auf „Update senden“, um ihm Bescheid zu sagen.", roles: ["admin"] },
+    { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Nach dem Speichern öffnet sich „Update senden“: Tippe auf den E-Mail-Button, um ihm Bescheid zu sagen.", roles: ["admin"] },
     { q: "Kann ich das Angebot auf Englisch schicken, während meine App auf Deutsch ist?", a: "Ja. Wähle im Teilen-Fenster unter „Sprache des Kunden“ EN. Das merkt sich das Gerät für diesen Kunden.", roles: ["admin"] },
     { q: "Warum unterscheidet sich EINNAHMEN auf Start von den Einnahmen im Cashflow?", a: "EINNAHMEN auf Start addiert die Gagen der bestätigten Gigs dieses Jahres. Der Cashflow addiert die Einnahmen-Buchungen, die du eingetragen hast.", roles: ["admin"] },
     { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Gage & Auszahlungen“ des Gigs auf „Bezahlen“ (oder auf ALLE ALS BEZAHLT MARKIEREN) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },

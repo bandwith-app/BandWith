@@ -607,7 +607,7 @@ const business: AreaText = {
             "Tocca **Salva**, oppure **Salva e condividi** per inviarlo subito.",
           ],
         },
-        { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi usa **Invia l’aggiornamento** per avvisarlo." },
+        { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
         {
           type: "steps",
           title: "Duplicare",
@@ -1350,7 +1350,7 @@ const business: AreaText = {
     { q: "Al cliente serve un account per accettare?", a: "No. Il link personale apre una pagina web dove scrive il suo nome, spunta la casella e tocca Accetta il preventivo.", roles: ["admin"] },
     { q: "Un preventivo accettato è un contratto firmato?", a: "No. Registra il nome, la data e la versione che il cliente ha accettato. Per una firma, prepara un contratto dal preventivo accettato.", roles: ["admin"] },
     { q: "Il cliente ha accettato. Perché il gig non è ancora in calendario?", a: "Un sì sulla pagina del cliente non conferma da solo il gig. Apri il preventivo e tocca Crea gig dal preventivo, oppure tocca CONFERMA GIG sull’evento del preventivo.", roles: ["admin"] },
-    { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Tocca Invia l’aggiornamento sul preventivo per avvisarlo.", roles: ["admin"] },
+    { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Dopo il salvataggio si apre Invia l’aggiornamento: tocca il pulsante dell’email per avvisarlo.", roles: ["admin"] },
     { q: "Posso mandare il preventivo in inglese mentre la mia app è in italiano?", a: "Sì. Scegli EN sotto Lingua del cliente nella schermata di condivisione. Viene ricordato per quel cliente su questo dispositivo.", roles: ["admin"] },
     { q: "Perché INCASSI nella Home è diverso da Incassi in Flusso di cassa?", a: "INCASSI nella Home somma i compensi dei gig confermati di quest’anno. Flusso di cassa somma le entrate che hai registrato.", roles: ["admin"] },
     { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Paga nel foglio Compensi e pagamenti del gig (o SEGNA TUTTI COME PAGATI) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
