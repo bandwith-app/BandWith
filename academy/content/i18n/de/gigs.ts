@@ -1437,14 +1437,14 @@ const gigs: AreaText = {
           items: [
             "Alle im Line-up bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
             "Sie antworten einmal: **An allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
-            "Die Kalenderliste und die Startseite zeigen den nächsten Abend mit einem Streifen „Residency · Blue Note · Fr. und Sa.“ und den zwei Abenden danach. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
+            "Die Kalenderliste zeigt die Residency als eine einzige Karte: „Residency“, ihre Tage (Fr. und Sa.) mit dem Wiederholungs-Symbol, den nächsten Abend und die zwei danach. Die Startseite zeigt nur ihren nächsten Abend. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
           ],
         },
         {
           type: "steps",
           title: "Die Residency ändern (Admins)",
           items: [
-            "Tippe auf den Streifen unter dem nächsten Abend oder auf **Teil einer Residency: alle Abende ansehen** an einem ihrer Abende.",
+            "Tippe in der Kalenderliste auf die Karte der Residency oder auf **Teil einer Residency: alle Abende ansehen** an einem ihrer Abende.",
             "**Alle kommenden Abende bearbeiten** ändert Uhrzeit, Line-up oder Gagen. Vor dem Speichern steht dort, wie viele Abende sich ändern und wie viele einzeln bearbeitete ihre eigenen Werte behalten.",
             "**Absagen** neben einem Abend sagt nur diesen ab. **Vorzeitig beenden** sagt die Abende nach dem letzten gespielten ab und behält die vergangenen. **Verlängern** fügt Abende mit denselben Tagen, derselben Uhrzeit und demselben Line-up hinzu.",
             "Alle Betroffenen bekommen eine Nachricht zur Änderung, nicht eine pro Abend.",

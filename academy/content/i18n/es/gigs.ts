@@ -1434,14 +1434,14 @@ const gigs: AreaText = {
           items: [
             "Cada músico de la formación recibe una sola invitación para todas las noches, solo con su propio pago.",
             "Responde una vez: **Estoy en todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier bolo ([[find-a-deputy]]).",
-            "La lista del calendario y el Inicio muestran la próxima noche, con una franja “Residencia · Blue Note · vie y sáb” y las dos noches siguientes. Una noche que necesita atención (alguien fuera, sin sustituto todavía) aparece aparte. Cada noche lleva el icono de repetición en el calendario.",
+            "La lista del calendario muestra la residencia como una sola tarjeta: “Residencia”, sus días (vie y sáb) con el icono de repetición, la próxima noche y las dos siguientes. El Inicio solo muestra su próxima noche. Una noche que necesita atención (alguien fuera, sin sustituto todavía) aparece aparte. Cada noche lleva el icono de repetición en el calendario.",
           ],
         },
         {
           type: "steps",
           title: "Cambia la residencia (admins)",
           items: [
-            "Toca la franja bajo la próxima noche, o **Parte de una residencia: ver todas las noches** en cualquiera de sus noches.",
+            "Toca la tarjeta de la residencia en la lista del calendario, o **Parte de una residencia: ver todas las noches** en cualquiera de sus noches.",
             "**Editar todas las próximas noches** cambia el horario, la formación o los pagos. Antes de guardar te dice cuántas noches cambian y cuántas, editadas por separado, conservan sus valores.",
             "**Cancelar** junto a una noche cancela solo esa. **Terminar antes** cancela las noches después de la última tocada y conserva las pasadas. **Extender** añade noches con los mismos días, horario y formación.",
             "Cada músico afectado recibe un solo aviso por el cambio, no uno por noche.",

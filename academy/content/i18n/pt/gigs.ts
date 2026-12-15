@@ -1442,14 +1442,14 @@ const gigs: AreaText = {
           items: [
             "Cada músico da formação recebe um só convite para todas as noites, só com o próprio cachê.",
             "Responde uma vez: **Estou em todas as noites**, ou **Algumas noites não posso** para marcar as que não pode. Nessas noites os admins veem como encontrar um substituto, como em qualquer show ([[find-a-deputy]]).",
-            "A lista do calendário e o Início mostram a próxima noite, com uma faixa “Residência · Blue Note · sex e sáb” e as duas noites seguintes. Uma noite que precisa de atenção (alguém fora, ainda sem substituto) aparece à parte. Cada noite tem o ícone de repetição no calendário.",
+            "A lista do calendário mostra a residência como um só cartão: “Residência”, os dias (sex e sáb) com o ícone de repetição, a próxima noite e as duas seguintes. O Início mostra só a próxima noite. Uma noite que precisa de atenção (alguém fora, ainda sem substituto) aparece à parte. Cada noite tem o ícone de repetição no calendário.",
           ],
         },
         {
           type: "steps",
           title: "Mude a residência (admins)",
           items: [
-            "Toque na faixa embaixo da próxima noite, ou em **Parte de uma residência: ver todas as noites** em qualquer uma das noites.",
+            "Toque no cartão da residência na lista do calendário, ou em **Parte de uma residência: ver todas as noites** em qualquer uma das noites.",
             "**Editar todas as próximas noites** muda o horário, a formação ou os cachês. Antes de salvar, diz quantas noites mudam e quantas, editadas à parte, mantêm os próprios valores.",
             "**Cancelar** ao lado de uma noite cancela só ela. **Encerrar antes** cancela as noites depois da última tocada e mantém as passadas. **Prolongar** adiciona noites com os mesmos dias, horário e formação.",
             "Cada músico envolvido recebe um só aviso pela mudança, não um por noite.",

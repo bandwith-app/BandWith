@@ -1442,14 +1442,14 @@ const gigs: AreaText = {
           items: [
             "Chaque musicien de la formation reçoit une seule invitation pour toutes les soirées, avec son propre cachet uniquement.",
             "Il répond une fois : **J'y suis toutes les soirées**, ou **Certaines soirées, je ne peux pas** pour cocher celles qu’il ne peut pas faire. Sur ces soirées, les admins voient comment trouver un remplaçant, comme pour tout concert ([[find-a-deputy]]).",
-            "La liste du calendrier et l’Accueil montrent la prochaine soirée, avec un bandeau « Résidence · Blue Note · ven. et sam. » et les deux soirées suivantes. Une soirée qui demande de l’attention (quelqu’un absent, pas encore de remplaçant) apparaît à part. Chaque soirée porte l’icône de répétition dans le calendrier.",
+            "La liste du calendrier montre la résidence en une seule carte : « Résidence », ses jours (ven. et sam.) avec l’icône de répétition, la prochaine soirée et les deux suivantes. L’Accueil ne montre que sa prochaine soirée. Une soirée qui demande de l’attention (quelqu’un absent, pas encore de remplaçant) apparaît à part. Chaque soirée porte l’icône de répétition dans le calendrier.",
           ],
         },
         {
           type: "steps",
           title: "Modifier la résidence (admins)",
           items: [
-            "Touche le bandeau sous la prochaine soirée, ou **Fait partie d'une résidence : voir toutes les soirées** sur n’importe laquelle de ses soirées.",
+            "Touche la carte de la résidence dans la liste du calendrier, ou **Fait partie d'une résidence : voir toutes les soirées** sur n’importe laquelle de ses soirées.",
             "**Modifier toutes les prochaines soirées** change l’horaire, la formation ou les cachets. Avant d’enregistrer, il indique combien de soirées changent et combien, modifiées à part, gardent leurs valeurs.",
             "**Annuler** à côté d’une soirée annule seulement celle-ci. **Terminer plus tôt** annule les soirées après la dernière jouée et garde les passées. **Prolonger** ajoute des soirées avec les mêmes jours, horaire et formation.",
             "Chaque musicien concerné reçoit un seul avis pour le changement, pas un par soirée.",

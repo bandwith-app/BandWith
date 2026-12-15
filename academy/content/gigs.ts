@@ -1450,15 +1450,15 @@ const gigs: AreaModule = {
           title: 'What the band sees',
           items: [
             'Each musician on the lineup gets one invite for all the nights, with their own fee only.',
-            "They answer once: **I'm in for all nights**, or **Some nights I can't** to tick the nights they can’t make. On those nights admins see how to find a deputy, as for any gig ([[find-a-deputy]]).",
-            'The calendar list and Home show the residency’s next night, with a strip “Residency · Blue Note · Fri & Sat” and the two nights after it. A night that needs attention (someone out, no deputy yet) shows on its own. Every night carries the repeat icon in the calendar.',
+            "They answer once: **I'm in for all nights**, or **Some nights I can't** to tick the nights they can’t make. On those nights admins see how to find a sub, as for any gig ([[find-a-deputy]]).",
+            'The calendar list shows the residency as one card: “Residency”, its days (Fri & Sat) with the repeat icon, the next night and the two after it. Home lists only its next night. A night that needs attention (someone out, no sub yet) shows on its own. Every night carries the repeat icon in the calendar.',
           ],
         },
         {
           type: 'steps',
           title: 'Change the residency (admins)',
           items: [
-            'Tap the strip under the next night, or **Part of a residency: see every night** on any of its nights.',
+            'Tap the residency’s card in the calendar list, or **Part of a residency: see every night** on any of its nights.',
             '**Edit all upcoming nights** changes the time, the lineup or the fees. Before saving, it says how many nights change and how many you edited on their own keep their own values.',
             '**Cancel** next to a night calls off that night only. **End early** cancels the nights after the last one played and keeps the past ones. **Extend** adds nights with the same days, time and lineup.',
             'Each musician concerned gets one notice for the change, not one per night.',

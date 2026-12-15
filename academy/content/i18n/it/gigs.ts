@@ -1442,14 +1442,14 @@ const gigs: AreaText = {
           items: [
             "Ogni musicista in formazione riceve un solo invito per tutte le serate, con il proprio compenso e basta.",
             "Risponde una volta: **Ci sono a tutte le serate**, oppure **Alcune serate non posso** per spuntare quelle che non può fare. Su quelle serate gli admin vedono come trovare un sostituto, come per ogni gig ([[find-a-deputy]]).",
-            "La lista del calendario e la Home mostrano la prossima serata, con una striscia “Serate fisse · Blue Note · ven e sab” e le due serate successive. Una serata che richiede attenzione (qualcuno assente, nessun sostituto ancora) compare a parte. Ogni serata ha l’icona di ripetizione nel calendario.",
+            "La lista del calendario mostra le serate fisse come una sola scheda: “Serate fisse”, i giorni (ven e sab) con l’icona di ripetizione, la prossima serata e le due successive. La Home elenca solo la prossima serata. Una serata che richiede attenzione (qualcuno assente, nessun sostituto ancora) compare a parte. Ogni serata ha l’icona di ripetizione nel calendario.",
           ],
         },
         {
           type: "steps",
           title: "Cambia le serate fisse (admin)",
           items: [
-            "Tocca la striscia sotto la prossima serata, oppure **Fa parte delle serate fisse: vedi tutte le serate** in una qualsiasi delle sue serate.",
+            "Tocca la scheda delle serate fisse nella lista del calendario, oppure **Fa parte delle serate fisse: vedi tutte le serate** in una qualsiasi delle sue serate.",
             "**Modifica tutte le prossime serate** cambia orario, formazione o compensi. Prima di salvare ti dice quante serate cambiano e quante, modificate a parte, mantengono i loro valori.",
             "**Annulla** accanto a una serata annulla solo quella. **Chiudi in anticipo** annulla le serate dopo l’ultima suonata e tiene quelle passate. **Prolunga** aggiunge serate con gli stessi giorni, orario e formazione.",
             "Ogni musicista interessato riceve un solo avviso per la modifica, non uno per serata.",
