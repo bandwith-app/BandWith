@@ -1207,7 +1207,7 @@ const business: AreaText = {
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} noch nicht bezahlt“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
+        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} offen“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
         {
           type: "list",
           title: "Wie gezählt wird",

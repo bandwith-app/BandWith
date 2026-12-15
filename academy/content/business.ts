@@ -1216,7 +1216,7 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} not paid yet" tag when the band still owes them, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
+        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} owed" tag when the band still owes them for gigs already played, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
         {
           type: 'list',
           title: 'How it counts',

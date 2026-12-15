@@ -1201,7 +1201,7 @@ const business: AreaText = {
       keywords: ["estadísticas por miembro", "asistencia", "conciertos tocados", "ganado", "se le debe", "antiguo miembro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La tarjeta **Miembros**, al final de las estadísticas, muestra a cada músico con una línea como «{count} tocados · {count} próximos · {count} ensayos», además de los rechazos y los «sin responder» cuando los hay, sus ganancias, una etiqueta «{amount} pendiente de pago» cuando la banda aún le debe dinero y una etiqueta «{amount} sin confirmar» mientras un pago espera su confirmación." },
+        { type: "p", text: "La tarjeta **Miembros**, al final de las estadísticas, muestra a cada músico con una línea como «{count} tocados · {count} próximos · {count} ensayos», además de los rechazos y los «sin responder» cuando los hay, sus ganancias, una etiqueta «{amount} pendiente» cuando la banda aún le debe dinero y una etiqueta «{amount} sin confirmar» mientras un pago espera su confirmación." },
         {
           type: "list",
           title: "Cómo cuenta",

@@ -1208,7 +1208,7 @@ const business: AreaText = {
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni, un’etichetta “{amount} ancora da pagare” quando la band gli deve ancora dei soldi e un’etichetta “{amount} non confermati” finché un pagamento aspetta la sua conferma." },
+        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni, un’etichetta “{amount} da ricevere” quando la band gli deve ancora dei soldi e un’etichetta “{amount} non confermati” finché un pagamento aspetta la sua conferma." },
         {
           type: "list",
           title: "Come conta",

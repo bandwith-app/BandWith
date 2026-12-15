@@ -1208,7 +1208,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} pas encore payé » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
+        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} dû » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
         {
           type: "list",
           title: "Comment c’est compté",
