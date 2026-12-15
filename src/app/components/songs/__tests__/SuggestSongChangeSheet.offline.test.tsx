@@ -10,7 +10,7 @@ vi.mock('@/lib/services/songSuggestions', async (orig) => {
 import { SuggestSongChangeSheet } from '../SuggestSongChangeSheet';
 import { openSuggestChange, closeSuggestChange } from '@/lib/services/songSuggestions';
 
-const song = { id: 's1', band_id: 'b1', title: 'Empire State of Mind', lyrics: '[C]Concrete jungle', start: 'note' as const };
+const song = { id: 's1', band_id: 'b1', title: 'Empire State of Mind', lyrics: '[C]Avenue lights', start: 'note' as const };
 
 beforeEach(() => {
   m.result = { data: null, error: null, queued: false };

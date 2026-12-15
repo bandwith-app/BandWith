@@ -55,11 +55,11 @@ export const FRAGMENTS: Record<string, Fragment> = {
       `</div>`,
   },
   'stage-manager': {
-    alt: 'The stage manager’s player: audio ready for 10 of 10 songs, September playing, and Now playing on three phones',
+    alt: 'The stage manager’s player: audio ready for 11 of 11 songs, September playing, and Now playing on three phones',
     html:
       `<div class="frag fr-card fr-mgr">` +
-        `<div class="fr-mgr__top">${ico('music')}<div><span class="fr-m">Stage manager</span><b>Audio ready 10/10</b></div><span class="fr-pill fr-pill--sm"><span>Turn off</span></span></div>` +
-        `<p class="fr-mgr__song"><span data-i18n-skip>September</span><span>0:01 / 3:20</span></p>` +
+        `<div class="fr-mgr__top">${ico('music')}<div><span class="fr-m">Stage manager</span><b>Audio ready 11/11</b></div><span class="fr-pill fr-pill--sm"><span>Turn off</span></span></div>` +
+        `<p class="fr-mgr__song"><span data-i18n-skip>September</span><span>0:01 / 3:35</span></p>` +
         `<div class="fr-mgr__line"><i></i></div>` +
         `<div class="fr-mgr__btns"><span class="fr-pill fr-pill--lime"><i class="fr-pause"></i><span>Pause</span></span><span class="fr-pill fr-pill--dark"><i class="fr-stop"></i><span>Stop</span></span></div>` +
       `</div>` +

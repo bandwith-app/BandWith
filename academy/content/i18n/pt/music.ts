@@ -1857,9 +1857,9 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) na ficha da música. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
-            "Espere até **Áudio pronto** contar todas as músicas (por exemplo 10/10): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
+            "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
         },
         {
@@ -2000,7 +2000,7 @@ const music: AreaText = {
           type: "steps",
           title: "Na primeira vez, diga sim uma vez",
           items: [
-            "Cerca de uma semana antes do show, você recebe um push, por exemplo “O setlist de sábado, pronto sem sinal · Baixe letras, acordes e estruturas para The Loft, Brooklyn (12 músicas). Toque para ver o que inclui.”",
+            "Cerca de uma semana antes do show, você recebe um push, por exemplo “O setlist de sábado, pronto sem sinal · Baixe letras, acordes e estruturas para The Loft, Brooklyn (11 músicas). Toque para ver o que inclui.”",
             "Toque nele. O show abre com uma janela: **Tenha o setlist com você, mesmo sem sinal.** Ela diz o que é guardado, onde e mais ou menos quanto espaço ocupa.",
             "Toque em **Baixar e deixar automático**. Esta setlist e as próximas são baixadas sozinhas, sem mais perguntas.",
             "Ou toque em **Só este show** (num ensaio, **Só este ensaio**) para guardar só esta.",

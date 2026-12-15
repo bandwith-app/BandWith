@@ -1851,9 +1851,9 @@ const music: AreaText = {
           items: [
             "Gib jedem Song eine **Aufnahme** (eine Audiodatei) im Songformular. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
-            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/10). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
+            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
             "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das ▶ jedes Songs füllt sich beim Laden.",
-            "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 10/10): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
+            "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 11/11): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
           ],
         },
         {
@@ -1978,7 +1978,7 @@ const music: AreaText = {
           type: "steps",
           title: "Beim ersten Mal einmal Ja sagen",
           items: [
-            "Etwa eine Woche vor dem Gig bekommst du eine Push-Mitteilung, zum Beispiel „Die Setlist für Samstag, auch ohne Netz bereit · Lade Texte, Akkorde und Abläufe für The Loft, Brooklyn herunter (12 Songs). Tippe, um zu sehen, was dabei ist.“",
+            "Etwa eine Woche vor dem Gig bekommst du eine Push-Mitteilung, zum Beispiel „Die Setlist für Samstag, auch ohne Netz bereit · Lade Texte, Akkorde und Abläufe für The Loft, Brooklyn herunter (11 Songs). Tippe, um zu sehen, was dabei ist.“",
             "Tippe darauf. Der Gig öffnet sich mit einem Fenster: **Die Setlist dabei, auch ohne Empfang.** Es sagt, was gespeichert wird, wo und wie viel Platz es ungefähr braucht.",
             "Tippe auf **Laden und automatisch lassen**. Diese Setlist und die nächsten kommen von selbst, ohne weitere Fragen.",
             "Oder tippe auf **Nur diesen Gig** (bei einer Probe **Nur diese Probe**), um nur diese zu behalten.",

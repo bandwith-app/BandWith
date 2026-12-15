@@ -62,7 +62,7 @@ const chart = {
 };
 const songs: StageSong[] = [
   { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, chart, lyrics: '# Verse\n[C]Walking down\n# Chorus\n[F]Hold on' },
-  { id: 'r2', songId: 's2', title: 'Valerie', bpm: 112, lyrics: 'Well sometimes' },
+  { id: 'r2', songId: 's2', title: 'Valerie', bpm: 112, lyrics: 'Rain on the rooftop' },
 ];
 
 const playing = (ms: number): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });

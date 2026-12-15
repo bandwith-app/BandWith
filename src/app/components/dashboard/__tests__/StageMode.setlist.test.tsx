@@ -56,14 +56,14 @@ const chart = {
 };
 const songs: StageSong[] = [
   { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, chart },
-  { id: 'r2', songId: 's2', title: 'Superstition', bpm: 100, lyrics: 'Very superstitious' },
+  { id: 'r2', songId: 's2', title: 'Superstition', bpm: 100, lyrics: 'Neon on the corner' },
   {
     id: 'r3',
     songId: 's3',
     title: 'Valerie',
     key: 'Eb',
     bpm: 112,
-    lyrics: 'Well sometimes I go out',
+    lyrics: 'Rain on the rooftop, late',
     startCue: { who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 },
     setlistStartCue: { first: 'Eb' },
   },

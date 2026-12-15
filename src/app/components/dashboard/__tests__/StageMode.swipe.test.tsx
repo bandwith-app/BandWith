@@ -30,8 +30,8 @@ beforeEach(() => {
 
 const songs: StageSong[] = [
   { id: 'r1', songId: 's1', title: 'Harbor Lights', lyrics: 'Down by the Hudson' },
-  { id: 'r2', songId: 's2', title: 'Superstition', lyrics: 'Very superstitious' },
-  { id: 'r3', songId: 's3', title: 'Valerie', lyrics: 'Well sometimes' },
+  { id: 'r2', songId: 's2', title: 'Superstition', lyrics: 'Neon on the corner' },
+  { id: 'r3', songId: 's3', title: 'Valerie', lyrics: 'Rain on the rooftop' },
 ];
 
 const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({

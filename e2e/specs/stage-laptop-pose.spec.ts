@@ -79,7 +79,7 @@ async function expectBarAbove(app: App, text: string, where: string) {
 async function openStage(app: App, context: BrowserContext, opts: { offline: boolean }) {
   await openWith(app, (db) => {
     const song = db.songs.find((s) => s.title === 'Superstition')!;
-    song.lyrics = '[Verse]\n[Ebm]Very superstitious, [Ab7]writing on the wall';
+    song.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
     // Slow, so the countdown stays up long enough to be measured.
     song.bpm = 40;
   });
