@@ -317,7 +317,7 @@ const Shell: React.FC<{ onClose: () => void; title: string; children: React.Reac
     animate={{ x: 0 }}
     exit={{ x: '100%' }}
     transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-    className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+    className="bw-pane-hub fixed inset-0 z-[95] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"
   >
@@ -390,7 +390,7 @@ const EditUpcomingSheet: React.FC<{
   };
 
   return (
-    <BwSheet open onClose={onClose} title={t('Edit all upcoming nights')}>
+    <BwSheet open onClose={onClose} title={t('Edit all upcoming nights')} tone="light">
       {count ? (
         <div className="flex flex-col gap-4" data-testid="residency-edit-confirm">
           <p className="bw-label-md">
@@ -471,7 +471,7 @@ const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: 
   const [busy, setBusy] = useState(false);
   const after = dates.filter((d) => d > last).length;
   return (
-    <BwSheet open onClose={onClose} title={t('End the residency early')}>
+    <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
           {t('Last night played')}
@@ -513,7 +513,7 @@ const ExtendSheet: React.FC<{
   const target = mode === 'date' ? { endDate: until || null } : { count: count.trim() ? Number(count) : null };
   const ext = residencyExtensionDates(weekdays, lastNight, today, target);
   return (
-    <BwSheet open onClose={onClose} title={t('Extend the residency')}>
+    <BwSheet open onClose={onClose} title={t('Extend the residency')} tone="light">
       <div className="flex flex-col gap-4">
         <p className="bw-body-md text-muted-foreground">{t('Same days, time and lineup, after the last night.')}</p>
         <Segmented label={t('Until')} value={mode} onChange={setMode} options={[{ value: 'count', label: t('A number of nights') }, { value: 'date', label: t('A last date') }]} />

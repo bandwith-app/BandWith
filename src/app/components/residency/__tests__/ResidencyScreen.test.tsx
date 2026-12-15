@@ -192,3 +192,21 @@ describe('ResidencyScreen', () => {
     await waitFor(() => expect(svc.markNightsPaid).toHaveBeenCalledWith(['n1', 'n2', 'n3'], true, '2026-12-27'));
   });
 });
+
+// Opened from a night's detail ("Part of a residency: see every night"), the
+// residency page must cover that detail, so Back returns to it (Duo laptop
+// pose, e2e residency.spec.ts).
+const RAW = import.meta.glob<string>(['/src/app/components/residency/ResidencyScreen.tsx', '/src/app/components/dashboard/EventDetail.tsx'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+describe('ResidencyScreen layer', () => {
+  it('sits above the event detail it is opened from', () => {
+    const z = (file: string, marker: string) => Number(RAW[file].match(new RegExp(`${marker}[^"]*z-\\[(\\d+)\\]`))?.[1]);
+    const page = z('/src/app/components/residency/ResidencyScreen.tsx', 'bw-pane-hub fixed inset-0');
+    const detail = z('/src/app/components/dashboard/EventDetail.tsx', 'bw-event-detail fixed inset-0');
+    expect(detail).toBeGreaterThan(0);
+    expect(page).toBeGreaterThan(detail);
+  });
+});
