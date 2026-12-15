@@ -1490,6 +1490,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   }}
                   placeholder={replyingTo ? t('Write a reply…') : t('Write a message…')}
                   aria-label={t('Message')}
+                  // A half-written message keeps its caret: a tap must never select it.
+                  data-select-on-focus="off"
                   className="w-full h-12 px-4 rounded-full bg-field text-foreground bw-body-md placeholder:text-muted-foreground/60 border border-border focus:border-2 focus:border-foreground focus:outline-none transition-colors"
                 />
               </div>
