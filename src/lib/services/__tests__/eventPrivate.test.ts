@@ -34,6 +34,8 @@ const PRODUCTION_COLUMNS = [
   'parent_event_id', 'price', 'capacity',
   // 219 (plans L4): the member named the event's stage manager; every member reads it.
   'stage_manager_user_id',
+  // 247: the gig's estimated guests and performance duration.
+  'estimated_guests', 'performance_minutes',
 ];
 
 beforeEach(() => {
