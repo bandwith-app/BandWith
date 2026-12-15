@@ -3327,7 +3327,7 @@ export default function AuthenticatedApp() {
       ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
       : prev);
     setSaveToast({
-      message: t('Rehearsal date deleted'),
+      message: t('Rehearsal date cancelled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
     });
