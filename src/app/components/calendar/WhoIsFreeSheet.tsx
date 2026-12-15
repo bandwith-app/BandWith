@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
-import { ArrowLeft, ArrowRight } from '@/app/components/icons';
+import { ArrowLeft, ArrowRight, X } from '@/app/components/icons';
 import { EventMark } from '@/app/components/bw';
 import { t, dateName } from '@/lib/i18n';
 import { personFirstName, personInitials } from '@/lib/personName';
@@ -51,10 +51,10 @@ const Cell: React.FC<{ kind: FreeCell }> = ({ kind }) => {
   if (kind === 'busy') {
     return (
       <span
-        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] leading-none text-sheet-foreground/80 shadow-[inset_0_0_0_1.5px_currentColor]"
+        className="w-5 h-5 rounded-full flex items-center justify-center text-sheet-foreground/80 shadow-[inset_0_0_0_1.5px_currentColor]"
         aria-hidden="true"
       >
-        ✕
+        <X className="w-3 h-3" />
       </span>
     );
   }
