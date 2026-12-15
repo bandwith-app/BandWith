@@ -78,6 +78,18 @@ describe('ResidencyForm', () => {
     expect(screen.getByTestId('residency-summary').textContent).toBe("8 nights · every Thu · Jan 7 – Feb 25 · Pete's Candy Store");
   });
 
+  it('starts today: venue, days and a number of nights are enough', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T15:00:00'));
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" onCreated={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+    fireEvent.click(screen.getByRole('button', { name: /Fri/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'A number of nights' }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 12'), { target: { value: '4' } });
+    expect(screen.getByTestId('residency-summary').textContent).toBe('4 nights · every Fri · Dec 18 – Jan 8 · Blue Note');
+    vi.useRealTimers();
+  });
+
   it('says when the period is over the cap', () => {
     render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} />);
     fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });

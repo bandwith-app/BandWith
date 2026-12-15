@@ -12,6 +12,7 @@ import React, { useMemo, useState } from 'react';
 import { Repeat } from '@/app/components/icons';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Segmented } from '@/app/components/composer/Composer';
+import { todayLocal } from '@/lib/dates';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -80,7 +81,8 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [startTime, setStartTime] = useState('21:00');
   const [endTime, setEndTime] = useState('');
-  const [from, setFrom] = useState('');
+  // Starts today: the first matching weekday from here is the first night.
+  const [from, setFrom] = useState(() => todayLocal());
   const [untilMode, setUntilMode] = useState<'date' | 'count'>('date');
   const [until, setUntil] = useState('');
   const [count, setCount] = useState('');
