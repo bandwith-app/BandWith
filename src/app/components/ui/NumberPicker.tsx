@@ -84,11 +84,12 @@ export const NumberPickButton: React.FC<NumberPickButtonProps> = ({
                 setOpen(false);
               }}
               className={cn(
-                'h-12 min-w-0 px-2 rounded-2xl flex items-center justify-center gap-1 bw-label-md tabular-nums cursor-pointer transition-[transform,colors] active:scale-[var(--press-scale,0.97)]',
+                'relative h-12 min-w-0 px-2 rounded-2xl flex items-center justify-center bw-label-md tabular-nums cursor-pointer transition-[transform,colors] active:scale-[var(--press-scale,0.97)]',
                 on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.14]',
               )}
             >
-              {on && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+              {/* The check sits in the corner so a long value ("120 min") keeps the whole tile on a narrow screen. */}
+              {on && <Check className="absolute top-1.5 right-1.5 w-3 h-3" aria-hidden />}
               <span className="truncate">{show(n)}</span>
             </button>
           );
