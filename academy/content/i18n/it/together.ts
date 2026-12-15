@@ -454,7 +454,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "I conteggi dei liberi arrivano dai calendari di tutti, ma si vede solo il numero (“4 su 5 liberi”), mai chi è occupato né perché.",
+          text: "I conteggi dei liberi arrivano dai calendari di tutti, ma si vede solo il numero (“4 su 5 liberi”), mai chi è occupato né perché. **Chi è libero** nel Calendario aggiunge solo i giorni che i membri hanno segnato occupati e le date della band.",
         },
       ],
     },

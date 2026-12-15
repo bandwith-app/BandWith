@@ -461,7 +461,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'privacy',
-          text: 'The free counts come from everyone\'s calendars, but only the number is shown ("4 of 5 free"), never who is busy or why.',
+          text: 'The free counts come from everyone\'s calendars, but only the number is shown ("4 of 5 free"), never who is busy or why. **Who\'s free** in the Calendar adds only the days members marked busy themselves and the band\'s own dates.',
         },
       ],
     },
