@@ -475,6 +475,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const validityTouchedRef = useRef(false);
   const travelTouchedRef = useRef(false);
   const travelFeeTypedRef = useRef(false);
+  // A travel mode picked since the last venue: that venue's distance then prices only the fee.
+  const travelModeSinceVenueRef = useRef(false);
   const productionTouchedRef = useRef(false);
   // The band `pricingSettings` came from: after a switch they are another band's (or its
   // fallback) until this band's answer lands (Codex on #593).
@@ -1047,7 +1049,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [travelBandId, setTravelBandId] = useState(currentBandId);
   if (travelBandId !== currentBandId) {
     setTravelBandId(currentBandId);
-    if (!isEditing && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
+    if (!isEditing) {
+      // The new band's production prices and defaults, not the last band's.
+      productionTouchedRef.current = false;
+      if (travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) {
+        // From the new band's origin when the venue is known, else at its rates.
+        const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+        if (venueLoc && venueName !== builtinText('TBD')) setVenuePending(venueLoc);
+        else setTravelPending('manual');
+      }
+    }
   }
   const computeTravelFeeForDistance = useCallback(
     (oneWayKm: number) => {
@@ -1064,6 +1075,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     [pricingSettings, allMusicians.length]
   );
 
+  // A venue picked by the user: its distance (and fee, and mode) start afresh.
+  const pickVenueForTravel = (venueLoc: string) => {
+    travelFeeTypedRef.current = false;
+    travelModeSinceVenueRef.current = false;
+    void handleCalculateDistance(venueLoc);
+  };
   const handleCalculateDistance = async (venueLoc: string) => {
     if (!pricingLoadedRef.current) {
       setVenuePending(venueLoc);
@@ -1081,8 +1098,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       const distResult = await calculateTravelDistance(origin, { address: venueLoc });
       if (distResult != null) {
         // Fee and mode from the band's list (now, or when it lands): never the defaults'.
+        // A fee typed or a mode picked since the venue was chosen is the user's.
         setTravelDistanceKm(distResult.distanceKm);
-        setTravelPending('auto');
+        setTravelPending(travelFeeTypedRef.current ? null : travelModeSinceVenueRef.current ? 'manual' : 'auto');
       }
     } finally {
       setIsCalculatingDistance(false);
@@ -1752,6 +1770,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // effects it set off (seasonal fee, add-on quantities, travel) have applied.
   const [pricingSettledFor, setPricingSettledFor] = useState<string | null>(null);
 
+  const travelBusy = travelPending !== null || venuePending !== null || isCalculatingDistance;
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
     // A later press can only hold a waiting save back (Send → draft), never push it on.
@@ -1765,6 +1784,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         setPricingFallbackFor(null);
         setPricingReload(n => n + 1);
       }
+      setPendingCreate({ share: sendImmediately, send: sendToClient, bandId: currentBandId });
+      return;
+    }
+    // A distance still being worked out or priced: the save waits for its fee.
+    if (travelBusy) {
       setPendingCreate({ share: sendImmediately, send: sendToClient, bandId: currentBandId });
       return;
     }
@@ -1797,11 +1821,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (pendingCreate.bandId !== currentBandId) {
       setPendingCreate(null);
     } else if (
-      pricingLoaded &&
-      pricingSettledFor === currentBandId &&
-      !travelPending &&
-      !venuePending &&
-      !isCalculatingDistance
+      (pricingLoaded || (isEditing && !waitsForPricing)) &&
+      (pricingSettledFor === currentBandId || (isEditing && !waitsForPricing)) &&
+      !travelBusy
     ) {
       const p = pendingCreate;
       setPendingCreate(null);
@@ -1846,19 +1868,26 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   );
   // While a save waits for the list, the quote can't change under it (a recipient
   // edited after Send, Codex 12-15): the pane is held, the list says it's loading.
-  const pendingOverlay = (fixed: boolean) =>
-    pendingCreate ? (
+  // 'pane': inside the wizard's own pane (phone, Duo closed / open). 'screen': over the
+  // whole screen, above the composer or the laptop pose's Deck (z 105) and under the Duo
+  // rail (z 190); in the laptop pose the words sit on the lower screen, off the fold.
+  const pendingOverlay = (where: 'pane' | 'screen', lowerScreen = false) => {
+    if (!pendingCreate) return null;
+    const layer = (
       <div
         role="status"
         aria-live="polite"
         className={cn(
-          fixed ? 'fixed inset-0 z-[184]' : 'absolute inset-0 z-[6]',
-          'flex items-center justify-center bg-background/70 backdrop-blur-[2px]'
+          where === 'screen' ? 'fixed inset-0 z-[184]' : 'absolute inset-0 z-[6]',
+          'flex justify-center bg-background/70 backdrop-blur-[2px]',
+          lowerScreen ? 'items-end pb-[22vh]' : 'items-center'
         )}
       >
         <p className="px-5 py-3 rounded-full bg-card bw-body-md text-foreground shadow-lg">{t('Loading your price list…')}</p>
       </div>
-    ) : null;
+    );
+    return where === 'screen' && typeof document !== 'undefined' ? createPortal(layer, document.body) : layer;
+  };
   // The tablet composer: on <body>, above it and its sheets, under the Duo rail (z-190).
   const pricingMissingBanner =
     pricingMissing && typeof document !== 'undefined'
@@ -2134,6 +2163,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             selected={travelMode === 'included'}
             onClick={() => {
               travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
               setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('included');
               setTravelIncluded(true);
@@ -2145,6 +2175,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             selected={travelMode === 'separate'}
             onClick={() => {
               travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
               setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('separate');
               setTravelIncluded(false);
@@ -2158,6 +2189,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             selected={travelMode === 'client_provided'}
             onClick={() => {
               travelTouchedRef.current = true;
+              travelModeSinceVenueRef.current = true;
               setTravelPending(p => (p === 'auto' ? 'manual' : p));
               setTravelMode('client_provided');
               setTravelIncluded(true);
@@ -2273,7 +2305,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 setVenueAddress(isNamedPlace ? place.address || '' : '');
                 if (place.city) setVenueCity(place.city);
                 if (place.country) setVenueCountry(place.country);
-                handleCalculateDistance(place.fullAddress || place.address || place.name || place.city || '');
+                pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
               }}
               placeholder={t('Search venue or location…')}
               className="border-0 pb-0 text-lg font-medium normal-case text-foreground placeholder:text-muted-foreground/60"
@@ -2288,7 +2320,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               selected={venueName === builtinText(loc)}
               onClick={() => {
                 setVenueName(builtinText(loc));
-                if (loc !== 'TBD') handleCalculateDistance(loc);
+                if (loc !== 'TBD') pickVenueForTravel(loc);
               }}
             >
               {builtinText(loc)}
@@ -2637,7 +2669,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             setTravelMode(id);
             setTravelIncluded(id !== 'separate');
             // The mode is the user's now: a waiting distance only prices the fee.
-            setTravelPending(p => (p === 'auto' ? 'manual' : p));
+            travelModeSinceVenueRef.current = true;
+              setTravelPending(p => (p === 'auto' ? 'manual' : p));
             if (id === 'separate' && travelFee === 0 && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
           }}
         />
@@ -3565,6 +3598,14 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </PillButton>
       </div>
     );
+    const editActionsWithNotice = pricingMissing ? (
+      <div className="flex flex-col gap-3">
+        <div onClick={() => setPricingMissing(false)}>{pricingMissingNotice}</div>
+        {editActions}
+      </div>
+    ) : (
+      editActions
+    );
     return (
       <motion.div
         data-modal-open="true"
@@ -3602,16 +3643,17 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <div className="shrink-0">
           {renderLiveEstimateBar()}
           <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
-            <div className="max-w-xl mx-auto w-full">{!laptopPose && editActions}</div>
+            <div className="max-w-xl mx-auto w-full">{!laptopPose && editActionsWithNotice}</div>
           </div>
         </div>
         {/* Laptop pose: the same sections and actions on the Deck. */}
         {renderQuoteDesk(
           <>
             {renderEditAccordionView()}
-            {editActions}
+            {editActionsWithNotice}
           </>,
         )}
+        {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
@@ -4003,7 +4045,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </BwSheet>
         {quoteDesk}
         {pricingMissingBanner}
-        {pendingOverlay(true)}
+        {pendingOverlay('screen')}
       <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
@@ -4131,7 +4173,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </div>
         </>,
       )}
-      {pendingOverlay(false)}
+      {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"

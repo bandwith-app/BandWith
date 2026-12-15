@@ -1526,7 +1526,7 @@ const dict: Dictionary = {
   "Live sample quote": "Orçamento de exemplo ao vivo",
   "markup {amount}": "acréscimo {amount}",
   "incl.": "incl.",
-  "Incl. {rate}% VAT": "IVA {rate}% incl.",
+  "Incl. {tax}": "Incl. {tax}",
   "Pricing sections": "Seções de preços",
   "1. Base pricing model": "1. Modelo de preço base",
   "Fixed flat prices for Solo, Duo, Trio, Full Band or custom acts.": "Preços fixos para solo, duo, trio, banda completa ou formações personalizadas.",

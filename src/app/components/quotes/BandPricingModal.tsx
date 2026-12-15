@@ -50,6 +50,7 @@ import {
 } from '@/lib/services/pricing';
 import { ONLINE_DEPOSITS_ENABLED } from '@/lib/services/pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
+import { quoteTaxCountry, quoteTaxNeutralText, quoteTaxText } from '@/lib/quoteTax';
 import { t, useT, intlLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 
@@ -367,6 +368,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const currencySymbol = symbolFor(settings.currency);
   const distanceUnit = useDistanceUnit();
   const countryPreset = findCountryPreset(settings.country);
+  // The sample's tax word: sales tax in the US, VAT elsewhere, a neutral "Tax" while
+  // no country is known (dollar bands read as US); no tax, just the total (12-15).
+  const sampleTaxRate = Number(settings.default_vat_rate) || 0;
+  const sampleTax =
+    sampleTaxRate <= 0
+      ? ''
+      : quoteTaxCountry(settings.country, settings.currency)
+        ? quoteTaxText(t, { vatRate: sampleTaxRate, currency: settings.currency }, settings.country)
+        : quoteTaxNeutralText(t, { vatRate: sampleTaxRate });
 
   const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -800,7 +810,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             >
               <DotText text={sampleNet} size={28} showGrid label={t('Net {amount}', { amount: sampleNet })} />
               <span className="bw-label-xs opacity-60 whitespace-nowrap">
-                {t('Incl. {rate}% VAT', { rate: settings.default_vat_rate })} {currencySymbol}
+                {sampleTax ? t('Incl. {tax}', { tax: sampleTax }) : t('Total')} {currencySymbol}
                 {sampleQuote.totalWithVat.toLocaleString(intlLocale())}
               </span>
             </div>

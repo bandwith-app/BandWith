@@ -42,7 +42,16 @@ vi.mock('@/lib/services/pricing', async (orig) => {
   };
 });
 vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
-vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
+// The route service: answers nothing, unless a test holds an answer back to release it.
+const route = vi.hoisted(() => ({ km: null as number | null, held: [] as Array<() => void> }));
+vi.mock('@/lib/services/location', () => ({
+  calculateTravelDistance: vi.fn(() =>
+    route.km == null
+      ? Promise.resolve(null)
+      : new Promise((resolve) => route.held.push(() => resolve({ distanceKm: route.km }))),
+  ),
+  venueFields: () => ({}),
+}));
 vi.mock('@/app/components/composer/Composer', async (orig) => ({
   ...(await orig<typeof import('@/app/components/composer/Composer')>()),
   useComposerLayout: () => ({ composer: true, landscape: true }),
@@ -59,6 +68,8 @@ import { WEDDING_SERVICE_PRESETS } from '@/lib/services/pricing';
 
 afterEach(() => {
   cleanup();
+  route.km = null;
+  route.held = [];
   pricing.release = [];
   pricing.fallback = false;
   bandState.band = { id: 'b1', name: 'Hudson Line', members: [] };
@@ -571,6 +582,52 @@ describe('quote: while a save waits, and across bands', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0]);
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(onCreate.mock.calls[0][0].baseFee).toBe(0);
+  }, 20_000);
+});
+
+describe('quote: travel worked out from the venue', () => {
+  const band = { country: 'IT', currency: 'EUR', travel_rate_per_km: 2, free_travel_radius_km: 0, band_origin_address: 'Via Roma 1, Milano' };
+  const releaseRoute = async () => {
+    await act(async () => {
+      const held = route.held;
+      route.held = [];
+      held.forEach((r) => r());
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  };
+
+  it('Save while the venue’s distance is being worked out waits for its fee', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(onCreate).not.toHaveBeenCalled();
+    await releaseRoute();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const saved = onCreate.mock.calls[0][0];
+    expect(saved.travelDistanceKm).toBe(120);
+    expect(saved.travelFee).toBeGreaterThan(0);
+  }, 20_000);
+
+  it('a travel mode picked while the venue waits for the list is kept when its distance comes', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Client arranged' }).slice(-1)[0]);
+    await land();
+    await releaseRoute();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].travelMode).toBe('client_provided');
   }, 20_000);
 });
 
