@@ -37,7 +37,7 @@ const notSaved = (app: App) =>
 /** Open the gig once with signal (its setlist stays on the phone), then lose it and open Stage. */
 async function stageWithoutSignal(app: App, context: import('@playwright/test').BrowserContext) {
   await openWith(app, (db) => {
-    db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Very superstitious, [Ab7]writing on the wall';
+    db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
   });
   await openEvent(app, SEED.gigToday);
   await expect(

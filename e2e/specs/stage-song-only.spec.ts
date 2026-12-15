@@ -156,12 +156,12 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       const title = kind === 'gig' ? SEED.gigToday : WEEKLY;
       // Two songs with words in each setlist.
       const [first, second] = kind === 'gig' ? ['Superstition', 'September'] : ['Paper Boats', 'Harbor Lights'];
-      const [firstText, secondText] = kind === 'gig' ? [/Very superstitious/i, /Do you remember/i] : [/Paper boats on the/i, /Harbor lights/i];
+      const [firstText, secondText] = kind === 'gig' ? [/Neon on the corner/i, /Count the lights along/i] : [/Paper boats on the/i, /Harbor lights/i];
       if (kind === 'gig') {
         await openWith(app, (db) => {
           const song = (t: string) => db.songs.find((s) => s.title === t)!;
-          song('Superstition').lyrics = '[Verse]\n[Ebm]Very superstitious, [Ab7]writing on the wall';
-          song('September').lyrics = '[Verse]\n[Ab]Do you remember the [Gm]twenty-first night';
+          song('Superstition').lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
+          song('September').lyrics = '[Verse]\n[Ab]Count the lights along [Gm]Fulton Street tonight';
         });
       } else {
         await openWithFocusSongs(app);
@@ -214,10 +214,10 @@ for (const kind of ['gig', 'rehearsal'] as const) {
     test(`${kind}: Full screen from the setlist is the song alone (no times, no Stage Manager); Show everything goes back to the setlist`, async ({ app }) => {
       test.skip(isLaptop(), 'the Laptop pose shows the song on the Display and the pads on the Deck: covered above');
       const title = kind === 'gig' ? SEED.gigToday : WEEKLY;
-      const [first, firstText] = kind === 'gig' ? ['Superstition', /Very superstitious/i] : ['Paper Boats', /Paper boats on the/i];
+      const [first, firstText] = kind === 'gig' ? ['Superstition', /Neon on the corner/i] : ['Paper Boats', /Paper boats on the/i];
       if (kind === 'gig') {
         await openWith(app, (db) => {
-          db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Very superstitious, [Ab7]writing on the wall';
+          db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
         });
       } else {
         await openWithFocusSongs(app);

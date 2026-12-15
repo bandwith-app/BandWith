@@ -5,7 +5,7 @@ import { act, render, cleanup, waitFor } from '@testing-library/react';
 // Duo in Laptop pose with Stage mode open: live v2 off keeps the floor wedge
 // (FloorWedgeMode, unchanged); live v2 on gives Stage mode's own deck instead.
 const rows = vi.hoisted(() => ({
-  'sl-a': [{ song: { title: 'Empire State of Mind', artist: 'Jay-Z', duration_seconds: 276, key: 'F#m', bpm: 84, lyrics: '# Verse\n[F#m]Concrete jungle where dreams are made of' } }],
+  'sl-a': [{ song: { title: 'Empire State of Mind', artist: 'Jay-Z', duration_seconds: 276, key: 'F#m', bpm: 84, lyrics: '# Verse\n[F#m]Avenue lights at closing time' } }],
 }));
 vi.mock('@/lib/supabase', () => {
   const builder = () => {

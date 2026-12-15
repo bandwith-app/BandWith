@@ -160,7 +160,7 @@ describe('channel pages', () => {
     expect(text('stage-tempo')).not.toMatch(/Next: Chorus in 2 bars/);
     expect(text('stage-offline')).toMatch(/Offline: 4 of 5 members ready/);
     expect(text('stage-offline')).toMatch(/Who has the setlist on their phone for no signal\./);
-    expect(text('stage-manager')).toMatch(/Audio ready 10\/10/);
+    expect(text('stage-manager')).toMatch(/Audio ready 11\/11/);
     expect(text('stage-manager')).toMatch(/Now playing/);
     expect(text('rider-brings')).toMatch(/BAND BRINGS[\s\S]*VENUE PROVIDES[\s\S]*The venue agreed to this/);
   });

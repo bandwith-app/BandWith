@@ -53,7 +53,7 @@ const chart = {
 const tonight = { v: 1, order: [{ at: 1, label: 'Chorus' }, { at: 0, label: 'Verse' }, { at: 3, label: 'Chorus' }] };
 const songs: StageSong[] = [
   { id: 'r1', songId: 's1', title: 'Hudson Line', key: 'C', bpm: 120, chart, setlistArrangement: tonight } as StageSong,
-  { id: 'r2', songId: 's2', title: 'Valerie', key: 'Eb', bpm: 116, lyrics: 'Well sometimes' },
+  { id: 'r2', songId: 's2', title: 'Valerie', key: 'Eb', bpm: 116, lyrics: 'Rain on the rooftop' },
 ];
 
 const playing = (ms: number): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });

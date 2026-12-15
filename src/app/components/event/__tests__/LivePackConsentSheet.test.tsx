@@ -19,7 +19,7 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn() } }));
 import { LivePackConsentSheet, downloadPackNow } from '../LivePackConsentSheet';
 
 const songs = [
-  { id: 's1', title: 'New York State of Mind', artist: 'Billy Joel', lyrics: 'Some folks like to get away…' },
+  { id: 's1', title: 'New York State of Mind', artist: 'Billy Joel', lyrics: 'Late train over the bridge…' },
   { id: 's2', title: 'Empire State of Mind', artist: 'Jay-Z' },
 ] as never[];
 
