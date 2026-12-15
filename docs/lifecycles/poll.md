@@ -34,7 +34,7 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `home` | Home with the seeded poll "Extra rehearsal next week". |
-| `builderEmpty` | "Availability poll" with its default title (nothing typed) and Publish poll disabled (no slots). |
+| `builderEmpty` | "Availability poll" with its default title (nothing typed); Publish poll offers the days picked (phone) or stays off with no slot (tablet). |
 | `builderTyped` | The builder with the typed title. |
 | `discardPrompt` | "Discard this poll?" with Keep editing and Discard. *(RehearsalPollModal.tsx leave())* |
 | `wizard` | The rehearsal wizard's first step, no "Discard this poll?" and no poll saved. |
