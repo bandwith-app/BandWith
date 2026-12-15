@@ -80,7 +80,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
         </p>
       )}
       {picking && (
-        <BwSheet open onClose={() => setPicking(false)} title={t("Which nights can't you make?")}>
+        <BwSheet open onClose={() => setPicking(false)} title={t("Which nights can't you make?")} tone="light">
           <div className="flex flex-col gap-4">
             <p className="bw-body-md text-muted-foreground">{t('Tick them: the band finds a sub for those. You play all the others.')}</p>
             {nights === null && !error ? (
