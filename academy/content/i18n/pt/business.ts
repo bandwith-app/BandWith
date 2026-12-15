@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Abra **Proposta com opções e condições**.",
-            "Ative **Comparação de opções** para oferecer vários tamanhos de formação lado a lado. O app preenche as opções a partir dos seus pacotes; mude o **Nome da opção**, **Músicos**, **Cachê bruto**, **Desconto** e **Formação / instrumentos** de cada uma, toque em **Adicionar opção** para criar mais, ou remova uma. O PDF ganha uma página de resumo com a tabela comparativa.",
+            "Ative **Comparação de opções** para oferecer vários tamanhos de formação lado a lado. O app preenche as opções a partir dos seus pacotes; mude o **Nome da opção**, **Músicos**, **Cachê bruto**, **Desconto** e **Formação / instrumentos** de cada uma, toque em **Adicionar opção** para criar mais, ou remova uma. O PDF ganha uma página de resumo com a tabela comparativa. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Uma saudação com o nome da banda, o título e o número do orçamento, data, horário, local, cidade, convidados, formação e música.",
             "**O que está incluído**: os itens, o subtotal, o desconto, o IVA, o total, o sinal e a data de validade, além de opções, observações e condições. Um botão **Baixar o PDF**.",
+            "**Escolha sua opção** (orçamento com opções): as opções como cartões com total e sinal; ao escolher uma, o orçamento mostra essa opção. Aceitar é aceitar a opção escolhida.",
             "**Está bom para você?**: para aceitar, o cliente digita o **Nome completo**, marca “Aceito este orçamento ({ref}, versão {n}).” e toca em **Aceitar o orçamento**.",
             "**Recusar o orçamento**: um motivo opcional e depois **Recusar**.",
             "**Perguntas ou alterações?**: o cliente escreve uma mensagem e toca em **Enviar mensagem**. A sua resposta aparece na mesma página.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Você editou o orçamento depois de enviar", "“Atualizado em {date}”. Se ele estava com a página aberta, aceitar mostra “O orçamento acabou de ser atualizado.” e nada é registrado até ele conferir a nova versão."],
             ["Aceito", "“Aceito. Obrigado!” com quem aceitou e quando. Aceitar e recusar somem; ele ainda pode escrever para você."],
+            ["Aceito com uma opção", "“Opção aceita: {option}”. O orçamento passa a ser essa opção e o cliente recebe por e-mail o orçamento final."],
             ["Recusado", "“Você recusou este orçamento.” Ele ainda pode aceitar ou escrever para você."],
             ["Data de validade vencida", "“Este orçamento expirou em {date}.” Aceitar e recusar somem; ele pode escrever para você."],
             ["Link substituído ou desativado", "“Este link não funciona.” e uma dica para pedir um novo à banda."],

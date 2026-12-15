@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um mehrere Besetzungsgrößen nebeneinander anzubieten. Die App füllt die Optionen aus deinen Paketen; ändere bei jeder **Name der Option**, **Musiker**, **Bruttogage**, **Rabatt** und **Besetzung / Instrumente**, tippe auf **Option hinzufügen** für weitere oder entferne eine. Das PDF bekommt eine Übersichtsseite mit der Vergleichstabelle.",
+            "Schalte **Optionsvergleich** ein, um mehrere Besetzungsgrößen nebeneinander anzubieten. Die App füllt die Optionen aus deinen Paketen; ändere bei jeder **Name der Option**, **Musiker**, **Bruttogage**, **Rabatt** und **Besetzung / Instrumente**, tippe auf **Option hinzufügen** für weitere oder entferne eine. Das PDF bekommt eine Übersichtsseite mit der Vergleichstabelle. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Eine Begrüßung mit dem Bandnamen, Titel und Nummer des Angebots, Datum, Uhrzeit, Location, Stadt, Gäste, Besetzung und Musik.",
             "**Was das Angebot umfasst**: die Positionen, Zwischensumme, Rabatt, MwSt., Summe, Anzahlung und Gültigkeitsdatum, dazu Optionen, Notizen und Bedingungen. Ein Button **PDF herunterladen**.",
+            "**Wähl deine Option** (Angebot mit Optionen): die Optionen als Karten mit Summe und Anzahlung; wählt der Kunde eine, zeigt das Angebot diese Option. Mit dem Annehmen nimmt er die gewählte Option an.",
             "**Passt es für dich?**: Zum Annehmen gibt der Kunde **Vor- und Nachname** ein, hakt „Ich nehme dieses Angebot an ({ref}, Version {n}).“ an und tippt auf **Angebot annehmen**.",
             "**Angebot ablehnen**: ein optionaler Grund, dann **Ablehnen**.",
             "**Fragen oder Änderungen?**: Der Kunde schreibt eine Nachricht und tippt auf **Nachricht senden**. Deine Antwort erscheint auf derselben Seite.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Du hast das Angebot nach dem Senden bearbeitet", "„Aktualisiert am {date}“. Hatte er die Seite offen, zeigt die Annahme „Das Angebot wurde gerade aktualisiert.“, und nichts wird gespeichert, bis er die neue Version geprüft hat."],
             ["Angenommen", "„Angenommen. Danke!“ mit wer und wann. Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
+            ["Mit einer Option angenommen", "„Angenommene Option: {option}“. Das Angebot ist jetzt diese Option, und der Kunde bekommt das endgültige Angebot per E-Mail."],
             ["Abgelehnt", "„Du hast dieses Angebot abgelehnt.“ Er kann es trotzdem noch annehmen oder dir schreiben."],
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],

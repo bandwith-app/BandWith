@@ -5934,6 +5934,8 @@ const dict: Dictionary = {
   "Update emailed to {email}": "Actualización enviada por email a {email}",
   "Email the update to {name}": "Enviar la actualización a {name} por email",
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Acaba de salir un email para {email}. Este sale en {seconds} s. Mantén esta pantalla abierta.",
+  "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Para elegir, abre la página del presupuesto que te envió {band}: elige una opción y acéptala allí.",
+  "The client chose {option}": "El cliente eligió {option}",
 };
 
 export default dict;

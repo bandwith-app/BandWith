@@ -699,6 +699,71 @@ async function sendQuoteClientEmail(
 }
 
 /**
+ * 245 (point 8, "choice = acceptance"): the client chose an option on the
+ * page and accepted it; bw_quote_link_respond dispatches this once, after its
+ * commit (server only). The final quote goes to the client the link was
+ * published for, in its language, with the link to the page (which keeps
+ * the final version). No PDF: the multi-option PDF is not the final one.
+ * Everything is read again here: the link must still be accepted, on the
+ * version dispatched, with the chosen option on it. The send is keyed on the
+ * link and that version, so a repeated dispatch sends nothing new.
+ */
+async function sendQuoteFinalEmail(admin: SupabaseClient, caller: Caller, data: { linkId?: unknown; version?: unknown }) {
+  if (caller.kind !== "service") throw new HttpError(403, "The final quote is sent by the server only");
+  const linkId = typeof data?.linkId === "string" && UUID_RE.test(data.linkId) ? data.linkId : null;
+  const version = typeof data?.version === "number" && Number.isInteger(data.version) ? data.version : null;
+  if (!linkId || version === null) throw new HttpError(400, "Missing link");
+  const { data: row } = await admin
+    .from("quote_links")
+    .select(QUOTE_LINK_COLUMNS + ", status, accepted_version, accepted_snapshot")
+    .eq("id", linkId)
+    .maybeSingle();
+  const link = row as (QuoteLinkRow & { status: string; accepted_version: number | null; accepted_snapshot: Record<string, unknown> | null }) | null;
+  const skip = (why: string) => jsonResponse({ success: true, skipped: why });
+  if (!link) return skip("no_link");
+  if (link.revoked_at) return skip("revoked");
+  const snap = link.accepted_snapshot ?? {};
+  const chosen = snap.chosenOption as { label?: unknown } | null | undefined;
+  if (link.status !== "accepted" || link.accepted_version !== version || !chosen) return skip("not_final");
+  const to = String(link.recipient_email ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(to)) return skip("no_client_email");
+  if (!RESEND_API_KEY) return jsonResponse({ success: false, code: "email_not_configured", error: "Email sending is not configured" }, 503);
+
+  const { data: band } = await admin.from("bands").select("name").eq("id", link.band_id).maybeSingle();
+  const lang = pickQuoteEmailLang(link.lang);
+  const ref = clean(snap.ref ?? link.quote?.quote_number, "");
+  const vars = {
+    ...quoteEmailVars({
+      kind: "final",
+      lang,
+      band: clean(band?.name, "BandWith"),
+      ref,
+      event: clean(snap.title ?? link.quote?.event_name, ref),
+      date: quoteEmailDate(snap.date, lang),
+      total: clean(snap.totalLabel, ""),
+      clientName: clean(link.recipient_name, ""),
+      to,
+      url: `${appUrl()}/quote.html?t=${encodeURIComponent(link.token)}`,
+      pdfAttached: false,
+      deposit: quoteDepositLabel(snap, lang),
+      option: clean(chosen.label, ""),
+      brand: snap.brand as QuoteEmailBrand | null | undefined,
+    }),
+    AppURL: appUrl(),
+  };
+  const { subject, html } = renderEmail("quote-link", vars);
+  console.log("Sending quote_final email");
+  // Not a one-email-a-minute slot: the client just acted, and the key (one
+  // per final version) keeps a repeated dispatch from sending twice. After
+  // it, the admin's next email waits its own minute from this one.
+  const result = await resend("/emails", { from: FROM_EMAIL, ...replyTo({ configured: REPLY_TO, person: null }), to: [to], subject, html },
+    quoteEmailIdempotencyKey(link.id, `final-v${version}`));
+  const sentAt = new Date().toISOString();
+  await admin.from("quote_links").update({ last_emailed_at: sentAt }).eq("id", link.id).eq("accepted_version", version);
+  return jsonResponse({ success: true, id: result.id });
+}
+
+/**
  * The final balance of an accepted quote (168), emailed to the client in the
  * quote's language. Everything comes from the database: the recipient, the
  * link and the balance the admin published on the client's page. Same
@@ -829,6 +894,9 @@ serve(async (req) => {
     }
     if ((type as string) === "quote_balance") {
       return await sendQuoteBalanceEmail(admin, caller, requestData as never);
+    }
+    if ((type as string) === "quote_final") {
+      return await sendQuoteFinalEmail(admin, caller, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

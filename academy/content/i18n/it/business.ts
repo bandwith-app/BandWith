@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto.",
+            "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Un saluto con il nome della band, titolo e numero del preventivo, data, orario, locale, città, ospiti, formazione e musica.",
             "**Cosa comprende**: le voci, subtotale, sconto, IVA, totale, acconto e data di validità, più opzioni, note e condizioni. Un pulsante **Scarica il PDF**.",
+            "**Scegli la tua opzione** (preventivo con opzioni): le opzioni come schede con totale e acconto; scegliendone una, il preventivo mostra quell’opzione. Accettando si accetta l’opzione scelta.",
             "**Ti va bene?**: per accettare, il cliente scrive **Nome e cognome**, spunta “Accetto questo preventivo ({ref}, versione {n}).” e tocca **Accetta il preventivo**.",
             "**Rifiuta il preventivo**: un motivo facoltativo, poi **Rifiuta**.",
             "**Domande o modifiche?**: il cliente scrive un messaggio e tocca **Invia messaggio**. La tua risposta compare nella stessa pagina.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Hai modificato il preventivo dopo l’invio", "“Aggiornato il {date}”. Se aveva la pagina aperta, accettando vede “Il preventivo è appena stato aggiornato.” e non viene registrato nulla finché non controlla la nuova versione."],
             ["Accettato", "“Accettato. Grazie!” con chi e quando. Accetta e rifiuta spariscono; può ancora scriverti."],
+            ["Accettato con un’opzione", "“Opzione accettata: {option}”. Il preventivo ora è quell’opzione e il cliente riceve per email il preventivo definitivo."],
             ["Rifiutato", "“Hai rifiutato questo preventivo.” Può ancora accettarlo o scriverti."],
             ["Data di validità superata", "“Questo preventivo è scaduto il {date}.” Accetta e rifiuta spariscono; può scriverti."],
             ["Link sostituito o disattivato", "“Questo link non funziona.” e l’invito a chiederne uno nuovo alla band."],
