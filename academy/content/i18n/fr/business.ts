@@ -203,7 +203,7 @@ const business: AreaText = {
       keywords: ["tarifs", "moteur de devis", "réglages du groupe", "formules", "catalogue", "kilométrage", "tarifs saisonniers", "majoration", "caisse du groupe"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Moteur de devis universel »." },
+        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
         { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements." },
         {
           type: "table",

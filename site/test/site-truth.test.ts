@@ -145,9 +145,9 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Pay, Sent, Received,
     expect(moneyDemo).not.toMatch(/Ivo|[Dd]eputy/);
     expect(/money: \[.*\]/.exec(read('src/look3d/features.ts'))![0]).not.toMatch(/Ivo/);
     const hero = read('src/content/heroUi.ts');
-    expect(hero.slice(hero.indexOf('  money: {'), hero.indexOf("  'rehearsals-polls': {"))).not.toMatch(/Ivo|Deputy/);
+    expect(hero.slice(hero.indexOf('  money: {'), hero.indexOf("  'rehearsals-polls': {"))).not.toMatch(/Ivo|Deputy|\bSubs?\b/);
     // A deputy's column on the money page: the fee offered, never a payout.
-    expect(PAGES.money.roles.lead).toMatch(/a deputy sees the fee offered/);
+    expect(PAGES.money.roles.lead).toMatch(/a sub sees the fee offered/);
   });
 });
 

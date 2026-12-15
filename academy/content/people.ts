@@ -79,10 +79,10 @@ const people: AreaModule = {
           type: 'steps',
           items: [
             'On **Band members**, tap **Invite member** at the bottom.',
+            'First pick their access under **Access**: **Member** (“Sees gigs, rehearsals and songs, and only their own fee”) or **Admin** (“Edits everything, sees clients and money”). Member is selected by default.',
             'Type at least 3 characters of a name or an email address in the search field.',
             'If the person is already on BandWith, they appear under **Found in BandWith**. Tap **Invite** next to them.',
             'If nobody is found, type their full email address and tap **Invite {email}**.',
-            'Before you send, pick the role under **Role**: **Member** (“Can view band content”) or **Admin** (“Manage members, events & settings”). Member is selected by default.',
             'For someone new to BandWith, the sheet then shows the **Invite code**. Tap **Share invite** to send the link and code through any app, or **Copy code**.',
           ],
         },

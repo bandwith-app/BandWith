@@ -211,7 +211,7 @@ const business: AreaModule = {
       keywords: ['rates', 'universal quote engine', 'band settings', 'packages', 'catalog', 'mileage', 'seasonal pricing', 'markup', 'band fund'],
       related: ['create-a-quote', 'quote-price-lines', 'branding-and-payment', 'currency-and-tax'],
       body: [
-        { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Universal quote engine".' },
+        { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Band settings".' },
         { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes.' },
         {
           type: 'table',
@@ -248,7 +248,7 @@ const business: AreaModule = {
           items: [
             'Open the pricing sheet on **Branding & payment** (account hub > **Band settings**, or **Branding & payment** on a quote\'s share screen).',
             'Under **1. Band identity, logo & sign-off**, check the **Band name** and **Band bio / tagline**, then tap **Upload logo**.',
-            'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorised signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
+            'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorized signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
             'Under **2. Payment & bank account**, pick the **Bank account format** (**Europe · IBAN**, **USA · ABA routing**, **Other · SWIFT**), then the **Account holder** and the account details.',
             'Type your **Default payment terms**, for example "Deposit on booking, balance on the event date".',
             'Fill **3. Band contact & legal details** if your clients need them (booking email, phone, website, legal name, tax ID, address).',

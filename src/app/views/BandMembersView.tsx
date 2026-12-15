@@ -783,6 +783,39 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             )}
           </label>
 
+          {/* Access first: chosen before the Invite button below (UX review 12-15). */}
+          <section className="flex flex-col gap-3">
+            <h3 className="bw-label-sm text-sheet-foreground/70">{t('Access')}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { value: 'member', label: t('Member'), desc: t('Sees gigs, rehearsals and songs, and only their own fee') },
+                  { value: 'admin', label: t('Admin'), desc: t('Edits everything, sees clients and money') },
+                ] as const
+              ).map((role) => {
+                const selected = inviteRole === role.value;
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    aria-pressed={selected}
+                    {...keyboardSafeTap(() => setInviteRole(role.value))}
+                    className={cn(
+                      'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
+                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                    )}
+                  >
+                    <span className="bw-label-md flex items-center gap-1.5">
+                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                      {role.label}
+                    </span>
+                    <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {error && (
             <div role="alert" className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08] text-destructive">
               <X className="w-[18px] h-[18px] shrink-0" />
@@ -821,9 +854,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               <p className="bw-body-sm text-sheet-foreground/70">
                 {/* "mar@" is not an address yet: no invite until it is a whole one. */}
                 {!searchQuery.includes('@')
-                  ? t('No users found. Enter an email to invite.')
+                  ? t('Nobody on BandWith by that name. Type their email to invite them.')
                   : isValidEmail(searchQuery)
-                    ? t('User not found. Send them an invitation?')
+                    ? t('Not on BandWith yet. We’ll email them a link to join {band}.', { band: selectedBand?.name || t('the band') })
                     : t('Enter a valid email address.')}
               </p>
               {isValidEmail(searchQuery) && (
@@ -842,39 +875,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               )}
             </div>
           )}
-
-          {/* Role */}
-          <section className="flex flex-col gap-3">
-            <h3 className="bw-label-sm text-sheet-foreground/70">{t('Role')}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { value: 'member', label: t('Member'), desc: t('Can view band content') },
-                  { value: 'admin', label: t('Admin'), desc: t('Manage members, events & settings') },
-                ] as const
-              ).map((role) => {
-                const selected = inviteRole === role.value;
-                return (
-                  <button
-                    key={role.value}
-                    type="button"
-                    aria-pressed={selected}
-                    {...keyboardSafeTap(() => setInviteRole(role.value))}
-                    className={cn(
-                      'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
-                    )}
-                  >
-                    <span className="bw-label-md flex items-center gap-1.5">
-                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                      {role.label}
-                    </span>
-                    <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
 
           {inviteSuccess && (
             <div role="status" className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">

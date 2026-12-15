@@ -71,7 +71,7 @@ export const FIELDS = SECTIONS.flatMap((s) => s.fields);
 export const WHO: Record<Role, { name: string; person: string; line: string }> = {
   admin: { name: 'Admin', person: 'Leo M., who books the gigs', line: 'Runs the deal: the client, the quote, the contract, the deposit and every fee.' },
   member: { name: 'Member', person: 'Sara, who sings', line: 'Gets what she needs to play: times, the address, setlist and rider to read, and her own fee.' },
-  deputy: { name: 'Deputy', person: 'Ivo M., covering keys', line: 'Gets only the request: when, where, the role and the fee offered. The street address arrives once he says yes.' },
+  deputy: { name: 'Sub', person: 'Ivo M., covering keys', line: 'Gets only the request: when, where, the role and the fee offered. The street address arrives once he says yes.' },
 };
 
 /** Why a field isn't on this role's phone. */
