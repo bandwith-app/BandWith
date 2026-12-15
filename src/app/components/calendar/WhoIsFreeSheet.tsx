@@ -51,14 +51,14 @@ const Cell: React.FC<{ kind: FreeCell }> = ({ kind }) => {
   if (kind === 'busy') {
     return (
       <span
-        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] leading-none text-muted-foreground shadow-[inset_0_0_0_1.5px_var(--border)]"
+        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] leading-none text-sheet-foreground/80 shadow-[inset_0_0_0_1.5px_currentColor]"
         aria-hidden="true"
       >
         ✕
       </span>
     );
   }
-  return <span className="w-2.5 h-2.5 rounded-full bg-foreground" aria-hidden="true" />;
+  return <span className="w-2.5 h-2.5 rounded-full bg-sheet-foreground" aria-hidden="true" />;
 };
 
 export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, bandId, bandName, members, events, startDay, today, currentUserId }) => {
@@ -117,10 +117,10 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                     key={d}
                     scope="col"
                     abbr={dateName(day(d), { weekday: 'long', month: 'long', day: 'numeric' })}
-                    className={cn('pb-2 text-center font-normal', d === today && 'text-foreground')}
+                    className={cn('pb-2 text-center font-normal', d === today && 'text-sheet-foreground')}
                   >
-                    <span className="block bw-label-sm text-muted-foreground">{dateName(day(d), { weekday: 'narrow' })}</span>
-                    <span className={cn('mt-1 mx-auto w-7 h-7 rounded-full flex items-center justify-center bw-label-md', d === today && 'bg-foreground text-background')}>
+                    <span className="block bw-label-sm text-sheet-foreground/70">{dateName(day(d), { weekday: 'narrow' })}</span>
+                    <span className={cn('mt-1 mx-auto w-7 h-7 rounded-full flex items-center justify-center bw-label-md', d === today && 'bg-sheet-foreground text-sheet')}>
                       {day(d).getDate()}
                     </span>
                   </th>
@@ -135,7 +135,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                   <tr key={m.userId}>
                     <th scope="row" className="py-1.5 pr-1 text-left font-normal">
                       <span
-                        className="w-9 h-9 rounded-full bg-foreground/10 flex items-center justify-center bw-label-sm"
+                        className="w-9 h-9 rounded-full bg-sheet-foreground/15 flex items-center justify-center bw-label-sm"
                         title={name}
                       >
                         {personInitials(person)}
@@ -155,7 +155,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-muted-foreground">{t('Free')}</th>
+                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free')}</th>
                 {grid.free.map((n, i) => (
                   <td key={days[i]} className="pt-2 text-center bw-label-sm" data-testid="who-is-free-count">
                     {n}/{members.length}
@@ -169,22 +169,22 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
         <div className="flex items-center gap-4 flex-wrap">
           <span className="flex items-center gap-2">
             <Cell kind="free" />
-            <span className="bw-label-sm text-muted-foreground">{t('Free')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('Free')}</span>
           </span>
           <span className="flex items-center gap-2">
             <Cell kind="busy" />
-            <span className="bw-label-sm text-muted-foreground">{t('Marked busy')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('Marked busy')}</span>
           </span>
           <span className="flex items-center gap-2">
             <Cell kind="gig" />
-            <span className="bw-label-sm text-muted-foreground">{t('gig')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('gig')}</span>
           </span>
           <span className="flex items-center gap-2">
             <Cell kind="rehearsal" />
-            <span className="bw-label-sm text-muted-foreground">{t('rehearsal')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('rehearsal')}</span>
           </span>
         </div>
-        <p className="bw-body-sm text-muted-foreground">
+        <p className="bw-body-sm text-sheet-foreground/70">
           {t("Shows the days each member marked busy and the band's own dates. Other calendars only count toward the free totals.")}
         </p>
       </div>
