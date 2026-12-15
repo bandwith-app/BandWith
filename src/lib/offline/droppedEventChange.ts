@@ -19,6 +19,9 @@ const FIELDS: Array<[key: string, label: string, kind?: 'time']> = [
   ['notes', 'notes'],
 ];
 
+/** A queued gig or rehearsal change (the queue holds other kinds too, like an invite answer). */
+export const isEventMutation = (type: string): boolean => type === 'create_event' || type === 'update_event' || type === 'delete_event';
+
 /**
  * An offline gig or rehearsal change the server kept refusing, as the
  * "Not saved" list keeps it (audit 12-15 C-17): which gig ("Friday at The

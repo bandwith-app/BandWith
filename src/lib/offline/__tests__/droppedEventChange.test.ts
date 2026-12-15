@@ -46,3 +46,11 @@ describe('a refused offline gig change, kept (C-17)', () => {
     expect(refusedText(kept, t)).toBe('Friday at The Loft · title: Friday at The Loft · fee: 1200');
   });
 });
+
+describe('only gig and rehearsal changes go to "Not saved"', () => {
+  it('an invite answer in the same queue is not an event change', async () => {
+    const { isEventMutation } = await import('../droppedEventChange');
+    expect(['create_event', 'update_event', 'delete_event'].every(isEventMutation)).toBe(true);
+    expect(isEventMutation('rsvp')).toBe(false);
+  });
+});

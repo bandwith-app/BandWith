@@ -62,7 +62,7 @@ import { respondToOwnInvite, InviteResponseError, getOwnInviteStatus, inviteSett
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { refusedEventChange } from "@/lib/offline/droppedEventChange";
+import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
@@ -578,15 +578,17 @@ export default function AuthenticatedApp() {
   }, (dropped) => {
     // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
+    // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
     const me = user?.id;
+    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type));
     const kept = me
-      ? dropped.filter((d) =>
+      ? eventChanges.filter((d) =>
           keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused'),
         ).length
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     setSaveToast({
-      message: kept === dropped.length
+      message: kept > 0 && kept === dropped.length
         ? dropped.length > 1
           ? t("Couldn't save {count} offline changes. They're kept in {place}.", { count: dropped.length, place })
           : t("Couldn't save {count} offline change. It's kept in {place}.", { count: dropped.length, place })
