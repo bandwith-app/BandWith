@@ -27,7 +27,8 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
+-- 187 → 245.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -111,7 +112,9 @@ FROM (VALUES
   ('bw_mark_chat_read', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),
-  ('bw_quote_link_respond', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
+  -- 245 adds a six-argument respond with p_option from 187's body and keeps 187's five-argument
+  -- one as its wrapper (187 → 245, hard: its guard raises without 187). Both name p_option, 187 never.
+  ('bw_quote_link_respond', '245', '183, 187', 'p_option'),
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),

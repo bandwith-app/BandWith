@@ -84,6 +84,13 @@ describe('send-email uses them (both quote handlers)', () => {
     expect(sendEmail.match(/await claimQuoteEmailSlot\(/g)?.length).toBe(2);
     expect(sendEmail).not.toMatch(/update\(\{ last_emailed_at: new Date\(\)\.toISOString\(\) \}\)/);
   });
+  it('the final quote (245) takes no slot: one key per final version, the time noted after the send', () => {
+    const fin = sendEmail.slice(sendEmail.indexOf('async function sendQuoteFinalEmail'), sendEmail.indexOf('async function sendQuoteBalanceEmail'));
+    expect(fin).not.toMatch(/claimQuoteEmailSlot\(/);
+    expect(fin).toMatch(/quoteEmailIdempotencyKey\(link\.id, `final-v\$\{version\}`\)/);
+    expect(fin.indexOf('last_emailed_at: sentAt')).toBeGreaterThan(fin.indexOf('await resend('));
+    expect(fin).toMatch(/\.eq\("accepted_version", version\)/);
+  });
   it('a balance email for another version: 409 before anything is sent', () => {
     const balance = sendEmail.slice(sendEmail.indexOf('async function sendQuoteBalanceEmail'));
     const stale = balance.indexOf('staleBalanceVersion(');
