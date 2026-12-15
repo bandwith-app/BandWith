@@ -57,7 +57,16 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
     setCurrentInvite({});
   };
 
+  // A whole address typed but not added with "+" yet: Send takes it too (as a
+  // member), so the main button never looks dead with an email in the field.
+  const typedEmail = emailInput.toLowerCase().trim();
+  const typedReady = isValidEmail(typedEmail) && !invites.some((i) => i.email === typedEmail);
+
   const handleSubmit = async () => {
+    if (typedReady) {
+      addInvite({ email: typedEmail, permission: 'member' });
+      setEmailInput('');
+    }
     setIsSubmitting(true);
     // Sent as this step closes (the band exists: OnboardingContext), and
     // again at the end for any that couldn't go.
@@ -96,7 +105,7 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
 
   const { step, total } = wizardStep(path, 'invite');
   // Back from a later step, some may be sent already: the button counts the rest.
-  const unsent = invites.filter((i) => !sentInvites[i.email]).length;
+  const unsent = invites.filter((i) => !sentInvites[i.email]).length + (typedReady ? 1 : 0);
 
   const initialsFor = (invite: MemberInvite) => {
     const source = invite.name?.trim() || invite.email.split('@')[0];
@@ -113,6 +122,9 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
     vocals: t('Vocals'),
     keys: t('Keys'),
     saxophone: t('Saxophone'),
+    trumpet: t('Trumpet'),
+    violin: t('Violin'),
+    dj: t('DJ'),
   };
   const roleLabel = (role: string) => {
     const inst = INSTRUMENTS.find((i) => i.label === role);
@@ -122,7 +134,7 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
   const metaFor = (invite: MemberInvite) => {
     if (invite.permission === 'admin')
       return invite.role ? t('Admin · {role}', { role: roleLabel(invite.role) }) : t('Admin · full access');
-    return invite.role ? t('Musician · {role}', { role: roleLabel(invite.role) }) : t('Musician');
+    return invite.role ? t('Member · {role}', { role: roleLabel(invite.role) }) : t('Member');
   };
 
   return (
@@ -138,8 +150,8 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
           </PillButton>
           <PillButton
             onClick={handleSubmit}
-            disabled={invites.length === 0 || isSubmitting}
-            loading={isSubmitting && invites.length > 0}
+            disabled={(invites.length === 0 && !typedReady) || isSubmitting}
+            loading={isSubmitting && (invites.length > 0 || typedReady)}
             trailingIcon={<Send className="w-5 h-5" />}
           >
             {unsent > 0
@@ -246,7 +258,10 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
         </PillButton>
       )}
 
-      <p className="bw-body-sm text-muted-foreground">{t('You can invite more members later from Band members.')}</p>
+      {/* What happens next: what they get and what they'll see. */}
+      <p className="bw-body-sm text-muted-foreground">
+        {t('Each one gets an email with a link to join. Members see gigs, rehearsals and songs, and only their own fee. You can invite more later from Band members.')}
+      </p>
 
       {/* Invite Detail Sheet */}
       <AnimatePresence>
@@ -298,10 +313,10 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
                   {/* Role/Instrument */}
                   <div className="flex flex-col gap-3">
                     <p id="invite-role-label" className="bw-label-sm text-muted-foreground">
-                      {t('Role / instrument')}
+                      {t('Instrument')}
                     </p>
                     <div role="group" aria-labelledby="invite-role-label" className="flex flex-wrap gap-2">
-                      {INSTRUMENTS.slice(0, 6).map((inst) => (
+                      {INSTRUMENTS.filter((i) => i.id !== 'other').map((inst) => (
                         <ChoicePill
                           key={inst.id}
                           selected={currentInvite.role === inst.label}
@@ -322,13 +337,13 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
                   {/* Permission */}
                   <div className="flex flex-col gap-3">
                     <p id="invite-permission-label" className="bw-label-sm text-muted-foreground">
-                      {t('Permission')}
+                      {t('Access')}
                     </p>
                     <div role="radiogroup" aria-labelledby="invite-permission-label" className="flex flex-col gap-2">
                       {(
                         [
-                          { id: 'member', label: t('Member'), hint: t('Limited access') },
-                          { id: 'admin', label: t('Admin'), hint: t('Full access') },
+                          { id: 'member', label: t('Member'), hint: t('Sees gigs, rehearsals and songs, and only their own fee') },
+                          { id: 'admin', label: t('Admin'), hint: t('Edits everything, sees clients and money') },
                         ] as const
                       ).map((opt) => {
                         const selected =

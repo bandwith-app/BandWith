@@ -47,7 +47,7 @@ describe('Ready to rock: inviting the band', () => {
   it('with only you in the band, inviting is the main button and the dashboard stays', () => {
     render(<CompletionScreen onComplete={() => {}} />);
     const invite = screen.getByRole('button', { name: 'Invite your bandmates' });
-    const dash = screen.getByRole('button', { name: 'Go to dashboard' });
+    const dash = screen.getByRole('button', { name: 'Go to Home' });
     expect(invite.compareDocumentPosition(dash) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(main()).toBe(invite);
   });
@@ -56,7 +56,9 @@ describe('Ready to rock: inviting the band', () => {
     onboarding.invites = [{ email: 'sam.lee@example.com' }];
     render(<CompletionScreen onComplete={() => {}} />);
     expect(screen.getByText('sam.lee@example.com')).toBeTruthy();
-    expect(main()).toBe(screen.getByRole('button', { name: 'Go to dashboard' }));
+    // What happens next (UX review 12-15): what they get and where they show.
+    expect(screen.getByText(/They get an email with a link to join/).textContent).toMatch(/Invited in Band members/);
+    expect(main()).toBe(screen.getByRole('button', { name: 'Go to Home' }));
   });
 
   it('solo: no invite', () => {

@@ -7,10 +7,11 @@ import {
   X,
   Music,
   Upload,
-  Clock,
 } from '@/app/components/icons';
 import { useOnboarding, OnboardingSong } from '@/lib/OnboardingContext';
-import { analyzeSongList, decodeSongListBytes, parseDuration, SONG_LIST_ACCEPT } from '@/lib/songListImport';
+import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT } from '@/lib/songListImport';
+import { DurationField, durationSeconds } from '@/app/components/songs/DurationField';
+import { KeyField } from '@/app/components/songs/KeyField';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { ChoicePill, OnboardingSheet, WizardTop, wizardStep } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
@@ -113,7 +114,8 @@ export const AddSongs: React.FC<AddSongsProps> = ({
 
   // Custom song form
   const [customSong, setCustomSong] = useState<Partial<OnboardingSong>>({});
-  const [durationInput, setDurationInput] = useState('');
+  const [durMin, setDurMin] = useState('');
+  const [durSec, setDurSec] = useState('');
 
   const formatDuration = (seconds?: number) => {
     if (!seconds) return '--:--';
@@ -181,14 +183,15 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       id: `custom-${Date.now()}`,
       title: customSong.title.trim(),
       artist: customSong.artist?.trim(),
-      duration: customSong.duration,
+      duration: durationSeconds(durMin, durSec),
       bpm: customSong.bpm,
       key: customSong.key,
       source: 'manual',
     });
 
     setCustomSong({});
-    setDurationInput('');
+    setDurMin('');
+    setDurSec('');
     setShowAddModal(false);
   };
 
@@ -397,61 +400,28 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                     placeholder={t('Enter artist name')}
                   />
 
+                  <DurationField min={durMin} sec={durSec} onMin={setDurMin} onSec={setDurSec} />
+
                   <div className="grid grid-cols-2 gap-3">
                     <PillField
-                      label={t('Duration')}
-                      type="text"
-                      placeholder="3:30"
-                      inputMode="numeric"
-                      value={durationInput}
-                      onChange={(e) => {
-                        setDurationInput(e.target.value);
-                        setCustomSong((prev) => ({ ...prev, duration: parseDuration(e.target.value) }));
-                      }}
-                      icon={<Clock className="w-4 h-4" strokeWidth={1.75} />}
-                    />
-                    <PillField
                       label="BPM"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
-                      value={customSong.bpm || ''}
-                      onChange={(e) =>
-                        setCustomSong((prev) => ({
-                          ...prev,
-                          bpm: parseInt(e.target.value) || undefined,
-                        }))
-                      }
+                      pattern="[0-9]*"
+                      maxLength={3}
+                      value={customSong.bpm ? String(customSong.bpm) : ''}
+                      onChange={(e) => {
+                        const n = parseInt(e.target.value.replace(/\D/g, '').slice(0, 3), 10);
+                        setCustomSong((prev) => ({ ...prev, bpm: n > 0 ? n : undefined }));
+                      }}
                       placeholder="120"
                     />
-                  </div>
-
-                  {/* Key */}
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="custom-song-key" className="bw-label-sm text-muted-foreground">
-                      {t('Key')}
-                    </label>
-                    <select
+                    <KeyField
                       id="custom-song-key"
+                      label={t('Key')}
                       value={customSong.key || ''}
-                      onChange={(e) => setCustomSong((prev) => ({ ...prev, key: e.target.value }))}
-                      className="w-full h-[52px] px-4 rounded-full bg-field border border-border text-foreground text-[18px] font-medium outline-none focus:border-2 focus:border-foreground appearance-none"
-                    >
-                      <option value="">{t('Select key')}</option>
-                      <option value="C">{t('C Major')}</option>
-                      <option value="Cm">{t('C Minor')}</option>
-                      <option value="D">{t('D Major')}</option>
-                      <option value="Dm">{t('D Minor')}</option>
-                      <option value="E">{t('E Major')}</option>
-                      <option value="Em">{t('E Minor')}</option>
-                      <option value="F">{t('F Major')}</option>
-                      <option value="Fm">{t('F Minor')}</option>
-                      <option value="G">{t('G Major')}</option>
-                      <option value="Gm">{t('G Minor')}</option>
-                      <option value="A">{t('A Major')}</option>
-                      <option value="Am">{t('A Minor')}</option>
-                      <option value="B">{t('B Major')}</option>
-                      <option value="Bm">{t('B Minor')}</option>
-                    </select>
+                      onChange={(key) => setCustomSong((prev) => ({ ...prev, key }))}
+                    />
                   </div>
 
                   <PillButton
