@@ -28,6 +28,9 @@ await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+-- As on Supabase: what a migration creates in public is granted to the API roles unless it revokes it.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
@@ -307,13 +310,40 @@ r = await as(ADA, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ids[0
 ok(!r.error && await count(`SELECT count(*) n FROM notifications WHERE type = 'event_cancelled'`) === 2,
   'cancelling one night by hand still tells the band (the per-night notice is kept)');
 
+// ── The bulk mark cannot be forged ──────────────────────────────────────────
+// Only the residency RPCs (SECURITY DEFINER) write a mark, for the current
+// transaction, and remove it before returning. A client can neither write one
+// nor call the helper, and the old session setting silences nothing.
+r = await as(ADA, `INSERT INTO gig_series_bulk_marks (txid, series_id) VALUES (txid_current(), $1)`, [SID]);
+ok(!!r.error, `an admin cannot write a bulk mark (${r.error ?? 'written'})`);
+r = await as(ADA, `SELECT txid FROM gig_series_bulk_marks`);
+ok(!!r.error, `nor read the marks (${r.error ?? 'read'})`);
+r = await as(ADA, `SELECT public.bw_series_bulk($1, true)`, [SID]);
+ok(!!r.error, `nor call the helper that writes one (${r.error ?? 'called'})`);
+r = await as(null, `SELECT public.bw_series_bulk($1, true)`, [SID]);
+ok(!!r.error, `anon neither (${r.error ?? 'called'})`);
+ok(await count(`SELECT count(*) n FROM gig_series_bulk_marks`).catch(() => -1) === 0, 'no mark is left after the RPCs above');
+{
+  await db.query(`DELETE FROM notifications`);
+  const night = (await db.query(`SELECT id FROM events WHERE series_id = $1 AND lower(coalesce(status, '')) <> 'cancelled' ORDER BY event_date LIMIT 1`, [SID])).rows[0]?.id;
+  const claims = JSON.stringify({ sub: ADA, role: 'authenticated' });
+  // Session-wide (false) and transaction-local (true) forged settings, with the value 250 once used.
+  await db.exec(`SELECT set_config('bw.gig_series_bulk', '${SID}', false)`);
+  await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims', '${claims}', true);
+    SELECT set_config('bw.gig_series_bulk', '${SID}', true); SELECT set_config('bw.gig_series_bulk_txid', txid_current()::text, true);
+    UPDATE events SET start_time = '22:15' WHERE id = '${night}'; COMMIT;`);
+  await db.exec(`RESET bw.gig_series_bulk`);
+  ok(!!night && await count(`SELECT count(*) n FROM notifications WHERE type = 'event_update'`) === 2,
+    'a client-set bw.gig_series_bulk silences nothing: a residency night changed by hand still tells the band');
+}
+
 // ── Gigs and rehearsals outside a residency notify exactly as before ───────
 // The one object 250 adds on an existing table is a BEFORE INSERT trigger on
-// notifications; it lets every row through unless a residency RPC set
-// bw.gig_series_bulk AND the notice is about a night of that series. Proof:
-// the same time change and cancel on a plain gig and a rehearsal give the same
-// notices, field by field, with the trigger, without it, and while another
-// series' bulk flag is set.
+// notifications; it lets every row through unless a residency RPC marked this
+// transaction for a series AND the notice is about a night of that series.
+// Proof: the same time change and cancel on a plain gig and a rehearsal give
+// the same notices, field by field, with the trigger, without it, and while
+// another series is marked in the same transaction.
 const plainNotices = async (mode) => {
   await db.query(`DELETE FROM notifications`);
   await db.query(`DELETE FROM events WHERE title IN ('Plain gig', 'Plain rehearsal')`);
@@ -323,10 +353,10 @@ const plainNotices = async (mode) => {
   for (const e of ev) {
     await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'confirmed'), ($1, $3, 'confirmed'), ($1, $4, 'pending')`, [e, ADA, MARTA, LEO]);
   }
-  const flag = mode === 'flag' ? `SELECT set_config('bw.gig_series_bulk', '${SID}', true);` : '';
+  const mark = mode === 'mark' ? `INSERT INTO gig_series_bulk_marks (txid, series_id) VALUES (txid_current(), '${SID}');` : '';
   for (const e of ev) {
     const claims = JSON.stringify({ sub: ADA, role: 'authenticated' });
-    await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims', '${claims}', true); ${flag}
+    await db.exec(`BEGIN; ${mark} SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims', '${claims}', true);
       UPDATE events SET start_time = '21:30' WHERE id = '${e}'; UPDATE events SET status = 'cancelled' WHERE id = '${e}'; COMMIT;`);
   }
   const rows = (await db.query(`SELECT n.user_id, n.band_id, n.type, n.title, n.body, n.data, n.priority, n.reference_type, e.title AS ev
@@ -334,12 +364,12 @@ const plainNotices = async (mode) => {
   return JSON.stringify(rows.map((x) => ({ ...x, data: Object.keys(x.data).sort() })));
 };
 const withTrigger = await plainNotices('plain');
-const withFlag = await plainNotices('flag');
+const withMark = await plainNotices('mark');
 await db.exec(`DROP TRIGGER IF EXISTS bw_notifications_0_gig_series_bulk ON public.notifications`);
 const withoutTrigger = await plainNotices('plain');
 ok(JSON.parse(withoutTrigger).length === 8, `without 250's trigger a plain gig + rehearsal give 8 notices (2 people × update + cancel × 2) (${JSON.parse(withoutTrigger).length})`);
 ok(withTrigger === withoutTrigger, 'a plain gig and a rehearsal notify exactly as before 250 (same rows, same fields)');
-ok(withFlag === withoutTrigger, "another residency's bulk flag never silences a plain gig or rehearsal");
+ok(withMark === withoutTrigger, "another residency's bulk mark never silences a plain gig or rehearsal");
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

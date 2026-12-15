@@ -290,23 +290,46 @@ END;
 $f$;
 
 -- ── Dropping per-night notices inside a bulk change ─────────────────────────
--- bw.gig_series_bulk names the series being changed by one of the RPCs below
--- (set_config(..., true): this transaction only). Per-night change notices
--- for that series' nights are not written; the RPC writes one summary.
+-- While one of the RPCs below changes a series, it writes (series, this
+-- transaction's id) into gig_series_bulk_marks; per-night change notices for
+-- that series' nights are not written then, and the RPC writes one summary.
+-- The mark cannot be forged: clients have no grant on the table nor on
+-- bw_series_bulk(), only these SECURITY DEFINER RPCs write it, it names the
+-- current transaction (txid_current()), and it is removed before the RPC
+-- returns (a failed RPC rolls it back). Outside those RPCs every notice is
+-- written exactly as before.
+CREATE TABLE IF NOT EXISTS public.gig_series_bulk_marks (
+  txid bigint NOT NULL,
+  series_id uuid NOT NULL REFERENCES public.gig_series(id) ON DELETE CASCADE,
+  PRIMARY KEY (txid, series_id)
+);
+ALTER TABLE public.gig_series_bulk_marks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.gig_series_bulk_marks FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_series_bulk(p_series uuid, p_on boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  IF p_on THEN
+    INSERT INTO gig_series_bulk_marks (txid, series_id) VALUES (txid_current(), p_series) ON CONFLICT DO NOTHING;
+  ELSE
+    DELETE FROM gig_series_bulk_marks WHERE txid = txid_current() AND series_id = p_series;
+  END IF;
+END;
+$f$;
+
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_series_bulk_quiet()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
-DECLARE
-  v_series text := nullif(current_setting('bw.gig_series_bulk', true), '');
 BEGIN
-  IF v_series IS NULL OR NEW.type NOT IN ('event_update', 'event_cancelled', 'fee_changed') THEN
+  IF NEW.type NOT IN ('event_update', 'event_cancelled', 'fee_changed') THEN
     RETURN NEW;
   END IF;
   IF coalesce(NEW.data ->> 'series_summary', '') = 'true' THEN
     RETURN NEW;
   END IF;
-  IF EXISTS (SELECT 1 FROM events e
-             WHERE e.id = coalesce(nullif(NEW.data ->> 'event_id', ''), NEW.reference_id::text)::uuid
-               AND e.series_id::text = v_series) THEN
+  IF EXISTS (SELECT 1 FROM gig_series_bulk_marks m
+               JOIN events e ON e.series_id = m.series_id
+             WHERE m.txid = txid_current()
+               AND e.id = coalesce(nullif(NEW.data ->> 'event_id', ''), NEW.reference_id::text)::uuid) THEN
     RETURN NULL;
   END IF;
   RETURN NEW;
@@ -538,7 +561,7 @@ BEGIN
     SELECT coalesce(array_agg(l.user_id ORDER BY l.user_id), '{}') INTO v_new_ids FROM public.bw_series_lineup(s.band_id, v_new) l;
   END IF;
   IF p_apply THEN
-    PERFORM set_config('bw.gig_series_bulk', s.id::text, true);
+    PERFORM public.bw_series_bulk(s.id, true);
   END IF;
 
   FOR n IN SELECT e.id, e.start_time, e.end_time, e.fee FROM events e
@@ -659,7 +682,7 @@ BEGIN
     UPDATE gig_series SET start_time = v_start, end_time = v_end,
                           night_fee = CASE WHEN v_fee THEN v_night_fee ELSE night_fee END, updated_at = now()
      WHERE id = s.id;
-    PERFORM set_config('bw.gig_series_bulk', '', true);
+    PERFORM public.bw_series_bulk(s.id, false);
   END IF;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept));
 END;
@@ -685,7 +708,7 @@ BEGIN
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_member(s.band_id, auth.uid()) THEN
     RAISE EXCEPTION 'residency_not_member' USING ERRCODE = '42501';
   END IF;
-  PERFORM set_config('bw.gig_series_bulk', s.id::text, true);
+  PERFORM public.bw_series_bulk(s.id, true);
   UPDATE event_members em SET status = 'declined', responded_at = now(), decline_reason = coalesce(em.decline_reason, 'residency')
    FROM events e
    WHERE e.id = em.event_id AND e.series_id = s.id AND e.event_date >= v_today AND em.user_id = auth.uid()
@@ -711,7 +734,7 @@ BEGIN
                          'date_list', to_jsonb(coalesce(v_out, '{}'))),
       jsonb_build_object('kind', 'residency_answer', 'series_id', s.id, 'member_id', auth.uid()), NULL);
   END LOOP;
-  PERFORM set_config('bw.gig_series_bulk', '', true);
+  PERFORM public.bw_series_bulk(s.id, false);
   RETURN jsonb_build_object('nights', v_total, 'in', v_in, 'out', coalesce(cardinality(v_out), 0));
 END;
 $f$;
@@ -735,7 +758,7 @@ BEGIN
   END IF;
   SELECT coalesce(array_agg(id ORDER BY event_date), '{}') INTO v_ids FROM events
    WHERE series_id = s.id AND event_date > p_last_night AND lower(coalesce(status, '')) NOT IN ('cancelled', 'canceled');
-  PERFORM set_config('bw.gig_series_bulk', s.id::text, true);
+  PERFORM public.bw_series_bulk(s.id, true);
   FOR m IN SELECT DISTINCT em.user_id FROM event_members em
            WHERE em.event_id = ANY (v_ids) AND em.user_id <> auth.uid() AND lower(coalesce(em.status, '')) <> 'declined' LOOP
     PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_cancelled', 'end.title', 'end.body',
@@ -746,7 +769,7 @@ BEGIN
   UPDATE gig_series SET status = 'ended', ended_at = now(), end_date = least(coalesce(end_date, p_last_night), p_last_night),
                         updated_at = now()
    WHERE id = s.id;
-  PERFORM set_config('bw.gig_series_bulk', '', true);
+  PERFORM public.bw_series_bulk(s.id, false);
   RETURN jsonb_build_object('cancelled', cardinality(v_ids));
 END;
 $f$;
@@ -779,7 +802,7 @@ $f$;
 
 -- ── Grants ──────────────────────────────────────────────────────────────────
 REVOKE ALL ON FUNCTION public.bw_series_lang(uuid), public.bw_series_date(date, text),
-  public.bw_series_text(text, text, jsonb), public.bw_trg_gig_series_bulk_quiet(),
+  public.bw_series_text(text, text, jsonb), public.bw_trg_gig_series_bulk_quiet(), public.bw_series_bulk(uuid, boolean),
   public.bw_series_notify(uuid, uuid, text, text, text, jsonb, jsonb, uuid, boolean),
   public.bw_series_lineup(uuid, jsonb), public.bw_series_add_nights(uuid, date[]),
   public.bw_series_invite(uuid, uuid[], boolean)

@@ -249,7 +249,7 @@ marker(m, f, txt) AS (VALUES
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
-  ('250', 'bw_update_gig_series', 'PERFORM set_config(''bw.gig_series_bulk'', s.id::text, true);'),
+  ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
