@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Controlla la scheda di riepilogo: titolo, data e orari, locale e formazione. Tocca **Formazione** o **Data e locale** per tornare indietro.",
             "Apri **Scaletta e brani** per aggiungere brani (facoltativo). Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
-            "Apri **Al chiuso o all’aperto** (facoltativo) e scegli l’**Ambiente**: **Interno** o **Esterno**.",
+            "Apri **Logistica, ospiti e ambiente** (facoltativo): **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
             "Apri **Attività e note per la band** (facoltativo): carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
-            "Leggi la riga sopra i pulsanti: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
+            "Leggi la riga sotto la scheda di riepilogo: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Orari, locale e logistica del gig",
-      summary: "Orari di inizio e fine, orari di ritrovo, show che finiscono dopo mezzanotte, ricerca del locale, previsioni e ambiente.",
+      summary: "Orari di inizio e fine, orari di ritrovo, show che finiscono dopo mezzanotte, ricerca del locale, previsioni, ambiente e ospiti.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["carico", "soundcheck", "orario di ritrovo", "dopo mezzanotte", "locale", "indirizzo", "meteo", "previsioni", "ospiti", "interno", "esterno"],
@@ -357,6 +357,8 @@ const gigs: AreaText = {
           items: [
             "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
+            "**Ospiti stimati**: usa i pulsanti meno e più (a passi di 10) o le etichette 50, 100, 150, 200 e **300+**.",
+            "**Durata dell’esibizione**: da 15 minuti a 6 ore.",
           ],
         },
         {
@@ -389,7 +391,7 @@ const gigs: AreaText = {
             "Nella scheda **3 Locale**, cerca il locale.",
             "Nella scheda **4 Formazione**, scegli una formazione tipo o spunta i musicisti e controlla i loro compensi.",
             "Nella scheda **5 Compenso**, scegli **Fisso** o **Da def.**. La scheda mostra **Musicisti {amount}** e **Band {amount}**.",
-            "Aggiungi gli extra con i pulsanti sotto le schede: **Scaletta**, **Rider & palco**, **Logistica** (orari di ritrovo e ambiente) e **Attività**. Ognuno apre un foglio; tocca **Fatto** per chiuderlo.",
+            "Aggiungi gli extra con i pulsanti sotto le schede: **Scaletta**, **Rider & palco**, **Logistica** (orari di ritrovo, ambiente, ospiti, durata) e **Attività**. Ognuno apre un foglio; tocca **Fatto** per chiuderlo.",
             "Controlla l’**Anteprima live** (**Come la vede la band**) e la checklist sotto.",
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],

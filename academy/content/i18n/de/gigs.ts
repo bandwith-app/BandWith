@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Besetzung** oder **Datum & Location**, um zurückzugehen.",
             "Öffne **Setlist & Songs**, um Songs hinzuzufügen (optional). Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
-            "Öffne **Drinnen oder draußen** (optional) und wähle den **Ort**: **Drinnen** oder **Draußen**.",
+            "Öffne **Logistik, Gäste & Ort** (optional): **Ort** (**Drinnen** oder **Draußen**), **Geschätzte Gäste** und **Spieldauer**.",
             "Öffne **Aufgaben & Band-Notizen** (optional): Lade eine Liste über **To-do-Liste laden**, tippe Aufgaben ein und tippe auf **Hinzufügen**, und schreib **Band-Notizen** für Anfahrt oder Details.",
-            "Lies die Zeile über den Buttons: Sie sagt, wer benachrichtigt und gefragt wird, ob er dabei ist, und dass jeder Musiker nur die eigene Gage sieht. Tippe dann auf **Gig erstellen**.",
+            "Lies die Zeile unter der Übersichtskarte: Sie sagt, wer benachrichtigt und gefragt wird, ob er dabei ist, und dass jeder Musiker nur die eigene Gage sieht. Tippe dann auf **Gig erstellen**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Zeiten, Location und Logistik eines Gigs",
-      summary: "Beginn und Ende, Treffzeiten, Shows über Mitternacht, die Location-Suche, Wettervorhersage und Ort.",
+      summary: "Beginn und Ende, Treffzeiten, Shows über Mitternacht, die Location-Suche, Wettervorhersage, Ort und Gäste.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Load-in", "Soundcheck", "Treffzeit", "nach Mitternacht", "Location", "Adresse", "Wetter", "Vorhersage", "Gäste", "drinnen", "draußen"],
@@ -357,6 +357,8 @@ const gigs: AreaText = {
           items: [
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der Assistent **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
+            "**Geschätzte Gäste**: Nutze die Minus- und Plus-Buttons (in Zehnerschritten) oder die Chips 50, 100, 150, 200 und **300+**.",
+            "**Spieldauer**: von 15 Minuten bis 6 Stunden.",
           ],
         },
         {
@@ -389,7 +391,7 @@ const gigs: AreaText = {
             "Such in der Karte **3 Location** die Location.",
             "Wähle in der Karte **4 Besetzung** eine Vorlage oder hak Musiker an und prüfe ihre Gagen.",
             "Wähle in der Karte **5 Gage** **Fest** oder **Offen**. Die Karte zeigt **Musiker {amount}** und **Band {amount}**.",
-            "Füge mit den Buttons unter den Karten Extras hinzu: **Setlist**, **Rider & Bühne**, **Logistik** (Treffzeiten und Ort) und **Aufgaben**. Jeder öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
+            "Füge mit den Buttons unter den Karten Extras hinzu: **Setlist**, **Rider & Bühne**, **Logistik** (Treffzeiten, Ort, Gäste, Dauer) und **Aufgaben**. Jeder öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
             "Prüfe die **Live-Vorschau** (**So sieht es die Band**) und die Checkliste darunter.",
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],

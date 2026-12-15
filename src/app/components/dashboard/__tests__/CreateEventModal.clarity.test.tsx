@@ -47,7 +47,7 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 import { CreateEventModal } from '../CreateEventModal';
 import { gigNextStepText } from '@/lib/gigNextStep';
 
-// Gig wizard clarity (owner, Dec 15): no fields that are never saved, a title
+// Gig wizard clarity (owner, Dec 15): a title
 // from the venue instead of "New gig", what happens next before Create gig,
 // plain words on step 1, date and times before the venue.
 const roster = [
@@ -105,14 +105,6 @@ describe('the review step', () => {
     );
   });
 
-  it('has no guests or playing time (they were never saved)', () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
-    fireEvent.click(screen.getByText('Indoor or outdoor'));
-    expect(screen.queryByText('Estimated guests')).toBeNull();
-    expect(screen.queryByText('Performance duration')).toBeNull();
-    expect(screen.getByText('Indoor')).toBeTruthy();
-  });
-
   it('an untitled gig is named after its venue, never "New gig"', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
@@ -151,22 +143,5 @@ describe('step 2', () => {
     const date = screen.getByText('Event date');
     const venue = screen.getByText('Venue / location');
     expect(date.compareDocumentPosition(venue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-});
-
-describe('editing a gig', () => {
-  it('has no guests or duration field', () => {
-    render(
-      <CreateEventModal
-        onClose={vi.fn()}
-        onCreate={vi.fn()}
-        editingEvent={{ id: 3, eventId: 'evt-3', title: 'Rooftop Session', status: 'CONFIRMED', eventType: 'club', date: '2099-11-13', time: '21:00', location: 'Aurora Rooftop', price: '1200' }}
-        currentUserId="me"
-        bandMembers={roster}
-      />,
-    );
-    for (const section of ['Event basics & client', 'Band & compensation']) fireEvent.click(screen.getByText(section));
-    expect(screen.queryByText('Guests')).toBeNull();
-    expect(screen.queryByText('Duration')).toBeNull();
   });
 });

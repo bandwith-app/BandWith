@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Vérifie la carte de résumé : titre, date et horaires, salle et line-up. Touche **Line-up** ou **Date et salle** pour revenir en arrière.",
             "Ouvre **Setlist et morceaux** pour ajouter des morceaux (facultatif). Touche **Partir d'une setlist enregistrée**, ou **Ajouter morceaux** pour choisir dans ta bibliothèque. **Nouveau set** ajoute un autre set, avec son propre **Ajouter des morceaux au Set …**. Voir [[build-a-setlist]].",
-            "Ouvre **Intérieur ou extérieur** (facultatif) et choisis le **Cadre** : **Intérieur** ou **Extérieur**.",
+            "Ouvre **Logistique, invités et cadre** (facultatif) : **Cadre** (**Intérieur** ou **Extérieur**), **Invités estimés** et **Durée de la prestation**.",
             "Ouvre **Tâches et notes pour le groupe** (facultatif) : charge une liste sous **Charger une liste de tâches**, saisis des tâches et touche **Ajouter**, et écris des **Notes pour le groupe** pour l’itinéraire ou les détails.",
-            "Lis la ligne au-dessus des boutons : elle dit qui reçoit une notification et doit dire s’il en est, et que chaque musicien ne voit que son propre cachet. Touche ensuite **Créer le concert**.",
+            "Lis la ligne sous la carte de résumé : elle dit qui reçoit une notification et doit dire s’il en est, et que chaque musicien ne voit que son propre cachet. Touche ensuite **Créer le concert**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Horaires, salle et logistique du concert",
-      summary: "Heures de début et de fin, heures de rendez-vous, concerts qui finissent après minuit, recherche de salle, météo et cadre.",
+      summary: "Heures de début et de fin, heures de rendez-vous, concerts qui finissent après minuit, recherche de salle, météo, cadre et invités.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["arrivée", "balance", "heure de rendez-vous", "après minuit", "salle", "adresse", "météo", "prévisions", "invités", "intérieur", "extérieur"],
@@ -357,6 +357,8 @@ const gigs: AreaText = {
           items: [
             "Pour un concert dans les sept prochains jours avec une ville, l’assistant affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
             "**Cadre** : **Intérieur** ou **Extérieur**. Modifier un concert garde le cadre enregistré (y compris **MIXTE** venant des devis) sauf si tu le changes.",
+            "**Invités estimés** : utilise les boutons moins et plus (par pas de 10) ou les pastilles 50, 100, 150, 200 et **300+**.",
+            "**Durée de la prestation** : de 15 minutes à 6 heures.",
           ],
         },
         {
@@ -389,7 +391,7 @@ const gigs: AreaText = {
             "Dans la carte **3 Salle**, cherche la salle.",
             "Dans la carte **4 Line-up**, choisis un line-up type ou coche des musiciens et vérifie leurs cachets.",
             "Dans la carte **5 Cachet**, choisis **Fixe** ou **À déf.**. La carte affiche **Musiciens {amount}** et **Groupe {amount}**.",
-            "Ajoute des compléments avec les boutons sous les cartes : **Setlist**, **Fiche technique & scène**, **Logistique** (heures de rendez-vous et cadre) et **Tâches**. Chacun ouvre une feuille ; touche **OK** pour la fermer.",
+            "Ajoute des compléments avec les boutons sous les cartes : **Setlist**, **Fiche technique & scène**, **Logistique** (heures de rendez-vous, cadre, invités, durée) et **Tâches**. Chacun ouvre une feuille ; touche **OK** pour la fermer.",
             "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la liste de contrôle en dessous.",
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],

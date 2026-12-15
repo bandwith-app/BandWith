@@ -264,9 +264,9 @@ const gigs: AreaModule = {
           items: [
             'Check the summary card: title, date and times, venue and lineup. Tap **Edit lineup** or **Edit date & venue** to go back.',
             'Open **Setlist & songs** to add songs (optional). Tap **Start from a saved setlist**, or **Add songs** to pick from your library. **New set** adds another set, with its own **Add songs to Set …**. See [[build-a-setlist]].',
-            'Open **Indoor or outdoor** (optional) and pick the **Setting**: **Indoor** or **Outdoor**.',
+            'Open **Logistics, guests & setting** (optional): **Setting** (**Indoor** or **Outdoor**), **Estimated guests** and **Performance duration**.',
             'Open **Tasks & band notes** (optional): load a list under **Load a to-do list**, type tasks and tap **Add**, and write **Band notes** for directions or details.',
-            'Read the line above the buttons: it says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. Then tap **Create gig**.',
+            'Read the line under the summary card: it says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. Then tap **Create gig**.',
           ],
         },
         {
@@ -336,7 +336,7 @@ const gigs: AreaModule = {
     {
       id: 'gig-times-and-venue',
       title: 'Gig times, venue and logistics',
-      summary: 'Start and end times, call times, shows that end after midnight, the venue search, forecast and setting.',
+      summary: 'Start and end times, call times, shows that end after midnight, the venue search, forecast, setting and guests.',
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['load in', 'soundcheck', 'call time', 'after midnight', 'venue', 'address', 'weather', 'forecast', 'guests', 'indoor', 'outdoor'],
@@ -366,6 +366,8 @@ const gigs: AreaModule = {
           items: [
             'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
+            '**Estimated guests**: use the minus and plus buttons (steps of 10) or the chips 50, 100, 150, 200 and **300+**.',
+            '**Performance duration**: from 15 minutes to 6 hours.',
           ],
         },
         {
@@ -398,7 +400,7 @@ const gigs: AreaModule = {
             'In card **3 Venue**, search the venue.',
             'In card **4 Lineup**, pick a preset or tick musicians and check their fees.',
             'In card **5 Fee**, choose **Fixed** or **TBD**. The card shows **Musicians {amount}** and **Band {amount}**.',
-            'Add extras with the buttons under the cards: **Setlist**, **Rider & stage**, **Logistics** (call times and setting) and **Tasks**. Each opens a sheet; tap **Done** to close it.',
+            'Add extras with the buttons under the cards: **Setlist**, **Rider & stage**, **Logistics** (call times, setting, guests, duration) and **Tasks**. Each opens a sheet; tap **Done** to close it.',
             'Check the **Live preview** (**As the band sees it**) and the checklist under it.',
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],

@@ -772,8 +772,6 @@ const dict: Dictionary = {
   "e.g. Sarah Miller or Brooklyn Bowl": "ex. Ana Souza ou Blue Note Rio",
   "On top of the musicians’ fees: what the band keeps for gear, travel or extras. Members don’t see it.": "Além dos cachês dos músicos: o que fica com a banda para equipamento, viagem ou extras. Os membros não veem.",
   "Gig at {venue}": "Show no {venue}",
-  "Indoor or outdoor": "Interno ou externo",
-  "Call times & setting": "Horários de chegada e ambiente",
   "Only you are on the lineup. Add musicians now or later from the gig.": "Só você está na formação. Adicione músicos agora ou depois no show.",
   "{name} gets a notification and says if they’re in.": "{name} recebe uma notificação e diz se topa.",
   "{count} musicians get a notification and say if they’re in.": "{count} músicos recebem uma notificação e dizem se topam.",

@@ -622,6 +622,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const setsText = (n: number) => (n === 1 ? t('{count} set', { count: n }) : t('{count} sets', { count: n }));
   const songsText = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
   const tasksText = (n: number) => (n === 1 ? t('{count} task', { count: n }) : t('{count} tasks', { count: n }));
+  const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
     title: [t('Event & lineup'), t('Date & venue'), t('Review & confirm')][i] ?? st.title,
@@ -1682,6 +1683,60 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
+  const renderGuestsField = (label: string) => (
+    <div className="flex flex-col gap-2">
+      <FieldLabel>{label}</FieldLabel>
+      <div className="flex items-center gap-3">
+        <IconButton
+          label={t('Fewer guests')}
+          size="sm"
+          icon={<Minus />}
+          onClick={() => setDetails(prev => ({ ...prev, guests: Math.max(0, prev.guests - 10) }))}
+        />
+        <span className="bw-h1 flex-1 text-center tabular-nums">{details.guests}</span>
+        <IconButton
+          label={t('More guests')}
+          size="sm"
+          icon={<Plus />}
+          onClick={() => setDetails(prev => ({ ...prev, guests: prev.guests + 10 }))}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {[50, 100, 150, 200, 300].map(n => (
+          <Selector
+            key={n}
+            size="sm"
+            selected={details.guests === n}
+            onClick={() => setDetails(prev => ({ ...prev, guests: n }))}
+          >
+            {n === 300 ? '300+' : n}
+          </Selector>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderDurationField = (label: string, withMinutes: boolean) => (
+    <div className="flex flex-col gap-2">
+      <FieldLabel htmlFor="event-duration">{label}</FieldLabel>
+      <div className="relative">
+        <select
+          id="event-duration"
+          value={details.duration}
+          onChange={e => setDetails(prev => ({ ...prev, duration: parseInt(e.target.value) || 0 }))}
+          className="w-full h-[52px] appearance-none rounded-full bg-field border border-border pl-4 pr-12 bw-body-lg text-foreground focus:outline-none focus:border-2 focus:border-foreground cursor-pointer"
+        >
+          {DURATION_15M_OPTIONS.map(m => (
+            <option key={m} value={m} className="bg-card text-foreground">
+              {withMinutes ? `${formatDurationOption(m)} (${m} min)` : formatDurationOption(m)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-foreground" />
+      </div>
+    </div>
+  );
+
   const renderTaskInput = () => (
     <div className="flex items-center gap-2">
       <PillField
@@ -1940,7 +1995,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     totalSongCount === 0 && setlist.length === 0
       ? t('Optional · No setlist')
       : t('Optional · {sets}, {songs}', { sets: setsText(setlist.length), songs: songsText(totalSongCount) });
-  const logisticsSummary = [t('Optional'), settingCap(setting)].join(' · ');
+  const logisticsSummary = [t('Optional'), settingCap(setting), details.guests > 0 ? t('~{count} guests', { count: details.guests }) : null]
+    .filter(Boolean)
+    .join(' · ');
   const tasksSummary = t('Optional · {tasks}', { tasks: tasksText(tasks.length) });
   const lineupLabel = (() => {
     const n = selectedMembers.length;
@@ -2032,10 +2089,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <EditAccordionCard
         isOpen={isReviewLogisticsExpanded}
         onToggle={() => setIsReviewLogisticsExpanded(!isReviewLogisticsExpanded)}
-        title={t('Indoor or outdoor')}
+        title={t('Logistics, guests & setting')}
         summary={logisticsSummary}
       >
         {renderSettingField()}
+        {renderGuestsField(t('Estimated guests'))}
+        {renderDurationField(t('Performance duration'), true)}
       </EditAccordionCard>
 
       {/* Accordion 3: Tasks & band notes */}
@@ -2059,12 +2118,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onToggle={() => toggleEditSection('basics')}
         stepNumber="01"
         title={t('Event basics & client')}
-        summary={`${typeCap(eventType) || t('Event')} · ${details.clientName ? t('Client: {name}', { name: details.clientName }) : t('No client')} · ${settingCap(setting)}`}
+        summary={`${typeCap(eventType) || t('Event')} · ${details.clientName ? t('Client: {name}', { name: details.clientName }) : t('No client')} · ${guestsText(details.guests || 0)} · ${settingCap(setting)}`}
       >
         {renderEventTypeGrid()}
         {renderClientField()}
         {renderTitleField()}
-        {renderSettingField()}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {renderGuestsField(t('Guests'))}
+          {renderSettingField()}
+        </div>
       </EditAccordionCard>
 
       {/* Section 2: Date, time & venue */}
@@ -2097,6 +2159,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
+        {renderDurationField(t('Duration'), false)}
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
           <span className="bw-h2 tabular-nums">
@@ -2618,7 +2681,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           ? t('Rider & stage')
           : composerSheet === 'tasks'
             ? t('Tasks & band notes')
-            : t('Call times & setting');
+            : t('Logistics, guests & setting');
 
     return (
       <>
@@ -2732,6 +2795,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <>
                 {renderCallTimes()}
                 {renderSettingField()}
+                {renderGuestsField(t('Estimated guests'))}
+                {renderDurationField(t('Performance duration'), true)}
               </>
             )}
           </div>

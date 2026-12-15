@@ -255,9 +255,9 @@ const gigs: AreaText = {
           items: [
             "Confira o cartão de resumo: título, data e horários, local e formação. Toque em **Editar formação** ou **Editar data e local** para voltar.",
             "Abra **Setlist e músicas** para adicionar músicas (opcional). Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
-            "Abra **Interno ou externo** (opcional) e escolha o **Ambiente**: **Interno** ou **Externo**.",
+            "Abra **Logística, convidados e ambiente** (opcional): **Ambiente** (**Interno** ou **Externo**), **Convidados estimados** e **Duração da apresentação**.",
             "Abra **Tarefas e notas para a banda** (opcional): carregue uma lista em **Carregar uma lista de tarefas**, digite tarefas e toque em **Adicionar**, e escreva **Notas para a banda** com indicações ou detalhes.",
-            "Leia a linha acima dos botões: ela diz quem recebe uma notificação e precisa dizer se topa, e que cada músico vê só o próprio cachê. Depois toque em **Criar show**.",
+            "Leia a linha abaixo do cartão de resumo: ela diz quem recebe uma notificação e precisa dizer se topa, e que cada músico vê só o próprio cachê. Depois toque em **Criar show**.",
           ],
         },
         {
@@ -327,7 +327,7 @@ const gigs: AreaText = {
     {
       id: "gig-times-and-venue",
       title: "Horários, local e logística do show",
-      summary: "Horários de início e término, horários de chegada, shows que acabam depois da meia-noite, a busca de locais, a previsão do tempo e o ambiente.",
+      summary: "Horários de início e término, horários de chegada, shows que acabam depois da meia-noite, a busca de locais, a previsão do tempo, o ambiente e os convidados.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["montagem", "passagem de som", "horário de chegada", "depois da meia-noite", "local", "endereço", "tempo", "previsão", "convidados", "interno", "externo"],
@@ -357,6 +357,8 @@ const gigs: AreaText = {
           items: [
             "Para um show nos próximos sete dias com cidade definida, o assistente mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
+            "**Convidados estimados**: use os botões de menos e mais (de 10 em 10) ou os atalhos 50, 100, 150, 200 e **300+**.",
+            "**Duração da apresentação**: de 15 minutos a 6 horas.",
           ],
         },
         {
@@ -389,7 +391,7 @@ const gigs: AreaText = {
             "No cartão **3 Local**, busque o local.",
             "No cartão **4 Formação**, escolha uma formação padrão ou marque os músicos e confira os cachês.",
             "No cartão **5 Cachê**, escolha **Fixo** ou **A def.**. O cartão mostra **Músicos {amount}** e **Banda {amount}**.",
-            "Adicione extras com os botões abaixo dos cartões: **Setlist**, **Rider e palco**, **Logística** (horários de chegada e ambiente) e **Tarefas**. Cada um abre um painel; toque em **Pronto** para fechá-lo.",
+            "Adicione extras com os botões abaixo dos cartões: **Setlist**, **Rider e palco**, **Logística** (horários de chegada, ambiente, convidados, duração) e **Tarefas**. Cada um abre um painel; toque em **Pronto** para fechá-lo.",
             "Confira a **Prévia ao vivo** (**Como a banda vê**) e a lista de verificação abaixo dela.",
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
