@@ -87,6 +87,8 @@ interface HomeViewProps {
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
   onSelectEvent?: (eventId: string, date?: string) => void;
+  /** 250: open a residency's page. */
+  onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
   onGoLive?: (eventId: string) => void;
   isAdmin?: boolean;
@@ -239,6 +241,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onViewChange,
   onFilterEvents,
   onSelectEvent,
+  onOpenResidency,
   onGoLive,
   isAdmin: _isAdminProp = true,
   isSolo = false,
@@ -709,6 +712,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onFollowUp: () => setExpandedCard('quotes'),
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
+    onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     onPractise: (songId) => {
       if (contextBand?.id) void openSongPage(songId, contextBand.id);
     },

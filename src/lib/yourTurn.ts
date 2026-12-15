@@ -9,16 +9,18 @@
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
+export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
   title: string;
   date: string | null;
   type: 'gig' | 'rehearsal' | 'personal' | 'other';
+  /** 250: a night of a residency (one row stands for all its nights). */
+  seriesId?: string;
 }
 
 export type TurnItem =
@@ -36,6 +38,8 @@ export type TurnItem =
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
+  // 250, admins: a residency's last night is two weeks away or less: extend?
+  | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
@@ -56,6 +60,11 @@ export interface YourTurnInput {
     eventType?: string | null;
     status?: string | null;
     band_id?: string | null;
+    /** 250: the residency the night belongs to (a row or an app event). */
+    series_id?: string | null;
+    seriesId?: string | null;
+    venue_name?: string | null;
+    venueName?: string | null;
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
@@ -101,6 +110,7 @@ const addDays = (iso: string, n: number) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
+const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
 const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
 
 export function yourTurn(input: YourTurnInput): TurnItem[] {
@@ -122,14 +132,21 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   }
 
   // My RSVPs.
+  // A residency (250) asks once: its first night still to answer stands for all.
   if (userId) {
+    const askedSeries = new Set<string>();
     for (const { id, e } of upcoming) {
       const me = input.lineups?.[id]?.find((m) => m.userId === userId);
       if (me?.status !== 'pending') continue;
+      const sid = seriesOf(e);
+      if (sid) {
+        if (askedSeries.has(sid)) continue;
+        askedSeries.add(sid);
+      }
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) },
         sortKey: eventDay(e) || '9999',
       });
     }
@@ -223,18 +240,39 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   // Admins: band events coming up soon whose line-up hasn't answered.
   if (isAdmin) {
     const until = addDays(today, input.lineupWindowDays ?? 14);
+    const waitingSeries = new Set<string>();
     for (const { id, e } of upcoming) {
       const d = eventDay(e);
       if (!d || d > until || typeOf(e) === 'personal') continue;
       const pending = (input.lineups?.[id] ?? []).filter((m) => m.status === 'pending' && m.userId !== userId).map((m) => m.name);
       if (!pending.length) continue;
+      const sid = seriesOf(e);
+      if (sid) {
+        if (waitingSeries.has(sid)) continue;
+        waitingSeries.add(sid);
+      }
       items.push({
         kind: 'lineup',
         id: `lineup-${id}`,
-        event: { id, title: e.title || '', date: d, type: typeOf(e) },
+        event: { id, title: e.title || '', date: d, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) },
         pending,
         sortKey: d,
       });
+    }
+
+    // 250: a residency whose last night is 14 days away or less: extend?
+    const lastBySeries = new Map<string, { last: string; title: string }>();
+    for (const { e } of upcoming) {
+      const sid = seriesOf(e);
+      const d = eventDay(e);
+      if (!sid || !d) continue;
+      const cur = lastBySeries.get(sid);
+      if (!cur || d > cur.last) lastBySeries.set(sid, { last: d, title: e.venue_name || e.venueName || e.title || '' });
+    }
+    for (const [sid, { last, title }] of lastBySeries) {
+      const days = Math.round((new Date(`${last}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000);
+      if (days < 0 || days > 14) continue;
+      items.push({ kind: 'residency_end', id: `residency-end-${sid}`, seriesId: sid, title, last, days, sortKey: last });
     }
 
     // Quotes sent a while ago with no answer (not yet past their date).
