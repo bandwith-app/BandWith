@@ -3,6 +3,7 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Gig residencies (250)
+  "Cancel|night": "Absagen",
   "{n} nights created. The lineup gets one invite.": "{n} Abende angelegt. Das Line-up bekommt eine Einladung.",
   "Create a residency: every night at once, one invite for the lineup.": "Leg eine Residency an: alle Abende auf einmal, eine Einladung fürs Line-up.",
   "New residency": "Neue Residency",
