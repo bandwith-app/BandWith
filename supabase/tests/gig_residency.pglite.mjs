@@ -1,0 +1,311 @@
+// Migration 250 (owner 12-15): gig residencies. Every night is a real gig row
+// linked to a series; created in one transaction, capped at 104 nights; the
+// night fee and each musician's fee stay with the admins (a member: own fee
+// only); "all upcoming nights" keeps the nights edited on their own; a member
+// answers once; end early and extend; one notice per person, never per night.
+//
+// PGlite with the pieces of the live schema the RPCs touch (events,
+// event_members with 071's column grants, notifications, profiles, the band
+// helpers) and two stand-ins for the live per-row notice triggers
+// (bw_trg_event_changed on a time change or a cancel, bw_trg_member_fee_changed).
+// Failing first: with /dev/null as the migration every check fails.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node gig_residency.pglite.mjs <repo> [250-file]
+//   node gig_residency.pglite.mjs <repo> /dev/null    # before: FAILs expected
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/250_gig_residency.sql`;
+const db = new PGlite();
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [BAND, ADA, MARTA, LEO, OTHER_BAND, OTTO] = [1, 2, 3, 4, 5, 6].map(id);
+
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
+
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text);
+CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
+CREATE TABLE public.events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
+  event_date date, date date, start_time time, end_time time, "time" time, venue text, venue_name text, venue_address text,
+  venue_city varchar(100), fee numeric, price numeric, currency varchar(3) DEFAULT 'EUR', notes text, created_by uuid,
+  payment_status varchar(20) DEFAULT 'pending', paid_on date);
+CREATE TABLE public.event_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL, status varchar(20) DEFAULT 'pending', fee numeric(10,2), role varchar(50), responded_at timestamptz,
+  decline_reason text, paid_at timestamptz, UNIQUE (event_id, user_id));
+CREATE TABLE public.notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255), body text,
+  data jsonb DEFAULT '{}'::jsonb, read boolean DEFAULT false, priority varchar(20) DEFAULT 'normal',
+  primary_action varchar(50), secondary_action varchar(50), reference_id uuid, reference_type varchar(50),
+  created_at timestamptz DEFAULT now());
+ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.event_members ENABLE ROW LEVEL SECURITY;
+-- 071 / 078 / 081: column grants as live (fee, paid_at, client and money are not readable).
+GRANT SELECT (id, band_id, title, event_type, status, event_date, start_time, end_time, venue, venue_name, venue_address, venue_city, currency, notes, created_by)
+  ON public.events TO authenticated;
+GRANT UPDATE ON public.events TO authenticated;
+GRANT SELECT (id, event_id, user_id, status, role, responded_at, decline_reason) ON public.event_members TO authenticated;
+
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_active_band_member_ids(p_band_id uuid, p_admins_only boolean) RETURNS uuid[]
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT array_agg(user_id) FROM band_members WHERE band_id = p_band_id AND COALESCE(is_active, true) AND (NOT p_admins_only OR role = 'admin'); $f$;
+CREATE FUNCTION public.bw_i18n_short_date(p_date date, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT to_char(p_date, 'DD/MM') $f$;
+CREATE FUNCTION public.bw_i18n_amount(p_amount numeric, p_currency text, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN p_lang = 'en' THEN '$' || to_char(p_amount, 'FM999G990D00') ELSE to_char(p_amount, 'FM999G990D00') || ' $' END $f$;
+CREATE POLICY events_select ON public.events FOR SELECT TO authenticated
+  USING (band_id IS NOT NULL AND bw_is_band_member(band_id));
+CREATE POLICY events_update ON public.events FOR UPDATE TO authenticated
+  USING (bw_is_band_admin(band_id)) WITH CHECK (bw_is_band_admin(band_id));
+CREATE POLICY event_members_select ON public.event_members FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR EXISTS (SELECT 1 FROM events e WHERE e.id = event_id AND bw_is_band_member(e.band_id)));
+
+-- Stand-ins for the live per-row notices (one per night).
+CREATE FUNCTION public.bw_test_event_changed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  IF NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled' THEN
+    INSERT INTO notifications (user_id, band_id, type, title, data, reference_id, reference_type)
+    SELECT em.user_id, NEW.band_id, 'event_cancelled', 'Gig cancelled', jsonb_build_object('event_id', NEW.id), NEW.id, 'event'
+    FROM event_members em WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM auth.uid();
+  ELSIF NEW.start_time IS DISTINCT FROM OLD.start_time THEN
+    INSERT INTO notifications (user_id, band_id, type, title, data, reference_id, reference_type)
+    SELECT em.user_id, NEW.band_id, 'event_update', 'Gig updated', jsonb_build_object('event_id', NEW.id), NEW.id, 'event'
+    FROM event_members em WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM auth.uid();
+  END IF;
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_test_event_changed();
+CREATE FUNCTION public.bw_test_fee_changed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  IF NEW.fee IS DISTINCT FROM OLD.fee AND NEW.user_id IS DISTINCT FROM auth.uid() THEN
+    INSERT INTO notifications (user_id, type, title, data, reference_id, reference_type)
+    VALUES (NEW.user_id, 'fee_changed', 'Your fee changed', jsonb_build_object('event_id', NEW.event_id), NEW.event_id, 'event');
+  END IF;
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER bw_member_fee_changed AFTER UPDATE OF fee ON public.event_members FOR EACH ROW EXECUTE FUNCTION public.bw_test_fee_changed();
+`);
+
+await db.exec(`
+INSERT INTO profiles VALUES ('${ADA}', 'Ada Admin', 'en'), ('${MARTA}', 'Marta Keys', 'it'), ('${LEO}', 'Leo Drums', 'en'), ('${OTTO}', 'Otto Other', 'en');
+INSERT INTO bands VALUES ('${BAND}', 'The Late Set'), ('${OTHER_BAND}', 'Other');
+INSERT INTO band_members VALUES ('${BAND}', '${ADA}', 'admin', true), ('${BAND}', '${MARTA}', 'member', true),
+  ('${BAND}', '${LEO}', 'member', true), ('${OTHER_BAND}', '${OTTO}', 'admin', true);
+`);
+
+const as = async (uid, sql, params) => {
+  try {
+    const claims = uid ? JSON.stringify({ sub: uid, role: 'authenticated' }) : JSON.stringify({ role: 'anon' });
+    await db.exec(`BEGIN; SET LOCAL ROLE ${uid ? 'authenticated' : 'anon'}; SELECT set_config('request.jwt.claims', '${claims}', true);`);
+    const r = await db.query(sql, params);
+    await db.exec('COMMIT');
+    return { rows: r.rows, n: r.affectedRows ?? r.rows.length };
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return { error: e.message, rows: [], n: 0 };
+  }
+};
+const count = async (sql, params) => Number((await db.query(sql, params)).rows[0].n);
+
+// Expected nights, computed here independently: Fri + Sat, Dec 19 2026 → Mar 28 2027.
+const expected = [];
+for (let d = new Date(Date.UTC(2026, 11, 19)); d <= new Date(Date.UTC(2027, 2, 28)); d.setUTCDate(d.getUTCDate() + 1)) {
+  if ([5, 6].includes(d.getUTCDay())) expected.push(d.toISOString().slice(0, 10));
+}
+
+await db.exec(readFileSync(MIG, 'utf8'));
+
+const series = {
+  title: 'Blue Note residency', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York',
+  weekdays: [5, 6], start_time: '21:00', end_time: '23:30', start_date: '2026-12-19', end_date: '2027-03-28',
+  night_fee: 1200, currency: 'USD',
+};
+const lineup = [
+  { user_id: ADA, role: 'Vocals', fee: 300 },
+  { user_id: MARTA, role: 'Keys', fee: 250 },
+  { user_id: LEO, role: 'Drums', fee: 200 },
+];
+const TODAY = '2026-12-15';
+
+// ── Dates ───────────────────────────────────────────────────────────────────
+let r = await as(ADA, `SELECT bw_gig_series_dates('{5,6}'::smallint[], '2026-12-19', '2027-03-28', NULL) AS d`);
+ok(!r.error && JSON.stringify(r.rows[0]?.d?.map((x) => new Date(x).toISOString().slice(0, 10))) === JSON.stringify(expected),
+  `dates: Fri & Sat Dec 19 → Mar 28 = ${expected.length} nights (${r.error ?? r.rows[0]?.d?.length})`);
+r = await as(ADA, `SELECT bw_gig_series_dates('{1}'::smallint[], '2026-12-14', NULL, 3) AS d`);
+ok(!r.error && r.rows[0]?.d?.length === 3, `dates: "after 3 nights" makes 3 (${r.error ?? r.rows[0]?.d?.length})`);
+
+// ── Who may create ──────────────────────────────────────────────────────────
+r = await as(MARTA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, series, lineup]);
+ok(!!r.error, `a member cannot create a residency (${r.error ?? 'created'})`);
+r = await as(OTTO, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, series, lineup]);
+ok(!!r.error, `another band's admin cannot create one (${r.error ?? 'created'})`);
+r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, series, [...lineup, { user_id: OTTO, fee: 1 }]]);
+ok(!!r.error, `a lineup with a non-member is refused (${r.error ?? 'created'})`);
+ok(await count(`SELECT count(*) n FROM events`) === 0 && (await count(`SELECT count(*) n FROM gig_series`).catch(() => -1)) === 0,
+  'refused creates leave nothing behind');
+
+// ── Cap and all or nothing ──────────────────────────────────────────────────
+r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, { ...series, end_date: null, count: 105 }, lineup]);
+ok(!!r.error && /too_many/.test(r.error), `105 nights are refused (${r.error ?? 'created'})`);
+r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, { ...series, weekdays: [0, 1, 2, 3, 4, 5, 6], end_date: '2027-06-30' }, lineup]);
+ok(!!r.error && /too_many/.test(r.error), `every day for 6 months (>104) is refused (${r.error ?? 'created'})`);
+ok(await count(`SELECT count(*) n FROM events`).catch(() => -1) === 0 && await count(`SELECT count(*) n FROM gig_series`).catch(() => -1) === 0
+  && await count(`SELECT count(*) n FROM notifications`).catch(() => -1) === 0, 'over the cap: no series, no night, no notice');
+r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, { ...series, count: 4 }, lineup]);
+ok(!!r.error, `until AND count together are refused (${r.error ?? 'created'})`);
+
+// ── Create ──────────────────────────────────────────────────────────────────
+r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, series, lineup]);
+const created = r.rows[0]?.r;
+ok(!r.error && created?.nights === expected.length, `the admin creates ${expected.length} nights in one call (${r.error ?? JSON.stringify(created)?.slice(0, 80)})`);
+const SID = created?.series_id;
+const ids = created?.event_ids ?? [];
+ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND event_type = 'gig' AND status = 'confirmed' AND fee = 1200 AND start_time = '21:00'`, [SID]) === expected.length,
+  'every night is a real confirmed gig row with the series, time and night fee');
+ok(await count(`SELECT count(*) n FROM event_members em JOIN events e ON e.id = em.event_id WHERE e.series_id = $1`, [SID]) === expected.length * 3,
+  'every night has the 3-person lineup');
+ok(await count(`SELECT count(*) n FROM event_members em JOIN events e ON e.id = em.event_id WHERE e.series_id = $1 AND em.user_id = $2 AND em.status = 'confirmed'`, [SID, ADA]) === expected.length
+  && await count(`SELECT count(*) n FROM event_members em JOIN events e ON e.id = em.event_id WHERE e.series_id = $1 AND em.user_id = $2 AND em.status = 'pending' AND em.fee = 250`, [SID, MARTA]) === expected.length,
+  'the creator is in; the others wait for their answer, with their own fee');
+let notes = (await db.query(`SELECT user_id, type, title, body, data FROM notifications ORDER BY user_id`)).rows;
+ok(notes.length === 2 && notes.every((n) => n.type === 'event_invite' && n.data.residency === true && n.data.series_id === SID),
+  `one residency invite per musician, not per night (${notes.length})`);
+const martaInvite = notes.find((n) => n.user_id === MARTA);
+ok(martaInvite && Number(martaInvite.data.member_fee) === 250 && !JSON.stringify(martaInvite).includes('1200') && !JSON.stringify(martaInvite).includes('200.00'),
+  `Marta's invite carries her own fee only (${martaInvite?.body})`);
+ok(martaInvite && /serate fisse/i.test(martaInvite.title), `Marta's invite is in Italian (${martaInvite?.title})`);
+const leoInvite = notes.find((n) => n.user_id === LEO);
+ok(leoInvite && leoInvite.body.includes(`${expected.length} nights at Blue Note`) && leoInvite.body.includes('$200.00 a night'),
+  `Leo's invite says the nights, the venue and his fee (${leoInvite?.body})`);
+
+// ── Privacy ─────────────────────────────────────────────────────────────────
+r = await as(MARTA, `SELECT id, title, weekdays FROM gig_series`);
+ok(!r.error && r.rows.length === 1, `a member reads the series (${r.error ?? r.rows.length})`);
+r = await as(MARTA, `SELECT night_fee FROM gig_series`);
+ok(!!r.error, `a member cannot read the night fee (${r.error ?? JSON.stringify(r.rows)})`);
+r = await as(MARTA, `SELECT fee FROM gig_series_members`);
+ok(!!r.error, `a member cannot read the lineup's fees (${r.error ?? JSON.stringify(r.rows)})`);
+r = await as(MARTA, `SELECT user_id, role FROM gig_series_members`);
+ok(!r.error && r.rows.length === 3, `a member sees who plays (${r.error ?? r.rows.length})`);
+r = await as(MARTA, `SELECT bw_gig_series_fees($1) AS f`, [[SID]]);
+let f = r.rows[0]?.f?.[0];
+ok(!r.error && f && f.night_fee === null && f.fees.length === 1 && f.fees[0].user_id === MARTA && Number(f.fees[0].fee) === 250,
+  `fees RPC: a member gets only her own fee, no night fee (${r.error ?? JSON.stringify(f)})`);
+r = await as(ADA, `SELECT bw_gig_series_fees($1) AS f`, [[SID]]);
+f = r.rows[0]?.f?.[0];
+ok(!r.error && f && Number(f.night_fee) === 1200 && f.fees.length === 3, `fees RPC: the admin gets the night fee and every fee (${r.error ?? JSON.stringify(f)})`);
+r = await as(OTTO, `SELECT bw_gig_series_fees($1) AS f`, [[SID]]);
+ok(!r.error && r.rows[0]?.f?.length === 0, `fees RPC: another band gets nothing (${r.error ?? JSON.stringify(r.rows)})`);
+r = await as(OTTO, `SELECT id FROM gig_series`);
+ok(!r.error && r.rows.length === 0, `another band does not see the series (${r.error ?? r.rows.length})`);
+r = await as(null, `SELECT id FROM gig_series`);
+ok(!!r.error, `anon reads nothing (${r.error ?? 'read'})`);
+r = await as(null, `SELECT bw_gig_series_fees($1) AS f`, [[SID]]);
+ok(!!r.error, `anon cannot call the fees RPC (${r.error ?? 'called'})`);
+r = await as(MARTA, `SELECT series_id FROM events WHERE id = $1`, [ids[0]]);
+ok(!r.error && r.rows[0]?.series_id === SID, `a member reads a night's series (${r.error ?? JSON.stringify(r.rows)})`);
+r = await as(MARTA, `INSERT INTO gig_series (band_id, title, weekdays, start_date) VALUES ($1, 'x', '{1}', '2027-01-01')`, [BAND]);
+ok(!!r.error, `no direct writes to the series, even for members (${r.error ?? 'inserted'})`);
+r = await as(ADA, `UPDATE gig_series_members SET fee = 9999`);
+ok(!!r.error, `no direct writes to the lineup fees, even for admins (${r.error ?? 'updated'})`);
+
+// ── Edit all upcoming nights ────────────────────────────────────────────────
+// Night 3 was moved to 22:00 on its own; night 4 gave Leo a different fee.
+await db.query(`UPDATE events SET start_time = '22:00' WHERE id = $1`, [ids[2]]);
+await db.query(`UPDATE event_members SET fee = 260 WHERE event_id = $1 AND user_id = $2`, [ids[3], LEO]);
+await db.query(`DELETE FROM notifications`);
+r = await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [SID, { start_time: '20:30', end_time: '23:30' }, TODAY]);
+let u = r.rows[0]?.r;
+ok(!r.error && u.nights === expected.length && u.changed === expected.length - 1 && u.kept === 1 && u.kept_event_ids[0] === ids[2],
+  `dry run: ${expected.length - 1} nights change, 1 kept (edited on its own) (${r.error ?? JSON.stringify(u)})`);
+ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND start_time = '20:30'`, [SID]) === 0, 'the dry run changes nothing');
+r = await as(MARTA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [SID, { start_time: '20:00' }, TODAY]);
+ok(!!r.error, `a member cannot edit the residency (${r.error ?? 'edited'})`);
+r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [SID, { start_time: '20:30', end_time: '23:30' }, TODAY]);
+ok(!r.error && r.rows[0]?.r?.changed === expected.length - 1, `apply: time changed (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND start_time = '20:30'`, [SID]) === expected.length - 1
+  && (await db.query(`SELECT start_time FROM events WHERE id = $1`, [ids[2]])).rows[0].start_time === '22:00:00',
+  'every night follows the new time but the one edited on its own');
+notes = (await db.query(`SELECT user_id, type, body, data FROM notifications`)).rows;
+ok(notes.length === 2 && notes.every((n) => n.type === 'event_update' && n.data.kind === 'residency_update'),
+  `one "new time" notice per musician, the per-night ones dropped (${notes.length}: ${notes.map((n) => n.type).join(',')})`);
+
+await db.query(`DELETE FROM notifications`);
+const newLineup = lineup.map((l) => (l.user_id === LEO ? { ...l, fee: 225 } : l));
+r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [SID, { lineup: newLineup }, TODAY]);
+u = r.rows[0]?.r;
+ok(!r.error && u.kept === 1, `fee for Leo on all upcoming nights, 1 kept (${r.error ?? JSON.stringify(u)})`);
+ok(await count(`SELECT count(*) n FROM event_members em JOIN events e ON e.id = em.event_id WHERE e.series_id = $1 AND em.user_id = $2 AND em.fee = 225`, [SID, LEO]) === expected.length - 1
+  && Number((await db.query(`SELECT fee FROM event_members WHERE event_id = $1 AND user_id = $2`, [ids[3], LEO])).rows[0].fee) === 260,
+  "Leo's fee follows on every night but the one edited on its own");
+notes = (await db.query(`SELECT user_id, type, data FROM notifications`)).rows;
+ok(notes.length === 1 && notes[0].user_id === LEO && notes[0].type === 'fee_changed', `one fee notice, to Leo only (${JSON.stringify(notes.map((n) => [n.user_id === LEO, n.type]))})`);
+
+// ── A member answers once ───────────────────────────────────────────────────
+await db.query(`DELETE FROM notifications`);
+r = await as(MARTA, `SELECT bw_answer_gig_series($1, $2, $3) AS r`, [SID, [ids[5], ids[8]], TODAY]);
+let a = r.rows[0]?.r;
+ok(!r.error && a.out === 2 && a.in === expected.length - 2, `Marta: in for all but 2 nights (${r.error ?? JSON.stringify(a)})`);
+ok(await count(`SELECT count(*) n FROM event_members WHERE user_id = $1 AND status = 'declined' AND event_id = ANY ($2)`, [MARTA, [ids[5], ids[8]]]) === 2,
+  'those 2 nights say declined (the "Find a deputy" flow)');
+notes = (await db.query(`SELECT user_id, type, title, body FROM notifications`)).rows;
+ok(notes.length === 1 && notes[0].user_id === ADA && /need a sub/.test(notes[0].body), `the admin gets one summary (${JSON.stringify(notes.map((n) => n.body))})`);
+r = await as(OTTO, `SELECT bw_answer_gig_series($1, $2, $3) AS r`, [SID, [], TODAY]);
+ok(!!r.error, `an outsider cannot answer (${r.error ?? 'answered'})`);
+
+// ── End early ───────────────────────────────────────────────────────────────
+await db.query(`DELETE FROM notifications`);
+const last = expected[19];
+r = await as(MARTA, `SELECT bw_end_gig_series($1, $2) AS r`, [SID, last]);
+ok(!!r.error, `a member cannot end it (${r.error ?? 'ended'})`);
+r = await as(ADA, `SELECT bw_end_gig_series($1, $2) AS r`, [SID, last]);
+ok(!r.error && r.rows[0]?.r?.cancelled === expected.length - 20, `end after night 20: ${expected.length - 20} cancelled (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND status = 'cancelled'`, [SID]) === expected.length - 20
+  && await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND status = 'confirmed' AND event_date <= $2`, [SID, last]) === 20,
+  'the nights up to the last one are kept');
+notes = (await db.query(`SELECT user_id, type, data FROM notifications`)).rows;
+ok(notes.length === 2 && notes.every((n) => n.type === 'event_cancelled' && n.data.kind === 'residency_end'),
+  `one "it ends" notice per musician (${notes.length})`);
+r = await as(ADA, `SELECT status, end_date FROM gig_series WHERE id = $1`, [SID]);
+ok(r.rows[0]?.status === 'ended', `the series is ended (${JSON.stringify(r.rows[0])})`);
+
+// ── Extend ──────────────────────────────────────────────────────────────────
+await db.query(`DELETE FROM notifications`);
+r = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 4) AS r`, [SID]);
+const ext = r.rows[0]?.r;
+ok(!r.error && ext?.nights === 4, `extend by 4 nights (${r.error ?? JSON.stringify(ext)})`);
+const extDates = (await db.query(`SELECT event_date, extract(dow FROM event_date)::int dow FROM events WHERE id = ANY ($1) ORDER BY event_date`, [ext?.event_ids ?? []])).rows;
+ok(extDates.length === 4 && extDates.every((x) => [5, 6].includes(x.dow)) && extDates[0].event_date > new Date(last),
+  'the new nights keep the pattern, after the last one');
+ok(await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1) AND user_id = $2 AND fee = 225`, [ext?.event_ids ?? [], LEO]) === 4,
+  'the new nights take the current default lineup and fees');
+notes = (await db.query(`SELECT user_id, type, data FROM notifications`)).rows;
+ok(notes.length === 2 && notes.every((n) => n.type === 'event_invite' && n.data.extended === true), `one "more nights" invite per musician (${notes.length})`);
+r = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 200) AS r`, [SID]);
+ok(!!r.error, `extending past the cap is refused (${r.error ?? 'extended'})`);
+
+// ── Outside the RPCs nothing changes ────────────────────────────────────────
+await db.query(`DELETE FROM notifications`);
+r = await as(ADA, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ids[0]]);
+ok(!r.error && await count(`SELECT count(*) n FROM notifications WHERE type = 'event_cancelled'`) === 2,
+  'cancelling one night by hand still tells the band (the per-night notice is kept)');
+
+console.log(fails ? `${fails} FAILED` : 'ALL OK');
+process.exit(fails ? 1 : 0);
