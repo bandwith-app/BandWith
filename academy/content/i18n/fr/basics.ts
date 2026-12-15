@@ -257,7 +257,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Sans groupe (agenda solo) la visite montre ton accueil, tes dates, comment rejoindre ou créer un groupe, et se termine par **Ajoute ton premier concert**." },
-        { type: "p", text: "**Passer** ou la X rangent la visite : elle revient à la même étape la prochaine fois que tu ouvres l’app, jusqu’à ce que tu l’aies vue en entier. Après trois fois, elle ne revient plus tant que tu ne la demandes pas. Quand une feuille ou un autre écran est ouvert, la visite attend et revient quand il se ferme. Chaque étape a **En savoir plus dans l’Academy**, qui ouvre le guide correspondant." },
+        { type: "p", text: "**Plus tard** ou la X rangent la visite : elle revient à la même étape la prochaine fois que tu ouvres l’app, jusqu’à ce que tu l’aies vue en entier. Après trois fois, elle ne revient plus tant que tu ne la demandes pas. Quand une feuille ou un autre écran est ouvert, la visite attend et revient quand il se ferme. Chaque étape a **En savoir plus dans l’Academy**, qui ouvre le guide correspondant." },
         { type: "note", tone: "tip", text: "Pour la revoir : Réglages, **Aide et assistance**, **Revoir la visite**. Sans groupe, un remplaçant a la visite du remplaçant, sur **Dates de remplaçant**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Sur un téléphone à double écran ouvert, la carte reste sur la page de la commande qu’elle montre. En position portable, elle est sur la moitié basse, jamais sur le pli." }] },
       ],
@@ -1058,7 +1058,8 @@ const basics: AreaText = {
       keywords: ["aide", "assistance", "support", "version", "à propos", "conditions", "politique de confidentialité", "faq"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Aide et assistance** (dans le menu et dans **Réglages et compte**) ouvre la page d’aide : connexion, rejoindre un groupe, utiliser BandWith hors ligne et tes données. Elle est incluse dans l’app, donc elle s’ouvre aussi hors ligne." },
+        { type: "p", text: "**Aide et assistance** (dans le menu et dans **Réglages et compte**) contient **BandWith Academy** (ces guides, dans ta langue), **Revoir la visite** et **Contact et FAQ** : la page d’aide avec la connexion, rejoindre un groupe, utiliser BandWith hors ligne, tes données et comment nous écrire. Elle est incluse dans l’app, donc elle s’ouvre aussi hors ligne." },
+        { type: "p", text: "Le **?** en haut d’Accueil, de Chat et de Calendrier ouvre le guide de cet écran." },
         { type: "p", text: "Les **Conditions d’utilisation** et la **Politique de confidentialité** se trouvent dans **Confidentialité et compte**, avec un lien depuis le formulaire d’inscription." },
         { type: "p", text: "**À propos** montre le logo BandWith et la version (**Version** suivi du numéro). Le menu l’affiche aussi tout en bas. Donne ce numéro quand tu signales un problème." },
       ],
@@ -1304,7 +1305,7 @@ const basics: AreaText = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Bureau des devis : le devis tel que le client le lit en haut, le formulaire du devis en bas." },
         { type: "p", text: "Les feuilles, les menus et le clavier s’ouvrent sur le Deck ; les messages courts (toasts) s’affichent sur le Display. Le rail se place le long du bord inférieur du Deck." },
         { type: "p", text: "Les formulaires gardent leur en-tête sur le Display et tous leurs champs sur le Deck : **Se connecter**, la création du compte, **Qu’est-ce qui t’amène ?**, **Dates de remplaçant**, les formulaires de concert, de répétition et de sondage, **Créer un contrat** et les alertes. Pendant la saisie, le champ où tu écris reste visible : juste au-dessus du clavier ou, quand le clavier couvre tout le Deck, en entier sur le Display, juste au-dessus de la charnière." },
-        { type: "p", text: "Les visites par rôle placent l’icône et le titre de chaque carte sur le Display, le texte et les boutons sur le Deck, les deux aux couleurs sombres de la visite ([[welcome-tour]])." },
+        { type: "p", text: "La carte de la visite guidée reste sur la moitié basse, jamais à cheval sur le pli ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Désactiver la position ordinateur",

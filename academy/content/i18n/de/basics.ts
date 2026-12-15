@@ -257,7 +257,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Ohne Band (Solo-Kalender) zeigt die Tour deinen Start, deine Termine, wie du einer Band beitrittst oder eine gründest, und endet mit **Ersten Gig hinzufügen**." },
-        { type: "p", text: "**Überspringen** oder das X legen die Tour weg: Sie kommt beim nächsten Öffnen der App am selben Schritt wieder, bis du sie ganz gesehen hast. Nach dreimal Überspringen bleibt sie weg, bis du sie selbst aufrufst. Solange ein Sheet oder ein anderer Bildschirm offen ist, wartet die Tour und kommt danach wieder. Jeder Schritt hat **Mehr dazu in der Academy**, das die passende Anleitung öffnet." },
+        { type: "p", text: "**Später** oder das X legen die Tour weg: Sie kommt beim nächsten Öffnen der App am selben Schritt wieder, bis du sie ganz gesehen hast. Nach dreimal Überspringen bleibt sie weg, bis du sie selbst aufrufst. Solange ein Sheet oder ein anderer Bildschirm offen ist, wartet die Tour und kommt danach wieder. Jeder Schritt hat **Mehr dazu in der Academy**, das die passende Anleitung öffnet." },
         { type: "note", tone: "tip", text: "Zum erneuten Ansehen: Einstellungen, **Hilfe & Support**, **Tour erneut ansehen**. Ohne Band bekommt eine Vertretung die Vertretungs-Tour, über **Vertretungs-Gigs**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Auf einem aufgeklappten Dual-Screen-Handy bleibt die Karte auf der Seite des Elements, auf das sie zeigt. In der Laptop-Haltung liegt sie auf der unteren Hälfte, nie über dem Falz." }] },
       ],
@@ -1058,7 +1058,8 @@ const basics: AreaText = {
       keywords: ["Hilfe", "Support", "Version", "Info", "Nutzungsbedingungen", "Datenschutzerklärung", "FAQ"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Hilfe & Support** (im Menü und unter **Einstellungen & Konto**) öffnet die Hilfeseite: Anmelden, einer Band beitreten, BandWith offline nutzen und deine Daten. Sie ist in der App enthalten und öffnet sich deshalb auch offline." },
+        { type: "p", text: "**Hilfe & Support** (im Menü und unter **Einstellungen & Konto**) enthält **BandWith Academy** (diese Anleitungen, in deiner Sprache), **Tour erneut ansehen** und **Kontakt & FAQ**: die Hilfeseite mit Anmelden, einer Band beitreten, BandWith offline nutzen, deinen Daten und wie du uns schreibst. Sie ist in der App enthalten und öffnet sich deshalb auch offline." },
+        { type: "p", text: "Das **?** oben auf Start, Chat und Kalender öffnet die Anleitung zu diesem Bildschirm." },
         { type: "p", text: "**Nutzungsbedingungen** und **Datenschutzerklärung** findest du unter **Datenschutz & Konto**; sie sind auch im Registrierungsformular verlinkt." },
         { type: "p", text: "**Info** zeigt das BandWith-Logo und die Version (**Version** mit der Nummer dahinter). Das Menü zeigt sie auch ganz unten. Gib diese Nummer an, wenn du ein Problem meldest." },
       ],
@@ -1304,7 +1305,7 @@ const basics: AreaText = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Angebots-Pult: oben das Angebot, wie der Kunde es liest, unten das Angebotsformular." },
         { type: "p", text: "Fenster, Menüs und die Tastatur öffnen sich auf dem Deck; kurze Meldungen (Toasts) erscheinen auf dem Display. Die Leiste liegt am unteren Rand des Decks." },
         { type: "p", text: "Formulare behalten ihre Kopfzeile auf dem Display und alle Felder auf dem Deck: **Anmelden**, das Erstellen des Kontos, **Was führt dich her?**, **Vertretungs-Gigs**, die Formulare für Gigs, Proben und Umfragen, **Vertrag erstellen** und der Posteingang. Beim Tippen bleibt das Feld, in dem du schreibst, sichtbar: direkt über der Tastatur oder, wenn die Tastatur das ganze Deck verdeckt, vollständig auf dem Display direkt über dem Falz." },
-        { type: "p", text: "Die Rollen-Touren zeigen Symbol und Titel jeder Karte auf dem Display, Text und Buttons auf dem Deck, beide in den dunklen Farben der Tour ([[welcome-tour]])." },
+        { type: "p", text: "Die Karte der geführten Tour sitzt auf der unteren Hälfte, nie quer über dem Falz ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Laptop-Haltung ausschalten",

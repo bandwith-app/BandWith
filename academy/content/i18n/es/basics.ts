@@ -256,7 +256,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Sin banda (agenda en solitario) el recorrido muestra tu Inicio, tus fechas, cómo unirte a una banda o crear una, y termina con **Añade tu primer concierto**." },
-        { type: "p", text: "**Omitir** o la X guardan el recorrido: vuelve en el mismo paso la próxima vez que abras la app, hasta que lo hayas visto entero. Después de omitirlo tres veces no vuelve hasta que lo pidas. Mientras hay una hoja u otra pantalla abierta, el recorrido espera y vuelve cuando se cierra. Cada paso tiene **Más información en la Academy**, que abre la guía correspondiente." },
+        { type: "p", text: "**Más tarde** o la X guardan el recorrido: vuelve en el mismo paso la próxima vez que abras la app, hasta que lo hayas visto entero. Después de omitirlo tres veces no vuelve hasta que lo pidas. Mientras hay una hoja u otra pantalla abierta, el recorrido espera y vuelve cuando se cierra. Cada paso tiene **Más información en la Academy**, que abre la guía correspondiente." },
         { type: "note", tone: "tip", text: "Para verlo otra vez: Ajustes, **Ayuda y soporte**, **Ver el tour otra vez**. Sin banda, un sustituto recibe el recorrido de sustituto, sobre **Bolos como sustituto**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "En un móvil de doble pantalla abierto la tarjeta se queda en la página del control que señala. En posición portátil está en la mitad de abajo, nunca sobre el pliegue." }] },
       ],
@@ -1053,7 +1053,8 @@ const basics: AreaText = {
       keywords: ["ayuda", "soporte", "versión", "acerca de", "términos", "política de privacidad", "preguntas frecuentes"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Ayuda y soporte** (en el menú y en **Ajustes y cuenta**) abre la página de ayuda: cómo entrar, cómo unirte a una banda, cómo usar BandWith sin conexión y tus datos. Viene con la app, así que también se abre sin conexión." },
+        { type: "p", text: "**Ayuda y soporte** (en el menú y en **Ajustes y cuenta**) tiene **BandWith Academy** (estas guías, en tu idioma), **Ver el tour otra vez** y **Contacto y preguntas frecuentes**: la página de ayuda con cómo entrar, cómo unirte a una banda, cómo usar BandWith sin conexión, tus datos y cómo escribirnos. Viene con la app, así que también se abre sin conexión." },
+        { type: "p", text: "El **?** de la parte de arriba de Inicio, Chat y Calendario abre la guía de esa pantalla." },
         { type: "p", text: "Los **Términos del servicio** y la **Política de privacidad** están en **Privacidad y cuenta**, y enlazados desde el formulario de registro." },
         { type: "p", text: "**Acerca de** muestra el logo de BandWith y la versión (**Versión** seguido del número). El menú también la muestra al final del todo. Indica este número cuando informes de un problema." },
       ],
@@ -1293,7 +1294,7 @@ const basics: AreaText = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Mesa de presupuestos: el presupuesto tal como lo lee el cliente arriba, el formulario abajo." },
         { type: "p", text: "Las hojas, los menús y el teclado se abren en el Deck; los mensajes cortos (avisos) aparecen en el Display. La barra lateral va a lo largo del borde inferior del Deck." },
         { type: "p", text: "Los formularios dejan la cabecera en el Display y todos los campos en el Deck: **Entrar**, la creación de la cuenta, **¿Qué te trae por aquí?**, **Bolos como sustituto**, los formularios de conciertos, ensayos y encuestas, **Crear contrato** y el buzón. Mientras escribes, el campo en el que estás sigue a la vista: justo encima del teclado o, cuando el teclado tapa todo el Deck, entero en el Display, justo encima del pliegue." },
-        { type: "p", text: "Los tours de cada rol ponen el icono y el título de cada tarjeta en el Display y el texto y los botones en el Deck, los dos con los colores oscuros del tour ([[welcome-tour]])." },
+        { type: "p", text: "La tarjeta del tour guiado se queda en la mitad de abajo, nunca a caballo del pliegue ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Desactiva la postura portátil",

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARTICLES, BY_ID, SHOTS } from '../../academy/content';
 import { SHOT_FILES } from '../../academy/content/shotFiles';
 import { academyDevice, academyUrl } from './academy';
+import { tourSteps, type TourRole } from './guidedTour';
 
 // Every "?" button and tour card links to an Academy article by id: a typo
 // would open an empty guide, so check them all against academy/content.
@@ -37,17 +38,10 @@ const helpButtonIds = (): Set<string> => {
   return ids;
 };
 
-/** The first-run tour's cards per role (RoleTourModal STEPS): role → article ids. */
+/** The guided tour's steps per role (tourSteps): role → article ids. */
 const tourArticles = (): Record<string, string[]> => {
-  const src = Object.entries(SOURCES).find(([f]) => f.endsWith('/RoleTourModal.tsx'))?.[1] ?? '';
   const out: Record<string, string[]> = {};
-  let role = '';
-  for (const line of src.split('\n')) {
-    const r = line.match(/^  (admin|member|deputy): \[/);
-    if (r) role = r[1];
-    const a = line.match(/\barticle:\s*'([a-z0-9-]+)'/);
-    if (a && role) (out[role] ??= []).push(a[1]);
-  }
+  for (const role of ['admin', 'member', 'deputy', 'solo'] as TourRole[]) out[role] = tourSteps(role, (x) => x).map((s) => s.article);
   return out;
 };
 
@@ -71,11 +65,14 @@ describe('BandWith Academy links', () => {
     expect(LIVE_GUIDES.filter((id) => !ids.has(id))).toEqual([]);
   });
 
-  it('the tour shows admins and members the live guides', () => {
+  // UX audit A-19: read from the tour people see (the old welcome cards are gone).
+  it('every guided tour step opens an existing article; Home steps open the Home guide (A-17)', () => {
     const tour = tourArticles();
-    expect(tour.admin).toContain('live-mode-offline');
-    expect(tour.member).toContain('live-mode-offline');
-    expect(tour.deputy).not.toContain('live-mode-offline');
+    for (const [role, ids] of Object.entries(tour)) {
+      expect(ids.filter((id) => !BY_ID.has(id)), role).toEqual([]);
+    }
+    expect(tour.admin[0]).toBe('home-screen');
+    expect(tour.member[0]).toBe('home-screen');
   });
 
   it('finds the app links', () => {

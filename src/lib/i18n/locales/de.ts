@@ -21,6 +21,8 @@ const dict: Dictionary = {
   "Off": "Aus",
   "Language": "Sprache",
   "Help & support": "Hilfe & Support",
+  "Contact & FAQ": "Kontakt & FAQ",
+  "Write to us, and quick answers": "Schreib uns, und schnelle Antworten",
   "About": "Info",
   "Version {version}": "Version {version}",
   "Couldn’t save push setting: {error}": "Push-Einstellung konnte nicht gespeichert werden: {error}",
