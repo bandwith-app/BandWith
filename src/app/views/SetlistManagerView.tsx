@@ -45,7 +45,6 @@ import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/del
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
-import { Toggle } from '@/app/components/bw/Toggle';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
 import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
@@ -1360,13 +1359,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   })}
                 </span>
               )}
-              <label className="flex items-start gap-3 pt-2 cursor-pointer">
+              <div className="flex items-start gap-3 pt-2">
                 <span className="flex-1 flex flex-col gap-0.5">
                   <span className="bw-label-md text-sheet-foreground">{t('Ready to play')}</span>
                   <span className="bw-body-sm">{importAsReady ? t('They come in as Ready.') : t('Off: they come in as Learning, so the band can check them first.')}</span>
                 </span>
-                <Toggle checked={importAsReady} onCheckedChange={setImportAsReady} aria-label={t('Ready to play')} />
-              </label>
+                {/* The sheet is dark: a switch in its colors (as Stage's count-in), not the light Toggle. */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={importAsReady}
+                  aria-label={t('Ready to play')}
+                  onClick={() => setImportAsReady((v) => !v)}
+                  className={cn(
+                    'inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sheet-foreground/60',
+                    importAsReady ? 'bg-sheet-foreground' : 'bg-sheet-foreground/25',
+                  )}
+                >
+                  <span className={cn('block size-6 rounded-full transition-transform', importAsReady ? 'translate-x-5 bg-sheet' : 'translate-x-0 bg-sheet-foreground')} />
+                </button>
+              </div>
             </>
           )
         }
