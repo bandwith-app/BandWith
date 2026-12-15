@@ -5930,6 +5930,13 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "El líder de tu banda envía la invitación desde BandWith. Abre su enlace o pega aquí el código.",
   "Change your name": "Cambiar tu nombre",
   "We couldn’t create the band. Check your connection and try again.": "No pudimos crear la banda. Revisa tu conexión e inténtalo de nuevo.",
+  "Recent venues": "Lugares recientes",
+  "From band HQ: {place}": "Desde la sede de la banda: {place}",
+  "No band HQ set yet": "Aún no hay sede de la banda",
+  "Change band HQ": "Cambiar la sede de la banda",
+  "Set band HQ": "Fijar la sede de la banda",
+  "Set it": "Fijarla",
+  "{distance} one way": "{distance} solo ida",
 };
 
 export default dict;
