@@ -23,9 +23,6 @@ const dict: Dictionary = {
   "Help & support": "Ayuda y soporte",
   "About": "Acerca de",
   "Version {version}": "Versión {version}",
-  "Couldn’t save push setting: {error}": "No se pudo guardar el ajuste de push: {error}",
-  "Couldn’t save email setting: {error}": "No se pudo guardar el ajuste de correo: {error}",
-  "Couldn’t save product news setting: {error}": "No se pudo guardar el ajuste de novedades: {error}",
   "Couldn’t load privacy settings: {error}": "No se pudieron cargar los ajustes de privacidad: {error}",
   "Couldn’t save: {error}": "No se pudo guardar: {error}",
   "Couldn’t export your data.": "No se pudieron exportar tus datos.",
@@ -5988,6 +5985,10 @@ const dict: Dictionary = {
   "Couldn't save {count} offline changes. They're kept in {place}.": "No se pudieron guardar {count} cambios sin conexión. Se guardan en {place}.",
   "Couldn't save {count} offline change. It's kept in {place}.": "No se pudo guardar {count} cambio sin conexión. Se guarda en {place}.",
   "{field}: {value}": "{field}: {value}",
+  "Needs internet: you’re offline. Received works again when you’re back online.": "Necesita internet: estás sin conexión. «Recibido» vuelve a funcionar cuando tengas conexión.",
+  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Las notas necesitan internet: estás sin conexión. Tu respuesta se envía igual cuando tengas conexión.",
+  "Couldn’t save this setting. Try again.": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
+  "Couldn’t save: you’re offline. Try again when you’re back online.": "No se pudo guardar: estás sin conexión. Inténtalo de nuevo cuando tengas conexión.",
 };
 
 export default dict;

@@ -23,9 +23,6 @@ const dict: Dictionary = {
   "Help & support": "Aiuto e assistenza",
   "About": "Informazioni",
   "Version {version}": "Versione {version}",
-  "Couldn’t save push setting: {error}": "Impossibile salvare l’impostazione push: {error}",
-  "Couldn’t save email setting: {error}": "Impossibile salvare l’impostazione email: {error}",
-  "Couldn’t save product news setting: {error}": "Impossibile salvare l’impostazione novità: {error}",
   "Couldn’t load privacy settings: {error}": "Impossibile caricare le impostazioni privacy: {error}",
   "Couldn’t save: {error}": "Impossibile salvare: {error}",
   "Couldn’t export your data.": "Impossibile esportare i tuoi dati.",
@@ -5988,6 +5985,10 @@ const dict: Dictionary = {
   "Couldn't save {count} offline changes. They're kept in {place}.": "Non è stato possibile salvare {count} modifiche offline. Sono conservate in {place}.",
   "Couldn't save {count} offline change. It's kept in {place}.": "Non è stato possibile salvare {count} modifica offline. È conservata in {place}.",
   "{field}: {value}": "{field}: {value}",
+  "Needs internet: you’re offline. Received works again when you’re back online.": "Serve internet: sei offline. «Ricevuto» funziona di nuovo quando torni online.",
+  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Le note richiedono internet: sei offline. La tua risposta parte comunque quando torni online.",
+  "Couldn’t save this setting. Try again.": "Impossibile salvare questa impostazione. Riprova.",
+  "Couldn’t save: you’re offline. Try again when you’re back online.": "Impossibile salvare: sei offline. Riprova quando torni online.",
 };
 
 export default dict;

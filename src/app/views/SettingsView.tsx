@@ -64,6 +64,8 @@ import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnab
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
 import { CARD, IconTile, ROW, RowText } from '@/app/components/settings/rows';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { saveErrorText } from '@/lib/offline/saveErrorText';
 
 type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
 
@@ -198,6 +200,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, []);
 
   const [notifError, setNotifError] = useState<string | null>(null);
+  // Plain words, never the raw error (it's for the log): offline says so (audit 12-15 C-16).
+  const notifSaveError = (error: { message?: string }): string => {
+    console.warn('notification setting not saved:', error.message);
+    return saveErrorText(getIsNetworkOnline(), t);
+  };
 
   const handleTogglePush = (val: boolean) => {
     setPushEnabled(val);
@@ -205,7 +212,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('push', val).then(({ error }) => {
       if (error) {
         setPushEnabled(!val);
-        setNotifError(t('Couldn’t save push setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };
@@ -216,7 +223,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('email', val).then(({ error }) => {
       if (error) {
         setEmailEnabled(!val);
-        setNotifError(t('Couldn’t save email setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };
@@ -227,7 +234,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('product_updates', val).then(({ error }) => {
       if (error) {
         setProductUpdatesEnabled(!val);
-        setNotifError(t('Couldn’t save product news setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };

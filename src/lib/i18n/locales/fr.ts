@@ -23,9 +23,6 @@ const dict: Dictionary = {
   "Help & support": "Aide et assistance",
   "About": "À propos",
   "Version {version}": "Version {version}",
-  "Couldn’t save push setting: {error}": "Impossible d’enregistrer le réglage push : {error}",
-  "Couldn’t save email setting: {error}": "Impossible d’enregistrer le réglage e-mail : {error}",
-  "Couldn’t save product news setting: {error}": "Impossible d’enregistrer le réglage des nouveautés : {error}",
   "Couldn’t load privacy settings: {error}": "Impossible de charger les réglages de confidentialité : {error}",
   "Couldn’t save: {error}": "Impossible d’enregistrer : {error}",
   "Couldn’t export your data.": "Impossible d’exporter vos données.",
@@ -5988,6 +5985,10 @@ const dict: Dictionary = {
   "Couldn't save {count} offline changes. They're kept in {place}.": "Impossible d’enregistrer {count} modifications hors ligne. Elles sont gardées dans {place}.",
   "Couldn't save {count} offline change. It's kept in {place}.": "Impossible d’enregistrer {count} modification hors ligne. Elle est gardée dans {place}.",
   "{field}: {value}": "{field} : {value}",
+  "Needs internet: you’re offline. Received works again when you’re back online.": "Il faut internet : tu es hors ligne. « Reçu » refonctionne quand tu es de nouveau en ligne.",
+  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Les notes demandent internet : tu es hors ligne. Ta réponse part quand même dès que tu es en ligne.",
+  "Couldn’t save this setting. Try again.": "Impossible d’enregistrer ce réglage. Réessaie.",
+  "Couldn’t save: you’re offline. Try again when you’re back online.": "Impossible d’enregistrer : tu es hors ligne. Réessaie quand tu es de nouveau en ligne.",
 };
 
 export default dict;
