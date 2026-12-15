@@ -1997,6 +1997,7 @@ const music: AreaText = {
             "Ogni gig e prova dei prossimi 7 giorni a cui partecipi e che ha una scaletta. I gig che hai rifiutato restano fuori.",
             "Per ogni brano: titolo, artista, tonalità, BPM, il testo con accordi e parti vocali, la griglia accordi e chi canta cosa.",
             "Le tue note e i tuoi file su quei brani. Non le note degli altri.",
+            "Lo spartito PDF caricato dalla band su ogni brano, così **Apri spartito** funziona senza segnale.",
             "Mai compensi, contratti o preventivi.",
           ],
         },
@@ -2239,7 +2240,7 @@ const music: AreaText = {
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",
-      a: "No. Solo testi, accordi, strutture, parti vocali e le tue note e i tuoi file. Compensi, contratti, preventivi e le note degli altri membri non finiscono mai sul tuo telefono.",
+      a: "No. Solo testi, accordi, strutture, parti vocali, gli spartiti PDF della band e le tue note e i tuoi file. Compensi, contratti, preventivi e le note degli altri membri non finiscono mai sul tuo telefono.",
     },
     {
       q: "Perché alcune righe del testo sono attenuate?",

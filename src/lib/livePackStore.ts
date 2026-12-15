@@ -19,6 +19,8 @@ import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOff
 import { isOfflineError } from './offline/networkErrors';
 import {
   BASE_SONG_COLUMNS,
+  bandChartFile,
+  packFileList,
   EXTRA_SONG_COLUMNS,
   isPackExpired,
   legacyPacksFrom,
@@ -108,6 +110,16 @@ export async function personalFromPacks(userId: string | null | undefined, songI
   return packs[0]?.personal[songId] ?? null;
 }
 
+/**
+ * The band's chart of a song kept on this device, from the newest pack that
+ * holds it (offline "Open chart", D-21). Only a copy really on the device.
+ */
+export async function bandChartFromPacks(userId: string | null | undefined, songId: string): Promise<LivePackFile | null> {
+  const packs = (await listPacks(userId)).filter((p) => p.bandCharts?.[songId]?.local);
+  packs.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  return packs[0]?.bandCharts?.[songId] ?? null;
+}
+
 /** A rehearsal occurrence's notes, from its pack (offline). */
 export async function occurrenceNotesFromPack(userId: string | null | undefined, eventId: string, date: string): Promise<RehearsalNote[] | null> {
   const p = (await listPacks(userId)).find((x) => x.eventId === eventId && x.bandNotes?.date === date);
@@ -139,7 +151,7 @@ async function filesNoOtherPackUses(userId: string, key: string, files: LivePack
     // Read as stored: an expired pack still holds its files until it is dropped.
     const p = await getOfflineItem<LivePack>(k);
     if (!valid(p) || p.userId !== userId) continue;
-    for (const x of Object.values(p.personal ?? {})) for (const f of x.files) if (f.local) used.add(localPath(f.local));
+    for (const f of packFileList(p)) if (f.local) used.add(localPath(f.local));
   }
   return local.filter((f) => !used.has(localPath(f.local!)));
 }
@@ -165,15 +177,13 @@ function withUserLock<T>(userId: string, job: () => Promise<T>): Promise<T> {
 const userOfKey = (key: string) => key.split(':')[1] ?? '';
 
 /** Right before saving: a file of mine no longer on the device loses its place (false: one went). */
-async function filesStillThere(personal: Record<string, LivePackPersonal>): Promise<boolean> {
+async function filesStillThere(personal: Record<string, LivePackPersonal>, bandCharts?: Record<string, LivePackFile>): Promise<boolean> {
   if (!packFilesAvailable()) return true;
   let all = true;
-  for (const p of Object.values(personal)) {
-    for (const f of p.files) {
-      if (f.local && !(await hasPackFile(f.local))) {
-        delete f.local;
-        all = false;
-      }
+  for (const f of packFileList({ personal, bandCharts })) {
+    if (f.local && !(await hasPackFile(f.local))) {
+      delete f.local;
+      all = false;
     }
   }
   return all;
@@ -182,7 +192,7 @@ async function filesStillThere(personal: Record<string, LivePackPersonal>): Prom
 async function dropPack(key: string, pack: LivePack | null) {
   await withUserLock(pack?.userId ?? userOfKey(key), async () => {
     await removeOfflineItem(key);
-    if (pack) await removeOwnFiles(pack.userId, key, Object.values(pack.personal ?? {}).flatMap((p) => p.files));
+    if (pack) await removeOwnFiles(pack.userId, key, packFileList(pack));
   });
   if (pack) {
     // The gig's kept keys: the band key, the public key and an admin's private signing key (Codex on #288).
@@ -264,6 +274,8 @@ export async function savePackSongs(args: {
   if (!event.id || !event.band_id || !event.setlist_id || !event.event_date) return null;
   const prev = await readPack(args.userId, event.band_id, event.id);
   const personal = prev && prev.setlistId === event.setlist_id ? prev.personal : {};
+  // The band's charts already on the device stay until the full refresh looks again.
+  const bandCharts = prev && prev.setlistId === event.setlist_id ? prev.bandCharts : undefined;
   // A song this pack didn't hold (added to the setlist, or another setlist):
   // its notes and files aren't fetched yet, so no "ready" until the full
   // refresh. Reordered or removed songs need nothing new.
@@ -271,7 +283,7 @@ export async function savePackSongs(args: {
   const songAdded = !!prev && args.songs.some((s) => !heldSongs.has(s.songId ?? s.id));
   const pack = await withUserLock(args.userId, async () => {
     // A file of mine removed meanwhile (another pack's tidy-up): not ready without it.
-    const filesThere = await filesStillThere(personal);
+    const filesThere = await filesStillThere(personal, bandCharts);
     const next: LivePack = {
       v: 1,
       eventId: event.id,
@@ -281,6 +293,7 @@ export async function savePackSongs(args: {
       event,
       songs: args.songs,
       personal,
+      ...(bandCharts && Object.keys(bandCharts).length ? { bandCharts } : {}),
       bandNotes: prev?.bandNotes,
       version: packVersion(args.songs, personal),
       savedAt: new Date().toISOString(),
@@ -454,7 +467,7 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0]): Promise<Liv
   // Switched off: kept current, nothing new.
   const personal = fetched ? (args.partial ? onlyHeld(fetched, heldPersonal) : fetched) : heldPersonal;
   // My files: the copies already on the device stay; new ones come down (native).
-  const prevFiles = new Map(Object.values(prev?.personal ?? {}).flatMap((p) => p.files).map((f) => [f.id, f]));
+  const prevFiles = new Map(packFileList(prev).map((f) => [f.id, f]));
   const kept = new Set<string>();
   const filesWanted = !!args.withFiles && !args.partial && packFilesAvailable();
   // A file that should be on the device and isn't: the pack is not complete.
@@ -463,8 +476,18 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0]): Promise<Liv
   const counting = fetched !== null;
   const added: LivePackFile[] = [];
   const now = Date.now();
-  for (const p of Object.values(personal)) {
-    for (const f of p.files) {
+  // The band's chart PDF of each song (D-21): kept like my files, with the same yes.
+  // Switched off: only charts already held stay (nothing new comes down).
+  const bandCharts: Record<string, LivePackFile> = {};
+  for (const s of list) {
+    if (!s.songId || !s.chartRef || bandCharts[s.songId]) continue;
+    const f = bandChartFile(s.songId, s.chartRef);
+    if (args.partial && !prevFiles.has(f.id)) continue;
+    bandCharts[s.songId] = f;
+  }
+  const toKeep = [Object.values(personal).flatMap((p) => p.files), Object.values(bandCharts)];
+  for (const files of toKeep) {
+    for (const f of files) {
       const before = prevFiles.get(f.id);
       const same = !!before && before.ref === f.ref;
       // Saved earlier, but is it still there? (The OS can clear it, or the
@@ -536,7 +559,7 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0]): Promise<Liv
     // Files this pack no longer uses: only those no other pack still points to.
     await removeOwnFiles(args.userId, key, [...prevFiles.values()].filter((f) => !kept.has(f.id)));
     // Right before saving: one removed meanwhile (another pack's tidy-up) is missing.
-    if (!(await filesStillThere(personal))) fileMissing = true;
+    if (!(await filesStillThere(personal, bandCharts))) fileMissing = true;
     const next: LivePack = {
       v: 1,
       eventId: event.id,
@@ -546,6 +569,7 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0]): Promise<Liv
       event,
       songs: list,
       personal,
+      ...(Object.keys(bandCharts).length ? { bandCharts } : {}),
       bandNotes,
       version: packVersion(list, personal),
       savedAt: new Date().toISOString(),
