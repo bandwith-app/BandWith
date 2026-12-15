@@ -1958,6 +1958,7 @@ const dict: Dictionary = {
   "Event created, but the setlist was not saved.": "Événement créé, mais la setlist n’a pas été enregistrée.",
   "Event created, but the tasks were not saved.": "Événement créé, mais les tâches n’ont pas été enregistrées.",
   "Event created!": "Événement créé !",
+  "Gig created": "Concert créé",
   "Create failed: {error}": "Échec de la création : {error}",
   "Could not save the event. Please try again.": "Impossible d’enregistrer l’événement. Réessaie.",
   "Error: {error}": "Erreur : {error}",

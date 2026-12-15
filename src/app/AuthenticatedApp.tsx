@@ -65,6 +65,7 @@ import { LIVE_REFUSED_EVENT } from "@/lib/liveOutbox";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
+import { createdToast } from "@/lib/createdToast";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
@@ -4329,7 +4330,13 @@ export default function AuthenticatedApp() {
           } else if (stageError) {
             setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
           } else {
-            setSaveToast({ message: t('Event created!'), type: 'success' });
+            // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
+            const savedId = saved.id;
+            setSaveToast(
+              !isRehearsalWizard && data.status !== 'tentative'
+                ? createdToast(t, 'gig', () => void navigateToEvent(savedId, date))
+                : createdToast(t, 'other'),
+            );
           }
         } else if (isOfflineError(error)) {
           await saveEventOffline(false);
