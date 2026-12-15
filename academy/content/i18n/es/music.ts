@@ -1868,7 +1868,7 @@ const music: AreaText = {
           type: "steps",
           title: "La primera vez, di que sí una vez",
           items: [
-            "Más o menos una semana antes del concierto, recibes una push, por ejemplo «El setlist del sábado, listo sin señal · Descarga letras, acordes y estructuras para The Loft, Brooklyn (12 canciones). Toca para ver qué incluye.»",
+            "Más o menos una semana antes del concierto, recibes una push, por ejemplo «El setlist del sábado, listo sin señal · Descarga letras, acordes y estructuras para The Loft, Brooklyn (11 canciones). Toca para ver qué incluye.»",
             "Tócala. El concierto se abre con una hoja: **Ten el setlist contigo, incluso sin señal.** Dice qué se guarda, dónde y cuánto espacio ocupa más o menos.",
             "Toca **Descargar y dejarlo automático**. Esta setlist y las siguientes se descargan solas, sin más preguntas.",
             "O toca **Solo este bolo** (en un ensayo, **Solo este ensayo**) para guardar solo esta.",

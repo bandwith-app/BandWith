@@ -6,7 +6,7 @@
  * this red until the text follows.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import path from 'path';
 import { buildSeed } from '../../src/lib/demo/seed';
 import { PAGES } from '../src/content/pages';
@@ -58,5 +58,32 @@ describe('the Academy’s stage manager example, in every language', () => {
   it('the capture recipe waits for every song of the set', () => {
     const text = readFileSync(path.join(root, 'music.ts'), 'utf8');
     expect([...text.matchAll(/Audio ready (\d+)\\?\/(\d+)/g)].map((m) => `${m[1]}/${m[2]}`)).toEqual([`${setSize}/${setSize}`]);
+  });
+
+  it.each(files)('%s: the push example names the Rooftop set’s songs', (file) => {
+    const text = readFileSync(path.join(root, file), 'utf8');
+    const m = [...text.matchAll(/The Loft, Brooklyn(?: herunter)? \((\d+) /g)].map((x) => Number(x[1]));
+    expect(m).toEqual([setSize]);
+  });
+});
+
+describe('the handbook (PDF) and the it/es site say the same numbers', () => {
+  const hb = path.resolve(__dirname, '../../docs/handbook');
+  it.each(readdirSync(hb).filter((d) => existsSync(path.join(hb, d, 'ch-music.html'))))('%s handbook: the audio examples', (lang) => {
+    const text = readFileSync(path.join(hb, lang, 'ch-music.html'), 'utf8');
+    const ex = [...text.matchAll(/Audio [a-z ]+<\/b>[^\n]{0,160}?\b(\d+)\/(\d+)\)/g)].map((x) => [Number(x[1]), Number(x[2])]);
+    expect(ex).toHaveLength(2);
+    expect(ex.map(([, of]) => of)).toEqual([setSize, setSize]);
+    expect(ex.filter(([n]) => n === setSize)).toHaveLength(1);
+  });
+
+  it.each(['it', 'es'])('%s dictionary: the stage manager card’s values carry the count', (lang) => {
+    const dict = JSON.parse(readFileSync(path.resolve(__dirname, `../src/i18n/dict/${lang}.json`), 'utf8')) as Record<string, string>;
+    const f = FRAGMENTS['stage-manager'];
+    const alt = dict[f.alt];
+    expect(alt, 'alt translated').toBeTruthy();
+    expect(alt).toMatch(new RegExp(`\\b${setSize}\\b[^\\d]+\\b${setSize}\\b`));
+    const card = Object.entries(dict).find(([k]) => k === `Audio ready ${setSize}/${setSize}`);
+    expect(card?.[1]).toContain(`${setSize}/${setSize}`);
   });
 });

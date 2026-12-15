@@ -2014,7 +2014,7 @@ const music: AreaModule = {
           type: "steps",
           title: "The first time, say yes once",
           items: [
-            "About a week before the gig, you get a push, for example “Saturday's setlist, ready without signal · Download lyrics, chords and structures for The Loft, Brooklyn (12 songs). Tap to see what's included.”",
+            "About a week before the gig, you get a push, for example “Saturday's setlist, ready without signal · Download lyrics, chords and structures for The Loft, Brooklyn (11 songs). Tap to see what's included.”",
             "Tap it. The gig opens with a sheet: **Have the setlist with you, even without signal.** It says what is kept, where, and about how much space it takes.",
             "Tap **Download and keep it automatic**. This setlist and the next ones come down by themselves, with no more questions.",
             "Or tap **Only this gig** (at a rehearsal, **Only this rehearsal**) to keep just this one.",

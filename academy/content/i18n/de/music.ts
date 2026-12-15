@@ -1978,7 +1978,7 @@ const music: AreaText = {
           type: "steps",
           title: "Beim ersten Mal einmal Ja sagen",
           items: [
-            "Etwa eine Woche vor dem Gig bekommst du eine Push-Mitteilung, zum Beispiel „Die Setlist für Samstag, auch ohne Netz bereit · Lade Texte, Akkorde und Abläufe für The Loft, Brooklyn herunter (12 Songs). Tippe, um zu sehen, was dabei ist.“",
+            "Etwa eine Woche vor dem Gig bekommst du eine Push-Mitteilung, zum Beispiel „Die Setlist für Samstag, auch ohne Netz bereit · Lade Texte, Akkorde und Abläufe für The Loft, Brooklyn herunter (11 Songs). Tippe, um zu sehen, was dabei ist.“",
             "Tippe darauf. Der Gig öffnet sich mit einem Fenster: **Die Setlist dabei, auch ohne Empfang.** Es sagt, was gespeichert wird, wo und wie viel Platz es ungefähr braucht.",
             "Tippe auf **Laden und automatisch lassen**. Diese Setlist und die nächsten kommen von selbst, ohne weitere Fragen.",
             "Oder tippe auf **Nur diesen Gig** (bei einer Probe **Nur diese Probe**), um nur diese zu behalten.",
