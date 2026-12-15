@@ -258,7 +258,10 @@ export const Selector: React.FC<{
   className?: string;
   /** Accessible name when the visible text is an abbreviation (e.g. "IT" → "Italiano"). */
   ariaLabel?: string;
-}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel }) => {
+  /** A leading icon. Never as a child: inside the truncating label an svg (display:block)
+   * breaks onto its own line (the Contract / Rider chips, 12-14). */
+  icon?: React.ReactElement<{ className?: string }>;
+}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel, icon }) => {
   const cls = cn(
     // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
     'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 max-w-full min-w-0 transition-colors',
@@ -276,6 +279,7 @@ export const Selector: React.FC<{
     <>
       {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
       {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+      {icon && React.cloneElement(icon, { className: cn(icon.props.className, 'shrink-0') })}
       <span className="truncate min-w-0">{children}</span>
       {count != null && <span className="opacity-60 shrink-0">{count}</span>}
     </>

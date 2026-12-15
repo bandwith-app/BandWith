@@ -242,8 +242,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                 setTxType('income');
                 setTxCategory('GIG');
               }}
+              icon={<ArrowDownLeft className="w-3.5 h-3.5" />}
             >
-              <ArrowDownLeft className="w-3.5 h-3.5" /> {t('Income')}
+              {t('Income')}
             </Selector>
             <Selector
               size="md"
@@ -252,8 +253,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                 setTxType('expense');
                 setTxCategory('EQUIPMENT');
               }}
+              icon={<ArrowUpRight className="w-3.5 h-3.5" />}
             >
-              <ArrowUpRight className="w-3.5 h-3.5" /> {t('Expense')}
+              {t('Expense')}
             </Selector>
           </div>
 

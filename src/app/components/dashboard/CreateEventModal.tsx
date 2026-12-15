@@ -1964,8 +1964,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   }));
                   setTasks(loaded);
                 }}
+                icon={<Folder className="w-3.5 h-3.5" />}
               >
-                <Folder className="w-3.5 h-3.5" />
                 {tpl.name}
                 <span className="opacity-60">({tpl.tasks.length})</span>
               </Selector>
