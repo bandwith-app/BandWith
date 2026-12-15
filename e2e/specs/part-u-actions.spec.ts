@@ -74,11 +74,13 @@ test('@smoke Setlist editor: export and delete are in Options', async ({ app }) 
   await expect(sheet.getByRole('button', { name: app.t('Delete setlist') })).toBeVisible();
 });
 
-test('@smoke Chat: no bin in the header; Delete chat is in Options', async ({ app }) => {
+// UX audit B-2: nothing erases a chat for everyone; Options removes it from my list only.
+test('@smoke Chat: no bin in the header; Remove from my list is in Options', async ({ app }) => {
   await openChatTab(app);
   await app.page.getByRole('button', { name: /^Velvet Static(,|$)/ }).first().click();
   await app.settle();
   await expect(visible(app, app.t('Delete chat'))).toHaveCount(0);
   await visible(app, app.t('Options')).last().click();
-  await expect(options(app).getByRole('button', { name: app.t('Delete chat') })).toBeVisible();
+  await expect(options(app).getByRole('button', { name: new RegExp(`^${app.t('Remove from my list')}`) })).toBeVisible();
+  await expect(options(app).getByRole('button', { name: app.t('Delete chat') })).toHaveCount(0);
 });
