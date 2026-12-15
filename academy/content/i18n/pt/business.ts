@@ -432,7 +432,7 @@ const business: AreaText = {
             "Em **O cliente respondeu por telefone ou pessoalmente?**, toque em **Aceito** ou **Recusado**.",
           ],
         },
-        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário: “Orçamento aceito. O show está confirmado.” A formação é avisada. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, já que foi você quem fez." },
+        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário: “Orçamento aceito. O show está confirmado.” A formação é avisada. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, já que foi você quem fez; os outros admins recebem **Orçamento aceito**, e os membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente)." },
         { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho**, use antes **Marcar como enviado** se você o enviou fora do app; isso só muda o status, não envia nada." },
       ],
     },
@@ -449,7 +449,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pelo orçamento",
           items: [
-            "Quando o cliente aceitar na página, abra o orçamento.",
+            "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
             "No cartão de aceito, toque em **Criar show a partir do orçamento** (ou em **Confirmar e abrir o show** quando o orçamento já tem o evento no calendário).",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
@@ -463,7 +463,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "O evento provisório vira um show confirmado. Se o orçamento não tinha evento (um orçamento antigo), é criado um novo show confirmado com a data, o local, o cliente e o total, e os músicos do orçamento viram a formação com os seus cachês. Quem criou fica confirmado; os outros recebem o pedido de resposta." },
-        { type: "note", tone: "tip", text: "O sim do cliente na página não confirma o show sozinho: você decide quando, com um dos botões acima. Já registrar **Aceito** no app confirma na hora." },
+        { type: "note", tone: "tip", text: "O sim do cliente na página não confirma o show sozinho: você decide quando, com um dos botões acima. Já registrar **Aceito** no app confirma na hora. Nos dois casos os membros recebem **Data confirmada** (só dia, horário e local) assim que o orçamento é aceito." },
         { type: "note", tone: "warning", text: "Músicos digitados pelo nome, sem conta no BandWith, não podem ser adicionados a um show. Se a formação não puder ser salva, o app diz “Show criado, mas a formação não foi adicionada. Adicione os músicos no show.”" },
         {
           type: "roles",

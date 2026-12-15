@@ -6,6 +6,7 @@ import {
   type DateHold,
   type DateHoldAnswerRow,
 } from '@/lib/dateHolds';
+import { fetchMyQuoteReminders, type QuoteReminder } from '@/lib/quoteReminders';
 
 /**
  * Reloads on an answer, a hold notification and when the app comes back.
@@ -58,4 +59,15 @@ export function useDateHoldAnswers(eventId: string | null | undefined, enabled =
   const load = useCallback(() => fetchDateHoldAnswers(eventId || ''), [eventId]);
   const [data] = useReloading(load, enabled && !!eventId, NO_ANSWERS);
   return data;
+}
+
+const NO_REMINDERS: QuoteReminder[] = [];
+
+/**
+ * A quote accepted (246): admins' "create the gig" and members' "Date
+ * confirmed" cards. Reloads with the holds (an answer, a hold or quote
+ * notification, the app coming back). Null until loaded.
+ */
+export function useMyQuoteReminders(enabled = true) {
+  return useReloading(fetchMyQuoteReminders, enabled, NO_REMINDERS);
 }

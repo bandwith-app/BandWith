@@ -26,6 +26,10 @@ export interface YourTurnHandlers {
   onBuildPoll: (pollId: string) => void;
   onFollowUp: (quoteId: string) => void;
   onPractise: (songId: string) => void;
+  /** 246: an accepted quote, to make its gig (admins). */
+  onOpenQuote?: (quoteId: string) => void;
+  /** 246: "Got it" on a confirmed date (members). */
+  onAckDate?: (quoteId: string) => void;
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -68,6 +72,24 @@ interface RowView {
 function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
   const t = useT();
   switch (item.kind) {
+    case 'accepted':
+      return {
+        icon: <FileText />,
+        title: t('Quote accepted – create the gig'),
+        meta: [item.client || item.title, shortDate(item.date)].filter(Boolean).join(' · '),
+        tone: 'quote',
+        action: t('Create gig'),
+        onAction: () => h.onOpenQuote?.(item.quoteId),
+      };
+    case 'confirmed':
+      return {
+        icon: <Calendar />,
+        title: t('Date confirmed'),
+        meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        tone: 'gig',
+        action: t('Got it'),
+        onAction: () => h.onAckDate?.(item.quoteId),
+      };
     case 'rsvp':
       return {
         icon: <Users />,

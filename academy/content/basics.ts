@@ -535,6 +535,8 @@ const basics: AreaModule = {
           type: "table",
           head: ["Line", "Who sees it", "Its button"],
           rows: [
+            ["**Quote accepted – create the gig**", "Admins, when a client accepts a quote, until its gig is made", "**Create gig** opens the quote"],
+            ["**Date confirmed**", "Members, when a client accepts a quote: the day, the time and the place", "**Got it** takes the line away, on all your devices"],
             ["**Are you in?**", "Everyone on the line-up who hasn't answered yet", "**Answer** opens the gig or rehearsal"],
             ["**Possible gig**", "Musicians asked to keep a date free who haven't answered", "**Answer** opens the card with **I'm free** and **I can't**"],
             ["**Payouts due**", "Admins, once the client has paid in full", "**Pay** opens the gig's fee and payouts"],
