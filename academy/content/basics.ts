@@ -847,7 +847,7 @@ const basics: AreaModule = {
             "Open the menu, tap **Settings & account**, then **Notifications**.",
             "Switch **Push notifications** (gig invites, polls, chat messages) on or off.",
             "Switch **Email notifications** (invites and new members by email) on or off.",
-            "Switch **Product news** (what's new in BandWith, a few times a year) on or off. It is off while email notifications are off.",
+            "Switch **Product news** (what's new in BandWith, a few times a year) on or off. It is off while email notifications are off. In Europe it starts off: turn it on if you want it.",
           ],
         },
         { type: "p", text: "The line at the top sums it up, for example **push & email alerts enabled** or **All alerts paused**. The menu's own **Notifications** switch turns push and email on or off together." },

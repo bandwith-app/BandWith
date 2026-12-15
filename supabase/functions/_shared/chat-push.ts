@@ -298,6 +298,20 @@ export function pushAllowed(userIds: string[], prefs: { id: string; notification
 }
 
 /**
+ * UX audit B-10 (phase 1): people who muted this chat (chat_participants.muted)
+ * keep the inbox row but their devices don't ring, except when the message
+ * mentions them ("{name} mentioned you" still rings).
+ */
+export function notMuted(
+  userIds: string[],
+  mutedIds: Iterable<string>,
+  typeFor: (uid: string) => 'chat_message' | 'chat_mention',
+): string[] {
+  const muted = new Set(Array.from(mutedIds, String));
+  return userIds.filter((id) => !muted.has(id) || typeFor(id) === 'chat_mention');
+}
+
+/**
  * The chat a request is about. Older builds send both keys with the same
  * value; when they differ, verification and tap routing could disagree, so
  * the request is refused (Codex review #284).

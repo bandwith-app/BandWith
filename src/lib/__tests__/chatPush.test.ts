@@ -23,6 +23,7 @@ import {
   findAnnouncedMessage,
   mentionedInMessage,
   pushAllowed,
+  notMuted,
   resolveChatId,
   senderDisplayName,
   type ChatMessageRow,
@@ -374,5 +375,16 @@ describe('round 9: a push-only call rings the message as it is after its claim',
   it('the read failed: the checked text (null), an edit to empty reads "New message"', () => {
     expect(pushOnlyReread(null, { message: 'Failed to fetch' })).toBeNull();
     expect(pushOnlyReread({ id: 'm1', content: null }, null)).toEqual({ content: '' });
+  });
+});
+
+// UX audit B-10 (phase 1): "Mute this chat".
+describe('muted chats', () => {
+  const typeFor = (uid: string) => (uid === 'carol' ? 'chat_mention' : 'chat_message') as 'chat_message' | 'chat_mention';
+  it('a muted chat does not ring, a mention still does', () => {
+    expect(notMuted(['bob', 'alice', 'carol'], ['alice', 'carol'], typeFor)).toEqual(['bob', 'carol']);
+  });
+  it('nobody muted: everyone rings', () => {
+    expect(notMuted(['bob', 'alice'], [], typeFor)).toEqual(['bob', 'alice']);
   });
 });

@@ -1,3 +1,4 @@
+import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
@@ -315,6 +316,12 @@ export default function AuthenticatedApp() {
 
   const { initialize: initializePush, isSupported: pushSupported } =
     usePushNotifications();
+
+  // UX audit W-10: product news starts off in Europe (opt-in), once per account.
+  useEffect(() => {
+    if (!user?.id) return;
+    void settleProductUpdatesDefault().catch(() => {});
+  }, [user?.id]);
 
   // Native plugin init — runs once when this component mounts (user is authenticated)
   useEffect(() => {
