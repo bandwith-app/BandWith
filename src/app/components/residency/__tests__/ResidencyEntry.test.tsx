@@ -21,6 +21,8 @@ describe('ResidencyEntry', () => {
     const layer = screen.getByTestId('residency-layer');
     // Portaled to body (layers inside the wizard must cover every Duo posture).
     expect(layer.parentElement).toBe(document.body);
+    // Duo laptop pose: a form with a keyboard sits on the Deck, never across the fold.
+    expect(layer.className).toContain('bw-deck-only');
     expect(screen.getByRole('dialog', { name: 'New residency' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Form for b1' }));
     expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1', nights: 2 }));

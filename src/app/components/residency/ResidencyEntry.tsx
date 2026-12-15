@@ -61,7 +61,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, class
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'tween', duration: 0.28, ease: 'easeOut' }}
-                className="bw-pane-detail fixed inset-0 z-[110] bg-background text-foreground flex flex-col overflow-hidden"
+                className="bw-pane-detail bw-deck-only fixed inset-0 z-[110] bg-background text-foreground flex flex-col overflow-hidden"
                 data-testid="residency-layer"
               >
                 <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
