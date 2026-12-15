@@ -80,8 +80,12 @@
 -- 244 (payments review 12-13, F5 + F6 + F14 + F15 + F12: one payment, one plan; a line of
 -- its bw_billing_apply, bw_billing_reconcile and bw_checkout_offer, which keep the earlier
 -- lines, and its new bw_billing_attach_waiting; billing: the owner's OK),
+-- 245 (point 8, the client chooses an option: a line of its bw_quote_link_respond, after 187's,
+-- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
+-- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -244,8 +248,10 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_apply', 'v_flags := array_append(v_flags, ''band_granted'');'),
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
+  ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
+  ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -309,7 +315,9 @@ source(m, pr) AS (VALUES
   ('241', '#567'),
   ('243', '#568'),
   ('244', '#569'),
-  ('246', '#600')
+  ('245', '#606'),
+  ('246', '#600'),
+  ('248', '#644')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -578,10 +586,16 @@ FROM (VALUES
   -- 244 (payments F5 + F6 + F14 + F15 + F12): a waiting subscription takes its band.
   ('244', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_attach_waiting'),
           'function bw_billing_attach_waiting'),
+  -- 245 (point 8): the client chooses an option; the respond function takes it.
+  ('245', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_snapshot_choosable'),
+          'function bw_quote_snapshot_choosable'),
   -- 246 (quote list 12-15, point 2): the members' cards and the RPC Home reads.
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
-          'function bw_my_quote_reminders, table quote_date_reminders')
+          'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 248 (owner L2): the busy days and the free counts that read them.
+  ('248', EXISTS (SELECT 1 FROM col WHERE t = 'member_busy_days' AND c = 'day'),
+          'table member_busy_days')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
