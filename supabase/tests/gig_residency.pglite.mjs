@@ -307,5 +307,39 @@ r = await as(ADA, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ids[0
 ok(!r.error && await count(`SELECT count(*) n FROM notifications WHERE type = 'event_cancelled'`) === 2,
   'cancelling one night by hand still tells the band (the per-night notice is kept)');
 
+// ── Gigs and rehearsals outside a residency notify exactly as before ───────
+// The one object 250 adds on an existing table is a BEFORE INSERT trigger on
+// notifications; it lets every row through unless a residency RPC set
+// bw.gig_series_bulk AND the notice is about a night of that series. Proof:
+// the same time change and cancel on a plain gig and a rehearsal give the same
+// notices, field by field, with the trigger, without it, and while another
+// series' bulk flag is set.
+const plainNotices = async (mode) => {
+  await db.query(`DELETE FROM notifications`);
+  await db.query(`DELETE FROM events WHERE title IN ('Plain gig', 'Plain rehearsal')`);
+  const ev = (await db.query(`INSERT INTO events (band_id, title, event_type, status, event_date, start_time, created_by)
+    VALUES ($1, 'Plain gig', 'gig', 'confirmed', '2027-01-08', '20:00', $2), ($1, 'Plain rehearsal', 'rehearsal', 'confirmed', '2027-01-09', '18:00', $2)
+    RETURNING id`, [BAND, ADA])).rows.map((x) => x.id);
+  for (const e of ev) {
+    await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'confirmed'), ($1, $3, 'confirmed'), ($1, $4, 'pending')`, [e, ADA, MARTA, LEO]);
+  }
+  const flag = mode === 'flag' ? `SELECT set_config('bw.gig_series_bulk', '${SID}', true);` : '';
+  for (const e of ev) {
+    const claims = JSON.stringify({ sub: ADA, role: 'authenticated' });
+    await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims', '${claims}', true); ${flag}
+      UPDATE events SET start_time = '21:30' WHERE id = '${e}'; UPDATE events SET status = 'cancelled' WHERE id = '${e}'; COMMIT;`);
+  }
+  const rows = (await db.query(`SELECT n.user_id, n.band_id, n.type, n.title, n.body, n.data, n.priority, n.reference_type, e.title AS ev
+    FROM notifications n JOIN events e ON e.id = n.reference_id ORDER BY e.title, n.type, n.user_id`)).rows;
+  return JSON.stringify(rows.map((x) => ({ ...x, data: Object.keys(x.data).sort() })));
+};
+const withTrigger = await plainNotices('plain');
+const withFlag = await plainNotices('flag');
+await db.exec(`DROP TRIGGER IF EXISTS bw_notifications_0_gig_series_bulk ON public.notifications`);
+const withoutTrigger = await plainNotices('plain');
+ok(JSON.parse(withoutTrigger).length === 8, `without 250's trigger a plain gig + rehearsal give 8 notices (2 people × update + cancel × 2) (${JSON.parse(withoutTrigger).length})`);
+ok(withTrigger === withoutTrigger, 'a plain gig and a rehearsal notify exactly as before 250 (same rows, same fields)');
+ok(withFlag === withoutTrigger, "another residency's bulk flag never silences a plain gig or rehearsal");
+
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);
