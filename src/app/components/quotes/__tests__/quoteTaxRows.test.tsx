@@ -45,6 +45,7 @@ globalThis.ResizeObserver = class {
 
 import { QuoteLineItems } from '@/app/components/event/QuoteSections';
 import { QuoteDetailModal } from '../QuoteDetailModal';
+import { forgetAskedBandCountries } from '../useQuoteTaxLabel';
 import { shareTotalLine } from '../QuoteShareModal.parts';
 import { translate } from '@/lib/i18n';
 
@@ -72,6 +73,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   pricingAnswer.country = null;
+  forgetAskedBandCountries();
 });
 
 describe('quote tax rows in the app', () => {
@@ -120,6 +122,16 @@ describe('quote tax rows in the app', () => {
     render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
     expect(screen.getByText('Tax 22%')).toBeTruthy();
     expect(await screen.findByText('VAT 22%')).toBeTruthy();
+  });
+
+  it("the band's pricing is asked for once per band, not on every screen that shows a quote", async () => {
+    setCountry(null);
+    const { getBandPricing } = await import('@/lib/services/pricing');
+    const calls = vi.mocked(getBandPricing).mock.calls.length;
+    render(<QuoteLineItems quote={quote({ bandId: 'b-once', currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    render(<QuoteLineItems quote={quote({ bandId: 'b-once', currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(vi.mocked(getBandPricing).mock.calls.length - calls).toBe(1);
   });
 
   it("the event's line items: a band in Italy billing in dollars reads VAT once its pricing answers", async () => {

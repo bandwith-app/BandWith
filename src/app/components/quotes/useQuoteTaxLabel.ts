@@ -3,6 +3,29 @@ import { useT } from '@/lib/i18n';
 import { quoteTaxCountry, quoteTaxNeutralText, quoteTaxText } from '@/lib/quoteTax';
 import { cachedBandCountry, getBandPricing } from '@/lib/services/pricing';
 
+// One question per band while the app is open: the quote page, the event's line items
+// and a list of quotes share it (members and bands with no country answer null).
+const askedCountry = new Map<string, Promise<string | null>>();
+function bandCountry(bandId: string): Promise<string | null> {
+  let asked = askedCountry.get(bandId);
+  if (!asked) {
+    asked = getBandPricing(bandId)
+      // The defaults carry no country: one here is the band's own.
+      .then((settings) => (typeof settings?.country === 'string' && settings.country ? settings.country : null))
+      .catch(() => {
+        askedCountry.delete(bandId);
+        return null;
+      });
+    askedCountry.set(bandId, asked);
+  }
+  return asked;
+}
+
+/** Tests: forget the answers. (A band's own new country reaches the cache via saveBandPricing.) */
+export function forgetAskedBandCountries(): void {
+  askedCountry.clear();
+}
+
 type TaxQuote = { vatExempt?: boolean | null; reverseCharge?: boolean | null; vatRate?: number | null; currency?: string | null };
 
 /**
@@ -26,12 +49,9 @@ export function useQuoteTaxLabel(q: TaxQuote | null, bandId: string | null | und
   useEffect(() => {
     if (!ask || !bandId) return;
     let live = true;
-    getBandPricing(bandId)
-      .then((settings) => {
-        // The defaults carry no country: one here is the band's own.
-        if (live && settings?.country) setLoaded({ bandId, country: settings.country });
-      })
-      .catch(() => {});
+    void bandCountry(bandId).then((country) => {
+      if (live && country) setLoaded({ bandId, country });
+    });
     return () => {
       live = false;
     };

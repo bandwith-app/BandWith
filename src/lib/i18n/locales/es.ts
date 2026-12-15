@@ -231,6 +231,7 @@ const dict: Dictionary = {
   "Loading your price list…": "Cargando tus precios…",
   "Your price list isn't available offline.": "Tus precios no están disponibles sin conexión.",
   "Your band's price list hasn't loaded, so this quote can't be saved yet. Connect to the internet and try again.": "Los precios de la banda aún no se han cargado, así que este presupuesto no se puede guardar todavía. Conéctate a internet y vuelve a intentarlo.",
+  "Your band's price list is taking a while, so this quote can't be saved yet. Try again in a moment.": "Los precios de la banda están tardando, así que este presupuesto no se puede guardar todavía. Vuelve a intentarlo en un momento.",
   "Loading your next gig…": "Cargando tu próximo concierto…",
   "Nothing coming up": "Nada a la vista",
   "Your next gig or rehearsal shows here.": "Aquí aparece tu próximo concierto o ensayo.",

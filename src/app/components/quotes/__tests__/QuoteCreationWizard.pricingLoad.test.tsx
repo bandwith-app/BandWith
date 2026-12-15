@@ -423,7 +423,7 @@ describe('quote: a waiting save is safe', () => {
     expect(onCreate.mock.calls[0][0]).toMatchObject({ currency: 'USD', vatRate: 0, depositPercentage: 50 });
   }, 20_000);
 
-  it('the first press wins: a waiting Share is not turned into a draft by Save draft', async () => {
+  it('a later press only holds a waiting save back: Share then Save draft saves a draft, once', async () => {
     pricing.settings = { country: 'US', currency: 'USD' };
     const onCreate = vi.fn();
     render(el(onCreate));
@@ -432,7 +432,50 @@ describe('quote: a waiting save is safe', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await land();
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
-    expect(onCreate.mock.calls[0][1]).toMatchObject({ share: true });
+    expect(onCreate.mock.calls[0][1]).toMatchObject({ share: false });
+    expect(onCreate.mock.calls[0][1].send).toBeUndefined();
+  }, 20_000);
+
+  it('a draft waiting for the list never becomes a Share', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Share' })[0]);
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][1]).toMatchObject({ share: false });
+  }, 20_000);
+
+  it('a travel fee typed while the list loads is the one saved, not one priced from the distance', async () => {
+    pricing.settings = { country: 'IT', currency: 'EUR', travel_rate_per_km: 2, free_travel_radius_km: 0 };
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
+    fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '100' } });
+    fireEvent.change(screen.getAllByLabelText(/^Travel fee/)[0], { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].travelFee).toBe(150);
+  }, 20_000);
+
+  it('back online, the list is asked for again by itself', async () => {
+    pricing.settings = {};
+    pricing.fallback = true;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    expect(screen.getAllByText("Your price list isn't available offline.").length).toBeGreaterThan(0);
+    pricing.fallback = false;
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
   }, 20_000);
 
   it('a save pressed for one band is dropped when the band changes before its list lands', async () => {
@@ -482,3 +525,52 @@ describe('quote: a waiting save is safe', () => {
     expect(saved.travelFee).toBe(bandFee);
   }, 20_000);
 });
+
+describe('quote: while a save waits, and across bands', () => {
+  it('a waiting save holds the quote (it can’t change under it) and says it’s loading', async () => {
+    pricing.settings = { country: 'US', currency: 'USD' };
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    const holding = () => screen.queryAllByRole('status').filter((el) => el.textContent === 'Loading your price list…');
+    expect(holding()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(holding().length).toBe(1);
+    await land();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(holding()).toEqual([]);
+  }, 20_000);
+
+  it('the multi-option comparison of one band is not kept on another band’s new quote', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    const onCreate = vi.fn();
+    const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />;
+    const view = render(el());
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.settings = { country: 'IT', currency: 'EUR', default_vat_rate: 22 };
+    view.rerender(el());
+    await land();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const saved = onCreate.mock.calls[0][0];
+    expect(saved.includeProposalSummary).toBeFalsy();
+    expect(saved.quoteOptions ?? []).toEqual([]);
+  }, 20_000);
+
+  it('editing a saved quote with a fee of 0 and no musicians doesn’t set it up from the list', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', core_members_count: 4, base_musician_rate: 300 };
+    const onCreate = vi.fn();
+    const saved = { ...quote, id: 'q3', quoteNumber: 'Q-0044', currency: 'USD', vatRate: 0, depositPercentage: 30, baseFee: 0, status: 'DRAFT' };
+    render(<QuoteCreationWizard initialData={saved as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText(/Editing/, undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0]);
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].baseFee).toBe(0);
+  }, 20_000);
+});
+
