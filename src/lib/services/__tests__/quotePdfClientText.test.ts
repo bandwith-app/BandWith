@@ -217,3 +217,39 @@ describe('nothing leaves the page (#2)', () => {
     expect(all()).not.toMatch(/\badmin\b/i);
   });
 });
+
+describe('options: the client chooses on the quote page (point 8, 245)', () => {
+  const opt = (n: number, label: string) => ({
+    id: `opt-${n}`,
+    name: label,
+    label,
+    lineupLabel: `${n + 3} Musicians`,
+    musiciansCount: n + 3,
+    instrumentsSummary: 'Vocals, guitar, bass, drums',
+    instrumentsDetail: 'Vocals, guitar, bass, drums',
+    grossFee: 3000 + n * 600,
+    discountPercent: 0,
+    discountAmount: 0,
+    netSubtotal: 3000 + n * 600,
+    vatRate: 0,
+    vatAmount: 0,
+    totalWithVat: 3000 + n * 600,
+    depositPercentage: 30,
+    depositAmount: 900,
+  });
+  const offered = { ...partnerQuote, includeProposalSummary: true, quoteOptions: [opt(1, 'Quartet'), opt(3, 'Six-piece')] as unknown as Quote['quoteOptions'] };
+
+  it('the comparison page says where to choose, with no link in the PDF (176)', async () => {
+    await generateQuotePdf(offered, 'Gli Sprucidi', it_, 'en');
+    const text = all();
+    expect(text).toMatch(/To choose, open the quote page Gli Sprucidi sent you/);
+    expect(text).not.toMatch(/quote\.html|\?t=/);
+  });
+
+  it('once the client chose, the PDF is that option: its lineup, no comparison page', async () => {
+    await generateQuotePdf({ ...offered, includeProposalSummary: false, acceptedOptionId: 'opt-3', status: 'ACCEPTED' }, 'Gli Sprucidi', it_, 'en');
+    const text = all();
+    expect(text).toContain('6 Musicians');
+    expect(text).not.toMatch(/Event Proposal Summary|To choose/);
+  });
+});

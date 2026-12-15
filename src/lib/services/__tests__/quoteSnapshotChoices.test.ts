@@ -1,0 +1,88 @@
+/**
+ * Point 8 (owner, 12-15: "choice = acceptance"): a quote with options
+ * publishes each option as a choice the client can accept on the page
+ * (migration 245 copies the chosen one onto the final version). The
+ * choice's numbers are the ones the server gives the quote: the subtotal is
+ * the option's all-in fee, the lineup row moves by the difference.
+ */
+import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
+
+import { buildClientQuoteSnapshot } from '../quoteLinks';
+import type { Quote, QuotePackageOption } from '@/app/data/quotes';
+
+const opt = (id: string, name: string, musicians: number, gross: number, pct: number): QuotePackageOption => {
+  const disc = Math.round(gross * pct) / 100;
+  const net = gross - disc;
+  const vat = Math.round(net * 10) / 100;
+  return {
+    id, name, label: name, lineupLabel: `${musicians} Musicians`, musiciansCount: musicians,
+    instrumentsSummary: '', instrumentsDetail: '', instrumentsText: '', setsCount: 3, setDurationMinutes: 45,
+    grossFee: gross, discountPercent: pct, discountAmount: disc, netSubtotal: net, vatRate: 10, vatAmount: vat,
+    totalWithVat: net + vat, depositPercentage: 30, depositAmount: Math.round((net + vat) * 30) / 100,
+  };
+};
+
+const quote: Partial<Quote> = {
+  quoteNumber: 'Q-2026-0042',
+  clientName: 'Emma Carter',
+  clientEmail: 'emma.carter@example.com',
+  eventName: 'Rooftop wedding',
+  eventDate: '2027-06-12',
+  currency: 'USD',
+  baseFee: 3400,
+  travelFee: 200,
+  travelIncluded: false,
+  subtotal: 3600,
+  vatRate: 10,
+  depositPercentage: 30,
+  productionTier: 'none',
+  includeProposalSummary: true,
+  quoteOptions: [opt('opt-1', '4pc Lineup', 4, 3000, 0), opt('opt-2', '6pc Lineup', 6, 4200, 10)],
+};
+
+describe('options the client can choose (point 8)', () => {
+  it('each option carries its id and what accepting it means', () => {
+    const snap = buildClientQuoteSnapshot(quote, 'en', {});
+    expect(snap.options?.map((o) => o.id)).toEqual(['opt-1', 'opt-2']);
+    const b = snap.options![1].choice!;
+    expect(b.subtotal).toBe(4200);
+    expect(b.discount).toBe(420);
+    expect(b.net).toBe(3780);
+    expect(b.vat).toBe(378);
+    expect(b.total).toBe(4158);
+    expect(b.totalLabel).toBe('$4,158');
+    expect(b.deposit).toMatchObject({ percent: 30, amount: 1247.4 });
+    expect(b.lineup).toMatch(/6/);
+  });
+
+  it('the lineup row moves by the difference, the extras stay (as the server does)', () => {
+    const b = buildClientQuoteSnapshot(quote, 'en', {}).options![1].choice!;
+    expect(b.items[0].amount).toBe(4000);
+    expect(b.items.slice(1).map((i) => i.amount)).toEqual([200]);
+    expect(b.items.reduce((s, i) => s + (i.amount ?? 0), 0)).toBe(b.subtotal);
+  });
+
+  it('the choices are in the client language', () => {
+    const b = buildClientQuoteSnapshot(quote, 'it', {}).options![1].choice!;
+    expect(b.discountNote).toBeTruthy();
+    expect(b.totalLabel).toMatch(/4\.?158/);
+  });
+
+  it('adding the choices is not a new version for the client (same contentKey as the plain options)', () => {
+    const withChoices = buildClientQuoteSnapshot(quote, 'en', {});
+    const noIds = buildClientQuoteSnapshot({ ...quote, quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, id: '' })) }, 'en', {});
+    expect(noIds.options?.[0]).not.toHaveProperty('choice');
+    expect(withChoices.contentKey).toBe(noIds.contentKey);
+  });
+
+  it('options without their own ids (two with one id) are not offered as choices', () => {
+    const snap = buildClientQuoteSnapshot({ ...quote, quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, id: 'same' })) }, 'en', {});
+    expect(snap.options?.some((o) => 'choice' in o)).toBe(false);
+  });
+
+  it('no options offered: nothing to choose', () => {
+    expect(buildClientQuoteSnapshot({ ...quote, includeProposalSummary: false }, 'en', {}).options).toBeUndefined();
+  });
+});
