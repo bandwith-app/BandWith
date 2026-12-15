@@ -106,6 +106,7 @@ import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
 import { RsvpChoiceCard, type RsvpAnswer } from '@/app/components/event/RsvpChoiceCard';
+import { ResidencyAnswerBar } from '@/app/components/residency/ResidencyAnswerBar';
 import {
   PersonalPrivacyCard,
   ScheduleConflictCard,
@@ -448,7 +449,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [gigTab, setGigTab] = useState<'overview' | 'setlist' | 'rider' | 'money'>('overview');
   const { rail, wide } = useRailLayout();
 
-  const isPending = userResponse === 'pending';
+  // A residency answer (250) given here, before the parent reloads this night.
+  const [residencyAnswer, setResidencyAnswer] = useState<RsvpAnswer | null>(null);
+  const isPending = (residencyAnswer ?? userResponse) === 'pending';
   const eventType = getEventType(event.status);
   // Personal gigs have no band (RLS only lets their creator read them).
   const isPersonalGig = !event.band_id;
@@ -2939,7 +2942,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
               >
                 <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  {showRsvpCard ? (
+                  {showRsvpCard && event.seriesId ? (
+                    <ResidencyAnswerBar
+                      seriesId={event.seriesId}
+                      currentUserId={currentUserId}
+                      onAnswered={({ cant }) => {
+                        setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
+                        onEventUpdated?.();
+                      }}
+                    />
+                  ) : showRsvpCard ? (
                     <div className="flex flex-col gap-2.5">
                       <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                       <div className="grid grid-cols-2 gap-2">
@@ -2956,7 +2968,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <RsvpChoiceCard
                       variant="bar"
                       title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
-                      current={userResponse}
+                      current={residencyAnswer ?? userResponse}
                       onChoose={handleRespond}
                       caption={isRehearsal ? rsvpCaption : undefined}
                     />

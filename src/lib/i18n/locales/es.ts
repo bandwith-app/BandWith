@@ -3,6 +3,14 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Gig residencies (250)
+  "Are you in for the residency?": "¿Te apuntas a la residencia?",
+  "Answer once for every night. You can still change a single night later.": "Responde una vez para todas las noches. Luego puedes cambiar una noche suelta.",
+  "I'm in for all nights": "Estoy en todas las noches",
+  "Some nights I can't": "Algunas noches no puedo",
+  "Which nights can't you make?": "¿Qué noches no puedes?",
+  "Tick them: the band finds a sub for those. You play all the others.": "Márcalas: la banda busca un sustituto para esas. Tú tocas todas las demás.",
+  "Save: I can't make 1 night": "Guardar: no puedo 1 noche",
+  "Save: I can't make {n} nights": "Guardar: no puedo {n} noches",
   "Part of a residency: see every night": "Parte de una residencia: ver todas las noches",
   "+{n} more": "+{n} más",
   "Then {dates}": "Después {dates}",
