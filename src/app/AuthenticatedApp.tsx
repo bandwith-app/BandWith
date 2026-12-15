@@ -218,6 +218,8 @@ import { installKeyboardDismissOnTouch } from "@/lib/keyboardDismiss";
 import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } from "@/lib/appAnalytics";
 import { useAnalyticsAsk, useAnalyticsAskOpen } from "@/app/hooks/useAnalyticsAsk";
 import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsentSheet";
+import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
+import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
@@ -1900,6 +1902,9 @@ export default function AuthenticatedApp() {
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
   const askBlocked = analyticsAskBlocked({ tour: showAdminTour, urgent: !!urgentNotification || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
   const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked);
+  // E-12: the app lock question comes after the analytics one, never with it.
+  const appLockAsk = useAppLockAsk();
+  const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || analyticsAsk.due || askAnalyticsOpen);
 
   // The screen in view, by name only (no ids or names), for usage analytics.
   const analyticsOverlay: ScreenOverlay | null = showSettings ? 'settings'
@@ -5006,6 +5011,13 @@ export default function AuthenticatedApp() {
             open={askAnalyticsOpen}
             onAnswer={analyticsAsk.answer}
             onDismiss={analyticsAsk.dismiss}
+          />
+          <AppLockAskSheet
+            key="app-lock-ask"
+            open={askAppLockOpen}
+            kind={appLockAsk.kind}
+            onAnswer={appLockAsk.answer}
+            onDismiss={appLockAsk.dismiss}
           />
           {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => { selectBand(id); }} />}
           <PendingInvitesPrompt

@@ -185,6 +185,7 @@ const people: AreaText = {
         },
         { type: "p", text: "La modifica viene salvata subito, senza conferma. La persona vede il nuovo ruolo la prossima volta che si carica il suo elenco della band. Poi il suo telefono elimina i dati della band salvati per l’uso offline e li ricarica per il nuovo ruolo: un nuovo admin vede il cliente e i prezzi, un ex admin non li tiene più sul telefono." },
         { type: "note", tone: "warning", text: "Non puoi rendere membro l’ultimo admin. Prima rendi admin qualcun altro." },
+        { type: "p", text: "Per passare la band in un solo passaggio, apri la pagina del membro e tocca **Rendi admin e lascia il ruolo**, poi conferma: diventa admin e tu diventi membro. Funziona con ogni piano, Free compreso, dove una band ha posto per un solo admin." },
         { type: "note", tone: "tip", text: "Non puoi cambiare il tuo ruolo: la tua pagina e il menu **⋯** sulla tua riga non hanno i pulsanti del ruolo. Chiedi a un altro admin di renderti membro." },
       ],
     },
@@ -230,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Puoi uscire da qualsiasi band di cui fai parte, quando vuoi." },
-            { role: "admin", text: "Puoi uscire se la band ha un altro admin. Se sei l’unico, l’app ti chiede di rendere prima admin qualcun altro ([[make-admin]])." },
+            { role: "admin", text: "Puoi uscire se la band ha un altro admin. Se sei l’unico, l’app apre **Passa la band**: scegli chi diventa admin, tu diventi membro, poi esci ([[make-admin]])." },
           ],
         },
         {
@@ -242,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure alla schermata iniziale se non ne hai. Puoi rientrare solo con un nuovo invito." },
-        { type: "note", tone: "warning", text: "Eliminare il tuo account (Impostazioni, **Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima rendi admin qualcun altro." },
+        { type: "note", tone: "warning", text: "Eliminare il tuo account (Impostazioni, **Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
       ],
     },
     {
@@ -303,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membro che apre la propria riga vede “Il tuo compenso abituale in questa band: {fee}” quando ne ha uno." },
-        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: tocca il tuo avatar, poi **Modifica** sulla scheda del profilo, e sceglilo sotto **Strumento / ruolo principale**. Compare sulla tua scheda nel menu Profilo e account." },
+        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: tocca il tuo avatar, poi **Modifica** sulla scheda del profilo, e sceglilo sotto **Strumenti / ruoli**. Compare sulla tua scheda nel menu Profilo e account." },
         { type: "p", text: "Lo strumento accanto a ogni nome in **Membri della band** è quello salvato per quella persona in questa band. La scheda **Chi copre cosa** dei sostituti raggruppa la band secondo questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in **Trova un sostituto**." },
         { type: "note", tone: "privacy", text: "I compensi abituali seguono la regola dei soldi: gli admin vedono quelli di tutti, un membro vede solo il proprio." },
       ],
