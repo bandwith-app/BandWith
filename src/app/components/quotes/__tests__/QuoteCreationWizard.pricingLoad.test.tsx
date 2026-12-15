@@ -17,6 +17,14 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ selectedBand: bandState.band }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The band's recent venues (its gigs and quotes): two one-tap chips under Venue.
+vi.mock('@/lib/recentVenues', async (orig) => ({
+  ...(await orig<typeof import('@/lib/recentVenues')>()),
+  getRecentVenues: async () => [
+    { name: 'Teatro Dal Verme', city: 'Milano' },
+    { name: 'Blue Note', city: 'Milano' },
+  ],
+}));
 const pricing = vi.hoisted(() => ({
   release: [] as Array<() => void>,
   settings: {} as Record<string, unknown>,
@@ -603,7 +611,7 @@ describe('quote: travel worked out from the venue', () => {
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(onCreate).not.toHaveBeenCalled();
@@ -620,7 +628,7 @@ describe('quote: travel worked out from the venue', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
     fireEvent.click(screen.getAllByRole('radio', { name: 'Client arranged' }).slice(-1)[0]);
     await land();
@@ -652,7 +660,7 @@ describe('quote: a venue’s route that is out of date', () => {
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
     fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
     fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '50' } });
@@ -671,7 +679,7 @@ describe('quote: a venue’s route that is out of date', () => {
     const view = render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
     route.km = 40;
     view.rerender(el(onCreate));
@@ -690,7 +698,7 @@ describe('quote: a venue’s route that is out of date', () => {
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -711,10 +719,10 @@ describe('quote: a venue’s route that is out of date', () => {
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
     await release();
     route.km = 300;
-    fireEvent.click(screen.getAllByRole('button', { name: 'Private Venue' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Blue Note' })[0]);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));

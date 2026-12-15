@@ -1,5 +1,5 @@
 // Development only: /quote.html?t=demo shows a sample quote kept in memory
-// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid`, `&l=it`,
+// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid|options`, `&l=it`,
 // `&brand=0E5E6F`: the band's own colour). Production
 // builds drop it (quote.ts imports it behind import.meta.env.DEV).
 import type { QuoteLinkView } from './types';
@@ -119,6 +119,31 @@ export function demoQuoteApi(state: string, brand = '') {
     };
   }
   if (state === 'declined') v = { ...v, status: 'declined', declined_at: ago(30), decline_reason: 'We chose another date.' };
+  // 245 (point 8): two packages to choose from; choosing one is the acceptance.
+  if (state === 'options') {
+    const pkg = (id: string, label: string, detail: string, main: number) => {
+      const total = main + 900;
+      return {
+        id,
+        label,
+        detail,
+        total,
+        choice: {
+          items: [{ label: 'MAIN BAND', detail, amount: main }, ...v.quote.items.slice(1)],
+          subtotal: total,
+          discount: 0,
+          net: total,
+          vatLabel: v.quote.vatLabel,
+          vat: 0,
+          total,
+          totalLabel: `$${total.toLocaleString('en-US')}.00`,
+          deposit: { percent: 30, amount: Math.round(total * 30) / 100, dueDate: day(7) },
+          lineup: detail,
+        },
+      };
+    };
+    v = { ...v, quote: { ...v.quote, options: [pkg('opt-1', 'Quartet', '4 musicians', 2900), pkg('opt-2', 'Six-piece', '6 musicians', 3800)] } };
+  }
   if (state === 'expired') v = { ...v, expired: true, quote: { ...v.quote, validUntil: day(-5) } };
 
   // As bw_quote_link_view: how to pay the deposit only once accepted.
@@ -133,7 +158,14 @@ export function demoQuoteApi(state: string, brand = '') {
   return {
     seen: () => wait(v),
     view: () => wait(v),
-    respond: (action: 'accept' | 'decline', name: string | null, reason: string | null) => {
+    respond: (action: 'accept' | 'decline', name: string | null, reason: string | null, _version?: number, option?: string | null) => {
+      // 245: as the server, the chosen option becomes the quote (a final version).
+      const o = action === 'accept' ? v.quote.options?.find((x) => x.id === option && x.choice) : undefined;
+      if (o?.choice) {
+        const rest = { ...v.quote };
+        delete rest.options;
+        v = { ...v, version: v.version + 1, quote: { ...rest, ...o.choice, chosenOption: { id: o.id!, label: o.label, detail: o.detail, of: v.quote.options!.length } } };
+      }
       v =
         action === 'accept'
           ? { ...v, status: 'accepted', accepted_name: name, accepted_at: new Date().toISOString() }
