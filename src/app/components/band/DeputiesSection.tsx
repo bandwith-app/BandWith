@@ -22,7 +22,7 @@ const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: 
 /**
  * Band members → Deputies (admins only): the session musicians the band calls
  * when a member can't play. A gig's lineup offers them to replace a member
- * who declined ("Find a deputy").
+ * who declined ("Find a sub").
  */
 export const DeputiesSection: React.FC<{
   bandId: string;
@@ -45,7 +45,7 @@ export const DeputiesSection: React.FC<{
   const load = React.useCallback(async () => {
     const { data, error: e } = await listDeputies(bandId);
     if (deputiesUnavailable(e)) setUnavailable(true);
-    else if (e) setError(t('Could not load the deputies.'));
+    else if (e) setError(t('Could not load the subs.'));
     else {
       setDeputies(data);
       onCount?.(data.length);
@@ -100,7 +100,7 @@ export const DeputiesSection: React.FC<{
     );
     setSaving(false);
     if (e) {
-      setError(deputiesUnavailable(e) ? t('Deputies need the latest app update on the server.') : planOr(e, t('Could not save. Try again.')));
+      setError(deputiesUnavailable(e) ? t('Subs need the latest app update on the server.') : planOr(e, t('Could not save. Try again.')));
       return;
     }
     setEditing(null);
@@ -180,10 +180,10 @@ export const DeputiesSection: React.FC<{
     <section aria-labelledby="deputies-title" className="@container flex flex-col gap-3 pt-2">
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <h2 id="deputies-title" className="bw-h3">{t('Deputies')}</h2>
+          <h2 id="deputies-title" className="bw-h3">{t('Subs')}</h2>
           <p className="bw-body-sm text-muted-foreground">{t("Session players you call when a member can't make a gig. Only admins see this list.")}</p>
         </div>
-        {!unavailable && <IconButton label={t('Add deputy')} variant="outline" size="sm" icon={<Plus />} onClick={() => open('new')} />}
+        {!unavailable && <IconButton label={t('Add sub')} variant="outline" size="sm" icon={<Plus />} onClick={() => open('new')} />}
       </div>
 
       {!loading && !unavailable && coverage.rows.length > 0 && (
@@ -192,10 +192,10 @@ export const DeputiesSection: React.FC<{
             <h3 className="bw-label-md">{t('Who covers what')}</h3>
             <p className="bw-body-sm text-muted-foreground">
               {gaps === 0
-                ? t('Every instrument in the band has a deputy.')
+                ? t('Every instrument in the band has a sub.')
                 : gaps === 1
-                  ? t('1 instrument has no deputy yet.')
-                  : t('{count} instruments have no deputy yet.', { count: gaps })}
+                  ? t('1 instrument has no sub yet.')
+                  : t('{count} instruments have no sub yet.', { count: gaps })}
             </p>
           </div>
           <ul className="flex flex-col divide-y divide-foreground/10" aria-label={t('Who covers what')}>
@@ -208,14 +208,14 @@ export const DeputiesSection: React.FC<{
                   <span className="bw-label-sm uppercase truncate">{row.label}</span>
                   <span className="bw-body-sm text-muted-foreground truncate">{row.members.join(', ')}</span>
                   {row.deputies.length > 0 ? (
-                    <span className="bw-body-sm truncate">{t('Deputies: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
+                    <span className="bw-body-sm truncate">{t('Subs: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
                   ) : (
-                    <span className="bw-body-sm text-destructive">{t('No deputy yet')}</span>
+                    <span className="bw-body-sm text-destructive">{t('No sub yet')}</span>
                   )}
                 </span>
                 {row.deputies.length === 0 && (
                   <IconButton
-                    label={t('Add a deputy for {instrument}', { instrument: row.label })}
+                    label={t('Add a sub for {instrument}', { instrument: row.label })}
                     variant="outline"
                     size="sm"
                     icon={<Plus />}
@@ -235,19 +235,19 @@ export const DeputiesSection: React.FC<{
       ) : unavailable ? (
         <Card className="gap-1">
           <p className="bw-label-md">{t('Coming with the next update')}</p>
-          <p className="bw-body-sm text-muted-foreground">{t('The deputies list will be available as soon as the server is updated.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('The subs list will be available as soon as the server is updated.')}</p>
         </Card>
       ) : deputies.length === 0 ? (
         <Card className="items-center text-center py-6 gap-3">
           <Users className="w-8 h-8 text-muted-foreground" aria-hidden />
-          <p className="bw-body-sm text-muted-foreground">{t('No deputies yet. Add the players you trust for each instrument.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add the players you trust for each instrument.')}</p>
           <PillButton size="md" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => open('new')}>
-            {t('Add deputy')}
+            {t('Add sub')}
           </PillButton>
         </Card>
       ) : (
         // Grid: one column on phones and the closed Duo, two when wide.
-        <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-3" aria-label={t('Deputies')}>
+        <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-3" aria-label={t('Subs')}>
           {deputies.map((d) => (
             <li key={d.id}>
               <button
@@ -282,7 +282,7 @@ export const DeputiesSection: React.FC<{
         open={!!editing}
         onClose={close}
         overline={bandName}
-        title={editing === 'new' ? t('New deputy') : confirm === 'delete' ? t('Delete deputy?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit deputy')}
+        title={editing === 'new' ? t('New sub') : confirm === 'delete' ? t('Delete sub?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit sub')}
         zIndex={102}
         footer={
           confirm ? (
@@ -307,11 +307,11 @@ export const DeputiesSection: React.FC<{
           ) : (
             <div className="flex flex-col gap-2">
               <PillButton disabled={!canSave} loading={saving} onClick={save}>
-                {editing === 'new' ? t('Add deputy') : t('Save')}
+                {editing === 'new' ? t('Add sub') : t('Save')}
               </PillButton>
               {editing && editing !== 'new' && (
                 <PillButton variant="danger" size="md" icon={<Trash2 className="w-4 h-4" />} onClick={() => setConfirm('delete')}>
-                  {t('Delete deputy')}
+                  {t('Delete sub')}
                 </PillButton>
               )}
             </div>
@@ -320,12 +320,12 @@ export const DeputiesSection: React.FC<{
       >
         {confirm === 'delete' ? (
           <p className="bw-body-md text-sheet-foreground/80">
-            {t("{name} is removed from the band's list. You can add them again later.", { name: editing && editing !== 'new' ? editing.name : t('This deputy') })}
+            {t("{name} is removed from the band's list. You can add them again later.", { name: editing && editing !== 'new' ? editing.name : t('This sub') })}
           </p>
         ) : confirm === 'unlink' ? (
           <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
             <p>
-              {t("{name}'s account stops getting requests in the app and no longer sees this band's gigs.", { name: editing && editing !== 'new' ? editing.name : t('This deputy') })}
+              {t("{name}'s account stops getting requests in the app and no longer sees this band's gigs.", { name: editing && editing !== 'new' ? editing.name : t('This sub') })}
             </p>
             <p>{t('Links already sent stop working. Send the next request by message: opening its new link from the app links the right account.')}</p>
             {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
@@ -333,7 +333,7 @@ export const DeputiesSection: React.FC<{
         ) : confirm === 'revoke' ? (
           <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
             <p>
-              {t('Reply and calendar links already sent to {name} stop working. The next request you send carries a new one.', { name: editing && editing !== 'new' ? editing.name : t('This deputy') })}
+              {t('Reply and calendar links already sent to {name} stop working. The next request you send carries a new one.', { name: editing && editing !== 'new' ? editing.name : t('This sub') })}
             </p>
             {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
           </div>
@@ -392,7 +392,7 @@ export const DeputiesSection: React.FC<{
               maxLength={40}
               type="tel"
               inputMode="tel"
-              placeholder="+39 333 123 4567"
+              placeholder={t('(201) 555-0142')}
             />
             <PillField
               tone="sheet"

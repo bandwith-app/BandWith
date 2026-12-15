@@ -66,7 +66,7 @@ export function deputyMessageMode(r: DeputyRequest | undefined): Mode {
 }
 
 /**
- * "Find a deputy" for a member who declined a gig: the band's deputies, the
+ * "Find a sub" for a member who declined a gig: the band's deputies, the
  * same instrument first, each with WhatsApp / SMS / Email. The message
  * carries a reply link (/deputy.html, migration 084) where the deputy
  * answers without an account; the admins get a push. Each deputy shows
@@ -185,7 +185,7 @@ export const AskDeputySheet: React.FC<{
         ? t("{band}: you're confirmed for {event}", { band: ctx.bandName, event: ctx.eventTitle })
         : mode === 'update'
           ? t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
-          : t('{band}: deputy for {event}', { band: ctx.bandName, event: ctx.eventTitle });
+          : t('{band}: sub for {event}', { band: ctx.bandName, event: ctx.eventTitle });
     const url =
       via === 'whatsapp'
         ? whatsappUrl(d.phone || '', text)
@@ -276,15 +276,15 @@ export const AskDeputySheet: React.FC<{
       open={open}
       onClose={onClose}
       overline={member ? `${t('Replacing {name}', { name: member.name })}${role ? ` · ${role}` : ''}` : ctx.eventTitle}
-      title={t('Find a deputy')}
+      title={t('Find a sub')}
       zIndex={120}
     >
       <div className="@container flex flex-col gap-3">
         <p className="bw-body-sm text-sheet-foreground/80">
           {noLinks
             ? t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.', { event: ctx.eventTitle, date: ctx.dateLabel })
-            : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the deputy answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
-          {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Deputies on BandWith get it in the app.')}`}
+            : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the sub answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
+          {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Subs on BandWith get it in the app.')}`}
           {` ${t('The first sub to say yes gets the gig: the others read "Already covered".')}`}
         </p>
         {ranked.length > 0 && (
@@ -309,20 +309,20 @@ export const AskDeputySheet: React.FC<{
             <Loader2 className="w-6 h-6 animate-spin text-sheet-foreground/70" />
           </div>
         ) : unavailable ? (
-          <p className="bw-body-sm text-sheet-foreground/80 py-4">{t('The deputies list will be available as soon as the server is updated.')}</p>
+          <p className="bw-body-sm text-sheet-foreground/80 py-4">{t('The subs list will be available as soon as the server is updated.')}</p>
         ) : failed ? (
-          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the deputies. Try again.')}</p>
+          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the subs. Try again.')}</p>
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
-            <p className="bw-body-sm text-sheet-foreground/80">{t('No deputies yet. Add them in Band members → Deputies.')}</p>
+            <p className="bw-body-sm text-sheet-foreground/80">{t('No subs yet. Add them in Band members → Subs.')}</p>
             {onManage && (
               <PillButton variant="white" size="md" onClick={onManage}>
-                {t('Add deputies')}
+                {t('Add subs')}
               </PillButton>
             )}
           </div>
         ) : (
-          <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-2" aria-label={t('Deputies')}>
+          <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-2" aria-label={t('Subs')}>
             {ranked.map((d) => {
               const req = latest[d.id];
               const mode = deputyMessageMode(req);
@@ -338,7 +338,7 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">
                         {d.instrument?.trim() && <InstrumentIcon instrumentId={d.instrument} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                         <span className="truncate">
-                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Deputy')}
+                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
                         </span>
                       </span>
                     </span>

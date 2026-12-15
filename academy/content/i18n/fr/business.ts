@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert, note chaque paiement et voit qui l’a confirmé." },
             { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
-            { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
+            { role: "deputy", text: "Voit seulement le cachet proposé dans sa demande. Les remplaçants ne sont pas dans Cachet & paiements et ne sont pas marqués payés dans BandWith : paie-les hors de l’app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
@@ -940,7 +940,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Ce que les membres voient de l’argent",
-      summary: "Les membres et les remplaçants voient leur propre cachet et s’il a été payé. Rien d’autre sur l’argent du groupe.",
+      summary: "Les membres voient leur propre cachet et s’il a été payé ; les remplaçants voient le cachet qu’on leur propose. Rien d’autre sur l’argent du groupe.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["confidentialité", "cachets", "qui voit quoi", "cachet du membre", "confidentiel"],

@@ -50,7 +50,7 @@ export const plansArticles: Article[] = [
         items: [
           "Songs, setlists, Live and the stage manager.",
           "Setlists kept on the device for no signal.",
-          "Members and deputies.",
+          "Members and subs.",
           "Rehearsals, polls, chat, to-do lists and gear.",
           "Fees, payouts, the money overview, exports and the year-end documents.",
         ],

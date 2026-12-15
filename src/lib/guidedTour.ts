@@ -115,7 +115,7 @@ export function tourSteps(role: TourRole, t: T): TourStep[] {
         {
           id: 'help',
           anchor: 'deputy-help',
-          title: t('Welcome, deputy'),
+          title: t('Welcome, sub'),
           body: t('Bands that call you send their requests here. The ? on any screen opens its guide.'),
           article: 'deputy-in-the-app',
         },
@@ -123,7 +123,7 @@ export function tourSteps(role: TourRole, t: T): TourStep[] {
           id: 'own-band',
           anchor: 'deputy-own-band',
           title: t('Playing in a band too?'),
-          body: t('Set up your band or join one with an invite. Your deputy gigs stay in the menu.'),
+          body: t('Set up your band or join one with an invite. Your sub gigs stay in the menu.'),
           article: 'deputy-gigs',
         },
         {

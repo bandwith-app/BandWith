@@ -2,7 +2,7 @@ import { defineLifecycle } from './lifecycle.ts';
 
 /**
  * (f) Deputies: the admin's list, asking a deputy for a member who can't
- * make it, the deputy's own "Deputy gigs" and their answers, and unlinking a
+ * make it, the deputy's own "Sub gigs" and their answers, and unlinking a
  * deputy's account.
  *
  * From the code and migrations:
@@ -18,18 +18,18 @@ import { defineLifecycle } from './lifecycle.ts';
  *   "Asked · no answer yet" (bw_deputy_request_open + bw_deputy_request_ping);
  *   unlinked ones only get a message.
  * - The deputy's side (DeputyGigsScreen.tsx / DeputyGigsList.tsx, 086): the
- *   claim link /?deputy=<token> opens "Deputy gigs" with "You're on {band}'s
+ *   claim link /?deputy=<token> opens "Sub gigs" with "You're on {band}'s
  *   deputy list"; each request answers Yes / Not sure yet / No, I can't
  *   (bw_deputy_request_reply: available / maybe / unavailable), then "Change
  *   your answer"; the street address shows only after a yes; a change after
  *   a yes shows "Something changed" with Still OK / I can't anymore.
  * - An account with no band of its own and deputy gigs lands on "Deputy
  *   gigs" as its home (App.tsx deputyHome), with "Playing in a band too?".
- * - Academy: band.ts "Deputies", deputy.ts "Deputy gigs".
+ * - Academy: band.ts "Subs", deputy.ts "Sub gigs".
  */
 export const deputy = defineLifecycle({
   id: 'deputy',
-  title: 'Deputies',
+  title: 'Subs',
   summary: 'Admin: deputy list → ask a deputy in the app for a member who declined → unlink the account. Deputy: claim link → Deputy gigs → Yes / Not sure / No → change the answer; no-band home.',
   role: 'admin',
   initial: 'home',
@@ -58,11 +58,11 @@ export const deputy = defineLifecycle({
       see: 'Find a deputy: Luca T. is no longer "On BandWith" and has no "Ask in the app", only the message buttons.',
     },
     lineupDeclined: {
-      see: 'The Wedding\'s lineup: Lena P. declined, with "Find a deputy" next to her.',
+      see: 'The Wedding\'s lineup: Lena P. declined, with "Find a sub" next to her.',
       on: { FIND_DEPUTY: 'askSheet' },
     },
     askSheet: {
-      see: '"Find a deputy", "Replacing Lena P."; Luca T. "On BandWith" with "Ask in the app"; Noa B. and Ivo M. by message only.',
+      see: '"Find a sub", "Replacing Lena P."; Luca T. "On BandWith" with "Ask in the app"; Noa B. and Ivo M. by message only.',
       on: { ASK_IN_APP: 'askedInApp' },
     },
     askedInApp: {

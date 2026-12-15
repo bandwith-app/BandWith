@@ -74,7 +74,7 @@ const STEPS = (t: (s: string) => string): Record<AcademyRole, TourStep[]> => ({
       content: t('Pick the lineup and each musician’s fee. They get an invitation and answer from their phone.'),
       highlights: [
         t('See who answered on the gig'),
-        t('Find a deputy when someone can’t make it'),
+        t('Find a sub when someone can’t make it'),
         t('Share the rider with the venue'),
       ],
       icon: Calendar,
@@ -99,7 +99,7 @@ const STEPS = (t: (s: string) => string): Record<AcademyRole, TourStep[]> => ({
       highlights: [
         t('Members never see other people’s fees'),
         t('Only admins edit setlists and contracts'),
-        t('Deputies see only the gigs they cover'),
+        t('Subs see only the gigs they cover'),
       ],
       icon: Lock,
       article: 'who-sees-what',
@@ -169,7 +169,7 @@ const STEPS = (t: (s: string) => string): Record<AcademyRole, TourStep[]> => ({
   ],
   deputy: [
     {
-      label: t('Deputy gigs'),
+      label: t('Sub gigs'),
       title: t('You’re covering a gig'),
       content: t('A band asked you to stand in. Answer from the request link or here in the app.'),
       highlights: [
@@ -194,8 +194,8 @@ const STEPS = (t: (s: string) => string): Record<AcademyRole, TourStep[]> => ({
     },
     {
       label: t('Calendar'),
-      title: t('All your deputy gigs'),
-      content: t('Deputy gigs lists every band you cover for. Add them to your calendar so you never double-book.'),
+      title: t('All your sub gigs'),
+      content: t('Sub gigs lists every band you cover for. Add them to your calendar so you never double-book.'),
       highlights: [
         t('Every band in one list'),
         t('Subscribe from your calendar app'),

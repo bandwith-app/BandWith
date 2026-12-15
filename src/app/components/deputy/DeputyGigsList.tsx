@@ -362,7 +362,7 @@ export const DeputyGigsList: React.FC<{
   if (gigs == null) {
     return error ? (
       <div className="flex flex-col gap-3 py-6">
-        <p role="alert" className="bw-body-md text-destructive">{t('Could not load your deputy gigs. Try again.')}</p>
+        <p role="alert" className="bw-body-md text-destructive">{t('Could not load your sub gigs. Try again.')}</p>
         {onRetry && (
           <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetry}>
             {t('Try again')}

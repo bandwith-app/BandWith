@@ -51,7 +51,7 @@ test.describe('Plan, switched on (demo)', () => {
     const meters = section(app).getByRole('list', { name: app.t('What your band uses') });
     await expect(meters).toContainText(app.t('Client events this month'));
     await expect(meters).toContainText(app.t('Storage'));
-    await expect(meters).not.toContainText(app.t('Deputies'));
+    await expect(meters).not.toContainText(app.t('Subs'));
     await expect(meters).toContainText(app.t('{used} of {limit}', { used: 0, limit: 7 }));
     expect(await section(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan (on, Free admin)');

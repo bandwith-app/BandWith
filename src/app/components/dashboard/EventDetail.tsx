@@ -424,7 +424,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useEffect(() => {
     if (activeSheet !== 'setlist') setSetlistViewOnly(false);
   }, [activeSheet]);
-  /** Member who declined, being replaced by a deputy ("Find a deputy"). */
+  /** Member who declined, being replaced by a deputy ("Find a sub"). */
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
@@ -3155,14 +3155,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         )}
                         {canFindDeputy && m.status === 'declined' && (
                           <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
-                            {t('Find a deputy', { context: 'button' })}
+                            {t('Find a sub', { context: 'button' })}
                           </PillButton>
                         )}
                       </div>
                     ))}
                     {deputyRequests.some((r) => r.status !== 'cancelled') && (
                       <div className="flex flex-col gap-2 pt-2">
-                        <span className="bw-label-xs text-muted-foreground uppercase">{t('Deputies asked')}</span>
+                        <span className="bw-label-xs text-muted-foreground uppercase">{t('Subs asked')}</span>
                         {deputyRequests
                           .filter((r) => r.status !== 'cancelled')
                           .map((r) => {
@@ -3186,7 +3186,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                           : null,
                                     ]
                                       .filter(Boolean)
-                                      .join(' · ') || t('Deputy')}
+                                      .join(' · ') || t('Sub')}
                                   </span>
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">

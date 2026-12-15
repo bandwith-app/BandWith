@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, hält jede Zahlung fest und sieht, wer sie bestätigt hat." },
             { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter Du bist dran auf Start, mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und die Auszahlung, mit **Erhalten** zum Antippen, wenn das Geld angekommen ist. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]]). Mitglieder können Gagen und Auszahlungen nicht ändern." },
-            { role: "deputy", text: "Wie ein Mitglied: nur die eigene Gage für den Gig, bei dem sie einspringt." },
+            { role: "deputy", text: "Sieht nur die Gage, die in der Anfrage angeboten wird. Vertretungen stehen nicht unter Gage & Auszahlungen und werden in BandWith nicht als bezahlt markiert: bezahle sie außerhalb der App." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
@@ -940,7 +940,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Was Mitglieder vom Geld sehen",
-      summary: "Mitglieder und Vertretungen sehen ihre eigene Gage und ob sie bezahlt wurde. Sonst nichts vom Geld der Band.",
+      summary: "Mitglieder sehen ihre eigene Gage und ob sie bezahlt wurde; Vertretungen sehen die ihnen angebotene Gage. Sonst nichts vom Geld der Band.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["Datenschutz", "Gagen", "wer sieht was", "Mitgliedergage", "vertraulich"],

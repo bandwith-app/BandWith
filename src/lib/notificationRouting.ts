@@ -124,7 +124,7 @@ export function notificationTargetLabel(target: NotificationTarget): string {
     case 'songSuggestions':
       return t('Open suggestion');
     case 'deputyGigs':
-      return t('Open deputy gigs');
+      return t('Open sub gigs');
     case 'home':
       return t('Answer on Home');
   }

@@ -2388,7 +2388,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         const now = new Date().toISOString();
         r = {
           id: uuid(), band_id: ev?.band_id, event_id: args.p_event_id, deputy_id: args.p_deputy_id,
-          deputy_name: dep?.name || 'Deputy', replaces_user_id: args.p_replaces_user_id ?? null,
+          deputy_name: dep?.name || 'Sub', replaces_user_id: args.p_replaces_user_id ?? null,
           role: args.p_role ?? null, fee_offered: args.p_fee ?? null, currency: ev?.currency ?? null,
           token: (uuid() + uuid()).replace(/-/g, ''), status: 'pending', reply_note: null,
           responded_at: null, answer_snapshot: null, created_at: now, updated_at: now,

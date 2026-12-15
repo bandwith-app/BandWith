@@ -908,7 +908,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Vê todos os músicos com pagamento pendente em todos os shows, registra cada pagamento e vê quem confirmou." },
             { role: "member", text: "Vê só o próprio pagamento: **Você tem {amount} a receber** em Sua vez, na tela Início, com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**. No show, **DETALHES DO PAGAMENTO** mostra **Seu cachê definido** e o pagamento, com **Recebido** para tocar quando o dinheiro chegar. Os membros não podem mudar cachês nem pagamentos. **Meu dinheiro** lista cada show e cada pagamento do ano ([[my-money]])." },
-            { role: "deputy", text: "Como um membro: só o próprio cachê do show que ele cobre." },
+            { role: "deputy", text: "Vê só o cachê oferecido no pedido. Os substitutos não ficam em Cachê e pagamentos e não são marcados como pagos no BandWith: pague-os fora do app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "No tablet, o espaço de trabalho do show tem uma aba **DINHEIRO** (só admins) com a mesma lista de cachês e pagamentos." }] },
@@ -940,7 +940,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "O que os membros veem do dinheiro",
-      summary: "Membros e substitutos veem o próprio cachê e se ele foi pago. Nada mais sobre o dinheiro da banda.",
+      summary: "Os membros veem o próprio cachê e se ele foi pago; os substitutos veem o cachê oferecido. Nada mais sobre o dinheiro da banda.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["privacidade", "cachês", "quem vê o quê", "cachê do membro", "confidencial"],

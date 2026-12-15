@@ -202,7 +202,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   test('@laptop Deputy gigs: the reply field is off the fold', async ({ app }) => {
     await leaveBand(app, true);
     await expect(app.page.getByRole('textbox').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
-    await app.check('Deputy gigs');
+    await app.check('Sub gigs');
   });
 
   test('@laptop onboarding: "What brings you here?" keeps its path cards off the fold', async ({ app }) => {
@@ -264,7 +264,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   });
 
   test('@laptop Deputy gigs over the app: the message stays clear of the pinned header', async ({ app, duo }) => {
-    await openHubPage(app, 'Deputy gigs');
+    await openHubPage(app, 'Sub gigs');
     const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
     await typeOnDeck(app, note, duo!.foldBand!, 418);
     await app.check('Deputy gigs (in the app) after typing');
@@ -340,7 +340,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     }
 
     test('@laptop Deputy gigs over the app: the message rests on the Display', async ({ app, duo }) => {
-      await openHubPage(app, 'Deputy gigs');
+      await openHubPage(app, 'Sub gigs');
       const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
       await typeOnDisplay(app, note, duo!.foldBand!);
       await app.check('Deputy gigs (in the app) after typing, keyboard over the Deck');

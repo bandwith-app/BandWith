@@ -142,7 +142,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
   // The other full-screen layers the hub opens, from the page with a split.
   for (const [row, title] of [
     ['Help & support', 'Help & support'],
-    ['Deputy gigs', null],
+    ['Sub gigs', null],
     ['Repertoire', null],
     ['Gear & inventory', null],
     ['Contracts & docs', null],

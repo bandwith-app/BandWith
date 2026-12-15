@@ -275,7 +275,7 @@ export function deputyUpdateText(o: DeputyGigText): string {
 // ------------------------------------------------------------------
 // Deputies in the app (migration 086). A deputy who opens the app from
 // the reply link gets their account linked to the band's entry; the band
-// then asks them in the app, and they answer from "Deputy gigs".
+// then asks them in the app, and they answer from "Sub gigs".
 // ------------------------------------------------------------------
 
 /** "Ask in the app" again on an existing request: sent | not_linked | closed | throttled. */

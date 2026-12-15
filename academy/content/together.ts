@@ -81,7 +81,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Creates, edits and deletes rehearsals.' },
             { role: 'member', text: 'Cannot create a rehearsal. The same **Create** menu shows **Propose rehearsal** instead: see [[propose-a-rehearsal]].' },
-            { role: 'deputy', text: 'Deputies are not band members and never see the rehearsal wizard.' },
+            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard.' },
           ],
         },
       ],
@@ -289,7 +289,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
             { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
-            { role: 'deputy', text: 'Deputies are asked for gigs, not rehearsals, and do not see band rehearsals.' },
+            { role: 'deputy', text: 'Subs are asked for gigs, not rehearsals, and do not see band rehearsals.' },
           ],
         },
         {
@@ -845,7 +845,7 @@ const together: AreaModule = {
     {
       id: 'who-can-message-whom',
       title: 'Who can message whom',
-      summary: 'The chat rules for admins, members and deputies.',
+      summary: 'The chat rules for admins, members and subs.',
       roles: ['admin', 'member', 'deputy'],
       kind: 'reference',
       keywords: ['chat rules', 'permissions', 'messaging restricted', 'cannot message'],
@@ -871,7 +871,7 @@ const together: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'deputy', text: 'Deputies are not band members, so they are in no band, event or direct chat. The band reaches them through deputy requests ("Ask in the app"), and they answer in Deputy gigs. See [[deputy-in-the-app]].' },
+            { role: 'deputy', text: 'Subs are not band members, so they are in no band, event or direct chat. The band reaches them through sub requests ("Ask in the app"), and they answer in Sub gigs. See [[deputy-in-the-app]].' },
           ],
         },
         {
@@ -1025,8 +1025,8 @@ const together: AreaModule = {
       a: 'They wait in the chat, marked Waiting for connection, and are sent by themselves when the connection is back. A message the server refuses says Not sent, with a way to try again.',
     },
     {
-      q: 'Can deputies use the chat?',
-      a: 'No. Deputies are not band members. The band contacts them through deputy requests in the app.',
+      q: 'Can subs use the chat?',
+      a: 'No. Subs are not band members. The band contacts them through sub requests in the app.',
       roles: ['deputy'],
     },
   ],

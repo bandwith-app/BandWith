@@ -459,7 +459,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       ? [{ key: 'all', label: t('Everyone'), icon: <Users />, count: deputyCount === undefined ? undefined : members.length + deputyCount }]
       : []),
     { key: 'band', label: t('Band'), icon: <Music />, count: members.length },
-    ...(isAdmin ? [{ key: 'deputies', label: t('Deputies'), icon: <UserCheck />, count: deputyCount }] : []),
+    ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), icon: <UserCheck />, count: deputyCount }] : []),
     { key: 'admins', label: t('Admins'), icon: <Crown />, count: stats.admins },
   ];
   const tabKeys = memberTabs.map((x) => x.key);
