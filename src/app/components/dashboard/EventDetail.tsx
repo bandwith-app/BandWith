@@ -93,6 +93,9 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, skippedDates } from '@/lib/recurrenceSkips';
+import { seriesUpcomingDates } from '@/lib/series';
+import { clockRange } from '@/lib/clock';
+import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePackSongs } from '@/lib/livePackStore';
@@ -174,6 +177,12 @@ interface EventDetailProps {
    * date's banner and the series' "Deleted dates", Claude #297 r5 minor 5).
    */
   onRestoreDate?: (date: string) => Promise<void> | void;
+  /**
+   * A repeating rehearsal's "Upcoming dates" (owner request Dec 15): open
+   * another date of the series, or cancel one date alone (admins).
+   */
+  onOpenSeriesDate?: (date: string) => void;
+  onCancelSeriesDate?: (date: string) => Promise<void> | void;
   onChat?: () => void;
   onConfirmQuote?: (event: EventData) => Promise<void> | void;
   onRevertQuote?: (event: EventData) => Promise<void> | void;
@@ -382,6 +391,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onEdit: onEditProp,
   onDelete,
   onRestoreDate,
+  onOpenSeriesDate,
+  onCancelSeriesDate,
   onChat,
   onConfirmQuote,
   onRevertQuote,
@@ -1246,6 +1257,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // "Restore" in progress on a deleted date (Claude #297 r5 minor 5).
   const [restoringDate, setRestoringDate] = useState<string | null>(null);
+  // "Move this date" from Upcoming dates: open that date, then its date & times.
+  const [moveDatePending, setMoveDatePending] = useState<string | null>(null);
   // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
   const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
   const [expenseOpen, setExpenseOpen] = useState(false);
@@ -1394,6 +1407,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isRehearsal && !!event.is_recurring && isAdmin && !!onRestoreDate
       ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date)).sort()
       : [];
+  // The series' dates from today on, for its "Upcoming dates" (owner request Dec 15).
+  const upcomingSeriesDates =
+    isRehearsal && !!event.is_recurring && !!onOpenSeriesDate
+      ? seriesUpcomingDates({ id: event.id, date: event.seriesDate || event.date, is_recurring: true, recurrence_rule: event.recurrence_rule }, todayYmd)
+      : [];
+  useEffect(() => {
+    if (moveDatePending && occurrenceDate(event.date) === moveDatePending) {
+      setMoveDatePending(null);
+      openEdit('event');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moveDatePending, event.date]);
   const restoreDate = async (day: string) => {
     if (!onRestoreDate || restoringDate) return;
     setRestoringDate(day);
@@ -2835,6 +2860,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </span>
                   </button>
                 </section>
+              )}
+
+              {/* ─── UPCOMING DATES (repeating rehearsal, owner request Dec 15) ─── */}
+              {upcomingSeriesDates.length > 0 && onOpenSeriesDate && (
+                <SeriesUpcomingDates
+                  className={spanAll}
+                  dates={upcomingSeriesDates}
+                  currentDate={occurrenceDate(event.date) ?? undefined}
+                  timeLabel={clockRange(event.time, event.endTime)}
+                  canManage={canEditOverview}
+                  onOpenDate={onOpenSeriesDate}
+                  onMoveDate={(day) => {
+                    if (day === occurrenceDate(event.date)) return void openEdit('event');
+                    setMoveDatePending(day);
+                    onOpenSeriesDate(day);
+                  }}
+                  onCancelDate={onCancelSeriesDate}
+                  onEditSeries={() => openEdit('event')}
+                />
               )}
 
               {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}

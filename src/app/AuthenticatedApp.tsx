@@ -118,6 +118,7 @@ import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/off
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED } from "@/lib/offline/syncQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
+import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
@@ -3305,6 +3306,35 @@ export default function AuthenticatedApp() {
     refetchDashboard?.();
   };
 
+  // A repeating rehearsal's "Upcoming dates" (owner request Dec 15): open
+  // another date of the series on the same page.
+  const handleOpenSeriesDate = (date: string) => {
+    if (!selectedEvent?.eventId) return;
+    // One id per date, as the Calendar's and Home's dates (uuidToNumericId).
+    void openEventCard({ ...selectedEvent, id: uuidToNumericId(`${selectedEvent.eventId}-occ-${date}`), date, seriesDate: undefined });
+  };
+  // …and cancel one date alone: the page stays on the series, Undo in the toast.
+  const handleCancelSeriesDate = async (date: string) => {
+    const seriesId = selectedEvent?.eventId;
+    if (!seriesId || !selectedEvent) return;
+    haptic.delete();
+    const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
+    if (error) {
+      setSaveToast({ message: error.message, type: 'error' });
+      return;
+    }
+    setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
+      ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
+      : prev);
+    setSaveToast({
+      message: t('Rehearsal date deleted'),
+      type: 'success',
+      action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
+    });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
     haptic.delete();
@@ -5401,6 +5431,8 @@ export default function AuthenticatedApp() {
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
+            onOpenSeriesDate={handleOpenSeriesDate}
+            onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}
             onChat={handleEventChat}
             onConfirmQuote={(ev) => inItemBand(ev.band_id, "confirm this quote", () => handleConfirmQuote(ev))}
             onRevertQuote={(ev) => inItemBand(ev.band_id, "change this quote", () => handleRevertQuote(ev))}
