@@ -13,6 +13,7 @@ import {
   type DeputyAnswer,
   type DeputyChangeKey,
   type DeputyGig,
+  type DeputySetlistSong,
 } from '@/lib/services/deputies';
 import { clockLabel, clockRange } from '@/lib/clock';
 
@@ -96,12 +97,14 @@ export const DeputyGigCard: React.FC<{
 
   const status: { label: string; tone: Tone } = gig.event_cancelled
     ? { label: t('Gig cancelled'), tone: 'off' }
-    : gig.status === 'cancelled'
+    : gig.status === 'cancelled' && gig.covered
+      ? { label: t('Already covered'), tone: 'off' }
+      : gig.status === 'cancelled'
       ? { label: t('Request withdrawn'), tone: 'off' }
       : gig.closed
         ? { label: t('Gig over'), tone: 'off' }
         : gig.status === 'available'
-          ? { label: t('You said yes'), tone: 'yes' }
+          ? { label: t("You're booked"), tone: 'yes' }
           : gig.status === 'maybe'
             ? { label: t("You'll confirm later"), tone: 'wait' }
             : gig.status === 'unavailable'
@@ -239,6 +242,8 @@ export const DeputyGigCard: React.FC<{
         // `contents`: the answer bar below sticks within the whole card, not this block.
         <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
+          {/* 253: several subs may be asked; the first yes is booked (audit 12-15 D-13). */}
+          {!answered && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
             <span className="bw-label-sm text-muted-foreground">{t('Message to the band (optional)')}</span>
             <textarea
@@ -296,6 +301,8 @@ export const DeputyGigCard: React.FC<{
           </button>
         )
       )}
+
+      {confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
@@ -398,3 +405,30 @@ export const DeputyGigsList: React.FC<{
     </div>
   );
 };
+
+/** The booked sub's setlist (253, audit 12-15 D-16): that gig only, nothing else of the band. */
+function DeputySetlist({ songs }: { songs: DeputySetlistSong[] }) {
+  const t = useT();
+  const many = new Set(songs.map((x) => x.set ?? 1)).size > 1;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="bw-label-md">{t('Setlist')}</h3>
+      <ol className="flex flex-col gap-1.5" aria-label={t('Setlist')}>
+        {songs.map((song, i) => {
+          const n = song.set ?? 1;
+          const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
+          const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
+          return (
+            <React.Fragment key={`${i}-${song.title}`}>
+              {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
+              <li className="flex flex-col min-w-0">
+                <span className="bw-body-sm font-semibold [overflow-wrap:anywhere]">{song.title}</span>
+                {meta && <span className="bw-label-sm text-muted-foreground normal-case [overflow-wrap:anywhere]">{meta}</span>}
+              </li>
+            </React.Fragment>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

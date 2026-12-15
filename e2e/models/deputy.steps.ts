@@ -141,7 +141,7 @@ export const deputySteps = stepsFor(deputy, {
       await app.check('deputy gigs');
     },
     saidYes: async ({ app }) => {
-      await answered(app, 'You said yes', 'available', true);
+      await answered(app, "You're booked", 'available', true);
       await app.check('deputy said yes');
     },
     changing: async ({ app }) => {
@@ -156,7 +156,7 @@ export const deputySteps = stepsFor(deputy, {
     stillOk: async ({ app }) => {
       const card = gig(app, SUMMER);
       await expect(card.getByRole('region', { name: app.t('Something changed') })).toHaveCount(0);
-      await expect(card.getByRole('status').first()).toHaveText(app.t('You said yes'));
+      await expect(card.getByRole('status').first()).toHaveText(app.t("You're booked"));
       await expect.poll(async () => (await dbDeputyGig(app, SUMMER))?.changes).toEqual([]);
     },
     deputyHome: async ({ app }) => {

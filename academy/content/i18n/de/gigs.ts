@@ -1475,7 +1475,7 @@ const gigs: AreaText = {
           title: "Antworten",
           items: [
             "Bei **Bist du dabei?** antwortet die Vertretung mit Ja, noch unsicher oder Nein, optional mit einer Nachricht an die Band. Die Seite, die sich über den Link öffnet, beschriftet ihre Buttons etwas anders als die App (zum Beispiel „Ja, ich kann“).",
-            "Der Status zeigt dann **Du hast zugesagt**, **Du sagst später Bescheid** oder **Du hast abgesagt**. Mit **Antwort ändern** lässt er sich ändern.",
+            "Der Status zeigt dann **Du bist gebucht**, **Du sagst später Bescheid** oder **Du hast abgesagt**. Mit **Antwort ändern** lässt er sich ändern.",
             "Ändert die Band danach Datum, Zeiten oder Location, zeigt die Anfrage **Etwas hat sich geändert** mit alten und neuen Werten und fragt **Passt weiterhin**.",
             "Ein gelöschter Gig zeigt **Gig abgesagt**, eine zurückgezogene Anfrage **Anfrage zurückgezogen**, ein vergangener Gig **Gig vorbei**.",
           ],

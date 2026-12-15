@@ -77,7 +77,7 @@ export const deputy = defineLifecycle({
       on: { YES: 'saidYes', NOT_SURE: 'saidMaybe', NO: 'saidNo', STILL_OK: 'stillOk' },
     },
     saidYes: {
-      see: 'Jazz Brunch: "You said yes", the street address, Change your answer; saved as available.',
+      see: 'Jazz Brunch: "You\'re booked", the street address, Change your answer; saved as available.',
       on: { CHANGE_ANSWER: 'changing' },
     },
     changing: {
@@ -91,7 +91,7 @@ export const deputy = defineLifecycle({
       see: 'Jazz Brunch: "You said you can\'t", no street address; saved as unavailable.',
     },
     stillOk: {
-      see: 'Summer Wedding: no "Something changed" any more, still "You said yes".',
+      see: 'Summer Wedding: no "Something changed" any more, still "You\'re booked".',
     },
     deputyHome: {
       see: 'No band of its own: Deputy gigs is the home screen, with "Playing in a band too?" and the requests to answer.',

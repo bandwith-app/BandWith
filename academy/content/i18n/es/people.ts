@@ -537,7 +537,7 @@ const people: AreaText = {
           type: "list",
           title: "Cada solicitud",
           items: [
-            "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **Dijiste que sí**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Solicitud retirada**, **Concierto cancelado** o **Actuación terminada**.",
+            "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **El puesto es tuyo**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Ya está cubierto**, **Solicitud retirada**, **Concierto cancelado** o **Actuación terminada**.",
             "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
             "Para responder: **Sí**, **Aún no sé** o **No, no puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",

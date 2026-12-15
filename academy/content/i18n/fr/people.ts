@@ -540,7 +540,7 @@ const people: AreaText = {
           type: "list",
           title: "Chaque demande",
           items: [
-            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **Tu as dit oui**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Demande retirée**, **Concert annulé** ou **Date passée**.",
+            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Date passée**.",
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **Oui**, **Pas encore sûr** ou **Non, je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",

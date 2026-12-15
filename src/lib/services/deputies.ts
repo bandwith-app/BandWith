@@ -112,6 +112,8 @@ export interface DeputyRequest {
   reply_note: string | null;
   responded_at: string | null;
   created_at: string;
+  /** 253: 'covered' when another sub took the spot first. */
+  closed_reason?: 'covered' | null;
   /** What changed in the gig since the deputy answered (from the reply page's view). */
   changes?: string[];
 }
@@ -142,10 +144,24 @@ export async function openDeputyRequest(o: {
 }
 
 /** The gig's requests, newest first, with what changed since each answer. */
+/** Who covers whom on a gig (253, audit 12-15 D-17): name and part, no fee, for the lineup and the admins. */
+export interface BookedSub {
+  request_id: string;
+  deputy_name: string;
+  role: string | null;
+  instrument: string | null;
+  replaces_user_id: string | null;
+}
+
+export async function listBookedSubs(eventId: string) {
+  const { data, error } = await supabase.rpc('bw_event_booked_subs', { p_event_id: eventId });
+  return { data: ((data as BookedSub[] | null) ?? []).filter((r) => r && r.deputy_name), error };
+}
+
 export async function listDeputyRequests(eventId: string) {
   const { data, error } = await supabase
     .from('deputy_requests')
-    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, token, status, reply_note, responded_at, created_at')
+    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, token, status, reply_note, responded_at, created_at, closed_reason')
     .eq('event_id', eventId)
     .order('created_at', { ascending: false });
   const rows = (data || []) as DeputyRequest[];
@@ -338,6 +354,18 @@ export interface DeputyGig {
   changes: DeputyChangeKey[];
   before: Partial<Record<DeputyChangeKey, string | null>>;
   closed: boolean;
+  /** 253: another sub took the spot first ("Already covered"). */
+  covered?: boolean;
+  /** 253: the gig's setlist, for the booked sub only. */
+  setlist?: DeputySetlistSong[];
+}
+
+export interface DeputySetlistSong {
+  title: string;
+  artist: string | null;
+  key: string | null;
+  bpm: number | null;
+  set: number | null;
 }
 
 export interface MyDeputyGigs {

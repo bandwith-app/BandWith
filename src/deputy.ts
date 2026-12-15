@@ -46,6 +46,18 @@ interface View {
   gig_calendar_token?: string | null;
   /** 182: the deputy was deleted from the band (only then sent). */
   removed?: boolean;
+  /** 253 (bw_deputy_request_extras): another sub took the spot first. */
+  covered?: boolean;
+  /** 253: the gig's setlist, for the booked sub only. */
+  setlist?: SetlistSong[];
+}
+
+interface SetlistSong {
+  title: string;
+  artist: string | null;
+  key: string | null;
+  bpm: number | null;
+  set: number | null;
 }
 
 const params = new URL(window.location.href).searchParams;
@@ -242,7 +254,13 @@ function answerButtons(options: Answer[], primary: Answer | null) {
 function answerCard(v: View) {
   const card = h('section', { class: 'card' });
   if (v.status === 'pending') {
-    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.question), noteField(v), answerButtons(['available', 'maybe', 'unavailable'], 'available'));
+    card.append(
+      h('h2', { 'data-focus': true, tabindex: '-1' }, S.question),
+      // 253: several subs may be asked; the first yes is booked (audit 12-15 D-13).
+      h('p', { class: 'mute' }, S.firstYes),
+      noteField(v),
+      answerButtons(['available', 'maybe', 'unavailable'], 'available'),
+    );
     return card;
   }
   const title = v.status === 'available' ? S.yesTitle : v.status === 'maybe' ? S.maybeTitle : S.noTitle;
@@ -256,6 +274,23 @@ function answerCard(v: View) {
     card.append(h('details', {}, h('summary', {}, S.change), noteField(v), answerButtons(others, null)));
   }
   return card;
+}
+
+/** The booked sub's setlist (253, audit 12-15 D-16): titles, artist, key, BPM. */
+function setlistCard(songs: SetlistSong[]) {
+  const sets = new Set(songs.map((x) => x.set ?? 1));
+  const list = h('ol', { class: 'setlist' });
+  let current: number | null = null;
+  for (const song of songs) {
+    const n = song.set ?? 1;
+    if (sets.size > 1 && n !== current) {
+      current = n;
+      list.append(h('li', { class: 'kicker set' }, fill(S.setNumber, { n: String(n) })));
+    }
+    const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
+    list.append(h('li', {}, h('strong', {}, song.title), meta ? h('span', { class: 'mute' }, meta) : null));
+  }
+  return h('section', { class: 'card' }, h('h2', {}, S.setlistTitle), list);
 }
 
 function calendarCard(v: View) {
@@ -324,6 +359,7 @@ function render() {
   }
   if (v.changes.length && (v.status === 'available' || v.status === 'maybe')) app.append(changesCard(v));
   app.append(gigCard(v), answerCard(v));
+  if (v.status === 'available' && v.setlist?.length) app.append(setlistCard(v.setlist));
   if (v.status === 'available' && v.event_date) app.append(calendarCard(v));
   if (failed) app.append(h('p', { class: 'note', role: 'alert' }, S.error));
   app.append(appCard(v));
@@ -337,7 +373,12 @@ async function load() {
   app.replaceChildren(simpleCard('BandWith', S.loading, '', false));
   offline = false;
   try {
-    view = await rpc<View | null>('bw_deputy_request_view', { p_token: token });
+    const [v, extras] = await Promise.all([
+      rpc<View | null>('bw_deputy_request_view', { p_token: token }),
+      // 253: covered + the booked sub's setlist. A database without it still shows the page.
+      rpc<Partial<View> | null>('bw_deputy_request_extras', { p_token: token }).catch(() => null),
+    ]);
+    view = v ? { ...v, ...(extras ?? {}) } : null;
   } catch {
     view = null;
     offline = true;

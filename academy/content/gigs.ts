@@ -1489,7 +1489,7 @@ const gigs: AreaModule = {
           title: 'Answering',
           items: [
             'In **Can you make it?** the deputy answers yes, not sure yet or no, with an optional message to the band. The page that opens from the link words its buttons a little differently from the app (for example “Yes, I\'m available”).',
-            'The status then reads **You said yes**, **You’ll confirm later** or **You said you can’t**. **Change your answer** lets them change it.',
+            'The status then reads **You\'re booked**, **You’ll confirm later** or **You said you can’t**. **Change your answer** lets them change it.',
             'If the band changes the date, times or venue afterwards, the request shows **Something changed** with the old and new values, and asks **Still OK**.',
             'A deleted gig shows **Gig cancelled**; a withdrawn request **Request withdrawn**; a finished gig **Gig over**.',
           ],

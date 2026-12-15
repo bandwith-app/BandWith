@@ -540,7 +540,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Cada pedido',
           items: [
-            'O título do show e a banda, com um status: **Aguardando sua resposta**, **Você disse sim**, **Você vai confirmar depois**, **Você disse que não pode**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
+            'O título do show e a banda, com um status: **Aguardando sua resposta**, **A vaga é sua**, **Você vai confirmar depois**, **Você disse que não pode**, **Já está coberto**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
             'Para responder: **Sim**, **Ainda não sei** ou **Não, não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',

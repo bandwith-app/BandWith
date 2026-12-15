@@ -5943,6 +5943,13 @@ const dict: Dictionary = {
   "Update emailed to {email}": "Aggiornamento inviato via email a {email}",
   "Email the update to {name}": "Invia l’aggiornamento a {name} via email",
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Un’email è appena partita per {email}. Questa parte tra {seconds} s. Tieni aperta questa schermata.",
+  "Already covered": "Posto già coperto",
+  "You're booked": "Il posto è tuo",
+  "The first sub to say yes gets the gig.": "La data va al primo sostituto che dice sì.",
+  "The first sub to say yes gets the gig: the others read \"Already covered\".": "La data va al primo sostituto che dice sì: gli altri leggono \"Posto già coperto\".",
+  "Each sub's usual fee": "Il compenso abituale di ciascuno",
+  "Sent with new requests. Empty: each sub gets their usual fee.": "Va con le nuove richieste. Vuoto: a ciascuno il suo compenso abituale.",
+  "Covered by another sub": "Coperto da un altro sostituto",
 };
 
 export default dict;

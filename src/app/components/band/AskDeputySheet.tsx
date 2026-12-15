@@ -2,7 +2,7 @@ import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
@@ -52,6 +52,11 @@ export const DEPUTY_STATUS_LABEL: Record<DeputyRequestStatus, string> = {
   cancelled: 'Request cancelled',
 };
 
+/** The admin's label for a request: "Covered by another sub" when the first yes went to someone else (253). */
+export function deputyStatusLabel(r: Pick<DeputyRequest, 'status' | 'closed_reason'>): string {
+  return r.status === 'cancelled' && r.closed_reason === 'covered' ? 'Covered by another sub' : DEPUTY_STATUS_LABEL[r.status];
+}
+
 /** Which message fits: a request, the recap after a yes, or an update after a change. */
 export function deputyMessageMode(r: DeputyRequest | undefined): Mode {
   if (!r || r.status === 'cancelled') return 'request';
@@ -92,6 +97,14 @@ export const AskDeputySheet: React.FC<{
   const [copied, setCopied] = React.useState<string | null>(null);
   // "Ask in the app": what happened, per deputy.
   const [sentInApp, setSentInApp] = React.useState<Record<string, 'sent' | 'throttled' | 'closed'>>({});
+  // The fee offered for this gig (audit 12-15 D-14): the admin's choice, empty =
+  // each sub's usual fee. Never the replaced member's own fee (members see only theirs).
+  const [feeText, setFeeText] = React.useState('');
+  const offered = React.useMemo(() => {
+    const n = Number(feeText.replace(',', '.').replace(/[^\d.]/g, ''));
+    return feeText.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  }, [feeText]);
+  const feeFor = (d: Deputy) => offered ?? (d.default_fee && d.default_fee > 0 ? d.default_fee : null);
 
   const loadRequests = React.useCallback(async () => {
     const { data, error: e } = await listDeputyRequests(ctx.eventId);
@@ -132,7 +145,7 @@ export const AskDeputySheet: React.FC<{
     setError(null);
     const req = latest[d.id];
     const mode = deputyMessageMode(req);
-    const feeNumber = member?.fee && member.fee > 0 ? member.fee : d.default_fee;
+    const feeNumber = feeFor(d);
     // A browser blocks pop-ups opened after an await: open the tab now.
     const popup = !Capacitor.isNativePlatform() && via === 'whatsapp' ? window.open('', '_blank') : null;
     let token = req && req.status !== 'cancelled' ? req.token : null;
@@ -202,7 +215,7 @@ export const AskDeputySheet: React.FC<{
           deputyId: d.id,
           replacesUserId: member?.userId ?? null,
           role,
-          fee: (member?.fee && member.fee > 0 ? member.fee : d.default_fee) ?? null,
+          fee: feeFor(d),
         });
         return e ? null : 'sent';
       }
@@ -272,7 +285,20 @@ export const AskDeputySheet: React.FC<{
             ? t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.', { event: ctx.eventTitle, date: ctx.dateLabel })
             : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the deputy answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
           {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Deputies on BandWith get it in the app.')}`}
+          {` ${t('The first sub to say yes gets the gig: the others read "Already covered".')}`}
         </p>
+        {ranked.length > 0 && (
+          <PillField
+            tone="sheet"
+            label={t('Fee offered')}
+            inputMode="decimal"
+            autoComplete="off"
+            value={feeText}
+            onChange={(e) => setFeeText(e.target.value)}
+            placeholder={t("Each sub's usual fee")}
+            hint={t('Sent with new requests. Empty: each sub gets their usual fee.')}
+          />
+        )}
         {error && (
           <p role="alert" className="bw-body-sm text-destructive">
             {error}
@@ -336,7 +362,7 @@ export const AskDeputySheet: React.FC<{
                             opacity: req.status === 'cancelled' ? 0.4 : 1,
                           }}
                         />
-                        {t(DEPUTY_STATUS_LABEL[req.status])}
+                        {t(deputyStatusLabel(req))}
                       </span>
                       {req.reply_note && <span className="bw-body-sm text-sheet-foreground/80">“{req.reply_note}”</span>}
                       {mode === 'update' && (

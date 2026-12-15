@@ -1480,7 +1480,7 @@ const gigs: AreaText = {
           title: "Rispondere",
           items: [
             "In **Ci sarai?** il sostituto risponde sì, non so ancora o no, con un eventuale messaggio alla band. La pagina che si apre dal link scrive i suoi pulsanti in modo un po’ diverso dall’app (per esempio “Sì, sono disponibile”).",
-            "Lo stato diventa allora **Hai detto sì**, **Confermerai più avanti** o **Hai detto che non puoi**. **Cambia risposta** gli permette di cambiarla.",
+            "Lo stato diventa allora **Il posto è tuo**, **Confermerai più avanti** o **Hai detto che non puoi**. **Cambia risposta** gli permette di cambiarla.",
             "Se in seguito la band cambia data, orari o locale, la richiesta mostra **Qualcosa è cambiato** con i valori vecchi e nuovi, e chiede **Va ancora bene**.",
             "Un gig eliminato mostra **Gig annullato**; una richiesta ritirata **Richiesta ritirata**; un gig concluso **Data passata**.",
           ],

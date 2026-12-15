@@ -69,7 +69,7 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { getActiveCurrency, getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
-import { AskDeputySheet, DEPUTY_STATUS_LABEL, deputyMessageMode } from '@/app/components/band/AskDeputySheet';
+import { AskDeputySheet, deputyMessageMode, deputyStatusLabel } from '@/app/components/band/AskDeputySheet';
 import { coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -3198,7 +3198,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                         r.status === 'available' ? 'var(--success)' : r.status === 'unavailable' ? 'var(--destructive-solid)' : 'var(--warning)',
                                     }}
                                   />
-                                  {t(DEPUTY_STATUS_LABEL[r.status])}
+                                  {t(deputyStatusLabel(r))}
                                 </span>
                               </button>
                             );
