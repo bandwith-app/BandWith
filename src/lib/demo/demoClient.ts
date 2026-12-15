@@ -16,6 +16,7 @@ import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
+import { demoResidencyRpc } from './demoResidency';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -1456,6 +1457,16 @@ const payoutDetailsOf = (args: Row, methods: string[] = METHODS_207): { paid_met
 const rpcOnline = (fn: string, args: Row = {}) => {
   let data: any = null;
   let error: any = null;
+  // Gig residencies (250).
+  const residency = demoResidencyRpc(fn, args, {
+    table, uuid, persist, uid: demoUid(),
+    isAdmin: (b) => isDemoAdmin(b),
+    isMember: (b) => table('band_members').some((m) => m.band_id === b && m.user_id === demoUid() && m.is_active !== false),
+  });
+  if (residency.handled) {
+    const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
   switch (fn) {
     case 'generate_quote_number': {
       const n = table('quotes').length + 1;

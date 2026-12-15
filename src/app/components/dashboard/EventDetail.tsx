@@ -24,6 +24,8 @@ import {
   ListChecks,
   Wallet,
   CalendarPlus,
+  Repeat,
+  ChevronRight,
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
@@ -151,6 +153,8 @@ import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 
 interface EventDetailProps {
   event: EventData;
+  /** This night is part of a residency (250): open the residency's page. */
+  onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
   /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
@@ -398,6 +402,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   startOnLivePack,
   isAdmin = true,
   currentUserId,
+  onOpenResidency,
 }) => {
   const t = useT();
   // A card edit shows at once; the next copy from the events list takes over.
@@ -1064,6 +1069,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
     [event.eventId, onEventUpdated],
   );
+  // A night of a residency (250): the way to every night, edits and money.
+  const residencyRow =
+    event.seriesId && onOpenResidency ? (
+      <button
+        type="button"
+        data-testid="event-residency-row"
+        onClick={() => onOpenResidency(event.seriesId!)}
+        className="w-full min-h-[48px] flex items-center gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3 text-left active:scale-[0.99] transition-transform"
+      >
+        <Repeat className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="flex-1 min-w-0 bw-label-md truncate">{t('Part of a residency: see every night')}</span>
+        <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+    ) : null;
   const stageManagerRow =
     canStage && !isPersonalGig && !isQuote && !isPast && !!event.eventId && !!event.band_id && (isAdmin || iAmStageManager) ? (
       <StageManagerRow canAssign={isAdmin} mine={iAmStageManager} current={stageManagerId} choices={stageChoices} online={online} onAssign={assignStageManager} />
@@ -2266,7 +2285,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2653,7 +2672,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2696,7 +2715,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}

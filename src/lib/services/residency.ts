@@ -155,3 +155,129 @@ export async function extendResidency(seriesId: string, until: { endDate?: strin
   if (error) return fail(error);
   return { data: data as { event_ids: string[]; nights: number; last: string }, error: null };
 }
+
+export interface ResidencyNightRow {
+  id: string;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  status: string | null;
+  title: string | null;
+  venue_name: string | null;
+  setlist_id: string | null;
+  lineup: { user_id: string; status: string | null; role: string | null }[];
+  /** Members a deputy said yes for (admins see deputy requests). */
+  deputies_for: string[];
+  /** Admins: the venue's fee for the night; a member: their own fee. */
+  fee: number | null;
+  /** Admins: the venue paid; a member: they were paid. */
+  paid: boolean | null;
+}
+
+export interface LoadedResidency {
+  series: GigSeries;
+  members: GigSeriesMember[];
+  fees: GigSeriesFees | null;
+  nights: ResidencyNightRow[];
+}
+
+/** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
+export async function loadResidency(seriesId: string, opts: { admin: boolean; userId?: string | null }): Promise<Result<LoadedResidency>> {
+  const { data: s, error } = await supabase.from('gig_series').select(GIG_SERIES_COLUMNS).eq('id', seriesId).maybeSingle();
+  if (error) return fail(error);
+  if (!s) return fail({ message: 'residency_not_found' });
+  const series = { ...(s as any), weekdays: ((s as any).weekdays || []).map(Number) } as GigSeries;
+  const [m, f, ev] = await Promise.all([
+    supabase.from('gig_series_members').select('series_id, user_id, role').eq('series_id', seriesId),
+    getGigSeriesFees([seriesId]),
+    supabase
+      .from('events')
+      .select('id, event_date, start_time, end_time, status, title, venue_name, setlist_id')
+      .eq('series_id', seriesId)
+      .order('event_date', { ascending: true }),
+  ]);
+  if (m.error) return fail(m.error);
+  if (ev.error) return fail(ev.error);
+  const rows = (ev.data || []) as any[];
+  const ids = rows.map((r) => r.id as string);
+  const [lu, dep, money] = await Promise.all([
+    ids.length ? supabase.from('event_members').select('event_id, user_id, status, role').in('event_id', ids) : Promise.resolve({ data: [], error: null }),
+    ids.length && opts.admin
+      ? supabase.from('deputy_requests').select('event_id, replaces_user_id, status').in('event_id', ids)
+      : Promise.resolve({ data: [], error: null }),
+    ids.length
+      ? opts.admin
+        ? supabase.rpc('bw_event_private', { p_event_ids: ids })
+        : supabase.rpc('bw_event_member_money', { p_event_ids: ids })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const lineupOf = new Map<string, LoadedResidency['nights'][number]['lineup']>();
+  for (const r of ((lu as any).data || []) as any[]) {
+    const list = lineupOf.get(r.event_id) ?? [];
+    list.push({ user_id: r.user_id, status: r.status ?? null, role: r.role ?? null });
+    lineupOf.set(r.event_id, list);
+  }
+  const depOf = new Map<string, string[]>();
+  for (const r of ((dep as any).data || []) as any[]) {
+    if (r.status !== 'available' || !r.replaces_user_id) continue;
+    depOf.set(r.event_id, [...(depOf.get(r.event_id) ?? []), r.replaces_user_id]);
+  }
+  const moneyOf = new Map<string, { fee: number | null; paid: boolean | null }>();
+  for (const r of ((money as any).data || []) as any[]) {
+    if (opts.admin) {
+      const p = r.private || {};
+      moneyOf.set(r.event_id, { fee: p.fee == null ? null : Number(p.fee), paid: String(p.payment_status || '').toLowerCase() === 'paid' });
+    } else if (!opts.userId || r.user_id === opts.userId) {
+      moneyOf.set(r.event_id, { fee: r.fee == null ? null : Number(r.fee), paid: !!r.paid_at });
+    }
+  }
+  const nights = rows.map((r) => ({
+    id: r.id,
+    date: String(r.event_date).slice(0, 10),
+    start_time: r.start_time ?? null,
+    end_time: r.end_time ?? null,
+    status: r.status ?? null,
+    title: r.title ?? null,
+    venue_name: r.venue_name ?? null,
+    setlist_id: r.setlist_id ?? null,
+    lineup: lineupOf.get(r.id) ?? [],
+    deputies_for: depOf.get(r.id) ?? [],
+    fee: moneyOf.get(r.id)?.fee ?? null,
+    paid: moneyOf.get(r.id)?.paid ?? null,
+  }));
+  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights }, error: null };
+}
+
+/** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
+export async function markNightsPaid(eventIds: string[], paid: boolean, today: string): Promise<{ error: Error | null }> {
+  if (eventIds.length === 0) return { error: null };
+  const { error } = await supabase
+    .from('events')
+    .update(paid ? { payment_status: 'paid', paid_on: today } : { payment_status: 'pending', paid_on: null })
+    .in('id', eventIds);
+  return { error: error ? new Error(error.message) : null };
+}
+
+/** Admins: cancel one night (the band is told as for any gig). */
+export async function cancelNight(eventId: string): Promise<{ error: Error | null }> {
+  const { error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId);
+  return { error: error ? new Error(error.message) : null };
+}
+
+/**
+ * The upcoming residency nights that need attention in lists: someone on the
+ * lineup said they can't make it and no deputy said yes yet. (Deputy answers
+ * are read where the caller may read them; a member sees the night until it's
+ * covered from their own lineup view.)
+ */
+export async function residencyProblemNights(eventIds: string[]): Promise<Set<string>> {
+  if (eventIds.length === 0) return new Set();
+  const [out, dep] = await Promise.all([
+    supabase.from('event_members').select('event_id, user_id').in('event_id', eventIds).eq('status', 'declined'),
+    supabase.from('deputy_requests').select('event_id, replaces_user_id').in('event_id', eventIds).eq('status', 'available'),
+  ]);
+  const covered = new Set(((dep.data || []) as any[]).map((r) => `${r.event_id}:${r.replaces_user_id}`));
+  const ids = new Set<string>();
+  for (const r of (out.data || []) as any[]) if (!covered.has(`${r.event_id}:${r.user_id}`)) ids.add(r.event_id);
+  return ids;
+}

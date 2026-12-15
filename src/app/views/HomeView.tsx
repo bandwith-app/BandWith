@@ -42,6 +42,8 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { clockLabel } from '@/lib/clock';
+import { collapseResidencyNights } from '@/lib/residency';
+import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 
 
 interface DashboardData {
@@ -311,6 +313,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const rehearsalCount = upcomingRehearsals.length;
 
   // Filter strictly to upcoming confirmed gigs and rehearsals (max 3 in schedule)
+  // Residencies (250): Home shows a residency's next night only, plus a night
+  // that needs attention (someone out, no deputy yet).
+  const seriesOfRow = (e: any): string | undefined => e?.seriesId || e?.series_id || undefined;
+  const residencyRows = React.useMemo(
+    () => (dashboardData?.upcomingEvents || []).map((e: any) => ({ eventId: e.eventId || e.id, seriesId: seriesOfRow(e) })),
+    [dashboardData?.upcomingEvents],
+  );
+  const residencyProblems = useResidencyProblems(residencyRows);
   const upcomingGigsAndRehearsals = React.useMemo(() => {
     const raw = dashboardData?.upcomingEvents || [];
     const now = new Date();
@@ -429,9 +439,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return timeA.localeCompare(timeB);
     });
 
+    const listed = collapseResidencyNights(finalEvents, {
+      seriesOf: seriesOfRow,
+      dateOf: (e: any) => String(e.event_date || e.date || '').slice(0, 10) || '9999-99-99',
+      today: todayStr,
+      problem: (e: any) => residencyProblems.has(String(e.eventId || e.id)),
+    });
+
     // Next up + up to 3 coming up (Part U · Home A rev 2).
-    return finalEvents.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, upcomingRehearsals]);
+    return listed.slice(0, 4);
+  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems]);
 
 
 
@@ -867,7 +884,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       kind: upcomingKind(event),
       band: bandMarkOf(event),
       title: event.title || t('Untitled Event'),
-      meta: upcomingMeta(event),
+      meta: seriesOfRow(event) ? [`↻ ${t('Residency')}`, upcomingMeta(event)].filter(Boolean).join(' · ') : upcomingMeta(event),
       value: upcomingValue(event),
       date: rawDate ? String(rawDate).slice(0, 10) : undefined,
       onOpen: () => (onSelectEvent && eventId ? onSelectEvent(eventId, rawDate || undefined) : onViewChange?.('Events')),

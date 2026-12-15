@@ -12,6 +12,7 @@ import {
   ChevronRight,
   History,
   RefreshCw,
+  Repeat,
 } from '@/app/components/icons';
 import { createPortal } from 'react-dom';
 import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/components/bw/Screen';
@@ -36,6 +37,9 @@ import { useSystemBack } from '@/lib/backStack';
 import { eventWarningKeys, isQuoteEvent } from '@/lib/eventVisibility';
 import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForViewer, matchesBandFilter, type BandFilterOption } from '@/lib/bandFilter';
 import { repeatDates } from '@/lib/recurrence';
+import { collapseResidencyNights } from '@/lib/residency';
+import { ResidencyStrip } from '@/app/components/residency/ResidencyStrip';
+import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -77,6 +81,8 @@ interface EventsViewProps {
   selectedEventId?: string | null;
   /** An event detail is open (any layout): Back closes it before the search under it. */
   eventOpen?: boolean;
+  /** Open a residency's page (250): its nights, edits, money. */
+  onOpenResidency?: (seriesId: string) => void;
 }
 
 const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
@@ -273,6 +279,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   focusMonth,
   selectedEventId = null,
   eventOpen = false,
+  onOpenResidency,
 }) => {
   const t = useT();
   useCurrency(); // re-render money labels when the band currency changes
@@ -552,6 +559,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
     return { upcomingEvents: upcoming, pastEvents: past };
   }, [filteredAllEvents, todayStr]);
+
+  // Residencies (250): one card per residency, its next night, plus any night
+  // that needs attention on its own (someone out, no deputy yet).
+  const residencyProblems = useResidencyProblems(upcomingEvents);
+  const { listedUpcoming, residencyDates } = useMemo(() => {
+    const dates = new Map<string, string[]>();
+    for (const e of upcomingEvents) {
+      const d = normalizeDateStr(e.date);
+      if (e.seriesId && d) dates.set(e.seriesId, [...(dates.get(e.seriesId) ?? []), d]);
+    }
+    const listed = collapseResidencyNights(upcomingEvents, {
+      seriesOf: (e) => e.seriesId,
+      dateOf: (e) => normalizeDateStr(e.date) || '9999-99-99',
+      today: todayStr,
+      problem: (e) => !!e.eventId && residencyProblems.has(e.eventId),
+    });
+    return { listedUpcoming: listed, residencyDates: dates };
+  }, [upcomingEvents, todayStr, residencyProblems]);
 
   const maxUpcomingFee = useMemo(
     () => Math.max(0, ...upcomingEvents.map((e) => parseFloat(String(e.price || '').replace(/[^0-9.]/g, '')) || 0)),
@@ -924,6 +949,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
             <div className="flex items-center gap-1.5 flex-wrap">
               <EventMark kind={kind} size={20} bare />
               <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center">{typeLabel}</span>
+              {event.seriesId && (
+                <span data-residency-mark className="h-4 px-1 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }} title={t('Residency')}>
+                  <Repeat className="w-3 h-3" aria-hidden />
+                  <span className="sr-only">{t('Residency')}</span>
+                </span>
+              )}
               {statusChip && (
                 <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }}>
                   {statusChip}
@@ -1424,7 +1455,21 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
             ) : upcomingEvents.length > 0 ? (
-              upcomingEvents.map((event) => renderEventCard(event, false))
+              listedUpcoming.map((event) => {
+                const nights = event.seriesId ? residencyDates.get(event.seriesId) ?? [] : [];
+                const isNext = !!event.seriesId && [...nights].sort()[0] === normalizeDateStr(event.date);
+                if (!isNext) return renderEventCard(event, false);
+                return (
+                  <React.Fragment key={`res-${event.id}`}>
+                    {renderEventCard(event, false)}
+                    <ResidencyStrip
+                      venue={event.venueName || event.location?.split(',')[0] || ''}
+                      dates={nights}
+                      onOpen={() => onOpenResidency?.(event.seriesId!)}
+                    />
+                  </React.Fragment>
+                );
+              })
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <Card className="items-center text-center py-10 px-6 gap-3">
