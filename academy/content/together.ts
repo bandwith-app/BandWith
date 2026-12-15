@@ -421,13 +421,13 @@ const together: AreaModule = {
           title: 'On a phone',
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
-            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and ✓ at its right uses it. If you like, add a **Goal / notes (optional)**.',
+            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and ✓ at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
             'Under **Who votes**, tap a member to leave them out. You always vote.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
-            'Add dates. With **Whole week preset**, choose **This week** or **Next week**, tap the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **Custom date / time**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
+            'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
             'Check the **Candidate slots**. Remove one with **Remove slot**, or tap **Clear all**.',
-            'Optionally set **Vote by**: a day and a time (see [[poll-who-votes-and-deadline]]).',
-            'Tap **Publish poll**.',
+            'Optionally set **Vote by**: a day and a time (see [[poll-who-votes-and-deadline]]). ✕ beside the day removes it.',
+            'A line over **Publish poll** says how many members get a notification to vote. Tap **Publish poll**. If no slot was added yet, the days picked are offered: the empty list says which.',
           ],
         },
         {
@@ -442,7 +442,6 @@ const together: AreaModule = {
           type: 'list',
           title: 'What stops publishing',
           items: [
-            'No title: "Please give your poll a title."',
             'No slot: "Add at least one candidate time slot for members to vote on."',
             'A vote-by day after the first slot: "Pick a day before the first slot".',
             'Adding the same day and start time twice: "This slot is already added."',
@@ -1059,7 +1058,7 @@ const together: AreaModule = {
     },
     {
       id: 'shot-poll-builder',
-      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal. In Scheduling mode tap Poll availability. In Whole week preset tap Add selected days to poll, then scroll so Candidate slots is visible.',
+      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal. In Scheduling mode tap Poll availability. In Days of a week tap Add selected days to poll, then scroll so Candidate slots is visible.',
       role: 'admin',
       viewport: 'phone',
     },

@@ -414,13 +414,13 @@ const together: AreaText = {
           title: "No celular",
           items: [
             "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
-            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
+            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
             "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota.",
             "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
-            "Adicione datas. Com **Semana inteira**, escolha **Esta semana** ou **Próxima semana**, toque nos dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Data / hora livre**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
+            "Adicione datas. Com **Dias de uma semana**, escolha **Esta semana** ou **Próxima semana**: os dias de segunda a quinta que ainda não passaram começam escolhidos (se restarem menos de dois, abre na próxima semana). Mude os dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Uma data**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
             "Confira os **Horários propostos**. Remova um com **Remover horário** ou toque em **Limpar tudo**.",
-            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]).",
-            "Toque em **Publicar enquete**.",
+            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]). O ✕ ao lado do dia remove o prazo.",
+            "Acima de **Publicar enquete**, uma linha diz quantos membros recebem uma notificação para votar. Toque em **Publicar enquete**. Se nenhum horário foi adicionado ainda, os dias escolhidos são oferecidos: a lista vazia diz quais.",
           ],
         },
         {
@@ -435,7 +435,6 @@ const together: AreaText = {
           type: "list",
           title: "O que impede a publicação",
           items: [
-            "Sem título: “Dê um título à sua enquete.”",
             "Sem horário: “Adicione pelo menos um horário para os membros votarem.”",
             "Um prazo de votação depois do primeiro horário: “Escolha um dia antes do primeiro horário”.",
             "Adicionar o mesmo dia e horário de início duas vezes: “Esse horário já foi adicionado.”",
