@@ -202,7 +202,7 @@ const business: AreaText = {
       keywords: ["tarifas", "motor universal de presupuestos", "ajustes de la banda", "paquetes", "catálogo", "kilometraje", "precios de temporada", "recargo", "fondo de la banda"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Motor universal de presupuestos»." },
+        { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Ajustes de la banda»." },
         { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios." },
         {
           type: "table",
@@ -606,7 +606,7 @@ const business: AreaText = {
             "Toca **Guardar**, o **Guardar y compartir** para enviarlo al momento.",
           ],
         },
-        { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego usa **Enviar la actualización** para avisarle." },
+        { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo. **Enviar al cliente** en la edición envía la actualización por email al momento." },
         {
           type: "steps",
           title: "Duplicar",
@@ -1341,7 +1341,7 @@ const business: AreaText = {
     { q: "¿El cliente necesita una cuenta para aceptar?", a: "No. El enlace personal abre una página web donde escribe su nombre, marca la casilla y toca Aceptar el presupuesto.", roles: ["admin"] },
     { q: "¿Un presupuesto aceptado es un contrato firmado?", a: "No. Guarda el nombre, la fecha y la versión que aceptó el cliente. Si necesitas una firma, prepara un contrato a partir del presupuesto aceptado.", roles: ["admin"] },
     { q: "El cliente ha aceptado. ¿Por qué el concierto aún no está en el calendario?", a: "Un sí en la página del cliente no confirma el concierto por sí solo. Abre el presupuesto y toca Crear concierto del presupuesto, o toca CONFIRMAR en el evento del presupuesto.", roles: ["admin"] },
-    { q: "He cambiado un presupuesto después de enviarlo. ¿El cliente ve el cambio?", a: "Sí, su página muestra la nueva versión con «Actualizado el». Toca Enviar la actualización en el presupuesto para avisarle.", roles: ["admin"] },
+    { q: "He cambiado un presupuesto después de enviarlo. ¿El cliente ve el cambio?", a: "Sí, su página muestra la nueva versión con «Actualizado el». Al guardar se abre Enviar la actualización: toca el botón del email para avisarle.", roles: ["admin"] },
     { q: "¿Puedo enviar el presupuesto en inglés aunque mi app esté en español?", a: "Sí. Elige EN en Idioma del cliente, en la pantalla de compartir. Se recuerda para ese cliente en este dispositivo.", roles: ["admin"] },
     { q: "¿Por qué INGRESOS en Inicio no coincide con Ingresos en Flujo de caja?", a: "INGRESOS en Inicio suma los cachés de este año de los conciertos confirmados. Flujo de caja suma los movimientos de ingreso que has registrado.", roles: ["admin"] },
     { q: "¿Cómo pago a un sustituto o a un miembro?", a: "Paga a un miembro fuera de la app, luego toca Pagar en la hoja Caché y pagos del concierto (o MARCAR TODO COMO PAGADO) y di cómo y cuándo: el miembro confirma con Recibido. A los sustitutos no se les marca como pagados en BandWith: los totales de fin de año muestran el caché acordado con ellos.", roles: ["admin"] },

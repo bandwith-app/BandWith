@@ -35,7 +35,10 @@ import {
   type ClaimClient,
   claimQuoteEmailSlot,
   MailServiceError,
+  QUOTE_EMAIL_INTERVAL_MS,
   quoteEmailIdempotencyKey,
+  quoteEmailRetryAfter,
+  quoteEmailWaitMs,
   sentNothing,
   staleBalanceVersion,
 } from "../_shared/quote-email-claim.ts";
@@ -483,8 +486,8 @@ async function resolveDispatch(
 
 // ── Client quote emails (migration 099) ────────────────────────────────────
 // The app names the quote; recipient, language, link and PDF come from the
-// database. Only an admin of the quote's band may send, at most once a minute.
-const QUOTE_EMAIL_INTERVAL_MS = 60 * 1000;
+// database. Only an admin of the quote's band may send, at most once a minute
+// for the same version (point 10: an edit's update after a 10 s floor).
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface QuoteLinkRow {
@@ -493,6 +496,8 @@ interface QuoteLinkRow {
   token: string;
   lang: string;
   version: number;
+  /** Point 10: when the version on the page was published (an edit after the last email may go sooner). */
+  version_at: string | null;
   pdf_url: string | null;
   pdf_version: number | null;
   snapshot: Record<string, unknown> | null;
@@ -505,7 +510,7 @@ interface QuoteLinkRow {
 }
 
 const QUOTE_LINK_COLUMNS =
-  "id, band_id, token, lang, version, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
+  "id, band_id, token, lang, version, version_at, pdf_url, pdf_version, snapshot, revoked_at, last_emailed_at, recipient_email, recipient_name, " +
   "quote:quotes(quote_number, event_name)";
 
 /**
@@ -594,9 +599,9 @@ async function sendQuoteClientEmail(
   // 183: a link made for a new client shows nothing until their version is
   // published on it: no email with a link that opens nothing.
   if (!link.snapshot) return jsonResponse({ success: false, code: "not_published", error: "Publish the quote first" }, 409);
-  if (link.last_emailed_at && Date.now() - new Date(link.last_emailed_at).getTime() < QUOTE_EMAIL_INTERVAL_MS) {
-    return jsonResponse({ success: false, code: "too_soon", error: "An email was just sent" }, 429);
-  }
+  // Point 10: an edit published after the last email waits the short floor, not the minute.
+  const wait = quoteEmailWaitMs({ lastEmailedAt: link.last_emailed_at, versionAt: kind === "reply" ? null : link.version_at });
+  if (wait > 0) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(wait), error: "An email was just sent" }, 429);
 
   const quote = link.quote;
   if (!quote) throw new HttpError(404, "Quote not found");
@@ -663,8 +668,12 @@ async function sendQuoteClientEmail(
 
   // Round 4: the slot is taken before sending, by one conditional update:
   // of two taps at the same moment only one gets the row and sends.
-  const slot = await claimQuoteEmailSlot(admin as unknown as ClaimClient, link.id, link.last_emailed_at, QUOTE_EMAIL_INTERVAL_MS);
-  if (!slot) return jsonResponse({ success: false, code: "too_soon", error: "An email was just sent" }, 429);
+  const slot = await claimQuoteEmailSlot(
+    admin as unknown as ClaimClient, link.id, link.last_emailed_at, QUOTE_EMAIL_INTERVAL_MS, Date.now(),
+    kind === "reply" ? null : link.version_at,
+  );
+  // Another tap took it a moment ago: its email is going; this one may follow after the minute.
+  if (!slot) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(QUOTE_EMAIL_INTERVAL_MS), error: "An email was just sent" }, 429);
   console.log(`Sending ${type} (${kind}) email`);
   try {
     const result = await resend("/emails", {
@@ -725,9 +734,8 @@ async function sendQuoteBalanceEmail(
   if (staleBalanceVersion(data?.balanceVersion, link.balance_version)) {
     return jsonResponse({ success: false, code: "balance_changed", error: "The balance was updated meanwhile" }, 409);
   }
-  if (link.last_emailed_at && Date.now() - new Date(link.last_emailed_at).getTime() < QUOTE_EMAIL_INTERVAL_MS) {
-    return jsonResponse({ success: false, code: "too_soon", error: "An email was just sent" }, 429);
-  }
+  const wait = quoteEmailWaitMs({ lastEmailedAt: link.last_emailed_at, versionAt: null });
+  if (wait > 0) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(wait), error: "An email was just sent" }, 429);
 
   const quote = link.quote;
   if (!quote) throw new HttpError(404, "Quote not found");
@@ -764,7 +772,7 @@ async function sendQuoteBalanceEmail(
   const { subject, html } = renderEmail("quote-balance", vars);
 
   const slot = await claimQuoteEmailSlot(admin as unknown as ClaimClient, link.id, link.last_emailed_at, QUOTE_EMAIL_INTERVAL_MS);
-  if (!slot) return jsonResponse({ success: false, code: "too_soon", error: "An email was just sent" }, 429);
+  if (!slot) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(QUOTE_EMAIL_INTERVAL_MS), error: "An email was just sent" }, 429);
   console.log(`Sending quote_balance (${kind}) email`);
   try {
     const result = await resend("/emails", {
