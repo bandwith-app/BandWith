@@ -475,3 +475,37 @@ test.describe('Show readiness (admin)', () => {
     await app.check('back on the gig opened from Search');
   });
 });
+
+// Owner, Dec 15: "No venue yet" and "No setlist yet" looked like to-dos but did
+// nothing on tap. Each open row takes the admin to its fix, as the bottom button does.
+test.describe('Show readiness rows open their fix (admin)', () => {
+  const GIG = 'Tech Summit Afterparty';
+  test.beforeEach(async ({ app }) => {
+    await app.editDb((db) => {
+      const gig = db.events.find((e) => e.title === GIG)!;
+      gig.venue_name = null;
+      gig.venue = null;
+      gig.venue_address = null;
+      gig.venue_city = null;
+    });
+    await openEvent(app, GIG);
+  });
+
+  test('"No venue yet" opens Venue & location', async ({ app }) => {
+    const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No venue yet')) });
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await app.settle();
+    await expect(editSheet(app, 'Venue & location')).toBeVisible();
+    await app.check('venue editor from readiness');
+  });
+
+  test('"No setlist yet" opens the setlist', async ({ app }) => {
+    const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No setlist yet')) });
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await app.settle();
+    await expect(gigSetlistSheet(app)).toBeVisible();
+    await app.check('setlist from readiness');
+  });
+});

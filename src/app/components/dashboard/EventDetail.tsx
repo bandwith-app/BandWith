@@ -2335,8 +2335,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {isPersonalGig && <PersonalPrivacyCard />}
 
               {/* ─── SHOW READINESS (upcoming band gig) ─── */}
+              {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
+                  and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
               {inOverview && showReadiness && readinessLoaded && (
-                <ReadinessSection readiness={readiness} onOpen={readinessOpen} />
+                <ReadinessSection readiness={readiness} onOpen={primaryOpen} />
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
               {tab === 'overview' && offlineReady}
