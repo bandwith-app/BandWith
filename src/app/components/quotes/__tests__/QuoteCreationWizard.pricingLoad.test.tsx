@@ -48,7 +48,7 @@ vi.mock('@/lib/services/location', () => ({
   calculateTravelDistance: vi.fn(() =>
     route.km == null
       ? Promise.resolve(null)
-      : new Promise((resolve) => route.held.push(() => resolve({ distanceKm: route.km }))),
+      : ((km: number) => new Promise((resolve) => route.held.push(() => resolve({ distanceKm: km }))))(route.km),
   ),
   venueFields: () => ({}),
 }));
@@ -628,6 +628,80 @@ describe('quote: travel worked out from the venue', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(onCreate.mock.calls[0][0].travelMode).toBe('client_provided');
+  }, 20_000);
+});
+
+describe('quote: a venue’s route that is out of date', () => {
+  const band = { country: 'IT', currency: 'EUR', travel_rate_per_km: 2, free_travel_radius_km: 0, band_origin_address: 'Via Roma 1, Milano' };
+  const el = (onCreate: () => void) => (
+    <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />
+  );
+  const release = async (newestFirst = false) => {
+    await act(async () => {
+      const held = newestFirst ? [...route.held].reverse() : route.held;
+      route.held = [];
+      held.forEach((r) => r());
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  };
+
+  it('a distance typed while the venue’s route is on its way is the one saved', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
+    fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '50' } });
+    await release();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const km = onCreate.mock.calls[0][0].travelDistanceKm;
+    expect(km).not.toBe(120);
+    expect(km).toBeCloseTo(80.47, 0); // 50 miles
+  }, 20_000);
+
+  it('another band picked while the route is on its way: the distance from its origin', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    const view = render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    route.km = 40;
+    view.rerender(el(onCreate));
+    await land();
+    // The new band's route answers first, the old one late.
+    await release(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].travelDistanceKm).toBe(40);
+  }, 20_000);
+
+  it('a route that never answers: Save says so after 15 s, and the next Save goes', async () => {
+    pricing.settings = band;
+    route.km = 120;
+    const onCreate = vi.fn();
+    render(el(onCreate));
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Main Stage' })[0]);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+      await act(async () => { vi.advanceTimersByTime(15_100); });
+      expect(screen.getByText(/The venue’s distance is taking a while|The venue's distance is taking a while/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(onCreate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   }, 20_000);
 });
 

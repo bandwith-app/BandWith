@@ -659,6 +659,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     initialData?.travelDistanceKm
   );
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
+  // Each route asked gets a number: an answer for an older one (another band's origin,
+  // a distance typed since, a route given up on) is dropped.
+  const routeSeqRef = useRef(0);
 
   const [accommodationNeeded, setAccommodationNeeded] = useState(
     initialData?.accommodationNeeded || false
@@ -1052,11 +1055,19 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (!isEditing) {
       // The new band's production prices and defaults, not the last band's.
       productionTouchedRef.current = false;
-      if (travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) {
-        // From the new band's origin when the venue is known, else at its rates.
-        const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
-        if (venueLoc && venueName !== builtinText('TBD')) setVenuePending(venueLoc);
-        else setTravelPending('manual');
+      const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+      const routeAsked = venuePending !== null || isCalculatingDistance;
+      if (!travelFeeTypedRef.current && venueLoc && venueName !== builtinText('TBD') && (routeAsked || (travelDistanceKm ?? 0) > 0)) {
+        // The venue's distance from the new band's origin: the last band's (or its route
+        // still on the way) is dropped, and with no answer the distance stays empty.
+        routeSeqRef.current += 1;
+        setIsCalculatingDistance(false);
+        setTravelDistanceKm(undefined);
+        setTravelPending('manual');
+        setVenuePending(venueLoc);
+      } else if ((travelDistanceKm ?? 0) > 0 && !travelFeeTypedRef.current) {
+        // A distance typed by hand: priced again at the new band's rates.
+        setTravelPending('manual');
       }
     }
   }
@@ -1091,11 +1102,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       (selectedBand as any)?.location ||
       (selectedBand as any)?.address;
     if (!venueLoc || !originAddress) return;
+    const seq = ++routeSeqRef.current;
     setIsCalculatingDistance(true);
     try {
       const origin =
         typeof originAddress === 'string' ? { address: originAddress } : originAddress;
       const distResult = await calculateTravelDistance(origin, { address: venueLoc });
+      if (seq !== routeSeqRef.current) return;
       if (distResult != null) {
         // Fee and mode from the band's list (now, or when it lands): never the defaults'.
         // A fee typed or a mode picked since the venue was chosen is the user's.
@@ -1103,12 +1116,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         setTravelPending(travelFeeTypedRef.current ? null : travelModeSinceVenueRef.current ? 'manual' : 'auto');
       }
     } finally {
-      setIsCalculatingDistance(false);
+      if (seq === routeSeqRef.current) setIsCalculatingDistance(false);
     }
   };
 
   const handleManualDistanceChange = (kmVal?: number) => {
-    // A new distance is priced again, over a fee typed for the old one.
+    // A new distance is priced again, over a fee typed for the old one; a venue's
+    // route still on the way doesn't overwrite it.
+    routeSeqRef.current += 1;
+    setIsCalculatingDistance(false);
+    setVenuePending(null);
     travelTouchedRef.current = true;
     travelFeeTypedRef.current = false;
     setTravelDistanceKm(kmVal);
@@ -1761,7 +1778,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // its own, so editing saves at once.
   const [pendingCreate, setPendingCreate] = useState<{ share: boolean; send: boolean; bandId: string } | null>(null);
   // Why the quote couldn't be saved: offline (no list), or a list that is taking too long.
-  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow'>(false);
+  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route'>(false);
   // A new quote waits for the band's list; an edit only when a distance waits to be priced.
   const waitsForPricing = (!isEditing || travelPending !== null || venuePending !== null) && !pricingLoaded;
   const pricingUnavailable = waitsForPricing && pricingOffline;
@@ -1816,7 +1833,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // nothing cached it won't come: say so instead of saving on the defaults. A save
   // pressed for another band is dropped.
   useEffect(() => {
-    if (pricingLoaded && pricingMissing) setPricingMissing(false);
+    if (pricingLoaded && (pricingMissing === 'offline' || pricingMissing === 'slow')) setPricingMissing(false);
     if (!pendingCreate) return;
     if (pendingCreate.bandId !== currentBandId) {
       setPendingCreate(null);
@@ -1839,6 +1856,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (!pendingCreate) return;
     const id = window.setTimeout(() => {
       setPendingCreate(null);
+      if (pricingLoadedRef.current) {
+        // The list is here, the venue's route isn't: give that up (the distance can be
+        // typed, or the venue picked again), so the next Save isn't held by it.
+        routeSeqRef.current += 1;
+        setIsCalculatingDistance(false);
+        setVenuePending(null);
+        setPricingMissing('route');
+        return;
+      }
       setPricingFallbackFor(currentBandId);
       setPricingMissing('slow');
     }, 15000);
@@ -1861,7 +1887,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [pricingMissing]);
   const pricingMissingNotice = (
     <FormError>
-      {pricingMissing === 'slow'
+      {pricingMissing === 'route'
+        ? t("The venue's distance is taking a while, so travel isn't priced yet. Enter the distance or try again.")
+        : pricingMissing === 'slow'
         ? t("Your band's price list is taking a while, so this quote can't be saved yet. Try again in a moment.")
         : t("Your band's price list hasn't loaded, so this quote can't be saved yet. Connect to the internet and try again.")}
     </FormError>
