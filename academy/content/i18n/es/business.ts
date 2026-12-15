@@ -335,7 +335,7 @@ const business: AreaText = {
             "Toca **Vista previa y envío**, revisa el PDF y toca **Enviar al cliente**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "La pantalla de compartir lo confirma con «Email enviado a {email}». Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de compartir muestra una gran ✓ «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
         { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },

@@ -336,7 +336,7 @@ const business: AreaText = {
             "Tocca **Anteprima e invio**, controlla il PDF, poi tocca **Invia al cliente**. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
           ],
         },
-        { type: "p", text: "La schermata di condivisione conferma con “Email inviata a {email}”. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
+        { type: "p", text: "Appena l’email è partita, la schermata di condivisione mostra una grande ✓ “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
         { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },

@@ -336,7 +336,7 @@ const business: AreaText = {
             "Tippe auf **Vorschau & senden**, prüf das PDF und tippe dann auf **An Kunden senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Das Teilen-Fenster bestätigt mit „E-Mail an {email} gesendet“. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Teilen-Fenster ein großes ✓ „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
         { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },

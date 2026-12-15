@@ -336,7 +336,7 @@ const business: AreaText = {
             "Touche **Aperçu et envoi**, vérifie le PDF, puis touche **Envoyer au client**. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
           ],
         },
-        { type: "p", text: "L’écran de partage confirme avec « E-mail envoyé à {email} ». Si BandWith ne peut pas l’envoyer, ton app de messagerie s’ouvre avec le même message et le même lien : « Ton app de messagerie s’est ouverte avec le message et le lien. » Le devis est marqué **Envoyé** dans les deux cas." },
+        { type: "p", text: "Dès que l’e-mail est parti, l’écran de partage affiche un grand ✓ « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, ton app de messagerie s’ouvre avec le même message et le même lien : « Ton app de messagerie s’est ouverte avec le message et le lien. » Le devis est marqué **Envoyé** dans les deux cas." },
         { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
       ],
     },

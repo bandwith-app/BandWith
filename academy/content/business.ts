@@ -344,7 +344,7 @@ const business: AreaModule = {
             'Tap **Preview & send**, check the PDF, then tap **Send to client**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
-        { type: 'p', text: 'The share screen confirms with "Email sent to {email}". If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
+        { type: 'p', text: 'Once the email has gone, the share screen shows a big ✓ "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
         { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },

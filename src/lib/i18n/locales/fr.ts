@@ -5973,6 +5973,11 @@ const dict: Dictionary = {
   "Update emailed to {email}": "Mise à jour envoyée par e-mail à {email}",
   "Email the update to {name}": "Envoyer la mise à jour à {name} par e-mail",
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Un e-mail vient de partir pour {email}. Celui-ci part dans {seconds} s. Gardez cet écran ouvert.",
+  "Quote sent": "Devis envoyé",
+  "Quote sent to {name}": "Devis envoyé à {name}",
+  "Update sent to {name}": "Mise à jour envoyée à {name}",
+  "{email} has the link to view the quote, accept it or ask you questions. You get a notification for each answer.": "{email} a le lien pour voir le devis, l’accepter ou te poser des questions. Tu reçois une notification à chaque réponse.",
+  "Share it another way too": "Partage-le aussi autrement",
 };
 
 export default dict;

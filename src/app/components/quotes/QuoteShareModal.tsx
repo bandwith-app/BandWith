@@ -162,6 +162,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // "Send quote": what happened, kept at the top of the sheet (the flash
   // below the channels is easy to miss when nobody tapped anything).
   const [autoNote, setAutoNote] = useState<{ text: string; tone: 'ok' | 'error' | 'busy' } | null>(null);
+  // Item 7: the automatic email went (to this address): the screen becomes the success popup.
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const autoPendingRef = useRef(false);
   // Point 10: an email that has to wait (one just went): when it goes by
   // itself, counted down at the top. `recorded`: the send already recorded
@@ -592,6 +594,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         return;
       }
       emailNote(kind === 'updated' ? t('Update emailed to {email}', { email: to }) : t('Email sent to {email}', { email: to }), 'ok');
+      if (autoSendEmail) setSentTo(to);
     } finally {
       setEmailing(false);
       setSending(null);
@@ -865,6 +868,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     },
   ];
   const pdfChannels = shareChannels.filter((c) => c.key === 'native' || c.key === 'download');
+  const sentHero = !!sentTo && autoSendEmail && !stale;
   const heading = kind === 'reminder' ? t('Remind client') : kind === 'updated' ? t('Send the update') : t('PDF ready');
 
   const renderChannel = (ch: (typeof shareChannels)[number]) => (
@@ -896,7 +900,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       transition={{ type: 'tween', duration: 0.25 }}
       role="dialog"
       aria-modal="true"
-      aria-label={t('Quote PDF ready')}
+      aria-label={sentHero ? t('Quote sent') : t('Quote PDF ready')}
       className="bw-pane-detail dark fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
@@ -911,12 +915,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 <p className="bw-label-sm text-muted-foreground truncate">
                   {quote.quoteNumber || t('Draft')} · {t('Official quote')}
                 </p>
-                <h1 className="bw-display-lg">{heading}</h1>
+                {!sentHero && <h1 className="bw-display-lg">{heading}</h1>}
               </div>
               <RailCover pane />
               <HeaderAction pane label={t('Close')} variant="filled" railProminent={false} icon={<X />} onClick={onClose} />
             </div>
-            <div className="flex items-center gap-2">
+            {!sentHero && <div className="flex items-center gap-2">
               {openBandSettings && (
                 <PillButton
                   variant="outline"
@@ -936,8 +940,30 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 onClick={loadAndGenerate}
                 disabled={isGenerating}
               />
-            </div>
+            </div>}
           </header>
+
+          {sentHero && (
+            <section data-testid="quote-sent-hero" className="flex flex-col items-center text-center gap-4 pt-4 pb-2">
+              <motion.span
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                className="w-20 h-20 rounded-full bg-success text-success-foreground flex items-center justify-center"
+                aria-hidden
+              >
+                <Check className="w-10 h-10" strokeWidth={2.5} />
+              </motion.span>
+              <h1 className="bw-display-lg [overflow-wrap:anywhere]">
+                {kind === 'updated'
+                  ? t('Update sent to {name}', { name: firstName || sentTo })
+                  : t('Quote sent to {name}', { name: firstName || sentTo })}
+              </h1>
+              <p className="bw-body-md text-muted-foreground max-w-sm [overflow-wrap:anywhere]">
+                {t('{email} has the link to view the quote, accept it or ask you questions. You get a notification for each answer.', { email: sentTo })}
+              </p>
+            </section>
+          )}
 
           {/* Point 10: the update has one clear step, to the client by name. */}
           {kind === 'updated' && canLink && !autoSendEmail && current().clientEmail && !link?.revoked && !stale && (
@@ -950,7 +976,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             </PillButton>
           )}
 
-          {(autoSendEmail || autoNote || emailWait) && (() => {
+          {!sentHero && (autoSendEmail || autoNote || emailWait) && (() => {
             // Point 10: an email waiting for its turn says when it goes.
             const waitSeconds = emailWait ? Math.max(1, Math.ceil((emailWait.until - Date.now()) / 1000)) : 0;
             const note = emailWait
@@ -990,8 +1016,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             );
           })()}
 
-          {/* A4 preview */}
-          <section className="bg-card rounded-[24px] p-4 flex flex-col items-center gap-3">
+          {/* A4 preview (already seen in Preview & send once the quote has gone) */}
+          {!sentHero && <section className="bg-card rounded-[24px] p-4 flex flex-col items-center gap-3">
             {pageCount > 1 && pdfResult && (
               <div className="w-full flex items-center gap-2">
                 <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
@@ -1062,10 +1088,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   })
                 : t('A4 portrait · Preparing…')}
             </p>
-          </section>
+          </section>}
 
           {/* Missing branding tip */}
-          {missingBranding && openBandSettings && (
+          {!sentHero && missingBranding && openBandSettings && (
             <button
               type="button"
               onClick={openBandSettings}
@@ -1086,18 +1112,18 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
           <OnlineDepositLinks />
 
-          <DocLanguagePicker value={docLang} onChange={changeDocLang} className="pt-2" />
+          {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} className="pt-2" />}
 
           {canLink ? (
             <>
               {/* The client's link (099): accept, decline or discuss on /quote.html */}
               <section className="flex flex-col gap-2" aria-labelledby="send-to-client">
-                <h2 id="send-to-client" className="bw-label-sm text-muted-foreground pt-2">{t('Send to client')}</h2>
-                <p className="bw-body-sm text-muted-foreground">
+                <h2 id="send-to-client" className="bw-label-sm text-muted-foreground pt-2">{sentHero ? t('Share it another way too') : t('Send to client')}</h2>
+                {!sentHero && <p className="bw-body-sm text-muted-foreground">
                   {firstName
                     ? t('A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.', { name: firstName })
                     : t('A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.')}
-                </p>
+                </p>}
                 {link?.revoked ? (
                   <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
                     <p className="bw-body-sm">{t('The link of this quote is turned off.')}</p>
