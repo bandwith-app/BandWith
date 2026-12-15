@@ -80,6 +80,8 @@
 -- 244 (payments review 12-13, F5 + F6 + F14 + F15 + F12: one payment, one plan; a line of
 -- its bw_billing_apply, bw_billing_reconcile and bw_checkout_offer, which keep the earlier
 -- lines, and its new bw_billing_attach_waiting; billing: the owner's OK),
+-- 245 (point 8, the client chooses an option: a line of its bw_quote_link_respond, after 187's,
+-- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
@@ -246,6 +248,7 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_apply', 'v_flags := array_append(v_flags, ''band_granted'');'),
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
+  ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
@@ -313,6 +316,7 @@ source(m, pr) AS (VALUES
   ('241', '#567'),
   ('243', '#568'),
   ('244', '#569'),
+  ('245', '#606'),
   ('246', '#600'),
   ('250', '#615')
 ),
@@ -583,6 +587,9 @@ FROM (VALUES
   -- 244 (payments F5 + F6 + F14 + F15 + F12): a waiting subscription takes its band.
   ('244', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_attach_waiting'),
           'function bw_billing_attach_waiting'),
+  -- 245 (point 8): the client chooses an option; the respond function takes it.
+  ('245', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_snapshot_choosable'),
+          'function bw_quote_snapshot_choosable'),
   -- 246 (quote list 12-15, point 2): the members' cards and the RPC Home reads.
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
