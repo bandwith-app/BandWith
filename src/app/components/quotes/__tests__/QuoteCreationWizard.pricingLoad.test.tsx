@@ -57,6 +57,19 @@ vi.mock('@/app/components/composer/Composer', async (orig) => ({
   useComposerLayout: () => ({ composer: true, landscape: true }),
 }));
 
+// Preview & send draws the client's PDF (canvas): two blank pages stand in for it.
+const pdf = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('@/lib/services/quotePdf', () => ({
+  generateQuotePdf: (...args: unknown[]) => {
+    pdf.calls.push(args);
+    return Promise.resolve({ pageDataUrls: ['data:image/jpeg;base64,AA==', 'data:image/jpeg;base64,AA=='] });
+  },
+}));
+vi.mock('@/lib/usePlan', async (orig) => ({
+  ...(await orig<typeof import('@/lib/usePlan')>()),
+  fetchBandPlan: () => Promise.resolve(null),
+}));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -570,6 +583,27 @@ describe('quote: while a save waits, and across bands', () => {
     const saved = onCreate.mock.calls[0][0];
     expect(saved.includeProposalSummary).toBeFalsy();
     expect(saved.quoteOptions ?? []).toEqual([]);
+  }, 20_000);
+
+  it('Preview & send shows the client’s PDF, drawn from the band’s list, and Send to client saves and emails it', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    pdf.calls = [];
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
+    // Nothing is drawn from the defaults while the band's list loads.
+    await screen.findByText('Preparing the quote…', undefined, { timeout: 10_000 });
+    expect(pdf.calls).toEqual([]);
+    await land();
+    expect(await screen.findByRole('img', { name: 'Page 2 of 2' })).toBeInTheDocument();
+    expect(pdf.calls).toHaveLength(1);
+    expect((pdf.calls[0][0] as { clientName: string }).clientName).toBe('Maya Chen');
+    expect(onCreate).not.toHaveBeenCalled();
+    screen.getByText('Saves the quote and emails maya@example.com the link to it, with the PDF.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send to client' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][1]).toEqual({ share: true, send: true });
   }, 20_000);
 
   it('editing a saved quote with a fee of 0 and no musicians doesn’t set it up from the list', async () => {

@@ -31,7 +31,7 @@ const business: AreaText = {
             "Adicione os atalhos de **Sets extras e adicionais (opcional)** que quiser, e o **E-mail do cliente** e o **Telefone do cliente** se você tiver. O e-mail é necessário depois para enviar o orçamento por e-mail.",
             "Toque em **Próximo**. Na etapa 2, **DATA E LOCAL**, busque o **Local / endereço**, escolha a **Data do evento**, os horários de **Início** e **Fim**, o **Número de sets** e os **Min. por set**, e o **Número de convidados (opcional)**.",
             "Toque em **Próximo**. A etapa 3, **REVISAR E CONFIRMAR**, mostra o resumo e o **Detalhamento**. Abra **Cobrança, descontos, IVA e sinal**, **Produção e viagem** ou **Proposta com opções e condições** para ajustar os detalhes.",
-            "Toque em **Salvar e compartilhar**. O orçamento recebe um número (por exemplo Q-2026-0014) e a tela de compartilhamento abre; veja [[share-a-quote]].",
+            "Toque em **Prévia e envio**. A **Prévia** mostra cada página do PDF como o cliente recebe. Toque em **Enviar ao cliente** para salvar o orçamento e mandar ao cliente o link dele com o PDF por e-mail, ou em **Outras formas** para salvar e escolher um canal. O orçamento recebe o número (por exemplo Q-2026-0014), veja [[share-a-quote]].",
           ],
         },
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Num tablet, em vez das etapas, abre uma tela de criação única: cinco cartões (**Cliente e evento**, **Formação e tarifa**, **Data e local**, **Produção e viagem**, **Faturação e condições**) ao lado de uma prévia **PDF ao vivo** “Como o cliente vê”, no idioma do cliente. **Editar** nos dois últimos cartões abre os ajustes deles num painel. O cabeçalho mostra quantos dos 5 cartões estão prontos e tem **Salvar rascunho**. No pé da prévia ficam **Compartilhar** e **Enviar orçamento**." },
+            { devices: ["tablet"], text: "Num tablet, em vez das etapas, abre uma tela de criação única: cinco cartões (**Cliente e evento**, **Formação e tarifa**, **Data e local**, **Produção e viagem**, **Faturação e condições**) ao lado de uma prévia **PDF ao vivo** “Como o cliente vê”, no idioma do cliente. **Editar** nos dois últimos cartões abre os ajustes deles num painel. O cabeçalho mostra quantos dos 5 cartões estão prontos e tem **Salvar rascunho**. No pé da prévia ficam **Compartilhar** e **Prévia e envio**." },
             { devices: ["duoBook"], text: "Aberto como um livro, as etapas 1 e 2 mostram o orçamento ao vivo na outra página enquanto você digita." },
             { devices: ["duoLaptop"], text: "Na posição notebook, a prévia do orçamento ocupa a metade de cima e o formulário, com os botões, passa para a metade de baixo." },
             { devices: ["duoClosed"], text: "Com um celular de duas telas fechado, o botão de fechar fica na barra lateral, abaixo do relógio." },
@@ -288,7 +288,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a tela de compartilhamento: **Salvar e compartilhar** no assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário.",
+            "Abra a tela de compartilhamento: **Outras formas** na prévia do assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário.",
             "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em ↻ (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Escolha o **Idioma do cliente**.",
             "Em **Enviar ao cliente**, escolha como o link pessoal vai sair: **WhatsApp**, **SMS**, **E-mail** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
@@ -305,7 +305,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Nos apps de celular e tablet, **Abrir PDF** abre o arquivo no visualizador do aparelho: o visualizador de PDF do próprio sistema. De lá você salva, compartilha ou imprime." },
             { devices: ["web"], text: "No computador o botão é **Baixar PDF** e salva o arquivo no computador; não há painel de compartilhamento do sistema, então **Compartilhar o PDF** também baixa o arquivo." },
-            { devices: ["tablet"], text: "A tela de criação do tablet acrescenta **Enviar orçamento**, que envia o link por e-mail na hora: veja [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Na tela de criação do tablet, **Prévia e envio** fica abaixo do PDF ao vivo; o **Enviar ao cliente** dela manda o link por e-mail na hora: veja [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Enviar um orçamento por e-mail",
-      summary: "Envie ao cliente por e-mail o link pessoal do orçamento com o PDF, pela tela de compartilhamento ou com Enviar orçamento no tablet.",
+      summary: "Envie ao cliente por e-mail o link pessoal do orçamento com o PDF, pela tela de compartilhamento ou com Enviar ao cliente ao criar o orçamento.",
       roles: ["admin"],
       kind: "task",
       keywords: ["orçamento por e-mail", "enviar orçamento", "e-mail", "enviar pelo ipad"],
@@ -330,14 +330,14 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "No tablet",
+          title: "Ao criar o orçamento",
           items: [
-            "Preencha a tela de criação, inclusive o e-mail do cliente.",
-            "Toque em **Enviar orçamento** abaixo do PDF ao vivo. O orçamento é salvo, a tela de compartilhamento abre e o e-mail sai sozinho quando o link e o PDF ficam prontos.",
+            "Preencha o orçamento, com o e-mail do cliente.",
+            "Toque em **Prévia e envio**, confira o PDF e toque em **Enviar ao cliente**. O orçamento é salvo, a tela de compartilhamento abre e o e-mail sai sozinho quando o link e o PDF ficam prontos.",
           ],
         },
         { type: "p", text: "A tela de compartilhamento confirma com “E-mail enviado para {email}”. Se o BandWith não conseguir enviar, o seu app de e-mail abre com a mesma mensagem e o link: “Seu app de e-mail abriu com a mensagem e o link.” O orçamento fica marcado como **Enviado** de qualquer forma." },
-        { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Sem e-mail do cliente, **Enviar orçamento** avisa e os outros canais continuam disponíveis." },
+        { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Sem e-mail do cliente, **Enviar ao cliente** salva o orçamento e abre a tela de compartilhamento, onde os outros canais continuam disponíveis." },
       ],
     },
     {

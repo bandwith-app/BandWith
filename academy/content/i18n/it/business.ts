@@ -31,7 +31,7 @@ const business: AreaText = {
             "Aggiungi le etichette che servono in **Set extra e aggiunte (facoltativo)**, e l’**Email del cliente** e il **Telefono del cliente** se li hai. L’email serve poi per mandare il preventivo via email.",
             "Tocca **Avanti**. Al passo 2, **DATA E LOCALE**, cerca il **Locale / luogo**, scegli la **Data dell’evento**, gli orari di **Inizio** e **Fine**, il **Numero di set** e i **Min. per set**, e il **Numero di ospiti (facoltativo)**.",
             "Tocca **Avanti**. Il passo 3, **RIEPILOGO E CONFERMA**, mostra il riepilogo e il **Dettaglio**. Apri **Fatturazione, sconti, IVA e acconto**, **Produzione e viaggio** o **Proposta a più opzioni e condizioni** per rifinirli.",
-            "Tocca **Salva e condividi**. Il preventivo riceve il suo numero (per esempio Q-2026-0014) e si apre la schermata di condivisione, vedi [[share-a-quote]].",
+            "Tocca **Anteprima e invio**. L’**Anteprima** mostra ogni pagina del PDF come la riceve il cliente. Tocca **Invia al cliente** per salvare il preventivo e mandare al cliente il suo link con il PDF via email, oppure **Altri modi** per salvarlo e scegliere un canale. Il preventivo riceve il suo numero (per esempio Q-2026-0014), vedi [[share-a-quote]].",
           ],
         },
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un tablet apre un composer a schermata unica invece dei passaggi: cinque schede (**Cliente ed evento**, **Formazione e tariffa**, **Data e locale**, **Produzione e viaggio**, **Fatturazione e condizioni**) accanto a un’anteprima **PDF dal vivo** “Come lo vede il cliente”, nella lingua del cliente. **Modifica** sulle ultime due schede apre le loro impostazioni in un foglio. L’intestazione mostra quante delle 5 schede sono pronte e ha **Salva bozza**. In fondo all’anteprima trovi **Condividi** e **Invia preventivo**." },
+            { devices: ["tablet"], text: "Un tablet apre un composer a schermata unica invece dei passaggi: cinque schede (**Cliente ed evento**, **Formazione e tariffa**, **Data e locale**, **Produzione e viaggio**, **Fatturazione e condizioni**) accanto a un’anteprima **PDF dal vivo** “Come lo vede il cliente”, nella lingua del cliente. **Modifica** sulle ultime due schede apre le loro impostazioni in un foglio. L’intestazione mostra quante delle 5 schede sono pronte e ha **Salva bozza**. In fondo all’anteprima trovi **Condividi** e **Anteprima e invio**." },
             { devices: ["duoBook"], text: "Aperto a libro, ai passi 1 e 2 il preventivo dal vivo compare sull’altra pagina mentre scrivi." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’anteprima del preventivo occupa la metà alta e il modulo, con i suoi pulsanti, passa nella metà bassa." },
             { devices: ["duoClosed"], text: "Su un telefono a doppio schermo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l’orologio." },
@@ -288,7 +288,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la schermata di condivisione: **Salva e condividi** nella procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario.",
+            "Apri la schermata di condivisione: **Altri modi** nell’anteprima della procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario.",
             "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca ↻ (**Rigenera anteprima PDF**) dopo una modifica.",
             "Scegli la **Lingua del cliente**.",
             "Sotto **Invia al cliente**, scegli come mandare il link personale: **WhatsApp**, **SMS**, **Email** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
@@ -305,7 +305,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Nelle app per telefono e tablet, **Apri PDF** apre il file nel visualizzatore del dispositivo: il visualizzatore PDF del sistema. Da lì lo salvi, lo condividi o lo stampi." },
             { devices: ["web"], text: "Su un computer il pulsante è **Scarica PDF** e salva il file sul computer; non c’è un foglio di condivisione di sistema, quindi anche **Condividi il PDF** lo scarica." },
-            { devices: ["tablet"], text: "Il composer per tablet aggiunge **Invia preventivo**, che manda subito il link via email: vedi [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Nel composer per tablet, **Anteprima e invio** sta sotto il PDF dal vivo; il suo **Invia al cliente** manda subito il link via email: vedi [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Invia un preventivo via email",
-      summary: "Manda via email al cliente il suo link personale con il PDF, dalla schermata di condivisione o con Invia preventivo su un tablet.",
+      summary: "Manda via email al cliente il suo link personale con il PDF, dalla schermata di condivisione o con Invia al cliente quando crei il preventivo.",
       roles: ["admin"],
       kind: "task",
       keywords: ["preventivo via email", "inviare preventivo", "mail", "invio da ipad"],
@@ -330,14 +330,14 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Su un tablet",
+          title: "Quando crei il preventivo",
           items: [
-            "Compila il composer, email del cliente compresa.",
-            "Tocca **Invia preventivo** sotto il PDF dal vivo. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
+            "Compila il preventivo, email del cliente compresa.",
+            "Tocca **Anteprima e invio**, controlla il PDF, poi tocca **Invia al cliente**. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
           ],
         },
         { type: "p", text: "La schermata di condivisione conferma con “Email inviata a {email}”. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
-        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia preventivo** te lo dice e gli altri canali restano disponibili." },
+        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },
     {

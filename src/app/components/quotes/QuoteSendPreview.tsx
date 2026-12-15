@@ -1,0 +1,136 @@
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Loader2, Send, Share2 } from '@/app/components/icons';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import type { Quote } from '@/app/data/quotes';
+import type { BandPricingSettings } from '@/lib/services/pricing';
+import { generateQuotePdf } from '@/lib/services/quotePdf';
+import { fetchBandPlan } from '@/lib/usePlan';
+import { madeWithMark } from '@/lib/planText';
+import { useAlive } from '@/lib/useAlive';
+import { useT, type Locale } from '@/lib/i18n';
+
+export interface QuoteSendPreviewProps {
+  open: boolean;
+  onClose: () => void;
+  /** The quote as Save would write it now (no number yet: the database gives it on save). */
+  quote: Partial<Quote>;
+  bandId?: string;
+  bandName: string;
+  /** The band's own price list (landed): the PDF is drawn from it, never from the defaults. */
+  settings: BandPricingSettings | null;
+  /** The language the client reads. */
+  lang: Locale;
+  /** Save, then email the client's link straight away. */
+  onSend: () => void;
+  /** Save, then pick a channel (WhatsApp, text, email, link, PDF). */
+  onShare: () => void;
+  busy?: boolean;
+}
+
+/**
+ * The last look before a new quote goes out: every page of the PDF exactly as the
+ * client will get it (summary page of a multi-option quote included), with
+ * "Send to client" as the way forward.
+ */
+export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
+  open,
+  onClose,
+  quote,
+  bandId,
+  bandName,
+  settings,
+  lang,
+  onSend,
+  onShare,
+  busy,
+}) => {
+  const t = useT();
+  const alive = useAlive();
+  const [pages, setPages] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const email = (quote.clientEmail || '').trim();
+
+  // Drawn once per opening (and on Try again): the quote can't change while the sheet covers it.
+  useEffect(() => {
+    if (!open || !settings) return;
+    setPages(null);
+    setFailed(false);
+    void (async () => {
+      try {
+        const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
+        const pdf = await generateQuotePdf(quote, bandName, settings, lang, { madeWith: madeWithMark(plan) });
+        if (alive.current) setPages(pdf.pageDataUrls);
+      } catch (err) {
+        console.error('[QuoteSendPreview] PDF not drawn:', err);
+        if (alive.current) setFailed(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, settings, attempt]);
+
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      overline={t('As the client sees it')}
+      title={t('Preview')}
+      tone="light"
+      zIndex={106}
+      className="bw-sheet-roomy"
+      footer={
+        <div className="flex flex-col gap-2">
+          <p className="bw-body-sm text-muted-foreground text-center">
+            {email
+              ? t('Saves the quote and emails {email} the link to it, with the PDF.', { email })
+              : t('No client email: saves the quote, then you pick how to send it.')}
+          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2">
+            <PillButton variant="outline" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>
+              {t('Other ways')}
+            </PillButton>
+            <PillButton icon={<Send className="w-[18px] h-[18px]" />} loading={busy} disabled={!pages} onClick={email ? onSend : onShare}>
+              {t('Send to client')}
+            </PillButton>
+          </div>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4 pb-2" data-testid="quote-send-preview">
+        {!pages && !failed && (
+          <div role="status" className="flex items-center justify-center gap-2 min-h-[16rem] rounded-[16px] bg-white text-black/60 bw-body-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            {t('Preparing the quote…')}
+          </div>
+        )}
+        {failed && (
+          <div role="alert" className="flex flex-col items-center gap-3 p-6 rounded-[16px] bg-card text-center">
+            <AlertCircle className="w-6 h-6" />
+            <span className="bw-body-sm">{t('The PDF could not be created.')}</span>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setAttempt(n => n + 1)}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        )}
+        {pages?.map((src, i) => (
+          <figure key={i} className="m-0 flex flex-col gap-1.5">
+            <img
+              src={src}
+              alt={t('Page {page} of {count}', { page: i + 1, count: pages.length })}
+              className="w-full h-auto rounded-[8px] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.12)]"
+            />
+            {pages.length > 1 && (
+              <figcaption className="bw-label-xs text-muted-foreground text-center">
+                {t('Page {page} of {count}', { page: i + 1, count: pages.length })}
+              </figcaption>
+            )}
+          </figure>
+        ))}
+        {pages && <p className="bw-body-sm text-muted-foreground text-center">{t('The quote number is added when you send it.')}</p>}
+      </div>
+    </BwSheet>
+  );
+};
+
+export default QuoteSendPreview;

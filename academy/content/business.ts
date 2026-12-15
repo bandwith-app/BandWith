@@ -39,7 +39,7 @@ const business: AreaModule = {
             'Add any **Extra sets & add-ons (optional)** chips, and the **Client email** and **Client phone** if you have them. The email is needed later to send the quote by email.',
             'Tap **Next**. In step 2, **DATE & VENUE**, search the **Venue / location**, pick the **Event date**, the **Start** and **End** times, the **Number of sets** and **Mins per set**, and the **Guest count (optional)**.',
             'Tap **Next**. Step 3, **REVIEW & CONFIRM**, shows the summary and the **Breakdown**. Open **Billing, discounts, VAT & deposit**, **Production & travel** or **Multi-option proposal & terms** to fine-tune them.',
-            'Tap **Save & share**. The quote gets its number (for example Q-2026-0014) and the share screen opens, see [[share-a-quote]].',
+            'Tap **Preview & send**. The **Preview** shows every page of the PDF as the client gets it. Tap **Send to client** to save the quote and email the client its link with the PDF, or **Other ways** to save it and pick a channel. The quote gets its number (for example Q-2026-0014), see [[share-a-quote]].',
           ],
         },
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
@@ -49,7 +49,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: "A tablet opens a one-screen composer instead of the steps: five cards (**Client & event**, **Lineup & rate**, **Date & venue**, **Production & travel**, **Billing & terms**) beside a **Live PDF** preview \"As the client sees it\", in the client's language. **Edit** on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has **Save draft**. At the bottom of the preview you get **Share** and **Send quote**." },
+            { devices: ['tablet'], text: "A tablet opens a one-screen composer instead of the steps: five cards (**Client & event**, **Lineup & rate**, **Date & venue**, **Production & travel**, **Billing & terms**) beside a **Live PDF** preview \"As the client sees it\", in the client's language. **Edit** on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has **Save draft**. At the bottom of the preview you get **Share** and **Preview & send**." },
             { devices: ['duoBook'], text: 'Opened like a book, steps 1 and 2 show the live quote on the other page while you type.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.' },
             { devices: ['duoClosed'], text: 'On a closed dual-screen phone the close button sits in the side rail, under the clock.' },
@@ -296,7 +296,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the share screen: **Save & share** in the wizard, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event.',
+            'Open the share screen: **Other ways** in the wizard’s preview, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event.',
             'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap ↻ (**Regenerate PDF preview**) after a change.',
             'Pick the **Client language**.',
             'Under **Send to client**, pick how the personal link goes out: **WhatsApp**, **Text message**, **Email** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
@@ -313,7 +313,7 @@ const business: AreaModule = {
           rows: [
             { devices: ['phone', 'tablet'], text: 'In the phone and tablet apps, **Open PDF** opens the file in the device\'s own viewer: the system\'s own PDF viewer. Save, share or print it from there.' },
             { devices: ['web'], text: 'On a computer the button is **Download PDF** and saves the file to your computer; there is no system share sheet, so **Share PDF document** downloads it.' },
-            { devices: ['tablet'], text: 'The tablet composer adds **Send quote**, which emails the link straight away: see [[send-quote-by-email]].' },
+            { devices: ['tablet'], text: 'On the tablet composer, **Preview & send** sits under the live PDF; its **Send to client** emails the link straight away: see [[send-quote-by-email]].' },
           ],
         },
       ],
@@ -321,7 +321,7 @@ const business: AreaModule = {
     {
       id: 'send-quote-by-email',
       title: 'Send a quote by email',
-      summary: 'Email the client their personal quote link with the PDF, from the share screen or with Send quote on a tablet.',
+      summary: 'Email the client their personal quote link with the PDF, from the share screen or with Send to client when you create the quote.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['email quote', 'send quote', 'mail', 'ipad send'],
@@ -338,14 +338,14 @@ const business: AreaModule = {
         },
         {
           type: 'steps',
-          title: 'On a tablet',
+          title: 'When you create the quote',
           items: [
-            'Fill the composer, including the client email.',
-            'Tap **Send quote** under the live PDF. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
+            'Fill the quote, including the client email.',
+            'Tap **Preview & send**, check the PDF, then tap **Send to client**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
         { type: 'p', text: 'The share screen confirms with "Email sent to {email}". If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
-        { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send quote** tells you and the other channels stay available.' },
+        { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },
     {

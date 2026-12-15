@@ -5930,6 +5930,12 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Deine Bandleitung sendet die Einladung aus BandWith. Öffne ihren Link oder füge hier den Code ein.",
   "Change your name": "Namen ändern",
   "We couldn’t create the band. Check your connection and try again.": "Die Band konnte nicht erstellt werden. Prüfe deine Verbindung und versuche es noch einmal.",
+  "Preview & send": "Vorschau & senden",
+  "Other ways": "Andere Wege",
+  "Saves the quote and emails {email} the link to it, with the PDF.": "Speichert das Angebot und schickt {email} den Link, mit dem PDF.",
+  "No client email: saves the quote, then you pick how to send it.": "Keine E-Mail des Kunden: speichert das Angebot, dann wählst du, wie es rausgeht.",
+  "Page {page} of {count}": "Seite {page} von {count}",
+  "The quote number is added when you send it.": "Die Angebotsnummer kommt beim Senden dazu.",
 };
 
 export default dict;
