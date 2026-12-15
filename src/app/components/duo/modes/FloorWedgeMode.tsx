@@ -88,6 +88,8 @@ export interface FloorWedgeModeProps {
     leaderSeen: boolean;
     /** The leader's phone is in Stage mode and reachable, song picked or not. */
     leaderHere?: boolean;
+    /** The leader's first name when known ("Following Maya", audit 12-15 C-4). */
+    leaderName?: string | null;
     connected: boolean;
     /** Bluetooth link (native apps): 'leading' for the admin, 'connected' for a member. */
     bluetooth?: StageBleStatus;

@@ -66,3 +66,4 @@
 244 #569 fix/payments-offers a864cca0
 245 #606 feat/quote-client-choice b4d0cf87
 246 #600 feat/quote-accept-notify 609c5c81
+257 #641 fix/live-polish d0e52694

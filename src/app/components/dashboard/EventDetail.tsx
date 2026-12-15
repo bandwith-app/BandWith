@@ -1757,7 +1757,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
-      ? { title: openStageLabel, sub: t('Opens Live for the band') }
+      ? {
+          title: openStageLabel,
+          // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
+          sub: canLead
+            ? t('The band follows your screen')
+            : stageLive.leaderName
+              ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
+              : t('Lyrics and chords, in sync with the leader'),
+        }
       : primary.kind === 'pay'
         ? {
             title: t('Mark paid'),
@@ -1903,11 +1911,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          title={t('Live')}
-          className="w-11 h-11 -mr-2.5 rounded-full flex items-center justify-center shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
+          className="min-h-11 pl-2 pr-3 -mr-1 rounded-full flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           style={isGigDay ? heroChipStyle : undefined}
         >
-          <Play className="w-6 h-6" />
+          {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
+          <Play className="w-5 h-5" />
+          <span aria-hidden className="bw-label-sm">{t('Live')}</span>
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
@@ -3577,6 +3586,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             following: stageLive.following,
             leaderSeen: stageLive.leaderSeen,
             leaderHere: stageLive.leaderHere,
+            leaderName: stageLive.leaderName,
             connected: stageLive.connected,
             bluetooth: stageLive.bluetooth,
             bluetoothFollowers: stageLive.bluetoothFollowers,

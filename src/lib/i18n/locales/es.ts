@@ -5193,7 +5193,6 @@ const dict: Dictionary = {
   "Mark paid": "Marcar pagado",
   "Complete: {items}": "Completa: {items}",
   "Complete: {items} +{more}": "Completa: {items} +{more}",
-  "Opens Live for the band": "Abre el Live para la banda",
   "{amount} to 1 musician": "{amount} a 1 músico",
   "{amount} to {count} musicians": "{amount} a {count} músicos",
   "setlist": "setlist",
@@ -5992,6 +5991,11 @@ const dict: Dictionary = {
   "The client chose {option}": "El cliente eligió {option}",
   "Your call": "Tu convocatoria",
   "Live · {date} · Show {time}": "Live · {date} · Show {time}",
+  "The band follows your screen": "La banda sigue tu pantalla",
+  "Lyrics and chords, in sync with {name}": "Letras y acordes, sincronizados con {name}",
+  "Lyrics and chords, in sync with the leader": "Letras y acordes, sincronizados con el líder",
+  "{name} gets a notification.": "{name} recibe una notificación.",
+  "The member you pick gets a notification.": "El miembro que elijas recibe una notificación.",
 };
 
 export default dict;
