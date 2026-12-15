@@ -766,6 +766,9 @@ const dict: Dictionary = {
   "You · {role}": "Du · {role}",
   "Fee for {name}": "Gage für {name}",
   "Fee to be discussed (TBD)": "Gage noch offen",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Wann & wo",
+  "Name, client & type": "Name, Kunde & Art",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Wer spielt",
   "Musicians · {count} of {total}": "Musiker · {count} von {total}",
