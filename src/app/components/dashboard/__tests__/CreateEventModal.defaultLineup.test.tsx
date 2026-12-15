@@ -99,4 +99,16 @@ describe('a new gig’s lineup', () => {
     expect(await createdWith(2)).toEqual(['bm-2', 'bm-4']);
     expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1')!)).toEqual(['bm-2', 'bm-4']);
   });
+
+  it('an untouched new gig still just closes once the usual lineup has arrived', async () => {
+    const onClose = vi.fn();
+    render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} />);
+    await waitFor(
+      () => expect(screen.getAllByRole('checkbox').filter(el => el.getAttribute('aria-checked') === 'true')).toHaveLength(3),
+      { timeout: 5000 },
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

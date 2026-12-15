@@ -705,6 +705,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
     return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
+  // Leave-sheet baseline (see typedSnapshot): declared early, the price-list effect moves it.
+  const baselineRef = useRef<string | null>(null);
+  const lastSnapshotRef = useRef<string | null>(null);
+  const rebaseDirtyRef = useRef(false);
   // The core lineup is applied once, when the price list arrives (no last gig here).
   const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
@@ -748,6 +752,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         if (!usualLineupAppliedRef.current && !lineupTouchedRef.current && MEMBERS.length > 0) {
           usualLineupAppliedRef.current = true;
           lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
+          // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
+          rebaseDirtyRef.current = baselineRef.current === lastSnapshotRef.current;
           setSelectedMembers(lineup);
         } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
           lineup = [currentUserMemberId];
@@ -1123,8 +1129,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     extraBandFee,
     feeTbd,
   });
-  const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
+  // The band's usual lineup arrived on an untouched form: it is the new starting point.
+  if (rebaseDirtyRef.current) {
+    rebaseDirtyRef.current = false;
+    baselineRef.current = typedSnapshot;
+  }
+  lastSnapshotRef.current = typedSnapshot;
   const isDirty = typedSnapshot !== baselineRef.current;
   if (editBaselineRef.current === null) editBaselineRef.current = typedSnapshot;
   const editDirty = isEditing && typedSnapshot !== editBaselineRef.current;
