@@ -1393,7 +1393,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder „Noch offen“. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
-        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf die Zeile (oder auf **Antworten**), um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Siehe [[ask-lineup-availability]]." },
+        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf die Zeile (oder auf **Antworten**), um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Wenn der Kunde zusagt, bekommst du eine Push-Nachricht und die Zeile wird zu **Termin bestätigt** mit Tag, Uhrzeit und Ort: Tippe auf **Verstanden**, sobald du ihn eingetragen hast (sie verschwindet auf all deinen Geräten). Siehe [[ask-lineup-availability]]." },
       ],
     },
     {

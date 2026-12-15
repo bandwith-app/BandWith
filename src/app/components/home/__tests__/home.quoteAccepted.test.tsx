@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, act, fireEvent } from '@testing-library/react';
+
+/**
+ * A quote accepted (246) on Home's Your turn: admins "Quote accepted – create
+ * the gig" (opens the quote), members "Date confirmed" with day, time and
+ * place only, and "Got it".
+ */
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { setLocalePref } from '@/lib/i18n';
+import { YourTurnList, type YourTurnHandlers } from '../YourTurnList';
+import type { TurnItem } from '@/lib/yourTurn';
+
+afterEach(async () => {
+  cleanup();
+  await act(() => setLocalePref('en'));
+});
+
+const handlers = (): YourTurnHandlers => ({
+  onOpenEvent: vi.fn(),
+  onOpenHold: vi.fn(),
+  onPay: vi.fn(),
+  onVote: vi.fn(),
+  onBuildPoll: vi.fn(),
+  onFollowUp: vi.fn(),
+  onPractise: vi.fn(),
+  onOpenQuote: vi.fn(),
+  onAckDate: vi.fn(),
+});
+
+const confirmed: TurnItem = {
+  kind: 'confirmed', id: 'confirmed-q1', quoteId: 'q1', date: '2027-01-04', place: 'Brooklyn Bowl, Brooklyn', time: '8 PM–11 PM', bandName: 'The Hudson Horns', sortKey: '2027-01-04',
+};
+const accepted: TurnItem = { kind: 'accepted', id: 'accepted-q2', quoteId: 'q2', client: 'Riverside Events', title: 'Holiday Party', date: '2027-01-04', sortKey: '2027-01-04' };
+
+describe('Home: a quote accepted', () => {
+  it('member: Date confirmed, the day, time and place, and Got it', () => {
+    const h = handlers();
+    render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={h} />);
+    const list = screen.getByTestId('your-turn');
+    expect(list.textContent).toContain('Date confirmed');
+    expect(list.textContent).toContain('8 PM–11 PM');
+    expect(list.textContent).toContain('Brooklyn Bowl, Brooklyn');
+    expect(list.textContent).not.toMatch(/\$|Riverside|Holiday/);
+    fireEvent.click(screen.getByRole('button', { name: 'Got it: Date confirmed' }));
+    expect(h.onAckDate).toHaveBeenCalledWith('q1');
+  });
+
+  it('admin: Quote accepted – create the gig opens the quote', () => {
+    const h = handlers();
+    render(<YourTurnList items={[accepted]} isAdmin handlers={h} />);
+    expect(screen.getByTestId('your-turn').textContent).toContain('Riverside Events');
+    fireEvent.click(screen.getByRole('button', { name: 'Create gig: Quote accepted – create the gig' }));
+    expect(h.onOpenQuote).toHaveBeenCalledWith('q2');
+  });
+
+  it('in Italian', async () => {
+    await act(() => setLocalePref('it'));
+    render(<YourTurnList items={[accepted, confirmed]} isAdmin handlers={handlers()} />);
+    const text = screen.getByTestId('your-turn').textContent;
+    expect(text).toContain('Preventivo accettato – crea il gig');
+    expect(text).toContain('Data confermata');
+    expect(text).toContain('Ho capito');
+  });
+});

@@ -4,13 +4,15 @@
  * possible gigs (date holds) to answer, payouts, rehearsal polls to vote on
  * (and proposals for admins), line-ups still waiting (admins), quotes with no
  * reply (admins) and songs to practise. Each item carries one action.
+ * A quote accepted (246) comes first: admins "create the gig", members
+ * "Date confirmed" (Got it).
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 
-export type TurnKind = 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
+export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -20,6 +22,10 @@ export interface TurnEvent {
 }
 
 export type TurnItem =
+  // 246, admins: a quote the client accepted, no confirmed gig yet.
+  | { kind: 'accepted'; id: string; quoteId: string; client: string; title: string; date: string | null; sortKey: string }
+  // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
+  | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string }
@@ -71,6 +77,11 @@ export interface YourTurnInput {
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
+  /** A quote accepted (246): the cards still due (shownReminders), formatted. */
+  accepted?: Array<{ quoteId: string; client?: string | null; title?: string | null; date?: string | null }>;
+  confirmed?: Array<{ quoteId: string; date: string; place?: string; time?: string; bandName?: string; eventId?: string | null }>;
+  /** Events whose date this member has as confirmed (acked or not): no "Possible gig" row for them. */
+  confirmedEventIds?: ReadonlySet<string>;
   /** Line-ups count as waiting when the event is within this many days (admins). */
   lineupWindowDays?: number;
   /** A sent quote counts as "no reply" after this many days. */
@@ -124,9 +135,19 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     }
   }
 
-  // Possible gigs to keep free, not answered yet.
+  // A quote accepted (246): the admins make the gig, the members take note.
+  if (isAdmin) {
+    for (const a of input.accepted ?? []) {
+      items.push({ kind: 'accepted', id: `accepted-${a.quoteId}`, quoteId: a.quoteId, client: a.client || '', title: a.title || '', date: day(a.date) || null, sortKey: day(a.date) || '9999' });
+    }
+  }
+  for (const c of input.confirmed ?? []) {
+    items.push({ kind: 'confirmed', id: `confirmed-${c.quoteId}`, quoteId: c.quoteId, date: day(c.date), place: c.place ?? '', time: c.time ?? '', bandName: c.bandName ?? '', sortKey: day(c.date) || '9999' });
+  }
+
+  // Possible gigs to keep free, not answered yet (not once the date is confirmed).
   for (const h of input.holds ?? []) {
-    if (h.myAnswer) continue;
+    if (h.myAnswer || input.confirmedEventIds?.has(h.eventId)) continue;
     items.push({
       kind: 'hold',
       id: `hold-${h.eventId}`,
