@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { MonthCarousel, type MonthCarouselHandle } from './MonthCarousel';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, X, AlertTriangle } from '@/app/components/icons';
 import { cn } from './utils';
@@ -261,6 +262,28 @@ export const PickerChip: React.FC<{ selected?: boolean; onClick: () => void; chi
 const ymd = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+const monthStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+
+/** Months from `base` to the month of "YYYY-MM-DD" (0 when empty or invalid). */
+const monthsBetween = (base: Date, value: string): number => {
+  if (!value) return 0;
+  const d = new Date(value + 'T00:00:00');
+  if (isNaN(d.getTime())) return 0;
+  return (d.getFullYear() - base.getFullYear()) * 12 + (d.getMonth() - base.getMonth());
+};
+
+/** Full weeks, Monday first: leading/trailing days of the neighbouring months are shown muted (Figma Calendar Month). */
+const monthCells = (year: number, month: number): { day: number; inMonth: boolean }[] => {
+  const first = (new Date(year, month, 1).getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const prevDays = new Date(year, month, 0).getDate();
+  const cells: { day: number; inMonth: boolean }[] = [];
+  for (let i = first; i > 0; i--) cells.push({ day: prevDays - i + 1, inMonth: false });
+  for (let i = 1; i <= days; i++) cells.push({ day: i, inMonth: true });
+  for (let i = 1; cells.length % 7 !== 0; i++) cells.push({ day: i, inMonth: false });
+  return cells;
+};
+
 export const DatePicker: React.FC<DatePickerProps> = ({
   value = '',
   onChange,
@@ -292,45 +315,31 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     return map;
   }, [events]);
 
-  // Month & year view state
-  const [calMonth, setCalMonth] = useState(() => {
+  // Month on screen: an offset from the month the picker opened on, so the
+  // calendar can be swiped (MonthCarousel) as well as moved with the arrows.
+  const [base] = useState(() => {
     const d = value ? new Date(value + 'T00:00:00') : new Date();
-    return isNaN(d.getTime()) ? new Date().getMonth() : d.getMonth();
+    return isNaN(d.getTime()) ? monthStart(new Date()) : monthStart(d);
   });
-  const [calYear, setCalYear] = useState(() => {
-    const d = value ? new Date(value + 'T00:00:00') : new Date();
-    return isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
-  });
+  const [offset, setOffset] = useState(() => monthsBetween(base, value));
+  const carouselRef = useRef<MonthCarouselHandle>(null);
+  const shown = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+  const calMonth = shown.getMonth();
+  const calYear = shown.getFullYear();
 
   // Sync calendar view when value changes from outside
   useEffect(() => {
-    if (value) {
-      const d = new Date(value + 'T00:00:00');
-      if (!isNaN(d.getTime())) {
-        setCalMonth(d.getMonth());
-        setCalYear(d.getFullYear());
-      }
-    }
-  }, [value]);
+    if (value) setOffset(monthsBetween(base, value));
+  }, [value, base]);
 
   const prevMonth = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (calMonth === 0) {
-      setCalMonth(11);
-      setCalYear(y => y - 1);
-    } else {
-      setCalMonth(m => m - 1);
-    }
+    carouselRef.current?.animateTo(offset - 1);
   };
 
   const nextMonth = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (calMonth === 11) {
-      setCalMonth(0);
-      setCalYear(y => y + 1);
-    } else {
-      setCalMonth(m => m + 1);
-    }
+    carouselRef.current?.animateTo(offset + 1);
   };
 
   const dateParts = useMemo(() => {
@@ -345,16 +354,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const todayStr = getTodayStr();
 
-  const firstDayOfMonth = new Date(calYear, calMonth, 1).getDay();
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-  const daysInPrevMonth = new Date(calYear, calMonth, 0).getDate();
-  const adjustedFirstDay = (firstDayOfMonth + 6) % 7; // Monday as first day
-
-  // Full weeks: leading/trailing days of the neighbouring months are shown muted (Figma Calendar Month).
-  const cells: { day: number; inMonth: boolean }[] = [];
-  for (let i = adjustedFirstDay; i > 0; i--) cells.push({ day: daysInPrevMonth - i + 1, inMonth: false });
-  for (let i = 1; i <= daysInMonth; i++) cells.push({ day: i, inMonth: true });
-  for (let i = 1; cells.length % 7 !== 0; i++) cells.push({ day: i, inMonth: false });
 
   // Free-slot heatmap for the month on screen (fetched while the sheet is open).
   const monthFrom = ymd(calYear, calMonth, 1);
@@ -371,11 +371,80 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const freeTotal = freeDays ? freeDays.values().next().value?.total : undefined;
   const selectedFree = value && freeDays ? freeDays.get(value) : undefined;
 
+  // One month's day cells (the month on screen and the two that peek while swiping).
+  const heat = !!freeDays;
+  const renderGrid = (year: number, month: number, active: boolean) => (
+    <div className="grid grid-cols-7 gap-x-1 gap-y-2" data-bw-heatmap={heat ? '' : undefined}>
+      {monthCells(year, month).map(({ day, inMonth }, i) => {
+        if (!inMonth) {
+          return (
+            <span
+              key={i}
+              aria-hidden
+              className={cn(
+                heat ? 'bw-heat-cell h-9 rounded-xl' : 'h-6 rounded-full',
+                'bg-foreground/[0.08] flex items-center justify-center bw-label-md text-muted-foreground',
+              )}
+            >
+              {day}
+            </span>
+          );
+        }
+        const isSelected = month === selectedMonth && year === selectedYear && day === selectedDay;
+        const dayKey = ymd(year, month, day);
+        const isToday = dayKey === todayStr;
+        const dayKinds = eventsByDay.get(dayKey);
+        const free = active && dayKey >= todayStr ? freeDays?.get(dayKey) : undefined;
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => handleSelectDay(dayKey)}
+            aria-pressed={isSelected}
+            aria-current={isToday ? 'date' : undefined}
+            aria-label={`${new Date(year, month, day).toLocaleDateString(intlLocale(), {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}${dayKinds ? `, ${t('has {events}', { events: dayKinds.map(kindNoun).join(` ${t('and')} `) })}` : ''}${
+              free ? `, ${t('{free} of {total} free', { free: free.free, total: free.total })}` : ''
+            }`}
+            className={cn(
+              "relative rounded-full flex items-center justify-center bw-label-md transition-colors cursor-pointer after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
+              heat ? 'bw-heat-cell h-9 flex-col gap-0.5 rounded-xl' : 'h-6',
+              isSelected
+                ? 'bg-surface-inverse text-surface-inverse-foreground'
+                : free && free.free > 0
+                  ? 'text-foreground hover:brightness-95'
+                  : 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.14]',
+              isToday && !isSelected && 'ring-[1.5px] ring-inset ring-foreground'
+            )}
+            style={free && !isSelected ? heatStyle(free) : undefined}
+          >
+            <span className="leading-none">{day}</span>
+            {free && (
+              <span aria-hidden className="bw-heat-count text-[9px] leading-none font-mono opacity-80">
+                {free.free}/{free.total}
+              </span>
+            )}
+            {dayKinds && (
+              <span
+                aria-hidden
+                className="absolute -top-0.5 right-0.5 w-2 h-2 rounded-full ring-[1.5px] ring-background"
+                style={{ backgroundColor: `var(--accent-${dayKinds[0]})` }}
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const calMonthName = new Date(calYear, calMonth, 1).toLocaleDateString(intlLocale(), { month: 'long' });
 
   // A busy day keeps the sheet open so the conflict hint is visible.
-  const handleSelectDay = (day: number) => {
-    const key = ymd(calYear, calMonth, day);
+  const handleSelectDay = (key: string) => {
     onChange(key);
     if (!eventsByDay.has(key)) setOpen(false);
   };
@@ -514,72 +583,16 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           ))}
         </div>
 
-        {/* Calendar Day cells */}
-        <div className="grid grid-cols-7 gap-x-1 gap-y-2" data-bw-heatmap={freeDays ? '' : undefined}>
-          {cells.map(({ day, inMonth }, i) => {
-            if (!inMonth) {
-              return (
-                <span
-                  key={i}
-                  aria-hidden
-                  className={cn(
-                    freeDays ? 'bw-heat-cell h-9 rounded-xl' : 'h-6 rounded-full',
-                    'bg-foreground/[0.08] flex items-center justify-center bw-label-md text-muted-foreground',
-                  )}
-                >
-                  {day}
-                </span>
-              );
-            }
-            const isSelected = calMonth === selectedMonth && calYear === selectedYear && day === selectedDay;
-            const dayKey = ymd(calYear, calMonth, day);
-            const isToday = dayKey === todayStr;
-            const dayKinds = eventsByDay.get(dayKey);
-            const free = dayKey >= todayStr ? freeDays?.get(dayKey) : undefined;
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => handleSelectDay(day)}
-                aria-pressed={isSelected}
-                aria-current={isToday ? 'date' : undefined}
-                aria-label={`${new Date(calYear, calMonth, day).toLocaleDateString(intlLocale(), {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}${dayKinds ? `, ${t('has {events}', { events: dayKinds.map(kindNoun).join(` ${t('and')} `) })}` : ''}${
-                  free ? `, ${t('{free} of {total} free', { free: free.free, total: free.total })}` : ''
-                }`}
-                className={cn(
-                  "relative rounded-full flex items-center justify-center bw-label-md transition-colors cursor-pointer after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
-                  freeDays ? 'bw-heat-cell h-9 flex-col gap-0.5 rounded-xl' : 'h-6',
-                  isSelected
-                    ? 'bg-surface-inverse text-surface-inverse-foreground'
-                    : free && free.free > 0
-                      ? 'text-foreground hover:brightness-95'
-                      : 'bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.14]',
-                  isToday && !isSelected && 'ring-[1.5px] ring-inset ring-foreground'
-                )}
-                style={free && !isSelected ? heatStyle(free) : undefined}
-              >
-                <span className="leading-none">{day}</span>
-                {free && (
-                  <span aria-hidden className="bw-heat-count text-[9px] leading-none font-mono opacity-80">
-                    {free.free}/{free.total}
-                  </span>
-                )}
-                {dayKinds && (
-                  <span
-                    aria-hidden
-                    className="absolute -top-0.5 right-0.5 w-2 h-2 rounded-full ring-[1.5px] ring-background"
-                    style={{ backgroundColor: `var(--accent-${dayKinds[0]})` }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {/* Calendar Day cells: swipe sideways for the month before / after */}
+        <MonthCarousel
+          ref={carouselRef}
+          offset={offset}
+          onOffsetChange={setOffset}
+          renderMonth={(o, active) => {
+            const m = new Date(base.getFullYear(), base.getMonth() + o, 1);
+            return renderGrid(m.getFullYear(), m.getMonth(), active);
+          }}
+        />
         {freeDays && <FreeHeatLegend total={freeTotal} className="pt-1" />}
       </div>
     </PickerSheet>
@@ -611,59 +624,26 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
   className,
 }) => {
   const t = useT();
-  const start = value ? new Date(value + 'T00:00:00') : new Date();
-  const [month, setMonth] = useState(() => (isNaN(start.getTime()) ? new Date().getMonth() : start.getMonth()));
-  const [year, setYear] = useState(() => (isNaN(start.getTime()) ? new Date().getFullYear() : start.getFullYear()));
+  const [base] = useState(() => {
+    const d = value ? new Date(value + 'T00:00:00') : new Date();
+    return isNaN(d.getTime()) ? monthStart(new Date()) : monthStart(d);
+  });
+  const [offset, setOffset] = useState(() => monthsBetween(base, value));
+  const carouselRef = useRef<MonthCarouselHandle>(null);
   useEffect(() => {
-    if (!value) return;
-    const d = new Date(value + 'T00:00:00');
-    if (!isNaN(d.getTime())) {
-      setMonth(d.getMonth());
-      setYear(d.getFullYear());
-    }
-  }, [value]);
+    if (value) setOffset(monthsBetween(base, value));
+  }, [value, base]);
   const busy = useMemo(() => new Set((events || []).map(e => (e.date || '').slice(0, 10))), [events]);
-  const shift = (delta: number) => {
-    const d = new Date(year, month + delta, 1);
-    setMonth(d.getMonth());
-    setYear(d.getFullYear());
-  };
-  const first = (new Date(year, month, 1).getDay() + 6) % 7;
-  const days = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
+  const shift = (delta: number) => carouselRef.current?.animateTo(offset + delta);
+  const shown = new Date(base.getFullYear(), base.getMonth() + offset, 1);
   const today = getTodayStr();
-  const monthName = new Date(year, month, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
-  return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <div className="flex items-center gap-2">
-        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate capitalize" aria-live="polite">
-          {monthName}
-        </span>
-        <button
-          type="button"
-          aria-label={t('Previous month')}
-          onClick={() => shift(-1)}
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button
-          type="button"
-          aria-label={t('Next month')}
-          onClick={() => shift(1)}
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-      </div>
-      <div className="grid grid-cols-7" aria-hidden>
-        {weekdayInitials().map((d, i) => (
-          <span key={i} className="text-center bw-label-xs text-muted-foreground">
-            {d}
-          </span>
-        ))}
-      </div>
+  const monthName = shown.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
+  const renderMonth = (year: number, month: number) => {
+    const first = (new Date(year, month, 1).getDay() + 6) % 7;
+    const days = new Date(year, month + 1, 0).getDate();
+    const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+    while (cells.length % 7) cells.push(null);
+    return (
       <div className="grid grid-cols-7 gap-y-1">
         {cells.map((day, i) => {
           if (day == null) return <span key={i} aria-hidden />;
@@ -697,6 +677,48 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
           );
         })}
       </div>
+    );
+  };
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div className="flex items-center gap-2">
+        <span className="bw-body-lg font-semibold text-foreground flex-1 min-w-0 truncate capitalize" aria-live="polite">
+          {monthName}
+        </span>
+        <button
+          type="button"
+          aria-label={t('Previous month')}
+          onClick={() => shift(-1)}
+          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          aria-label={t('Next month')}
+          onClick={() => shift(1)}
+          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-7" aria-hidden>
+        {weekdayInitials().map((d, i) => (
+          <span key={i} className="text-center bw-label-xs text-muted-foreground">
+            {d}
+          </span>
+        ))}
+      </div>
+      {/* Swipe sideways for the month before / after */}
+      <MonthCarousel
+        ref={carouselRef}
+        offset={offset}
+        onOffsetChange={setOffset}
+        renderMonth={o => {
+          const m = new Date(base.getFullYear(), base.getMonth() + o, 1);
+          return renderMonth(m.getFullYear(), m.getMonth());
+        }}
+      />
     </div>
   );
 };
