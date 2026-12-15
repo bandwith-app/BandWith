@@ -17,6 +17,7 @@ import { intlLocale, translate, LANGUAGES, loadLocale, type Locale, type Transla
 import { formatDistance } from '@/lib/units';
 import {
   calculateDepositAmount,
+  calculateTotalsFromSubtotal,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
   DEFAULT_VAT_RATE,
@@ -26,7 +27,7 @@ import {
 } from '@/lib/services/quoteMath';
 import { currencySymbol } from '@/lib/currency';
 import { getEventTypeLabel, type Quote } from '@/app/data/quotes';
-import type { ClientBalance, ClientQuoteItem, ClientQuotePay, ClientQuoteSnapshot, QuoteLinkStatus, ClientInvoice } from '@/quote/types';
+import type { ClientBalance, ClientQuoteChoice, ClientQuoteItem, ClientQuoteOption, ClientQuotePay, ClientQuoteSnapshot, QuoteLinkStatus, ClientInvoice } from '@/quote/types';
 import type { AssignedInvoice } from '@/lib/invoice';
 import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
@@ -291,14 +292,62 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const depositPct = quoteDepositPercent(quote, defaults.default_deposit_rate);
   const pay = depositPct > 0 ? clientDepositPay(quote, lang, defaults) : null;
 
-  const options = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
+  const depositDue = /^\d{4}-\d{2}-\d{2}$/.test(quote.depositDueDate || '') ? { dueDate: quote.depositDueDate } : {};
+  const setsText = (sets: number, minutes: number) =>
+    sets > 0 && minutes > 0
+      ? unwrap(
+          sets === 1
+            ? tr('(Includes 1 set of {minutes} minutes or equivalent)', { minutes })
+            : tr('(Includes {count} sets of {minutes} minutes or equivalent)', { count: sets, minutes }),
+        )
+      : null;
+  /**
+   * 245 (point 8, "choice = acceptance"): an option as the quote it becomes
+   * once the client accepts it. The server makes the quote's subtotal the
+   * option's all-in fee by moving the lineup fee by the difference (the
+   * extras stay), so the rows here do the same: the main band row moves,
+   * the other rows stay. Totals with the app's math from that subtotal.
+   */
+  const choiceOf = (o: NonNullable<Partial<Quote>['quoteOptions']>[number]): ClientQuoteChoice => {
+    const gross = Math.round(n(o.grossFee) * 100) / 100;
+    const pct = Math.min(100, Math.max(0, n(o.discountPercent)));
+    const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: n(o.vatRate) });
+    const optLineup = lineupName(n(o.musiciansCount) || count, lang);
+    const mainShift = Math.round((mainFee + gross - totals.subtotal) * 100) / 100;
+    const rows: ClientQuoteItem[] =
+      mainShift >= 0 && items.length > 0
+        ? items.map((it, i) => (i === 0 ? { ...it, detail: optLineup, amount: mainShift } : it))
+        : [{ label: tr('MAIN BAND'), detail: optLineup, amount: gross }];
+    const optDepositPct = typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct;
+    return {
+      items: rows,
+      subtotal: t.subtotal,
+      discount: t.discount,
+      discountNote: t.discount > 0 ? tr('Package Discount Applied ({amount})', { amount: `${pct}%` }) : null,
+      net: t.net,
+      vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate: n(o.vatRate), currency: forKey ? null : quote.currency }, defaults.country),
+      vat: t.vat,
+      total: t.total,
+      totalLabel: money(t.total),
+      deposit: optDepositPct > 0 ? { percent: optDepositPct, amount: calculateDepositAmount(t.total, optDepositPct), ...depositDue } : null,
+      lineup: optLineup,
+      sets: setsText(n(o.setsCount) || numSets, n(o.setDurationMinutes) || setDur),
+    };
+  };
+  const offered = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
     .filter((o) => o && Number.isFinite(Number(o.totalWithVat)))
-    .slice(0, 6)
-    .map((o) => ({
-      label: builtinText(o.name || o.label, lang) || o.lineupLabel || '',
-      detail: o.lineupLabel || null,
-      total: n(o.totalWithVat),
-    }));
+    .slice(0, 6);
+  // Choosable only when every option has its own id (two with one id would be one choice).
+  const ids = offered.map((o) => String(o.id || '').trim());
+  const choosable = ids.every((x) => x.length > 0 && x.length <= 80) && new Set(ids).size === ids.length;
+  const options: ClientQuoteOption[] = offered.map((o, i) => ({
+    label: builtinText(o.name || o.label, lang) || o.lineupLabel || '',
+    detail: o.lineupLabel || null,
+    total: n(o.totalWithVat),
+    // Outside the content key: the choices follow from the options above,
+    // so a quote published before 245 keeps its version.
+    ...(choosable && !forKey ? { id: ids[i], choice: choiceOf(o) } : {}),
+  }));
 
   return {
     v: 1,
@@ -312,14 +361,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
     lineup: lineupName(count, lang),
-    sets:
-      numSets > 0 && setDur > 0
-        ? unwrap(
-            numSets === 1
-              ? tr('(Includes 1 set of {minutes} minutes or equivalent)', { minutes: setDur })
-              : tr('(Includes {count} sets of {minutes} minutes or equivalent)', { count: numSets, minutes: setDur }),
-          )
-        : null,
+    sets: setsText(numSets, setDur),
     items,
     currency,
     subtotal: totals.subtotal,
@@ -333,7 +375,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     vat: totals.vat,
     total: totals.total,
     totalLabel: money(totals.total),
-    deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...(/^\d{4}-\d{2}-\d{2}$/.test(quote.depositDueDate || '') ? { dueDate: quote.depositDueDate } : {}) } : null,
+    deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...depositDue } : null,
     ...(pay ? { pay } : {}),
     validUntil: quote.validUntil || null,
     notes: clean(quote.clientNotes, 1500),
