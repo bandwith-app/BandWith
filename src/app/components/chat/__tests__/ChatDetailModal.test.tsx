@@ -35,6 +35,7 @@ vi.mock('@/lib/services/chats', () => ({
   removeChatFromList: svc.removeChatFromList,
   deleteMessageForEveryone: svc.deleteMessageForEveryone,
   receiptFor: () => 'sent',
+  readersOf: () => ({ read: [], delivered: [], waiting: [] }),
   chatErrorMessage: (e: unknown, fallback: string) => (e instanceof rule.Err ? e.message : fallback),
   isOffTheGig: (s: string | null | undefined) => ['declined', 'dropped_out', 'removed'].includes((s ?? '').trim().toLowerCase()),
   ACTIVE_MEMBER: 'is_active.is.null,is_active.eq.true',

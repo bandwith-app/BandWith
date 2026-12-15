@@ -597,7 +597,7 @@ const together: AreaText = {
           title: "Envía",
           items: [
             "Abre un chat y toca **Escribe un mensaje…** abajo.",
-            "Escribe el mensaje y toca **Enviar mensaje** (o pulsa Intro en un teclado).",
+            "Escribe el mensaje y toca **Enviar mensaje**. El campo crece mientras escribes y conserva los saltos de línea, así que una dirección o un repertorio pegados quedan tal cual. En un teclado, Intro envía y Mayús+Intro empieza una línea nueva; en una pantalla táctil, Intro empieza una línea nueva.",
           ],
         },
         {
@@ -613,7 +613,7 @@ const together: AreaText = {
           title: "Menciona a alguien",
           items: [
             "Escribe @ y el principio de un nombre.",
-            "Toca la persona en las sugerencias (Intro elige la primera). Las menciones se muestran en negrita.",
+            "Toca la persona en las sugerencias (Intro elige la primera). El nombre se muestra en negrita.",
           ],
         },
         {
@@ -622,9 +622,9 @@ const together: AreaText = {
           items: [
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
-            "Los mensajes son texto sin formato: no hay adjuntos, reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
+            "Los mensajes son texto: todavía no hay adjuntos, reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
-            "Una mención se resalta para todos, pero no envía una notificación extra: todos los del chat reciben un aviso de cada mensaje de todos modos.",
+            "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
         },
         {
@@ -719,7 +719,8 @@ const together: AreaText = {
           ],
         },
         { type: "p", text: "En los chats de banda y de evento, los ticks solo cambian cuando todos han recibido o leído el mensaje. No cuentan las personas que entraron después de enviarlo." },
-        { type: "p", text: "La cabecera de un chat directo muestra **En línea** o **Desconectado**. Los chats de grupo muestran «{count} miembros · {count} en línea»." },
+        { type: "steps", title: "Ver quién ha leído tu mensaje", items: ["En un chat de banda o de evento, mantén pulsado un mensaje tuyo (con el ratón, pasa el cursor por encima y haz clic en el botón …).", "El menú muestra **Información del mensaje** con «Leído por {count} de {total}». Tócalo.", "La hoja lista a las personas en **Leído por**, **Entregado a** y **Aún no entregado**."] },
+        { type: "p", text: "La cabecera de un chat directo muestra **En línea** o **Desconectado**. Los chats de grupo muestran «{count} miembros · {count} en línea»: tócala (o **Opciones**, luego **Personas en este chat**) para ver a todos en el chat, quién es admin y quién está en línea. En un chat de evento, cada persona también muestra su respuesta al concierto." },
       ],
     },
     {

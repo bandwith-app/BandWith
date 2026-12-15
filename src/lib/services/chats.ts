@@ -155,6 +155,25 @@ export const receiptFor = (
   return 'sent';
 };
 
+/**
+ * UX audit B-6: who read one of my messages, who only got it, who not yet.
+ * Same marks as receiptFor; people who joined after it are left out.
+ */
+export const readersOf = <P extends Pick<ChatParticipant, 'last_read_at' | 'last_delivered_at' | 'joined_at'>>(
+  createdAt: string,
+  others: P[],
+): { read: P[]; delivered: P[]; waiting: P[] } => {
+  const t = new Date(createdAt).getTime();
+  const out = { read: [] as P[], delivered: [] as P[], waiting: [] as P[] };
+  for (const p of others) {
+    if (p.joined_at && new Date(p.joined_at).getTime() > t) continue;
+    if (atOrAfter(p.last_read_at, t)) out.read.push(p);
+    else if (atOrAfter(p.last_delivered_at, t)) out.delivered.push(p);
+    else out.waiting.push(p);
+  }
+  return out;
+};
+
 let lastDeliveredMark = 0;
 
 /** Tell senders that this device has received their messages (server time). */

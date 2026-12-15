@@ -1,0 +1,179 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+
+const rt = vi.hoisted(() => ({
+  onMessage: null as null | ((m: any) => void),
+  opts: null as null | { onStatus?: (s: string) => void; onDeleted?: (id: string) => void },
+}));
+// What every direct supabase query in the modal resolves to (band checks).
+const sb = vi.hoisted(() => ({ result: { data: null, error: null } as { data: unknown; error: unknown } }));
+const rule = vi.hoisted(() => ({ Err: class ChatRuleError extends Error {}, Sender: class ChatSenderChangedError extends Error {} }));
+// Who the session says is signed in (getSafeUser).
+const who = vi.hoisted(() => ({ id: 'me' as string | null }));
+const svc = vi.hoisted(() => ({
+  getMessages: vi.fn(),
+  getChat: vi.fn(),
+  getChatParticipants: vi.fn(),
+  sendMessage: vi.fn(),
+  removeChatFromList: vi.fn(async () => ({ error: null })),
+  deleteMessageForEveryone: vi.fn(async () => ({ error: null })),
+}));
+
+const real = vi.hoisted(() => ({ readersOf: null as any }));
+vi.mock('@/lib/services/chats', async () => {
+  const actual = await vi.importActual<any>('@/lib/services/chats');
+  real.readersOf = actual.readersOf;
+  return ({
+  getMessages: svc.getMessages,
+  getChat: svc.getChat,
+  getChatParticipants: svc.getChatParticipants,
+  sendMessage: svc.sendMessage,
+  markChatAsRead: vi.fn(async () => ({})),
+  subscribeToChat: (_id: string, onMessage: (m: any) => void, opts?: any) => {
+    rt.onMessage = onMessage;
+    rt.opts = opts ?? null;
+    return () => {};
+  },
+  subscribeToReceipts: () => () => {},
+  removeChatFromList: svc.removeChatFromList,
+  deleteMessageForEveryone: svc.deleteMessageForEveryone,
+  receiptFor: () => 'sent',
+  readersOf: (...a: any[]) => real.readersOf(...a),
+  chatErrorMessage: (e: unknown, fallback: string) => (e instanceof rule.Err ? e.message : fallback),
+  isOffTheGig: (s: string | null | undefined) => ['declined', 'dropped_out', 'removed'].includes((s ?? '').trim().toLowerCase()),
+  ACTIVE_MEMBER: 'is_active.is.null,is_active.eq.true',
+  ChatSenderChangedError: rule.Sender,
+});
+});
+vi.mock('@/lib/supabase', () => {
+  const b: any = new Proxy(function () {}, {
+    get: (_t, prop) => {
+      if (prop === 'then') {
+        const p = Promise.resolve(sb.result);
+        return p.then.bind(p);
+      }
+      return b;
+    },
+    apply: () => b,
+  });
+  return { supabase: new Proxy({}, { get: () => () => b }), getSafeUser: async () => ({ data: { user: who.id ? { id: who.id } : null } }) };
+});
+vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
+vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { ChatDetailModal } from '../ChatDetailModal';
+import type { Message } from '@/lib/services/chats';
+
+
+/**
+ * UX audit 12-15 · chat: B-3 (who is in this chat), B-6 (who read my
+ * message), B-7 (a composer that keeps line breaks), B-8 (mentions bold the
+ * right words).
+ */
+const T0 = Date.UTC(2026, 10, 1, 12, 0);
+const at = (min: number) => new Date(T0 + min * 60_000).toISOString();
+const m = (id: string, sender: string, content: string, min: number): Message => ({
+  id, chat_id: 'c1', sender_id: sender, content, message_type: 'text', edited: false, deleted: false,
+  created_at: at(min), sender: { id: sender, full_name: sender === 'me' ? 'Me' : sender === 'u1' ? 'Leo M.' : 'José R.' },
+});
+const person = (id: string, name: string, read?: number, delivered?: number) => ({
+  user_id: id, joined_at: at(-60), last_read_at: read != null ? at(read) : null, last_delivered_at: delivered != null ? at(delivered) : null,
+  profile: { full_name: name },
+});
+const bandProp = { id: 'c1', type: 'band' as const, name: 'Velvet Static', initials: 'VS', unread: 0, members: 3 };
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  svc.getMessages.mockReset().mockResolvedValue({
+    data: [
+      m('a1', 'u2', '@Leo M. can you bring the PA', 1),
+      m('a2', 'me', 'Load-in 5 PM\nPark on Wythe Ave', 2),
+    ],
+    error: null,
+  });
+  svc.getChat.mockReset().mockResolvedValue({ data: { id: 'c1', type: 'band', name: 'Velvet Static' }, error: null });
+  svc.getChatParticipants.mockReset().mockResolvedValue({
+    data: [person('me', 'Me', 10, 10), person('u1', 'Leo M.', 5, 5), person('u2', 'José R.', 1, 3)],
+  });
+  svc.sendMessage.mockReset().mockResolvedValue({ data: null, error: null });
+  sb.result = { data: null, error: null };
+  who.id = 'me';
+  try { localStorage.clear(); } catch { /* none */ }
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const settle = async (ms = 0) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+};
+
+describe('band chat: people, read by, composer, mentions', () => {
+  it('B-3: the member count opens who is in this chat, also from Options', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'People in this chat' }));
+    await settle();
+    const list = screen.getByRole('list', { name: 'People in this chat' });
+    expect(within(list).getByText('You')).toBeTruthy();
+    expect(within(list).getByText('Leo M.')).toBeTruthy();
+    expect(within(list).getByText('José R.')).toBeTruthy();
+    cleanup();
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    await settle();
+    const options = screen.getByRole('dialog', { name: 'Options' });
+    expect(within(options).getByRole('button', { name: /People in this chat/ })).toBeTruthy();
+  });
+
+  it('B-6: my message shows who read it, who only got it', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: /Message options: Load-in/ }));
+    const info = screen.getByRole('button', { name: /Message info/ });
+    expect(info.textContent).toContain('Read by 1 of 2');
+    fireEvent.click(info);
+    await settle();
+    expect(within(screen.getByRole('region', { name: 'Read by' })).getByText('Leo M.')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Delivered to' })).getByText('José R.')).toBeTruthy();
+  });
+
+  it('B-8: a mention bolds the name only, accents included', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const bold = screen.getByText('@Leo M.');
+    expect(bold.className).toMatch(/font-bold/);
+    expect(bold.textContent).not.toContain('can');
+  });
+
+  it('B-7: line breaks stay, in the bubble and the composer; Shift+Enter is a new line, Enter sends', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const bubble = screen.getByText(/Load-in 5 PM/);
+    expect(bubble.closest('p')?.className).toMatch(/whitespace-pre-wrap/);
+    const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+    expect(box.tagName).toBe('TEXTAREA');
+    fireEvent.change(box, { target: { value: 'Load-in 5 PM\nPark on Wythe Ave' } });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    await settle();
+    expect(svc.sendMessage).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await settle(50);
+    expect(svc.sendMessage).toHaveBeenCalled();
+    expect(JSON.stringify(svc.sendMessage.mock.calls[0])).toContain('Load-in 5 PM\\nPark on Wythe Ave');
+  });
+});
