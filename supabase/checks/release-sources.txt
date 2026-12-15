@@ -65,3 +65,4 @@
 243 #568 fix/payments-store-events 322cc2af
 244 #569 fix/payments-offers a864cca0
 246 #600 feat/quote-accept-notify 609c5c81
+253 #636 fix/subs-booking 166df0c3
