@@ -50,7 +50,8 @@ import {
   isUuid,
   gigFromAcceptedQuote,
 } from '@/lib/services/quotes';
-import { republishClientQuote } from '@/lib/services/quoteLinks';
+import { republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
+import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -176,6 +177,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [wizardKey, setWizardKey] = useState(0);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
+  // Point 10: "Send the update" after an edit of a quote the client already has.
+  const [sharingKind, setSharingKind] = useState<QuoteMessageKind>('sent');
   
   const [creatingGig, setCreatingGig] = useState(false);
 
@@ -312,12 +315,20 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         } else if (hold.confirmed) notify(t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), 'success');
         else notify(t('Quote updated'), 'success');
         onQuotesChanged?.();
-        if (opts?.share) setSharingQuote(saved);
         // Already sent with the client link: the page shows the new version.
-        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then(({ data: version, error: pubError, newRecipient }) => {
+        // Point 10: then the next step, once it does (the sheet would race
+        // that publish): the update sheet for a quote the client already has,
+        // emailing it by itself on Send to client.
+        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
+          const { data: version, error: pubError, newRecipient } = republished;
           if (pubError) notify(t('The client page could not be updated. Try again.'), 'error');
           else if (newRecipient) notify(t('New client, new link: the old one no longer works. Send the quote to the new client.'), 'success');
           else if (version && version > 1) notify(t('The client’s page now shows version {n}.', { n: version }), 'success');
+          const step = shareStepAfterEdit(opts, republished);
+          if (!step) return;
+          setSharingKind(step.kind);
+          setSharingAutoSend(step.autoSend);
+          setSharingQuote(saved);
         });
         return;
       }
@@ -767,8 +778,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onClose={() => {
                   setSharingQuote(null);
                   setSharingAutoSend(false);
+                  setSharingKind('sent');
                 }}
                 quote={sharingQuote}
+                kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
                 bandId={currentBandId || bandId || 'default'}
                 bandName={selectedBand?.name || 'Band'}

@@ -35,6 +35,7 @@ import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
+import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
@@ -574,23 +575,46 @@ export async function sendQuoteEmail(
   kind: QuoteMessageKind | 'reply',
   /** Round 4: the link the email is for; replaced since (another client): nothing is sent (code link_changed). */
   linkId?: string | null,
-): Promise<{ ok: boolean; code?: string; error?: Error }> {
+): Promise<{ ok: boolean; code?: string; error?: Error; retryAfter?: number }> {
   const link = linkId ? { linkId } : {};
   const { data, error } = await supabase.functions.invoke('send-email', {
     body: kind === 'reply' ? { type: 'quote_reply', data: { quoteId, ...link } } : { type: 'quote_link', data: { quoteId, kind, ...link } },
   });
   if (error) {
     let code: string | undefined;
+    let retryAfter: number | undefined;
     try {
       const ctx = (error as { context?: Response }).context;
       const body = ctx && typeof ctx.json === 'function' ? await ctx.clone().json() : null;
       code = body?.code;
+      // Point 10: how long until the email may go (send-email's too_soon).
+      const wait = Number(body?.retry_after);
+      if (Number.isFinite(wait) && wait > 0) retryAfter = Math.ceil(wait);
     } catch {
       /* no body */
     }
-    return { ok: false, code, error: asError(error) };
+    return { ok: false, code, error: asError(error), ...(retryAfter ? { retryAfter } : {}) };
   }
   return { ok: (data as { success?: boolean })?.success !== false };
+}
+
+/**
+ * Point 10: how long (ms) until the client's link may get another email,
+ * by send-email's own rule (quoteEmailWaitMs): read right before a send is
+ * recorded, so a send that would be refused is not recorded, and the sheet
+ * says "in N s" instead. 0 when it can go, or when it can't be read (the
+ * server still decides, and says how long).
+ */
+export async function getQuoteEmailWait(quoteId: string, linkId?: string | null, now = Date.now()): Promise<number> {
+  try {
+    const q = supabase.from('quote_links').select('last_emailed_at, version_at').eq('quote_id', quoteId);
+    const { data, error } = await (linkId ? q.eq('id', linkId) : q).maybeSingle();
+    if (error || !data) return 0;
+    const row = data as { last_emailed_at?: string | null; version_at?: string | null };
+    return quoteEmailWaitMs({ lastEmailedAt: row.last_emailed_at, versionAt: row.version_at }, now);
+  } catch {
+    return 0;
+  }
 }
 
 // ------------------------------------------------------------------ balance (168)
@@ -847,7 +871,7 @@ export async function republishClientQuote(
   quote: Quote,
   bandId: string,
   bandName: string,
-): Promise<Result<number> & { newRecipient?: boolean }> {
+): Promise<Result<number> & { newRecipient?: boolean; previous?: number }> {
   const state = await getQuoteLinkState(quote.id);
   if (state.error) return { data: null, error: state.error };
   const link = state.data?.link;
@@ -873,8 +897,11 @@ export async function republishClientQuote(
     // client), or a newer version published while the PDF was made, nothing
     // is published (a late PDF never overwrites newer terms).
     const pub = await publishQuoteLink(quote.id, buildClientQuoteSnapshot(quote, link.lang, settings), link.lang, pdfUrl, link.token, link.version);
-    return pub.error ? { data: null, error: pub.error } : { data: pub.data?.version ?? null, error: null };
+    return pub.error
+      ? { data: null, error: pub.error, previous: link.version }
+      : { data: pub.data?.version ?? null, error: null, previous: link.version };
   } catch (e) {
-    return { data: null, error: asError(e) };
+    return { data: null, error: asError(e), previous: link.version };
   }
 }
+
