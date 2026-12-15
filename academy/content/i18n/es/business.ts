@@ -35,7 +35,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
-        { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una ⌄ que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
+        { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
         { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con ✕ y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
@@ -336,7 +336,7 @@ const business: AreaText = {
             "Toca **Vista previa y envío**, revisa el PDF y toca **Enviar al cliente**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "En cuanto sale el email, la pantalla de compartir muestra una gran ✓ «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de compartir muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
         { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },

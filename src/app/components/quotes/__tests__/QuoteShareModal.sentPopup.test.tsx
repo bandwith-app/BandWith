@@ -1,7 +1,7 @@
 /**
  * Item 7 (owner, Dec 15): after "Send to client" a clear success, then the
  * other ways to share. Once the automatic email has gone, the screen opens on
- * a big ✓ "Quote sent to <first name>" with WhatsApp / text / copy link / PDF
+ * a big check-mark icon and "Quote sent to <first name>" with WhatsApp / text / copy link / PDF
  * under it, in place of the small green banner and the PDF preview (already
  * seen in Preview & send). Until then, and when it fails, the banner stays.
  */
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe('QuoteShareModal: the success popup after Send to client (item 7)', () => {
-  it('the email went: a big ✓ "Quote sent to Maya", the other channels under it, no banner and no PDF preview', async () => {
+  it('the email went: a big check mark and "Quote sent to Maya", the other channels under it, no banner and no PDF preview', async () => {
     open({ autoSendEmail: true });
     const hero = await screen.findByTestId('quote-sent-hero', {}, { timeout: 20_000 });
     expect(screen.getByRole('heading', { name: 'Quote sent to Maya' })).toBeTruthy();
@@ -94,7 +94,7 @@ describe('QuoteShareModal: the success popup after Send to client (item 7)', () 
     expect(screen.getByRole('heading', { name: 'Update sent to Maya' })).toBeTruthy();
   });
 
-  it('the email could not go: no ✓, the banner says so at the top', async () => {
+  it('the email could not go: no check mark, the banner says so at the top', async () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'link_changed' });
     open({ autoSendEmail: true });
     await waitFor(() => expect(screen.getByTestId('quote-email-note').textContent).toContain('This quote changed meanwhile'), { timeout: 20_000 });
