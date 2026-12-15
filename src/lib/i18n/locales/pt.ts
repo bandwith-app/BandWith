@@ -5948,6 +5948,9 @@ const dict: Dictionary = {
   "incl. VAT {amount}": "com IVA {amount}",
   "incl. sales tax {amount}": "imposto sobre vendas incl. {amount}",
   "incl. tax {amount}": "imposto incl. {amount}",
+  "Pick from the list: {label}": "Escolher da lista: {label}",
+  "Pick a number": "Escolha um número",
+  "Guest count": "Número de convidados",
 };
 
 export default dict;

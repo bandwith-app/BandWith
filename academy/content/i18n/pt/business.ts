@@ -36,6 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
         { type: "p", text: "O **Total estimado** na parte de baixo se atualiza enquanto você digita, em todas as etapas. Toque numa barra de etapa no alto, ou em **Formação** e **Local** no cartão de resumo, para voltar. Não dá para ir à etapa 3 antes de definir um tipo de evento e uma data." },
+        { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm um ⌄ que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
         { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com ✕ e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
         {

@@ -36,6 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
+        { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una ⌄ che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
         { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con ✕ e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {

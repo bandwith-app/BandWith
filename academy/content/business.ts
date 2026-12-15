@@ -44,6 +44,7 @@ const business: AreaModule = {
         },
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
+        { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a ⌄ that opens a list of common values. You can still type any number." },
         { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with ✕ and choose **Save draft**. See [[quote-drafts]]." },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {

@@ -572,6 +572,34 @@ describe('quote: while a save waits, and across bands', () => {
     expect(saved.quoteOptions ?? []).toEqual([]);
   }, 20_000);
 
+  it('number pickers: guests, sets, minutes and an option’s musicians are picked from a list (typing still works), and saved', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, base_musician_rate: 300 };
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    const pickFrom = async (field: string, value: string) => {
+      fireEvent.click(screen.getAllByRole('button', { name: `Pick from the list: ${field}` })[0]);
+      const group = await screen.findByRole('radiogroup', { name: field });
+      fireEvent.click(within(group).getByRole('radio', { name: value }));
+      await waitFor(() => expect(screen.queryByRole('radiogroup', { name: field })).toBeNull());
+    };
+    await pickFrom('Guest count', '200');
+    await pickFrom('Number of sets', '3');
+    await pickFrom('Mins per set', '90 min');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
+    await pickFrom('Musicians for option B', '7');
+    // Typing next to the chevron still works.
+    fireEvent.change((await screen.findAllByRole('spinbutton', { name: 'Discount for option C' }))[0], { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const saved = onCreate.mock.calls[0][0];
+    expect(saved).toMatchObject({ guestCount: 200, numberOfSets: 3, setDuration: 90 });
+    expect(saved.quoteOptions[1]).toMatchObject({ musiciansCount: 7 });
+    expect(saved.quoteOptions[2]).toMatchObject({ discountPercent: 12 });
+  }, 20_000);
+
   it('multi-option: A, B and C side by side with their prices and the client’s table; an edit is what is saved', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, base_musician_rate: 300 };
     const onCreate = vi.fn();
