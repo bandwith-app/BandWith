@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Everyone talks.', 'Admins reach all.'] },
-    lead: 'Members talk in the band chat, in the events they play and with the admins. Deputies aren’t band members: the band reaches them through deputy requests in the app.',
+    lead: 'Members talk in the band chat, in the events they play and with the admins. Subs aren’t band members: the band reaches them through sub requests in the app.',
     rows: [
       { what: 'Writes in the band chat', admin: true, member: true, deputy: false },
       { what: 'Opens a gig or rehearsal chat', admin: 'Any event of the band', member: 'On the lineup, not declined', deputy: false },
@@ -86,7 +86,7 @@ export const page: ChannelPage = {
     { id: 'the-chat-inbox', title: 'The chat inbox', line: 'Every chat in one list, with filters and search.' },
     { id: 'event-and-rehearsal-chats', title: 'Event chats', line: 'A chat per gig or rehearsal, times on top.' },
     { id: 'send-and-reply-to-messages', title: 'Send, reply, mention', line: 'Answer one message, call someone in.' },
-    { id: 'who-can-message-whom', title: 'Who can message whom', line: 'The rules for admins, members and deputies.' },
+    { id: 'who-can-message-whom', title: 'Who can message whom', line: 'The rules for admins, members and subs.' },
     { id: 'message-receipts-and-online-status', title: 'Ticks and online status', line: 'Sending, sent, delivered, read.' },
     { id: 'rehearsal-and-chat-notifications', title: 'Notifications', line: 'Who is told, and when a push arrives.' },
   ],

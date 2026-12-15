@@ -25,7 +25,7 @@ export function popularArticles() {
 }
 
 export function homeAcademy() {
-  return `<p class="lead">${ACADEMY_COUNT} short articles with the real screens, for admins, members and deputies.</p>` +
+  return `<p class="lead">${ACADEMY_COUNT} short articles with the real screens, for admins, members and subs.</p>` +
     `<ul class="pop">${popularArticles().map((a) => `<li><a href="${academyArticle(a.id)}">${esc(a.title)}</a></li>`).join('')}</ul>`;
 }
 
