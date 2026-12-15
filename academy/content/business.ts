@@ -217,7 +217,7 @@ const business: AreaModule = {
           type: 'table',
           head: ['Tab', 'What you set'],
           rows: [
-            ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Formation packages** with a price each; **Add package**, hide or remove one). **2. Band fund / agency markup**: **None**, a **Fixed {symbol}** amount per gig or a **Markup on lineup** percentage.'],
+            ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Lineup packages** with a price each; **Add package**, hide or remove one). **2. Extra on top of the musicians**: **None**, a **Fixed {symbol}** amount per gig or a **Percent of the musicians’ fees**.'],
             ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted.'],
             ['**Travel & sound**', '**1. Travel & mileage rules**: the **Band home base**, the **Default travel policy**, the **Travel calculation mode** (**Per vehicle**, **Per musician**, flat per km or mile), the **Number of vehicles**, the **Free local radius** and the rate per km or mile, with a worked example. **2. Sound & lighting packages**: the **Default production policy** and the prices of the standard and pro packages and of an extra sound zone. **3. Rider & stage**: the band’s **Stage units** ([[stage-units]]).'],
             ['**Rules & tax**', '**1. Country & currency**, **2. Seasonal pricing** (peak markup and off-peak discount), **3. Tax, deposit & validity** (default VAT rate, **Booking deposit**, **Default validity** in days). **Reset to recommended defaults** asks before it resets every rate and service.'],
@@ -247,7 +247,7 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the pricing sheet on **Branding & payment** (account hub > **Band settings**, or **Branding & payment** on a quote\'s share screen).',
-            'Under **1. Band identity, logo & sign-off**, check the **Band name** and **Band bio / tagline**, then tap **Upload logo**.',
+            'Under **1. Band identity, logo & sign-off**, check the band name, tagline and logo. To change them, tap **Edit band details**: they are changed in one place, the band card in the account hub ([[band-details]]).',
             'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorized signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
             'Under **2. Payment & bank account**, pick the **Bank account format** (**Europe · IBAN**, **USA · ABA routing**, **Other · SWIFT**), then the **Account holder** and the account details.',
             'Type your **Default payment terms**, for example "Deposit on booking, balance on the event date".',
@@ -1377,7 +1377,7 @@ const business: AreaModule = {
     { term: 'Version', definition: 'Each edit of a sent quote publishes a new version on the client page; an acceptance is tied to the version the client saw.', see: 'client-confirmation' },
     { term: 'Date on hold', definition: 'A date members are asked to keep free while a gig is still a quote. They see the day, the time and the place, and answer I\'m free or I can\'t.', see: 'ask-lineup-availability' },
     { term: 'Pricing sheet', definition: 'Pricing & services: the band\'s rates, packages, add-ons, travel, sound, tax and branding that new quotes start from.', see: 'pricing-sheet' },
-    { term: 'Band fund', definition: 'An optional fixed amount or percentage added on top of musician fees for band savings, gear or agency commission.', see: 'pricing-sheet' },
+    { term: 'Extra on top of the musicians', definition: 'An optional fixed amount or percentage added on top of musician fees for band savings, gear or agency commission.', see: 'pricing-sheet' },
     { term: 'Flat packages', definition: 'Pricing model with a fixed price per formation (Solo, Duo, Trio, Full band…), instead of a fee per musician.', see: 'pricing-sheet' },
     { term: 'Deposit', definition: 'The share of the total the client pays to lock in the date.', see: 'quote-billing-and-terms' },
     { term: 'Client language', definition: 'The language of the PDF, message and client page, chosen per client and remembered on your device.', see: 'client-language' },

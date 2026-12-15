@@ -80,6 +80,8 @@ export interface IdentityHubProps {
   onAddEntity?: () => void;
   onOpenPricing?: () => void;
   onOpenBandSettings?: () => void;
+  /** Opened from Band settings' "Edit band details": the band card opens in edit mode. */
+  startEditingBand?: boolean;
   onOpenSettings?: (section?: string) => void;
   onBandUpdated?: () => void;
   /** Bands that have this account as a deputy (086): shows "Deputy gigs". */
@@ -112,6 +114,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onEditBand,
   onAddEntity,
   onOpenPricing,
+  startEditingBand = false,
   onOpenBandSettings,
   onOpenSettings,
   deputyBandCount = 0,
@@ -212,6 +215,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     activeBandDetails?.logo_url,
     selectedBand.name,
   ]);
+  // Name, tagline and logo are edited only here: Band settings sends the admin straight to the form.
+  useEffect(() => {
+    if (isOpen && startEditingBand && isBandAdmin && !isSolo) setIsEditingBandDetails(true);
+  }, [isOpen, startEditingBand, isBandAdmin, isSolo]);
 
   const handleBandLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

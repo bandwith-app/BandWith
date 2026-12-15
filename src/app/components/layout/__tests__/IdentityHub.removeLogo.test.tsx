@@ -66,9 +66,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const renderHub = () =>
+const renderHub = (extra: { startEditingBand?: boolean } = {}) =>
   render(
     <IdentityHub
+      {...extra}
       isOpen
       onClose={() => {}}
       bands={[]}
@@ -119,5 +120,19 @@ describe('Band details: the logo', () => {
     save();
     await waitFor(() => expect(saveBandPricing).toHaveBeenCalled());
     expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/quotes-only.png' });
+  });
+});
+
+// Owner 12-15 (ux-band L4): name, tagline and logo are edited only here.
+// Band settings' "Edit band details" opens the hub with this form open.
+describe('Band details: opened from Band settings', () => {
+  it('opens with the form open, for an admin', () => {
+    renderHub({ startEditingBand: true });
+    expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
+  });
+
+  it('opens closed otherwise', () => {
+    renderHub();
+    expect(screen.queryByRole('button', { name: /save details/i })).toBeNull();
   });
 });
