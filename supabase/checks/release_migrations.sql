@@ -316,7 +316,7 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
-  ('255', '#PRNUM')
+  ('255', '#647')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
