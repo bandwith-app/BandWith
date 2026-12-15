@@ -73,10 +73,10 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Sur **Membres du groupe**, touche **Inviter un membre** en bas.",
+            "Choisis d’abord son accès sous **Accès** : **Membre** (« Voit les concerts, les répétitions et les morceaux, et seulement son propre cachet ») ou **Admin** (« Modifie tout, voit les clients et l’argent »). Membre est choisi par défaut.",
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. Touche **Invitation** à côté d’elle.",
             "Si personne n’est trouvé, saisis son adresse e-mail complète et touche **Inviter …**.",
-            "Avant d’envoyer, choisis le rôle sous **Rôle** : **Membre** (« Peut voir le contenu du groupe ») ou **Admin** (« Gère membres, événements et réglages »). Membre est choisi par défaut.",
             "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien et le code avec n’importe quelle app, ou **Copier le code**.",
           ],
         },

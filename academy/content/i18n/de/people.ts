@@ -73,10 +73,10 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Tippe bei **Bandmitglieder** unten auf **Mitglied einladen**.",
+            "Wähle zuerst unter **Zugriff** den Zugriff: **Mitglied** („Sieht Gigs, Proben und Songs und nur die eigene Gage“) oder **Admin** („Bearbeitet alles, sieht Kunden und Geld“). Mitglied ist vorausgewählt.",
             "Gib im Suchfeld mindestens 3 Zeichen eines Namens oder einer E-Mail-Adresse ein.",
             "Ist die Person schon auf BandWith, erscheint sie unter **Auf BandWith gefunden**. Tippe daneben auf **Einladung**.",
             "Wird niemand gefunden, gib die ganze E-Mail-Adresse ein und tippe auf **{email} einladen**.",
-            "Wähle vor dem Senden unter **Rolle** die Rolle: **Mitglied** („Kann Band-Inhalte sehen“) oder **Admin** („Verwaltet Mitglieder, Events & Einstellungen“). Mitglied ist vorausgewählt.",
             "Für jemanden, der neu bei BandWith ist, zeigt das Fenster dann den **Einladungscode**. Tippe auf **Teilen**, um Link und Code über eine beliebige App zu schicken, oder auf **Code kopieren**.",
           ],
         },
