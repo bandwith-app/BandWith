@@ -112,7 +112,7 @@ const business: AreaText = {
           title: "Propuesta y condiciones",
           items: [
             "Abre **Propuesta con opciones y condiciones**.",
-            "Activa **Comparativa de opciones** para ofrecer varios tamaños de formación lado a lado. La app rellena las opciones a partir de tus paquetes; cambia el **Nombre de la opción**, los **Músicos**, el **Caché bruto**, el **Descuento** y la **Formación / instrumentos** de cada una, toca **Añadir opción** para tener más o quita alguna. El PDF incluye una página de resumen con la tabla comparativa.",
+            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF.",
             "Escribe un **Subtítulo del presupuesto (opcional)**, que aparece bajo el título en el PDF.",
             "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo** o **PayPal**.",
             "Elige la **Política de cancelación**: **Flexible**, **Moderada** o **Estricta**.",
