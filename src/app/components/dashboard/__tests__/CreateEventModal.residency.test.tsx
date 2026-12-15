@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 
 // 250: a residency starts from the gig wizard ("Same venue every week?"),
 // for admins creating a new gig only. Band, pricing, songs and tasks are mocks.
@@ -67,7 +67,7 @@ describe('gig wizard · residency entry', () => {
     const onClose = vi.fn();
     const onResidencyCreated = vi.fn();
     render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={onResidencyCreated} />);
-    fireEvent.click(screen.getAllByTestId('residency-entry')[0]);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
     fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
     expect(onResidencyCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1', nights: 29 }));
     expect(onClose).toHaveBeenCalled();

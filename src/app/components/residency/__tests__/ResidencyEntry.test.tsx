@@ -12,11 +12,12 @@ vi.mock('../ResidencyForm', () => ({
 import { ResidencyEntry } from '../ResidencyEntry';
 
 describe('ResidencyEntry', () => {
-  it('opens the residency form in its own layer over the wizard, and hands back what was created', async () => {
+  it('"One night | Residency" at the top: Residency opens the form in its own layer over the wizard, and hands back what was created', async () => {
     const onCreated = vi.fn();
     render(<ResidencyEntry bandId="b1" members={[]} onCreated={onCreated} />);
     expect(screen.queryByTestId('residency-layer')).toBeNull();
-    fireEvent.click(screen.getByTestId('residency-entry'));
+    expect(screen.getByRole('radio', { name: 'One night' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
     const layer = screen.getByTestId('residency-layer');
     // Portaled to body (layers inside the wizard must cover every Duo posture).
     expect(layer.parentElement).toBe(document.body);
@@ -26,11 +27,11 @@ describe('ResidencyEntry', () => {
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
   });
 
-  it('Back closes the layer and keeps the wizard', async () => {
+  it('Back closes the layer, keeps the wizard and goes back to One night', async () => {
     render(<ResidencyEntry bandId="b1" members={[]} onCreated={() => {}} />);
-    fireEvent.click(screen.getByTestId('residency-entry'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
-    expect(screen.getByTestId('residency-entry')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'One night' }).getAttribute('aria-checked')).toBe('true');
   });
 });
