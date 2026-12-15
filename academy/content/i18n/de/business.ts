@@ -432,7 +432,7 @@ const business: AreaText = {
             "Tippe unter **Hat der Kunde telefonisch oder persönlich geantwortet?** auf **Angenommen** oder **Abgelehnt**.",
           ],
         },
-        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig: „Angebot angenommen. Der Gig ist bestätigt.“ Die Besetzung wird benachrichtigt. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du selbst bekommst keine Mitteilung, da du es ja eingetragen hast." },
+        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig: „Angebot angenommen. Der Gig ist bestätigt.“ Die Besetzung wird benachrichtigt. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du selbst bekommst keine Mitteilung, da du es ja eingetragen hast; die anderen Admins bekommen **Angebot angenommen**, die Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie den Preis oder den Kunden)." },
         { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts." },
       ],
     },
@@ -449,7 +449,7 @@ const business: AreaText = {
           type: "steps",
           title: "Aus dem Angebot",
           items: [
-            "Nimmt der Kunde auf der Seite an, öffne das Angebot.",
+            "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
             "Tippe in der Karte für die Annahme auf **Gig aus dem Angebot erstellen** (oder **Bestätigen und Gig öffnen**, wenn das Angebot schon seinen Kalendertermin hat).",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
@@ -463,7 +463,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Der vorläufige Termin wird zu einem bestätigten Gig. Hatte das Angebot keinen Termin (ein altes Angebot), wird ein neuer bestätigter Gig mit Datum, Location, Kunde und Summe erstellt, und die Musiker des Angebots werden mit ihren Gagen zu seiner Besetzung. Wer ihn erstellt, ist bestätigt; die anderen werden um eine Antwort gebeten." },
-        { type: "note", tone: "tip", text: "Eine Zusage des Kunden auf der Seite bestätigt den Gig nicht von selbst: Du entscheidest, wann, mit einem der Buttons oben. Trägst du dagegen in der App **Angenommen** ein, wird er sofort bestätigt." },
+        { type: "note", tone: "tip", text: "Eine Zusage des Kunden auf der Seite bestätigt den Gig nicht von selbst: Du entscheidest, wann, mit einem der Buttons oben. Trägst du dagegen in der App **Angenommen** ein, wird er sofort bestätigt. In beiden Fällen bekommen die Mitglieder **Termin bestätigt** (nur Tag, Uhrzeit und Ort), sobald das Angebot angenommen ist." },
         { type: "note", tone: "warning", text: "Musiker, die nur mit Namen und ohne BandWith-Konto eingetragen sind, lassen sich keinem Gig hinzufügen. Konnte die Besetzung nicht gespeichert werden, meldet die App „Gig angelegt, aber die Besetzung wurde nicht hinzugefügt. Füge die Musiker im Gig hinzu.“" },
         {
           type: "roles",

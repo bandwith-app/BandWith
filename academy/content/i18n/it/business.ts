@@ -432,7 +432,7 @@ const business: AreaText = {
             "Sotto **Il cliente ha risposto al telefono o di persona?**, tocca **Accettato** o **Rifiutato**.",
           ],
         },
-        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig: “Preventivo accettato. Il gig è confermato.” La formazione viene avvisata. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. A te non arriva nessuna notifica, visto che l’hai fatto tu." },
+        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig: “Preventivo accettato. Il gig è confermato.” La formazione viene avvisata. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. A te non arriva nessuna notifica, visto che l’hai fatto tu; gli altri admin ricevono **Preventivo accettato**, e i membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente)." },
         { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla." },
       ],
     },
@@ -449,7 +449,7 @@ const business: AreaText = {
           type: "steps",
           title: "Dal preventivo",
           items: [
-            "Quando il cliente accetta sulla pagina, apri il preventivo.",
+            "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
             "Nella scheda dell’accettazione, tocca **Crea gig dal preventivo** (o **Conferma e apri il gig** quando il preventivo ha già il suo evento in calendario).",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
@@ -463,7 +463,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "L’evento provvisorio diventa un gig confermato. Se il preventivo non aveva un evento (un preventivo vecchio), viene creato un nuovo gig confermato con data, locale, cliente e totale, e i musicisti del preventivo diventano la sua formazione con i loro compensi. Chi lo crea è confermato; agli altri viene chiesto di rispondere." },
-        { type: "note", tone: "tip", text: "Il sì del cliente sulla pagina non conferma da solo il gig: decidi tu quando, con uno dei pulsanti qui sopra. Registrare invece **Accettato** nell’app lo conferma subito." },
+        { type: "note", tone: "tip", text: "Il sì del cliente sulla pagina non conferma da solo il gig: decidi tu quando, con uno dei pulsanti qui sopra. Registrare invece **Accettato** nell’app lo conferma subito. In entrambi i casi i membri ricevono **Data confermata** (solo giorno, orario e luogo) appena il preventivo è accettato." },
         { type: "note", tone: "warning", text: "I musicisti scritti solo con il nome, senza un account BandWith, non si possono aggiungere a un gig. Se la formazione non è stata salvata, l’app dice “Gig creato, ma la formazione non è stata aggiunta. Aggiungi i musicisti nel gig.”" },
         {
           type: "roles",

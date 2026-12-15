@@ -973,6 +973,40 @@ function demoDateHolds(): Row[] {
     });
 }
 
+/** 246 as the server reads it (bw_my_quote_reminders). */
+function demoQuoteReminders(): Row[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows: Row[] = [];
+  const gigOf = (q: Row) => table('events').find((e) => e.band_id === q.band_id && (e.id === q.converted_to_event_id || e.quote_id === q.id));
+  const place = (q: Row, kind: string, acked: boolean): Row | null => {
+    const g = gigOf(q);
+    const date = String(g?.event_date || g?.date || q.event_date || '').slice(0, 10) || null;
+    if (String(q.status).toLowerCase() !== 'accepted' || (date && date < today)) return null;
+    if (kind === 'date_confirmed' && !date) return null;
+    if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    const admin = kind === 'create_gig';
+    return {
+      kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',
+      event_id: g?.id ?? null, event_date: date, start_time: g?.start_time ?? q.event_time_start ?? null, end_time: g?.end_time ?? q.event_time_end ?? null,
+      venue_name: g?.venue_name || q.venue_name || null, venue_city: g?.venue_city || q.venue_city || null,
+      client_name: admin ? q.client_name ?? null : null, title: admin ? q.event_name ?? null : null, accepted_at: admin ? q.accepted_at ?? q.responded_at ?? null : null, acked,
+    };
+  };
+  for (const q of table('quotes')) {
+    if (isDemoAdmin(q.band_id)) {
+      const r = place(q, 'create_gig', false);
+      if (r) rows.push(r);
+    }
+  }
+  for (const m of table('quote_date_reminders').filter((x) => x.user_id === demoUid())) {
+    const q = table('quotes').find((x) => x.id === m.quote_id);
+    if (!q || isDemoAdmin(q.band_id)) continue;
+    const r = place(q, 'date_confirmed', !!m.acked_at);
+    if (r) rows.push(r);
+  }
+  return rows.sort((a, b) => String(a.event_date ?? '9999').localeCompare(String(b.event_date ?? '9999')));
+}
+
 /** BEFORE INSERT: the server-side copy of the song, a pending row. */
 function fillSuggestion(row: Row) {
   const song = table('songs').find((s) => s.id === row.song_id);
@@ -1431,6 +1465,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 246: a quote accepted, Home's cards (admins: create the gig; members: Date confirmed).
+    case 'bw_my_quote_reminders':
+      data = demoQuoteReminders();
+      break;
+    case 'bw_quote_reminder_ack': {
+      const r = table('quote_date_reminders').find((x) => x.user_id === demoUid() && x.quote_id === args.p_quote_id && !x.acked_at);
+      if (r) {
+        r.acked_at = new Date().toISOString();
+        persist();
+      }
+      data = !!r;
+      break;
+    }
     // 226: what a visitor of bandwith.fun/g/<code> reads. Only the public fields.
     case 'bw_public_gig': {
       const gig = table('public_gigs').find((g) => g.code === args.p_code);
