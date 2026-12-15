@@ -4395,6 +4395,8 @@ const dict: Dictionary = {
   "Remove this file? Only you had it.": "Diese Datei entfernen? Nur du hattest sie.",
   "Couldn’t remove the file. Try again.": "Die Datei konnte nicht entfernt werden. Versuch es noch einmal.",
   "Only you see them": "Nur du siehst sie",
+  "Quote accepted – create the gig": "Angebot angenommen – Gig erstellen",
+  "Date confirmed": "Termin bestätigt",
   "Got it": "Verstanden",
   "Your notes and files are yours only: nobody else in the band sees them, admins included.": "Deine Notizen und Dateien gehören nur dir: niemand sonst in der Band sieht sie, auch keine Admins.",
   "Put a note on the whole song, a line, a word or a chord. In Live they show over the band’s version; turn My notes off to hide them.": "Setz eine Notiz zum ganzen Song, zu einer Zeile, einem Wort oder einem Akkord. In Live erscheinen sie über der Version der Band; schalte Meine Notizen aus, um sie auszublenden.",
@@ -5937,6 +5939,10 @@ const dict: Dictionary = {
   "Set band HQ": "Band-Basis festlegen",
   "Set it": "Festlegen",
   "{distance} one way": "{distance} einfache Strecke",
+  "Sending the update to {email}…": "Update wird an {email} gesendet…",
+  "Update emailed to {email}": "Update per E-Mail an {email} gesendet",
+  "Email the update to {name}": "Update per E-Mail an {name} senden",
+  "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Gerade ging eine E-Mail an {email}. Diese geht in {seconds} s raus. Lass diesen Bildschirm offen.",
 };
 
 export default dict;
