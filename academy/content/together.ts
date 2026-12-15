@@ -681,6 +681,7 @@ const together: AreaModule = {
           items: [
             'Filter with **ALL**, **DIRECT**, **BANDS** or **EVENTS**. Each filter shows its own unread count.',
             'Chats with unread messages come first. A row shows the name (" · Band" for the band chat), the time, the last message, and either the unread count or the ticks of your own last message.',
+            'Each band you are in has its band chat in the list from the start, even before anyone writes ("Say hi to the band"): tap it to open it.',
             'If you are in two or more bands, a row also shows which band it belongs to.',
             'A green dot on a direct chat means that person is online.',
             'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap **Clear search** to go back.',
@@ -716,7 +717,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'In **Chat**, tap the + (**New chat**) at the top.',
-            'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**.',
+            'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
             'Search and select a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
             'Tap the button at the bottom: **Message {name}** or **Open {name} chat**.',
           ],
@@ -732,8 +733,8 @@ const together: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**DIRECT** lists every member of your bands. **EVENT** lists every event of the bands you run.' },
-            { role: 'member', text: '**DIRECT** lists only the band **Admins** ("Direct messages are limited to band admins."). **EVENT** lists only the events you are on and did not decline.' },
+            { role: 'admin', text: '**DIRECT** lists every member of your bands. **EVENT** lists the events of the bands you run: upcoming ones first (the soonest on top), then a button that shows the past ones.' },
+            { role: 'member', text: '**DIRECT** lists the band **Admins**: to reach another member, write in the band chat (**Open band chat**). **EVENT** lists only the events you are on and did not decline.' },
           ],
         },
       ],
