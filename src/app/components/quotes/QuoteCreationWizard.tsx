@@ -62,7 +62,7 @@ import {
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
   getBandPricing,
-  pricingIsFallback,
+  isFallbackPricing,
   cachedBandCountry,
   DEFAULT_BAND_PRICING,
   calculateLineupBaseFromSettings,
@@ -744,6 +744,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Smart Initialization on Load
   const hasInitializedPricingRef = useRef(false);
+  // The band whose list last landed, and that list (to keep it over a later fallback, and
+  // to drop its add-ons from a new quote when the band changes).
+  const loadedPricingRef = useRef<{ bandId: string; settings: BandPricingSettings } | null>(null);
 
   useEffect(() => {
     const effectiveBandId = selectedBand?.id || 'default';
@@ -751,9 +754,23 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
     getBandPricing(effectiveBandId).then(settings => {
       if (isCancelled) return;
+      const last = loadedPricingRef.current;
+      const fallback = isFallbackPricing(settings);
+      // Offline with nothing cached the answer is the app's defaults, not the band's list:
+      // never "loaded" on them, and a list that already landed stays (Codex on #593).
+      if (fallback && last?.bandId === effectiveBandId) return;
+      if (last && last.bandId !== effectiveBandId && !initialData?.id) {
+        // Another band: the add-ons picked from the last band's list go (they would be
+        // saved at its prices); the new band's own and hand-typed lines stay.
+        const lastIds = new Set((last.settings.custom_services || []).map(srv => srv.id));
+        const nextIds = new Set(fallback ? [] : (settings.custom_services || []).map(srv => srv.id));
+        setCustomItems(prev => prev.filter(it => !lastIds.has(it.id) || nextIds.has(it.id)));
+      }
+      if (!fallback) {
+        loadedPricingRef.current = { bandId: effectiveBandId, settings };
+        setPricingLoadedFor(effectiveBandId);
+      }
       setPricingSettings(settings);
-      // Offline with nothing cached the answer is the app's defaults, not the band's list.
-      if (!pricingIsFallback(effectiveBandId)) setPricingLoadedFor(effectiveBandId);
 
       if (
         !hasInitializedPricingRef.current &&

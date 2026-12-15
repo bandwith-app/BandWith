@@ -765,23 +765,23 @@ export function cachedBandCountry(bandId: string | null | undefined): string | n
   }
 }
 
-/** Bands whose last getBandPricing answer was the app's defaults only because the band's
- * settings couldn't be read (offline, nothing cached): not the band's list. */
-const pricingFellBack = new Set<string>();
+/** The answers getBandPricing gave as the app's defaults because the band's settings
+ * couldn't be read (offline, nothing cached). Kept per answer, not per band, so two
+ * loads in flight never mark each other (Codex on #593). */
+const fallbackAnswers = new WeakSet<BandPricingSettings>();
 
 /**
- * True when the last getBandPricing(bandId) gave the app's defaults in place of the
- * band's settings it couldn't read (offline with nothing cached). The quote then
- * offers no add-on and guesses no tax word from them (Codex, 12-14).
+ * True when these settings are the app's defaults that getBandPricing answered in
+ * place of the band's settings it couldn't read (offline with nothing cached). The
+ * quote then offers no add-on and guesses no tax word from them (Codex, 12-14).
  */
-export function pricingIsFallback(bandId: string | null | undefined): boolean {
-  return pricingFellBack.has(bandId || 'default');
+export function isFallbackPricing(settings: BandPricingSettings): boolean {
+  return fallbackAnswers.has(settings);
 }
 
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
-  pricingFellBack.delete(effectiveId);
   // The band's row was read: with no settings in it, the defaults are the band's own.
   let readBand = effectiveId === 'default';
 
@@ -801,7 +801,8 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       const settings = data[0]?.private?.pricing_settings;
       if (!error && settings) {
         const normalized = normalizeBandPricingSettings(settings as BandPricingSettings, effectiveId);
-        localStorage.setItem(localKey, JSON.stringify(normalized));
+        // A full storage must not throw the band's settings away for the defaults.
+        try { localStorage.setItem(localKey, JSON.stringify(normalized)); } catch { /* storage unavailable */ }
         setActiveCurrency(normalized.currency, effectiveId);
         return normalized;
       }
@@ -821,8 +822,9 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     // Ignore JSON parse errors
   }
 
-  if (!readBand) pricingFellBack.add(effectiveId);
-  return normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+  const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+  if (!readBand) fallbackAnswers.add(defaults);
+  return defaults;
 }
 
 /**

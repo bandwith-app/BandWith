@@ -10,7 +10,7 @@ vi.mock('@/lib/currency', async (orig) => ({
 }));
 
 import { BAND_PRIVATE_COLUMNS, BAND_PUBLIC_COLUMNS, getBandPrivate, withBandPrivate } from '../bandPrivate';
-import { getBandPricing, pricingIsFallback } from '../pricing';
+import { getBandPricing, isFallbackPricing } from '../pricing';
 
 beforeEach(() => {
   rpc.mockReset();
@@ -80,12 +80,11 @@ describe('getBandPricing (077)', () => {
 });
 
 // 12-14 (Codex): offline with nothing cached, getBandPricing answers the app's
-// defaults; the quote must know they are not the band's list.
-describe('pricingIsFallback', () => {
+// defaults; the quote must know they are not the band's list. Marked per answer.
+describe('isFallbackPricing', () => {
   it('offline with nothing cached: the defaults are a fallback', async () => {
     rpc.mockRejectedValue(new Error('Failed to fetch'));
-    await getBandPricing('b1');
-    expect(pricingIsFallback('b1')).toBe(true);
+    expect(isFallbackPricing(await getBandPricing('b1'))).toBe(true);
   });
 
   it('offline with the band cached: the cached list is the band’s', async () => {
@@ -93,21 +92,38 @@ describe('pricingIsFallback', () => {
     rpc.mockRejectedValue(new Error('Failed to fetch'));
     const settings = await getBandPricing('b1');
     expect(settings.country).toBe('US');
-    expect(pricingIsFallback('b1')).toBe(false);
+    expect(isFallbackPricing(settings)).toBe(false);
   });
 
   it('an admin whose band never set its pricing: the defaults are the band’s own', async () => {
     rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: null } }], error: null });
-    await getBandPricing('b1');
-    expect(pricingIsFallback('b1')).toBe(false);
+    expect(isFallbackPricing(await getBandPricing('b1'))).toBe(false);
   });
 
-  it('a later load that reads the band clears the mark', async () => {
-    rpc.mockRejectedValueOnce(new Error('Failed to fetch'));
-    await getBandPricing('b1');
-    expect(pricingIsFallback('b1')).toBe(true);
-    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD' } } }], error: null });
-    await getBandPricing('b1');
-    expect(pricingIsFallback('b1')).toBe(false);
+  it('two loads in flight never mark each other (Codex on #593)', async () => {
+    let fail!: (e: Error) => void;
+    rpc.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    rpc.mockResolvedValueOnce({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD', country: 'US' } } }], error: null });
+    const first = getBandPricing('b1');
+    const second = await getBandPricing('b1');
+    fail(new Error('Failed to fetch'));
+    const firstAnswer = await first;
+    expect(isFallbackPricing(second)).toBe(false);
+    expect(second.country).toBe('US');
+    expect(firstAnswer.country).toBe('US'); // the second load cached it
+    expect(isFallbackPricing(firstAnswer)).toBe(false);
+  });
+
+  it('a full storage keeps the band’s settings, not the defaults (Codex on #593)', async () => {
+    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', currency: 'USD', country: 'US', custom_services: [] } } }], error: null });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      const settings = await getBandPricing('b1');
+      expect(settings.country).toBe('US');
+      expect(settings.custom_services).toEqual([]);
+      expect(isFallbackPricing(settings)).toBe(false);
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });

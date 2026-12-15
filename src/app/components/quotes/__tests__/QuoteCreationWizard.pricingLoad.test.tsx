@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 
 // Codex on main (12-14): until the band's price list has loaded, the quote showed
 // the app's default add-ons (with their default prices) and the tax word of the
@@ -11,22 +11,32 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
+const bandState = vi.hoisted(() => ({ band: { id: 'b1', name: 'Hudson Line', members: [] as unknown[] } }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] }, refreshMembers: vi.fn() }),
-  useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
+  useBand: () => ({ selectedBand: bandState.band, refreshMembers: vi.fn() }),
+  useOptionalBand: () => ({ selectedBand: bandState.band }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-const pricing = vi.hoisted(() => ({ release: [] as Array<() => void>, settings: {} as Record<string, unknown>, fallback: false }));
+const pricing = vi.hoisted(() => ({
+  release: [] as Array<() => void>,
+  settings: {} as Record<string, unknown>,
+  fallback: false,
+  fallbacks: new WeakSet<object>(),
+}));
 vi.mock('@/lib/services/pricing', async (orig) => {
   const real = (await orig()) as Record<string, unknown>;
   return {
     ...real,
-    pricingIsFallback: vi.fn(() => pricing.fallback),
+    isFallbackPricing: (s: object) => pricing.fallbacks.has(s),
     // Held until the test lets it land.
     getBandPricing: vi.fn(
       () =>
         new Promise((resolve) => {
-          pricing.release.push(() => resolve({ ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings }));
+          pricing.release.push(() => {
+            const answer = { ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings };
+            if (pricing.fallback) pricing.fallbacks.add(answer);
+            resolve(answer);
+          });
         }),
     ),
   };
@@ -51,6 +61,7 @@ afterEach(() => {
   cleanup();
   pricing.release = [];
   pricing.fallback = false;
+  bandState.band = { id: 'b1', name: 'Hudson Line', members: [] };
   localStorage.clear();
 });
 
@@ -74,7 +85,9 @@ async function openComposer(initialData: Record<string, unknown> = quote) {
 
 async function land() {
   await act(async () => {
-    pricing.release.forEach((r) => r());
+    const pending = pricing.release;
+    pricing.release = [];
+    pending.forEach((r) => r());
     await new Promise((r) => setTimeout(r, 20));
   });
 }
@@ -156,5 +169,44 @@ describe('quote: nothing from the price list before it has loaded', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(document.body.textContent).toMatch(/Net €999/);
     expect(document.body.textContent).not.toMatch(new RegExp(`Net €${(preset.price * 4).toLocaleString('en-US')}\\b`));
+  }, 20_000);
+
+  it('after the band’s list landed, a later offline answer (the defaults) does not replace it', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+
+    // A roster refresh asks again; this time the answer is the offline fallback.
+    bandState.band = { ...bandState.band, members: [{ user_id: 'u1', name: 'Lena P.', instrument: 'Keys', role: 'member' }] };
+    pricing.fallback = true;
+    pricing.settings = {};
+    view.rerender(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await land();
+    expect(screen.getByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(presetName) })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/VAT/);
+  }, 20_000);
+
+  it('switching band drops the add-ons picked from the last band’s list (never saved at its prices)', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
+    const onCreate = vi.fn();
+    const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
+    expect(document.body.textContent).toMatch(/\$400/);
+
+    bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
+    pricing.settings = { country: 'US', currency: 'USD', custom_services: [{ ...bandService, id: 'srv-horns', name: 'Horn section' }] };
+    view.rerender(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await land();
+    expect(await screen.findByRole('button', { name: /Horn section/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Sax on the rooftop/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = JSON.stringify(onCreate.mock.calls[0][0]);
+    expect(saved).not.toMatch(/Sax on the rooftop|srv-sax/);
   }, 20_000);
 });
