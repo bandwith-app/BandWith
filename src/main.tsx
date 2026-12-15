@@ -16,6 +16,7 @@ import { enableEdgeToEdge } from "./lib/systemBars";
 import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
+import { installSelectOnFocus } from "./lib/selectOnFocus";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { installStaleBuildReload } from "./lib/staleBuildReload";
@@ -49,6 +50,8 @@ installWebShell();
 installCrashReports();
 // The keyboard's window events (Keyboard plugin, iOS and Android); idle in a browser.
 installKeyboardInsets();
+// Tapping into a filled field selects its value, so typing replaces it (src/lib/selectOnFocus.ts).
+installSelectOnFocus();
 // Layout attributes (Duo rail, two panes, tablet width) on every platform, so
 // the iPad layout also runs in Safari and on desktop browsers.
 installDuoLayout();
