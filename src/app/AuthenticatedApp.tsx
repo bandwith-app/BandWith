@@ -5190,6 +5190,11 @@ export default function AuthenticatedApp() {
           <AnimatePresence key="nested-presence-1">
             {isCreateEventOpen && (!!editingEventData || createEventType !== "quote") && (
               <CreateEventModal
+                onResidencyCreated={(c) => {
+                  showAppToast(t('{n} nights created. The lineup gets one invite.', { n: c.nights }), 'success');
+                  refetchEvents();
+                  if (refetchDashboard) refetchDashboard();
+                }}
                 initialType={createEventType as any}
                 initialDate={createEventInitialDate || undefined}
                 layoutId={`create-button-${createEventType}`}

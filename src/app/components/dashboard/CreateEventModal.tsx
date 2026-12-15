@@ -25,6 +25,8 @@ import {
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
+import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
+import type { CreatedResidency } from '@/lib/services/residency';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -131,6 +133,8 @@ export const formatDurationOption = (m: number): string => {
 
 interface CreateEventModalProps {
   onClose: () => void;
+  /** 250: a residency was created from the wizard (every night at once). */
+  onResidencyCreated?: (created: CreatedResidency) => void;
   /**
    * Saves the gig. Resolves false when nothing was saved (the form stays open
    * with what the user typed); anything else means saved or queued offline.
@@ -396,6 +400,7 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onCreate,
+  onResidencyCreated,
   initialType,
   initialDate,
   bandMembers = [],
@@ -1901,6 +1906,23 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   // ── STEP 01: EVENT & LINEUP ─────────────────────────────────
+  // 250: a residency (same venue every week) from the gig wizard, admins only.
+  const residencyEntry =
+    !isEditing && modalCategory === 'gig' && isAdmin && selectedBand?.id ? (
+      <ResidencyEntry
+        bandId={selectedBand.id}
+        members={MEMBERS.filter((m) => !!m.user_id).map((m) => ({ user_id: m.user_id as string, name: m.name, initials: m.initials, instrument: m.instrument, role: m.role }))}
+        currentUserId={currentUserId}
+        currency={pricingSettings.currency}
+        defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
+        isAdmin
+        onCreated={(c) => {
+          onResidencyCreated?.(c);
+          onClose();
+        }}
+      />
+    ) : null;
+
   // Roster card: who's playing, folded to faces; Customize opens the rows.
   const renderRosterCard = () => (
     <>
@@ -1961,7 +1983,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── STEP 01: WHEN & WHERE ───────────────────────────────────
   const renderStep1 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {/* residency toggle slot: "One night | Residency" goes here (migration 250) */}
+      {residencyEntry}
       {renderDateField()}
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
@@ -2556,6 +2578,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
     const eventCard = (
       <ComposerCard n={1} title={t('Event')} done={doneEvent}>
+        {residencyEntry}
         {typeChips}
         {renderTitleField()}
         {renderClientField()}

@@ -3,6 +3,10 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Gig residencies (250)
+  "{n} nights created. The lineup gets one invite.": "{n} Abende angelegt. Das Line-up bekommt eine Einladung.",
+  "Create a residency: every night at once, one invite for the lineup.": "Leg eine Residency an: alle Abende auf einmal, eine Einladung fürs Line-up.",
+  "New residency": "Neue Residency",
+  "Same venue every week?": "Jede Woche dieselbe Location?",
   "Are you in for the residency?": "Bist du bei der Residency dabei?",
   "Answer once for every night. You can still change a single night later.": "Antworte einmal für alle Abende. Einzelne Abende kannst du später noch ändern.",
   "I'm in for all nights": "An allen Abenden dabei",
