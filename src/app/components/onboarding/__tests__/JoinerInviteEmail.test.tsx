@@ -51,6 +51,40 @@ describe('invite for another address (E-14)', () => {
     expect(screen.getByRole('button', { name: `Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
   });
 
+  it('with the invite link (256): ask the admins to let this account in, then wait for them', () => {
+    const onAsk = vi.fn();
+    const { rerender } = render(
+      <JoinerWelcomeBand
+        inviteData={invite}
+        onComplete={() => {}}
+        mismatch={{ invited: 'sam@example.com', current: HIDDEN }}
+        onSwitchAccount={() => {}}
+        onAskToJoin={onAsk}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: `Ask to join as ${HIDDEN}` }));
+    expect(onAsk).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign out and use sam@example.com' })).toBeTruthy();
+    const onCheck = vi.fn();
+    rerender(
+      <JoinerWelcomeBand
+        inviteData={invite}
+        onComplete={() => {}}
+        mismatch={{ invited: 'sam@example.com', current: HIDDEN }}
+        onSwitchAccount={() => {}}
+        onAskToJoin={onAsk}
+        request="pending"
+        onCheckAgain={onCheck}
+      />,
+    );
+    expect(screen.getByText('Waiting for an admin to approve')).toBeTruthy();
+    expect(screen.getByText(`Velvet Static’s admins got your request to join with ${HIDDEN}. You’ll get a notification when they answer.`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: `Ask to join as ${HIDDEN}` })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(onCheck).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign out and use sam@example.com' })).toBeTruthy();
+  });
+
   it('any other failure keeps Try again', () => {
     render(<JoinerWelcomeBand inviteData={invite} onComplete={() => {}} error="No connection." />);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();

@@ -102,6 +102,7 @@ import { homeAutoDetail, homeCovered, nextAutoDetailEvent } from "@/lib/homeAuto
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt } from "@/app/components/notifications/PendingInvitesPrompt";
+import { JoinRequestsPrompt } from "@/app/components/notifications/JoinRequestsPrompt";
 import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
 import { HomeView } from "@/app/views/HomeView";
@@ -5018,6 +5019,13 @@ export default function AuthenticatedApp() {
                 .then(() => selectBand(bandId))
                 .catch((e) => console.error('Error refreshing bands after joining:', e));
             }}
+          />
+          <JoinRequestsPrompt
+            key="join-requests"
+            userId={user?.id}
+            hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
+            onToast={(message, type) => setSaveToast({ message, type })}
+            onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
           />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"

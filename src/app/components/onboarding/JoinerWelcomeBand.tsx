@@ -21,6 +21,15 @@ interface JoinerWelcomeBandProps {
    */
   mismatch?: { invited: string; current: string } | null;
   onSwitchAccount?: () => void;
+  /**
+   * E-14 with migration 256: ask the band's admins to let this account in.
+   * `request` is that request's state once asked.
+   */
+  onAskToJoin?: () => void;
+  asking?: boolean;
+  request?: 'pending' | 'declined' | 'expired' | null;
+  onCheckAgain?: () => void;
+  checking?: boolean;
 }
 
 export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
@@ -30,6 +39,11 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
   error = null,
   mismatch = null,
   onSwitchAccount,
+  onAskToJoin,
+  asking = false,
+  request = null,
+  onCheckAgain,
+  checking = false,
 }) => {
   const t = useT();
   const [copied, setCopied] = useState(false);
@@ -92,16 +106,27 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
       bodyClassName="pt-10 gap-5 relative z-10"
       footer={mismatch ? (
         <div className="flex flex-col gap-2">
-          <PillButton onClick={onSwitchAccount}>
+          {request === 'pending' ? (
+            <PillButton onClick={onCheckAgain} loading={checking} aria-busy={checking} icon={<RefreshCw className="w-5 h-5" />}>
+              {t('Check again')}
+            </PillButton>
+          ) : request === null && onAskToJoin ? (
+            <PillButton onClick={onAskToJoin} loading={asking} aria-busy={asking}>
+              <span className="block max-w-[260px] truncate">{t('Ask to join as {email}', { email: mismatch.current })}</span>
+            </PillButton>
+          ) : null}
+          <PillButton variant={request === 'pending' || (request === null && onAskToJoin) ? 'outline' : 'primary'} onClick={onSwitchAccount}>
             <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
           </PillButton>
-          <PillButton variant="outline" onClick={() => void askAdmin()}>
-            <span className="block max-w-[260px] truncate">
-              {copied ? t('Copied') : inviterName
-                ? t('Ask {admin} to invite {email}', { admin: inviterName, email: mismatch.current })
-                : t('Ask an admin to invite {email}', { email: mismatch.current })}
-            </span>
-          </PillButton>
+          {request !== 'pending' && !(request === null && onAskToJoin) && (
+            <PillButton variant="outline" onClick={() => void askAdmin()}>
+              <span className="block max-w-[260px] truncate">
+                {copied ? t('Copied') : inviterName
+                  ? t('Ask {admin} to invite {email}', { admin: inviterName, email: mismatch.current })
+                  : t('Ask an admin to invite {email}', { email: mismatch.current })}
+              </span>
+            </PillButton>
+          )}
         </div>
       ) : (
         <PillButton
@@ -230,6 +255,15 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
           <p className="bw-label-sm truncate">{youMeta}</p>
         </div>
       </motion.div>
+
+      {mismatch && request === 'pending' && (
+        <div role="status" className="bg-muted rounded-[24px] px-4 py-3 flex flex-col gap-1">
+          <p className="bw-h3">{t('Waiting for an admin to approve')}</p>
+          <p className="bw-body-sm text-muted-foreground">
+            {t('{band}’s admins got your request to join with {email}. You’ll get a notification when they answer.', { band: bandName, email: mismatch.current })}
+          </p>
+        </div>
+      )}
 
       {error && (
         <div

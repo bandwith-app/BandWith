@@ -120,6 +120,7 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/gear/KitDetail.tsx': { pane: 'kit page: covers the gear hub on one page, beside the kit list on two' },
   '/src/app/components/notifications/UrgentNotificationPopup.tsx': 'modal',
   '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
+  '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
   '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
   '/src/app/components/quotes/QuoteClientLink.tsx': { inline: 'confirm card inside the quote detail' },
   '/src/app/components/rehearsal/RehearsalPollCard.tsx': { inline: 'withdraw confirm inside the poll card' },

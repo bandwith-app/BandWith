@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les résultats de recherche masquent en partie les e-mails (par exemple gi•••@…), sauf si tu saisis l’adresse exacte. Les personnes déjà dans le groupe n’apparaissent pas." },
         { type: "shot", id: "people-invite", caption: "La feuille Inviter un membre avec la recherche, les résultats et le choix du rôle." },
-        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. La personne doit se connecter avec cette adresse pour rejoindre le groupe." },
+        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Si ça ne marche pas",
           items: [
-            "« Cette invitation a été envoyée à une autre adresse » veut dire que tu es connecté avec une autre adresse. Déconnecte-toi et utilise celle qui a été invitée.",
+            "« Cette invitation a été envoyée à une autre adresse » veut dire que tu es connecté avec une autre adresse. Demande à rejoindre avec l’adresse que tu utilises : tu vois **En attente de l’accord d’un admin** jusqu’à ce qu’un admin réponde, et **Vérifier à nouveau** regarde tout de suite. Ou déconnecte-toi et utilise l’adresse invitée.",
             "« Cette invitation a expiré » ou « n’est plus valable » : demande à un admin de t’inviter à nouveau.",
             "« Ça ne ressemble pas à un code d’invitation » : colle le code complet ou le lien entier.",
           ],

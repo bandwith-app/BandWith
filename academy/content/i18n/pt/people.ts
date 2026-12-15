@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: 'note', tone: 'privacy', text: 'Os resultados da busca mostram os e-mails parcialmente ocultos (por exemplo gi•••@…), a não ser que você digite o endereço exato. Quem já está na banda não aparece.' },
         { type: 'shot', id: 'people-invite', caption: 'A janela Convidar membro com a busca, os resultados e a escolha da função.' },
-        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. A pessoa precisa entrar com esse endereço para participar.' },
+        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado.' },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Se não funcionar',
           items: [
-            '“Este convite foi enviado para outro e-mail” quer dizer que você entrou com outro endereço. Saia e use o endereço convidado.',
+            '“Este convite foi enviado para outro e-mail” quer dizer que você entrou com outro endereço. Peça para entrar com o endereço que você usa: você vê **Aguardando a aprovação de um admin** até um admin responder, e **Verificar de novo** confere na hora. Ou saia da conta e use o endereço convidado.',
             '“Este convite expirou” ou “não é mais válido”: peça a um admin para convidar você de novo.',
             '“Isso não parece um código de convite”: cole o código completo ou o link inteiro.',
           ],
