@@ -401,7 +401,7 @@ export const liveV2Articles: Article[] = [
         title: "Open the tempo map",
         items: [
           "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
-          "Go to step 2, **Details · optional**, and tap **Tempo map** under the tempo tools. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
+          "Go to step 2, **Details · optional**, open **Advanced** and tap **Tempo map** under the tempo tools. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
         ],
       },
       {
@@ -517,7 +517,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Open Sync lines",
-        items: ["In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.", "Go to step 2, **Details · optional**, and tap **Sync lines**, under **Tempo map**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
+        items: ["In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.", "Go to step 2, **Details · optional**, open **Advanced** and tap **Sync lines**, under **Tempo map**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
       },
       {
         type: "steps",
@@ -560,7 +560,7 @@ export const liveV2Articles: Article[] = [
         title: "Mark the sections",
         items: [
           "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
-          "Go to step 2, **Details · optional**, and tap **Sections on this track**, under **Tempo map**. The row shows **As written** or the sections marked.",
+          "Go to step 2, **Details · optional**, open **Advanced** and tap **Sections on this track**, under **Tempo map**. The row shows **As written** or the sections marked.",
           "Under **Order**, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.",
           "Under **Add a section**, tap a section's name to add it at the end, for example a chorus the recording plays once more.",
           "Tap **Save**. It is saved on the song straight away.",

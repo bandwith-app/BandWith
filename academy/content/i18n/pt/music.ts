@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Duração**", "Minutos e segundos em duas caixas (min : seg). Usada nos totais das setlists."],
             ["**BPM**", "Andamento, até 3 dígitos. O clique do Live usa esse valor."],
             ["**Tom**", "Escolhido na lista: os 12 tons maiores e os 12 menores, com bemóis e sustenidos (Bb, F#m…). Aparece na lista, no palco e no controle de transposição do leitor."],
-            ["**Compasso**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]."],
+            ["**Compasso**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]. Em **Avançado**."],
             ["**Contagem**", "**1 compasso** ou **2 compassos**, e o tempo em que a banda entra: **Começa no tempo 1**, a não ser que você o mude com − e +."],
             ["**Tocada com playback**", "A música não tem contagem no palco: o playback dá a entrada à banda."],
             ["**Tap**, **BPM da gravação**, ÷2 / ×2", "Ferramentas embaixo do BPM para achar o andamento. Veja [[transpose-and-tempo]]."],
@@ -1662,7 +1662,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abra a página da música, toque em **Opções** (•••) e **Editar**, depois em **Próximo** para chegar a **Detalhes · opcional**.",
-            "Embaixo de **BPM** e **Tom**, escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
+            "Embaixo de **BPM** e **Tom**, toque em **Avançado** e escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro compasso conta em meio tempo.",
             "A linha embaixo diz onde a banda entra. **Começa no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em − (**Um tempo antes**): em 4/4, **Começa no tempo 4** é um tempo antes do compasso. Toque em + (**Um tempo depois**) para voltar.",
             "Se a música é tocada com playback, ative **Tocada com playback**: a banda segue a ordem da gravação, e o playback começa alinhado com o compasso 1 depois da contagem.",

@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Durata**", "Minuti e secondi in due caselle (min : sec). Serve per i totali delle scalette."],
             ["**BPM**", "Il tempo, fino a 3 cifre. Lo usa il click di Live."],
             ["**Tonalità**", "Si sceglie dall’elenco: le 12 tonalità maggiori e le 12 minori, con bemolle e diesis (Bb, F#m…). Compare nell’elenco, sul palco e nel controllo di trasposizione del lettore."],
-            ["**Tempo (metro)**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il conteggio. Se non ne scegli uno, vale quello della griglia accordi, altrimenti 4/4. Vedi [[song-live-settings]]."],
+            ["**Tempo (metro)**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il conteggio. Se non ne scegli uno, vale quello della griglia accordi, altrimenti 4/4. Vedi [[song-live-settings]]. Sotto **Avanzate**."],
             ["**Conteggio**", "**1 battuta** o **2 battute**, e il movimento su cui entra la band: **Parte sul movimento 1**, a meno che tu non lo sposti con − e +."],
             ["**Suonato con una base**", "Il brano non ha conteggio sul palco: è la base a far partire la band."],
             ["**Tap**, **BPM dalla registrazione**, ÷2 / ×2", "Strumenti sotto il BPM per trovare il tempo. Vedi [[transpose-and-tempo]]."],
@@ -1666,7 +1666,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri la pagina del brano, tocca **Opzioni** (•••) e **Modifica**, poi **Avanti** per arrivare a **Dettagli · opzionale**.",
-            "Sotto **BPM** e **Tonalità**, scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
+            "Sotto **BPM** e **Tonalità**, tocca **Avanzate**, poi scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "Sotto **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima battuta conta a metà tempo.",
             "La riga sotto dice dove entra la band. **Parte sul movimento 1** è il primo movimento della battuta. Se il brano parte prima, tocca − (**Un movimento prima**): in 4/4, **Parte sul movimento 4** è un movimento prima della battuta. Tocca + (**Un movimento dopo**) per tornare indietro.",
             "Se il brano si suona con una base, attiva **Suonato con una base**: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",

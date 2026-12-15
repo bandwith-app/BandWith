@@ -156,7 +156,7 @@ const music: AreaModule = {
             ["**Duration**", "Minutes and seconds in two boxes (min : sec). Used for setlist totals."],
             ["**BPM**", "Tempo, up to 3 digits. Live's click uses it."],
             ["**Key**", "Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control."],
-            ["**Time signature**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]."],
+            ["**Time signature**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]. Under **Advanced**."],
             ["**Count-in**", "**1 bar** or **2 bars**, and the beat the band comes in on: **Starts on beat 1** unless you move it with − and +."],
             ["**Played with a backing track**", "The song gets no count-in on stage: the track starts the band."],
             ["**Tap**, **BPM from the recording**, ÷2 / ×2", "Tools under BPM to find the tempo. See [[transpose-and-tempo]]."],
@@ -1676,7 +1676,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open the song's page, tap **Options** (•••) and **Edit**, then **Next** to reach **Details · optional**.",
-            "Under **BPM** and **Key**, pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
+            "Under **BPM** and **Key**, tap **Advanced**, then pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
             "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
             "The line below says where the band comes in. **Starts on beat 1** is the first beat of the bar. If the song starts earlier, tap − (**One beat earlier**): in 4/4, **Starts on beat 4** is one beat before the bar. Tap + (**One beat later**) to go back.",
             "If the song is played with a backing track, turn on **Played with a backing track**: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.",

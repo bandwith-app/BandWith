@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Tempo-Map öffnen",
         items: [
           "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.",
-          "Geh zu Schritt 2, **Details · optional**, und tippe unter den Tempo-Werkzeugen auf **Tempo-Map**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
+          "Geh zu Schritt 2, **Details · optional**, öffne **Erweitert** und tippe unter den Tempo-Werkzeugen auf **Tempo-Map**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
         ],
       },
       {
@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Zeilen synchronisieren öffnen",
-        items: ["Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.", "Geh zu Schritt 2, **Details · optional**, und tippe unter **Tempo-Map** auf **Zeilen synchronisieren**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**."],
+        items: ["Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.", "Geh zu Schritt 2, **Details · optional**, öffne **Erweitert** und tippe unter **Tempo-Map** auf **Zeilen synchronisieren**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**."],
       },
       {
         type: "steps",
@@ -555,7 +555,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Teile markieren",
         items: [
           "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.",
-          "Geh zu Schritt 2, **Details · optional**, und tippe unter **Tempo-Map** auf **Teile dieses Tracks**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
+          "Geh zu Schritt 2, **Details · optional**, öffne **Erweitert** und tippe unter **Tempo-Map** auf **Teile dieses Tracks**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
           "Nimm unter **Reihenfolge** mit × die Teile heraus, die die Aufnahme auslässt, und bring die anderen mit den Pfeilen in die Reihenfolge der Aufnahme.",
           "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende zu setzen, zum Beispiel einen Refrain, den die Aufnahme noch einmal spielt.",
           "Tippe auf **Speichern**. Es wird sofort beim Song gespeichert.",

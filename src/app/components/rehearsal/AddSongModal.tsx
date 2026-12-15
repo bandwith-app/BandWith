@@ -19,6 +19,7 @@ import {
   Link as LinkIcon,
   Disc3,
   AlertTriangle,
+  ChevronDown,
 } from '@/app/components/icons';
 import { IconButton, NavBackButton, PillButton, PillField, Selector, FormError } from '@/app/components/bw';
 import { useRailAction } from '@/lib/railActions';
@@ -145,6 +146,14 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   const [key, setKey] = useState('');
   // Live mode (171): time signature, count-in, pickup, backing track.
   const [liveTempo, setLiveTempo] = useState<LiveTempoValues>(LIVE_TEMPO_DEFAULTS);
+  // Live and sync settings fold away (first-time clarity, owner 12-15); a song that already has them opens it.
+  const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
+  const liveCustomized =
+    liveTempo.timeSignature !== LIVE_TEMPO_DEFAULTS.timeSignature ||
+    liveTempo.countInBars !== LIVE_TEMPO_DEFAULTS.countInBars ||
+    liveTempo.pickupBeats !== LIVE_TEMPO_DEFAULTS.pickupBeats ||
+    liveTempo.backingTrack !== LIVE_TEMPO_DEFAULTS.backingTrack;
+  const showAdvanced = advancedOpen ?? liveCustomized;
   /** Semitones moved with Transpose in this edit. */
   const [transposed, setTransposed] = useState(0);
   // Duration as minutes + seconds (number pads have no ":").
@@ -560,6 +569,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     setBpm('');
     setKey('');
     setLiveTempo(LIVE_TEMPO_DEFAULTS);
+    setAdvancedOpen(null);
     setDurMin('');
     setDurSec('');
     setTransposed(0);
@@ -800,46 +810,66 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 moved={transposed}
                 onTranspose={transposeSong}
               />
-              <LiveTempoFields value={liveTempo} onChange={setLiveTempo} chartTime={chordChart?.time} />
-              {/* Live v2 (part T): the track's tempo map, for an admin, on a stored track. */}
-              <TempoMapField
-                bandId={bandId}
-                isAdmin={isAdmin}
-                songId={song?.id}
-                songTitle={title || song?.title}
-                audio={existingAudio}
-                pendingAudio={!!audioFile}
-                bpm={Number(bpm) > 0 ? Number(bpm) : null}
-                meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
-                onBpm={(v) => setBpm(String(v).slice(0, 3))}
-              />
-              {/* Live-ready songs (part 4, D4): the sections a cut track plays, in its order. */}
-              <TrackSectionsField
-                bandId={bandId}
-                isAdmin={isAdmin}
-                songId={song?.id}
-                songTitle={title || song?.title}
-                audio={existingAudio}
-                pendingAudio={!!audioFile}
-                lyrics={lyrics}
-                chart={chordChart}
-                timeSignature={liveTempo.timeSignature || null}
-                onSaved={() => setTrackSectionsRev((n) => n + 1)}
-              />
-              {/* Live-ready songs (part 3): where each line starts, tapped along with the track or in bars per line. */}
-              <SyncLinesField
-                bandId={bandId}
-                isAdmin={isAdmin}
-                songId={song?.id}
-                songTitle={title || song?.title}
-                lyrics={lyrics}
-                bpm={Number(bpm) > 0 ? Number(bpm) : null}
-                timeSignature={liveTempo.timeSignature || null}
-                meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
-                audio={existingAudio}
-                pendingAudio={!!audioFile}
-                trackSectionsRev={trackSectionsRev}
-              />
+              {/* Live mode and sync: folded away until wanted. */}
+              <div className="flex flex-col gap-4 rounded-[20px] border border-border px-4 py-3">
+                <button
+                  type="button"
+                  aria-expanded={showAdvanced}
+                  aria-controls="add-song-advanced"
+                  onClick={() => setAdvancedOpen(!showAdvanced)}
+                  className="flex items-center justify-between gap-3 text-left min-h-11"
+                >
+                  <span className="flex flex-col gap-0.5 min-w-0">
+                    <span className="bw-label-md">{t('Advanced')}</span>
+                    <span className="bw-body-sm text-muted-foreground">{t('For Live: time signature, count-in, backing track, tempo map and line sync')}</span>
+                  </span>
+                  <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', showAdvanced && 'rotate-180')} aria-hidden />
+                </button>
+                {showAdvanced && (
+                  <div id="add-song-advanced" className="flex flex-col gap-4">
+                <LiveTempoFields value={liveTempo} onChange={setLiveTempo} chartTime={chordChart?.time} />
+                {/* Live v2 (part T): the track's tempo map, for an admin, on a stored track. */}
+                <TempoMapField
+                  bandId={bandId}
+                  isAdmin={isAdmin}
+                  songId={song?.id}
+                  songTitle={title || song?.title}
+                  audio={existingAudio}
+                  pendingAudio={!!audioFile}
+                  bpm={Number(bpm) > 0 ? Number(bpm) : null}
+                  meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
+                  onBpm={(v) => setBpm(String(v).slice(0, 3))}
+                />
+                {/* Live-ready songs (part 4, D4): the sections a cut track plays, in its order. */}
+                <TrackSectionsField
+                  bandId={bandId}
+                  isAdmin={isAdmin}
+                  songId={song?.id}
+                  songTitle={title || song?.title}
+                  audio={existingAudio}
+                  pendingAudio={!!audioFile}
+                  lyrics={lyrics}
+                  chart={chordChart}
+                  timeSignature={liveTempo.timeSignature || null}
+                  onSaved={() => setTrackSectionsRev((n) => n + 1)}
+                />
+                {/* Live-ready songs (part 3): where each line starts, tapped along with the track or in bars per line. */}
+                <SyncLinesField
+                  bandId={bandId}
+                  isAdmin={isAdmin}
+                  songId={song?.id}
+                  songTitle={title || song?.title}
+                  lyrics={lyrics}
+                  bpm={Number(bpm) > 0 ? Number(bpm) : null}
+                  timeSignature={liveTempo.timeSignature || null}
+                  meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
+                  audio={existingAudio}
+                  pendingAudio={!!audioFile}
+                  trackSectionsRev={trackSectionsRev}
+                />
+                  </div>
+                )}
+              </div>
 
               {/* Genre tags: used to filter the library when building a setlist */}
               <fieldset className="flex flex-col gap-2 pt-2">

@@ -134,7 +134,7 @@ const music: AreaText = {
             ["**Duración**", "Minutos y segundos en dos casillas (min : seg). Sirve para los totales de las setlists."],
             ["**BPM**", "El tempo, hasta 3 cifras. Lo usa el clic del Live."],
             ["**Tono**", "Se elige de la lista: las 12 tonalidades mayores y las 12 menores, con bemoles y sostenidos (Bb, F#m…). Se muestra en la lista, en el escenario y en el control de transporte del lector."],
-            ["**Compás**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usan el clic y la cuenta de entrada. Si no eliges ninguno, se usa el del cuadro de acordes; si no, 4/4. Consulta [[song-live-settings]]."],
+            ["**Compás**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usan el clic y la cuenta de entrada. Si no eliges ninguno, se usa el del cuadro de acordes; si no, 4/4. Consulta [[song-live-settings]]. En **Avanzado**."],
             ["**Cuenta**", "**1 compás** o **2 compases**, y el tiempo en el que entra la banda: **Empieza en el tiempo 1**, salvo que lo muevas con − y +."],
             ["**Se toca con pista de acompañamiento**", "La canción no tiene cuenta de entrada en el escenario: la pista arranca a la banda."],
             ["**Tap**, **BPM de la grabación**, ÷2 / ×2", "Herramientas debajo de BPM para encontrar el tempo. Consulta [[transpose-and-tempo]]."],
@@ -1537,7 +1537,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre la página de la canción, toca **Opciones** (•••) y **Editar**, y luego **Siguiente** para llegar a **Detalles · opcional**.",
-            "Debajo de **BPM** y **Tono**, elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
+            "Debajo de **BPM** y **Tono**, toca **Avanzado** y elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "En **Cuenta**, elige **1 compás** o **2 compases**. Dos compases van bien en las canciones lentas: el primero se cuenta a medio tiempo.",
             "La línea de debajo dice dónde entra la banda. **Empieza en el tiempo 1** es el primer tiempo del compás. Si la canción empieza antes, toca − (**Un tiempo antes**): en 4/4, **Empieza en el tiempo 4** es un tiempo antes del compás. Toca + (**Un tiempo después**) para volver.",
             "Si la canción se toca con una pista de acompañamiento, activa **Se toca con pista de acompañamiento**: la banda sigue el orden de la grabación, y la pista empieza alineada con el compás 1 después de la cuenta.",

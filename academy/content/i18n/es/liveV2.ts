@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Abrir el mapa de tempo",
         items: [
           "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.",
-          "Ve al paso 2, **Detalles · opcional**, y toca **Mapa de tempo** bajo las herramientas de tempo. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
+          "Ve al paso 2, **Detalles · opcional**, abre **Avanzado** y toca **Mapa de tempo** bajo las herramientas de tempo. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
         ],
       },
       {
@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Abre Sincronizar líneas",
-        items: ["En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.", "Ve al paso 2, **Detalles · opcional**, y toca **Sincronizar líneas**, bajo **Mapa de tempo**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**."],
+        items: ["En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.", "Ve al paso 2, **Detalles · opcional**, abre **Avanzado** y toca **Sincronizar líneas**, bajo **Mapa de tempo**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**."],
       },
       {
         type: "steps",
@@ -555,7 +555,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Marcar las secciones",
         items: [
           "En el Repertorio, toca la canción, luego **Opciones** (•••) y **Editar**.",
-          "Ve al paso 2, **Detalles · opcional**, y toca **Secciones de esta pista**, bajo **Mapa de tempo**. La fila muestra **Como está escrito** o las secciones marcadas.",
+          "Ve al paso 2, **Detalles · opcional**, abre **Avanzado** y toca **Secciones de esta pista**, bajo **Mapa de tempo**. La fila muestra **Como está escrito** o las secciones marcadas.",
           "En **Orden**, quita con × las secciones que la grabación se salta y mueve las demás con las flechas al orden de la grabación.",
           "En **Añadir una sección**, toca el nombre de una sección para añadirla al final, por ejemplo un estribillo que la grabación repite.",
           "Toca **Guardar**. Se guarda en la canción al momento.",

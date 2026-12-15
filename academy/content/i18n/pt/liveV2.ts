@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Abrir o mapa de andamento",
         items: [
           "No Repertório, toque na música e depois em **Opções** (•••) e **Editar**.",
-          "Vá para o passo 2, **Detalhes · opcional**, e toque em **Mapa de andamento** abaixo das ferramentas de andamento. A linha mostra o que está salvo: **Nenhum**, **Um só andamento do início ao fim**, o número de mudanças de andamento, ou **Feito para outro playback**.",
+          "Vá para o passo 2, **Detalhes · opcional**, abra **Avançado** e toque em **Mapa de andamento** abaixo das ferramentas de andamento. A linha mostra o que está salvo: **Nenhum**, **Um só andamento do início ao fim**, o número de mudanças de andamento, ou **Feito para outro playback**.",
         ],
       },
       {
@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Abra Sincronizar linhas",
-        items: ["No Repertório, toque na música e depois em **Opções** (•••) e **Editar**.", "Vá para o passo 2, **Detalhes · opcional**, e toque em **Sincronizar linhas**, abaixo de **Mapa de andamento**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**."],
+        items: ["No Repertório, toque na música e depois em **Opções** (•••) e **Editar**.", "Vá para o passo 2, **Detalhes · opcional**, abra **Avançado** e toque em **Sincronizar linhas**, abaixo de **Mapa de andamento**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**."],
       },
       {
         type: "steps",
@@ -555,7 +555,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Marcar as seções",
         items: [
           "No Repertório, toque na música, depois em **Opções** (•••) e **Editar**.",
-          "Vá ao passo 2, **Detalhes · opcional**, e toque em **Seções desta faixa**, abaixo de **Mapa de andamento**. A linha mostra **Como está escrito** ou as seções marcadas.",
+          "Vá ao passo 2, **Detalhes · opcional**, abra **Avançado** e toque em **Seções desta faixa**, abaixo de **Mapa de andamento**. A linha mostra **Como está escrito** ou as seções marcadas.",
           "Em **Ordem**, tire com × as seções que a gravação pula e mova as outras com as setas para a ordem da gravação.",
           "Em **Adicionar uma seção**, toque no nome de uma seção para pô-la no fim, por exemplo um refrão que a gravação repete.",
           "Toque em **Salvar**. Fica salvo na música na hora.",

@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Aprire la mappa del tempo",
         items: [
           "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.",
-          "Vai al passo 2, **Dettagli · opzionale**, e tocca **Mappa del tempo** sotto gli strumenti del tempo. La riga mostra cosa è salvato: **Nessuno**, **Un solo tempo per tutto il brano**, il numero di cambi di tempo, oppure **Fatta per un’altra base**.",
+          "Vai al passo 2, **Dettagli · opzionale**, apri **Avanzate** e tocca **Mappa del tempo** sotto gli strumenti del tempo. La riga mostra cosa è salvato: **Nessuno**, **Un solo tempo per tutto il brano**, il numero di cambi di tempo, oppure **Fatta per un’altra base**.",
         ],
       },
       {
@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Apri Sincronizza righe",
-        items: ["Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.", "Vai al passo 2, **Dettagli · opzionale**, e tocca **Sincronizza righe**, sotto **Mappa del tempo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia** oppure **Sincronizzate: battute per riga**."],
+        items: ["Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.", "Vai al passo 2, **Dettagli · opzionale**, apri **Avanzate** e tocca **Sincronizza righe**, sotto **Mappa del tempo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia** oppure **Sincronizzate: battute per riga**."],
       },
       {
         type: "steps",
@@ -555,7 +555,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Segna le sezioni",
         items: [
           "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.",
-          "Vai al passo 2, **Dettagli · opzionale**, e tocca **Sezioni di questa traccia**, sotto **Mappa del tempo**. La riga mostra **Come scritto** o le sezioni segnate.",
+          "Vai al passo 2, **Dettagli · opzionale**, apri **Avanzate** e tocca **Sezioni di questa traccia**, sotto **Mappa del tempo**. La riga mostra **Come scritto** o le sezioni segnate.",
           "In **Ordine**, togli con × le sezioni che la registrazione salta e sposta le altre con le frecce nell’ordine della registrazione.",
           "In **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.",
           "Tocca **Salva**. Si salva subito sul brano.",

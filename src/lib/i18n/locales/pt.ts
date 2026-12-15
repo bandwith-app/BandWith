@@ -5684,6 +5684,8 @@ const dict: Dictionary = {
   "Lines need a new sync: the words changed.": "As linhas precisam ser sincronizadas de novo: a letra mudou.",
   "Sync the lines again in the song’s form, under Sync lines.": "Sincronize as linhas de novo na ficha da música, em Sincronizar linhas.",
   "Sync lines": "Sincronizar linhas",
+  "Advanced": "Avançado",
+  "For Live: time signature, count-in, backing track, tempo map and line sync": "Para o Live: compasso, contagem, playback, mapa de andamento e sincronia das linhas",
   "Save the song with its new words first.": "Primeiro salve a música com a letra nova.",
   "Save the song with its new tempo first.": "Primeiro salve a música com o novo andamento.",
   "Set the tempo first.": "Primeiro defina o andamento.",

@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Durée**", "Minutes et secondes dans deux cases (min : s). Sert aux totaux des setlists."],
             ["**BPM**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise."],
             ["**Tonalité**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
-            ["**Mesure**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
+            ["**Mesure**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]. Dans **Avancé**."],
             ["**Décompte**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Commence sur le temps 1**, sauf si tu le déplaces avec − et +."],
             ["**Joué avec une bande**", "Le morceau n’a pas de décompte sur scène : la bande lance le groupe."],
             ["**Tap**, **BPM depuis l’enregistrement**, ÷2 / ×2", "Des outils sous le BPM pour trouver le tempo. Voir [[transpose-and-tempo]]."],
@@ -1662,7 +1662,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre la page du morceau, touche **Options** (•••) et **Modifier**, puis **Suivant** pour arriver à **Détails · optionnel**.",
-            "Sous **BPM** et **Tonalité**, choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
+            "Sous **BPM** et **Tonalité**, touche **Avancé**, puis choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première mesure compte à mi-tempo.",
             "La ligne en dessous indique où le groupe entre. **Commence sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche − (**Un temps plus tôt**) : en 4/4, **Commence sur le temps 4** est un temps avant la mesure. Touche + (**Un temps plus tard**) pour revenir.",
             "Si le morceau se joue avec une bande, active **Joué avec une bande** : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",

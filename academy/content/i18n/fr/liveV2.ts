@@ -396,7 +396,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Ouvrir la carte de tempo",
         items: [
           "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.",
-          "Va à l’étape 2, **Détails · optionnel**, et touche **Carte de tempo** sous les outils de tempo. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
+          "Va à l’étape 2, **Détails · optionnel**, ouvre **Avancé** et touche **Carte de tempo** sous les outils de tempo. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
         ],
       },
       {
@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Ouvre Synchroniser les lignes",
-        items: ["Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.", "Va à l’étape 2, **Détails · optionnel**, et touche **Synchroniser les lignes**, sous **Carte de tempo**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**."],
+        items: ["Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.", "Va à l’étape 2, **Détails · optionnel**, ouvre **Avancé** et touche **Synchroniser les lignes**, sous **Carte de tempo**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**."],
       },
       {
         type: "steps",
@@ -555,7 +555,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Marquer les sections",
         items: [
           "Dans le Répertoire, touchez le morceau, puis **Options** (•••) et **Modifier**.",
-          "Allez à l’étape 2, **Détails · optionnel**, et touchez **Sections de cette piste**, sous **Carte de tempo**. La ligne affiche **Comme écrit** ou les sections marquées.",
+          "Allez à l’étape 2, **Détails · optionnel**, ouvre **Avancé** et touche **Sections de cette piste**, sous **Carte de tempo**. La ligne affiche **Comme écrit** ou les sections marquées.",
           "Sous **Ordre**, retirez avec × les sections que l’enregistrement saute et déplacez les autres avec les flèches dans l’ordre de l’enregistrement.",
           "Sous **Ajouter une section**, touchez le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
           "Touchez **Enregistrer**. C’est enregistré tout de suite sur le morceau.",

@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Dauer**", "Minuten und Sekunden in zwei Feldern (Min : Sek). Wird für die Summen der Setlists verwendet."],
             ["**BPM**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es."],
             ["**Tonart**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
-            ["**Taktart**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
+            ["**Taktart**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]. Unter **Erweitert**."],
             ["**Einzählen**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Beginnt auf Schlag 1**, außer du verschiebst ihn mit − und +."],
             ["**Mit Playback gespielt**", "Der Song wird auf der Bühne nicht eingezählt: Das Playback startet die Band."],
             ["**Tap**, **BPM aus der Aufnahme**, ÷2 / ×2", "Werkzeuge unter BPM, um das Tempo zu finden. Siehe [[transpose-and-tempo]]."],
@@ -1662,7 +1662,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne die Seite des Songs, tippe auf **Optionen** (•••) und **Ändern**, dann auf **Weiter**, um zu **Details · optional** zu kommen.",
-            "Wähle unter **BPM** und **Tonart** die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
+            "Tippe unter **BPM** und **Tonart** auf **Erweitert** und wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste Takt zählt im halben Tempo.",
             "Die Zeile darunter sagt, wo die Band einsetzt. **Beginnt auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf − (**Einen Schlag früher**): Im 4/4 ist **Beginnt auf Schlag 4** ein Schlag vor dem Takt. Tippe auf + (**Einen Schlag später**), um zurückzugehen.",
             "Wird der Song mit Playback gespielt, schalte **Mit Playback gespielt** ein: Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen passend zu Takt 1.",
