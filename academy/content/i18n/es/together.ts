@@ -536,6 +536,7 @@ const together: AreaText = {
           items: [
             "Filtra con **TODO**, **DIRECTOS**, **BANDAS** o **EVENTOS**. Cada filtro muestra su propio número de mensajes sin leer.",
             "Los chats con mensajes sin leer van primero. Una fila muestra el nombre (« · Banda» para el chat de la banda), la hora, el último mensaje y el número de no leídos o los ticks de tu último mensaje.",
+            "Cada banda en la que estás tiene su chat de la banda en la lista desde el principio, incluso antes de que alguien escriba («Saluda a la banda»): tócalo para abrirlo.",
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
             "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca **Borrar búsqueda** para volver.",
@@ -567,7 +568,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "En **Chat**, toca el + (**Nuevo chat**) de arriba.",
-            "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**.",
+            "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
             "Busca y elige una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
             "Toca el botón de abajo: **Escribir a …** o **Abrir el chat de …**.",
           ],
@@ -577,8 +578,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIRECTOS** muestra a todos los miembros de tus bandas. **EVENTO** muestra todos los eventos de las bandas que gestionas." },
-            { role: "member", text: "**DIRECTOS** solo muestra a los **Admins** de la banda («Los mensajes directos se limitan a los admins de la banda.»). **EVENTO** solo muestra los eventos en los que estás y que no has rechazado." },
+            { role: "admin", text: "**DIRECTOS** muestra a todos los miembros de tus bandas. **EVENTO** muestra los eventos de las bandas que gestionas: primero los próximos (el más cercano arriba), luego un botón que muestra los pasados." },
+            { role: "member", text: "**DIRECTOS** muestra a los **Admins** de la banda: para escribir a otro miembro, escribe en el chat de la banda (**Abrir el chat de la banda**). **EVENTO** solo muestra los eventos en los que estás y que no has rechazado." },
           ],
         },
       ],

@@ -674,6 +674,7 @@ const together: AreaText = {
           items: [
             "Filtre avec **TOUT**, **PRIVÉS**, **GROUPES** ou **ÉVÉNEMENTS**. Chaque filtre affiche son propre nombre de non lus.",
             "Les discussions avec des messages non lus passent en premier. Une ligne affiche le nom (« · Groupe » pour la discussion du groupe), l’heure, le dernier message, et soit le nombre de non lus, soit les coches de ton dernier message.",
+            "Chaque groupe dont tu fais partie a sa discussion de groupe dans la liste dès le départ, même avant que quelqu’un écrive (« Dis bonjour au groupe ») : touche-la pour l’ouvrir.",
             "Si tu fais partie de deux groupes ou plus, une ligne indique aussi à quel groupe elle appartient.",
             "Un point vert sur une discussion privée veut dire que la personne est en ligne.",
             "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche **Effacer la recherche** pour revenir.",
@@ -709,7 +710,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Dans **Chat**, touche le + (**Nouvelle discussion**) en haut.",
-            "Choisis le **Type de discussion** : **PRIVÉS**, **GROUPE** ou **ÉVÉNEMENT**.",
+            "Choisis le **Type de discussion** : **PRIVÉS**, **GROUPE** ou **ÉVÉNEMENT**. La feuille s’ouvre sur **GROUPE**.",
             "Cherche et choisis une personne (**Rechercher des admins…** ou **Rechercher des membres…**), un groupe (**Rechercher des groupes…**) ou un événement (**Rechercher des événements…**).",
             "Touche le bouton en bas : **Écrire à …** ou **Ouvrir la discussion …**.",
           ],
@@ -725,8 +726,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**PRIVÉS** liste tous les membres de tes groupes. **ÉVÉNEMENT** liste tous les événements des groupes que tu gères." },
-            { role: "member", text: "**PRIVÉS** ne liste que les **Admins** du groupe (« Les messages privés sont limités aux admins du groupe. »). **ÉVÉNEMENT** ne liste que les événements où tu es prévu et que tu n’as pas refusés." },
+            { role: "admin", text: "**PRIVÉS** liste tous les membres de tes groupes. **ÉVÉNEMENT** liste les événements des groupes que tu gères : d’abord ceux à venir (le plus proche en haut), puis un bouton qui affiche les événements passés." },
+            { role: "member", text: "**PRIVÉS** liste les **Admins** du groupe : pour joindre un autre membre, écris dans la discussion du groupe (**Ouvrir la discussion du groupe**). **ÉVÉNEMENT** ne liste que les événements où tu es prévu et que tu n’as pas refusés." },
           ],
         },
       ],

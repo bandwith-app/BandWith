@@ -674,6 +674,7 @@ const together: AreaText = {
           items: [
             "Filtra con **TUTTO**, **DIRETTE**, **BAND** o **EVENTI**. Ogni filtro mostra il proprio numero di non letti.",
             "Le chat con messaggi non letti vengono prima. Una riga mostra il nome (“ · Band” per la chat della band), l’orario, l’ultimo messaggio e il numero di non letti oppure le spunte del tuo ultimo messaggio.",
+            "Ogni band di cui fai parte ha la sua chat della band nell’elenco fin dall’inizio, anche prima che qualcuno scriva (“Saluta la band”): toccala per aprirla.",
             "Se fai parte di due o più band, una riga mostra anche a quale band appartiene.",
             "Un pallino verde su una chat diretta significa che quella persona è online.",
             "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca **Cancella ricerca** per tornare indietro.",
@@ -709,7 +710,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "In **Chat**, tocca il + (**Nuova chat**) in alto.",
-            "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**.",
+            "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**. Il foglio si apre su **BAND**.",
             "Cerca e seleziona una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
             "Tocca il pulsante in basso: **Scrivi a …** o **Apri la chat …**.",
           ],
@@ -725,8 +726,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIRETTE** elenca tutti i membri delle tue band. **EVENTO** elenca tutti gli eventi delle band che gestisci." },
-            { role: "member", text: "**DIRETTE** elenca solo gli **Admin** della band (“I messaggi diretti sono limitati agli admin della band.”). **EVENTO** elenca solo gli eventi a cui partecipi e che non hai rifiutato." },
+            { role: "admin", text: "**DIRETTE** elenca tutti i membri delle tue band. **EVENTO** elenca gli eventi delle band che gestisci: prima quelli in arrivo (il più vicino in cima), poi un pulsante che mostra quelli passati." },
+            { role: "member", text: "**DIRETTE** elenca gli **Admin** della band: per raggiungere un altro membro, scrivi nella chat della band (**Apri la chat della band**). **EVENTO** elenca solo gli eventi a cui partecipi e che non hai rifiutato." },
           ],
         },
       ],

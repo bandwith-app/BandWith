@@ -674,6 +674,7 @@ const together: AreaText = {
           items: [
             "Filtere mit **ALLE**, **DIREKT**, **BANDS** oder **EVENTS**. Jeder Filter zeigt seine eigene Zahl ungelesener Nachrichten.",
             "Chats mit ungelesenen Nachrichten stehen oben. Eine Zeile zeigt den Namen („ · Band“ beim Bandchat), die Uhrzeit, die letzte Nachricht und entweder die Zahl der ungelesenen oder die Häkchen deiner eigenen letzten Nachricht.",
+            "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
             "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf **Suche löschen**, um zurückzugehen.",
@@ -709,7 +710,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Tippe in **Chat** oben auf das + (**Neuer Chat**).",
-            "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**.",
+            "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**. Das Blatt öffnet sich auf **BAND**.",
             "Such und wähle eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
             "Tippe unten auf den Button: **… schreiben** oder **Chat … öffnen**.",
           ],
@@ -725,8 +726,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIREKT** listet alle Mitglieder deiner Bands. **EVENT** listet alle Events der Bands, die du leitest." },
-            { role: "member", text: "**DIREKT** listet nur die **Admins** der Band („Direktnachrichten sind nur an Band-Admins möglich.“). **EVENT** listet nur die Events, bei denen du dabei bist und nicht abgesagt hast." },
+            { role: "admin", text: "**DIREKT** listet alle Mitglieder deiner Bands. **EVENT** listet die Events der Bands, die du leitest: zuerst die kommenden (das nächste oben), dann ein Button, der die vergangenen zeigt." },
+            { role: "member", text: "**DIREKT** listet die **Admins** der Band: Um ein anderes Mitglied zu erreichen, schreib im Bandchat (**Band-Chat öffnen**). **EVENT** listet nur die Events, bei denen du dabei bist und nicht abgesagt hast." },
           ],
         },
       ],

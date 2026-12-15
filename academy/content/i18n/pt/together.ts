@@ -674,6 +674,7 @@ const together: AreaText = {
           items: [
             "Filtre com **TUDO**, **DIRETOS**, **BANDAS** ou **EVENTOS**. Cada filtro mostra o próprio número de não lidas.",
             "As conversas com mensagens não lidas vêm primeiro. Uma linha mostra o nome (“ · Banda” para a conversa da banda), o horário, a última mensagem e o número de não lidas ou os tiques da sua última mensagem.",
+            "Cada banda em que você está tem a conversa da banda na lista desde o início, mesmo antes de alguém escrever (“Diga olá à banda”): toque nela para abrir.",
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
             "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em **Limpar busca** para voltar.",
@@ -709,7 +710,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Em **Chat**, toque no + (**Nova conversa**) no alto.",
-            "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**.",
+            "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
             "Busque e selecione uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
             "Toque no botão embaixo: **Enviar mensagem a …** ou **Abrir conversa …**.",
           ],
@@ -725,8 +726,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIRETOS** lista todos os membros das suas bandas. **EVENTO** lista todos os eventos das bandas que você administra." },
-            { role: "member", text: "**DIRETOS** lista só os **Admins** da banda (“Mensagens diretas são limitadas aos admins da banda.”). **EVENTO** lista só os eventos em que você está e que não recusou." },
+            { role: "admin", text: "**DIRETOS** lista todos os membros das suas bandas. **EVENTO** lista os eventos das bandas que você administra: primeiro os próximos (o mais próximo no topo), depois um botão que mostra os passados." },
+            { role: "member", text: "**DIRETOS** lista os **Admins** da banda: para falar com outro membro, escreva na conversa da banda (**Abrir a conversa da banda**). **EVENTO** lista só os eventos em que você está e que não recusou." },
           ],
         },
       ],
