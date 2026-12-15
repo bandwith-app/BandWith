@@ -4708,6 +4708,7 @@ const dict: Dictionary = {
   "You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.": "Tu paies Pro pour {band} via Google Play. Résilie-le d’abord là-bas, sinon il continue de se renouveler. {band} repasse en Free.",
   "If you pay for Pro in the App Store or Google Play, cancel it there too: deleting your account doesn’t stop it.": "Si tu paies Pro dans l’App Store ou Google Play, résilie-le aussi là-bas : supprimer ton compte ne l’arrête pas.",
   "Bands where you’re the only member are deleted too: {bands}.": "Les groupes dont tu es le seul membre sont aussi supprimés : {bands}.",
+  "Says it hasn’t arrived · {date}": "Dit que ce n’est pas arrivé · {date}",
   "Could not leave the band. Try again.": "Impossible de quitter le groupe. Réessaie.",
   "Leave band": "Quitter le groupe",
   "Leave {band}?": "Quitter {band} ?",

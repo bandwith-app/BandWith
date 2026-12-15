@@ -1312,7 +1312,7 @@ const gigs: AreaModule = {
             'The musician taps **Received** when the money has arrived. The row then reads Paid · Zelle · Dec 6.',
             'Tap that line (**Edit the payout of {name}**) to open **Payout details** and correct the method, the date or the note. Then tap **Save**.',
             '**Mark all as sent** opens the same sheet once, for every musician who is owed, without the methods: edit a payout afterwards to add how you paid it.',
-            'After 30 days with no answer, the row says **Not confirmed in 30 days** and you can tap **Close**. It then counts as paid, with **Closed by an admin, not confirmed**.',
+            'After 30 days with no answer, the row says **Not confirmed in 30 days** and you can tap **Close**. It then counts as paid, with **Closed by an admin, not confirmed**. If the musician said the money hasn’t arrived, the row says so, with the date and their note, and there is no **Close**: sort it out with them, then record the payout again.',
             'To undo a payout, open **Payout details** and tap **Undo this payout**, then confirm. The method, the date, the note and the musician’s **Received** are cleared.',
           ],
         },

@@ -66,6 +66,8 @@ export const FeePayoutsContent: React.FC<{
   closing?: string | null;
   /** The moment the 30 days are counted to (now; fixed in tests). */
   now?: Date;
+  /** Admins (254): musicians who said "I haven't received this", by user id. No Close while it stands. */
+  flags?: Record<string, { flaggedAt: string | null; flagNote?: string | null }>;
   /** Admins: correct the method, date or note of a musician already paid. */
   onEditPayout?: (userId: string) => void;
   /** Admins: statement PDFs of the musicians. */
@@ -106,6 +108,7 @@ export const FeePayoutsContent: React.FC<{
   onCloseUnconfirmed,
   closing,
   now,
+  flags,
   onEditPayout,
   onStatements,
   error,
@@ -220,7 +223,10 @@ export const FeePayoutsContent: React.FC<{
             const payButton = receiptsOn && canToggle && !paid;
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
-            const canClose = receiptsOn && !ownSent && !!onCloseUnconfirmed && !!m.userId && canCloseUnconfirmed(m, at);
+            const flag = receiptsOn && state === 'sent' && m.userId ? flags?.[m.userId] : undefined;
+            const flaggedAt = flag?.flaggedAt ?? null;
+            // A musician who said it hasn't arrived is not closed as paid (the 30 days don't overrule them).
+            const canClose = receiptsOn && !ownSent && !flaggedAt && !!onCloseUnconfirmed && !!m.userId && canCloseUnconfirmed(m, at);
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
@@ -248,7 +254,13 @@ export const FeePayoutsContent: React.FC<{
                           <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
                         ))}
                       {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
-                      {receiptsOn && state === 'sent' && !ownSent && !canClose && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {flaggedAt && (
+                        <span className="bw-body-sm text-warning break-words" data-testid="payout-flag">
+                          {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
+                          {flag?.flagNote ? ` · ${flag.flagNote}` : ''}
+                        </span>
+                      )}
                       {receiptsOn && state === 'paid' && m.closedByAdmin && (
                         <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
                       )}

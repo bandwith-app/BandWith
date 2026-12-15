@@ -1303,7 +1303,7 @@ const gigs: AreaText = {
             "Il musicista tocca **Ricevuto** quando i soldi sono arrivati. La riga allora dice Pagato · Zelle · 6 dic.",
             "Tocca quella riga (**Modifica il pagamento di {name}**) per aprire **Dettagli del pagamento** e correggere il metodo, la data o la nota. Poi tocca **Salva**.",
             "**Segna tutti come inviati** apre lo stesso pannello una sola volta, per tutti i musicisti da pagare, senza i metodi: dopo, modifica un pagamento per aggiungere come l’hai pagato.",
-            "Dopo 30 giorni senza risposta, la riga dice **Non confermato da 30 giorni** e puoi toccare **Chiudi**. Da quel momento conta come pagato, con **Chiuso da un admin, non confermato**.",
+            "Dopo 30 giorni senza risposta, la riga dice **Non confermato da 30 giorni** e puoi toccare **Chiudi**. Da quel momento conta come pagato, con **Chiuso da un admin, non confermato**. Se il musicista ha detto che i soldi non sono arrivati, la riga lo dice, con la data e la sua nota, e **Chiudi** non c’è: chiarisci con lui, poi registra di nuovo il pagamento.",
             "Per annullare un pagamento, apri **Dettagli del pagamento** e tocca **Annulla questo pagamento**, poi conferma. Metodo, data, nota e il **Ricevuto** del musicista vengono cancellati.",
           ],
         },

@@ -112,6 +112,17 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
   });
 
+  // 254 + hub rule 12-15: the musician said it hasn't arrived: the admin sees it, and gets no Close.
+  it('a musician who said it hasn’t arrived: the admin sees it and cannot close the payout', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent })]} onSetPaid={() => {}} onCloseUnconfirmed={() => {}}
+        flags={{ u1: { flaggedAt: '2026-12-02T15:00:00Z', flagNote: 'Nothing on Zelle yet' } }} />,
+    );
+    expect(screen.getByTestId('payout-flag').textContent).toMatch(/^Says it hasn’t arrived · Dec 2 · Nothing on Zelle yet$/);
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+    expect(screen.queryByText('Not confirmed in 30 days')).toBeNull();
+  });
+
   it('after 30 days the admin can close it: that musician only', () => {
     const onClose = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent }), jonah]} onSetPaid={() => {}} onCloseUnconfirmed={onClose} />);

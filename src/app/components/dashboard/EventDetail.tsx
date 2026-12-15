@@ -50,7 +50,7 @@ import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
-import { getEventPayoutPrefs, type PayoutPref } from '@/lib/services/payouts';
+import { getEventPayoutPrefs, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { sharesLocked, type PayoutDetails } from '@/lib/payouts';
@@ -1335,6 +1335,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
   }, [wantPrefs, payoutPrefs, event.eventId]);
   useEffect(() => setPayoutPrefs(null), [event.eventId]);
+  // 254: a musician's "I haven't received this": the admin sees it on the row, and no Close while it stands.
+  const [payoutFlags, setPayoutFlags] = useState<Record<string, PayoutNote>>({});
+  const wantFlags = isAdmin && !!receiptsSupported && !!event.eventId && !!event.band_id && !isPersonalGig;
+  const membersKey = (dbMembers ?? []).map((m) => `${m.userId}:${m.paidAt ?? ''}:${m.receivedAt ?? ''}`).join(',');
+  useEffect(() => {
+    setPayoutFlags({});
+    if (!wantFlags) return;
+    let cancelled = false;
+    void getPayoutNotes([event.eventId!]).then((res) => {
+      if (cancelled) return;
+      setPayoutFlags(Object.fromEntries(res.data.filter((n) => n.flaggedAt).map((n) => [n.userId, n])));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
@@ -1715,6 +1731,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         confirming: confirmingReceived,
         onCloseUnconfirmed: receiptsOn ? (userId: string) => void askClosePayout(userId) : undefined,
         closing: closingPayout,
+        flags: payoutFlags,
       }
     : {
         receiptsOn,

@@ -1303,7 +1303,7 @@ const gigs: AreaText = {
             "O músico toca em **Recebido** quando o dinheiro chega. A linha passa a mostrar Pago · Zelle · 6 de dez.",
             "Toque nessa linha (**Editar o pagamento de {name}**) para abrir **Detalhes do pagamento** e corrigir a forma, a data ou a nota. Depois toque em **Salvar**.",
             "**Marcar todos como enviados** abre o mesmo painel uma vez só, para todos os músicos com algo a receber, sem as formas de pagamento: depois, edite um pagamento para adicionar como você pagou.",
-            "Depois de 30 dias sem resposta, a linha diz **Não confirmado há 30 dias** e você pode tocar em **Fechar**. Ele passa a contar como pago, com **Fechado por um admin, não confirmado**.",
+            "Depois de 30 dias sem resposta, a linha diz **Não confirmado há 30 dias** e você pode tocar em **Fechar**. Ele passa a contar como pago, com **Fechado por um admin, não confirmado**. Se o músico disse que o dinheiro não chegou, a linha mostra isso, com a data e a nota dele, e **Fechar** não aparece: resolva com ele e depois registre o pagamento de novo.",
             "Para desfazer um pagamento, abra **Detalhes do pagamento** e toque em **Desfazer este pagamento**, depois confirme. A forma, a data, a nota e o **Recebido** do músico são apagados.",
           ],
         },
