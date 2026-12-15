@@ -1076,3 +1076,10 @@ span.bw-voice-bv[data-voice-cont='true'] {
 @media (prefers-reduced-motion: reduce) {
   [data-card-open][data-pressed="true"] { scale: none; filter: brightness(0.96); }
 }
+
+/* A sideways row never slides vertically. overflow-x:auto makes overflow-y auto
+   too, and a chip's 44 px tap area (its ::after) pokes a few px out of the row, so
+   the pills in Band settings slid up and down on the Duo in book pose (owner,
+   12-14). A vertical drag on the row still moves the page. A row that should also
+   scroll vertically says so with an overflow-y-* class. */
+.overflow-x-auto:not([class*="overflow-y-"]) { overflow-y: hidden; }
