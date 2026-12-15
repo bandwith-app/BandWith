@@ -1861,6 +1861,7 @@ const music: AreaText = {
             "Cada concierto y ensayo de los próximos 7 días en el que participas y que tiene setlist. Los conciertos que has rechazado se quedan fuera.",
             "De cada canción: título, artista, tono, BPM, la letra con acordes y partes vocales, el cuadro de acordes y quién canta qué.",
             "Tus propias notas y archivos de esas canciones. Las notas de nadie más.",
+            "La partitura en PDF que la banda subió a cada canción, para que **Abrir partitura** funcione sin señal.",
             "Nunca cachés, contratos ni presupuestos.",
           ],
         },
@@ -2103,7 +2104,7 @@ const music: AreaText = {
     },
     {
       q: "¿Las setlists de mi teléfono incluyen cachés o contratos?",
-      a: "No. Solo letras, acordes, estructuras, partes vocales y tus propias notas y archivos. Los cachés, los contratos, los presupuestos y las notas de otros miembros nunca van a tu teléfono.",
+      a: "No. Solo letras, acordes, estructuras, partes vocales, las partituras en PDF de la banda y tus propias notas y archivos. Los cachés, los contratos, los presupuestos y las notas de otros miembros nunca van a tu teléfono.",
     },
     {
       q: "¿Por qué algunas líneas de la letra aparecen atenuadas?",

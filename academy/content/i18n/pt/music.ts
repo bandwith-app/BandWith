@@ -1993,6 +1993,7 @@ const music: AreaText = {
             "Todos os shows e ensaios dos próximos 7 dias de que você participa e que têm setlist. Os shows que você recusou ficam de fora.",
             "Para cada música: título, artista, tom, BPM, a letra com acordes e partes vocais, a grade de acordes e quem canta o quê.",
             "As suas próprias notas e arquivos nessas músicas. As notas dos outros, não.",
+            "A cifra em PDF que a banda enviou para cada música, para que **Abrir cifra** funcione sem sinal.",
             "Nunca cachês, contratos ou orçamentos.",
           ],
         },
@@ -2235,7 +2236,7 @@ const music: AreaText = {
     },
     {
       q: "As setlists no meu celular incluem cachês ou contratos?",
-      a: "Não. Só letras, acordes, estruturas, partes vocais e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
+      a: "Não. Só letras, acordes, estruturas, partes vocais, as cifras em PDF da banda e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
     },
     {
       q: "Por que algumas linhas da letra estão esmaecidas?",
