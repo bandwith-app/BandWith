@@ -3209,6 +3209,11 @@ const dict: Dictionary = {
   "Soft background music during dinner": "Dezente Hintergrundmusik während des Essens",
   "Cocktail / Aperitif Set": "Set zum Sektempfang",
   "Band HQ": "Bandraum",
+  "Not booked yet": "Noch nicht gebucht",
+  "Add a place to go on, or tap Not booked yet.": "Gib einen Ort an, um weiterzumachen, oder tippe auf Noch nicht gebucht.",
+  "Only you are on this rehearsal: nobody else is told.": "Nur du bist bei dieser Probe dabei: Niemand sonst wird benachrichtigt.",
+  "1 member gets a notification, and the rehearsal shows up in their calendar.": "1 Mitglied bekommt eine Benachrichtigung, und die Probe erscheint in seinem Kalender.",
+  "{count} members get a notification, and the rehearsal shows up in their calendar.": "{count} Mitglieder bekommen eine Benachrichtigung, und die Probe erscheint in ihrem Kalender.",
   "Setup prior to corporate doors opening": "Aufbau vor dem Einlass",
   "3-piece compact lineup": "Kompakte 3er-Besetzung",
   "{band}: deputy for {event}": "{band}: Vertretung für {event}",
@@ -5950,6 +5955,8 @@ const dict: Dictionary = {
   "Each sub's usual fee": "Die übliche Gage der Aushilfe",
   "Sent with new requests. Empty: each sub gets their usual fee.": "Geht mit neuen Anfragen raus. Leer: jede Aushilfe bekommt ihre übliche Gage.",
   "Covered by another sub": "Von einer anderen Aushilfe besetzt",
+  "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Zum Auswählen öffne die Angebotsseite, die dir {band} geschickt hat: Wähl dort eine Option und nimm sie an.",
+  "The client chose {option}": "Der Kunde hat {option} gewählt",
 };
 
 export default dict;
