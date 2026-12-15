@@ -75,6 +75,7 @@ import { MiniPlayer } from "@/app/components/ui/MiniPlayer";
 import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
+import { BandFilesPage } from "@/app/components/band/BandFilesPage";
 import { useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
@@ -5597,6 +5598,8 @@ export default function AuthenticatedApp() {
       <LyricsViewer />
       <SongSuggestionsView />
       <ToPractisePage />
+      {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
+      <BandFilesPage />
       <SuggestSongChangeSheet />
       <ChordEditor />
       <PersonalLayerSheets />

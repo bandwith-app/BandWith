@@ -5955,6 +5955,23 @@ const dict: Dictionary = {
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Un e-mail vient de partir pour {email}. Celui-ci part dans {seconds} s. Gardez cet écran ouvert.",
   "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Pour choisir, ouvrez la page du devis que {band} vous a envoyée : choisissez une option et acceptez-la sur cette page.",
   "The client chose {option}": "Le client a choisi {option}",
+  "Add files": "Ajouter des fichiers",
+  "Band files": "Fichiers du groupe",
+  "Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.": "Des fichiers pour tout le groupe : fiches de chargement, plans de scène, documents fiscaux, photos presse. Chaque membre peut les ouvrir ; les remplaçants non.",
+  "Files your admins shared with the band.": "Les fichiers que tes admins ont partagés avec le groupe.",
+  "You’re offline. Files open and upload when you’re back online.": "Tu es hors ligne. Les fichiers s’ouvrent et s’ajoutent quand tu es de nouveau en ligne.",
+  "No files yet. Add the venue’s load-in sheet or your stage plot, and the band has it.": "Pas encore de fichiers. Ajoute la fiche de chargement de la salle ou ton plan de scène, et le groupe l’a.",
+  "No files yet. Your admins add them here.": "Pas encore de fichiers. Tes admins les ajoutent ici.",
+  "Rename file": "Renommer le fichier",
+  "Rename {name}": "Renommer {name}",
+  "Showing the last list on this phone.": "La dernière liste enregistrée sur ce téléphone s’affiche.",
+  "The band won’t see it any more. This can’t be undone.": "Le groupe ne le verra plus. C’est définitif.",
+  "The new name wasn’t saved. Check your connection and try again.": "Le nouveau nom n’a pas été enregistré. Vérifie ta connexion et réessaie.",
+  "This file is over {mb} MB.": "Ce fichier dépasse {mb} Mo.",
+  "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text or an Office file.": "Ce type de fichier ne peut pas être partagé. Utilise un PDF, une image, un enregistrement, un texte ou un fichier Office.",
+  "{name} didn’t open. Check your connection and try again.": "{name} ne s’est pas ouvert. Vérifie ta connexion et réessaie.",
+  "{name} wasn’t added. Check your connection and try again.": "{name} n’a pas été ajouté. Vérifie ta connexion et réessaie.",
+  "{name} wasn’t deleted. Check your connection and try again.": "{name} n’a pas été supprimé. Vérifie ta connexion et réessaie.",
 };
 
 export default dict;

@@ -5955,6 +5955,23 @@ const dict: Dictionary = {
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Acaba de salir un email para {email}. Este sale en {seconds} s. Mantén esta pantalla abierta.",
   "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Para elegir, abre la página del presupuesto que te envió {band}: elige una opción y acéptala allí.",
   "The client chose {option}": "El cliente eligió {option}",
+  "Add files": "Añadir archivos",
+  "Band files": "Archivos de la banda",
+  "Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.": "Archivos para toda la banda: hojas de carga, stage plots, documentos fiscales, fotos de prensa. Cualquier miembro puede abrirlos; los sustitutos no.",
+  "Files your admins shared with the band.": "Los archivos que tus admins compartieron con la banda.",
+  "You’re offline. Files open and upload when you’re back online.": "Estás sin conexión. Los archivos se abren y se suben cuando vuelvas a estar en línea.",
+  "No files yet. Add the venue’s load-in sheet or your stage plot, and the band has it.": "Aún no hay archivos. Añade la hoja de carga del local o tu stage plot y la banda lo tendrá.",
+  "No files yet. Your admins add them here.": "Aún no hay archivos. Tus admins los añaden aquí.",
+  "Rename file": "Renombrar archivo",
+  "Rename {name}": "Renombrar {name}",
+  "Showing the last list on this phone.": "Se muestra la última lista guardada en este teléfono.",
+  "The band won’t see it any more. This can’t be undone.": "La banda ya no lo verá. No se puede deshacer.",
+  "The new name wasn’t saved. Check your connection and try again.": "El nuevo nombre no se guardó. Revisa tu conexión e inténtalo de nuevo.",
+  "This file is over {mb} MB.": "Este archivo supera los {mb} MB.",
+  "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text or an Office file.": "Este tipo de archivo no se puede compartir. Usa un PDF, una imagen, una grabación, un texto o un archivo de Office.",
+  "{name} didn’t open. Check your connection and try again.": "{name} no se abrió. Revisa tu conexión e inténtalo de nuevo.",
+  "{name} wasn’t added. Check your connection and try again.": "{name} no se añadió. Revisa tu conexión e inténtalo de nuevo.",
+  "{name} wasn’t deleted. Check your connection and try again.": "{name} no se eliminó. Revisa tu conexión e inténtalo de nuevo.",
 };
 
 export default dict;

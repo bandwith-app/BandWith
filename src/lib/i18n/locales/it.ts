@@ -5955,6 +5955,23 @@ const dict: Dictionary = {
   "An email just went to {email}. This one goes out in {seconds} s. Keep this screen open.": "Un’email è appena partita per {email}. Questa parte tra {seconds} s. Tieni aperta questa schermata.",
   "To choose, open the quote page {band} sent you: pick one option and accept it there.": "Per scegliere, apri la pagina del preventivo che ti ha inviato {band}: scegli un’opzione e accettala lì.",
   "The client chose {option}": "Il cliente ha scelto {option}",
+  "Add files": "Aggiungi file",
+  "Band files": "File della band",
+  "Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.": "File per tutta la band: schede di carico, stage plot, documenti fiscali, foto stampa. Ogni membro può aprirli; i sostituti no.",
+  "Files your admins shared with the band.": "I file che gli admin hanno condiviso con la band.",
+  "You’re offline. Files open and upload when you’re back online.": "Sei offline. I file si aprono e si caricano quando torni online.",
+  "No files yet. Add the venue’s load-in sheet or your stage plot, and the band has it.": "Ancora nessun file. Aggiungi la scheda di carico del locale o il tuo stage plot e la band ce l’ha.",
+  "No files yet. Your admins add them here.": "Ancora nessun file. Li aggiungono qui gli admin.",
+  "Rename file": "Rinomina file",
+  "Rename {name}": "Rinomina {name}",
+  "Showing the last list on this phone.": "Mostro l’ultimo elenco salvato su questo telefono.",
+  "The band won’t see it any more. This can’t be undone.": "La band non lo vedrà più. Non si può annullare.",
+  "The new name wasn’t saved. Check your connection and try again.": "Il nuovo nome non è stato salvato. Controlla la connessione e riprova.",
+  "This file is over {mb} MB.": "Questo file supera {mb} MB.",
+  "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text or an Office file.": "Questo tipo di file non si può condividere. Usa un PDF, un’immagine, una registrazione, un testo o un file Office.",
+  "{name} didn’t open. Check your connection and try again.": "{name} non si è aperto. Controlla la connessione e riprova.",
+  "{name} wasn’t added. Check your connection and try again.": "{name} non è stato aggiunto. Controlla la connessione e riprova.",
+  "{name} wasn’t deleted. Check your connection and try again.": "{name} non è stato eliminato. Controlla la connessione e riprova.",
 };
 
 export default dict;
