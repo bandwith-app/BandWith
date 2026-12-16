@@ -167,6 +167,18 @@ describe('savePackSongs', () => {
     expect(raw).not.toMatch(/900|Jordan|fee|client/);
   });
 
+  it('the same, whatever the clock reads when it saves (a savedAt with 900 in it)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-16T19:00:00.900Z'));
+    try {
+      await savePackSongs({ userId: me, event: gig(), songs });
+      const raw = JSON.stringify(await getOfflineItem(packKey(me, 'b1', 'e1')));
+      expect(raw).not.toMatch(/900|Jordan|fee|client/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is found by setlist (Stage with no signal) and by event (Go live)', async () => {
     await savePackSongs({ userId: me, event: gig(), songs });
     expect((await readPackBySetlist(me, 's1'))?.eventId).toBe('e1');
