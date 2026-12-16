@@ -11,18 +11,27 @@ import {
   useSuggestChangeTarget,
 } from '@/lib/services/songSuggestions';
 import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
+import { KeyField } from './KeyField';
+import { BpmField } from './BpmField';
+import { DurationField } from './DurationField';
+import { detailsChanges, encodeDetailsMessage } from '@/lib/songDetailsSuggestion';
+import { detailsLines } from './SongDetailsChange';
 
 /**
  * A member suggests a change to a band song (108): a correction to the lyrics
- * or chords (the same text as the song, chords inline), or a note for the
- * whole band. The admin reviews it; the band's song stays the same for
+ * or chords (the same text as the song, chords inline), the key, tempo or
+ * length (song editor, 12-15: sent as a note saying what changes; the admin
+ * sets it in Song info), or a note for the whole band. The admin reviews it; the band's song stays the same for
  * everyone until then. Mounted once (AuthenticatedApp) and opened with
  * openSuggestChange(song).
  */
 export const SuggestSongChangeSheet: React.FC = () => {
   const t = useT();
   const song = useSuggestChangeTarget();
-  const [mode, setMode] = React.useState<'text' | 'note'>('text');
+  const [mode, setMode] = React.useState<'text' | 'note' | 'details'>('text');
+  const [key, setKey] = React.useState('');
+  const [bpm, setBpm] = React.useState('');
+  const [duration, setDuration] = React.useState<number | undefined>(undefined);
   const [text, setText] = React.useState('');
   // The box shows the words without the part markers; the parts stay with their lines.
   const textField = useVoiceSafeText(text, setText);
@@ -39,6 +48,9 @@ export const SuggestSongChangeSheet: React.FC = () => {
     setMode(song.start ?? 'text');
     setText(song.lyrics || '');
     setNote(song.note ?? '');
+    setKey(song.key || '');
+    setBpm(song.bpm ? String(song.bpm) : '');
+    setDuration(song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
     setMessage('');
     setError(null);
     setSent(false);
@@ -52,7 +64,11 @@ export const SuggestSongChangeSheet: React.FC = () => {
     const d = diffLines(song.lyrics, text);
     return Math.max(d.filter((x) => x.op === 'add').length, d.filter((x) => x.op === 'del').length);
   }, [song, kind, text]);
-  const canSend = mode === 'text' ? !!kind : note.trim().length > 0;
+  // Key, tempo or length: one readable line per value that changes, then the
+  // values the admin applies in Song info (src/lib/songDetailsSuggestion.ts).
+  const details = React.useMemo(() => (song ? detailsChanges(song, { key, bpm, durationSeconds: duration }) : null), [song, key, bpm, duration]);
+  const detailsText = React.useMemo(() => (song && details ? detailsLines(t, song, details) : ''), [song, details, t]);
+  const canSend = mode === 'text' ? !!kind : mode === 'details' ? !!details : note.trim().length > 0;
 
   const close = () => {
     if (busy) return;
@@ -67,7 +83,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     const { error: e, queued } =
       mode === 'text'
         ? await suggestSongChange({ bandId: song.band_id, songId: song.id, kind: kind!, lyrics: text, message })
-        : await suggestSongChange({ bandId: song.band_id, songId: song.id, kind: 'note', note });
+        : await suggestSongChange({ bandId: song.band_id, songId: song.id, kind: 'note', note: mode === 'details' ? detailsText : note, ...(mode === 'details' && details ? { message: encodeDetailsMessage(details, message) } : {}) });
     setBusy(false);
     if (e) {
       setError(userMessage(e, t('Could not send the suggestion.')));
@@ -116,6 +132,9 @@ export const SuggestSongChangeSheet: React.FC = () => {
           <Selector size="md" selected={mode === 'text'} onClick={() => setMode('text')}>
             {t('Lyrics or chords')}
           </Selector>
+          <Selector size="md" selected={mode === 'details'} onClick={() => setMode('details')}>
+            {t('Key, tempo or length')}
+          </Selector>
           <Selector size="md" selected={mode === 'note'} onClick={() => setMode('note')}>
             {t('Note for the band')}
           </Selector>
@@ -145,6 +164,22 @@ export const SuggestSongChangeSheet: React.FC = () => {
               onChange={(e) => setMessage(e.target.value)}
               maxLength={1000}
               placeholder={t('e.g. The second verse is sung twice')}
+            />
+          </>
+        ) : mode === 'details' ? (
+          <>
+            <div className="grid grid-cols-3 gap-2 items-start">
+              <KeyField label={t('Key')} value={key} onChange={setKey} />
+              <BpmField value={bpm} onChange={setBpm} />
+              <DurationField seconds={duration} onChange={setDuration} />
+            </div>
+            {detailsText && <p className="bw-body-sm text-muted-foreground whitespace-pre-line" aria-live="polite">{detailsText}</p>}
+            <PillField
+              label={t('Message for the admin (optional)')}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={500}
+              placeholder={t('e.g. We play it a tone higher since the spring')}
             />
           </>
         ) : (

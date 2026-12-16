@@ -252,8 +252,12 @@ export interface SuggestTarget {
   artist?: string | null;
   lyrics?: string | null;
   notes?: string | null;
+  /** Key, tempo and length now: "Key, tempo or length" starts from them. */
+  key?: string | null;
+  bpm?: number | null;
+  duration_seconds?: number | null;
   /** Which part to start on. */
-  start?: 'text' | 'note';
+  start?: 'text' | 'note' | 'details';
   /** A note to start from (e.g. one of my personal notes). */
   note?: string;
 }

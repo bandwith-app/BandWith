@@ -17,6 +17,7 @@ import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, t
 import { applyVoiceSuggestions } from '@/lib/voiceParts';
 import type { ImportedSong } from '@/lib/songImport';
 import { joinChordsLink, saveSongEdit, splitChordsLink, type SongEditPatch } from '@/lib/songEdit';
+import type { SongDetails } from '@/lib/songDetailsSuggestion';
 import { IrealImportField } from '@/app/components/rehearsal/IrealImportField';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { openChordEditor } from './ChordEditor';
@@ -133,7 +134,10 @@ export const SongInfoSheet: React.FC<{
   onSaved: (song: Song) => void;
   /** Ready / Learning, as the repertoire sets it (its own write and notices). Without it, no status row (a suggestion's review sets it). */
   onSetStatus?: (song: Song, status: Song['status']) => void;
-}> = ({ song, open, onClose, onSaved, onSetStatus }) => {
+  /** Values to start from instead of the song's (a member's key / tempo / length suggestion). */
+  initial?: SongDetails | null;
+  overline?: string;
+}> = ({ song, open, onClose, onSaved, onSetStatus, initial, overline }) => {
   const t = useT();
   const [title, setTitle] = React.useState('');
   const [artist, setArtist] = React.useState('');
@@ -150,9 +154,10 @@ export const SongInfoSheet: React.FC<{
     if (!open) return;
     setTitle(song.title || '');
     setArtist(song.artist || '');
-    setKey(song.key || '');
-    setBpm(song.bpm ? String(song.bpm) : '');
-    setDuration(song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
+    const from = { key: song.key || '', bpm: song.bpm ?? null, duration_seconds: song.duration_seconds ?? null, ...(initial ?? {}) };
+    setKey(from.key || '');
+    setBpm(from.bpm ? String(from.bpm) : '');
+    setDuration(from.duration_seconds && from.duration_seconds > 0 ? from.duration_seconds : undefined);
     setGenres(parseGenres(song.genre));
     setNewGenre('');
     setStatus(song.status);
@@ -193,7 +198,7 @@ export const SongInfoSheet: React.FC<{
   };
 
   return (
-    <EditSheet open={open} onClose={onClose} overline={song.title} title={t('Song info')} dirty={dirty} saving={save.saving} onSave={submit} error={save.error} testId="song-info-sheet">
+    <EditSheet open={open} onClose={onClose} overline={overline ?? song.title} title={t('Song info')} dirty={dirty} saving={save.saving} onSave={submit} error={save.error} testId="song-info-sheet">
       <PillField label={t('Song title *')} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
       <PillField label={t('Original artist')} value={artist} onChange={(e) => setArtist(e.target.value)} autoComplete="off" />
       <div className="grid grid-cols-3 gap-2 items-start">

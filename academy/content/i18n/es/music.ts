@@ -215,7 +215,7 @@ const music: AreaText = {
           type: "table",
           head: ["Opción", "Qué hace", "Quién"],
           rows: [
-            ["**Sugerir un cambio**", "Envía una corrección o una nota al admin. El mismo botón está junto a las etiquetas.", "Miembros"],
+            ["**Sugerir un cambio**", "Envía una corrección, un tono, tempo o duración nuevos, o una nota al admin. El mismo botón está junto a las etiquetas.", "Miembros"],
             ["**Marcar como lista**", "Cambia el estado a Lista.", "Admins, cuando la canción no está Lista"],
             ["**Aprobar · aprendiendo**", "Aprueba una canción sugerida y la pone en Aprendiendo.", "Admins, en una canción Sugerida"],
             ["**Volver a aprendiendo**", "Devuelve una canción Lista a Aprendiendo.", "Admins, en una canción Lista"],
@@ -980,14 +980,14 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "La hoja lo dice: «Un admin ve tu sugerencia y la añade a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra o acordes con [[suggest-a-change-to-a-song]].",
+          text: "La hoja lo dice: «Un admin ve tu sugerencia y la añade a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra, acordes o un tono nuevo con [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Sugiere un cambio en una canción",
-      summary: "Envía al admin una corrección de la letra o de los acordes, o una nota para toda la banda.",
+      summary: "Envía al admin una corrección de la letra o de los acordes, un tono, tempo o duración nuevos, o una nota para toda la banda.",
       roles: ["member"],
       kind: "task",
       keywords: ["corrección", "corregir letra", "corregir acordes", "nota para la banda", "proponer cambio"],
@@ -997,7 +997,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca la canción y luego **Sugerir un cambio** junto a sus etiquetas (también está en **Opciones** (•••)).",
-            "Elige **Letra o acordes** o **Nota para la banda**.",
+            "Elige **Letra o acordes**, **Tonalidad, tempo o duración** o **Nota para la banda**.",
+            "Para un tono, tempo o duración nuevos, ajusta **Tono**, **BPM** o **Duración**: la línea de debajo dice qué cambia, por ejemplo «BPM: de 96 a 104». El admin ve los valores nuevos y los aplica con **Aplicar en Información de la canción**.",
             "Para la letra o los acordes, cambia el texto en **Letra con acordes**. Los acordes van entre corchetes antes de la palabra: [Am]palabra. La línea debajo de la casilla indica qué has cambiado, por ejemplo «Acordes cambiados en 2 líneas».",
             "Añade un **Mensaje para el admin (opcional)** si ayuda.",
             "Para una nota, escríbela en **Nota para toda la banda**.",
@@ -1083,7 +1084,7 @@ const music: AreaText = {
           items: [
             "El miembro recibe una push con el resultado y tu motivo.",
             "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual.",
-            "Una nota para la banda se añade a las notas de la canción.",
+            "Una nota para la banda se añade a las notas de la canción. Un tono, tempo o duración nuevos muestran sus valores, con **Aplicar en Información de la canción** y **Rechazar**: **Aplicar en Información de la canción** abre **Información de la canción** con los valores nuevos, y al guardar allí se acepta. No se añade a las notas.",
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",
           ],

@@ -117,7 +117,7 @@
   <table class="grid">
     <thead><tr><th>Voce</th><th>Funzione</th><th>Chi la vede</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Suggest a change</b></td><td>Invia all'admin una correzione o una nota. Lo stesso pulsante sta accanto alle etichette.</td><td>Membri</td></tr>
+      <tr><td><b class="ui">Suggest a change</b></td><td>Invia all'admin una correzione, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota. Lo stesso pulsante sta accanto alle etichette.</td><td>Membri</td></tr>
       <tr><td><b class="ui">Mark as ready</b></td><td>Porta lo stato a Ready.</td><td>Admin, se il brano non è Ready</td></tr>
       <tr><td><b class="ui">Approve · learning</b></td><td>Approva un brano suggerito e lo porta a Learning.</td><td>Admin, su un brano Suggested</td></tr>
       <tr><td><b class="ui">Back to learning</b></td><td>Riporta un brano Ready a Learning.</td><td>Admin, su un brano Ready</td></tr>
@@ -530,14 +530,15 @@
     <li>Gli admin della band ricevono una push <b class="ui">“Song suggested · …”</b>; più brani suggeriti nell'arco di un minuto generano un'unica push.</li>
     <li>Se un admin lo approva, il brano passa a <b class="ui">Learning</b> e il membro riceve una push. Se lo rifiuta, brano e file vengono eliminati e il membro riceve una push con la motivazione, se indicata.</li>
   </ul>
-  <p>Il foglio lo dice: <b class="ui">“An admin sees your suggestion and adds it to the band’s songs.”</b> Per un brano già in libreria, testo o accordi si mandano con <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica a un brano</a>.</p>
+  <p>Il foglio lo dice: <b class="ui">“An admin sees your suggestion and adds it to the band’s songs.”</b> Per un brano già in libreria, testo, accordi o una nuova tonalità si mandano con <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica a un brano</a>.</p>
 
   <h3 id="art-suggest-a-change-to-a-song" data-roles="member">Suggerire una modifica a un brano</h3>
-  <p>Il membro invia all'admin una correzione di testo o accordi, oppure una nota per tutta la band.</p>
+  <p>Il membro invia all'admin una correzione di testo o accordi, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota per tutta la band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>Una correzione del testo con Changes, Before e After e i pulsanti di revisione.</figcaption></figure>
   <ol class="steps">
     <li>Nel Repertoire tocca il brano, poi <b class="ui">Suggest a change</b> accanto alle sue etichette (c'è anche in <b class="ui">Options</b> (•••)).</li>
-    <li>Sceglie <b class="ui">Lyrics or chords</b> oppure <b class="ui">Note for the band</b>.</li>
+    <li>Sceglie <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> oppure <b class="ui">Note for the band</b>.</li>
+    <li>Per una nuova tonalità, un nuovo tempo o una nuova durata imposta <b class="ui">Key</b>, <b class="ui">BPM</b> o <b class="ui">Duration</b>: la riga sotto dice cosa cambia, ad esempio <b class="ui">“BPM: 96 to 104”</b>. L'admin vede i nuovi valori e li applica con <b class="ui">Apply in Song info</b>.</li>
     <li>Per testo o accordi modifica il contenuto di <b class="ui">Lyrics with chords</b>; gli accordi vanno tra parentesi prima della parola: [Am]word. La riga sotto la casella riassume le modifiche, ad esempio <b class="ui">“Chords changed on 2 lines”</b>.</li>
     <li>Se utile, aggiunge un <b class="ui">Message for the admin (optional)</b>.</li>
     <li>Per una nota scrive in <b class="ui">Note for the whole band</b>.</li>
@@ -585,7 +586,7 @@
   <ul>
     <li>Il membro riceve una push con l'esito e la motivazione.</li>
     <li>Se il brano è cambiato dopo il suggerimento, la schermata avvisa che il confronto è con la versione attuale.</li>
-    <li>Una nota per la band viene aggiunta alle note del brano.</li>
+    <li>Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con <b class="ui">Apply in Song info</b> e <b class="ui">Reject</b>: <b class="ui">Apply in Song info</b> apre <b class="ui">Song info</b> con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.</li>
     <li>Un suggerimento che include una partitura di accordi sostituisce anche quella del brano.</li>
     <li>I suggerimenti esaminati restano su <b class="ui">Reviewed</b>. Un elenco lungo mostra prima i più recenti: <b class="ui">Load older suggestions</b>, in fondo, carica gli altri.</li>
   </ul>

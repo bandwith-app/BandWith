@@ -224,7 +224,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Item", "What it does", "Who"],
           rows: [
-            ["**Suggest a change**", "Sends a correction or a note to the admin. The same button sits beside the chips.", "Members"],
+            ["**Suggest a change**", "Sends a correction, a new key, tempo or length, or a note to the admin. The same button sits beside the chips.", "Members"],
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
@@ -1010,14 +1010,14 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The sheet says it: “An admin sees your suggestion and adds it to the band’s songs.” For a song already in the library, send lyrics or chords with [[suggest-a-change-to-a-song]].",
+          text: "The sheet says it: “An admin sees your suggestion and adds it to the band’s songs.” For a song already in the library, send lyrics, chords or a new key with [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Suggest a change to a song",
-      summary: "Send the admin a correction to the lyrics or chords, or a note for the whole band.",
+      summary: "Send the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.",
       roles: ["member"],
       kind: "task",
       keywords: ["correction", "fix lyrics", "fix chords", "note for band", "propose change"],
@@ -1027,7 +1027,8 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the song, then tap **Suggest a change** beside its chips (it is in **Options** (•••) too).",
-            "Choose **Lyrics or chords** or **Note for the band**.",
+            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**.",
+            "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
             "Add a **Message for the admin (optional)** if it helps.",
             "For a note, type it in **Note for the whole band**.",
@@ -1117,7 +1118,7 @@ const music: AreaModule = {
           items: [
             "The member gets a push with the outcome and your reason.",
             "If the song changed after the suggestion, the screen warns that you are comparing with its current version.",
-            "A note for the band is added to the song's notes.",
+            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
           ],

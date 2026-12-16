@@ -278,7 +278,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   const tellAdmin = (note: string) =>
-    openSuggestChange({ id: song.id, band_id: song.band_id, title: current.title, artist: current.artist, lyrics: current.lyrics, notes: current.notes, start: 'note', note });
+    openSuggestChange({ id: song.id, band_id: song.band_id, title: current.title, artist: current.artist, lyrics: current.lyrics, notes: current.notes, key: current.key, bpm: current.bpm, duration_seconds: current.duration_seconds, start: 'note', note });
 
   // Options: the status, the outside link and Delete. Editing sits on each section (pencils).
   const actions: SheetAction[] = [
