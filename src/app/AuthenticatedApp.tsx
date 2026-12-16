@@ -432,6 +432,8 @@ export default function AuthenticatedApp() {
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useState(false);
+  // Band settings' "Edit band details": the hub opens with the band card in edit mode.
+  const [identityEditBand, setIdentityEditBand] = useState(false);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
@@ -2321,7 +2323,7 @@ export default function AuthenticatedApp() {
 
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
-  const closeIdentity = () => { setIsIdentityOpen(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
+  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   useEffect(() => {
     const on = twoPane && !!selectedChat && !!selectedEvent;
@@ -4776,6 +4778,7 @@ export default function AuthenticatedApp() {
         <IdentityHub
           isOpen={isIdentityOpen}
           onClose={closeIdentity}
+          startEditingBand={identityEditBand}
           showCloseButton
           onBandUpdated={() => {
             refetchChats?.();
@@ -5013,6 +5016,12 @@ export default function AuthenticatedApp() {
                 setPricingReturnTo(null);
               }}
               bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
+              onEditBandDetails={() => {
+                setShowPricingModal(false);
+                setPricingReturnTo(null);
+                setIdentityEditBand(true);
+                setIsIdentityOpen(true);
+              }}
               onSaved={() => {
                 refreshBands();
               }}
