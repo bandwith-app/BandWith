@@ -604,7 +604,7 @@ FROM (VALUES
   ('250', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_create_gig_series')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
-          'function bw_create_gig_series, column events.series_id, table gig_series_members')
+          'function bw_create_gig_series, column events.series_id, table gig_series_members'),
   -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
