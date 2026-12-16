@@ -24,7 +24,7 @@ import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale
 import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { EventsSkeleton } from '@/app/components/ui/EventsSkeleton';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, toLocalDateString } from '@/lib/dates';
 import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
@@ -37,6 +37,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { eventWarningKeys, isQuoteEvent } from '@/lib/eventVisibility';
 import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForViewer, matchesBandFilter, type BandFilterOption } from '@/lib/bandFilter';
 import { repeatDates } from '@/lib/recurrence';
+import { useMyBusyDays } from '@/lib/services/busyDays';
+import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -310,6 +312,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthOffsetRef = useRef(monthOffset);
   monthOffsetRef.current = monthOffset;
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
+  // Owner L2 (12-15): a member marks a day they can't make. Today to a year
+  // ahead; the band's count for the picked day follows.
+  const busyFrom = useMemo(() => toLocalDateString(new Date()), []);
+  const busyTo = useMemo(() => toLocalDateString(new Date(Date.now() + 400 * 86400000)), []);
+  const { days: myBusyDays, toggle: toggleMyBusy } = useMyBusyDays(currentUserId, busyFrom, busyTo);
+  const [busyRev, setBusyRev] = useState(0);
+  const [dayFree, setDayFree] = useState<FreeCount | null>(null);
   // Figma "Calendar / Search": a full-screen search opened from the header's
   // search button (Header dispatches `bw:open-event-search`).
   const [searchOpen, setSearchOpen] = useState(false);
@@ -401,6 +410,37 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return map;
   }, [bands]);
   const bandMarkOf = (event: { band_id?: string | null }) => (event.band_id ? bandMarks[event.band_id] : undefined);
+
+  // The band whose free count the day panel shows: the one picked, or the only one.
+  const countBandId =
+    selectedBandPill !== ALL_BANDS && selectedBandPill !== PERSONAL && selectedBandPill !== 'all'
+      ? selectedBandPill
+      : bands.length === 1
+        ? bands[0].id
+        : null;
+  useEffect(() => {
+    setDayFree(null);
+    if (!selectedEmptyDate || !countBandId) return;
+    let live = true;
+    fetchBandFreeSlots({ bandId: countBandId, from: selectedEmptyDate, to: selectedEmptyDate })
+      .then((rows) => {
+        const r = rows.find((x) => x.day === selectedEmptyDate && x.slotStart == null);
+        if (live && r && r.total >= 2) setDayFree({ free: r.free, total: r.total });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [selectedEmptyDate, countBandId, busyRev]);
+  const onToggleBusy = async (day: string) => {
+    const { busy, error } = await toggleMyBusy(day);
+    if (error) {
+      onShowToast?.(t("Couldn't save. Try again."), 'error');
+      return;
+    }
+    setBusyRev((n) => n + 1);
+    onShowToast?.(busy ? t("Marked busy: your band sees you can't make it") : t('Marked free again'), 'success');
+  };
 
   // Band filter pills (Selector, as the type filters): a group so screen
   // readers tell it from the type row, which also starts with "All".
@@ -995,13 +1035,20 @@ export const EventsView: React.FC<EventsViewProps> = ({
           } else if (isToday) {
             style = { backgroundColor: 'var(--surface-inverse)', color: 'var(--surface-inverse-fg)' };
           }
+          // A day you marked busy (L2): crossed out, still tappable to free it.
+          const iAmBusy = !hasEvents && myBusyDays.has(dateKeyStr);
+          if (iAmBusy) {
+            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
+            // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
+            if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
+          }
 
           return (
             <button
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1238,7 +1285,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Tag variant="subtle">{t('Free day')}</Tag>
+                              <Tag variant="subtle" data-testid="day-free-tag">
+                                {myBusyDays.has(selectedEmptyDate)
+                                  ? t("You're busy")
+                                  : dayFree
+                                    ? t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })
+                                    : t('Free day')}
+                              </Tag>
                               <IconButton label={t('Dismiss date selection')} variant="sheet" size="sm" icon={<X />} onClick={() => setSelectedEmptyDate(null)} />
                             </div>
                           </div>
@@ -1266,6 +1319,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           ) : (
                             <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
                           )}
+                          {currentUserId && selectedEmptyDate >= todayStr && (
+                            <PillButton
+                              variant="outline"
+                              size="sm"
+                              aria-pressed={myBusyDays.has(selectedEmptyDate)}
+                              onClick={() => void onToggleBusy(selectedEmptyDate)}
+                            >
+                              {myBusyDays.has(selectedEmptyDate) ? t("I'm free after all") : t("I can't make this day")}
+                            </PillButton>
+                          )}
                         </div>
                       );
                     })()}
@@ -1291,6 +1354,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   aria-hidden="true"
                 />
                 <span className="bw-label-sm text-muted-foreground">{t('draft · only you')}</span>
+              </span>
+            )}
+            {/* Days you marked busy (L2). */}
+            {myBusyDays.size > 0 && (
+              <span className="flex items-center gap-2" data-testid="legend-busy">
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-muted-foreground line-through shadow-[inset_0_0_0_1.5px_var(--border)]"
+                  aria-hidden="true"
+                >
+                  7
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t("you're busy")}</span>
               </span>
             )}
           </div>

@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "Em **Calendário**, toque num dia da grade do mês.",
             "Um dia com um evento abre esse evento.",
             "Um dia com vários eventos abre um painel abaixo da grade com **{count} eventos**. Toque no evento que você quer, ou em **Fechar dia** para fechar o painel.",
-            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data.",
+            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data. Com uma só banda à vista, a etiqueta diz quantos membros estão livres nesse dia, por exemplo 4 de 5 livres. Qualquer membro pode tocar em **Neste dia não posso**: a etiqueta vira **Você está ocupado**, o dia aparece riscado para você (legenda **você está ocupado**) e conta como ocupado o dia todo nas contagens de livres da banda, também nos seletores de data e nas enquetes. **No fim, posso** desfaz.",
             "Toque em **Descartar data selecionada** (o X) ou no mesmo dia de novo para fechar o painel.",
           ],
         },
