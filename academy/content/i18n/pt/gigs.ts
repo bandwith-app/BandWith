@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Digite um **Título do evento**, ou deixe em branco: o app monta um a partir do tipo e do cliente (por exemplo “Casamento - Emma Parker”), a partir do local sem cliente (por exemplo “Show no Blue Lantern”), ou “Show em clube” sem nenhum dos dois.",
             "Digite o **Cliente / produtor** (opcional).",
             "Escolha um **Tipo de evento** na fileira de atalhos: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**. Você precisa de um tipo para continuar.",
-            "Em **Quem toca**, escolha **Solo**, **Duo**, **Trio** ou **Banda completa**, ou marque os músicos um a um no cartão Músicos. Toque em **Ajustar** para abri-lo e em **Pronto** para recolhê-lo.",
+            "A formação começa com a de sempre da banda: a do último show que você criou, ou então a formação base da banda. Em **Quem toca**, escolha **Solo**, **Duo**, **Trio** ou **Banda completa**, ou marque os músicos um a um no cartão Músicos. Toque em **Ajustar** para abri-lo e em **Pronto** para recolhê-lo.",
             "Confira o cachê de cada músico ao lado do nome, ou ative **Cachê a definir**. Adicione um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]].",
             "Toque em **Próximo**.",
           ],
