@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockGetUser = vi.fn();
 const selectResults: Array<{ data: unknown; error: unknown }> = [];
 const updateMock = vi.fn();
+const demo = vi.hoisted(() => ({ on: false }));
 
 vi.mock('@/lib/supabase', () => {
   const from = () => ({
@@ -20,7 +21,7 @@ vi.mock('@/lib/supabase', () => {
       eq: () => Promise.resolve(updateMock(values) ?? { error: null }),
     }),
   });
-  return { supabase: { from }, getSafeUser: () => mockGetUser() };
+  return { supabase: { from }, getSafeUser: () => mockGetUser(), get isDemoMode() { return demo.on; } };
 });
 
 import { saveNotificationPrefs, saveNotificationPref, readLocalPref, inEurope, defaultPref, settleProductUpdatesDefault } from '../notificationPrefs';
@@ -29,6 +30,7 @@ beforeEach(() => {
   selectResults.length = 0;
   updateMock.mockReset();
   localStorage.clear();
+  demo.on = false;
   mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
 });
 
@@ -96,6 +98,16 @@ describe('product news in Europe', () => {
     selectResults.push({ data: { notification_preferences: { product_updates: true } }, error: null });
     await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('kept');
     await expect(settleProductUpdatesDefault('America/New_York')).resolves.toBe('kept');
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  // The demo keeps its whole database in one localStorage entry: a write at
+  // start-up would put back what another tab or a test just changed there
+  // (e2e setRole). The demo profile gets no news anyway.
+  it('the demo never saves it', async () => {
+    demo.on = true;
+    selectResults.push({ data: { notification_preferences: { push: true } }, error: null });
+    await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('kept');
     expect(updateMock).not.toHaveBeenCalled();
   });
 });

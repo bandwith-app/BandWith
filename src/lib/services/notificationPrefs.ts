@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { getSafeUser } from '@/lib/supabase';
+import { getSafeUser, isDemoMode } from '@/lib/supabase';
 
 /**
  * Server-side notification preferences (profiles.notification_preferences).
@@ -79,6 +79,9 @@ export const loadNotificationPrefs = async (): Promise<Partial<Record<Notificati
  * turns it on in Settings. Once per account; a choice already made stays.
  */
 export const settleProductUpdatesDefault = async (timeZone?: string): Promise<'saved' | 'kept'> => {
+  // The demo profile gets no news, and a start-up write there would rewrite
+  // the demo's whole stored database (src/lib/demo/demoClient.ts persist).
+  if (isDemoMode) return 'kept';
   if (!inEurope(timeZone)) return 'kept';
   const prefs = await loadNotificationPrefs();
   if (!prefs || prefs.product_updates !== undefined) return 'kept';
