@@ -88,6 +88,8 @@ export interface FloorWedgeModeProps {
     leaderSeen: boolean;
     /** The leader's phone is in Stage mode and reachable, song picked or not. */
     leaderHere?: boolean;
+    /** The leader's first name when known ("Following Maya", audit 12-15 C-4). */
+    leaderName?: string | null;
     connected: boolean;
     /** Bluetooth link (native apps): 'leading' for the admin, 'connected' for a member. */
     bluetooth?: StageBleStatus;
@@ -493,7 +495,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
                 className={cn('w-2 h-2 rounded-full', follow.connected || follow.bluetooth === 'leading' ? 'bg-accent' : 'border border-white/60')}
               />
               {follow.connected || (follow.bluetooth === 'leading' && (follow.bluetoothFollowers ?? 0) > 0)
-                ? t('Band follows you')
+                ? t('Leading · the band follows you')
                 : follow.bluetooth === 'leading'
                   ? t('Live')
                   : t('Offline')}

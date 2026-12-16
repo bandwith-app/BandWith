@@ -82,7 +82,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     // Named exactly as the header icon was, so every way to it still finds it.
     const live = within(bar()!).getByRole('button', { name: 'Open Live' });
     expect(live.getAttribute('aria-describedby')).toBeTruthy();
-    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Opens Live for the band');
+    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Lyrics and chords, in sync with the leader');
     // One way in: the old header Play button is gone on the day.
     expect(screen.getAllByRole('button', { name: /Open Live/ })).toHaveLength(1);
     // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
@@ -90,6 +90,19 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(spokenContent(live)).toBe('Open Live');
     fireEvent.click(live);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
+  });
+
+  it('gig day, an admin: the subtitle says the band follows them (audit 12-15 C-9)', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig(today)} />);
+    await waitFor(() => expect(bar()).not.toBeNull());
+    const live = within(bar()!).getByRole('button', { name: 'Open Live' });
+    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('The band follows your screen');
+  });
+
+  it('before the gig day, the way into Live is a labeled button, not a bare Play icon (C-9)', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2099-12-12')} />);
+    const entry = await screen.findByRole('button', { name: 'Open Live' });
+    expect(entry.textContent).toBe('Live');
   });
 
   it('before the gig, admins: "Complete: …" names what is missing and opens it', async () => {
