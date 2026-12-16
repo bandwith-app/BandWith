@@ -106,7 +106,7 @@ export const ArrangementSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      title={onTrack ? t('Sections on this track') : t('Arrangement')}
+      title={onTrack ? t('Song parts on the recording') : t('Arrangement')}
       overline={songTitle}
       tone="dark"
       zIndex={150}

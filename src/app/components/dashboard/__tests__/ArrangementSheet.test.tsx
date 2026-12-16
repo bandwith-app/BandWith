@@ -96,7 +96,7 @@ describe('Arrangement sheet (plan S3)', () => {
 describe('Arrangement sheet: the sections on the track (D4)', () => {
   it('marks what a cut track plays, in its order: no "tonight", no backing-track lock; saved on the song', async () => {
     const { onSave } = sheet({ mode: 'track', backingTrack: true, gigScope: false });
-    expect(screen.getByRole('dialog', { name: /Sections on this track/ })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Song parts on the recording/ })).toBeInTheDocument();
     expect(screen.getByText('The sections this track plays, in its order. Live follows them and still plays the track.')).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText('Played with a backing track: the band follows the recording’s order.')).toBeNull();
