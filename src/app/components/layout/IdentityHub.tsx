@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
 import { useDockAway } from '@/app/hooks/useDockAway';
-import { readLocalPref, loadNotificationPrefs, saveNotificationPrefs } from '@/lib/services/notificationPrefs';
+import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
 import { supabase as authClient } from '@/lib/supabase';
@@ -29,9 +29,10 @@ import {
   Upload,
   Trash2,
   Folder,
+  Bell,
 } from '@/app/components/icons';
 import { openBandFiles } from '@/lib/bandFilesPage';
-import { BandAvatar, DotText, Toggle } from '@/app/components/bw';
+import { BandAvatar, DotText } from '@/app/components/bw';
 import { HeaderAction, IconButton, Tag, ListRow } from '@/app/components/bw/Screen';
 import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
 import { PillButton, PillField } from '@/app/components/bw/Form';
@@ -40,12 +41,14 @@ import { Band } from '@/app/data/bands';
 import { NotificationItem } from '@/app/data/notifications';
 import { useAuth } from '@/lib/AuthContext';
 import { signOutCancelled } from '@/lib/signOutGate';
-import { useTheme } from '@/lib/ThemeContext';
 import { useBand } from '@/lib/BandContext';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
 import { BandColorPicker } from '@/app/components/band/BandColorPicker';
 import { PlanCard } from '@/app/components/plans/PlanCard';
+import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
+import { notificationStatusText } from '@/lib/notificationStatus';
+import { usePlan } from '@/lib/usePlan';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
@@ -82,6 +85,8 @@ export interface IdentityHubProps {
   onAddEntity?: () => void;
   onOpenPricing?: () => void;
   onOpenBandSettings?: () => void;
+  /** Opened from Band settings' "Edit band details": the band card opens in edit mode. */
+  startEditingBand?: boolean;
   onOpenSettings?: (section?: string) => void;
   onBandUpdated?: () => void;
   /** Bands that have this account as a deputy (086): shows "Deputy gigs". */
@@ -114,6 +119,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onEditBand,
   onAddEntity,
   onOpenPricing,
+  startEditingBand = false,
   onOpenBandSettings,
   onOpenSettings,
   deputyBandCount = 0,
@@ -140,7 +146,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // no members and no band assets, only the way to a band.
   const isSolo = !useBandFeatures();
   const tourBadge = useNewBadge('tour');
-  const { mode, setMode, resolvedTheme } = useTheme();
   const {
     isAdmin: isBandAdmin,
     selectedBand: activeBandDetails,
@@ -214,6 +219,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     activeBandDetails?.logo_url,
     selectedBand.name,
   ]);
+  // Name, tagline and logo are edited only here: Band settings sends the admin straight to the form.
+  useEffect(() => {
+    if (isOpen && startEditingBand && isBandAdmin && !isSolo) setIsEditingBandDetails(true);
+  }, [isOpen, startEditingBand, isBandAdmin, isSolo]);
 
   const handleBandLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -283,26 +292,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     return () => { cancelled = true; };
   }, []);
 
-  // Figma "Who you are": one master toggle that switches push and email together.
-  const alertsOn = pushEnabled || emailEnabled;
-  const [savingAlerts, setSavingAlerts] = useState(false);
-  const [alertsError, setAlertsError] = useState<string | null>(null);
-  const handleToggleAlerts = (val: boolean) => {
-    if (savingAlerts) return;
-    const prev = { push: pushEnabled, email: emailEnabled };
-    setPushEnabled(val);
-    setEmailEnabled(val);
-    setAlertsError(null);
-    setSavingAlerts(true);
-    saveNotificationPrefs({ push: val, email: val }).then(({ error }) => {
-      setSavingAlerts(false);
-      if (error) {
-        setPushEnabled(prev.push);
-        setEmailEnabled(prev.email);
-        setAlertsError(t('Couldn’t save notifications: {error}', { error: error.message }));
-      }
-    });
-  };
+  // E-6: no master toggle here (it set push AND email, undoing Settings' own choices); the row opens Settings.
 
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -365,14 +355,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       window.location.href = '/';
     });
 
-  const notificationStatus =
-    pushEnabled && emailEnabled
-      ? t('Push & email alerts enabled')
-      : pushEnabled
-        ? t('Push alerts enabled')
-        : emailEnabled
-          ? t('Email alerts enabled')
-          : t('Alerts off');
+  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled });
+  // E-4: members see the band's plan as one line under their band (a member who pays keeps the card).
+  const bandPlan = usePlan(!isSolo && activeBandDetails?.id ? String(activeBandDetails.id) : null);
+  const memberPlan = memberPlanRowShown(bandPlan);
 
   const displayName = personName({ full_name: profile?.full_name, email: user?.email }, t('User'));
   const displayEmail = user?.email || t('No email attached');
@@ -577,7 +563,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     style={{ willChange: 'transform' }}
                     className="bw-label-sm text-muted-foreground h-[14px] flex items-center origin-top-left"
                   >
-                    {t('Identity & account')}
+                    {t('You & your band')}
                   </motion.span>
                   <motion.h1
                     initial={false}
@@ -612,8 +598,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             {/* ═══ 1. PROFILE CARD ═══ */}
             {!laptop && profileCard}
 
-            {/* The band's plan, on the first level and set apart (owner 12-13): Settings → Plan. */}
-            {!isSolo && activeBandDetails?.id && onOpenSettings && (
+            {/* The band's plan, on the first level and set apart (owner 12-13): Settings → Plan.
+                A member's plan is one plain line further down (E-4). */}
+            {!isSolo && activeBandDetails?.id && onOpenSettings && !memberPlan && (
               <PlanCard
                 bandId={String(activeBandDetails.id)}
                 bandName={activeBandDetails.name || selectedBand.name}
@@ -1052,55 +1039,21 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             {/* ═══ 4. APP SETTINGS ═══ */}
             <h2 className="bw-label-md text-foreground">{t('App settings')}</h2>
 
-            <div className={cn('p-4 rounded-[24px] flex flex-col gap-3', HUB_CARD)}>
-              {/* Appearance / Theme */}
-              <span className="bw-label-sm text-muted-foreground">{t('Appearance')}</span>
-              <div role="group" aria-label={t('Theme')} className="flex items-center gap-2">
-                {[
-                  { id: 'light' as const, label: t('Light') },
-                  { id: 'dark' as const, label: t('Dark') },
-                  { id: 'system' as const, label: t('System') },
-                ].map((opt) => {
-                  const isSelected = mode === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      title={opt.id === 'system' ? t('System ({theme})', { theme: resolvedTheme === 'dark' ? t('dark') : t('light') }) : undefined}
-                      onClick={() => setMode(opt.id)}
-                      className={cn(
-                        'flex-1 min-w-0 h-9 px-4 rounded-full bw-label-md flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        isSelected
-                          ? 'bg-surface-inverse text-surface-inverse-foreground'
-                          : 'border border-border text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* E-4: a member's view of the plan, under their band, one plain line. */}
+            {memberPlan && activeBandDetails?.id && (
+              <MemberPlanRow bandId={String(activeBandDetails.id)} bandName={activeBandDetails.name || selectedBand.name} />
+            )}
 
-              {/* Notifications (Figma: one row, one master toggle) */}
-              <div className="p-4 rounded-[16px] flex items-center gap-3">
-                <span className="flex flex-col gap-1 min-w-0 flex-1">
-                  <span className="bw-body-lg">{t('Notifications')}</span>
-                  <span className="bw-body-sm text-muted-foreground">{notificationStatus}</span>
-                </span>
-                <Toggle
-                  checked={alertsOn}
-                  onCheckedChange={handleToggleAlerts}
-                  disabled={savingAlerts}
-                  aria-label={t('Notifications')}
-                />
-              </div>
-              {alertsError && (
-                <p role="alert" className="bw-body-sm text-destructive">
-                  {alertsError}
-                </p>
-              )}
-            </div>
+            {/* E-6: the notifications live in Settings; this row says how they are and opens them. */}
+            {onOpenSettings && (
+              <ListRow
+                className="dark:bg-sheet"
+                icon={<Bell aria-hidden className="w-5 h-5" />}
+                title={t('Notifications')}
+                subtitle={notificationStatus}
+                onClick={() => onOpenSettings('notifications')}
+              />
+            )}
 
             {/* Settings & account (notifications, theme, language, delete account) */}
             {onOpenSettings && (
@@ -1108,7 +1061,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 className="dark:bg-sheet"
                 icon={<IconSettings />}
                 title={t('Settings & account')}
-                subtitle={t('Privacy, language, delete account')}
+                subtitle={t('Theme, language, privacy, delete account')}
                 onClick={() => onOpenSettings('main')}
               />
             )}
