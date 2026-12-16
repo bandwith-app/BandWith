@@ -71,6 +71,22 @@ function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
 }
 
 /**
+ * Where a gig's stage starts before anyone saves one. The band rider fits a
+ * band lineup; a solo gig (one musician or none named) starts from that
+ * musician's own setup instead of the full band's plot and inputs (owner,
+ * Dec 15: a 1-musician gig showed "Full band · 13 ch · 6 players").
+ */
+export function stageStart(
+  bandRider: BandRider | null | undefined,
+  lineup: LineupPlayer[],
+  t: (s: string, v?: Record<string, string | number>) => string,
+  units: StageUnits,
+): { stage: StageData | null; from: 'band' | 'lineup' } {
+  if (hasBandRider(bandRider) && lineup.length > 1) return { stage: gigFromBandRider(bandRider.stage), from: 'band' };
+  return { stage: lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null, from: 'lineup' };
+}
+
+/**
  * Rider & stage of a gig: the saved stage (or, for admins, a suggestion made
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
@@ -121,21 +137,16 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   // Nothing saved yet: admins start from the band rider when the band has
   // one (plan R6), else from the lineup. Shown as a suggestion until saved.
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
-  const fromBand = hasBandRider(band.rider);
+  const fromBand = hasBandRider(band.rider) && lineup.length > 1;
   // The database has monitor mixes (209): the suggestion starts with an empty list, so they can be added.
   const hasMixes = stage?.monitorMixes !== undefined;
-  const suggestion = useMemo(
-    () =>
-      !isAdmin || saved
-        ? null
-        : hasBandRider(band.rider)
-          ? { ...gigFromBandRider(band.rider.stage), ...(hasMixes && !band.rider.stage.monitorMixes ? { monitorMixes: [] } : {}) }
-          : lineup.length > 0
-            ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(hasMixes ? { monitorMixes: [] } : {}) }
-            : null,
+  const suggestion = useMemo(() => {
+    if (!isAdmin || saved) return null;
+    const start = stageStart(band.rider, lineup, t, units);
+    if (!start.stage) return null;
+    return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes],
-  );
+  }, [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes]);
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
   const suggestionFrom: 'band' | 'lineup' = fromBand ? 'band' : 'lineup';
@@ -313,18 +324,15 @@ export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { l
   // show that, not a plot from the lineup the gig would not get.
   const band = useBandRiderOf(bandId, isAdmin);
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
-  const suggestion = useMemo(
-    () =>
-      !isAdmin || stage
-        ? null
-        : hasBandRider(band.rider)
-          ? gigFromBandRider(band.rider.stage)
-          : lineup.length > 0
-            ? starterStage(lineup, t, defaultStageSize(units))
-            : null,
+  const start = useMemo(
+    () => (!isAdmin || stage ? null : stageStart(band.rider, lineup, t, units)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isAdmin, !!stage, lineupKey, units, t, band.rider],
   );
+  const suggestion = start?.stage ?? null;
+  // A solo gig of a band with a rider: the database copies the band rider
+  // into every new gig (208), so the solo setup is saved over it.
+  const soloOverride = !stage && start?.from === 'lineup' && hasBandRider(band.rider) ? suggestion : null;
   const shown = stage ?? suggestion;
   const state: EventStageState = {
     units,
@@ -335,7 +343,7 @@ export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { l
     stage: shown,
     saved: !!stage,
     isSuggestion: !stage && !!suggestion,
-    suggestionFrom: hasBandRider(band.rider) ? 'band' : 'lineup',
+    suggestionFrom: start?.from ?? (hasBandRider(band.rider) && lineup.length > 1 ? 'band' : 'lineup'),
     bandRider: undefined,
     rider: null,
     save: async (next: StageData) => {
@@ -350,7 +358,7 @@ export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { l
     shareRiderLink: async () => 'failed' as const,
     shareRiderPdf: async () => {},
   };
-  /** What to save with the gig: the edited stage, or the suggestion when a rider is wanted. */
-  const pending: StageData | null = stage ?? (riderWanted ? suggestion : null);
+  /** What to save with the gig: the edited stage, the suggestion when a rider is wanted, or a solo gig's own setup. */
+  const pending: StageData | null = stage ?? (riderWanted ? suggestion : soloOverride);
   return { state, riderWanted, pending, edited: !!stage };
 }
