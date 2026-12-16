@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Os números de livres vêm dos calendários de todos, mas só aparece o número (“4 de 5 livres”), nunca quem está ocupado ou por quê.",
+          text: "Os números de livres vêm dos calendários de todos, mas só aparece o número (“4 de 5 livres”), nunca quem está ocupado ou por quê. **Quem está livre** no Calendário mostra só os dias que os membros marcaram como ocupados e as datas da banda.",
         },
       ],
     },
