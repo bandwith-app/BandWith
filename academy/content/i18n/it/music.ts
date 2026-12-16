@@ -360,7 +360,7 @@ const music: AreaText = {
           title: "La parte alta si ripiega mentre leggi",
           items: [
             "Scorri il brano verso il basso e la parte alta del lettore (il titolo, le schede delle viste, la tonalità e **Le mie note**) si ripiega in una sola riga che tiene il titolo, i pulsanti della dimensione del testo e la X, così le parole hanno più spazio.",
-            "Scorri di nuovo verso l’alto, torna all’inizio del brano, oppure tocca il titolo o ▾ (**Mostra i comandi**) per riavere tutto.",
+            "Scorri di nuovo verso l’alto, torna all’inizio del brano, oppure tocca il titolo o :down: (**Mostra i comandi**) per riavere tutto.",
           ],
         },
         {
@@ -1140,7 +1140,7 @@ const music: AreaText = {
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
             "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**. Per aggiungerne altri dopo, tocca **Aggiungi brani**.",
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
-            "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca ⇄ sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
+            "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",
             "Tocca **Salva scaletta**.",
           ],
@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "I set funzionano allo stesso modo nel Repertorio, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo **Aggiungi brani al Set …**, e **Nuovo set** sotto l’ultimo crea il set successivo.",
-            "Per spostare un brano in un altro set, tocca ⇄ sulla sua riga e scegli il set, oppure **Nuovo set** per dargli un set tutto suo in fondo. Anche aggiungerlo da **Aggiungi brani al Set …** di un altro set lo sposta: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**.",
+            "Per spostare un brano in un altro set, tocca :move: sulla sua riga e scegli il set, oppure **Nuovo set** per dargli un set tutto suo in fondo. Anche aggiungerlo da **Aggiungi brani al Set …** di un altro set lo sposta: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**.",
             "Il pulsante ••• di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.",
             "Ogni scaletta del Repertorio è una scaletta salvata. Un gig le propone sotto **Parti da una scaletta salvata** (**Sostituisci con una scaletta salvata** quando il gig ha già dei brani): prima quelle create nel Repertorio, poi **Da altri concerti**.",
             "Quando carichi una scaletta salvata in un gig, il gig riceve una sua copia, con il nome del gig (per esempio “Scaletta Rooftop Session”). Se poi cambi la scaletta del gig, quella da cui l’hai caricata non cambia.",
@@ -1253,7 +1253,7 @@ const music: AreaText = {
           items: [
             "Apri un gig in programma. La sezione **SCALETTA** della panoramica ne mostra un’anteprima: il numero di brani accanto al titolo e i primi brani (con più set, il nome di ogni set, quanti brani ha e i suoi primi brani).",
             "Tocca **MODIFICA** accanto a **SCALETTA**. La scaletta si apre in un foglio.",
-            "Per spostare un brano all’interno del suo set, tienilo premuto e trascinalo. Con la tastiera, metti il focus sulla sua maniglia e usa le frecce su e giù. Per spostarlo in un altro set, tocca ⇄ sulla sua riga e scegli il set.",
+            "Per spostare un brano all’interno del suo set, tienilo premuto e trascinalo. Con la tastiera, metti il focus sulla sua maniglia e usa le frecce su e giù. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set.",
             "Per togliere un brano, tocca la sua X (**Rimuovi brano**).",
             "Per aggiungere brani, tocca **Aggiungi brani** sotto il set (**Aggiungi brani al Set …** quando ce n’è più di uno). Spunta i brani, poi tocca **Aggiungi … brani**. I brani già in quel set mostrano **Nel set**; quelli di un altro set mostrano **Nel Set …** e, se li spunti, si spostano qui.",
             "Per un altro set, tocca **Nuovo set** sotto l’ultimo. Il pulsante ••• di un set ha **Sposta il set su**, **Sposta il set giù** e **Rimuovi set**.",

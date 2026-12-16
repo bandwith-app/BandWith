@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { BW_LIME, BW_INK, brandTheme, normalizeBrandColor } from '@/lib/quoteBrand';
 

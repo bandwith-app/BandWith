@@ -79,7 +79,7 @@ export const BAND_NUDGE_STRINGS: Record<NudgeLang, Strings> = {
     },
     helpTitle: "Need a hand?",
     helpText: "Just reply to this email. A real person reads every message.",
-    footer: "You’re getting this because you manage {bands} on BandWith. We only send it when a band has been quiet for a while. Don’t want these emails? Unsubscribe, or turn off Product news in Settings → Notifications.",
+    footer: "You’re getting this because you manage {bands} on BandWith. We only send it when a band has been quiet for a while. Don’t want these emails? Unsubscribe, or turn off Product news in Settings, under Notifications.",
     unsubscribe: "Unsubscribe",
   },
   it: {
@@ -114,7 +114,7 @@ export const BAND_NUDGE_STRINGS: Record<NudgeLang, Strings> = {
     },
     helpTitle: "Serve una mano?",
     helpText: "Rispondi pure a questa email. Ogni messaggio lo legge una persona vera.",
-    footer: "Ricevi questa email perché gestisci {bands} su BandWith. La mandiamo solo quando una band è ferma da un po’. Non vuoi più riceverla? Annulla l’iscrizione, oppure disattiva Novità del prodotto in Impostazioni → Notifiche.",
+    footer: "Ricevi questa email perché gestisci {bands} su BandWith. La mandiamo solo quando una band è ferma da un po’. Non vuoi più riceverla? Annulla l’iscrizione, oppure disattiva Novità del prodotto in Impostazioni, alla voce Notifiche.",
     unsubscribe: "Annulla iscrizione",
   },
   es: {
@@ -149,7 +149,7 @@ export const BAND_NUDGE_STRINGS: Record<NudgeLang, Strings> = {
     },
     helpTitle: "¿Necesitas ayuda?",
     helpText: "Responde a este correo. Cada mensaje lo lee una persona de verdad.",
-    footer: "Recibes este correo porque gestionas {bands} en BandWith. Solo lo enviamos cuando una banda lleva un tiempo parada. ¿No quieres recibirlo? Date de baja, o desactiva Novedades del producto en Ajustes → Notificaciones.",
+    footer: "Recibes este correo porque gestionas {bands} en BandWith. Solo lo enviamos cuando una banda lleva un tiempo parada. ¿No quieres recibirlo? Date de baja, o desactiva Novedades del producto en Ajustes, en Notificaciones.",
     unsubscribe: "Darse de baja",
   },
 };
