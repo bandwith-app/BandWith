@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Étape 3 d’un nouveau devis : le résumé, le détail et les trois tiroirs." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu tapes, à chaque étape. Touche une barre d’étape en haut, ou **Line-up** et **Salle** sur la carte de résumé, pour revenir en arrière. Tu ne peux pas aller à l’étape 3 avant d’avoir choisi un type d’événement et une date." },
-        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec ✕ et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec :x: et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, rien n’est enregistré et l’app indique : « Tu es hors ligne. Les devis ont besoin d’une connexion : rien n’a été enregistré, réessaie une fois en ligne. »" },
         {
           type: "devices",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans un nouveau devis, touche ✕ (**Fermer l’assistant de devis**) ou **Annuler**, ou utilise le geste retour du système.",
+            "Dans un nouveau devis, touche :x: (**Fermer l’assistant de devis**) ou **Annuler**, ou utilise le geste retour du système.",
             "Dans **Enregistrer ce devis comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi ; **Continuer à modifier** te ramène au devis.",
             "Retrouve le brouillon sous **Brouillons** sur l’accueil (affiché **Devis · Brouillon**), dans l’écran des devis avec l’étiquette **Brouillon**, et à sa date dans le calendrier.",
             "Touche-le et utilise **Partager** quand il est prêt à partir.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Ouvre l’écran de partage : **Enregistrer et partager** dans l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier.",
-            "Attends l’aperçu A4. Fais défiler les pages avec les pastilles de page ou les flèches ; touche ↻ (**Régénérer l’aperçu du PDF**) après un changement.",
+            "Attends l’aperçu A4. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
             "Choisis la **Langue du client**.",
             "Sous **Envoyer au client**, choisis comment le lien personnel part : **WhatsApp**, **SMS**, **E-mail** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
@@ -1282,7 +1282,7 @@ const business: AreaText = {
             "Sous **Nouvelle tâche**, saisis une tâche (par exemple « Charger les in-ears »).",
             "Choisis son **Échéance** : 14, 7, 3 ou 1 jour avant, **Jour J**, ou 1 jour après.",
             "Touche **Obligatoire** pour la passer en **Facultatif** si besoin, puis **Ajouter une tâche**.",
-            "Recommence pour chaque tâche, et retire-en une avec ✕.",
+            "Recommence pour chaque tâche, et retire-en une avec :x:.",
             "Touche **Créer la liste ({count} tâches)**.",
           ],
         },

@@ -99,6 +99,7 @@ import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePac
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
+import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
 import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
@@ -163,6 +164,8 @@ interface EventDetailProps {
   onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
   /** The viewer has an event_members row (shows the rehearsal RSVP card). Defaults to !isAdmin. */
   canRespond?: boolean;
+  /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
+  rsvpWaiting?: 'confirmed' | 'declined' | null;
   onEdit?: () => void;
   /**
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
@@ -376,6 +379,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onClose: onCloseProp,
   userResponse = 'accepted',
   onAccept,
+  rsvpWaiting,
   onDecline,
   onRespond,
   canRespond,
@@ -2274,6 +2278,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}
@@ -2664,6 +2669,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     />
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}
@@ -2707,6 +2713,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </button>
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}

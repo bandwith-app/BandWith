@@ -85,10 +85,12 @@ FROM (VALUES
   -- 192 rewrites 194's notice writer and push claim: it rechecks who may still read (194 → 192, hard).
   ('bw_claim_chat_push_only', '192', '194', 'AND coalesce(public.bw_chat_scope_ok_for((SELECT m3.chat_id FROM messages m3 WHERE m3.id = p_message_id), u), false)'),
   ('bw_write_chat_notices', '192', '194', 'AND coalesce(public.bw_chat_scope_ok_for(v_chat, r.user_id), false)'),
-  -- 178's free slots (the date-hold rule) is the final one. 195 redefines it
-  -- from 095 only when the live body doesn't read skip_dates yet, so after 178
-  -- it is skipped: 178 before 195, else 195's body (no holds) would be live.
-  ('bw_band_free_slots', '178', '195', 'AND public.bw_date_hold_live(e.id)'),
+  -- 248's free slots (178's hold rule plus the days members marked busy) is
+  -- the final one. 195 redefines it from 095 only when the live body doesn't
+  -- read skip_dates yet, so after 178 it is skipped; 248 starts from 178's
+  -- body: 178 before 195 and 248, else an older body (no holds, no busy days)
+  -- would be live.
+  ('bw_band_free_slots', '248', '178, 195', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   -- 187 rewrites 105's outcome (on main, live): the quote is locked before its
   -- link, and the gig is found through bw_quote_gig_id.
   ('bw_quote_link_set_outcome', '187', '105', 'WHERE e.id = public.bw_quote_gig_id(p_quote_id)'),
