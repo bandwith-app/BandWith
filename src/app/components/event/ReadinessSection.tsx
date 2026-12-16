@@ -47,7 +47,8 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
 
 /**
  * "Show readiness" on the gig screen (Figma "iPad · 03"): every check with its
- * state. Rows with an action (lineup, setlist) open their sheet.
+ * state. A row with an action (venue, time, lineup, setlist, rider, contract)
+ * opens the place that fixes it.
  */
 export const ReadinessSection: React.FC<{
   readiness: Readiness;
