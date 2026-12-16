@@ -3,6 +3,12 @@ import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
   // Gig residencies (250)
+  "How often": "Quanto spesso",
+  "One night": "Una serata",
+  "Same venue every week? A residency creates every night at once, with one invite for the lineup.": "Stesso locale ogni settimana? Le serate fisse creano tutte le serate in una volta, con un solo invito per la formazione.",
+  "Cancel|night": "Annulla",
+  "{n} nights created. The lineup gets one invite.": "{n} serate create. La formazione riceve un solo invito.",
+  "New residency": "Nuove serate fisse",
   "Are you in for the residency?": "Ci sei per le serate fisse?",
   "Answer once for every night. You can still change a single night later.": "Rispondi una volta per tutte le serate. Puoi sempre cambiare una singola serata dopo.",
   "I'm in for all nights": "Ci sono a tutte le serate",
@@ -5501,6 +5507,8 @@ const dict: Dictionary = {
   "Up a semitone": "Su di un semitono",
   "Lights up the chord to play now": "Illumina l’accordo da suonare adesso",
   "Show the next chord": "Mostra l’accordo successivo",
+  "Simplified chords": "Accordi semplificati",
+  "Hides passing chords, a beat or shorter": "Nasconde gli accordi di passaggio, da un battito o meno",
   "½ beat": "½ movimento",
   "Connection": "Connessione",
   "Internet": "Internet",
