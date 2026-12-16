@@ -16,6 +16,7 @@ import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
+import { demoResidencyRpc } from './demoResidency';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -71,10 +72,14 @@ const table = (name: string): Row[] => {
   return d[name];
 };
 
+/** n random hex digits from the browser's crypto (demo tokens, codes, keys). */
+const randomHex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b & 15).toString(16)).join('');
+
+// Old WebViews lack randomUUID; getRandomValues is there everywhere crypto is.
 const uuid = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+  typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16));
+    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => randomHex(1));
 
 const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
@@ -577,7 +582,7 @@ class DemoQuery implements PromiseLike<Result> {
     if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files') && !out.user_id) out.user_id = demoUid();
     // 226: the code is the database's, the link starts off, the venue shows.
     if (this.name === 'public_gigs') {
-      out.code = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+      out.code = randomHex(16);
       if (out.is_public === undefined) out.is_public = false;
       if (out.show_venue === undefined) out.show_venue = true;
       if (out.title === undefined) out.title = null;
@@ -801,7 +806,7 @@ const auth = {
 const makeChannel = (name: string) => {
   const handlers: { type: string; event?: string; cb: (msg: any) => void }[] = [];
   let bc: BroadcastChannel | null = null;
-  const key = Math.random().toString(36).slice(2);
+  const key = randomHex(12);
   const open = () => {
     if (bc || typeof BroadcastChannel === 'undefined') return bc;
     bc = new BroadcastChannel(`bw-demo-rt:${name}`);
@@ -1456,6 +1461,16 @@ const payoutDetailsOf = (args: Row, methods: string[] = METHODS_207): { paid_met
 const rpcOnline = (fn: string, args: Row = {}) => {
   let data: any = null;
   let error: any = null;
+  // Gig residencies (250).
+  const residency = demoResidencyRpc(fn, args, {
+    table, uuid, persist, uid: demoUid(),
+    isAdmin: (b) => isDemoAdmin(b),
+    isMember: (b) => table('band_members').some((m) => m.band_id === b && m.user_id === demoUid() && m.is_active !== false),
+  });
+  if (residency.handled) {
+    const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
   switch (fn) {
     case 'generate_quote_number': {
       const n = table('quotes').length + 1;
@@ -1580,7 +1595,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             /* private mode */
           }
         }
-        demoCalendarToken = Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+        demoCalendarToken = randomHex(64);
       }
       data = demoCalendarToken;
       break;
@@ -1608,7 +1623,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_event_calendar_token': {
       const k = `${args.p_event_id}|${args.p_date ?? ''}`;
       if (!demoEventCalendarTokens.has(k)) {
-        demoEventCalendarTokens.set(k, Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''));
+        demoEventCalendarTokens.set(k, randomHex(64));
       }
       data = demoEventCalendarTokens.get(k);
       break;
@@ -1775,6 +1790,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           skip_dates: Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : null,
         })),
         ...table('demo_member_busy').map((b) => ({ ...b, user_id: String(b.user_id), event_date: String(b.event_date), answer: null })),
+        // A day a member marked busy (248): busy all day.
+        ...table('member_busy_days').map((b) => ({ user_id: String(b.user_id), event_date: String(b.day), start_time: null, end_time: null, answer: null })),
       ];
       data = freeSlotsFromRows(ids, commitments, {
         from: String(args.p_from ?? ''), to: String(args.p_to ?? ''), start: args.p_start ?? null, end: args.p_end ?? null,

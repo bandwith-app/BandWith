@@ -24,6 +24,8 @@ import {
   ListChecks,
   Wallet,
   CalendarPlus,
+  Repeat,
+  ChevronRight,
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
@@ -105,6 +107,7 @@ import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
 import { RsvpChoiceCard, type RsvpAnswer } from '@/app/components/event/RsvpChoiceCard';
+import { ResidencyAnswerBar } from '@/app/components/residency/ResidencyAnswerBar';
 import {
   PersonalPrivacyCard,
   ScheduleConflictCard,
@@ -152,6 +155,8 @@ import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 
 interface EventDetailProps {
   event: EventData;
+  /** This night is part of a residency (250): open the residency's page. */
+  onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
   /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
@@ -402,6 +407,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   startOnLivePack,
   isAdmin = true,
   currentUserId,
+  onOpenResidency,
 }) => {
   const t = useT();
   // A card edit shows at once; the next copy from the events list takes over.
@@ -447,7 +453,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [gigTab, setGigTab] = useState<'overview' | 'setlist' | 'rider' | 'money'>('overview');
   const { rail, wide } = useRailLayout();
 
-  const isPending = userResponse === 'pending';
+  // A residency answer (250) given here, before the parent reloads this night.
+  const [residencyAnswer, setResidencyAnswer] = useState<RsvpAnswer | null>(null);
+  const isPending = (residencyAnswer ?? userResponse) === 'pending';
   const eventType = getEventType(event.status);
   // Personal gigs have no band (RLS only lets their creator read them).
   const isPersonalGig = !event.band_id;
@@ -1068,6 +1076,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
     [event.eventId, onEventUpdated],
   );
+  // A night of a residency (250): the way to every night, edits and money.
+  const residencyRow =
+    event.seriesId && onOpenResidency ? (
+      <button
+        type="button"
+        data-testid="event-residency-row"
+        onClick={() => onOpenResidency(event.seriesId!)}
+        className="w-full min-h-[48px] flex items-center gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3 text-left active:scale-[0.99] transition-transform"
+      >
+        <Repeat className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="flex-1 min-w-0 bw-label-md truncate">{t('Part of a residency: see every night')}</span>
+        <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+    ) : null;
   const stageManagerRow =
     canStage && !isPersonalGig && !isQuote && !isPast && !!event.eventId && !!event.band_id && (isAdmin || iAmStageManager) ? (
       <StageManagerRow canAssign={isAdmin} mine={iAmStageManager} current={stageManagerId} choices={stageChoices} online={online} onAssign={assignStageManager} />
@@ -1761,7 +1783,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
-      ? { title: openStageLabel, sub: t('Opens Live for the band') }
+      ? {
+          title: openStageLabel,
+          // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
+          sub: canLead
+            ? t('The band follows your screen')
+            : stageLive.leaderName
+              ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
+              : t('Lyrics and chords, in sync with the leader'),
+        }
       : primary.kind === 'pay'
         ? {
             title: t('Mark paid'),
@@ -1907,11 +1937,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          title={t('Live')}
-          className="w-11 h-11 -mr-2.5 rounded-full flex items-center justify-center shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
+          className="min-h-11 pl-2 pr-3 -mr-1 rounded-full flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           style={isGigDay ? heroChipStyle : undefined}
         >
-          <Play className="w-6 h-6" />
+          {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
+          <Play className="w-5 h-5" />
+          <span aria-hidden className="bw-label-sm">{t('Live')}</span>
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
@@ -2276,7 +2307,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {liveReadiness}
                   <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2666,7 +2697,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {liveReadiness}
                   <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2710,7 +2741,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {liveReadiness}
                   <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
-                  {stageManagerRow}
+                  {residencyRow}{stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2934,7 +2965,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
               >
                 <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  {showRsvpCard ? (
+                  {showRsvpCard && event.seriesId ? (
+                    <ResidencyAnswerBar
+                      seriesId={event.seriesId}
+                      currentUserId={currentUserId}
+                      onAnswered={({ cant }) => {
+                        setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
+                        onEventUpdated?.();
+                      }}
+                    />
+                  ) : showRsvpCard ? (
                     <div className="flex flex-col gap-2.5">
                       <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                       <div className="grid grid-cols-2 gap-2">
@@ -2951,7 +2991,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <RsvpChoiceCard
                       variant="bar"
                       title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
-                      current={userResponse}
+                      current={residencyAnswer ?? userResponse}
                       onChoose={handleRespond}
                       caption={isRehearsal ? rsvpCaption : undefined}
                     />
@@ -3584,6 +3624,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             following: stageLive.following,
             leaderSeen: stageLive.leaderSeen,
             leaderHere: stageLive.leaderHere,
+            leaderName: stageLive.leaderName,
             connected: stageLive.connected,
             bluetooth: stageLive.bluetooth,
             bluetoothFollowers: stageLive.bluetoothFollowers,

@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest';
+import { demoResidencyRpc, type DemoResidencyCtx } from '../demoResidency';
+import type { Row } from '../seed';
+
+const ctxFor = (role: 'admin' | 'member') => {
+  const db: Record<string, Row[]> = {
+    band_members: [
+      { band_id: 'b', user_id: 'me', role, is_active: true },
+      { band_id: 'b', user_id: 'marta', role: 'member', is_active: true },
+      { band_id: 'b', user_id: 'leo', role: 'member', is_active: true },
+    ],
+  };
+  let n = 0;
+  const ctx: DemoResidencyCtx = {
+    table: (name) => (db[name] ??= []),
+    uuid: () => `id-${++n}`,
+    persist: () => {},
+    uid: 'me',
+    isAdmin: (b) => db.band_members.some((m) => m.band_id === b && m.user_id === 'me' && m.role === 'admin'),
+    isMember: (b) => db.band_members.some((m) => m.band_id === b && m.user_id === 'me'),
+  };
+  return { db, ctx };
+};
+const SERIES = { title: 'Blue Note', venue_name: 'Blue Note', weekdays: [5, 6], start_time: '21:00', end_time: '23:30', start_date: '2026-12-19', end_date: '2027-03-28', night_fee: 1200, currency: 'USD' };
+const LINEUP = [{ user_id: 'me', role: 'Vocals', fee: 300 }, { user_id: 'marta', role: 'Keys', fee: 250 }, { user_id: 'leo', role: 'Drums', fee: 200 }];
+
+describe('demo residencies (as 250)', () => {
+  it('creates every night as a gig with the lineup; members cannot', () => {
+    const { db, ctx } = ctxFor('admin');
+    const r = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx);
+    expect(r.error).toBeNull();
+    expect((r.data as { nights: number }).nights).toBe(29);
+    expect(db.events.filter((e) => e.series_id)).toHaveLength(29);
+    expect(db.event_members).toHaveLength(87);
+    const m = ctxFor('member');
+    expect(demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, m.ctx).error?.message).toBe('residency_admins_only');
+  });
+
+  it('all upcoming nights keep the one edited on its own; a member answers once; end and extend', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    db.events.find((e) => e.id === ids[2])!.start_time = '22:00';
+    const dry = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { changed: number; kept: number };
+    expect(dry).toMatchObject({ changed: 28, kept: 1 });
+    expect(db.events.filter((e) => e.start_time === '20:30')).toHaveLength(0);
+    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    expect(db.events.filter((e) => e.start_time === '20:30')).toHaveLength(28);
+
+    const a = demoResidencyRpc('bw_answer_gig_series', { p_series_id: sid, p_cant: [ids[4]], p_today: '2026-12-15' }, ctx).data as { in: number; out: number };
+    expect(a.out).toBe(1);
+    expect(db.event_members.find((r) => r.event_id === ids[4] && r.user_id === 'me')!.status).toBe('declined');
+
+    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancelled: number };
+    expect(end.cancelled).toBe(9);
+    const ext = demoResidencyRpc('bw_extend_gig_series', { p_series_id: sid, p_count: 4 }, ctx).data as { nights: number; event_ids: string[] };
+    expect(ext.nights).toBe(4);
+    expect(db.events.filter((e) => ext.event_ids.includes(e.id)).every((e) => e.event_date > '2027-03-27')).toBe(true);
+  });
+
+  it('fees: a member sees only their own, no night fee', () => {
+    const admin = ctxFor('admin');
+    const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, admin.ctx).data as { series_id: string };
+    admin.db.band_members[0].role = 'member';
+    const f = demoResidencyRpc('bw_gig_series_fees', { p_series_ids: [sid] }, admin.ctx).data as { night_fee: number | null; fees: unknown[] }[];
+    expect(f[0].night_fee).toBeNull();
+    expect(f[0].fees).toEqual([{ user_id: 'me', fee: 300 }]);
+  });
+});

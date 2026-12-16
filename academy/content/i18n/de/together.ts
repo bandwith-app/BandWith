@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt ihre nächsten Termine, höchstens 24; das Monatsraster zeigt mehr, bis zu zwei Jahre im Voraus.",
+          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit ↻ und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus.",
         },
         {
           type: "table",
@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum.",
+          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum. **Wer Zeit hat** im Kalender zeigt zusätzlich nur die Tage, die Mitglieder selbst als belegt markiert haben, und die Termine der Band.",
         },
       ],
     },
