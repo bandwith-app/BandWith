@@ -185,6 +185,10 @@
     font: 600 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase;
   }
   .step.now .st { background: var(--now-bg); color: var(--now-fg); }
+  /* BandWith's icons (src/quote/icons.ts), never a glyph: centred on the text. */
+  .step .st { display: inline-flex; align-items: center; gap: 5px; }
+  .arrow { display: inline-flex; }
+  .arrow svg, .step .st svg { display: block; flex: none; }
   .step.now::before { content: ''; position: absolute; left: calc(-1 * var(--pad)); top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--now-bar); }
   .step.done b { color: var(--mute); font-weight: 600; }
   .step.done .st { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.22); }

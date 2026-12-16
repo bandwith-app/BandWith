@@ -23,13 +23,16 @@ import {
   type RehearsalPoll,
 } from '@/lib/services/rehearsalPolls';
 import { toLocalDateString } from '../../../lib/dates';
+import { DatePicker } from '@/app/components/ui/DatePicker';
 import { personName, personInitials } from '@/lib/personName';
 import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { useBandFreeDays, useCandidateFreeCounts, slotKey } from '@/lib/bandAvailability';
 import { FreeDots, FreeHeatLegend, FreeLabel, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
+import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
 import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { clockLabel, clockRange } from '@/lib/clock';
+import type { RehearsalCarry } from './types';
 
 interface TimeSlotDraft {
   id: string;
@@ -50,7 +53,9 @@ interface RehearsalPollModalProps {
    * Back to the rehearsal wizard the poll was picked in ("Schedule directly"
    * on the iPad, Back on phones and the Duo). Not offered for a proposal.
    */
-  onScheduleDirectly?: () => void;
+  onScheduleDirectly?: (carry: RehearsalCarry) => void;
+  /** What was typed in "New rehearsal" before switching here (owner L1, Dec 15). */
+  carry?: RehearsalCarry | null;
 }
 
 const DAYS_META = [
@@ -72,6 +77,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   onSuccess,
   onShowToast,
   onScheduleDirectly,
+  carry,
 }) => {
   const t = useT();
   // iPad (data-bw-wide, no Duo rail): the poll opens as a one-screen composer
@@ -142,11 +148,18 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const [notes, setNotes] = useState('');
   const [generatorMode, setGeneratorMode] = useState<'preset' | 'custom'>('preset');
 
-  // Generator preset state
-  const [weekOffset, setWeekOffset] = useState<number>(0); // 0 = this week/next week, 1 = week after
+  // Generator preset state: Mon–Thu still ahead this week, or next week's (UX review Dec 15).
+  const [defaultWeek] = useState(() => defaultPollWeek(new Date()));
+  const [weekOffset, setWeekOffset] = useState<number>(defaultWeek.weekOffset); // 0 = this week, 1 = next week
   const [presetStartTime, setPresetStartTime] = useState('20:00');
   const [presetEndTime, setPresetEndTime] = useState('22:00');
-  const [selectedPresetDays, setSelectedPresetDays] = useState<number[]>([1, 2, 3, 4]); // Mon-Thu default
+  const [selectedPresetDays, setSelectedPresetDays] = useState<number[]>(defaultWeek.days);
+  // Until a day is tapped, the picked days follow the week shown (this week's
+  // days still ahead, or next week's Mon–Thu).
+  const [daysTouched, setDaysTouched] = useState(false);
+  useEffect(() => {
+    if (!daysTouched) setSelectedPresetDays(pollWeekDays(new Date(), weekOffset));
+  }, [weekOffset, daysTouched]);
 
   // Custom single slot inputs
   const [customDate, setCustomDate] = useState(() => {
@@ -194,9 +207,29 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
   const leave = (to: () => void) => (isDirty && !submitting ? setLeaveTo(() => to) : to());
   const requestClose = () => leave(onClose);
+  // "Schedule directly" keeps what was typed (owner L1, Dec 15): the title,
+  // place, notes and the first date's day and times. Only what can't come
+  // along (more dates, the room cost, who's left out) asks before it's lost.
+  const carryOut = (): RehearsalCarry => {
+    const first = timeSlots[0];
+    return {
+      title: title.trim() || undefined,
+      location: location.trim() || undefined,
+      notes: notes.trim() || undefined,
+      date: first?.proposed_date || (generatorMode === 'custom' ? customDate : undefined),
+      start: first?.start_time || (generatorMode === 'custom' ? customStartTime : presetStartTime),
+      end: first?.end_time || (generatorMode === 'custom' ? customEndTime : presetEndTime),
+    };
+  };
+  const losesTyping = timeSlots.length > 1 || !!roomCost.trim() || excluded.length > 0;
+  const toWizard = onScheduleDirectly && !initialProposal
+    ? () => {
+        const go = () => onScheduleDirectly(carryOut());
+        return losesTyping ? leave(go) : go();
+      }
+    : undefined;
   // Picked in the rehearsal wizard: Back returns there; otherwise it closes.
-  const backToWizard = !initialProposal ? onScheduleDirectly : undefined;
-  const goBack = () => leave(backToWizard ?? onClose);
+  const goBack = () => (toWizard ? toWizard() : leave(onClose));
   // Android Back, the browser's Back and Escape: one step back, not out of the
   // whole flow. Sheets on top (song picker, the leave sheet) close first.
   useSystemBack(isOpen, () => {
@@ -292,6 +325,22 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTitle(start.title);
     setNotes(start.notes);
     setTimeSlots(start.timeSlots);
+    // Switched here from "New rehearsal": start from what was typed there.
+    // The baseline stays the empty form, so closing still asks before it's lost.
+    if (!initialProposal && carry) {
+      if (carry.title) setTitle(carry.title);
+      if (carry.notes) setNotes(carry.notes);
+      if (carry.location) setLocation(carry.location);
+      if (carry.start) {
+        setPresetStartTime(carry.start);
+        setCustomStartTime(carry.start);
+      }
+      if (carry.end) {
+        setPresetEndTime(carry.end);
+        setCustomEndTime(carry.end);
+      }
+      if (carry.date) setCustomDate(carry.date);
+    }
     if (initialProposal) {
       // If proposal had preferred days, select them in preset generator
       if (initialProposal.preferred_days && initialProposal.preferred_days.length > 0) {
@@ -307,20 +356,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           else if (lower.startsWith('sun')) dayIndices.push(0);
         });
         if (dayIndices.length > 0) {
+          setDaysTouched(true);
           setSelectedPresetDays(dayIndices);
         }
       }
     }
   }, [isOpen, initialProposal]);
 
-  // Fast Week Preset Generation
-  const handleGenerateWeekPreset = () => {
-    if (selectedPresetDays.length === 0) {
-      setError(t('Select at least one day of the week to generate slots.'));
-      return;
-    }
-
-    setError(null);
+  /** The slots the picked days of the week stand for, minus those already in the list. */
+  const presetSlots = (existing: TimeSlotDraft[]): TimeSlotDraft[] => {
     const newSlots: TimeSlotDraft[] = [];
     // A day already gone this week ("Tue" on a Saturday) means the next one.
     const today = toLocalDateString(new Date());
@@ -334,7 +378,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       const isoDate = toLocalDateString(dateObj);
 
       // Avoid duplicates
-      const exists = timeSlots.some(
+      const exists = existing.some(
         (s) => s.proposed_date === isoDate && s.start_time === presetStartTime
       );
 
@@ -347,6 +391,18 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         });
       }
     });
+    return newSlots;
+  };
+
+  // Fast Week Preset Generation
+  const handleGenerateWeekPreset = () => {
+    if (selectedPresetDays.length === 0) {
+      setError(t('Select at least one day of the week to generate slots.'));
+      return;
+    }
+
+    setError(null);
+    const newSlots = presetSlots(timeSlots);
 
     if (newSlots.length === 0) {
       setError(t('These slots have already been added.'));
@@ -387,13 +443,24 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTimeSlots((prev) => prev.filter((s) => s.id !== id));
   };
 
+  // Days picked but not added to the list yet: Publish offers them (phone and
+  // Duo builder; the tablet composer adds a day as it is tapped).
+  const pendingSlots =
+    !composerOn && generatorMode === 'preset' && timeSlots.length === 0 && selectedPresetDays.length > 0
+      ? presetSlots([])
+      : [];
+  const effectiveSlots = timeSlots.length > 0 ? timeSlots : pendingSlots;
+  const effectiveTitle = title.trim() || titleSuggestion;
+  // Who is asked to vote, said before Publish: everyone invited but you.
+  const toldCount = (excluded.length === 0 ? roster.map((m) => m.id) : invitedIds).filter((id) => id !== adminId).length;
+  const whoIsToldLine = toldCount === 1
+    ? t('1 member gets a notification to vote.')
+    : t('{count} members get a notification to vote.', { count: toldCount });
+
   const handlePublish = async () => {
     if (rosterLoading) return;
-    if (!title.trim()) {
-      setError(t('Please give your poll a title.'));
-      return;
-    }
-    if (timeSlots.length === 0) {
+    const slotsToSend = effectiveSlots;
+    if (slotsToSend.length === 0) {
       setError(t('Add at least one candidate time slot for members to vote on.'));
       return;
     }
@@ -409,7 +476,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       pollId: initialProposal?.id,
       bandId,
       adminId,
-      title: title.trim(),
+      // Left empty, the suggested title is the poll's (UX review Dec 15).
+      title: effectiveTitle,
       notes: notes.trim(),
       // Vote by (058) and place, cost & songs (097): set in the composer and the builder.
       voteBy: voteBy || null,
@@ -419,7 +487,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       invitedUserIds: invitedIds,
       voteByTime: voteBy ? voteByTime || null : null,
       clientId: publishRequestId.current,
-      timeSlots: timeSlots.map((s) => ({
+      timeSlots: slotsToSend.map((s) => ({
         proposed_date: s.proposed_date,
         start_time: s.start_time,
         end_time: s.end_time || null,
@@ -606,29 +674,32 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   /** "Vote by" must fall between today and the first candidate slot. */
   const voteByCheck = () => {
     const today = toLocalDateString(new Date());
-    const first = [...timeSlots].map(s => s.proposed_date).sort()[0];
+    const first = [...effectiveSlots].map(s => s.proposed_date).sort()[0];
     return { today, first, ok: !!voteBy && voteBy >= today && (!first || voteBy <= first) };
   };
 
   function renderVoteByField(idp: string) {
-    const { today, first, ok } = voteByCheck();
+    const { ok } = voteByCheck();
     return (
       <div className="flex flex-col gap-2">
         <label htmlFor={`${idp}-poll-vote-by`} className="bw-label-sm text-muted-foreground">
           {t('Vote by')}
         </label>
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-          <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground min-w-0">
+          {/* The app's date sheet, like every other date (UX review Dec 15: it was the browser's mm/dd/yyyy field). */}
+          <div className="flex items-center gap-3 h-[52px] pl-4 pr-1 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground min-w-0">
             <Calendar className="w-5 h-5 shrink-0" />
-            <input
+            <DatePicker
               id={`${idp}-poll-vote-by`}
-              type="date"
               value={voteBy}
-              min={today}
-              max={first}
-              onChange={e => setVoteBy(e.target.value)}
-              className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg text-foreground"
+              onChange={setVoteBy}
+              placeholder={t('No deadline')}
+              showIcon={false}
+              className="flex-1 min-w-0 h-full"
             />
+            {voteBy && (
+              <IconButton label={t('Remove the deadline')} icon={<X />} variant="ghost" size="sm" onClick={() => setVoteBy('')} />
+            )}
           </div>
           <div
             className={cn(
@@ -692,7 +763,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       ]);
     };
 
-    const ready = [title.trim().length > 0, timeSlots.length > 0, location.trim().length > 0, voteByOk].filter(Boolean).length;
+    const ready = [effectiveTitle.length > 0, timeSlots.length > 0, location.trim().length > 0, voteByOk].filter(Boolean).length;
     const costNumber = parseFloat(roomCost) || 0;
     const share = pollShareLabel(costNumber, memberTotal);
 
@@ -703,7 +774,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
 
     const pollCard = (
-      <ComposerCard n={1} title={t('Session & roster')} done={title.trim().length > 0}>
+      <ComposerCard n={1} title={t('Session & roster')} done={effectiveTitle.length > 0}>
         {initialProposal && (
           <div className="flex items-start gap-3 p-4 rounded-[20px] bg-background">
             <Sparkles className="w-5 h-5 shrink-0" />
@@ -870,7 +941,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         size="lg"
         onClick={handlePublish}
         loading={submitting}
-        disabled={rosterLoading || timeSlots.length === 0 || !title.trim() || (!!voteBy && !voteByOk)}
+        disabled={rosterLoading || timeSlots.length === 0 || (!!voteBy && !voteByOk)}
         icon={<Send className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
@@ -897,13 +968,14 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         footer={
           <>
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
+            {toldCount > 0 && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
             {publishButton}
           </>
         }
       >
         <div className="rounded-[28px] p-5 flex flex-col gap-2 min-w-0 bg-accent-rehearsal text-accent-rehearsal-foreground">
           <span className="bw-label-xs">{t('Rehearsal poll · active')}</span>
-          <h3 className="bw-display-lg [overflow-wrap:anywhere]">{title.trim() || t('Rehearsal poll')}</h3>
+          <h3 className="bw-display-lg [overflow-wrap:anywhere]">{effectiveTitle}</h3>
           {voteLine && <span className="bw-label-xs opacity-90">{voteLine}</span>}
           {(location.trim() || share || focusSongs.length > 0) && (
             <div className="flex flex-col gap-1 pt-1">
@@ -962,7 +1034,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             { value: 'poll', label: t('Poll availability') },
           ]}
           onChange={v => {
-            if (v === 'direct') leave(onScheduleDirectly);
+            if (v === 'direct') toWizard?.();
           }}
         />
       </div>
@@ -1066,11 +1138,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               <RailCover pane />
               <NavBackButton
                 pane
-                label={backToWizard ? t('Back') : t('Cancel')}
+                label={toWizard ? t('Back') : t('Cancel')}
                 variant="sheet"
                 onClick={goBack}
               />
-              <p className="flex-1 min-w-0 bw-label-sm truncate">{t('Admin tool · Find the best day')}</p>
+              <p className="flex-1 min-w-0 bw-label-sm truncate">{t('Members vote on dates')}</p>
               <HeaderAction pane label={t('Close')} icon={<X />} variant="sheet" onClick={requestClose} />
             </div>
             <h1 id="poll-builder-title" className="bw-display-lg [overflow-wrap:anywhere]">
@@ -1130,8 +1202,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             {/* Generator mode (Figma Segmented) */}
             <div role="tablist" aria-label={t('Slot generator')} className="flex p-1 gap-1 rounded-full bg-card">
               {([
-                ['preset', t('Whole week preset')],
-                ['custom', t('Custom date / time')],
+                ['preset', t('Days of a week')],
+                ['custom', t('One date')],
               ] as const).map(([mode, label]) => (
                 <button
                   key={mode}
@@ -1175,6 +1247,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                         key={d.dayIndex}
                         selected={selectedPresetDays.includes(d.dayIndex)}
                         onClick={() => {
+                          setDaysTouched(true);
                           setSelectedPresetDays((prev) =>
                             prev.includes(d.dayIndex)
                               ? prev.filter((idx) => idx !== d.dayIndex)
@@ -1231,12 +1304,13 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                   </label>
                   <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground">
                     <Calendar className="w-5 h-5 shrink-0" />
-                    <input
+                    <DatePicker
                       id="poll-custom-date"
-                      type="date"
                       value={customDate}
-                      onChange={(e) => setCustomDate(e.target.value)}
-                      className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg text-foreground"
+                      onChange={setCustomDate}
+                      placeholder={t('Candidate date')}
+                      showIcon={false}
+                      className="flex-1 min-w-0 h-full"
                     />
                   </div>
                 </div>
@@ -1265,9 +1339,27 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             {timeSlots.length === 0 ? (
               <Card className="items-center text-center py-8">
                 <Clock className="w-6 h-6 text-muted-foreground" />
-                <p className="bw-body-sm text-muted-foreground max-w-xs">
-                  {t('No slots yet. Add days above to give the band dates to vote on.')}
-                </p>
+                {pendingSlots.length > 0 ? (
+                  <>
+                    <p id="poll-pending-days" className="bw-body-sm text-muted-foreground max-w-xs">
+                      {t('Publish offers the days picked above:')}
+                    </p>
+                    {/* One line per day: a day and its time never wrap apart. */}
+                    <ul aria-labelledby="poll-pending-days" className="flex flex-col gap-1 bw-body-sm text-foreground">
+                      {[...pendingSlots]
+                        .sort((a, b) => a.proposed_date.localeCompare(b.proposed_date))
+                        .map((slot) => (
+                          <li key={slot.proposed_date} className="whitespace-nowrap">
+                            {slotLabel(slot)}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="bw-body-sm text-muted-foreground max-w-xs">
+                    {t('No slots yet. Add days above to give the band dates to vote on.')}
+                  </p>
+                )}
               </Card>
             ) : (
               <ul className="flex flex-col gap-4">
@@ -1314,14 +1406,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           className="bw-poll-cta shrink-0 px-4 pt-3 bg-background"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
         >
+          {toldCount > 0 && <p className="max-w-xl mx-auto bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
           <div className="max-w-xl mx-auto grid grid-cols-[2fr_3fr] gap-3">
-            <PillButton variant="outline" onClick={backToWizard ? goBack : requestClose} disabled={submitting}>
-              {backToWizard ? t('Back') : t('Cancel')}
+            <PillButton variant="outline" onClick={toWizard ? goBack : requestClose} disabled={submitting}>
+              {toWizard ? t('Back') : t('Cancel')}
             </PillButton>
             <PillButton
               onClick={handlePublish}
               loading={submitting}
-              disabled={rosterLoading || timeSlots.length === 0}
+              disabled={rosterLoading || effectiveSlots.length === 0}
               icon={<Send className="w-[18px] h-[18px]" />}
             >
               {submitting ? t('Publishing…') : t('Publish poll')}

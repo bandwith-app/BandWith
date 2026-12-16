@@ -5,11 +5,14 @@ import { defineLifecycle } from './lifecycle.ts';
  * the admin locks in a date and the rehearsal is created, or cancels.
  *
  * From the code:
- * - Builder (src/app/components/rehearsal/RehearsalPollModal.tsx): Back with
- *   nothing typed goes straight back to the rehearsal wizard; with something
- *   typed (isDirty) it asks "Discard this poll?" with Keep editing / Discard.
- *   Publish needs a title and at least one slot ("Add selected days to
- *   poll"). Publishing toasts "Rehearsal availability poll published to band!".
+ * - Builder (src/app/components/rehearsal/RehearsalPollModal.tsx): Back goes
+ *   back to the rehearsal wizard and takes the title, place, notes and the
+ *   first date along (owner L1, Dec 15: rehearsal ↔ poll is one flow). It asks
+ *   "Discard this poll?" (Keep editing / Discard) only when something can't
+ *   come along: more than one date, a room cost, or members left out.
+ *   Publish needs at least one slot: added with "Add selected days to poll",
+ *   or the days picked when none was added (an empty title publishes with
+ *   the suggested one). Publishing toasts "Rehearsal availability poll published to band!".
  * - Votes (src/lib/pollVoteSync.ts, setPollVote): each tap sets the vote to
  *   the pad's new state, so fast taps end on the last one.
  * - Lock in (src/lib/services/rehearsalPolls.ts finalizePollIntoRehearsal):
@@ -25,7 +28,7 @@ import { defineLifecycle } from './lifecycle.ts';
 export const poll = defineLifecycle({
   id: 'poll',
   title: 'Availability poll',
-  summary: 'Build (Back / discard / keep editing) → publish → member votes → lock in → rehearsal, or cancel.',
+  summary: 'Build (Back keeps the title; discard / keep editing with dates) → publish → member votes → lock in → rehearsal, or cancel.',
   role: 'admin',
   initial: 'home',
   states: {
@@ -34,24 +37,28 @@ export const poll = defineLifecycle({
       on: { OPEN_BUILDER: 'builderEmpty', RESTRICT_INVITEES: 'restrictedPoll' },
     },
     builderEmpty: {
-      see: '"Availability poll" with its default title (nothing typed) and Publish poll disabled (no slots).',
+      see: '"Availability poll" with its default title (nothing typed); Publish poll offers the days picked (phone) or stays off with no slot (tablet).',
       on: { BACK: 'wizard', TYPE_TITLE: 'builderTyped' },
     },
     builderTyped: {
       see: 'The builder with the typed title.',
-      on: { BACK: 'discardPrompt', ADD_SLOTS: 'builderReady' },
+      on: { BACK: 'wizardKeepsTitle', ADD_SLOTS: 'builderReady' },
+    },
+    wizardKeepsTitle: {
+      see: 'The rehearsal wizard with the poll\'s title in its title field, no "Discard this poll?" and no poll saved.',
+      source: 'RehearsalPollModal.tsx toWizard / carryOut (owner L1)',
     },
     discardPrompt: {
-      see: '"Discard this poll?" with Keep editing and Discard.',
-      source: 'RehearsalPollModal.tsx leave()',
-      on: { KEEP_EDITING: 'builderTyped', DISCARD: 'wizard' },
+      see: '"Discard this poll?" with Keep editing and Discard (4 dates would be lost).',
+      source: 'RehearsalPollModal.tsx leave(), losesTyping',
+      on: { KEEP_EDITING: 'builderReady', DISCARD: 'wizard' },
     },
     wizard: {
       see: 'The rehearsal wizard\'s first step, no "Discard this poll?" and no poll saved.',
     },
     builderReady: {
       see: '"Candidate slots · 4" (Mon–Thu next week) and Publish poll enabled.',
-      on: { PUBLISH: 'published' },
+      on: { PUBLISH: 'published', BACK: 'discardPrompt' },
     },
     published: {
       see: '"Rehearsal availability poll published to band!"; Home shows the poll, "0 of 5 answered"; the database has it as polling with everyone invited.',

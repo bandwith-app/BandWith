@@ -130,3 +130,19 @@ export interface RehearsalState {
   // Meta
   status: 'draft' | 'scheduled' | 'live' | 'completed';
 }
+
+/**
+ * What "Schedule directly" and "Poll availability" hand each other (owner
+ * L1, Dec 15): switching keeps what was typed. Every field optional.
+ */
+export interface RehearsalCarry {
+  title?: string;
+  location?: string;
+  notes?: string;
+  /** YYYY-MM-DD */
+  date?: string;
+  /** HH:MM */
+  start?: string;
+  /** HH:MM */
+  end?: string;
+}

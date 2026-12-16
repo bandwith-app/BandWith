@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence, useMotionValue, animate } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { MonthCarousel, type MonthCarouselHandle } from '@/app/components/ui/MonthCarousel';
 import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
 import { 
   ArrowUpRight,
@@ -675,10 +676,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return map;
   }, [filteredAllEvents]);
 
-  const carouselContainerRef = useRef<HTMLDivElement>(null);
-  const [carouselWidth, setCarouselWidth] = useState<number>(0);
-  const x = useMotionValue(0);
-  const isAnimatingRef = useRef(false);
+  // The swipeable 3-month grid (shared with the date pickers).
+  const carouselRef = useRef<MonthCarouselHandle>(null);
 
   // ── iPhone Duo · Laptop pose: Planner (renders nothing in other postures) ──
   // Same events as the month grid (current filter, recurring rehearsals expanded).
@@ -722,10 +721,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     if (isNaN(d.getTime())) return;
     const base = baseDateRef.current;
     const offset = (d.getFullYear() - base.getFullYear()) * 12 + (d.getMonth() - base.getMonth());
-    if (offset !== monthOffsetRef.current) {
-      x.set(-offset * (carouselContainerRef.current?.offsetWidth || carouselWidth || 0));
-      setMonthOffset(offset);
-    }
+    if (offset !== monthOffsetRef.current) setMonthOffset(offset);
   };
   const selectPlannerDateRef = useRef(selectPlannerDate);
   selectPlannerDateRef.current = selectPlannerDate;
@@ -735,109 +731,23 @@ export const EventsView: React.FC<EventsViewProps> = ({
   }, [focusMonth]);
 
 
-  useEffect(() => {
-    if (!carouselContainerRef.current) return;
-    const updateWidth = () => {
-      if (carouselContainerRef.current) {
-        const w = carouselContainerRef.current.offsetWidth;
-        if (w > 0 && w !== carouselWidth) {
-          setCarouselWidth(w);
-          x.set(-monthOffsetRef.current * w);
-        }
-      }
-    };
-    updateWidth();
-    const resizeObserver = new ResizeObserver(() => updateWidth());
-    resizeObserver.observe(carouselContainerRef.current);
-    return () => resizeObserver.disconnect();
-  }, [carouselWidth]);
-
   const prevMonth = () => {
-    if (isAnimatingRef.current || carouselWidth <= 0) return;
-    isAnimatingRef.current = true;
-    setSelectedEmptyDate(null);
-    const targetOffset = monthOffset - 1;
-    animate(x, -targetOffset * carouselWidth, {
-      duration: 0.24,
-      ease: [0.25, 1, 0.5, 1],
-      onComplete: () => {
-        setMonthOffset(targetOffset);
-        isAnimatingRef.current = false;
-      },
-    });
+    if (carouselRef.current?.animateTo(monthOffset - 1)) setSelectedEmptyDate(null);
   };
 
   const nextMonth = () => {
-    if (isAnimatingRef.current || carouselWidth <= 0) return;
-    isAnimatingRef.current = true;
-    setSelectedEmptyDate(null);
-    const targetOffset = monthOffset + 1;
-    animate(x, -targetOffset * carouselWidth, {
-      duration: 0.24,
-      ease: [0.25, 1, 0.5, 1],
-      onComplete: () => {
-        setMonthOffset(targetOffset);
-        isAnimatingRef.current = false;
-      },
-    });
+    if (carouselRef.current?.animateTo(monthOffset + 1)) setSelectedEmptyDate(null);
   };
 
   const jumpToToday = () => {
-    if (isAnimatingRef.current || carouselWidth <= 0 || monthOffset === 0) return;
-    isAnimatingRef.current = true;
-    setSelectedEmptyDate(null);
+    if (monthOffset === 0) return;
+    // Next door: slide there; further away: jump.
     if (Math.abs(monthOffset) === 1) {
-      animate(x, 0, {
-        duration: 0.24,
-        ease: [0.25, 1, 0.5, 1],
-        onComplete: () => {
-          setMonthOffset(0);
-          isAnimatingRef.current = false;
-        },
-      });
-    } else {
-      x.set(0);
-      setMonthOffset(0);
-      isAnimatingRef.current = false;
+      if (carouselRef.current?.animateTo(0)) setSelectedEmptyDate(null);
+      return;
     }
-  };
-
-  const handleDragEnd = (_: any, info: { offset: { x: number }; velocity: { x: number } }) => {
-    if (carouselWidth <= 0) return;
-    const currentVal = x.get();
-    const restingX = -monthOffset * carouselWidth;
-    const displacement = currentVal - restingX;
-    const threshold = carouselWidth * 0.2;
-    const velocityThreshold = 250;
-
-    if (displacement < -threshold || info.velocity.x < -velocityThreshold) {
-      isAnimatingRef.current = true;
-      const targetOffset = monthOffset + 1;
-      animate(x, -targetOffset * carouselWidth, {
-        duration: 0.22,
-        ease: [0.25, 1, 0.5, 1],
-        onComplete: () => {
-          setMonthOffset(targetOffset);
-          isAnimatingRef.current = false;
-        },
-      });
-    } else if (displacement > threshold || info.velocity.x > velocityThreshold) {
-      isAnimatingRef.current = true;
-      const targetOffset = monthOffset - 1;
-      animate(x, -targetOffset * carouselWidth, {
-        duration: 0.22,
-        ease: [0.25, 1, 0.5, 1],
-        onComplete: () => {
-          setMonthOffset(targetOffset);
-          isAnimatingRef.current = false;
-        },
-      });
-    } else {
-      animate(x, restingX, {
-        duration: 0.2,
-        ease: [0.25, 1, 0.5, 1],
-      });
-    }
+    setSelectedEmptyDate(null);
+    setMonthOffset(0);
   };
 
 
@@ -1248,43 +1158,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </div>
 
               {/* Continuous Lateral Scrolling 3-Month Carousel (Physical 1:1 Peeking Track) */}
-              <div
-                ref={carouselContainerRef}
-                // overflow-clip (not hidden): focus or scrollIntoView on a day can't
-                // scroll the track sideways and misalign the weekday columns.
-                className="overflow-clip relative w-full touch-pan-y select-none"
-                style={{
-                  height: gridHeight(currMonthInfo.numRows),
-                  transition: 'height 0.2s ease',
-                }}
-              >
-                <motion.div
-                  style={{ x }}
-                  drag="x"
-                  dragConstraints={{
-                    left: -(monthOffset + 1) * (carouselWidth || 360),
-                    right: -(monthOffset - 1) * (carouselWidth || 360),
-                  }}
-                  dragElastic={0.25}
-                  onDragEnd={handleDragEnd}
-                  className="w-full h-full relative cursor-grab active:cursor-grabbing"
-                >
-                  {[prevMonthInfo, currMonthInfo, nextMonthInfo].map((info) => (
-                    <div
-                      key={info.offset}
-                      style={{
-                        position: 'absolute',
-                        left: `${info.offset * (carouselWidth || 360)}px`,
-                        width: carouselWidth > 0 ? carouselWidth : '100%',
-                        top: 0,
-                      }}
-                      className={cn("px-[2px]", info.offset !== monthOffset && "pointer-events-none")}
-                    >
-                      {renderMonthGrid(info, info.offset === monthOffset)}
-                    </div>
-                  ))}
-                </motion.div>
-              </div>
+              <MonthCarousel
+                ref={carouselRef}
+                offset={monthOffset}
+                onOffsetChange={setMonthOffset}
+                height={gridHeight(currMonthInfo.numRows)}
+                renderMonth={(offset, active) =>
+                  renderMonthGrid(
+                    offset === monthOffset ? currMonthInfo : offset < monthOffset ? prevMonthInfo : nextMonthInfo,
+                    active,
+                  )
+                }
+              />
 
               {/* Day with several events: pick one */}
               <AnimatePresence>
