@@ -414,7 +414,7 @@ const RECIPES = {
   // Show readiness › No contract yet: Create contract, filled in for the gig.
   'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
   // Emma Parker, Wedding, Full band: the roster with each member's fee.
-  'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
+  'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // Tablet and web: one composer, no steps.
   'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
