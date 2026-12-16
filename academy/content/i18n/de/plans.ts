@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Den Tarif deiner Band ansehen",
-    summary: "Einstellungen › Tarif zeigt den Tarif der Band, was sie nutzt und was du als Nächstes tun kannst.",
+    summary: "Die Tarifkarte oben im Menü zeigt Admins den Tarif der Band; tippe darauf, um zu sehen, was die Band nutzt und was du als Nächstes tun kannst. Mitglieder sehen ihn als eine Zeile.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["tarif", "plan", "einstellungen", "nutzung", "anzeige", "speicher belegt", "kundenevents", "admins", "abo"],
@@ -69,11 +69,11 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**.",
-          "Tippe auf **Tarif**. Die Zeile zeigt den Tarif der Band, in der du gerade bist.",
+          "Öffne das Menü (den letzten Tab). Admins sehen die dunkle Karte **Der Tarif deiner Band** direkt unter dem Profil, mit dem Tarif der Band, in der sie sind. Mitglieder sehen stattdessen eine Zeile unter **Einstellungen**: den Tarif der Band und dass der Admin ihn verwaltet.",
+          "Tippe auf die Karte. Für einen Admin einer Free-Band zeigt sie **Zu Pro wechseln**.",
         ],
       },
-      { type: "shot", id: "plans-screen", caption: "Einstellungen › Tarif für einen Admin auf Free: die Testphase, der Kauf und was die Band nutzt." },
+      { type: "shot", id: "plans-screen", caption: "Der Tarif für einen Admin auf Free: die Testphase, der Kauf und was die Band nutzt." },
       {
         type: "list",
         title: "Was der Bildschirm zeigt",
@@ -173,7 +173,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Öffne **Einstellungen & Konto › Tarif** in der Band, die den Tarif braucht.",
-          "Tippe unter **Pro für diese Band wählen** (oder **Bandleader wählen**) auf **Monatlich** oder **Jährlich**. In den Apps für Handy und Tablet zeigen die Buttons den Preis des Stores.",
+          "Tippe unter **Pro für diese Band wählen** (oder **Bandleader wählen**) auf den Monats- oder den Jahres-Button. Jeder zeigt seinen Preis; im Web sagt der Jahres-Button auch, wie viel du sparst. Eventuelle Steuern siehst du vor dem Bezahlen. Solange der Preis lädt, steht auf den Buttons **Monatlich** und **Jährlich**.",
           "Bezahle in dem Fenster, das sich öffnet. Der Preis und eventuelle Steuern stehen dort, bevor du zahlst.",
           "Zurück in der App ändert sich der Tarif nach wenigen Augenblicken.",
         ],

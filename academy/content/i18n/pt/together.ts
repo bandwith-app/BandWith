@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio; **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes: **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
+          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com o título, o local, as notas e o dia e horários da primeira data que você digitou (ao passar do ensaio para a enquete, eles também ficam). **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se outras datas, o custo da sala ou membros excluídos seriam perdidos): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
         },
         {
           type: "list",
@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "No cartão da enquete, toque em **Detalhes · Fixar**. Na janela da notificação, procure em **Respostas · Fixe uma data**.",
             "Ao lado da data que você quer (muitas vezes a **Favorita**), toque em **Fixar**.",
-            "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou “Estúdio de ensaio”.",
-            "Toque em **Confirmar e criar evento**.",
+            "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou vazio: se ficar vazio, o local do ensaio fica a definir e a página dele pede o local depois.",
+            "Toque em **Confirmar ensaio**. A linha abaixo diz quantos membros convidados recebem o ensaio no calendário.",
           ],
         },
         {

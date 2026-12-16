@@ -83,7 +83,7 @@ export async function lockInTopPick(app: App, title: string) {
   await openPollDetails(app, title);
   // One poll's details are open at a time: its Lock in buttons are the only ones.
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Lock in'))}$`) }).first().click();
-  await app.page.getByRole('button', { name: app.t('Confirm & create event') }).click();
+  await app.page.getByRole('button', { name: app.t('Confirm rehearsal') }).click();
   await app.settle();
 }
 
@@ -127,6 +127,12 @@ export const pollSteps = stepsFor(poll, {
       await expect(discardSheet(app).getByRole('button', { name: app.t('Keep editing'), exact: true }).last()).toBeVisible();
       await expect(discardSheet(app).getByRole('button', { name: app.t('Discard'), exact: true })).toBeVisible();
       await app.check('discard this poll?');
+    },
+    wizardKeepsTitle: async ({ app }) => {
+      await expect(wizardStep1(app)).toHaveValue(TITLE);
+      await expect(builderTitle(app)).toBeHidden();
+      await expect(discardSheet(app)).toHaveCount(0);
+      expect(await dbPoll(app, TITLE)).toBeUndefined();
     },
     wizard: async ({ app }) => {
       await expect(wizardStep1(app)).toBeVisible();

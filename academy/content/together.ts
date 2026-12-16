@@ -436,7 +436,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form; **Close** leaves the builder. If you changed anything, you are asked first: **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
+          text: 'Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form, keeping the title, place, notes and the first date\'s day and times you typed (switching from the rehearsal form to the poll keeps them too). **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates, a room cost or members left out would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
         },
         {
           type: 'list',
@@ -569,8 +569,8 @@ const together: AreaModule = {
           items: [
             'On the poll card, tap **Details · Lock in**. In the notification sheet, look under **Responses · Lock in a date**.',
             'Next to the date you want (often the **Top pick**), tap **Lock in**.',
-            'Check the **Rehearsal location**. It starts with the place set in the poll, or "Band Practice Space".',
-            'Tap **Confirm & create event**.',
+            'Check the **Rehearsal location**. It starts with the place set in the poll, or empty: left empty, the rehearsal\'s place is TBD and its page asks for it later.',
+            'Tap **Confirm rehearsal**. The line under it says how many invited members get the rehearsal in their calendar.',
           ],
         },
         {

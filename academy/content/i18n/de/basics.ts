@@ -175,7 +175,7 @@ const basics: AreaText = {
       keywords: ["Sperre", "Gerätecode", "PIN", "Datenschutz", "entsperren", "Face ID", "App-Sperre"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "Die App-Sperre schützt deine Bands, wenn jemand dein entsperrtes Handy in die Hand nimmt. In den Apps für Handy und Tablet ist sie standardmäßig an. Sie fragt nur, wenn die App nach dem Schließen neu startet (oder nachdem das System sie beendet hat); bei der Rückkehr aus dem Hintergrund fragt sie nicht." },
+        { type: "p", text: "Die App-Sperre schützt deine Bands, wenn jemand dein entsperrtes Handy in die Hand nimmt. In den Apps für Handy und Tablet ist sie aus, bis du zustimmst: Nach deiner ersten Anmeldung auf einem Handy fragt ein Fenster **BandWith mit Face ID sperren?** (oder nach deinem Fingerabdruck), mit **Nicht jetzt** und **Einschalten**. Sie fragt nur, wenn die App nach dem Schließen neu startet (oder nachdem das System sie beendet hat); bei der Rückkehr aus dem Hintergrund fragt sie nicht. Hattest du die App-Sperre schon an, bevor es diese Frage gab, bleibt sie an." },
         { type: "p", text: "Der Bildschirm **Gesperrt** fragt, sobald der Startbildschirm verschwunden ist. Du hast drei Wege hinein:" },
         {
           type: "list",
@@ -589,19 +589,19 @@ const basics: AreaText = {
       keywords: ["Menü", "Profil", "Konto", "wer du bist", "mehr", "Einstellungen-Tab"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "Das Menü (Profil und Konto): Profil, aktuelle Band, Ressourcen und App-Einstellungen." },
+        { type: "shot", id: "basics-menu", caption: "Das Menü (Du und deine Band): Profil, aktuelle Band, Ressourcen und App-Einstellungen." },
         { type: "p", text: "Tippe auf den letzten Tab (**Einstellungen**) oder oben rechts auf dein Foto. Das Menü heißt **Wer du bist**. Von oben nach unten:" },
         {
           type: "list",
           items: [
             "Deine Profilkarte: Name, E-Mail und Instrument. **Ändern** öffnet [[edit-your-profile]]. Fehlt noch ein Name, erinnert dich **Füge deinen Namen hinzu** daran, dass deine Band so lange deine E-Mail sieht.",
-            "**Der Tarif deiner Band**: eine Karte mit dem Namen der Band und ihrem Tarif. Tippe darauf, um in den Einstellungen **Tarif** zu öffnen. Nur wenn du in einer Band bist.",
+            "**Der Tarif deiner Band**: eine Karte mit dem Namen der Band und ihrem Tarif, für Admins und für ein Mitglied, dessen eigener Tarif die Band bezahlt. Tippe darauf, um in den Einstellungen **Tarif** zu öffnen. Die anderen Mitglieder sehen den Tarif als eine Zeile unter **Einstellungen**. Nur wenn du in einer Band bist.",
             "**Vertretungs-Gigs**: nur wenn Bands dich als Vertretung anfragen ([[deputy-gigs]]).",
             "Die aktuelle Band: Name, Zahl der Musiker und deine Rolle (**Band-Admin** oder **Bandmitglied**). Admins sehen **Ändern** und **Band-Einstellungen**. **Mitglieder** öffnet die Besetzung.",
             "**Deine Bands**, mit **Wechseln** bei jeder anderen Band, und **Neue Band**.",
             "**Band-Ressourcen & Abläufe**: **Repertoire**, **Equipment**, **Verträge & Docs** (nur Admins) und **To-dos**, jeweils mit Zähler und Statuszeile wie **3 in Arbeit** oder **Alles in Ordnung**.",
             "**Preise, Gagen & Leistungen** (nur Admins): Logo, Bankkonto, Musikergagen und Angebotsleistungen.",
-            "**Einstellungen**: das Design bei **Darstellung** (**Hell**, **Dunkel**, **System**) und ein Schalter **Mitteilungen** für Push und E-Mail zusammen.",
+            "**Einstellungen**: eine Zeile **Mitteilungen**, die zeigt, wie sie eingestellt sind, zum Beispiel **Push und E-Mail an**. Tippe darauf, um sie in den Einstellungen zu ändern. Das Design findest du in den Einstellungen unter **Darstellung**.",
             "**Einstellungen & Konto**: alle Einstellungen ([[settings-overview]]).",
             "**Hilfe & Support**, **Meine Daten exportieren** und **Abmelden**.",
           ],
@@ -780,7 +780,7 @@ const basics: AreaText = {
             "Öffne das Menü (den letzten Tab oder dein Foto oben rechts auf Start).",
             "Tippe auf deiner Profilkarte auf **Ändern**. **Profil bearbeiten** öffnet sich.",
             "Tippe auf **Foto hochladen**, um dein Bild zu ändern (JPG oder PNG, bis 8 MB).",
-            "Ändere **Vollständiger Name**, **Telefonnummer**, **Hauptinstrument / Rolle** und **Bio & Werdegang**.",
+            "Ändere **Vollständiger Name**, **Telefonnummer**, **Instrumente / Rollen** und **Bio & Werdegang**.",
             "Tippe auf **Änderungen sichern**.",
           ],
         },
@@ -797,12 +797,12 @@ const basics: AreaText = {
       keywords: ["Einstellungen", "Optionen", "Präferenzen", "App-Einstellungen"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche auf:" },
+        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Telefon** und **Deine Band** (der Tarif)." },
         {
           type: "table",
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
-            ["**Der Tarif deiner Band**", "Eine Karte über den Bereichen, wenn du in einer Band bist: der Tarif, den die Band hat. Sie öffnet **Tarif**", "Die Band"],
+            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Telefon** mit dem Tarif der Band", "Die Band"],
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
@@ -917,7 +917,6 @@ const basics: AreaText = {
             "Tippe auf **Hell**, **Dunkel** oder **System** (folgt dem Handy). Die Zeile darüber zeigt **Aktuell: dunkler Modus** oder **Aktuell: heller Modus**.",
           ],
         },
-        { type: "p", text: "Das Menü hat dieselben drei Buttons unter **Einstellungen**, für einen schnellen Wechsel." },
         {
           type: "steps",
           title: "Entfernung",
@@ -962,9 +961,9 @@ const basics: AreaText = {
         {
           type: "list",
           items: [
-            "**App-Sperre** (nur Handys und Tablets): fragt nach Face ID, Fingerabdruck oder Gerätecode, wenn BandWith nach dem Schließen neu startet. Gilt pro Gerät ([[app-lock]]).",
-            "**Anonyme Nutzungsstatistiken** (nur Android- und iOS-Apps): aus, bis du zustimmst. BandWith fragt einmal, nach der ersten Tour; die Antwort kannst du hier jederzeit ändern. Geteilt wird nur, welche Bildschirme wie oft genutzt werden, nie deine Songs, Gigs, Nachrichten oder Kontakte und nichts für Werbung. Ausschalten löscht, was auf diesem Gerät gesammelt wurde. Gilt pro Gerät. Mit einem Ja senden die Handy-Apps auch die Absturzdetails, falls die App abstürzt.",
-            "**Absturzberichte senden**: an, solange du es nicht ausschaltest. Wenn etwas schiefgeht, sendet BandWith den Fehler, den Bildschirm, auf dem er passiert ist, und die App-Version, damit er behoben werden kann. Nie deine Songs, Gigs, Nachrichten oder Kontakte. Gilt pro Gerät. In den Handy-Apps gehen vollständige Absturzdetails nur raus, wenn **Anonyme Nutzungsstatistiken** eingeschaltet ist.",
+            "**App-Sperre** (nur Handys und Tablets): fragt nach Face ID, Fingerabdruck oder Gerätecode, wenn BandWith nach dem Schließen neu startet. Aus, bis du zustimmst. Gilt pro Gerät ([[app-lock]]).",
+            "**Anonyme Nutzungsstatistiken** (nur Android- und iOS-Apps): aus, bis du zustimmst. BandWith fragt einmal, nach der ersten Tour; die Antwort kannst du hier jederzeit ändern. Geteilt wird nur, welche Bildschirme wie oft genutzt werden, nie deine Songs, Gigs, Nachrichten oder Kontakte und nichts für Werbung. Ausschalten löscht, was auf diesem Gerät gesammelt wurde. Gilt pro Gerät.",
+            "**Absturzberichte senden**: an, solange du es nicht ausschaltest. Wenn etwas schiefgeht, sendet BandWith den Fehler, den Bildschirm, auf dem er passiert ist, und die App-Version, damit er behoben werden kann. Stürzt die Handy-App selbst ab, gehen auch die vollständigen Details mit, wenn **Anonyme Nutzungsstatistiken** ebenfalls eingeschaltet ist. Nie deine Songs, Gigs, Nachrichten oder Kontakte. Gilt pro Gerät.",
             "**Private Gigs bleiben privat**: eine Infozeile, kein Schalter. Titel und Ort deiner privaten Gigs siehst nur du; Bands sehen nur, dass du beschäftigt bist ([[personal-gigs]]).",
             "**Meine Daten exportieren**: eine JSON-Kopie von allem, was dir gehört ([[export-your-data]]).",
             "**Nutzungsbedingungen** und **Datenschutzerklärung**: öffnen die Dokumente direkt in der App.",
@@ -1024,7 +1023,7 @@ const basics: AreaText = {
             "Tippe auf **Löschen**. Die App meldet dich ab.",
           ],
         },
-        { type: "p", text: "Bist du der einzige Admin einer Band mit weiteren Mitgliedern, stoppt die App mit **Füge zuerst … einen weiteren Admin hinzu.** und dem Namen der Band. Mach zuerst ein anderes Mitglied zum Admin ([[make-admin]]) und versuch es dann noch einmal. Bands, in denen du die einzige Person bist, werden mit deinem Konto gelöscht." },
+        { type: "p", text: "Bevor sie nach `DELETE` fragt, prüft die App deine Bands. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, sagt sie dir das und gibt dir einen Button mit dem Namen der Band, um sie zu übergeben: Wähle, wer Admin wird, und du wirst Mitglied ([[make-admin]]). Zahlst du Pro über den App Store oder Google Play, weist sie darauf hin, dass sich das Abo verlängert, bis du es dort kündigst, und bietet **Abo verwalten** an; ein im Web bezahltes Pro wird mit dem Konto gekündigt. In beiden Fällen geht die Band zurück zu Free. Bands, in denen du die einzige Person bist, werden aufgelistet: Sie werden mit deinem Konto gelöscht." },
         { type: "p", text: "Beim Löschen wird auch die Anmeldung per Face ID / Fingerabdruck für dieses Konto vom Gerät entfernt." },
       ],
     },
@@ -1389,7 +1388,7 @@ const basics: AreaText = {
     { q: "Meine Einladung wird nicht gefunden oder ist abgelaufen.", a: "Schau in deinen Spam-Ordner und prüfe die eingegebene Adresse. Ist sie immer noch nicht da, bitte deinen Band-Admin, sie noch einmal zu schicken." },
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },
-    { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja, sobald die Band einen weiteren Admin hat. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, mach zuerst eines davon zum Admin. Siehe [[delete-your-account]].", roles: ["admin"] },
+    { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, übergib die Band zuerst an eines davon: Die App bietet es dir vor dem Löschen an. Siehe [[delete-your-account]].", roles: ["admin"] },
     { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Änderungen an Gigs und Proben, die du offline machst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
   ],
 

@@ -17,6 +17,7 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import {
   RehearsalState,
+  RehearsalCarry,
   RehearsalType,
   RehearsalSong,
   RehearsalTask,
@@ -134,7 +135,8 @@ interface Props {
   /** Resolves false when nothing was saved: the wizard stays open. */
   onCreate: (data: any) => Promise<boolean | void> | boolean | void;
   editingEvent?: EditingEvent | null;
-  onOpenPollBuilder?: () => void;
+  /** Gets what was typed, so the poll starts from it (owner L1, Dec 15). */
+  onOpenPollBuilder?: (carry: RehearsalCarry) => void;
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: Array<NonNullable<PickerSourceEvents>[number] & PlaceSourceEvent>;
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
@@ -489,6 +491,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   }));
 
   const activeAccentColor = useMemo(() => getRehearsalAccentColor(data.type), [data.type]);
+
+  // "Poll availability" keeps what was typed here (owner L1, Dec 15).
+  const carryOut = (): RehearsalCarry => ({
+    title: data.title.trim() || undefined,
+    location: data.location.trim() || undefined,
+    notes: data.notes?.trim() || undefined,
+    date: data.date || undefined,
+    start: data.time || undefined,
+    end: endTime || undefined,
+  });
 
   useEffect(() => {
     if (realMembers.length > 0) {
@@ -1192,7 +1204,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             onChange={(v) => {
               if (v === 'poll') {
                 onClose();
-                onOpenPollBuilder();
+                onOpenPollBuilder(carryOut());
               }
             }}
           />
@@ -2373,7 +2385,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             onChange={v => {
               if (v === 'poll') {
                 onClose();
-                onOpenPollBuilder();
+                onOpenPollBuilder(carryOut());
               }
             }}
           />

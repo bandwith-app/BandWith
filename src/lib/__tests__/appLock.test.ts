@@ -17,10 +17,47 @@ describe('app lock', () => {
     native.value = true;
   });
 
-  it('locks a cold start with a saved session on native, by default', async () => {
+  // UX audit 12-15, E-12: off until the user says yes; the question is due once.
+  it('a new install: no lock, and the question is due until answered', async () => {
     const m = await import('../appLock');
-    expect(m.isAppLockEnabled()).toBe(true);
+    m.adoptLegacyAppLock(false);
+    expect(m.isAppLockEnabled()).toBe(false);
+    expect(m.shouldLockOnLaunch(true)).toBe(false);
+    expect(m.appLockAskDue()).toBe(true);
+    m.setAppLockEnabled(false); // Not now
+    expect(m.appLockAskDue()).toBe(false);
+    expect(m.shouldLockOnLaunch(true)).toBe(false);
+  });
+
+  it('a yes locks the next cold start with a saved session', async () => {
+    const m = await import('../appLock');
+    m.adoptLegacyAppLock(false);
+    m.setAppLockEnabled(true);
+    expect(m.appLockAskDue()).toBe(false);
     expect(m.shouldLockOnLaunch(true)).toBe(true);
+  });
+
+  it('an install that was signed in with the old default keeps its lock, once', async () => {
+    const m = await import('../appLock');
+    m.adoptLegacyAppLock(true);
+    expect(m.shouldLockOnLaunch(true)).toBe(true);
+    expect(m.appLockAskDue()).toBe(false);
+  });
+
+  it('after the first launch, a later signed-in launch is not taken for an old install', async () => {
+    const m = await import('../appLock');
+    m.adoptLegacyAppLock(false); // first launch, signed out
+    m.adoptLegacyAppLock(true); // signed in, closed, opened again without answering
+    expect(m.shouldLockOnLaunch(true)).toBe(false);
+    expect(m.appLockAskDue()).toBe(true);
+  });
+
+  it('an old "off" stays off', async () => {
+    localStorage.setItem('bw-app-lock-v1', 'off');
+    const m = await import('../appLock');
+    m.adoptLegacyAppLock(true);
+    expect(m.shouldLockOnLaunch(true)).toBe(false);
+    expect(m.appLockAskDue()).toBe(false);
   });
 
   it('never locks without a saved session (a fresh sign-in)', async () => {
@@ -30,6 +67,7 @@ describe('app lock', () => {
 
   it('does not lock again in the same run once unlocked (back from background)', async () => {
     const m = await import('../appLock');
+    m.setAppLockEnabled(true);
     m.markUnlocked();
     expect(m.shouldLockOnLaunch(true)).toBe(false);
   });
@@ -45,6 +83,8 @@ describe('app lock', () => {
   it('never locks on the web', async () => {
     native.value = false;
     const m = await import('../appLock');
+    m.setAppLockEnabled(true);
+    expect(m.appLockAskDue()).toBe(false);
     expect(m.appLockSupported()).toBe(false);
     expect(m.shouldLockOnLaunch(true)).toBe(false);
   });

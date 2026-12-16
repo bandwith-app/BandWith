@@ -1,5 +1,5 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { bandOf, daysFromNow, openPlan, planCard, planSection, switchPlansOn, type Db } from '../support/plans';
+import { bandOf, daysFromNow, expectMemberPlanLine, openPlan, planCard, planSection, switchPlansOn, type Db } from '../support/plans';
 import { hubRow, openHub } from '../support/hub';
 
 /**
@@ -27,10 +27,10 @@ test.describe('Plan, switched off (the beta)', () => {
     await app.check('Plan (beta, admin)');
   });
 
-  test('member: the same line', async ({ app }) => {
+  // UX audit 12-15 (E-4, W-5): a member gets one plain line, not a card that opens the same card again.
+  test('member: one plain line, nothing to open', async ({ app }) => {
     await app.setRole('member');
-    await openPlan(app);
-    await expect(section(app)).toContainText(app.t('Free for now: every tool, as your role allows.'));
+    await expectMemberPlanLine(app, 'Free');
     await app.check('Plan (beta, member)');
   });
 });
@@ -76,10 +76,9 @@ test.describe('Plan, switched on (demo)', () => {
       }),
     );
     await app.setRole('member');
-    await openPlan(app);
-    await expect(section(app)).toContainText(app.t('Your band is on {plan}. Your band admin looks after the plan.', { plan: 'Pro' }));
-    await expect(section(app)).not.toContainText(app.t('Offered by BandWith.'));
-    await expect(section(app).getByRole('list', { name: app.t('What your band uses') })).toHaveCount(0);
+    const row = await expectMemberPlanLine(app, 'Pro');
+    await expect(row).not.toContainText(app.t('Offered by BandWith.'));
+    await expect(app.page.getByRole('list', { name: app.t('What your band uses') })).toHaveCount(0);
     await app.check('Plan (on, member)');
   });
 });
@@ -105,13 +104,17 @@ test.describe('The plan card on the first level (owner 12-13)', () => {
     await app.check('Plan card → Plan');
   });
 
-  test('member: the plan on the card, no Upgrade', async ({ app }) => {
+  test('member: the plan as one line under the band, no card, no Upgrade', async ({ app }) => {
     await app.editDb(plansOn());
     await app.setRole('member');
-    await openHub(app);
-    await expect(planCard(app)).toContainText(app.t('Your band is on {plan}. Your band admin looks after the plan.', { plan: 'Free' }));
-    await expect(planCard(app).getByTestId('plan-card-upgrade')).toHaveCount(0);
+    await expectMemberPlanLine(app, 'Free');
     await app.check('Plan card (hub, member)');
+    // Settings & account: the same line, after This phone, and no plan card.
+    await hubRow(app, 'Settings & account').click();
+    await app.settle();
+    const nav = app.page.getByRole('navigation', { name: app.t('Settings sections') }).filter({ visible: true }).first();
+    await expect(nav.getByTestId('member-plan-row')).toContainText('Free');
+    await expect(nav.getByTestId('plan-card')).toHaveCount(0);
   });
 
   test('plans off: Free for now, nothing to sell', async ({ app }) => {
@@ -167,7 +170,7 @@ test.describe('Grants: the Pro trial and its end (P5)', () => {
   test('members are never offered the trial', async ({ app }) => {
     await app.editDb(trialOpen);
     await app.setRole('member');
-    await openPlan(app);
+    await expectMemberPlanLine(app, 'Free');
     await expect(app.page.getByTestId('plan-trial')).toHaveCount(0);
   });
 
@@ -257,7 +260,7 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
   test('members never see it', async ({ app }) => {
     await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
     await app.setRole('member');
-    await openPlan(app);
+    await expectMemberPlanLine(app, 'Pro');
     await expect(app.page.getByTestId('plan-founding')).toHaveCount(0);
   });
 });
@@ -308,7 +311,7 @@ test.describe('Checkout on the web (L7, plan §9)', () => {
   test('members never see it', async ({ app }) => {
     await app.editDb(open);
     await app.setRole('member');
-    await openPlan(app);
+    await expectMemberPlanLine(app, 'Free');
     await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
   });
 });

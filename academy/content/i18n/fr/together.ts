@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition ; **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
+          text: "Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition avec le titre, le lieu, les notes, le jour et les horaires de la première date que tu as saisis (en passant de la répétition au sondage, ils restent aussi). **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord (Retour demande aussi si d’autres dates, le coût de la salle ou les membres exclus seraient perdus) : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
         },
         {
           type: "list",
@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "Sur la carte du sondage, touche **Détails · Valider**. Dans la feuille de la notification, regarde sous **Réponses · Valide une date**.",
             "À côté de la date choisie (souvent la **Favorite**), touche **Valider**.",
-            "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou « Local de répétition ».",
-            "Touche **Confirmer et créer**.",
+            "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou reste vide : laissé vide, le lieu de la répétition est à définir et sa page te le demande plus tard.",
+            "Touche **Confirmer la répétition**. La ligne en dessous dit combien de membres invités reçoivent la répétition dans leur calendrier.",
           ],
         },
         {
