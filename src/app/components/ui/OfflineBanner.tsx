@@ -105,10 +105,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
               {pendingCount > 0 && onOpenWaiting ? (
                 // "3 changes waiting": which ones? A tap lists them, with Send now (audit 12-15 C-18).
+                // py-3 -my-3: a taller tap, the same line height as the words, so the bar keeps its height
+                // (a change of height here sets off the layout observers over Live).
                 <button
                   type="button"
                   onClick={onOpenWaiting}
-                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 min-h-11 -my-3"
+                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-3 -my-3"
                 >
                   {t('You’re offline · {changes} waiting for signal', { changes })}
                 </button>
