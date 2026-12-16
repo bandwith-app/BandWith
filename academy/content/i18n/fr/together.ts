@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** ou les tuiles **DÉBUT** et **FIN**, la tuile **SALLE**, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES**, **TÂCHES** ou **COÛT DU STUDIO**.",
+            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE**, **TÂCHES** ou **COÛT DU STUDIO**.",
             "Une feuille s’ouvre avec seulement cette partie. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
@@ -236,7 +236,7 @@ const together: AreaText = {
           type: "table",
           head: ["Récurrence", "Affiché sur la répétition"],
           rows: [
-            ["Une fois", "UNIQUE"],
+            ["Une fois", "pas d’étiquette de fréquence : juste RÉPÉTITION"],
             ["Hebdo", "CHAQUE {day}, par exemple CHAQUE MARDI"],
             ["2 semaines", "UN {day} SUR DEUX"],
             ["Mensuel", "MENSUEL"],
@@ -267,11 +267,11 @@ const together: AreaText = {
           items: [
             "**Tu viens ?** : la carte de réponse pour les membres invités (voir [[answer-a-rehearsal-invite]]).",
             "**Ouvrir Live**, le bouton lecture en haut à droite (dans la barre latérale sur un appareil à double écran), sur les répétitions à venir (le jour de la répétition, c’est plutôt le grand bouton en bas) : les morceaux à travailler avec paroles, accords et clic, l’admin qui guide. Voir [[stage-mode]].",
-            "Tuiles horaires : **DÉBUT**, **FIN** et **SALLE**.",
+            "Tuiles horaires : **DÉBUT**, **FIN** et **DURÉE** (combien d’heures). Le lieu est sous le titre, avec **CARTE**.",
             "**Régie**, sous les morceaux à travailler (admins) : laisse un membre lancer l’audio des morceaux et faire avancer l’écran de tous, pour cette répétition seulement. Voir [[stage-manager]].",
             "**PRÉSENCES** : qui est invité et ce qu’il a répondu.",
             "**MORCEAUX À BOSSER** : jusqu’à huit morceaux, avec **+ {count} AUTRES** et **SETLIST** pour voir toute la liste.",
-            "**NOTES** : la note de la répétition, s’il y en a une.",
+            "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : les tâches de préparation et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre {count} présents**, avec le montant **CHACUN**.",
             "En bas : **CHAT RÉPÉTITION** pour les admins et pour les membres qui ont répondu présent. Dans **Options** (…) : **Ajouter au calendrier**, plus **Supprimer cette répétition** pour les admins (qui changent tout le reste avec **MODIFIER** sur chaque partie) ou **Me retirer de cette répétition** pour les membres.",
