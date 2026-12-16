@@ -94,6 +94,9 @@ import { currencySymbol as symbolOf } from '@/lib/currency';
 import { clockRange } from '@/lib/clock';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 
+/** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
+const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
+
 export interface QuoteBandMember {
   id: string;
   name: string;
@@ -3573,6 +3576,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [step, laptopPose]);
   const composerOn = composerLayout.composer && !isEditing;
   const [quoteSheet, setQuoteSheet] = useState<null | 'production' | 'billing'>(null);
+  // Preview & send: the client's PDF, page by page, before the quote goes out.
+  const [sendPreviewOpen, setSendPreviewOpen] = useState(false);
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));
   const docLangPicked = useRef(false);
@@ -3748,6 +3753,27 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     icon: <X />,
     pane: true,
   });
+
+  const sendPreview = sendPreviewOpen ? (
+    <QuoteSendPreview
+      open
+      onClose={() => setSendPreviewOpen(false)}
+      quote={buildQuoteData()}
+      bandId={currentBandId ? String(currentBandId) : undefined}
+      bandName={selectedBand?.name || 'Band'}
+      settings={waitsForPricing ? null : pricingSettings}
+      lang={docLang}
+      busy={busy}
+      onSend={() => {
+        setSendPreviewOpen(false);
+        handleCreate(true, true);
+      }}
+      onShare={() => {
+        setSendPreviewOpen(false);
+        handleCreate(true);
+      }}
+    />
+  ) : null;
 
   if (isEditing) {
     const editActions = (
@@ -4121,10 +4147,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               icon={<Send className="w-5 h-5" />}
               loading={busy}
               disabled={!canSend}
-              onClick={() => handleCreate(true, true)}
+              onClick={() => setSendPreviewOpen(true)}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
             >
-              {t('Send quote')}
+              {t('Preview & send')}
             </PillButton>
           </div>
         }
@@ -4211,6 +4237,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         {quoteDesk}
         {pricingMissingBanner}
         {pendingOverlay('screen')}
+        {sendPreview}
       <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
@@ -4247,8 +4274,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
         {t('Back')}
       </PillButton>
-      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
-        {t('Save & share')}
+      <PillButton className="min-w-0" icon={<Send className="w-[18px] h-[18px]" />} loading={busy} onClick={() => setSendPreviewOpen(true)}>
+        {t('Preview & send')}
       </PillButton>
     </div>
   ) : (
@@ -4339,6 +4366,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </>,
       )}
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
+      {sendPreview}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"

@@ -20,6 +20,9 @@ vi.mock('@/lib/services/pricing', async (orig) => {
   return { ...real, getBandPricing: vi.fn(async () => ({ ...real.DEFAULT_BAND_PRICING, id: 'p1', band_id: 'b1', country: 'US', currency: 'USD', custom_services: [] })) };
 });
 vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
+// The last step's Preview & send draws the client's PDF (canvas): a blank page stands in for it.
+vi.mock('@/lib/services/quotePdf', () => ({ generateQuotePdf: () => Promise.resolve({ pageDataUrls: ['data:image/jpeg;base64,AA=='] }) }));
+vi.mock('@/lib/usePlan', async (orig) => ({ ...(await orig<typeof import('@/lib/usePlan')>()), fetchBandPlan: () => Promise.resolve(null) }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
 
 globalThis.ResizeObserver = class {
@@ -43,14 +46,15 @@ const quote = {
   venueCity: 'Brooklyn',
 };
 
-// Next, Next, then the last step's "Save & share".
+// Next, Next, then the last step's Preview & send › Other ways (saves without emailing).
 const saveDraft = async () => {
   for (let i = 0; i < 2; i++) {
     const next = screen.getAllByRole('button').find((b) => /^(Next|Continue)/i.test(b.textContent?.trim() || ''));
     expect(next, 'a Next button').toBeTruthy();
     fireEvent.click(next!);
   }
-  fireEvent.click(await screen.findByRole('button', { name: /Save & share/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview & send' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Other ways' }, { timeout: 10_000 }));
 };
 
 describe('quote: + Custom request', () => {
