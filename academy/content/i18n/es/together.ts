@@ -358,7 +358,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "El editor de encuestas de disponibilidad en un móvil." },
-        { type: "note", tone: "privacy", text: "Los números de libres salen de los calendarios de todos, pero solo se muestra el número («4 de 5 libres»), nunca quién está ocupado ni por qué." },
+        { type: "note", tone: "privacy", text: "Los números de libres salen de los calendarios de todos, pero solo se muestra el número («4 de 5 libres»), nunca quién está ocupado ni por qué. **Quién está libre** en el Calendario solo añade los días que los miembros marcaron ocupados y las fechas de la banda." },
       ],
     },
     {

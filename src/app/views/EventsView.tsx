@@ -45,6 +45,9 @@ import { repeatDates } from '@/lib/recurrence';
 import { residencyDaysText } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { useMyBusyDays } from '@/lib/services/busyDays';
+import { useOptionalBand } from '@/lib/BandContext';
+import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
+import type { GridEvent } from '@/lib/whoIsFree';
 import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
@@ -691,6 +694,26 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
     return map;
   }, [filteredAllEvents]);
+
+  // "Who's free" (L3): the band the free counts are for, with 2+ members.
+  const bandCtx = useOptionalBand();
+  const [whoOpen, setWhoOpen] = useState(false);
+  const whoBand = countBandId ? bandCtx?.bands.find((b) => b.id === countBandId) : undefined;
+  const whoMembers = useMemo(
+    () =>
+      (whoBand?.members || [])
+        .filter((m) => m.is_active !== false && !m.left_at)
+        .map((m) => ({ userId: m.user_id, name: m.profile?.full_name ?? m.stage_name ?? null, email: m.profile?.email ?? null })),
+    [whoBand],
+  );
+  const whoEvents = useMemo<GridEvent[]>(
+    () =>
+      Object.values(eventDatesMap)
+        .flat()
+        .filter((e) => !(e as { draftOf?: unknown }).draftOf)
+        .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.memberUserIds })),
+    [eventDatesMap],
+  );
 
   // The swipeable 3-month grid (shared with the date pickers).
   const carouselRef = useRef<MonthCarouselHandle>(null);
@@ -1446,6 +1469,25 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </span>
             )}
           </div>
+
+          {whoBand && whoMembers.length >= 2 && (
+            <div>
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setWhoOpen(true)} data-testid="open-who-is-free">
+                {t("Who's free")}
+              </PillButton>
+              <WhoIsFreeSheet
+                open={whoOpen}
+                onClose={() => setWhoOpen(false)}
+                bandId={whoBand.id}
+                bandName={whoBand.name}
+                members={whoMembers}
+                events={whoEvents}
+                startDay={selectedEmptyDate || todayStr}
+                today={todayStr}
+                currentUserId={currentUserId}
+              />
+            </div>
+          )}
 
           {/* ═══ SECTION HEADER ═══ */}
           <div className="flex flex-col gap-2">
