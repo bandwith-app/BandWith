@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { meterOf } from './meter';
 import { buildTimeline, playheadAt, startPlayhead } from './playhead';
 import { followContext } from './followTempo';
-import { barSlots, buildChordSync, chordFrame, lineChords, ANTICIPATION_BEATS, type ChordSync } from './chordSync';
+import { barSlots, buildChordSync, chordFrame, lineChords, passingChords, simplifyChordSync, ANTICIPATION_BEATS, type ChordSync } from './chordSync';
 import { barsAndGaps, chartSong, chordsOverWords, introRowTwice, roadMapWords, rowAboveEachLine, rowThenLines, rowWrittenOnce, type FixtureSong } from './__fixtures__/liveReadySongs';
 import type { SongChart } from './ireal';
 import { lyricsHash } from './lineTiming';
@@ -466,5 +466,72 @@ describe('a synced song: the row loops up to where the next section was tapped',
     expect(verse.map((e) => e.tick)).toEqual(Array.from({ length: 16 }, (_, i) => i * 4));
     expect(verse[verse.length - 1].end).toBe(64);
     expect(chorus[0].tick).toBe(64);
+  });
+});
+
+describe('simplified chords: passing chords (a beat or less) hidden, per musician (owner 12-16)', () => {
+  const pc: SongChart = {
+    v: 1,
+    source: 'ireal',
+    title: 'Bleecker Street',
+    time: '4/4',
+    sections: [{ label: 'Verse', bars: [{ chords: ['C', '/', '/', 'G7'] }, { chords: ['F'] }, { chords: ['A-', 'D7', 'G', '/'] }, { chords: ['C'] }] }],
+  };
+  const words = '# Verse\n[C]Walking down to Bleecker\n[Am]Hold on [G]tight';
+  const built = () => {
+    const tl = buildTimeline({ chart: pc, lyrics: words, bpm: 120 })!;
+    return buildChordSync(followContext(tl, words), pc, words);
+  };
+
+  it('a chart chord that lasts a beat or less is passing; two beats or more is not', () => {
+    const { chart } = passingChords(built());
+    expect([...chart].sort()).toEqual(['0:0:3', '0:2:0', '0:2:1']);
+  });
+
+  it('a lyric chord is measured to the next chord, not to its line\'s end', () => {
+    const sync: ChordSync = {
+      chart: [],
+      lyric: [
+        { chord: 'C', tick: 0, end: 4, key: '0:0:0' },
+        // Last chord of its line, one beat before the line ends, but rings on into the next line.
+        { chord: 'G', tick: 3, end: 4, key: '0:0:1' },
+        { chord: 'G', tick: 8, end: 9, key: '0:1:0' },
+        { chord: 'D', tick: 9, end: 12, key: '0:1:1' },
+      ],
+      ticksAt: [0, 4, 8, 12],
+      beatTicks: [1, 1, 1],
+    };
+    // G at 3 rings until G at 8 (5 beats); G at 8 lasts one beat (passing).
+    expect([...passingChords(sync).lyric]).toEqual(['0:1:0']);
+  });
+
+  it('a token played again elsewhere for longer stays drawn (repeated sections)', () => {
+    const sync: ChordSync = {
+      chart: [],
+      lyric: [
+        { chord: 'E', tick: 0, end: 1, key: '0:0:0' },
+        { chord: 'A', tick: 1, end: 4, key: '0:0:1' },
+        { chord: 'E', tick: 4, end: 8, key: '0:0:0' },
+      ],
+      ticksAt: [0, 4, 8],
+      beatTicks: [1, 1],
+    };
+    expect(passingChords(sync).lyric.size).toBe(0);
+  });
+
+  it('the simplified sync drops them: the chord before rings on, NOW and NEXT skip them', () => {
+    const simple = simplifyChordSync(built());
+    expect(simple.chart.map((e) => [e.chord, e.tick, e.end])).toEqual([
+      ['C', 0, 4],
+      ['F', 4, 10],
+      ['G', 10, 12],
+      ['C', 12, 16],
+    ]);
+    const tl = buildTimeline({ chart: pc, lyrics: words, bpm: 120 })!;
+    const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 0 });
+    // Beat 2 of bar 3 (tick 9): D7 in the full chart, still F simplified; G is next.
+    const f = chordFrame(simple.chart, simple, playheadAt(tl, head, 4_600), { anticipation: 0 });
+    expect(f.now?.chord).toBe('F');
+    expect(f.next?.chord).toBe('G');
   });
 });

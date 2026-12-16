@@ -5507,6 +5507,8 @@ const dict: Dictionary = {
   "Up a semitone": "Einen Halbton höher",
   "Lights up the chord to play now": "Hebt den Akkord hervor, der jetzt dran ist",
   "Show the next chord": "Nächsten Akkord zeigen",
+  "Simplified chords": "Vereinfachte Akkorde",
+  "Hides passing chords, a beat or shorter": "Blendet Durchgangsakkorde aus, einen Schlag oder kürzer",
   "½ beat": "½ Schlag",
   "Connection": "Verbindung",
   "Internet": "Internet",

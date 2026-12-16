@@ -19,7 +19,7 @@ import { availableViews, type SongContent, type SongView } from '@/lib/songForma
 import type { TransportState } from '@/lib/liveTransport';
 import { songViewLabel } from '@/app/components/ui/SongViews';
 import { peekSecondsLeft } from '@/lib/followPeek';
-import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, type FollowTempo } from './StageFollow';
+import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -536,6 +536,7 @@ export interface OptionsSheetProps {
 export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const t = useT();
   const [anticipation, setAnticipation] = useChordAnticipation();
+  const [simple, setSimple] = useSimplifiedChords();
   const views: V2View[] = [...availableViews(p.song), ...(p.bigChords ? (['big'] as const) : [])];
   const viewLabel = (v: V2View) => (v === 'big' ? t('Big chords') : songViewLabel(v, t));
   const row = 'flex items-center justify-between gap-3 min-h-14 border-b border-white/10';
@@ -657,6 +658,15 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 ))}
               </span>
             </div>
+            <button type="button" role="switch" aria-checked={simple} onClick={() => setSimple(!simple)} className={cn(row, 'text-left')}>
+              <span className="flex flex-col">
+                <span className="bw-body">{t('Simplified chords')}</span>
+                <span className="bw-label-xs text-white/60" style={MONO}>
+                  {t('Hides passing chords, a beat or shorter')}
+                </span>
+              </span>
+              <Toggle on={simple} accent={p.accent} />
+            </button>
           </>
         )}
         <div className={row}>
