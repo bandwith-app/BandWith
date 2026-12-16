@@ -72,10 +72,14 @@ const table = (name: string): Row[] => {
   return d[name];
 };
 
+/** n random hex digits from the browser's crypto (demo tokens, codes, keys). */
+const randomHex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b & 15).toString(16)).join('');
+
+// Old WebViews lack randomUUID; getRandomValues is there everywhere crypto is.
 const uuid = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+  typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16));
+    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => randomHex(1));
 
 const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
@@ -578,7 +582,7 @@ class DemoQuery implements PromiseLike<Result> {
     if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files') && !out.user_id) out.user_id = demoUid();
     // 226: the code is the database's, the link starts off, the venue shows.
     if (this.name === 'public_gigs') {
-      out.code = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+      out.code = randomHex(16);
       if (out.is_public === undefined) out.is_public = false;
       if (out.show_venue === undefined) out.show_venue = true;
       if (out.title === undefined) out.title = null;
@@ -802,7 +806,7 @@ const auth = {
 const makeChannel = (name: string) => {
   const handlers: { type: string; event?: string; cb: (msg: any) => void }[] = [];
   let bc: BroadcastChannel | null = null;
-  const key = Math.random().toString(36).slice(2);
+  const key = randomHex(12);
   const open = () => {
     if (bc || typeof BroadcastChannel === 'undefined') return bc;
     bc = new BroadcastChannel(`bw-demo-rt:${name}`);
@@ -1578,7 +1582,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             /* private mode */
           }
         }
-        demoCalendarToken = Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+        demoCalendarToken = randomHex(64);
       }
       data = demoCalendarToken;
       break;
@@ -1606,7 +1610,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_event_calendar_token': {
       const k = `${args.p_event_id}|${args.p_date ?? ''}`;
       if (!demoEventCalendarTokens.has(k)) {
-        demoEventCalendarTokens.set(k, Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''));
+        demoEventCalendarTokens.set(k, randomHex(64));
       }
       data = demoEventCalendarTokens.get(k);
       break;
