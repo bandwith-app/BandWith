@@ -42,6 +42,8 @@ export interface EventItem {
   quoteId?: string;
   is_recurring?: boolean;
   recurrence_rule?: any;
+  /** A one-off made from one date of a series ("Only this date"): the series' id. */
+  parentEventId?: string;
   /** Set on one expanded date of a repeating event: the series id. The row
    *  keeps the series fields (EventDetail reads them), but it is a date, not a
    *  series, and is never expanded again. */

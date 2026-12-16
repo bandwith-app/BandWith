@@ -47,6 +47,8 @@ export interface EventData {
   recurrence_rule?: { freq?: string; frequency?: string; interval?: number; until?: string; count?: number; skip_dates?: string[]; [key: string]: unknown };
   /** Opened on a later date of a repeating rehearsal: the series' first date (Codex #297). */
   seriesDate?: string;
+  /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
+  parentEventId?: string;
   memberUserIds?: string[];
   memberFeeMap?: Record<string, string>;
   /** DB financial/contact fields (events table) */

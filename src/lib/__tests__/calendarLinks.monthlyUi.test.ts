@@ -10,6 +10,7 @@ import monthlyVectorsSrc from '../../../supabase/tests/monthly-clamp-vectors.jso
 import eventsViewSrc from '../../app/views/EventsView.tsx?raw';
 import homeViewSrc from '../../app/views/HomeView.tsx?raw';
 import appSrc from '../../app/AuthenticatedApp.tsx?raw';
+import seriesSrc from '../series.ts?raw';
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const { vectors } = JSON.parse(monthlyVectorsSrc) as { vectors: { start: string; dates: string[] }[] };
@@ -39,7 +40,9 @@ describe('the app and 182 give the same monthly dates', () => {
   // dashboard lists Mar 3. One expander in the app: every surface steps
   // repeats through repeatDates, so the Jan 31 vector is the same on each.
   it.each([
-    ['Calendar (EventsView)', eventsViewSrc, 2],
+    // The list's series dates come from lib/series (owner request Dec 15).
+    ['Calendar (EventsView)', eventsViewSrc, 1],
+    ['series (lib/series)', seriesSrc, 1],
     ['Home (HomeView)', homeViewSrc, 1],
     ['dashboard + upcoming rehearsals (AuthenticatedApp)', appSrc, 2],
   ])('%s: no stepping of its own, repeatDates at every expansion', (_name, src, n) => {

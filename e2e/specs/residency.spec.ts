@@ -75,14 +75,15 @@ test('residency: one card in the calendar, its page with every night @smoke', as
     await shot('1-night');
     await eventDetail(app).getByTestId('event-residency-row').click();
   } else {
-    const strip = app.page.getByTestId('residency-strip').filter({ visible: true }).first();
-    await strip.scrollIntoViewIfNeeded();
-    await expect(strip).toContainText('Blue Note');
-    // One card per residency: the later nights are folded into the strip.
-    await expect(app.page.locator('[data-residency-mark]').filter({ visible: true })).toHaveCount(1);
+    // One card per residency (SeriesCard): its days, the next night big, the
+    // two after it; the later nights are folded into it.
+    const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Note' });
+    await expect(card).toHaveCount(1);
+    await card.scrollIntoViewIfNeeded();
+    await expect(app.page.locator('[data-residency-mark]').filter({ visible: true })).toHaveCount(0);
     await app.check('calendar with a residency');
     await shot('1-calendar');
-    await strip.click();
+    await card.click();
   }
   const page = app.page.getByTestId('residency-screen');
   await expect(page).toBeVisible();

@@ -442,7 +442,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return timeA.localeCompare(timeB);
     });
 
-    const listed = collapseResidencyNights(finalEvents, {
+    // A repeating rehearsal once, on its next date (owner request Dec 15: a
+    // weekly series with no end filled Next up and all of Coming up). Its
+    // dates carry `occurrence_of`, or the series id as eventId / id.
+    const seenSeries = new Set<string>();
+    const nextOnly = finalEvents.filter((e: any) => {
+      if (!e.is_recurring && !e.occurrence_of) return true;
+      const key = String(e.occurrence_of || e.eventId || e.id);
+      if (seenSeries.has(key)) return false;
+      seenSeries.add(key);
+      return true;
+    });
+
+    // A residency (250) once too, on its next night, unless a night needs
+    // attention (someone out, no sub yet).
+    const listed = collapseResidencyNights(nextOnly, {
       seriesOf: seriesOfRow,
       dateOf: (e: any) => String(e.event_date || e.date || '').slice(0, 10) || '9999-99-99',
       today: todayStr,

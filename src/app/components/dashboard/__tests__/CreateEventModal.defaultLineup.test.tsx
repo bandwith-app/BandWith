@@ -1,0 +1,115 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+
+const band = vi.hoisted(() => ({ isAdmin: true }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Testcento' }, bands: [], isAdmin: band.isAdmin }),
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/supabase', () => {
+  const result = Promise.resolve({ data: null, error: null });
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? result.then.bind(result) : chain),
+    apply: () => chain,
+  });
+  return { supabase: chain };
+});
+vi.mock('@/lib/services/songs', async (orig) => ({
+  setlistOrder: (await orig<typeof import('@/lib/services/songs')>()).setlistOrder,
+  getSongs: vi.fn(async () => ({ data: [], error: null })),
+  getSetlists: vi.fn(async () => ({ data: [], error: null })),
+  getSetlist: vi.fn(async () => ({ data: null, error: null })),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({ listEventTasks: vi.fn(async () => ({ data: [], error: null })) }));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: vi.fn(async () => ({
+    ...(await orig<typeof import('@/lib/services/pricing')>()).DEFAULT_BAND_PRICING,
+    core_members_count: 3,
+  })),
+}));
+
+// The shared setup mocks ResizeObserver with an arrow function, which
+// vitest 4 cannot call with `new`.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+const drafts = vi.hoisted(() => ({ save: vi.fn(), del: vi.fn() }));
+vi.mock('@/lib/wizardDrafts', async (orig) => ({
+  ...(await orig<typeof import('@/lib/wizardDrafts')>()),
+  saveEventDraft: drafts.save,
+  deleteEventDraft: drafts.del,
+}));
+
+import { CreateEventModal } from '../CreateEventModal';
+import { rememberGigLineup } from '@/lib/gigDefaultLineup';
+
+// Owner, Dec 15: a new gig starts from the band's usual lineup, not just you.
+const roster = ['Leo M.', 'Marta C.', 'Jonah R.', 'Lena P.', 'Sam K.'].map((name, i) => ({
+  id: i === 0 ? 'bm-me' : `bm-${i + 1}`,
+  user_id: i === 0 ? 'me' : `u${i + 1}`,
+  name,
+  role: i === 0 ? 'admin' : 'member',
+  fee: '250',
+  initials: name.slice(0, 2).toUpperCase(),
+  instrument: 'Guitar',
+}));
+// A draft from before any lineup was picked: the default applies.
+const review = {
+  id: 'draft-1',
+  userId: 'me',
+  bandId: 'band-1',
+  title: '',
+  savedAt: '2099-01-01T00:00:00.000Z',
+  state: {
+    step: 2,
+    eventType: 'club',
+    details: { title: 'Usual Lineup Night', clientName: '', date: '2099-12-01', startTime: '20:00', endTime: '23:30', venue: 'Blue Lantern' },
+    titleManuallyEdited: true,
+  },
+};
+const createdWith = async (musicians: number) => {
+  const onCreate = vi.fn(async () => true);
+  render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review as any} currentUserId="me" bandMembers={roster} />);
+  // The core lineup comes with the price list: wait until the summary shows it (a fixed delay flaked on CI).
+  // (Also in the next-step line once others are on it: any match will do.)
+  await waitFor(() => expect(screen.getAllByText(new RegExp(`${musicians} musicians`)).length).toBeGreaterThan(0), { timeout: 5000 });
+  fireEvent.click(screen.getByText('Create gig'));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+  return (((onCreate.mock.calls[0] as unknown[])[0] as any).members as { memberId: string }[]).map(m => m.memberId);
+};
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('a new gig’s lineup', () => {
+  it('is the band’s core lineup, not just you', async () => {
+    expect(await createdWith(3)).toEqual(['bm-me', 'bm-2', 'bm-3']);
+  });
+
+  it('is the last gig’s lineup when there is one, and the next gig remembers it', async () => {
+    rememberGigLineup('band-1', ['bm-2', 'bm-4']);
+    expect(await createdWith(2)).toEqual(['bm-2', 'bm-4']);
+    expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1')!)).toEqual(['bm-2', 'bm-4']);
+  });
+
+  it('an untouched new gig still just closes once the usual lineup has arrived', async () => {
+    const onClose = vi.fn();
+    render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} />);
+    await waitFor(
+      () => expect(screen.getAllByRole('checkbox').filter(el => el.getAttribute('aria-checked') === 'true')).toHaveLength(3),
+      { timeout: 5000 },
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

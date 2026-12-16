@@ -13,6 +13,7 @@ import {
   seg,
   star,
 } from './dots';
+import { GLYPHS } from './glyphs';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BandWith Dot Icons — UI & domain set
@@ -90,7 +91,7 @@ export const VolumeX = dotIcon('VolumeX', {
   d: SPEAKER + dot(16, 9.5, 21, 9.5, 18.5, 12, 16, 14.5, 21, 14.5),
 });
 
-export const Play = dotIcon('Play', { fill: 'M8 5.5v13l10.5-6.5z', d: 'M8 5.5v13l10.5-6.5z' });
+export const Play = dotIcon('Play', GLYPHS.play);
 
 export const Pause = dotIcon('Pause', { bold: 'M8.5 6v12M15.5 6v12', boldScale: 1.75 });
 
@@ -184,8 +185,10 @@ export const Navigation = dotIcon('Navigation', {
 /* ── 3. Navigation & directional ── */
 
 export const ArrowLeft = dotIcon('ArrowLeft', { d: 'M20 12H9M10.5 5.5L4 12L10.5 18.5' });
-export const ArrowRight = dotIcon('ArrowRight', { d: 'M4 12H15M13.5 5.5L20 12L13.5 18.5' });
-export const ArrowUpRight = dotIcon('ArrowUpRight', { d: 'M8 5.5H18.5V16M5.5 18.5L14.5 9.5' });
+export const ArrowRight = dotIcon('ArrowRight', GLYPHS.arrowRight);
+export const ArrowUpRight = dotIcon('ArrowUpRight', GLYPHS.arrowUpRight);
+export const ArrowDown = dotIcon('ArrowDown', GLYPHS.arrowDown);
+export const ArrowUp = dotIcon('ArrowUp', GLYPHS.arrowUp);
 export const ArrowDownLeft = dotIcon('ArrowDownLeft', { d: 'M16 18.5H5.5V8M18.5 5.5L9.5 14.5' });
 
 export const ChevronDown = dotIcon('ChevronDown', { d: 'M6 9L12 15L18 9' });
@@ -202,15 +205,13 @@ export const PanelLeft = dotIcon('PanelLeft', { d: `${box(3.5, 3.5, 17, 17)}M9.5
 export const Plus = dotIcon('Plus', { d: `M12 4.5V8.5M12 15.5V19.5M4.5 12H8.5M15.5 12H19.5${dot(12, 12)}` });
 export const Minus = dotIcon('Minus', { d: 'M5 12H19' });
 
-export const X = dotIcon('X', {
-  d: `M6 6L9.5 9.5M14.5 14.5L18 18M18 6L14.5 9.5M9.5 14.5L6 18${dot(12, 12)}`,
-});
+export const X = dotIcon('X', GLYPHS.x);
 
 const RING = ring(12, 12, 9.5, 16);
 
 export const XCircle = dotIcon('XCircle', { d: `${RING}M9 9L15 15M15 9L9 15` });
 
-export const Check = dotIcon('Check', { d: 'M4.5 12.5L9.5 17.5L19.5 6.5' });
+export const Check = dotIcon('Check', GLYPHS.check);
 export const CheckCheck = dotIcon('CheckCheck', { d: 'M2 12.5L6.5 17L15.5 7M13 15.5L14.5 17L22 8.5' });
 
 const SMALL_CHECK = 'M8 12.5L10.75 15.25L16 9.5';
@@ -227,7 +228,7 @@ export const Square = dotIcon('Square', {
 });
 
 /** Pencil: tip dot · body · eraser dot. */
-const PENCIL = { d: dot(6.5, 17.5, 19.5, 4.5), bold: 'M10 14L16 8' };
+const PENCIL = GLYPHS.pencil;
 
 export const Pencil = dotIcon('Pencil', PENCIL);
 export const Edit2 = Pencil;
@@ -278,8 +279,8 @@ export const RefreshCw = dotIcon('RefreshCw', {
     head(12, 12, 8.5, 150, 1),
 });
 
-const ROTATE = arcDots(12, 12, 8.5, 60, 240, 6) + arc(12, 12, 8.5, 270, 335) + head(12, 12, 8.5, 335, 1);
-export const RotateCw = dotIcon('RotateCw', { d: ROTATE });
+const ROTATE = GLYPHS.rotateCw.d;
+export const RotateCw = dotIcon('RotateCw', GLYPHS.rotateCw);
 export const RotateCcw = dotIcon('RotateCcw', { d: ROTATE, transform: 'matrix(-1 0 0 1 24 0)' });
 
 export const MoreHorizontal = dotIcon('MoreHorizontal', { bold: dot(5, 12, 12, 12, 19, 12), boldScale: 1.6 });
@@ -323,11 +324,7 @@ export const MessageSquare = dotIcon('MessageSquare', {
   d: `M3.5 6.5V14M20.5 6.5V14.5M6.5 3.5H17.5M10.5 17.5H17.5M6.5 18.5L4 21${dot(8, 10.5, 12, 10.5, 16, 10.5)}`,
 });
 
-export const Phone = dotIcon('Phone', {
-  d: 'M8.5 3.5H6A2.5 2.5 0 0 0 3.5 6C3.5 13.5 10.5 20.5 18 20.5A2.5 2.5 0 0 0 20.5 18V15.5',
-  bold: 'M8.5 3.5L10 7.5M20.5 15.5L16.5 14',
-  boldScale: 1.5,
-});
+export const Phone = dotIcon('Phone', GLYPHS.phone);
 
 export const Send = dotIcon('Send', {
   d:

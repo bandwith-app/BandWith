@@ -1,6 +1,6 @@
 /**
  * BandWith's own icons for the client's quote page, which has no React: the
- * same paths as src/app/components/icons/custom-icons.tsx (Dot Icons: 24×24,
+ * same paths as src/app/components/icons/glyphs.ts (Dot Icons: 24×24,
  * weight 2, round caps and joins), drawn as inline SVG. Never a unicode or
  * emoji glyph: iOS draws those as emoji (owner rule, 12-15).
  * quoteOwnIcons.test.ts keeps the paths equal to the app's.

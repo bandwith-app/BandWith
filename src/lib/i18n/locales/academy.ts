@@ -1,8 +1,7 @@
 /**
  * Strings of the BandWith Academy entry points in the app: the Academy sheet,
- * the ? buttons, the Settings rows and the per-role first-run tour
- * (RoleTourModal). Kept apart from the main dictionaries; index.ts merges
- * them in. The guide itself (academy/) is English-only for now.
+ * the ? buttons, the Settings rows and the guided tour (guidedTour.ts).
+ * Kept apart from the main dictionaries; index.ts merges them in.
  */
 import type { Dictionary } from '../index';
 
@@ -197,12 +196,12 @@ const rows: Record<string, Record<Locale, string>> = {
   },
 
   // Tour: member
-  'Home shows your next gig, what to answer and what changed.': {
-    it: 'La Home mostra il prossimo gig, a cosa rispondere e cosa è cambiato.',
-    es: 'Inicio muestra tu próximo concierto, qué responder y qué ha cambiado.',
-    fr: 'L’accueil montre votre prochain concert, ce à quoi répondre et ce qui a changé.',
-    de: 'Start zeigt deinen nächsten Gig, worauf du antworten sollst und was sich geändert hat.',
-    pt: 'O Início mostra o próximo show, o que responder e o que mudou.',
+  'Home shows your next gig and what needs your answer.': {
+    it: 'La Home mostra il prossimo gig e cosa aspetta una tua risposta.',
+    es: 'Inicio muestra tu próximo concierto y lo que espera tu respuesta.',
+    fr: 'L’accueil montre votre prochain concert et ce qui attend votre réponse.',
+    de: 'Start zeigt deinen nächsten Gig und was auf deine Antwort wartet.',
+    pt: 'O Início mostra o próximo show e o que espera sua resposta.',
   },
   'Answer gigs and rehearsal polls': {
     it: 'Rispondi ai gig e ai sondaggi per le prove',

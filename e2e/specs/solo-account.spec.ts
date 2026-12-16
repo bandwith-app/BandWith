@@ -55,7 +55,7 @@ async function signUpSolo(app: App) {
   );
   await app.page.reload();
 
-  // "What brings you here?" → Solo schedule → Tell us about you → Go to dashboard.
+  // "What brings you here?" → Solo schedule → Tell us about you → Go to Home.
   const solo = app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t('Solo schedule'))) });
   await expect(solo).toBeVisible({ timeout: 30_000 });
   // It promises what a solo account gets: there are no private rehearsals (plan live-v2 A5).
@@ -65,7 +65,7 @@ async function signUpSolo(app: App) {
   await expect(app.page.getByRole('heading', { name: new RegExp(escapeRe(app.t('Tell us about you')), 'i') }).first()).toBeVisible();
   await app.page.getByRole('button', { name: app.t('Guitar'), exact: true }).click();
   await app.page.getByRole('button', { name: app.t('Continue'), exact: true }).click();
-  await app.page.getByRole('button', { name: app.t('Go to dashboard'), exact: true }).click();
+  await app.page.getByRole('button', { name: app.t('Go to Home'), exact: true }).click();
   await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await app.settle();
 }

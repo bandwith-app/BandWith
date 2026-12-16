@@ -103,25 +103,61 @@ async function swipeInOneFrame(grid: ReturnType<App['page']['locator']>, fractio
   }, fraction);
 }
 
-// Parked: the one-task synthetic swipe fails on CI phone-portrait (WebKit)
-// although it passes locally, even under load. The product fix (#654) stays;
-// this test comes back in a follow-up once it is deterministic on CI.
-test.fixme('a swipe faster than a frame still counts, even while the month is still sliding', async ({ app }) => {
+/**
+ * A drag across frames, then, in the same task as its pointerup, a second
+ * swipe faster than a frame: the second swipe lands before motion reports the
+ * drag's end (it waits for the next render), as a quick second swipe can on a
+ * phone or a busy runner.
+ */
+async function dragThenSwipeInOneFrame(grid: ReturnType<App['page']['locator']>, fraction: number) {
+  await grid.evaluate(async (el, f) => {
+    const box = el.getBoundingClientRect();
+    const y = box.top + box.height / 2;
+    const from = box.left + box.width * (f < 0 ? 0.8 : 0.2);
+    const to = from + box.width * f;
+    const fire = (type: string, x: number, target: EventTarget, id: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'mouse',
+          isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
+        }),
+      );
+    const nextFrame = () => new Promise(r => requestAnimationFrame(() => r(null)));
+    const start = document.elementFromPoint(from, y) ?? el;
+    fire('pointerdown', from, start, 1);
+    for (let i = 1; i <= 8; i++) {
+      await nextFrame();
+      fire('pointermove', from + ((to - from) * i) / 8, start, 1);
+    }
+    await nextFrame();
+    await nextFrame();
+    fire('pointerup', to, start, 1);
+    // Same task: motion has not reported the first drag's end yet.
+    const again = document.elementFromPoint(from, y) ?? el;
+    fire('pointerdown', from, again, 1);
+    for (let i = 1; i <= 8; i++) fire('pointermove', from + ((to - from) * i) / 8, again, 1);
+    fire('pointerup', to, again, 1);
+  }, fraction);
+}
+
+test('a swipe faster than a frame still counts, even while the month is still sliding', async ({ app }) => {
   // CI, Dec 16: on a busy runner the second of two quick swipes was over
   // before the next frame, so motion took it for a tap and the month stayed.
+  // And a swipe that lands before motion reports the drag before it (merge
+  // queue, Dec 16) was dropped as part of that drag.
   const sheet = await openQuoteDateSheet(app);
   const month = (name: string) => sheet.getByText(new RegExp(`^${escapeRe(name)}$`, 'i'));
   const grid = sheet.locator('[data-bw-month-carousel]');
   await expect(month('November 2026')).toBeVisible();
 
-  // No retries here: a retry would hide the very bug this checks.
+  // No retries here: a retry would hide the very bug this checks. Every
+  // gesture is dispatched inside the page, so none depends on runner timing.
   await swipeInOneFrame(grid, 0.5);
   await app.settle();
   await expect(month('October 2026')).toBeVisible();
 
-  // A normal swipe, then one faster than a frame while the first still slides.
-  await swipe(app, grid, 0.5, false, false);
-  await swipeInOneFrame(grid, 0.5);
+  // A drag, then one faster than a frame before the drag has been reported.
+  await dragThenSwipeInOneFrame(grid, 0.5);
   await app.settle();
   await expect(month('August 2026')).toBeVisible();
 
@@ -129,7 +165,7 @@ test.fixme('a swipe faster than a frame still counts, even while the month is st
   await expect
     .poll(() =>
       grid.evaluate(el => {
-        const panel = [...el.querySelectorAll('[data-month-offset]')].find(p => !p.classList.contains('pointer-events-none'));
+        const panel = el.querySelector('[data-month-active]');
         return panel ? Math.round(Math.abs(panel.getBoundingClientRect().left - el.getBoundingClientRect().left)) : 99;
       }),
     )

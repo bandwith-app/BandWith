@@ -1,7 +1,8 @@
 /**
- * Residencies (250): the list shows one card per residency, its next night,
- * with a strip into the residency's page; a night someone can't make with no
- * deputy yet shows on its own. Every night carries the small ↻ mark.
+ * Residencies (250): the list shows one card per residency (SeriesCard: its
+ * days, its next night big and the two after it), opening the residency's
+ * page; a night someone can't make with no sub yet shows on its own, as a gig
+ * card with the small repeat mark.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
@@ -70,19 +71,21 @@ describe('EventsView · residencies', () => {
     problems.mockReset();
   });
 
-  it('one card per residency (its next night) with the strip, other gigs as usual', async () => {
+  it('one series card per residency (its next nights), other gigs as usual', async () => {
     problems.mockResolvedValue(new Set());
     const onOpen = vi.fn();
     renderList(onOpen);
-    expect(screen.getByText('Blue Note night 1')).toBeTruthy();
+    const card = screen.getByTestId('series-card');
+    expect(card.textContent).toContain('Blue Note night 1');
+    expect(card.textContent).toContain('Residency');
+    expect(card.textContent).toMatch(/then /i);
+    expect(screen.getAllByTestId('series-card')).toHaveLength(1);
     expect(screen.getByText('Saturday matinee')).toBeTruthy();
     for (const n of [2, 3, 4, 5]) expect(screen.queryByText(`Blue Note night ${n}`)).toBeNull();
-    const strip = screen.getByTestId('residency-strip');
-    expect(strip.textContent).toMatch(/Residency · Blue Note · /);
-    expect(strip.textContent).toMatch(/Then .* \+2 more/);
-    fireEvent.click(strip);
+    fireEvent.click(card);
     expect(onOpen).toHaveBeenCalledWith('s1');
-    expect(document.querySelectorAll('[data-residency-mark]')).toHaveLength(1);
+    // No glyphs: the card draws the app's own repeat icon.
+    expect(card.textContent).not.toMatch(/[↻↗]/);
     await waitFor(() => expect(problems).toHaveBeenCalledWith(nights.map((n) => n.eventId).sort()));
   });
 
@@ -90,9 +93,9 @@ describe('EventsView · residencies', () => {
     problems.mockResolvedValue(new Set([nights[3].eventId]));
     renderList();
     expect(await screen.findByText('Blue Note night 4')).toBeTruthy();
-    expect(screen.getByText('Blue Note night 1')).toBeTruthy();
     expect(screen.queryByText('Blue Note night 2')).toBeNull();
-    expect(screen.getAllByTestId('residency-strip')).toHaveLength(1);
-    expect(document.querySelectorAll('[data-residency-mark]')).toHaveLength(2);
+    expect(screen.getAllByTestId('series-card')).toHaveLength(1);
+    expect(screen.getByTestId('series-card').textContent).toContain('Blue Note night 1');
+    expect(document.querySelectorAll('[data-residency-mark]')).toHaveLength(1);
   });
 });
