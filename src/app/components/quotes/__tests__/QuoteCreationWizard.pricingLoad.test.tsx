@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react';
 
 // Codex on main (12-14): until the band's price list has loaded, the quote showed
 // the app's default add-ons (with their default prices) and the tax word of the
@@ -578,6 +578,28 @@ describe('quote: while a save waits, and across bands', () => {
     const saved = onCreate.mock.calls[0][0];
     expect(saved.includeProposalSummary).toBeFalsy();
     expect(saved.quoteOptions ?? []).toEqual([]);
+  }, 20_000);
+
+  it('multi-option: A, B and C side by side with their prices and the client’s table; an edit is what is saved', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, base_musician_rate: 300 };
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
+    const list = screen.getAllByRole('list', { name: 'Options side by side' })[0];
+    const cards = within(list).getAllByTestId('quote-option-card');
+    expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual(['Option A', 'Option B', 'Option C']);
+    expect(within(cards[1]).getByTestId('quote-option-diff')).toHaveTextContent(/^\+\$[\d,]+ vs A$/);
+    expect(screen.getAllByTestId('quote-options-client-preview')[0]).toBeInTheDocument();
+    fireEvent.change(within(cards[2]).getByRole('spinbutton', { name: /Gross fee for option C/ }), { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const saved = onCreate.mock.calls[0][0];
+    expect(saved.includeProposalSummary).toBe(true);
+    expect(saved.quoteOptions).toHaveLength(3);
+    expect(saved.quoteOptions[2]).toMatchObject({ grossFee: 5000, totalWithVat: 5000 });
   }, 20_000);
 
   it('editing a saved quote with a fee of 0 and no musicians doesn’t set it up from the list', async () => {
