@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova; **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima: **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
+          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con il titolo, il posto, le note e giorno e orari della prima data che hai scritto (passando dalla prova al sondaggio restano anche loro). **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date, il costo della sala o i membri esclusi): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
         },
         {
           type: "list",
@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "Sulla scheda del sondaggio, tocca **Dettagli · Conferma**. Nel foglio della notifica, guarda sotto **Risposte · Conferma una data**.",
             "Accanto alla data che vuoi (spesso la **Preferita**), tocca **Conferma**.",
-            "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure da “Sala prove”.",
-            "Tocca **Conferma e crea evento**.",
+            "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure vuoto: lasciato vuoto, il luogo della prova è da definire e la sua pagina te lo chiede più tardi.",
+            "Tocca **Conferma la prova**. La riga sotto dice quanti membri invitati ricevono la prova nel loro calendario.",
           ],
         },
         {

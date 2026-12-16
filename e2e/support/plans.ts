@@ -48,3 +48,17 @@ export async function openPlan(app: App) {
   await app.settle();
   await expect(planSection(app)).toBeVisible();
 }
+
+/** UX audit 12-15 (E-4, W-5): a member's plan is one plain line under the band, in the hub and in Settings. */
+export const memberPlanRow = (app: App) => app.page.getByTestId('member-plan-row').filter({ visible: true }).first();
+
+/** A member: the line in the hub, no plan card to open (and so no plan page with trial, founding or checkout). */
+export async function expectMemberPlanLine(app: App, plan: string) {
+  await openHub(app);
+  const row = memberPlanRow(app);
+  await expect(row).toContainText(plan);
+  await expect(row).toContainText(app.t('Your admin manages the plan; you never pay for the band.'));
+  await expect(app.page.getByTestId('plan-card').filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.getByTestId('plan-card-upgrade')).toHaveCount(0);
+  return row;
+}

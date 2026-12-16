@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Doch anders entschieden? **Zurück** (oben oder unten, oder die Zurück-Taste des Telefons) führt zum Probenformular zurück; **Schließen** verlässt die Umfrage. Hast du etwas geändert, wirst du vorher gefragt: **Diese Umfrage verwerfen?** Tippe auf **Weiter bearbeiten** oder **Verwerfen**. Ohne Änderungen schließt sie sich einfach. Umfragen haben keine Entwürfe.",
+          text: "Doch anders entschieden? **Zurück** (oben oder unten, oder die Zurück-Taste des Telefons) führt zum Probenformular zurück, mit Titel, Ort, Notizen sowie Tag und Uhrzeiten des ersten Termins, die du eingegeben hast (auch beim Wechsel von der Probe zur Umfrage bleiben sie erhalten). **Schließen** verlässt die Umfrage. Hast du etwas geändert, wirst du vorher gefragt (auch Zurück fragt, wenn weitere Termine, die Raumkosten oder ausgeschlossene Mitglieder verloren gingen): **Diese Umfrage verwerfen?** Tippe auf **Weiter bearbeiten** oder **Verwerfen**. Ohne Änderungen schließt sie sich einfach. Umfragen haben keine Entwürfe.",
         },
         {
           type: "list",
@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "Tippe auf der Umfragekarte auf **Details · Festlegen**. Im Mitteilungsfenster schau unter **Antworten · Termin festlegen**.",
             "Tippe neben dem gewünschten Termin (oft dem **Favorit**) auf **Festlegen**.",
-            "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage oder „Proberaum“.",
-            "Tippe auf **Bestätigen & anlegen**.",
+            "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage, sonst bleibt das Feld leer: Leer gelassen ist der Ort der Probe offen, und ihre Seite fragt später danach.",
+            "Tippe auf **Probe bestätigen**. Die Zeile darunter sagt, wie viele eingeladene Mitglieder die Probe in ihren Kalender bekommen.",
           ],
         },
         {

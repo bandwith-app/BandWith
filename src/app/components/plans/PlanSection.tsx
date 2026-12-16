@@ -8,7 +8,7 @@ import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
+import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
@@ -50,6 +50,8 @@ export const PlanSection: React.FC = () => {
   const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, ent?.plan);
   const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
   const storePrices = useStorePrices(store, buyPlans);
+  // E-5: the web shows Paddle's prices on the buttons too (the stores' come from RevenueCat).
+  const webPrices = useWebPrices(band?.id ? String(band.id) : null, buyPlans, !store && checkoutHere());
   const [buying, setBuying] = useState<string | null>(null);
   const [buyError, setBuyError] = useState<string | null>(null);
   const [buyNote, setBuyNote] = useState<string | null>(null);
@@ -198,10 +200,18 @@ export const PlanSection: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['month', 'year'] as const).map((p) => {
-                  const price = storePrices[o.plan]?.[p];
+                  const web = webPrices[o.plan];
+                  const price = storePrices[o.plan]?.[p] ?? web?.[p];
+                  const label = !price
+                    ? p === 'month'
+                      ? t('Monthly')
+                      : t('Yearly')
+                    : p === 'year' && web?.yearSaves
+                      ? t('{price} a year · save {pct}%', { price, pct: web.yearSaves })
+                      : t(p === 'month' ? '{price} a month' : '{price} a year', { price });
                   return (
                     <PillButton key={p} onClick={() => void buy(o, p)} loading={buying === `${o.plan}:${p}`} disabled={!!buying && buying !== `${o.plan}:${p}`}>
-                      {price ? t(p === 'month' ? '{price} a month' : '{price} a year', { price }) : p === 'month' ? t('Monthly') : t('Yearly')}
+                      {label}
                     </PillButton>
                   );
                 })}

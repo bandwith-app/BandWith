@@ -174,7 +174,7 @@ const basics: AreaText = {
       keywords: ["bloqueo", "código", "pin", "privacidad", "desbloquear", "face id"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "El bloqueo de la app protege tus bandas si alguien coge tu móvil desbloqueado. Viene activado en las apps de móvil y de tablet. Solo lo pide cuando la app se vuelve a abrir después de cerrarla (o después de que el sistema la cierre); volver desde segundo plano no lo pide." },
+        { type: "p", text: "El bloqueo de la app protege tus bandas si alguien coge tu móvil desbloqueado. En las apps de móvil y de tablet está desactivado hasta que digas que sí: después de tu primer inicio de sesión en un móvil, un panel pregunta **¿Bloquear BandWith con Face ID?** (o con tu huella), con **Ahora no** y **Activar**. Solo lo pide cuando la app se vuelve a abrir después de cerrarla (o después de que el sistema la cierre); volver desde segundo plano no lo pide. Si ya tenías el bloqueo de la app activado antes de que existiera esta pregunta, sigue activado." },
         { type: "p", text: "La pantalla **Bloqueada** lo pide en cuanto desaparece la pantalla de inicio. Tienes tres formas de entrar:" },
         {
           type: "list",
@@ -586,19 +586,19 @@ const basics: AreaText = {
       keywords: ["menú", "identidad", "perfil y cuenta", "quién eres", "más", "pestaña ajustes"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "El menú (identidad y cuenta): perfil, banda actual, recursos y ajustes de la app." },
+        { type: "shot", id: "basics-menu", caption: "El menú (Tú y tu banda): perfil, banda actual, recursos y ajustes de la app." },
         { type: "p", text: "Toca la última pestaña (**Ajustes**) o tu foto arriba a la derecha. El menú se titula **Quién eres**. De arriba abajo:" },
         {
           type: "list",
           items: [
             "Tu tarjeta de perfil: nombre, email e instrumento. **Editar** abre [[edit-your-profile]]. Si aún no tienes nombre, **Añade tu nombre** te recuerda que tu banda ve tu email hasta que añadas uno.",
-            "**El plan de tu banda**: una tarjeta con el nombre de la banda y el plan que tiene. Tócala para abrir **Plan** en Ajustes. Solo cuando estás en una banda.",
+            "**El plan de tu banda**: una tarjeta con el nombre de la banda y el plan que tiene, para los admins y para un miembro cuyo propio plan paga la banda. Tócala para abrir **Plan** en Ajustes. Los demás miembros ven el plan como una línea en **Ajustes**. Solo cuando estás en una banda.",
             "**Bolos como sustituto**: solo si alguna banda te pide tocar como sustituto ([[deputy-gigs]]).",
             "La banda actual: nombre, número de músicos y tu rol (**Admin de la banda** o **Miembro de la banda**). Los admins ven **Editar** y **Ajustes de la banda**. **Miembros** abre la formación.",
             "**Tus bandas**, con **Cambiar** en cada una de las demás, y **Nueva banda**.",
             "**Recursos y flujos de la banda**: **Repertorio**, **Equipo e inventario**, **Contratos y docs** (solo admins) y **Tareas**, cada uno con un número y una línea de estado como **3 en estudio** o **Todo en orden**.",
             "**Precios, cachés y servicios** (solo admins): logo, cuenta bancaria, cachés de los músicos y servicios de los presupuestos.",
-            "**Ajustes**: el tema de **Apariencia** (**Claro**, **Oscuro**, **Sistema**) y un solo interruptor de **Notificaciones** para push y correo a la vez.",
+            "**Ajustes**: una fila de **Notificaciones** que dice cómo están configuradas, por ejemplo **Push y correo activados**. Tócala para cambiarlas en Ajustes. El tema está en Ajustes, en **Apariencia**.",
             "**Ajustes y cuenta**: todos los ajustes ([[settings-overview]]).",
             "**Ayuda y soporte**, **Exportar mis datos** y **Cerrar sesión**.",
           ],
@@ -775,7 +775,7 @@ const basics: AreaText = {
             "Abre el menú (la última pestaña, o tu foto arriba a la derecha en Inicio).",
             "En tu tarjeta de perfil, toca **Editar**. Se abre **Editar perfil**.",
             "Toca **Subir foto** para cambiar tu imagen (JPG o PNG, hasta 8 MB).",
-            "Cambia tu **Nombre completo**, tu **Número de teléfono**, tu **Instrumento / rol principal** y tu **Biografía y trayectoria**.",
+            "Cambia tu **Nombre completo**, tu **Número de teléfono**, tu **Instrumentos / roles** y tu **Biografía y trayectoria**.",
             "Toca **Guardar cambios**.",
           ],
         },
@@ -792,12 +792,12 @@ const basics: AreaText = {
       keywords: ["ajustes", "preferencias", "opciones", "configuración", "ajustes de la app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones:" },
+        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este teléfono** y **Tu banda** (el plan)." },
         {
           type: "table",
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
-            ["**El plan de tu banda**", "Una tarjeta encima de las secciones, cuando estás en una banda: el plan que tiene la banda. Abre **Plan**", "La banda"],
+            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este teléfono** con el plan de la banda", "La banda"],
             ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
@@ -912,7 +912,6 @@ const basics: AreaText = {
             "Toca **Claro**, **Oscuro** o **Sistema** (sigue al móvil). La línea de arriba dice **Actual: modo oscuro** o **Actual: modo claro**.",
           ],
         },
-        { type: "p", text: "El menú tiene los mismos tres botones en **Ajustes**, para cambiarlo rápido." },
         {
           type: "steps",
           title: "Distancia",
@@ -957,9 +956,9 @@ const basics: AreaText = {
         {
           type: "list",
           items: [
-            "**Bloqueo de la app** (solo móviles y tablets): pide Face ID, la huella o el código del dispositivo cuando BandWith se vuelve a abrir después de cerrarla. Por dispositivo ([[app-lock]]).",
-            "**Estadísticas de uso anónimas** (solo apps de Android e iOS): desactivadas hasta que digas que sí. BandWith lo pregunta una vez, después del primer tour; puedes cambiar la respuesta aquí cuando quieras. Solo comparte qué pantallas se usan y con qué frecuencia, nunca tus canciones, conciertos, mensajes ni contactos, y nada para publicidad. Al desactivarlas se borra lo recogido en este dispositivo. Por dispositivo. Con un sí, las apps del teléfono también envían los detalles del fallo si la app se cierra por un error.",
-            "**Enviar informes de errores**: activado salvo que lo desactives. Cuando algo falla, BandWith envía el error, la pantalla donde ocurrió y la versión de la app, para poder arreglarlo. Nunca tus canciones, conciertos, mensajes ni contactos. Por dispositivo. En las apps del teléfono, los detalles completos de los fallos solo se envían con **Estadísticas de uso anónimas** activadas.",
+            "**Bloqueo de la app** (solo móviles y tablets): pide Face ID, la huella o el código del dispositivo cuando BandWith se vuelve a abrir después de cerrarla. Desactivado hasta que digas que sí. Por dispositivo ([[app-lock]]).",
+            "**Estadísticas de uso anónimas** (solo apps de Android e iOS): desactivadas hasta que digas que sí. BandWith lo pregunta una vez, después del primer tour; puedes cambiar la respuesta aquí cuando quieras. Solo comparte qué pantallas se usan y con qué frecuencia, nunca tus canciones, conciertos, mensajes ni contactos, y nada para publicidad. Al desactivarlas se borra lo recogido en este dispositivo. Por dispositivo.",
+            "**Enviar informes de errores**: activado salvo que lo desactives. Cuando algo falla, BandWith envía el error, la pantalla donde ocurrió y la versión de la app, para poder arreglarlo. Si es la propia app del teléfono la que falla, también se envían los detalles completos, cuando **Estadísticas de uso anónimas** también está activado. Nunca tus canciones, conciertos, mensajes ni contactos. Por dispositivo.",
             "**Los bolos personales son privados**: una fila informativa, no un interruptor. Solo tú ves el título y el lugar de tus conciertos personales; las bandas solo ven que estás ocupado ([[personal-gigs]]).",
             "**Exportar mis datos**: una copia en JSON de lo que es tuyo ([[export-your-data]]).",
             "**Términos del servicio** y **Política de privacidad**: abren los documentos dentro de la app.",
@@ -1019,7 +1018,7 @@ const basics: AreaText = {
             "Toca **Eliminar**. La app cierra tu sesión.",
           ],
         },
-        { type: "p", text: "Si eres el único admin de una banda que tiene otros miembros, la app se detiene con **Primero añade otro admin a** seguido del nombre de la banda. Haz admin antes a otro miembro ([[make-admin]]) y vuelve a intentarlo. Las bandas en las que solo estás tú se borran con tu cuenta." },
+        { type: "p", text: "Antes de pedirte `DELETE`, la app revisa tus bandas. Si eres el único admin de una banda que tiene otros miembros, te lo dice y te da un botón con el nombre de la banda para pasarla: elige quién será el admin y tú pasas a ser miembro ([[make-admin]]). Si pagas Pro en el App Store o Google Play, te avisa de que la suscripción se sigue renovando hasta que la canceles allí y te ofrece **Gestionar suscripción**; un Pro pagado en la web se cancela con la cuenta. En ambos casos la banda vuelve a Free. Las bandas en las que solo estás tú aparecen en una lista: se borran con tu cuenta." },
         { type: "p", text: "Al eliminarla también se quita de este dispositivo el acceso con Face ID / huella de esa cuenta." },
       ],
     },
@@ -1378,7 +1377,7 @@ const basics: AreaText = {
     { q: "No se encuentra mi invitación, o ha caducado.", a: "Mira en la carpeta de spam y revisa la dirección que escribiste. Si sigue sin aparecer, pide a tu admin que te la vuelva a enviar." },
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },
-    { q: "¿Puedo eliminar mi cuenta si dirijo una banda?", a: "Sí, cuando la banda tenga otro admin. Si eres el único admin de una banda con otros miembros, haz admin antes a uno de ellos. Consulta [[delete-your-account]].", roles: ["admin"] },
+    { q: "¿Puedo eliminar mi cuenta si dirijo una banda?", a: "Sí. Si eres el único admin de una banda con otros miembros, primero pasa la banda a uno de ellos: la app te lo ofrece antes de eliminar la cuenta. Consulta [[delete-your-account]].", roles: ["admin"] },
     { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los cambios en conciertos y ensayos que hagas sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
   ],
 
