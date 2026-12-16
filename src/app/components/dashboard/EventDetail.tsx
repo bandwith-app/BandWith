@@ -799,6 +799,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // it), the row follows the page too.
   const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
   const jumpRestTimer = React.useRef<number | undefined>(undefined);
+  // A lock the rest check let go while the page was short of the target. A slow phone
+  // can pause a smooth scroll for longer than the check (no frame, no scroll event):
+  // if the page then carries on toward the target, the chip takes the lock back
+  // (12-16: RIDER & STAGE tapped, the page stopped on it and SETLIST was lit).
+  const jumpRestedRef = React.useRef<{ key: JumpKey; target: number; gap: number; at: number } | null>(null);
   useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
   const handleScrollRef = React.useRef<() => void>(() => {});
   // Checks the lock once the page has rested (armed by every scroll on the jump's way, 400 ms;
@@ -808,8 +813,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     window.clearTimeout(jumpRestTimer.current);
     jumpRestTimer.current = window.setTimeout(() => {
       if (!lock || jumpLockRef.current !== lock) return;
-      if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
+      const gap = Math.abs(scroller.scrollTop - lock.target);
+      if (gap <= 2) return;
       jumpLockRef.current = null;
+      jumpRestedRef.current = { key: lock.key, target: lock.target, gap, at: Date.now() };
       handleScrollRef.current();
     }, wait);
   }, []);
@@ -831,6 +838,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           return;
         }
         jumpLockRef.current = null;
+      }
+      // Still heading for the target a moment after the rest check gave up: take the lock back.
+      const rested = jumpLockRef.current ? null : jumpRestedRef.current;
+      if (rested) {
+        const gap = Math.abs(scroller.scrollTop - rested.target);
+        const stillThere = rested.key === 'overview' || !!jumpRefs.current[rested.key];
+        if (stillThere && gap < rested.gap - 2 && Date.now() - rested.at < 2000) {
+          jumpRestedRef.current = null;
+          jumpLockRef.current = { key: rested.key, target: rested.target, gap };
+          setJumpAt(rested.key);
+          armJumpRest(scroller);
+          return;
+        }
+        if (gap > rested.gap + 2 || Date.now() - rested.at >= 2000) jumpRestedRef.current = null;
       }
       // The section on screen: the last one whose top is above a line 40% down the
       // visible area (not just under the bar: with Rider & stage's short card going
@@ -876,6 +897,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Where the scroll will really stop: a late section can't come up past the page's end.
     const target = Math.min(Math.max(0, top), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
     jumpLockRef.current = { key, target, gap: Math.abs(scroller.scrollTop - target) };
+    jumpRestedRef.current = null;
     setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
     // A jump cancelled before its first scroll event can't hold the chip either.
