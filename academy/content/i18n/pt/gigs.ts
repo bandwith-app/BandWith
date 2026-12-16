@@ -1431,7 +1431,7 @@ const gigs: AreaText = {
             "Comece um show novo ([[create-a-gig]]) e escolha **Residência** no topo do primeiro passo (**Uma noite** é um show avulso).",
             "Busque o **Local**, escolha os dias (por exemplo sexta e sábado) e defina o horário de início e de fim.",
             "A primeira noite começa hoje; mude **De** se precisar. Depois escolha quando termina: **Uma última data** ou **Um número de noites**.",
-            "Marque quem toca e confira o cachê por noite de cada músico. Os admins também podem indicar quanto o local paga por noite.",
+            "A formação começa pela habitual da banda, como num novo gig; marque quem toca e confira o cachê por noite de cada músico. Os admins também podem indicar quanto o local paga por noite.",
             "Confira o resumo, por exemplo “29 noites · toda sex e sáb · 19 dez – 27 mar · Blue Note”, e toque no botão que cria todas as noites.",
           ],
         },

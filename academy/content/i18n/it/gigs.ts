@@ -1431,7 +1431,7 @@ const gigs: AreaText = {
             "Inizia un nuovo gig ([[create-a-gig]]) e scegli **Serate fisse** in cima al primo passo (**Una serata** è un gig singolo).",
             "Cerca il **Locale**, scegli i giorni (per esempio venerdì e sabato) e imposta l’orario di inizio e di fine.",
             "La prima serata parte da oggi; cambia **Dal** se serve. Poi scegli quando finiscono: **Un'ultima data** o **Un numero di serate**.",
-            "Spunta chi suona e controlla il compenso a serata di ogni musicista. Gli admin possono indicare anche quanto paga il locale a serata.",
+            "La formazione parte da quella abituale della band, come per un nuovo gig; spunta chi suona e controlla il compenso a serata di ogni musicista. Gli admin possono indicare anche quanto paga il locale a serata.",
             "Controlla il riepilogo, per esempio “29 serate · ogni ven e sab · 19 dic – 27 mar · Blue Note”, e tocca il pulsante che crea tutte le serate.",
           ],
         },

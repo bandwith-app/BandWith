@@ -47,8 +47,8 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 }));
 
 vi.mock('@/app/components/residency/ResidencyForm', () => ({
-  ResidencyForm: ({ bandId, members, onCreated }: { bandId: string; members: { user_id: string }[]; onCreated: (c: unknown) => void }) => (
-    <button type="button" onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' })}>
+  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown) => void }) => (
+    <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' })}>
       Residency form {bandId} {members.map((m) => m.user_id).join(',')}
     </button>
   ),
@@ -81,6 +81,14 @@ describe('gig wizard · residency entry', () => {
     const firstDay = screen.getAllByRole('button', { pressed: false }).find((b) => /\d/.test(b.getAttribute('aria-label') ?? ''));
     expect(firstDay).toBeDefined();
     expect(entry.compareDocumentPosition(firstDay!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('starts from the wizard’s lineup, the band’s usual one (#628), not the whole band', () => {
+    band.isAdmin = true;
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    // No last gig and no price list yet: the usual lineup is just you.
+    expect(screen.getByRole('button', { name: /Residency form band-1/ })).toHaveAttribute('data-default-lineup', 'u-me');
   });
 
   it('not when editing a gig, and not for members', () => {

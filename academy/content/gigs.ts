@@ -1440,7 +1440,7 @@ const gigs: AreaModule = {
             'Start a new gig ([[create-a-gig]]) and pick **Residency** at the top of the first step (**One night** is a single gig).',
             'Search the **Venue**, pick the days (for example Friday and Saturday) and set the start and end time.',
             'The first night starts today; change **From** if needed. Then pick when it ends: **A last date** or **A number of nights**.',
-            'Tick who plays and check each musician’s fee per night. Admins can also set what the venue pays per night.',
+            'The lineup starts as the band’s usual one, the same as a new gig’s; tick who plays and check each musician’s fee per night. Admins can also set what the venue pays per night.',
             'Check the summary, for example “29 nights · every Fri & Sat · Dec 19 – Mar 27 · Blue Note”, and tap the button that creates every night.',
           ],
         },

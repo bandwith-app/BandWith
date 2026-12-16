@@ -1914,6 +1914,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         members={MEMBERS.filter((m) => !!m.user_id).map((m) => ({ user_id: m.user_id as string, name: m.name, initials: m.initials, instrument: m.instrument, role: m.role }))}
         currentUserId={currentUserId}
         currency={pricingSettings.currency}
+        // The wizard's lineup: the band's usual one (#628) or what was picked.
+        defaultMemberIds={selectedMembers.map((id) => MEMBERS.find((m) => m.id === id)?.user_id).filter((u): u is string => !!u)}
         defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
         isAdmin
         onCreated={(c) => {

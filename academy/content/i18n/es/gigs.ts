@@ -1423,7 +1423,7 @@ const gigs: AreaText = {
             "Empieza un bolo nuevo ([[create-a-gig]]) y elige **Residencia** arriba del primer paso (**Una noche** es un bolo suelto).",
             "Busca la **Sala**, elige los días (por ejemplo viernes y sábado) y pon la hora de inicio y de fin.",
             "La primera noche empieza hoy; cambia **Desde** si hace falta. Luego elige cuándo termina: **Una última fecha** o **Un número de noches**.",
-            "Marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
+            "La formación empieza con la habitual de la banda, como en un nuevo gig; marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
             "Revisa el resumen, por ejemplo “29 noches · cada vie y sáb · 19 dic – 27 mar · Blue Note”, y toca el botón que crea todas las noches.",
           ],
         },

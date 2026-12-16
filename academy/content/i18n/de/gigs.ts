@@ -1426,7 +1426,7 @@ const gigs: AreaText = {
             "Beginne einen neuen Gig ([[create-a-gig]]) und wähl oben im ersten Schritt **Residency** (**Ein Abend** ist ein einzelner Gig).",
             "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
             "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
-            "Hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
+            "Das Line-up startet mit dem üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
             "Prüf die Zusammenfassung, zum Beispiel „29 Abende · jeden Fr. und Sa. · 19. Dez. – 27. März · Blue Note“, und tippe auf den Button, der alle Abende anlegt.",
           ],
         },

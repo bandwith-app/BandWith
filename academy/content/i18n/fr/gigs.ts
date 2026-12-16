@@ -1431,7 +1431,7 @@ const gigs: AreaText = {
             "Commence un nouveau concert ([[create-a-gig]]) et choisis **Résidence** en haut de la première étape (**Une soirée** est un concert unique).",
             "Cherche la **Salle**, choisis les jours (par exemple vendredi et samedi) et règle l’heure de début et de fin.",
             "La première soirée part d’aujourd’hui ; change **Du** si besoin. Puis choisis quand elle se termine : **Une dernière date** ou **Un nombre de soirées**.",
-            "Coche qui joue et vérifie le cachet par soirée de chaque musicien. Les admins peuvent aussi indiquer ce que la salle paie par soirée.",
+            "La formation part de celle habituelle du groupe, comme pour un nouveau gig ; coche qui joue et vérifie le cachet par soirée de chaque musicien. Les admins peuvent aussi indiquer ce que la salle paie par soirée.",
             "Vérifie le résumé, par exemple « 29 soirées · chaque ven. et sam. · 19 déc. – 27 mars · Blue Note », et touche le bouton qui crée toutes les soirées.",
           ],
         },
