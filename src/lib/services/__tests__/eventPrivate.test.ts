@@ -36,6 +36,8 @@ const PRODUCTION_COLUMNS = [
   'stage_manager_user_id',
   // 247: the gig's estimated guests and performance duration.
   'estimated_guests', 'performance_minutes',
+  // 250 (residencies): the series a night belongs to; every member reads it.
+  'series_id',
 ];
 
 beforeEach(() => {

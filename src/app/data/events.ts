@@ -24,6 +24,8 @@ export interface EventItem {
   setlistId?: string;
   /** events.stage_manager_user_id (219): the member who leads this event's Stage like an admin. */
   stageManagerUserId?: string;
+  /** events.series_id (250): the residency this night belongs to. */
+  seriesId?: string;
   clientName?: string;
   /** Admins only: internal notes (why the fee differs from the accepted quote, F1). */
   internalNotes?: string;

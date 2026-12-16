@@ -1,0 +1,202 @@
+/**
+ * Gig residencies in the demo (migration 250): the RPCs, on the demo tables,
+ * with the database's rules (admins only, 104 nights, nights edited on their
+ * own kept, a member's single answer). Notifications are left out.
+ */
+import { residencyDates } from '@/lib/residency';
+import type { Row } from './seed';
+
+export interface DemoResidencyCtx {
+  table: (name: string) => Row[];
+  uuid: () => string;
+  persist: () => void;
+  uid: string;
+  isAdmin: (bandId: string) => boolean;
+  isMember: (bandId: string) => boolean;
+}
+
+type Out = { handled: boolean; data?: unknown; error?: { message: string; code: string } | null };
+const refuse = (message: string, code = '22023'): Out => ({ handled: true, data: null, error: { message, code } });
+const live = (e: Row) => !['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase());
+
+function addNights(ctx: DemoResidencyCtx, s: Row, dates: string[]): string[] {
+  const now = new Date().toISOString();
+  const ids: string[] = [];
+  for (const d of dates) {
+    const id = ctx.uuid();
+    ids.push(id);
+    ctx.table('events').push({
+      id, band_id: s.band_id, title: s.title, event_type: 'gig', status: 'confirmed', event_date: d, date: d,
+      start_time: s.start_time, end_time: s.end_time, venue: s.venue_name, venue_name: s.venue_name,
+      venue_address: s.venue_address, venue_city: s.venue_city, fee: s.night_fee ?? 0, price: 0,
+      currency: s.currency || 'USD', notes: s.notes ?? null, series_id: s.id, created_by: ctx.uid,
+      created_at: now, updated_at: now, payment_status: 'pending',
+    });
+    for (const m of ctx.table('gig_series_members').filter((r) => r.series_id === s.id)) {
+      const me = m.user_id === ctx.uid;
+      ctx.table('event_members').push({
+        id: ctx.uuid(), created_at: now, event_id: id, user_id: m.user_id, role: m.role ?? null, fee: m.fee ?? 0,
+        status: me ? 'confirmed' : 'pending', responded_at: me ? now : null,
+      });
+    }
+  }
+  return ids;
+}
+
+export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx): Out {
+  const series = (id: unknown) => ctx.table('gig_series').find((s) => s.id === id);
+  switch (name) {
+    case 'bw_create_gig_series': {
+      const band = String(args.p_band_id || '');
+      if (!ctx.isAdmin(band)) return refuse('residency_admins_only', '42501');
+      const p = (args.p_series || {}) as Row;
+      const weekdays = [...new Set(((p.weekdays || []) as unknown[]).map(Number))];
+      const { dates, error } = residencyDates({ weekdays, startDate: p.start_date, endDate: p.end_date ?? null, count: p.count ?? null });
+      if (error) return refuse(`residency_${error}`);
+      const lineup = (Array.isArray(args.p_lineup) ? args.p_lineup : []) as Row[];
+      if (lineup.some((l) => !ctx.table('band_members').some((m) => m.band_id === band && m.user_id === l.user_id && m.is_active !== false))) {
+        return refuse('residency_lineup_not_member', '42501');
+      }
+      const now = new Date().toISOString();
+      const s: Row = {
+        id: ctx.uuid(), band_id: band, title: String(p.title || p.venue_name || 'Residency'), venue_name: p.venue_name ?? null,
+        venue_address: p.venue_address ?? null, venue_city: p.venue_city ?? null, weekdays, start_time: p.start_time ?? null,
+        end_time: p.end_time ?? null, start_date: dates[0], end_date: dates[dates.length - 1], night_fee: p.night_fee ?? null,
+        currency: p.currency ?? 'USD', notes: p.notes ?? null, status: 'active', created_by: ctx.uid, created_at: now, updated_at: now,
+      };
+      ctx.table('gig_series').push(s);
+      lineup.forEach((l, i) => ctx.table('gig_series_members').push({ series_id: s.id, user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? null, created_at: new Date(Date.now() + i).toISOString() }));
+      const ids = addNights(ctx, s, dates);
+      ctx.persist();
+      return { handled: true, data: { series_id: s.id, event_ids: ids, nights: ids.length, first: dates[0], last: dates[dates.length - 1] }, error: null };
+    }
+    case 'bw_gig_series_fees': {
+      const ids = (Array.isArray(args.p_series_ids) ? args.p_series_ids : []) as string[];
+      const data = ctx.table('gig_series')
+        .filter((s) => ids.includes(s.id) && ctx.isMember(s.band_id))
+        .map((s) => {
+          const admin = ctx.isAdmin(s.band_id);
+          return {
+            series_id: s.id,
+            night_fee: admin ? s.night_fee ?? null : null,
+            fees: ctx.table('gig_series_members').filter((m) => m.series_id === s.id && (admin || m.user_id === ctx.uid)).map((m) => ({ user_id: m.user_id, fee: m.fee ?? null })),
+          };
+        });
+      return { handled: true, data, error: null };
+    }
+    case 'bw_update_gig_series': {
+      const s = series(args.p_series_id);
+      if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
+      const c = (args.p_changes || {}) as Row;
+      const today = String(args.p_today || new Date().toISOString().slice(0, 10));
+      const apply = !!args.p_apply;
+      const start = 'start_time' in c ? c.start_time || null : s.start_time;
+      const end = 'end_time' in c ? c.end_time || null : s.end_time;
+      const members = ctx.table('gig_series_members').filter((m) => m.series_id === s.id);
+      const oldIds = members.map((m) => m.user_id).sort();
+      const lineup = (Array.isArray(c.lineup) ? c.lineup : null) as Row[] | null;
+      const newIds = lineup ? lineup.map((l) => l.user_id).sort() : oldIds;
+      const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+      let nights = 0, changed = 0;
+      const kept: string[] = [];
+      for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x)).sort((a, b) => (a.event_date < b.event_date ? -1 : 1))) {
+        nights++;
+        let follows = false, own = false;
+        if ('start_time' in c || 'end_time' in c) {
+          if ((e.start_time ?? null) === (s.start_time ?? null) && (e.end_time ?? null) === (s.end_time ?? null)) {
+            if (e.start_time !== start || e.end_time !== end) { follows = true; if (apply) { e.start_time = start; e.end_time = end; } }
+          } else own = true;
+        }
+        if ('night_fee' in c) {
+          if (Number(e.fee || 0) === Number(s.night_fee || 0)) {
+            if (Number(e.fee || 0) !== Number(c.night_fee || 0)) { follows = true; if (apply) e.fee = Number(c.night_fee || 0); }
+          } else own = true;
+        }
+        if (lineup) {
+          const rows = ctx.table('event_members').filter((r) => r.event_id === e.id);
+          if (!sameSet(newIds, oldIds)) {
+            if (sameSet(rows.map((r) => r.user_id).sort(), oldIds)) {
+              follows = true;
+              if (apply) {
+                const all = ctx.table('event_members');
+                for (let i = all.length - 1; i >= 0; i--) if (all[i].event_id === e.id && !newIds.includes(all[i].user_id)) all.splice(i, 1);
+                for (const l of lineup.filter((x) => !oldIds.includes(x.user_id))) all.push({ id: ctx.uuid(), event_id: e.id, user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? 0, status: 'pending', created_at: new Date().toISOString() });
+              }
+            } else own = true;
+          }
+          for (const l of lineup) {
+            const m = members.find((x) => x.user_id === l.user_id);
+            if (!m || (Number(l.fee ?? 0) === Number(m.fee ?? 0) && (l.role ?? null) === (m.role ?? null))) continue;
+            const r = rows.find((x) => x.user_id === l.user_id);
+            if (!r) continue;
+            if (Number(r.fee ?? 0) === Number(m.fee ?? 0) && (r.role ?? null) === (m.role ?? null)) { follows = true; if (apply) { r.fee = Number(l.fee ?? 0); r.role = l.role ?? null; } }
+            else own = true;
+          }
+        }
+        if (follows) changed++;
+        if (own) kept.push(e.id);
+      }
+      if (apply) {
+        s.start_time = start;
+        s.end_time = end;
+        if ('night_fee' in c) s.night_fee = Number(c.night_fee || 0);
+        if (lineup) {
+          const all = ctx.table('gig_series_members');
+          for (let i = all.length - 1; i >= 0; i--) if (all[i].series_id === s.id) all.splice(i, 1);
+          lineup.forEach((l) => all.push({ series_id: s.id, user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? null, created_at: new Date().toISOString() }));
+        }
+        ctx.persist();
+      }
+      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept }, error: null };
+    }
+    case 'bw_answer_gig_series': {
+      const s = series(args.p_series_id);
+      if (!s || !ctx.isMember(s.band_id)) return refuse('residency_not_member', '42501');
+      const today = String(args.p_today || new Date().toISOString().slice(0, 10));
+      const cant = (Array.isArray(args.p_cant) ? args.p_cant : []) as string[];
+      const now = new Date().toISOString();
+      let inN = 0, out = 0, total = 0;
+      for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x))) {
+        const r = ctx.table('event_members').find((x) => x.event_id === e.id && x.user_id === ctx.uid);
+        if (!r) continue;
+        total++;
+        if (cant.includes(e.id)) { r.status = 'declined'; r.responded_at = now; r.decline_reason = r.decline_reason ?? 'residency'; }
+        else if (['pending', 'invited', 'tentative', 'maybe'].includes(String(r.status || '').toLowerCase())) { r.status = 'confirmed'; r.responded_at = now; }
+        if (r.status === 'confirmed') inN++;
+        if (r.status === 'declined') out++;
+      }
+      ctx.persist();
+      return { handled: true, data: { nights: total, in: inN, out }, error: null };
+    }
+    case 'bw_end_gig_series': {
+      const s = series(args.p_series_id);
+      if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
+      const last = String(args.p_last_night || '');
+      if (!last) return refuse('residency_until');
+      const gone = ctx.table('events').filter((e) => e.series_id === s.id && e.event_date > last && live(e));
+      gone.forEach((e) => { e.status = 'cancelled'; });
+      s.status = 'ended';
+      s.end_date = !s.end_date || s.end_date > last ? last : s.end_date;
+      ctx.persist();
+      return { handled: true, data: { cancelled: gone.length }, error: null };
+    }
+    case 'bw_extend_gig_series': {
+      const s = series(args.p_series_id);
+      if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
+      const lastNight = ctx.table('events').filter((e) => e.series_id === s.id).map((e) => e.event_date as string).sort().pop() || s.start_date;
+      const after = [s.end_date, lastNight, s.start_date].filter(Boolean).sort().pop() as string;
+      const next = new Date(`${after}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      const today = new Date().toISOString().slice(0, 10);
+      const from = next.toISOString().slice(0, 10) > today ? next.toISOString().slice(0, 10) : today;
+      const { dates, error } = residencyDates({ weekdays: s.weekdays, startDate: from, endDate: args.p_until ?? null, count: args.p_count ?? null });
+      if (error) return refuse(`residency_${error}`);
+      const ids = addNights(ctx, s, dates);
+      s.end_date = dates[dates.length - 1];
+      s.status = 'active';
+      ctx.persist();
+      return { handled: true, data: { event_ids: ids, nights: ids.length, last: s.end_date }, error: null };
+    }
+  }
+  return { handled: false };
+}
