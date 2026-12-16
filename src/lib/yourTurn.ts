@@ -8,11 +8,12 @@
  * "Date confirmed" (Got it).
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -37,6 +38,8 @@ export type TurnItem =
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
+  /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
+  | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
@@ -60,6 +63,8 @@ export interface YourTurnInput {
     eventType?: string | null;
     status?: string | null;
     band_id?: string | null;
+    is_recurring?: boolean | null;
+    recurrence_rule?: unknown;
     /** 250: the residency the night belongs to (a row or an app event). */
     series_id?: string | null;
     seriesId?: string | null;
@@ -234,6 +239,22 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       });
     } else if (p.status === 'proposed' && isAdmin && p.created_by !== userId) {
       items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', sortKey: '9999' });
+    }
+  }
+
+  // Admins: a series ending in the next two weeks, to extend (owner request Dec 15).
+  // The dates of a series carry its rule; the earliest one given starts the count.
+  if (isAdmin) {
+    const firstOf = new Map<string, YourTurnInput['events'][number]>();
+    for (const e of input.events) {
+      if (!e.is_recurring || !e.recurrence_rule) continue;
+      const id = String(e.occurrence_of || e.eventId || e.id || '').replace(/-occ-.*$/, '');
+      const prev = firstOf.get(id);
+      if (id && (!prev || eventDay(e) < eventDay(prev))) firstOf.set(id, e);
+    }
+    for (const [id, e] of firstOf) {
+      const last = eventDay(e) ? seriesEndingSoon(eventDay(e), e.recurrence_rule as Parameters<typeof seriesEndingSoon>[1], today) : null;
+      if (last) items.push({ kind: 'seriesEnds', id: `series-ends-${id}`, eventId: id, title: e.title || '', lastDate: last, sortKey: last });
     }
   }
 
