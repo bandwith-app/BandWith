@@ -184,6 +184,7 @@ const people: AreaText = {
         },
         { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona ve su nuevo rol la próxima vez que se carga su lista de bandas. Después su móvil borra los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un admin nuevo ve el cliente y los precios, y quien deja de ser admin ya no los conserva en el móvil." },
         { type: "note", tone: "warning", text: "No puedes convertir en miembro al último admin. Primero haz admin a otra persona." },
+        { type: "p", text: "Para pasar la banda en un solo paso, abre la página del miembro, toca **Hacer admin y dejar el rol** y confirma: esa persona pasa a ser admin y tú, miembro. Funciona con todos los planes, Free incluido, donde una banda tiene sitio para un solo admin." },
         { type: "note", tone: "tip", text: "No puedes cambiar tu propio rol: tu página y el menú **⋯** de tu propia fila no muestran botones de rol. Pide a otro admin que te haga miembro." },
       ],
     },
@@ -229,7 +230,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Puedes salir de cualquier banda en la que estés, cuando quieras." },
-            { role: "admin", text: "Puedes salir mientras la banda tenga otro admin. Si eres el único, la app te pide que antes hagas admin a otra persona ([[make-admin]])." },
+            { role: "admin", text: "Puedes salir mientras la banda tenga otro admin. Si eres el único, la app abre **Pasa la banda**: elige quién será el admin, tú pasas a ser miembro y luego sales ([[make-admin]])." },
           ],
         },
         {
@@ -241,7 +242,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a la pantalla de inicio si no tienes ninguna. Solo puedes volver a unirte con una nueva invitación." },
-        { type: "note", tone: "warning", text: "Eliminar tu cuenta (Ajustes, **Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, primero haz admin a otra persona." },
+        { type: "note", tone: "warning", text: "Eliminar tu cuenta (Ajustes, **Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
       ],
     },
     {
@@ -302,7 +303,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un miembro que abre su propia fila ve «Tu caché habitual en esta banda: …» cuando tiene uno." },
-        { type: "p", text: "Tu propio instrumento principal está en tu perfil: toca tu avatar, luego **Editar** en la tarjeta de tu perfil, y elígelo en **Instrumento / rol principal**. Aparece en la tarjeta de tu perfil y cuenta." },
+        { type: "p", text: "Tu propio instrumento principal está en tu perfil: toca tu avatar, luego **Editar** en la tarjeta de tu perfil, y elígelo en **Instrumentos / roles**. Aparece en la tarjeta de tu perfil y cuenta." },
         { type: "p", text: "El instrumento junto a cada nombre en **Miembros de la banda** es el que está guardado para esa persona en esta banda. La tarjeta **Quién cubre qué** de los sustitutos agrupa a la banda según estos instrumentos. Un pequeño icono muestra cada instrumento (guitarra, bajo, batería, voz, teclados, saxo, trompeta, violín, violonchelo, percusión y una nota para todo lo demás) en las filas de miembros, en la página de cada miembro, en las listas de sustitutos y en **Buscar sustituto**." },
         { type: "note", tone: "privacy", text: "Los cachés habituales siguen la regla del dinero: los admins ven los de todos, un miembro solo ve el suyo." },
       ],

@@ -185,6 +185,7 @@ const people: AreaText = {
         },
         { type: "p", text: "Le changement est enregistré tout de suite, sans confirmation. La personne voit son nouveau rôle au prochain chargement de sa liste de groupes. Son téléphone efface alors les données du groupe gardées pour le mode hors ligne et les recharge pour le nouveau rôle : un nouvel admin voit le client et les prix, un ancien admin ne les garde plus sur son téléphone." },
         { type: "note", tone: "warning", text: "Tu ne peux pas rendre membre le dernier admin. Nomme d’abord quelqu’un d’autre admin." },
+        { type: "p", text: "Pour confier le groupe en une seule étape, ouvre la page du membre, touche **Nommer admin et te retirer**, puis confirme : cette personne devient admin et toi membre. Ça marche avec toutes les formules, Free compris, où un groupe n’a de place que pour un admin." },
         { type: "note", tone: "tip", text: "Tu ne peux pas changer ton propre rôle : ta page et le menu **⋯** de ta propre ligne n’ont pas de boutons de rôle. Demande à un autre admin de te rendre membre." },
       ],
     },
@@ -230,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Tu peux quitter n’importe quel groupe dont tu fais partie, quand tu veux." },
-            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app te demande d’abord de nommer quelqu’un d’autre admin ([[make-admin]])." },
+            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app ouvre **Confier le groupe** : choisis qui devient admin, tu deviens membre, puis tu pars ([[make-admin]])." },
           ],
         },
         {
@@ -242,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur l’écran de départ si tu n’en as pas. Tu ne peux revenir qu’avec une nouvelle invitation." },
-        { type: "note", tone: "warning", text: "Supprimer ton compte (Réglages, **Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, nomme d’abord quelqu’un d’autre admin." },
+        { type: "note", tone: "warning", text: "Supprimer ton compte (Réglages, **Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
       ],
     },
     {
@@ -303,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membre qui ouvre sa propre ligne voit « Ton cachet habituel dans ce groupe : {fee} » s’il en a un." },
-        { type: "p", text: "Ton instrument principal se trouve dans ton profil : touche ton avatar, puis **Modifier** sur ta carte de profil, et choisis-le sous **Instrument / rôle principal**. Il s’affiche sur la carte de ton espace compte." },
+        { type: "p", text: "Ton instrument principal se trouve dans ton profil : touche ton avatar, puis **Modifier** sur ta carte de profil, et choisis-le sous **Instruments / rôles**. Il s’affiche sur la carte de ton espace compte." },
         { type: "p", text: "L’instrument à côté de chaque nom sur **Membres du groupe** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
         { type: "note", tone: "privacy", text: "Les cachets habituels suivent la règle de l’argent : les admins voient ceux de tout le monde, un membre ne voit que le sien." },
       ],
