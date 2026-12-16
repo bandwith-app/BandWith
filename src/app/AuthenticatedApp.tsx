@@ -299,6 +299,9 @@ const eventToEventItem = (event: Event): EventItem => {
     clientCompany: event.client_company || undefined,
     venueCoordinates: event.venue_coordinates || undefined,
     indoorOutdoor: event.indoor_outdoor || undefined,
+    // 247: the wizard's Estimated guests and Performance duration.
+    guests: event.estimated_guests ?? undefined,
+    performanceMinutes: event.performance_minutes ?? undefined,
     _isPendingSync: event._isPendingSync,
   };
 };
@@ -4065,6 +4068,14 @@ export default function AuthenticatedApp() {
             : {}),
         ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
         ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
+        // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
+        ...(!isRehearsalWizard
+          ? {
+              estimated_guests: Number(data.details?.guests) > 0 ? Math.round(Number(data.details.guests)) : null,
+              performance_minutes:
+                data.details?.duration != null && Number(data.details.duration) >= 0 ? Math.round(Number(data.details.duration)) : null,
+            }
+          : {}),
         is_recurring: isRehearsalWizard
           ? Boolean(data.recurrence && data.recurrence !== 'once')
           : Boolean(data.is_recurring || (data.recurrence && data.recurrence !== 'once')),

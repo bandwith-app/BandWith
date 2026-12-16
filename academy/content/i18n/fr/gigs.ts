@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Pour un concert dans les sept prochains jours avec une ville, l’assistant affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
             "**Cadre** : **Intérieur** ou **Extérieur**. Modifier un concert garde le cadre enregistré (y compris **MIXTE** venant des devis) sauf si tu le changes.",
-            "**Invités estimés** : utilise les boutons moins et plus (par pas de 10) ou les pastilles 50, 100, 150, 200 et **300+**.",
-            "**Durée de la prestation** : de 15 minutes à 6 heures.",
+            "**Invités estimés** : tape un nombre ou touche 50, 100, 150, 200 ou 300. Chaque musicien le voit sur le concert, sous **NOTES**.",
+            "**Durée de la prestation**, en minutes : elle part du temps entre le début et la fin (de 20 h à 23 h 30, 210, soit 3 h 30) et suit les horaires tant que tu ne la changes pas. Si elle est plus longue, une ligne en dessous le dit.",
           ],
         },
         {
