@@ -446,8 +446,8 @@ const together: AreaText = {
           items: [
             "En la tarjeta de la encuesta, toca **Detalles · Fijar**. En la hoja de la notificación, mira en **Respuestas · Fija una fecha**.",
             "Junto a la fecha que quieras (a menudo la **Favorita**), toca **Fijar**.",
-            "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o «Local de ensayo».",
-            "Toca **Confirmar y crear evento**.",
+            "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o vacío: si lo dejas vacío, el lugar del ensayo queda por definir y su página te lo pide más tarde.",
+            "Toca **Confirmar ensayo**. La línea de debajo dice cuántos miembros invitados reciben el ensayo en su calendario.",
           ],
         },
         {

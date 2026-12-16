@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "No cartão da enquete, toque em **Detalhes · Fixar**. Na janela da notificação, procure em **Respostas · Fixe uma data**.",
             "Ao lado da data que você quer (muitas vezes a **Favorita**), toque em **Fixar**.",
-            "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou “Estúdio de ensaio”.",
-            "Toque em **Confirmar e criar evento**.",
+            "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou vazio: se ficar vazio, o local do ensaio fica a definir e a página dele pede o local depois.",
+            "Toque em **Confirmar ensaio**. A linha abaixo diz quantos membros convidados recebem o ensaio no calendário.",
           ],
         },
         {

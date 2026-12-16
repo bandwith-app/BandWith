@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Statut", "Signification"],
           rows: [
-            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés ou importés par un admin commencent ici."],
-            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée commence ici."],
+            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés par un admin commencent ici."],
+            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée et une liste de morceaux importée commencent ici."],
             ["**Suggéré**", "Un membre l’a proposé. Il attend qu’un admin l’approuve ou le refuse."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Importer accords et paroles**", "Importe une grille d’accords et des paroles depuis le forum iReal Pro, un fichier ou le presse-papiers. Une fois une grille associée, une carte **Grille d’accords** affiche sa tonalité, son style, son tempo, ses mesures et ses sections, avec **Aperçu des accords**, **Remplacer** et un X pour la retirer."],
             ["**Durée**", "Minutes et secondes dans deux cases (min : s). Sert aux totaux des setlists."],
             ["**BPM**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise."],
-            ["**Tonalité**", "Texte libre, p. ex. Do maj. Affichée dans la liste, sur scène et dans la transposition du lecteur."],
+            ["**Tonalité**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
             ["**Mesure**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
             ["**Décompte**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Commence sur le temps 1**, sauf si tu le déplaces avec − et +."],
             ["**Joué avec une bande**", "Le morceau n’a pas de décompte sur scène : la bande lance le groupe."],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **Prêt**.",
+          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **À l’étude**, pour que le groupe les vérifie ; active **Prêts à jouer** dans l’aperçu pour les ajouter en **Prêt**.",
         },
         {
           type: "steps",

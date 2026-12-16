@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "Sulla scheda del sondaggio, tocca **Dettagli · Conferma**. Nel foglio della notifica, guarda sotto **Risposte · Conferma una data**.",
             "Accanto alla data che vuoi (spesso la **Preferita**), tocca **Conferma**.",
-            "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure da “Sala prove”.",
-            "Tocca **Conferma e crea evento**.",
+            "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure vuoto: lasciato vuoto, il luogo della prova è da definire e la sua pagina te lo chiede più tardi.",
+            "Tocca **Conferma la prova**. La riga sotto dice quanti membri invitati ricevono la prova nel loro calendario.",
           ],
         },
         {

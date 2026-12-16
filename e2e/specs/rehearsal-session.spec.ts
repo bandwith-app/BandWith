@@ -1,4 +1,4 @@
-import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
+import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail } from '../support/flows';
 import { settle } from '../support/settle';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedSession, timer, timerBar } from '../support/live';
@@ -158,7 +158,6 @@ test.describe('Rehearsal session between two devices', () => {
       localStorage.setItem(k, JSON.stringify(d));
     });
     const page = await app.page.context().newPage();
-    await page.addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
     await page.addLocatorHandler(page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), (b) => b.click());
     await page.addLocatorHandler(page.getByRole('button', { name: app.t('Close tour'), exact: true }), (b) => b.click());
     const other = {

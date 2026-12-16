@@ -23,6 +23,8 @@ const h = vi.hoisted(() => ({
   invalidatePlan: vi.fn(async () => {}),
   hasOneKeys: [] as string[],
   playBuild: false,
+  web: false,
+  webPrices: {} as Record<string, { month?: string; year?: string; yearSaves?: number }>,
   // The store's Manage subscription; the page by default, as on Android.
   openStoreManage: vi.fn(async (s: string) => {
     await h.openExternal(await h.storeManageUrl(s));
@@ -49,7 +51,8 @@ vi.mock('@/lib/planText', () => ({
   planIncludes: (plan: string, _ent: unknown, bands?: number | null) => `includes ${plan} ${bands ?? ''}`.trim(),
 }));
 vi.mock('@/lib/checkout', () => ({
-  checkoutHere: () => false,
+  checkoutHere: () => h.web,
+  useWebPrices: (_band: unknown, _offers: unknown, on: boolean) => (on ? h.webPrices : {}),
   checkoutOpen: (o: { ok?: boolean } | null) => !!o?.ok,
   openCheckout: vi.fn(),
   portalUrl: h.portalUrl,
@@ -89,6 +92,8 @@ beforeEach(() => {
   h.store = 'apple';
   h.platform = null;
   h.playBuild = false;
+  h.web = false;
+  h.webPrices = {};
   h.offers = { pro: 'open', bandleader: 'open' };
   h.hasOne = false;
   h.buyInStore.mockReset();
@@ -262,5 +267,27 @@ describe('Plan: the card says what each plan gives (App Store 3.1.2(c))', () => 
     const card = screen.getByTestId('plan-checkout');
     expect(card.querySelector('[data-plan="pro"]')).toHaveTextContent('includes pro');
     expect(card.querySelector('[data-plan="bandleader"]')).toHaveTextContent('includes bandleader 5');
+  });
+});
+
+// UX audit 12-15, E-5: the web shows the prices before Paddle opens.
+describe('web checkout prices (E-5)', () => {
+  it('the buttons carry the price and the yearly saving', () => {
+    h.store = null;
+    h.platform = 'web';
+    h.web = true;
+    h.webPrices = { pro: { month: '$14.99', year: '$149.00', yearSaves: 17 } };
+    render(<PlanSection />);
+    const pro = within(screen.getByTestId('plan-checkout')).getAllByRole('button');
+    expect(pro.map((b) => b.textContent)).toEqual(expect.arrayContaining(['$14.99 a month', '$149.00 a year · save 17%']));
+  });
+
+  it('while the preview loads or fails: Monthly / Yearly', () => {
+    h.store = null;
+    h.platform = 'web';
+    h.web = true;
+    render(<PlanSection />);
+    const labels = within(screen.getByTestId('plan-checkout')).getAllByRole('button').map((b) => b.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Monthly', 'Yearly']));
   });
 });

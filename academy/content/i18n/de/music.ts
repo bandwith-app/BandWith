@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Bedeutung"],
           rows: [
-            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt oder importiert, starten hier."],
-            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag startet hier."],
+            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt, starten hier."],
+            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag und eine importierte Songliste starten hier."],
             ["**Vorschlag**", "Ein Mitglied hat ihn vorgeschlagen. Er wartet darauf, dass ein Admin ihn annimmt oder ablehnt."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Akkorde und Songtexte importieren**", "Holt ein Akkordchart und einen Songtext aus dem iReal Pro Forum, einer Datei oder der Zwischenablage. Ist ein Chart zugeordnet, zeigt eine Karte **Akkordchart** Tonart, Stil, Tempo, Takte und Teile, mit **Akkorde ansehen**, **Ersetzen** und einem X zum Entfernen."],
             ["**Dauer**", "Minuten und Sekunden in zwei Feldern (Min : Sek). Wird für die Summen der Setlists verwendet."],
             ["**BPM**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es."],
-            ["**Tonart**", "Freier Text, z. B. C-Dur. Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
+            ["**Tonart**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
             ["**Taktart**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
             ["**Einzählen**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Beginnt auf Schlag 1**, außer du verschiebst ihn mit − und +."],
             ["**Mit Playback gespielt**", "Der Song wird auf der Bühne nicht eingezählt: Das Playback startet die Band."],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Bereit** hinzugefügt.",
+          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Wird geübt** hinzugefügt, damit die Band sie prüfen kann; schalte in der Vorschau **Spielbereit** ein, um sie als **Bereit** hinzuzufügen.",
         },
         {
           type: "steps",

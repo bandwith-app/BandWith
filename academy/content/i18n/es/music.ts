@@ -44,8 +44,8 @@ const music: AreaText = {
           type: "table",
           head: ["Estado", "Significado"],
           rows: [
-            ["**Lista**", "La banda la toca. Las canciones que añade o importa un admin empiezan aquí."],
-            ["**Aprendiendo**", "La banda la está preparando. Una sugerencia aprobada empieza aquí."],
+            ["**Lista**", "La banda la toca. Las canciones que añade un admin empiezan aquí."],
+            ["**Aprendiendo**", "La banda la está preparando. Una sugerencia aprobada y una lista de canciones importada empiezan aquí."],
             ["**Sugerida**", "La ha propuesto un miembro. Espera a que un admin la apruebe o la rechace."],
           ],
         },
@@ -133,7 +133,7 @@ const music: AreaText = {
             ["**Importar acordes y letras**", "Trae un cifrado y la letra del foro de iReal Pro, de un archivo o del portapapeles. Cuando hay un cifrado asignado, una tarjeta **Cuadro de acordes** muestra su tono, estilo, tempo, compases y secciones, con **Ver acordes**, **Reemplazar** y una X para quitarlo."],
             ["**Duración**", "Minutos y segundos en dos casillas (min : seg). Sirve para los totales de las setlists."],
             ["**BPM**", "El tempo, hasta 3 cifras. Lo usa el clic del Live."],
-            ["**Tono**", "Texto libre, p. ej. Do mayor. Se muestra en la lista, en el escenario y en el control de transporte del lector."],
+            ["**Tono**", "Se elige de la lista: las 12 tonalidades mayores y las 12 menores, con bemoles y sostenidos (Bb, F#m…). Se muestra en la lista, en el escenario y en el control de transporte del lector."],
             ["**Compás**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usan el clic y la cuenta de entrada. Si no eliges ninguno, se usa el del cuadro de acordes; si no, 4/4. Consulta [[song-live-settings]]."],
             ["**Cuenta**", "**1 compás** o **2 compases**, y el tiempo en el que entra la banda: **Empieza en el tiempo 1**, salvo que lo muevas con − y +."],
             ["**Se toca con pista de acompañamiento**", "La canción no tiene cuenta de entrada en el escenario: la pista arranca a la banda."],
@@ -799,7 +799,7 @@ const music: AreaText = {
             "Hasta 2000 canciones por archivo.",
           ],
         },
-        { type: "p", text: "Una canción que ya está en la biblioteca se descarta: mismo título y artista, o mismo título si la línea no tiene artista. Si casi todas las líneas son una sola palabra, la vista previa avisa de que el texto puede estar partido en varias líneas. Las canciones importadas se añaden como **Lista**." },
+        { type: "p", text: "Una canción que ya está en la biblioteca se descarta: mismo título y artista, o mismo título si la línea no tiene artista. Si casi todas las líneas son una sola palabra, la vista previa avisa de que el texto puede estar partido en varias líneas. Las canciones importadas se añaden como **Aprendiendo**, para que la banda las revise; activa **Listas para tocar** en la vista previa para añadirlas como **Lista**." },
         {
           type: "steps",
           title: "Elige de nuestra lista de canciones",

@@ -98,7 +98,10 @@ const OfflineReadyRowInner: React.FC<{
               ? t('Couldn’t download it. Try again with internet.')
               : ready
                 ? t('Lyrics, chords and your notes work in Live without signal.')
-                : t('Download lyrics, chords and your notes to use Live without signal.')}
+                : online
+                  ? t('Download lyrics, chords and your notes to use Live without signal.')
+                  : // No signal: the download needs it, so no button and no "Download" (audit 12-15 C-19).
+                    t('Connect to the internet to save it for Live.')}
           </span>
           <WaitingChangesTag userId={userId} className="mt-1" />
         </span>
