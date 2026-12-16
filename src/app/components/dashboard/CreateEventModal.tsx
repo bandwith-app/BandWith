@@ -8,14 +8,9 @@ import {
   ChevronDown,
   ArrowLeft,
   AlertCircle,
-  Music,
   Folder,
   Check,
-  Sparkles,
-  Briefcase,
   Users,
-  Mic2,
-  Sliders,
   MapPin,
   Calendar,
   Edit3,
@@ -28,6 +23,7 @@ import {
   Truck,
 } from '@/app/components/icons';
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
+import { gigNextStepText } from '@/lib/gigNextStep';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
@@ -75,6 +71,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
+import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 
@@ -103,19 +100,14 @@ type EventType = 'gig' | 'wedding' | 'corporate' | 'private' | 'festival' | 'clu
 type PerformanceType = 'full_band' | 'duo' | 'trio' | 'solo' | 'dj_set' | 'acoustic' | 'karaoke';
 type SettingType = 'indoor' | 'outdoor';
 
-const EVENT_TYPE_OPTIONS: {
-  value: EventType;
-  label: string;
-  subtitle: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { value: 'wedding', label: 'Wedding', subtitle: 'Ceremony & reception', icon: Sparkles },
-  { value: 'corporate', label: 'Corporate', subtitle: 'Company events', icon: Briefcase },
-  { value: 'private', label: 'Private party', subtitle: 'Birthdays, anniversaries', icon: Users },
-  { value: 'festival', label: 'Festival', subtitle: 'Outdoor stages', icon: Music },
-  { value: 'club', label: 'Club', subtitle: 'Night sets', icon: Mic2 },
-  { value: 'pub', label: 'Pub', subtitle: 'Small venues', icon: Mic2 },
-  { value: 'other', label: 'Other', subtitle: 'Custom lineup', icon: Sliders },
+const EVENT_TYPE_OPTIONS: { value: EventType; label: string }[] = [
+  { value: 'wedding', label: 'Wedding' },
+  { value: 'corporate', label: 'Corporate' },
+  { value: 'private', label: 'Private party' },
+  { value: 'festival', label: 'Festival' },
+  { value: 'club', label: 'Club' },
+  { value: 'pub', label: 'Pub' },
+  { value: 'other', label: 'Other' },
 ];
 
 const STEPS = [
@@ -589,14 +581,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     pane: true,
   });
   // Display-only labels; the ids (event_type, setting) stay English.
-  const eventTypeLabels: Record<string, { label: string; subtitle: string }> = {
-    wedding: { label: t('Wedding'), subtitle: t('Ceremony & reception') },
-    corporate: { label: t('Corporate'), subtitle: t('Company events') },
-    private: { label: t('Private party'), subtitle: t('Birthdays, anniversaries') },
-    festival: { label: t('Festival'), subtitle: t('Outdoor stages') },
-    club: { label: t('Club'), subtitle: t('Night sets') },
-    pub: { label: t('Pub'), subtitle: t('Small venues') },
-    other: { label: t('Other'), subtitle: t('Custom lineup') },
+  const eventTypeLabels: Record<string, { label: string }> = {
+    wedding: { label: t('Wedding') },
+    corporate: { label: t('Corporate') },
+    private: { label: t('Private party') },
+    festival: { label: t('Festival') },
+    club: { label: t('Club') },
+    pub: { label: t('Pub') },
+    other: { label: t('Other') },
   };
   // capitalize(eventType) / raw eventType as shown before.
   const typeCapLabels: Record<string, string> = {
@@ -701,8 +693,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         .filter(Boolean);
     }
     if (isEditing) return [];
-    return currentUserMemberId ? [currentUserMemberId] : [];
+    // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
+    return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
+  // Leave-sheet baseline (see typedSnapshot): declared early, the price-list effect moves it.
+  const baselineRef = useRef<string | null>(null);
+  const lastSnapshotRef = useRef<string | null>(null);
+  const rebaseDirtyRef = useRef(false);
+  // The core lineup is applied once, when the price list arrives (no last gig here).
+  const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
   // The user changed the lineup by hand: an empty one stays empty.
   const lineupTouchedRef = useRef(false);
@@ -738,18 +737,24 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (isCancelled) return;
       setPricingSettings(settings);
       if (!isEditing) {
-        // You start on a new gig's lineup, until you take yourself off.
-        if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
-          setSelectedMembers([currentUserMemberId]);
-          const m = MEMBERS.find(mem => mem.id === currentUserMemberId || mem.user_id === currentUserMemberId);
-          const autoFee =
-            m?.fee && parseFloat(m.fee) > 0 ? m.fee : String(settings.core_member_rate);
-          setMemberFees({ [currentUserMemberId]: autoFee });
-        } else {
+        // A new gig starts from the band's core lineup (owner, Dec 15), you
+        // among them, until the lineup is changed by hand.
+        let lineup = selectedMembers;
+        if (!usualLineupAppliedRef.current && !lineupTouchedRef.current && MEMBERS.length > 0) {
+          usualLineupAppliedRef.current = true;
+          lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
+          // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
+          rebaseDirtyRef.current = baselineRef.current === lastSnapshotRef.current;
+          setSelectedMembers(lineup);
+        } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
+          lineup = [currentUserMemberId];
+          setSelectedMembers(lineup);
+        }
+        {
           setMemberFees(prev => {
             let changed = false;
             const updated = { ...prev };
-            selectedMembers.forEach((id, index) => {
+            lineup.forEach((id, index) => {
               if (!updated[id] || updated[id] === '0') {
                 const m = MEMBERS.find(mem => mem.id === id || mem.user_id === id);
                 const isCore = index < (settings.core_members_count ?? 1);
@@ -934,11 +939,17 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (details.clientName.trim()) {
       return `${typeLabel} - ${details.clientName.trim()}`;
     }
+    // No title, no client: the venue names the gig ("Gig at Blue Lantern"),
+    // never the placeholder "New gig" (owner, Dec 15).
+    const venueName = details.venue.trim();
+    if (modalCategory === 'gig' && venueName && venueName !== builtinText('TBD')) {
+      return t('Gig at {venue}', { venue: venueName });
+    }
     const suffix = modalCategory === 'quote' ? 'Quote' : 'Gig';
     // Avoid "Gig Gig" when the default event type is already "gig".
     if (rawLabel === suffix) return modalCategory === 'quote' ? t('New quote') : t('New gig');
     return modalCategory === 'quote' ? t('{type} Quote', { type: typeLabel }) : t('{type} Gig', { type: typeLabel });
-  }, [details.title, details.clientName, eventType, modalCategory, t]);
+  }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
   const handleNext = () => {
     if (step < STEPS.length - 1) setStep(step + 1);
@@ -1060,7 +1071,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
       ...(riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
         ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
-        : {}),
+        : riderAllowed && draftStage.pending
+          ? // Phone wizard, solo gig: its own setup over the band rider's copy (208).
+            { _stage: draftStage.pending, _createRider: false }
+          : {}),
       ...(isEditing && editingEvent
         ? { _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id }
         : {}),
@@ -1080,6 +1094,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       return;
     }
     deleteEventDraft(draftIdRef.current);
+    // The next gig starts from this lineup.
+    if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
   };
 
   // ── Drafts ──────────────────────────────────────────────────
@@ -1113,8 +1129,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     extraBandFee,
     feeTbd,
   });
-  const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
+  // The band's usual lineup arrived on an untouched form: it is the new starting point.
+  if (rebaseDirtyRef.current) {
+    rebaseDirtyRef.current = false;
+    baselineRef.current = typedSnapshot;
+  }
+  lastSnapshotRef.current = typedSnapshot;
   const isDirty = typedSnapshot !== baselineRef.current;
   if (editBaselineRef.current === null) editBaselineRef.current = typedSnapshot;
   const editDirty = isEditing && typedSnapshot !== editBaselineRef.current;
@@ -1380,32 +1401,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const activeServices = (pricingSettings.custom_services || []).filter(s => s.is_active);
 
+  // One compact chip row (as in the tablet composer), not seven big cards
+  // that filled the first screen before "who's playing" (owner, Dec 15).
   const renderEventTypeGrid = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event type')}</FieldLabel>
-      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t('Event type')}>
-        {EVENT_TYPE_OPTIONS.map(opt => {
-          const isSelected = eventType === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => selectEventType(opt.value)}
-              className={cn(
-                'rounded-[24px] p-4 flex flex-col gap-1 text-left border cursor-pointer transition-colors active:scale-[0.98]',
-                isSelected ? 'border-transparent' : 'bg-card border-border text-foreground'
-              )}
-              style={isSelected ? { backgroundColor: activeAccentColor, color: activeAccentFg } : undefined}
-            >
-              <span className="bw-label-md">{eventTypeLabels[opt.value]?.label ?? opt.label}</span>
-              <span className={cn('bw-body-sm', isSelected ? 'opacity-85' : 'text-muted-foreground')}>
-                {eventTypeLabels[opt.value]?.subtitle ?? opt.subtitle}
-              </span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Event type')}>
+        {EVENT_TYPE_OPTIONS.map(opt => (
+          <Selector
+            key={opt.value}
+            size="md"
+            selected={eventType === opt.value}
+            onClick={() => selectEventType(opt.value)}
+          >
+            {eventTypeLabels[opt.value]?.label ?? opt.label}
+          </Selector>
+        ))}
       </div>
     </div>
   );
@@ -1425,13 +1436,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       icon={<User className="w-5 h-5" />}
       value={details.clientName}
       onChange={e => handleClientChange(e.target.value)}
-      placeholder={t('e.g. Miller / Red Bull')}
+      placeholder={t('e.g. Sarah Miller or Brooklyn Bowl')}
     />
   );
 
   const renderPresets = () => (
     <div className="flex flex-col gap-2">
-      <FieldLabel>{t('Lineup preset')}</FieldLabel>
+      <FieldLabel>{t("Who’s playing")}</FieldLabel>
       <div className="flex flex-wrap gap-2">
         {lineupPresets.map(preset => (
           <Selector
@@ -1532,6 +1543,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           onChange={e => setExtraBandFee(e.target.value)}
           placeholder="0"
         />
+        <span className="bw-body-sm text-muted-foreground -mt-1">
+          {t("On top of the musicians’ fees: what the band keeps for gear, travel or extras. Members don’t see it.")}
+        </span>
         {activeServices.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {activeServices.map(service => (
@@ -1843,7 +1857,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-3 min-h-9">
           <span className="bw-label-md">
-            {t('Roster · {count} of {total}', { count: selectedMembers.length, total: MEMBERS.length })}
+            {t('Musicians · {count} of {total}', { count: selectedMembers.length, total: MEMBERS.length })}
           </span>
           <PillButton
             variant="ghost"
@@ -1898,6 +1912,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── STEP 02: DATE & VENUE ───────────────────────────────────
   const renderStep2 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {renderDateField()}
+      {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
 
       {/* Quick-select chips */}
@@ -1914,8 +1930,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         ))}
       </div>
 
-      {renderDateField()}
-      {renderTimeFields()}
       {forecast && (
         <p className="bw-body-sm text-muted-foreground -mt-1" aria-live="polite">
           {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
@@ -2025,6 +2039,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     .filter(Boolean)
     .join(' · ');
 
+  // What happens next (owner, Dec 15): who gets told and asked, and the fee rule.
+  const nextStepLine = gigNextStepText(t, {
+    others: selectedMembers
+      .filter(id => id !== currentUserMemberId)
+      .map(id => MEMBERS.find(m => m.id === id || m.user_id === id)?.name)
+      .filter((n): n is string => !!n),
+    feeTbd,
+    isAdmin,
+  });
+  const renderNextStep = () =>
+    modalCategory === 'gig' && (
+      <p className="bw-body-sm text-muted-foreground" data-testid="gig-next-step">
+        {nextStepLine}
+      </p>
+    );
+
   const renderStep3 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {/* Summary card (event colour) */}
@@ -2066,6 +2096,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </PillButton>
         </div>
       </div>
+
+      {renderNextStep()}
 
       {/* Accordion 1: Setlist & songs */}
       <EditAccordionCard
@@ -2130,9 +2162,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         summary={`${formattedDateStr} · ${clockRange(details.startTime, details.endTime)} · ${details.venue || t('Venue TBD')}`}
         hasWarning={warnField('date') || warnField('venue') || warnField('time')}
       >
-        {renderVenueField(t('Venue name'))}
         {renderDateField()}
         {renderTimeFields()}
+        {renderVenueField(t('Venue name'))}
       </EditAccordionCard>
 
       {/* Section 3: Band roster & compensation */}
@@ -2707,6 +2739,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               >
                 {previewCard}
                 {checklist}
+                {renderNextStep()}
                 <div className="flex flex-col gap-3">
                   <span className="bw-label-xs text-muted-foreground">{t('Add now or later')}</span>
                   {extraButtons}
@@ -2744,6 +2777,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 </div>
               </div>
               {extraButtons}
+              {renderNextStep()}
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3 pt-4">
                 <PillButton variant="outline" size="lg" onClick={draftsEnabled ? handleSaveDraft : requestClose}>
                   {draftsEnabled ? t('Save draft') : t('Cancel')}

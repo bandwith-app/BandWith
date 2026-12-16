@@ -21,6 +21,7 @@ import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
 import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
+import { icon } from './quote/icons';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -57,7 +58,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗\uFE0E');
+const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, icon('arrowUpRight'));
 
 // ---------------------------------------------------------------- formatting
 
@@ -391,7 +392,7 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
         { class: `step ${state}`, 'data-step': key, 'data-state': state },
         h('span', { class: 'n', 'aria-hidden': 'true' }, String(++n).padStart(2, '0')),
         h('div', {}, h('b', {}, title), note ? h('small', {}, note) : null),
-        h('span', { class: 'st' }, label, state === 'done' ? h('span', { 'aria-hidden': 'true' }, ' ✓') : null),
+        h('span', { class: 'st' }, label, state === 'done' ? icon('check', 12) : null),
       ),
     );
   };

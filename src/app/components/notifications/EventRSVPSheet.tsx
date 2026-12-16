@@ -25,6 +25,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 
@@ -194,6 +195,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     return null;
   };
 
+  const online = useOnline();
   const handleSend = async () => {
     if (isSubmitting || !choice) return;
     setIsSubmitting(true);
@@ -201,7 +203,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     const trimmed = note.trim();
     try {
       // Save the note first: the parent closes the sheet once it has the answer.
-      if (trimmed) {
+      // Offline the answer waits on the phone (C-14); a note can't, so it isn't sent (C-15).
+      if (trimmed && online) {
         const err = await saveOwnRow({ notes: trimmed });
         if (err) {
           setError(t('Your note was not saved: {error}', { error: err }));
@@ -331,8 +334,13 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           value={note}
           maxLength={280}
           onChange={(e) => setNote(e.target.value)}
-          disabled={isSubmitting}
+          disabled={isSubmitting || !online}
         />
+        {!online && (
+          <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
+            {t('Notes need internet: you’re offline. Your answer is still sent when you’re back online.')}
+          </p>
+        )}
         </div>
 
         {/* Answers + Send: a fixed footer, outside the scroller */}

@@ -323,9 +323,9 @@ export const GuidedTour: React.FC<{
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 pt-1">
-              {/* Skip: hidden for now, back at the same step next launch (src/lib/guidedTour.ts). */}
+              {/* UX audit A-18: "Later", because it is: back at the same step next launch (src/lib/guidedTour.ts). */}
               <PillButton variant="ghost" size="md" fullWidth={false} className="-ml-4" onClick={close}>
-                {t('Skip')}
+                {t('Later')}
               </PillButton>
               <div className="flex items-center gap-2">
                 {current > 0 && (

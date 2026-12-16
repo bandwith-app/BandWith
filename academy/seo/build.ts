@@ -380,7 +380,7 @@ function firstShot(articles: Article[], c: LangContent): Shell['image'] | null {
     for (const b of a.body) {
       if (b.type !== 'shot') continue;
       const dev = shotDevice(b.id, b.device);
-      if (dev) return { url: shotUrl(b.id, dev), alt: plain(b.caption, c.titles), file: shotFile(b.id, dev) } as Shell['image'] & { file: string };
+      if (dev) return { url: shotUrl(b.id, dev), alt: plain(b.caption, c.titles, c.lang), file: shotFile(b.id, dev) } as Shell['image'] & { file: string };
     }
   }
   return null;
@@ -406,7 +406,7 @@ function articlePage(c: LangContent, id: string, base: Omit<Shell, 'title' | 'de
   const prev = siblings[idx - 1];
   const next = siblings[idx + 1];
   const related = (a.related ?? []).map((r) => c.byId.get(r)).filter((x): x is Article & { areaId: string } => !!x);
-  const description = clip(plain(a.summary, c.titles));
+  const description = clip(plain(a.summary, c.titles, c.lang));
   const img = image([a], c, a.title);
   const steps = a.body.flatMap((b) => (b.type === 'steps' ? b.items : []));
   const common = {
@@ -434,7 +434,7 @@ function articlePage(c: LangContent, id: string, base: Omit<Shell, 'title' | 'de
       ? {
           '@type': 'HowTo',
           ...common,
-          step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: plain(s, c.titles), url: `${url}#step-${i + 1}` })),
+          step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: plain(s, c.titles, c.lang), url: `${url}#step-${i + 1}` })),
         }
       : { '@type': 'TechArticle', ...common };
   const areaPath = pathOf(c.lang, `area/${m.area.id}`);
@@ -532,7 +532,7 @@ function faqPage(c: LangContent, base: Omit<Shell, 'title' | 'description' | 'im
         mainEntity: c.faq.map((f) => ({
           '@type': 'Question',
           name: f.q,
-          acceptedAnswer: { '@type': 'Answer', text: plain(f.a, c.titles) },
+          acceptedAnswer: { '@type': 'Answer', text: plain(f.a, c.titles, c.lang) },
         })),
       },
       breadcrumb(url, [{ name: 'Academy', path: pathOf(c.lang, '') }, { name, path: pathOf(c.lang, base.rel) }]),
@@ -574,7 +574,7 @@ function glossaryPage(c: LangContent, base: Omit<Shell, 'title' | 'description' 
         hasDefinedTerm: c.glossary.map((g) => ({
           '@type': 'DefinedTerm',
           name: g.term,
-          description: plain(g.definition, c.titles),
+          description: plain(g.definition, c.titles, c.lang),
           url: `${url}#${anchor(g.term)}`,
           inDefinedTermSet: { '@id': `${url}#terms` },
         })),
@@ -641,7 +641,7 @@ function indexPage(c: LangContent, base: Omit<Shell, 'title' | 'description' | '
       .map(
         (a, i) =>
           `<a class="featureCard${i === 0 ? ' featureCard--lime' : ''}" href="${pathOf(c.lang, `a/${a.id}`)}"><span class="featureCard__t">${esc(a.title)}</span><span class="featureCard__d">${esc(
-            plain(a.summary, c.titles),
+            plain(a.summary, c.titles, c.lang),
           )}</span></a>`,
       )
       .join('')}</section>

@@ -177,14 +177,14 @@ describe('GuidedTour', () => {
     expect(title()).toBe('All your dates');
   });
 
-  it('Skip, next to the X on every step, keeps the place for the next launch', async () => {
+  it('Later, next to the X on every step, keeps the place for the next launch', async () => {
     const onClose = vi.fn();
     render(<><TabBar /><GuidedTour role="admin" onClose={onClose} /></>);
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await flush();
     expect(screen.getByRole('button', { name: 'Close tour' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
     expect(onClose).toHaveBeenCalled();
     expect(tourPending('admin')).toBe(true);
     expect(readTourProgress('admin').step).toBe(1);
@@ -223,7 +223,7 @@ describe('GuidedTour', () => {
     render(<><TabBar /><GuidedTour role="member" onClose={() => {}} /></>);
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Learn more in the Academy' }));
-    expect(screen.getByRole('dialog', { name: 'Academy' })).toHaveTextContent('gig-on-home');
+    expect(screen.getByRole('dialog', { name: 'Academy' })).toHaveTextContent('home-screen');
     expect(screen.queryByText('Your next gig, first')).toBeNull();
     fireEvent.click(screen.getByText('close academy'));
     await flush();

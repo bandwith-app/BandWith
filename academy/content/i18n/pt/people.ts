@@ -185,6 +185,7 @@ const people: AreaText = {
         },
         { type: 'p', text: 'A mudança é salva na hora; não há confirmação. A pessoa vê a nova função na próxima vez que a lista da banda carregar. Depois o celular dela apaga os dados da banda guardados para uso offline e carrega tudo de novo para a nova função: um novo admin vê o cliente e os preços, e quem deixou de ser admin não os guarda mais no celular.' },
         { type: 'note', tone: 'warning', text: 'Você não pode tornar membro o último admin. Primeiro torne outra pessoa admin.' },
+        { type: 'p', text: 'Para passar a banda em um só passo, abra a página do membro, toque em **Tornar admin e deixar o cargo** e confirme: a pessoa vira admin e você, membro. Funciona em todos os planos, inclusive no Free, em que a banda tem lugar para um só admin.' },
         { type: 'note', tone: 'tip', text: 'Você não pode mudar a sua própria função: a sua página e o menu **⋯** na sua linha não mostram botões de função. Peça a outro admin para tornar você membro.' },
       ],
     },
@@ -230,7 +231,7 @@ const people: AreaText = {
           type: 'roles',
           rows: [
             { role: 'member', text: 'Você pode sair de qualquer banda em que está, quando quiser.' },
-            { role: 'admin', text: 'Você pode sair enquanto a banda tiver outro admin. Se você for o único, o app pede para você primeiro tornar outra pessoa admin ([[make-admin]]).' },
+            { role: 'admin', text: 'Você pode sair enquanto a banda tiver outro admin. Se você for o único, o app abre **Passar a banda**: escolha quem vira admin, você vira membro e depois sai ([[make-admin]]).' },
           ],
         },
         {
@@ -242,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para a tela inicial se você não tiver nenhuma. Você só pode voltar com um novo convite.' },
-        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (Ajustes, **Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, primeiro torne outra pessoa admin.' },
+        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (Ajustes, **Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
       ],
     },
     {
@@ -303,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Um membro que abre a própria linha vê “Seu cachê padrão nesta banda: {fee}” quando tem um.' },
-        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: toque no seu avatar, depois em **Editar** no cartão do perfil, e escolha-o em **Instrumento / função principal**. Ele aparece no cartão do seu perfil e conta.' },
+        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: toque no seu avatar, depois em **Editar** no cartão do perfil, e escolha-o em **Instrumentos / funções**. Ele aparece no cartão do seu perfil e conta.' },
         { type: 'p', text: 'O instrumento ao lado de cada nome em **Membros da banda** é o que está guardado para aquela pessoa nesta banda. O cartão **Quem cobre o quê** dos substitutos agrupa a banda por esses instrumentos. Um pequeno ícone mostra cada instrumento (guitarra, baixo, bateria, voz, teclados, sax, trompete, violino, violoncelo, percussão e uma nota para todo o resto) nas linhas dos membros, na página de cada membro, nas listas de substitutos e em **Achar substituto**.' },
         { type: 'note', tone: 'privacy', text: 'Os cachês padrão seguem a regra do dinheiro: os admins veem os de todos, um membro vê só o próprio.' },
       ],
@@ -328,7 +329,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'O logo aparece no cartão da banda, no seletor de bandas e nos PDFs dos orçamentos. A cidade-base também vira o ponto de partida das taxas de deslocamento nos seus preços.' },
-        { type: 'p', text: '**Ajustes da banda**, embaixo do cartão da banda, abre a identidade visual e os preços da banda (conta bancária, valores dos músicos, serviços do orçamento). Veja [[pricing-sheet]].' },
+        { type: 'p', text: '**Ajustes da banda**, embaixo do cartão da banda, abre a identidade visual e os preços da banda (conta bancária, valores dos músicos, serviços do orçamento). Veja [[pricing-sheet]]. Mostra o nome, a descrição e o logo da banda com **Editar os dados da banda**, que traz você de volta aqui: este cartão é o único lugar para mudá-los.' },
         { type: 'note', tone: 'privacy', text: 'Os membros veem o nome, o logo, a cidade e a bio da banda, nunca os dados bancários, fiscais ou de preços.' },
       ],
     },

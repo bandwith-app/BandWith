@@ -101,10 +101,16 @@ export function useCheckoutOffer(bandId: string | null | undefined, plan: PaidPl
   return offer;
 }
 
+interface PaddlePreviewLine {
+  price?: { id?: string };
+  totals?: { subtotal?: string };
+  formattedTotals?: { subtotal?: string };
+}
 interface PaddleJs {
   Environment: { set: (env: string) => void };
   Initialize: (o: { token: string; eventCallback?: (e: { name?: string }) => void }) => void;
   Checkout: { open: (o: Record<string, unknown>) => void };
+  PricePreview?: (o: { items: { priceId: string; quantity: number }[] }) => Promise<{ data?: { details?: { lineItems?: PaddlePreviewLine[] } } }>;
 }
 
 const PADDLE_JS = 'https://cdn.paddle.com/paddle/v2/paddle.js';
@@ -135,6 +141,92 @@ let initializedWith: string | null = null;
  */
 let openOnDone: (() => void) | null = null;
 
+/** One Initialize per token; its callback reads `openOnDone`, whoever initialized first (checkout or price preview). */
+function initPaddle(paddle: PaddleJs, token: string, environment: unknown) {
+  if (initializedWith === token) return;
+  if (environment === 'sandbox') paddle.Environment.set('sandbox');
+  paddle.Initialize({
+    token,
+    eventCallback: (e) => {
+      if (e?.name === 'checkout.completed') openOnDone?.();
+    },
+  });
+  initializedWith = token;
+}
+
+/** What the checkout function hands out for one plan and period (read-only: offer check + price id). */
+async function checkoutTicket(bandId: string, plan: PaidPlan, period: Period) {
+  const { data, error } = await supabase.functions.invoke('paddle-checkout', { body: { band_id: bandId, plan, period } });
+  const res = isObj(data) ? data : {};
+  if (error || typeof res.priceId !== 'string' || typeof res.clientToken !== 'string') {
+    return { ok: false as const, reason: isObj(res) && typeof res.error === 'string' ? res.error : null };
+  }
+  return { ok: true as const, res, priceId: res.priceId, clientToken: res.clientToken };
+}
+
+export interface WebPrices {
+  month?: string;
+  year?: string;
+  /** Whole percent a year saves against twelve months, when it saves at least 1%. */
+  yearSaves?: number;
+}
+
+/** The yearly saving against twelve months, in whole percent (null below 1%). */
+export function yearSaving(month: number, year: number): number | null {
+  if (!(month > 0) || !(year > 0)) return null;
+  const pct = Math.round((1 - year / (12 * month)) * 100);
+  return pct >= 1 ? pct : null;
+}
+
+/**
+ * UX audit 12-15, E-5: on the web, the prices on the buttons before Paddle
+ * opens ("$14.99 a month" / "$149 a year · save 17%"), in the buyer's
+ * currency from Paddle's own price preview, before tax. Empty in the demo
+ * and on any error: the buttons then read Monthly / Yearly.
+ */
+export async function fetchWebPrices(bandId: string, plan: PaidPlan): Promise<WebPrices> {
+  if (isDemoMode) return {};
+  try {
+    const [m, y] = await Promise.all([checkoutTicket(bandId, plan, 'month'), checkoutTicket(bandId, plan, 'year')]);
+    if (!m.ok || !y.ok) return {};
+    const paddle = await loadPaddle();
+    if (!paddle.PricePreview) return {};
+    initPaddle(paddle, m.clientToken, m.res.environment);
+    const preview = await paddle.PricePreview({ items: [{ priceId: m.priceId, quantity: 1 }, { priceId: y.priceId, quantity: 1 }] });
+    const lines = preview?.data?.details?.lineItems ?? [];
+    const line = (id: string) => lines.find((l) => l.price?.id === id);
+    const ml = line(m.priceId);
+    const yl = line(y.priceId);
+    const out: WebPrices = {};
+    if (ml?.formattedTotals?.subtotal) out.month = ml.formattedTotals.subtotal;
+    if (yl?.formattedTotals?.subtotal) out.year = yl.formattedTotals.subtotal;
+    const saves = yearSaving(Number(ml?.totals?.subtotal), Number(yl?.totals?.subtotal));
+    if (out.month && out.year && saves) out.yearSaves = saves;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The web prices for the offers on screen, by plan (empty while loading, off the web, in the demo, on any error). */
+export function useWebPrices(bandId: string | null | undefined, offers: readonly CheckoutOffer[], enabled: boolean): Partial<Record<PaidPlan, WebPrices>> {
+  const [prices, setPrices] = useState<Partial<Record<PaidPlan, WebPrices>>>({});
+  const key = offers.map((o) => `${o.plan}:${o.offering}`).join(',');
+  useEffect(() => {
+    let alive = true;
+    setPrices({});
+    if (!enabled || !bandId || offers.length === 0) return;
+    void Promise.all(offers.map(async (o) => [o.plan, await fetchWebPrices(bandId, o.plan)] as const)).then((rows) => {
+      if (alive) setPrices(Object.fromEntries(rows));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the offers
+  }, [bandId, key, enabled]);
+  return prices;
+}
+
 /**
  * Opens Paddle's checkout for this band and plan. `onDone` runs when Paddle
  * says the payment went through; the plan itself arrives from the webhook.
@@ -148,26 +240,14 @@ export async function openCheckout(bandId: string, plan: PaidPlan, period: Perio
       onDone();
       return { error: null };
     }
-    const { data, error } = await supabase.functions.invoke('paddle-checkout', { body: { band_id: bandId, plan, period } });
-    const res = isObj(data) ? data : {};
-    if (error || typeof res.priceId !== 'string' || typeof res.clientToken !== 'string') {
-      const reason = isObj(res) && typeof res.error === 'string' ? res.error : null;
-      return { error: checkoutRefusal(reason) };
-    }
+    const ticket = await checkoutTicket(bandId, plan, period);
+    if (!ticket.ok) return { error: checkoutRefusal(ticket.reason) };
+    const { res } = ticket;
     const paddle = await loadPaddle();
     openOnDone = onDone;
-    if (initializedWith !== res.clientToken) {
-      if (res.environment === 'sandbox') paddle.Environment.set('sandbox');
-      paddle.Initialize({
-        token: res.clientToken,
-        eventCallback: (e) => {
-          if (e?.name === 'checkout.completed') openOnDone?.();
-        },
-      });
-      initializedWith = res.clientToken;
-    }
+    initPaddle(paddle, ticket.clientToken, res.environment);
     paddle.Checkout.open({
-      items: [{ priceId: res.priceId, quantity: 1 }],
+      items: [{ priceId: ticket.priceId, quantity: 1 }],
       customData: res.customData,
       ...(typeof res.email === 'string' ? { customer: { email: res.email } } : {}),
       settings: { displayMode: 'overlay', allowLogout: false },
