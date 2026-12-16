@@ -804,6 +804,9 @@ const dict: Dictionary = {
   "You · {role}": "Du · {role}",
   "Fee for {name}": "Gage für {name}",
   "Fee to be discussed (TBD)": "Gage noch offen",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Wann & wo",
+  "Name, client & type": "Name, Kunde & Art",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Wer spielt",
   "Musicians · {count} of {total}": "Musiker · {count} von {total}",
@@ -814,6 +817,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} bekommt eine Benachrichtigung und sagt, ob er oder sie dabei ist.",
   "{count} musicians get a notification and say if they’re in.": "{count} Musiker bekommen eine Benachrichtigung und sagen, ob sie dabei sind.",
   "Each musician sees only their own fee.": "Jeder Musiker sieht nur die eigene Gage.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Wähle das Datum des Gigs, um weiterzumachen. Du kannst es später ändern.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "Der Gig ist im Kalender bestätigt; trag die Gagen ein, sobald der Deal steht.",
   "Extra band fee / services": "Band-Zuschlag / Leistungen",
   "Venue / location": "Location / Ort",
@@ -6085,6 +6090,12 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Deine Bandleitung sendet die Einladung aus BandWith. Öffne ihren Link oder füge hier den Code ein.",
   "Change your name": "Namen ändern",
   "We couldn’t create the band. Check your connection and try again.": "Die Band konnte nicht erstellt werden. Prüfe deine Verbindung und versuche es noch einmal.",
+  "Preview & send": "Vorschau & senden",
+  "Other ways": "Andere Wege",
+  "Saves the quote and emails {email} the link to it, with the PDF.": "Speichert das Angebot und schickt {email} den Link, mit dem PDF.",
+  "No client email: saves the quote, then you pick how to send it.": "Keine E-Mail des Kunden: speichert das Angebot, dann wählst du, wie es rausgeht.",
+  "Page {page} of {count}": "Seite {page} von {count}",
+  "The quote number is added when you send it.": "Die Angebotsnummer kommt beim Senden dazu.",
   "Base option": "Basisoption",
   "Same price as {letter}": "Gleicher Preis wie {letter}",
   "+{amount} vs {letter}": "+{amount} gegenüber {letter}",

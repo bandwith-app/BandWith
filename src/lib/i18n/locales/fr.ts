@@ -804,6 +804,9 @@ const dict: Dictionary = {
   "You · {role}": "Toi · {role}",
   "Fee for {name}": "Cachet de {name}",
   "Fee to be discussed (TBD)": "Cachet à définir",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Quand et où",
+  "Name, client & type": "Nom, client et type",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Qui joue",
   "Musicians · {count} of {total}": "Musiciens · {count} sur {total}",
@@ -814,6 +817,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} reçoit une notification et dit s'il ou elle en est.",
   "{count} musicians get a notification and say if they’re in.": "{count} musiciens reçoivent une notification et disent s'ils en sont.",
   "Each musician sees only their own fee.": "Chaque musicien ne voit que son propre cachet.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Choisis la date du concert pour continuer. Tu pourras la changer plus tard.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "Le concert est confirmé dans le calendrier ; fixe les cachets une fois l’accord conclu.",
   "Extra band fee / services": "Supplément groupe / services",
   "Venue / location": "Salle / lieu",
@@ -6085,6 +6090,12 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Le leader de ton groupe envoie l’invitation depuis BandWith. Ouvre son lien, ou colle le code ici.",
   "Change your name": "Modifier ton nom",
   "We couldn’t create the band. Check your connection and try again.": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
+  "Preview & send": "Aperçu et envoi",
+  "Other ways": "Autres moyens",
+  "Saves the quote and emails {email} the link to it, with the PDF.": "Enregistre le devis et envoie le lien à {email}, avec le PDF.",
+  "No client email: saves the quote, then you pick how to send it.": "Pas d’e-mail du client : enregistre le devis, puis tu choisis comment l’envoyer.",
+  "Page {page} of {count}": "Page {page} sur {count}",
+  "The quote number is added when you send it.": "Le numéro du devis s’ajoute à l’envoi.",
   "Base option": "Option de base",
   "Same price as {letter}": "Même prix que {letter}",
   "+{amount} vs {letter}": "+{amount} par rapport à {letter}",

@@ -804,6 +804,9 @@ const dict: Dictionary = {
   "You · {role}": "Você · {role}",
   "Fee for {name}": "Cachê de {name}",
   "Fee to be discussed (TBD)": "Cachê a definir",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Quando e onde",
+  "Name, client & type": "Nome, cliente e tipo",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Quem toca",
   "Musicians · {count} of {total}": "Músicos · {count} de {total}",
@@ -814,6 +817,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} recebe uma notificação e diz se topa.",
   "{count} musicians get a notification and say if they’re in.": "{count} músicos recebem uma notificação e dizem se topam.",
   "Each musician sees only their own fee.": "Cada músico vê só o próprio cachê.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Escolha a data do show para continuar. Você pode mudá-la depois.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "O show está confirmado no calendário; defina os cachês quando fechar o acordo.",
   "Extra band fee / services": "Extra da banda / serviços",
   "Venue / location": "Local / endereço",
@@ -6085,6 +6090,12 @@ const dict: Dictionary = {
   "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "O líder da sua banda envia o convite pelo BandWith. Abra o link dele ou cole o código aqui.",
   "Change your name": "Alterar seu nome",
   "We couldn’t create the band. Check your connection and try again.": "Não foi possível criar a banda. Verifique sua conexão e tente de novo.",
+  "Preview & send": "Prévia e envio",
+  "Other ways": "Outras formas",
+  "Saves the quote and emails {email} the link to it, with the PDF.": "Salva o orçamento e envia o link para {email}, com o PDF.",
+  "No client email: saves the quote, then you pick how to send it.": "Sem e-mail do cliente: salva o orçamento e depois você escolhe como enviar.",
+  "Page {page} of {count}": "Página {page} de {count}",
+  "The quote number is added when you send it.": "O número do orçamento entra quando você envia.",
   "Base option": "Opção base",
   "Same price as {letter}": "Mesmo preço de {letter}",
   "+{amount} vs {letter}": "+{amount} em relação a {letter}",
