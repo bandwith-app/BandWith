@@ -47,19 +47,23 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
   const grid = sheet.locator('[data-bw-month-carousel]');
   await expect(month('November 2026')).toBeVisible();
 
-  // The first swipe can land while the sheet is still filling in who's free
-  // (a busy main thread on a slow runner swallows the drag): swipe again only
-  // while the month hasn't moved, so a swipe that worked is never doubled.
-  await expect(async () => {
-    if (await month('November 2026').isVisible()) await swipe(app, grid, -0.5);
-    await expect(month('December 2026')).toBeVisible({ timeout: 1500 });
-  }).toPass({ timeout: 15_000 });
+  // A swipe can land while the sheet is still filling in who's free (a busy
+  // main thread on a slow runner swallows the drag): swipe again only while
+  // the month is still the one it started from, so a swipe that worked is
+  // never doubled. The month changes as soon as a swipe ends, so the check
+  // never waits for the slide.
+  const swipeTo = async (from: string, to: string, fraction: number) => {
+    await expect(async () => {
+      if (await month(from).isVisible()) await swipe(app, grid, fraction);
+      await expect(month(to)).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
+  };
+  await swipeTo('November 2026', 'December 2026', -0.5);
   // The swipe picked no day: today is still the one chosen.
   await expect(sheet.getByRole('button', { name: /Nov 16/ }).last()).toBeVisible();
 
-  await swipe(app, grid, 0.5);
-  await swipe(app, grid, 0.5);
-  await expect(month('October 2026')).toBeVisible();
+  await swipeTo('December 2026', 'November 2026', 0.5);
+  await swipeTo('November 2026', 'October 2026', 0.5);
 
   // A short, slow drag springs back (a quick flick would turn the month).
   await swipe(app, grid, -0.08, true);
@@ -82,6 +86,8 @@ test('a swipe that starts while the month is still sliding still counts', async 
   const grid = sheet.locator('[data-bw-month-carousel]');
   await expect(month('November 2026')).toBeVisible();
 
+  // No retry here: a retry after the slide would hide the very bug this checks
+  // (before the fix the second swipe was dropped: October, not September).
   await swipe(app, grid, 0.5, false, false);
   await swipe(app, grid, 0.5, false, false);
   await app.settle();
