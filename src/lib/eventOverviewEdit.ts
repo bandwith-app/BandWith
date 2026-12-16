@@ -9,6 +9,7 @@
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { monthlyOccurrence } from '@/lib/recurrence';
+import { readSeriesEnd, withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 
 export type EditKind = 'gig' | 'rehearsal';
 
@@ -125,6 +126,8 @@ export interface EventCardValues {
   endTime: string;
   loadInTime: string;
   soundcheckTime: string;
+  /** A repeating rehearsal's end (owner request Dec 15). */
+  seriesEnd: SeriesEnd;
 }
 
 export function eventCardValues(ev: EditableEvent): EventCardValues {
@@ -138,6 +141,7 @@ export function eventCardValues(ev: EditableEvent): EventCardValues {
     endTime: hhmm(ev.endTime),
     loadInTime: hhmm(ev.loadInTime),
     soundcheckTime: hhmm(ev.soundcheckTime),
+    seriesEnd: readSeriesEnd(ev.recurrence_rule as Parameters<typeof readSeriesEnd>[0]),
   };
 }
 
@@ -169,7 +173,17 @@ export function eventCardPatch(
     const start = occurrenceStart(saved, v.date, v.recurrence !== 'once', moveScope);
     if (start === null) delete base.event_date;
     else if (start !== undefined) base.event_date = start;
-    return { ...base, ...r, recurrence_rule: mergeRecurrenceRule(saved?.recurrence_rule, r.recurrence_rule) };
+    const rule = mergeRecurrenceRule(saved?.recurrence_rule, r.recurrence_rule);
+    // The end is written only when it changed, or when "after N times" has to
+    // follow a new cadence; a title edit leaves a stored end alone.
+    const savedRule = saved?.recurrence_rule as Parameters<typeof readSeriesEnd>[0];
+    const endChanged = JSON.stringify(v.seriesEnd) !== JSON.stringify(readSeriesEnd(savedRule));
+    const cadenceChanged = v.recurrence !== recurrenceOf(true, saved?.recurrence_rule);
+    if (rule && v.seriesEnd && (endChanged || (v.seriesEnd.mode === 'after' && cadenceChanged))) {
+      const startYmd = String((typeof base.event_date === 'string' && base.event_date) || saved?.seriesDate || saved?.date || v.date).slice(0, 10);
+      return { ...base, ...r, recurrence_rule: withSeriesEnd(rule as Parameters<typeof withSeriesEnd>[0], v.seriesEnd, startYmd) };
+    }
+    return { ...base, ...r, recurrence_rule: rule };
   }
   return {
     ...base,

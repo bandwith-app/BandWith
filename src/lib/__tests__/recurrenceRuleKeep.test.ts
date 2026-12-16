@@ -115,3 +115,33 @@ describe('a queued edit never overrides fresher deleted dates (Codex #297 round 
       .toEqual({ frequency: 'weekly', interval: 1, skip_dates: ['2099-12-15'] });
   });
 });
+
+/**
+ * Owner request Dec 15: "Ends: never / on a date / after N times". Changing
+ * only the end keeps the cadence, so updateEvent dropped the rule as "same
+ * repeat"; and "never" kept the stored end. An end given explicitly (null =
+ * none) replaces the stored one; a rule with no end keys keeps it.
+ */
+describe('the end of a series is saved', () => {
+  it('a new end with the same cadence is written, deleted dates kept', async () => {
+    await updateEvent('ev', { recurrence_rule: { frequency: 'weekly', interval: 1, until: '2100-03-16', count: null } } as any);
+    expect(db.updates[0].recurrence_rule).toEqual({ frequency: 'weekly', interval: 1, skip_dates: ['2099-12-08'], custom: 'keep me', until: '2100-03-16' });
+  });
+
+  it('"never" takes the stored end out', async () => {
+    db.stored = { frequency: 'weekly', interval: 1, until: '2100-03-16', count: 12 };
+    await updateEvent('ev', { recurrence_rule: { frequency: 'weekly', interval: 1, until: null, count: null } } as any);
+    expect(db.updates[0].recurrence_rule).toEqual({ frequency: 'weekly', interval: 1 });
+  });
+
+  it('the same cadence and the same end is still not rewritten', async () => {
+    db.stored = { frequency: 'weekly', interval: 1, until: '2100-03-16' };
+    await updateEvent('ev', { title: 'x', recurrence_rule: { frequency: 'weekly', interval: 1, until: '2100-03-16', count: null } } as any);
+    expect(db.updates[0].recurrence_rule).toBeUndefined();
+  });
+
+  it('a cadence-only rule keeps the stored end', () => {
+    expect(mergeRecurrenceRule({ frequency: 'weekly', interval: 1, until: '2100-03-16' }, { frequency: 'monthly', interval: 1 }))
+      .toEqual({ frequency: 'monthly', interval: 1, until: '2100-03-16' });
+  });
+});

@@ -25,6 +25,9 @@ import {
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
+import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
+import type { ResidencyPreview } from '@/app/components/residency/ResidencyForm';
+import type { CreatedResidency } from '@/lib/services/residency';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -74,6 +77,7 @@ import { lineupCleared } from '@/lib/eventLineup';
 import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
+import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain } from '@/lib/dateReask';
 
@@ -132,6 +136,8 @@ export const formatDurationOption = (m: number): string => {
 
 interface CreateEventModalProps {
   onClose: () => void;
+  /** 250: a residency was created from the wizard (every night at once). */
+  onResidencyCreated?: (created: CreatedResidency) => void;
   /**
    * Saves the gig. Resolves false when nothing was saved (the form stays open
    * with what the user typed); anything else means saved or queued offline.
@@ -164,6 +170,8 @@ interface CreateEventModalProps {
     /** events.indoor_outdoor: also "hybrid" (from quotes). */
     indoorOutdoor?: string;
     guests?: number;
+    /** events.performance_minutes (247): set by hand; unset follows the times. */
+    performanceMinutes?: number;
     notes?: string;
     endTime?: string;
     loadInTime?: string;
@@ -397,6 +405,7 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onCreate,
+  onResidencyCreated,
   initialType,
   initialDate,
   bandMembers = [],
@@ -432,6 +441,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [editingEvent]);
 
   // Drafts from the three-step wizard (before Dec 15) may say step 2: the last step now.
+  // 250: the residency being typed in its form (null when closed), for the live preview.
+  const [residencyPreview, setResidencyPreview] = useState<ResidencyPreview | null>(null);
   const [step, setStep] = useState<number>(() =>
     typeof ds?.step === 'number' ? Math.max(0, Math.min(ds.step, STEPS.length - 1)) : 0,
   );
@@ -697,11 +708,25 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     loadInTime: editingEvent?.loadInTime?.slice(0, 5) || '',
     soundcheckTime: editingEvent?.soundcheckTime?.slice(0, 5) || '',
     guests: editingEvent?.guests || 0,
-    duration: 120,
+    // Performance duration (247): the saved one, else start to end.
+    duration: performanceMinutes(
+      editingEvent?.performanceMinutes,
+      editingEvent?.time?.slice(0, 5) || '20:00',
+      editingEvent?.endTime?.slice(0, 5) || '23:30',
+    ),
     pay: editingEvent?.price || '',
     };
     return { ...base, ...(ds?.details || {}) } as typeof base;
   });
+  // The duration set by hand stays; until then it follows the start and end times.
+  const [durationManual, setDurationManual] = useState(
+    () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
+  );
+  useEffect(() => {
+    if (durationManual) return;
+    const w = windowMinutes(details.startTime, details.endTime);
+    if (w != null) setDetails(prev => (prev.duration === w ? prev : { ...prev, duration: w }));
+  }, [details.startTime, details.endTime, durationManual]);
   const [titleManuallyEdited, setTitleManuallyEdited] = useState(() => !!editingEvent || !!ds?.titleManuallyEdited);
   const forecast = useGigForecast(details.date, details.city);
   const pickerEvents = useMemo(
@@ -1071,6 +1096,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const eventData = {
       details: {
         ...details,
+        // Saved only when set by hand (247); otherwise the times say it.
+        duration: durationManual ? details.duration : null,
         title: fallbackTitle,
         time: details.startTime,
         pay: feeTbd ? '0' : String(grandTotalFee || details.pay || '0'),
@@ -1139,6 +1166,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setting,
     details,
     titleManuallyEdited,
+    durationManual,
     selectedMembers,
     memberFees,
     setlist,
@@ -1152,7 +1180,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     eventType,
     performanceType,
     setting,
-    details: { ...details, duration: undefined },
+    details: { ...details, duration: durationManual ? details.duration : undefined },
     members: [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
     tasks: tasks.map((t: any) => t.title),
@@ -1261,7 +1289,24 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // In Laptop pose the same preview fills the Display under the header on
   // every step (the fields are on the Deck), like the quote wizard's desk.
   const laptopPose = useLaptopPose();
-  const gigPreview = (
+  // 250: while the residency form is open, the preview shows the residency.
+  const residencyNames = residencyPreview
+    ? residencyPreview.memberIds.map((u) => MEMBERS.find((m) => m.user_id === u)?.name).filter((n): n is string => !!n)
+    : [];
+  const gigPreview = residencyPreview ? (
+    <LiveGigPreview
+      kindLabel={t('Residency')}
+      title={residencyPreview.venue.trim() || t('New residency')}
+      dateLabel={residencyPreview.datesLabel}
+      timeLabel={clockRange(residencyPreview.startTime, residencyPreview.endTime) || null}
+      venue={residencyPreview.venue}
+      city={residencyPreview.city}
+      lineupCount={residencyPreview.memberIds.length}
+      lineupNames={residencyNames}
+      accent={activeAccentColor}
+      accentFg={activeAccentFg}
+    />
+  ) : (
     <LiveGigPreview
       kindLabel={modalCategory === 'quote' ? t('Quote') : t('Gig')}
       typeLabel={eventType ? eventTypeLabels[eventType]?.label ?? eventType : null}
@@ -1783,22 +1828,18 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const renderGuestsField = (label: string) => (
     <div className="flex flex-col gap-2">
-      <FieldLabel>{label}</FieldLabel>
-      <div className="flex items-center gap-3">
-        <IconButton
-          label={t('Fewer guests')}
-          size="sm"
-          icon={<Minus />}
-          onClick={() => setDetails(prev => ({ ...prev, guests: Math.max(0, prev.guests - 10) }))}
-        />
-        <span className="bw-h1 flex-1 text-center tabular-nums">{details.guests}</span>
-        <IconButton
-          label={t('More guests')}
-          size="sm"
-          icon={<Plus />}
-          onClick={() => setDetails(prev => ({ ...prev, guests: prev.guests + 10 }))}
-        />
-      </div>
+      <PillField
+        label={label}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        placeholder={t('Not set')}
+        value={details.guests > 0 ? String(details.guests) : ''}
+        onChange={e => {
+          const n = parseInt(e.target.value, 10);
+          setDetails(prev => ({ ...prev, guests: Number.isFinite(n) && n > 0 ? n : 0 }));
+        }}
+      />
       <div className="flex flex-wrap gap-2">
         {[50, 100, 150, 200, 300].map(n => (
           <Selector
@@ -1807,33 +1848,41 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             selected={details.guests === n}
             onClick={() => setDetails(prev => ({ ...prev, guests: n }))}
           >
-            {n === 300 ? '300+' : n}
+            {String(n)}
           </Selector>
         ))}
       </div>
     </div>
   );
 
-  const renderDurationField = (label: string, withMinutes: boolean) => (
-    <div className="flex flex-col gap-2">
-      <FieldLabel htmlFor="event-duration">{label}</FieldLabel>
-      <div className="relative">
-        <select
-          id="event-duration"
-          value={details.duration}
-          onChange={e => setDetails(prev => ({ ...prev, duration: parseInt(e.target.value) || 0 }))}
-          className="w-full h-[52px] appearance-none rounded-full bg-field border border-border pl-4 pr-12 bw-body-lg text-foreground focus:outline-none focus:border-2 focus:border-foreground cursor-pointer"
-        >
-          {DURATION_15M_OPTIONS.map(m => (
-            <option key={m} value={m} className="bg-card text-foreground">
-              {withMinutes ? `${formatDurationOption(m)} (${m} min)` : formatDurationOption(m)}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-foreground" />
+  const renderDurationField = (label: string) => {
+    const tooLong = longerThanWindow(details.duration, details.startTime, details.endTime);
+    const w = windowMinutes(details.startTime, details.endTime);
+    return (
+      <div className="flex flex-col gap-2">
+        <PillField
+          label={label}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={5}
+          data-testid="performance-minutes"
+          value={String(details.duration)}
+          trailing={<span className="bw-label-sm text-muted-foreground">{t('min')} · {durationLabel(details.duration, t)}</span>}
+          onChange={e => {
+            const n = parseInt(e.target.value, 10);
+            setDurationManual(true);
+            setDetails(prev => ({ ...prev, duration: Number.isFinite(n) && n >= 0 ? n : 0 }));
+          }}
+        />
+        {tooLong && w != null && (
+          <p className="bw-body-sm text-muted-foreground" aria-live="polite">
+            {t('Longer than the time from start to end ({window}).', { window: durationLabel(w, t) })}
+          </p>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderTaskInput = () => (
     <div className="flex items-center gap-2">
@@ -1920,6 +1969,26 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   // ── STEP 01: EVENT & LINEUP ─────────────────────────────────
+  // 250: a residency (same venue every week) from the gig wizard, admins only.
+  const residencyEntry =
+    !isEditing && modalCategory === 'gig' && isAdmin && selectedBand?.id ? (
+      <ResidencyEntry
+        bandId={selectedBand.id}
+        members={MEMBERS.filter((m) => !!m.user_id).map((m) => ({ user_id: m.user_id as string, name: m.name, initials: m.initials, instrument: m.instrument, role: m.role }))}
+        currentUserId={currentUserId}
+        currency={pricingSettings.currency}
+        // The wizard's lineup: the band's usual one (#628) or what was picked.
+        defaultMemberIds={selectedMembers.map((id) => MEMBERS.find((m) => m.id === id)?.user_id).filter((u): u is string => !!u)}
+        defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
+        isAdmin
+        onPreview={setResidencyPreview}
+        onCreated={(c) => {
+          onResidencyCreated?.(c);
+          onClose();
+        }}
+      />
+    ) : null;
+
   // Roster card: who's playing, folded to faces; Customize opens the rows.
   const renderRosterCard = () => (
     <>
@@ -1980,7 +2049,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── STEP 01: WHEN & WHERE ───────────────────────────────────
   const renderStep1 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {/* residency toggle slot: "One night | Residency" goes here (migration 250) */}
+      {residencyEntry}
       {renderDateField()}
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
@@ -2236,7 +2305,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         {renderSettingField()}
         {renderGuestsField(t('Estimated guests'))}
-        {renderDurationField(t('Performance duration'), true)}
+        {renderDurationField(t('Performance duration'))}
       </EditAccordionCard>
 
       {/* Accordion 3: Tasks & band notes */}
@@ -2301,7 +2370,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
-        {renderDurationField(t('Duration'), false)}
+        {renderDurationField(t('Duration'))}
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
           <span className="bw-h2 tabular-nums">
@@ -2575,6 +2644,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
     const eventCard = (
       <ComposerCard n={1} title={t('Event')} done={doneEvent}>
+        {residencyEntry}
         {typeChips}
         {renderTitleField()}
         {renderClientField()}
@@ -2950,7 +3020,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 {renderCallTimes()}
                 {renderSettingField()}
                 {renderGuestsField(t('Estimated guests'))}
-                {renderDurationField(t('Performance duration'), true)}
+                {renderDurationField(t('Performance duration'))}
               </>
             )}
           </div>

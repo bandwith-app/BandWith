@@ -20,7 +20,7 @@ import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/compone
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
-import { collapseSeries, collapseSeriesRows, type SeriesEntry } from '@/lib/series';
+import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
@@ -657,6 +657,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const eventDatesMap = useMemo(() => {
     const map: Record<string, EventData[]> = {};
     const source = filteredAllEvents;
+    // A series' dates after its next one are repeats: drawn outlined with the Repeat icon
+    // (owner request Dec 15), so the month reads one rehearsal, not a wall.
+    const nextOf = new Map<EventData, string | undefined>();
 
     const addToMap = (ev: EventData, dateObj: Date) => {
       const key = `${dateObj.getFullYear()}-${dateObj.getMonth()}-${dateObj.getDate()}`;
@@ -667,6 +670,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         ...ev,
         date: occDate,
         id: (ev.date === occDate ? ev.id : `${ev.id}-occ-${occDate}`) as any,
+        seriesRepeat: nextOf.has(ev) && occDate !== normalizeDateStr(ev.date) && occDate !== nextOf.get(ev),
       };
       if (!map[key].some(e => e.eventId === ev.eventId || e.id === evForDay.id)) {
         map[key].push(evForDay);
@@ -680,6 +684,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       const [y, m, day] = normD.split('-').map(Number);
       if (!y || !m || !day) return;
       const d = new Date(y, m - 1, day, 12, 0, 0);
+      if (isSeries(ev)) nextOf.set(ev, seriesUpcomingDates(ev, todayStr, 1)[0]);
       addToMap(ev, d);
 
       const rec = ev as any;
@@ -693,7 +698,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       }
     });
     return map;
-  }, [filteredAllEvents]);
+  }, [filteredAllEvents, todayStr]);
 
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
@@ -1113,6 +1118,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // A date on hold (178) is neutral: dashed, no event colour.
           const onlyDrafts = hasEvents && eventsOnDay.every((e) => !!e.draftOf);
           const onlyHolds = hasEvents && eventsOnDay.every((e) => !!e.holdOf);
+          const onlyRepeats = hasEvents && eventsOnDay.every((e) => !!e.seriesRepeat);
           // Several bands: the bands playing that day, each once, in the order of the day.
           const dayBands = [...new Map(eventsOnDay.map((e) => [e.band_id, bandMarkOf(e)] as const)).values()].filter(
             (m): m is NonNullable<typeof m> => !!m,
@@ -1132,6 +1138,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (onlyDrafts) {
               style = { ...style, filter: 'saturate(0.3)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
             }
+            if (onlyRepeats) {
+              style = { backgroundColor: 'transparent', color: 'var(--fg)', boxShadow: `inset 0 0 0 2px var(--accent-${k})` };
+            }
           } else if (isToday) {
             style = { backgroundColor: 'var(--surface-inverse)', color: 'var(--surface-inverse-fg)' };
           }
@@ -1148,7 +1157,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1170,6 +1179,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               style={style}
             >
               {day}
+              {onlyRepeats && (
+                <Repeat data-repeat-mark className="absolute top-[3px] right-[3px] w-2 h-2 pointer-events-none" aria-hidden="true" />
+              )}
               {dayBands.length > 0 && (
                 <span className="absolute bottom-[3px] inset-x-0 flex justify-center gap-[2px] pointer-events-none">
                   {dayBands.slice(0, 3).map((b) => (
@@ -1454,6 +1466,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   aria-hidden="true"
                 />
                 <span className="bw-label-sm text-muted-foreground">{t('draft · only you')}</span>
+              </span>
+            )}
+            {/* Repeats of a series: outlined with the Repeat icon (owner request Dec 15). */}
+            {filteredAllEvents.some((e) => isSeries(e)) && (
+              <span className="flex items-center gap-2" data-testid="legend-repeat">
+                <span className="relative w-5 h-5 rounded-full shadow-[inset_0_0_0_2px_var(--accent-rehearsal)] flex items-center justify-center" aria-hidden="true">
+                  <Repeat className="w-2.5 h-2.5" />
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t('repeat')}</span>
               </span>
             )}
             {/* Days you marked busy (L2). */}

@@ -36,6 +36,8 @@ export interface EventData {
   venueAddress?: string;
   venueCity?: string;
   guests?: number;
+  /** events.performance_minutes (247): how long the band plays; unset = start to end. */
+  performanceMinutes?: number;
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;
@@ -68,6 +70,8 @@ export interface EventData {
   draftId?: string;
   /** A date on hold (178) in a member's calendar: day, time and place only. */
   holdOf?: DateHold;
+  /** Month grid: a later date of a series, drawn outlined with ↻ (owner request Dec 15). */
+  seriesRepeat?: boolean;
 }
 
 interface EventCardProps {

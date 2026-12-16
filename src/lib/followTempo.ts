@@ -13,7 +13,7 @@
  */
 import { liveLines, type LiveLine } from './lineTiming';
 import { parseLyrics } from './lyrics';
-import type { PlayheadPosition, PlayheadState, Timeline } from './playhead';
+import { sectionOf, type PlayheadPosition, type PlayheadState, type Timeline } from './playhead';
 import { START_LEAD_MS } from './stageClick';
 
 export interface FollowContext {
@@ -109,8 +109,9 @@ const lastStarted = (ids: number[], starts: number[], pos: number) => {
 function lineIndex(ctx: FollowContext, pos: PlayheadPosition): number {
   const { timeline } = ctx;
   if (timeline.timedLines) return pos.line;
-  const k = pos.section;
-  const at = pos.bar + pos.phase;
+  // Read a touch ahead (playheadAt's lineAt), so the next line, even a next section's first, lights early.
+  const at = pos.lineAt ?? pos.bar + pos.phase;
+  const k = sectionOf(timeline, Math.floor(at));
   if (ctx.ownLines[k]?.length) {
     const i = lastStarted(ctx.ownLines[k], timeline.lines, at);
     return i >= 0 ? i : pos.line;
