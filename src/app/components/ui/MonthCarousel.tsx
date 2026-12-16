@@ -17,6 +17,10 @@ import { cn } from './utils';
  * - A swipe over before the next frame (a phone dropping frames) still turns
  *   the month: motion only starts a drag on the frame after a move, so it
  *   would take that swipe for a tap.
+ * - A quick second swipe right after a drag still counts: it can start on the
+ *   month peeking in (those panels take a press, not a tap on a day), and it
+ *   is counted after the drag even when motion has not reported that drag's
+ *   end yet.
  * - Vertical scrolling passes through (touch-action: pan-y), so it works inside
  *   scrolling sheets.
  */
@@ -62,6 +66,12 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
   const busyRef = useRef(false);
   const slideRef = useRef<AnimationPlaybackControls | null>(null);
   const draggedRef = useRef(false);
+  // This press became a drag (set on its pointerdown, cleared by onDragStart).
+  const pressDraggedRef = useRef(false);
+  // A drag is over but motion has not reported its end yet (it waits for the
+  // next render): a quick swipe in that gap waits here for the drag's verdict.
+  const dragOpenRef = useRef(false);
+  const queuedStepRef = useRef<0 | 1 | -1>(0);
   const releasePressRef = useRef<(() => void) | null>(null);
 
   useEffect(() => () => releasePressRef.current?.(), []);
@@ -128,6 +138,9 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
     setTimeout(() => {
       draggedRef.current = false;
     }, 0);
+    dragOpenRef.current = false;
+    const queued = queuedStepRef.current;
+    queuedStepRef.current = 0;
     const w = widthRef.current;
     if (w <= 0) return;
     const resting = -offsetRef.current * w;
@@ -135,7 +148,9 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
     const threshold = w * TURN_SHARE;
     if (displacement < -threshold || info.velocity.x < -FLICK) turn(1);
     else if (displacement > threshold || info.velocity.x > FLICK) turn(-1);
-    else animate(x, resting, { duration: 0.2, ease: EASE });
+    else if (!queued) animate(x, resting, { duration: 0.2, ease: EASE });
+    // A swipe that came and went before this drag was reported counts after it.
+    if (queued) turn(queued);
   };
 
   // A press that motion never turned into a drag: the whole swipe came and
@@ -145,6 +160,7 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     releasePressRef.current?.();
+    pressDraggedRef.current = false;
     const start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     const release = () => {
       window.removeEventListener('pointerup', end);
@@ -154,7 +170,7 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
     const end = (ev: PointerEvent) => {
       release();
       // A real drag is decided by handleDragEnd.
-      if (draggedRef.current) return;
+      if (pressDraggedRef.current) return;
       const w = widthRef.current;
       if (w <= 0) return;
       const dx = ev.clientX - start.x;
@@ -167,10 +183,13 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
         // The click that ends this swipe must not reach the day under it.
         draggedRef.current = true;
         setTimeout(() => {
-          draggedRef.current = false;
+          if (!dragOpenRef.current) draggedRef.current = false;
         }, 0);
-        turn(dx < 0 ? 1 : -1);
-      } else if (Math.abs(x.get() + offsetRef.current * w) > 0.5) {
+        // The drag before it is not reported yet: count this swipe after it,
+        // or its verdict would be read against a month already turned.
+        if (dragOpenRef.current) queuedStepRef.current = dx < 0 ? 1 : -1;
+        else turn(dx < 0 ? 1 : -1);
+      } else if (!dragOpenRef.current && Math.abs(x.get() + offsetRef.current * w) > 0.5) {
         // The press stopped a slide partway: finish it.
         animateTo(offsetRef.current, 0.2);
       }
@@ -197,6 +216,8 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
         dragElastic={0.25}
         onDragStart={() => {
           draggedRef.current = true;
+          pressDraggedRef.current = true;
+          dragOpenRef.current = true;
           // The finger takes the track from a slide still running; the month
           // was already committed when that slide started.
           slideRef.current?.stop();
@@ -226,7 +247,12 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
                 top: 0,
                 width: width > 0 ? width : '100%',
               }}
-              className={cn('px-[2px]', !active && 'pointer-events-none')}
+              data-month-active={active ? '' : undefined}
+              // A month off screen takes no tap on its days, but the panel
+              // itself still takes a press: right after a swipe the track sits
+              // shifted, and a quick second swipe that starts on this panel
+              // must reach the track, not fall through to the frame.
+              className={cn('px-[2px]', !active && '[&_*]:pointer-events-none')}
             >
               {renderMonth(o, active)}
             </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('@/lib/BandContext', () => ({
@@ -49,6 +49,7 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 
 import { CreateEventModal } from '../CreateEventModal';
 import { rememberGigLineup } from '@/lib/gigDefaultLineup';
+import { getBandPricing } from '@/lib/services/pricing';
 
 // Owner, Dec 15: a new gig starts from the band's usual lineup, not just you.
 const roster = ['Leo M.', 'Marta C.', 'Jonah R.', 'Lena P.', 'Sam K.'].map((name, i) => ({
@@ -104,10 +105,9 @@ describe('a new gig’s lineup', () => {
   it('an untouched new gig still just closes once the usual lineup has arrived', async () => {
     const onClose = vi.fn();
     render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} />);
-    await waitFor(
-      () => expect(screen.getAllByRole('checkbox').filter(el => el.getAttribute('aria-checked') === 'true')).toHaveLength(3),
-      { timeout: 5000 },
-    );
+    // The wizard opens on When & where: wait for the price list, which brings the core lineup.
+    await waitFor(() => expect(getBandPricing).toHaveBeenCalled(), { timeout: 5000 });
+    await act(async () => {});
     fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
     expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
