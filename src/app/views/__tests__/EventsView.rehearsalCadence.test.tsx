@@ -71,8 +71,13 @@ describe('Calendar cards: the cadence chip only on repeating rehearsals', () => 
     expect(screen.queryAllByText('ONCE')).toHaveLength(0);
   });
 
-  it('a weekly rehearsal card says WEEKLY', () => {
+  // A repeating rehearsal is one series card (#619): its chip names the day,
+  // "EVERY FRIDAY", which says more than WEEKLY. Still no "ONCE".
+  it('a weekly rehearsal is one series card that names its day', () => {
     renderCalendar([rehearsal({ is_recurring: true, recurrence_rule: { freq: 'weekly', interval: 1 } } as Partial<EventData>)]);
-    expect(screen.getAllByText('WEEKLY').length).toBeGreaterThan(0);
+    const weekday = new Date(`${soon(2)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    expect(screen.getAllByTestId('series-card').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(`EVERY ${weekday}`).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('ONCE')).toHaveLength(0);
   });
 });

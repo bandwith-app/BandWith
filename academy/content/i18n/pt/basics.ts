@@ -1122,9 +1122,9 @@ const basics: AreaText = {
           title: "Crie o show (uns 4 minutos)",
           items: [
             "Toque em **+** no meio da barra de abas e depois em **Novo show** ([[create-a-gig]]).",
-            "Em **Evento e formação**, escolha o tipo de evento e toque nos músicos que vão tocar. Digite o **Cachê** de cada um, ou marque **Cachê a definir** ([[gig-lineup-and-fees]]).",
-            "Em **Data e local**, defina a data, os horários e o **Nome do local**.",
-            "Em **Revisar e confirmar**, adicione músicas em **Setlist e músicas** ([[build-a-setlist]]) e toque em **Criar show**.",
+            "Em **Quando e onde**, defina a data, os horários e o **Nome do local**.",
+            "Em **Quem toca**, toque nos músicos que vão tocar em **Ajustar** e digite o **Cachê** de cada um, ou abra **Cachês** e marque **Cachê a definir** ([[gig-lineup-and-fees]]).",
+            "Adicione músicas em **Setlist e músicas** ([[build-a-setlist]]) e toque em **Criar show**.",
           ],
         },
         {
