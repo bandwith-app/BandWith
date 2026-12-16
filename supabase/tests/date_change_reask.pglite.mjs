@@ -381,6 +381,17 @@ async function moveOneDate(series, from, to, start, venue) {
   const from2 = (await one("SELECT ($1::date + 7)::text d", [from])).d;
   const same = await moveOneDate(ev, from2, from2, null, 'Studio B');
   ok((await status(same, MARTA)).status === 'confirmed' && (await notes(same, MARTA, 'event_invite')).length === 0, 'only this date, same day and time: nothing reset');
+  // #650: "Extend" / Ends (until, count) rewrite the rule with skip_dates kept: the copy made
+  // earlier is not asked again, even with the move's flag still set in that transaction.
+  await db.query("UPDATE event_members SET status = 'confirmed' WHERE event_id = $1", [copy]);
+  await as(ADA, "UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('until', '2099-12-31') WHERE id = $1", [ev]);
+  await db.exec('BEGIN');
+  await db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${ADA}","role":"authenticated"}', true)`);
+  await db.query(`SELECT set_config('bw.skip_moved_to', $1, true)`, [copy]);
+  await db.query("UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('count', 40) WHERE id = $1", [ev]);
+  await db.exec('COMMIT');
+  ok((await status(copy, MARTA)).status === 'confirmed' && (await notes(copy, MARTA, 'event_invite')).length === 1,
+     'an Extend / Ends edit later: the moved date is not asked again (no new skip date)');
   // A date deleted (no copy): nothing.
   const from3 = (await one("SELECT ($1::date + 14)::text d", [from])).d;
   await as(ADA, "UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('skip_dates', recurrence_rule->'skip_dates' || jsonb_build_array($2::text)) WHERE id = $1", [ev, from3]);
