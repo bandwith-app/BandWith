@@ -340,6 +340,58 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
   return sync;
 }
 
+// ── Simplified chords (owner 12-16, per musician, per device) ─────────────
+
+/** The bar a tick falls in. */
+const barAtTick = (ticksAt: number[], tick: number) => {
+  let b = 0;
+  while (b + 2 < ticksAt.length && ticksAt[b + 1] <= tick + 1e-9) b++;
+  return b;
+};
+
+/**
+ * Passing chords: drawn tokens whose chord lasts a beat or less, every time it is played. Each
+ * chord is measured to the next chord (a lyric line's last chord rings on into the next line),
+ * the last one to its own end. Keys as drawn (ChordEvent.key); a repeat sign's cell is not a
+ * token, so it is never hidden.
+ */
+export function passingChords(sync: ChordSync): { chart: Set<string>; lyric: Set<string> } {
+  const pick = (events: ChordEvent[]) => {
+    const passing = new Set<string>();
+    const held = new Set<string>();
+    events.forEach((e, k) => {
+      if (!e.key) return;
+      const next = events[k + 1];
+      const len = (next ? next.tick : e.end) - e.tick;
+      const beat = sync.beatTicks[barAtTick(sync.ticksAt, e.tick)] ?? 1;
+      (len <= beat + 1e-9 ? passing : held).add(e.key);
+    });
+    for (const k of held) passing.delete(k);
+    return passing;
+  };
+  const chart = pick(sync.chart);
+  for (const k of chart) if (k.split(':').length !== 3) chart.delete(k);
+  return { chart, lyric: pick(sync.lyric) };
+}
+
+/** The sync without its passing chords: the chord before rings on (NOW, NEXT and Big chords skip them). */
+export function simplifyChordSync(sync: ChordSync): ChordSync {
+  const hidden = passingChords(sync);
+  const drop = (events: ChordEvent[], keys: Set<string>) => {
+    const out: ChordEvent[] = [];
+    for (const e of events) {
+      if (e.key && keys.has(e.key)) {
+        const prev = out[out.length - 1];
+        if (prev && prev.end >= e.tick - 1e-9) prev.end = Math.max(prev.end, e.end);
+        continue;
+      }
+      out.push({ ...e });
+    }
+    return out;
+  };
+  return { ...sync, chart: drop(sync.chart, hidden.chart), lyric: drop(sync.lyric, hidden.lyric) };
+}
+
 export interface ChordAt {
   chord: string;
   key: string | null;
