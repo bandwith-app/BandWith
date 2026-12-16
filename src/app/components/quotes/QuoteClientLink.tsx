@@ -395,6 +395,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const linkFinal = link.status === 'accepted' || link.status === 'declined';
   const status = linkFinal ? link.status : quote.status === 'ACCEPTED' ? 'accepted' : quote.status === 'DECLINED' ? 'declined' : link.status;
   const answeredInApp = !linkFinal && status !== link.status;
+  // 245: the option the client chose on the page (the server keeps its id on the quote).
+  const chosen = quote.acceptedOptionId ? quote.quoteOptions?.find((o) => o.id === quote.acceptedOptionId) : undefined;
+  const chosenOption = chosen ? chosen.name || chosen.label || chosen.lineupLabel || null : null;
   const final = status === 'accepted' || status === 'declined';
   const steps: { key: string; label: string; done: boolean; current: boolean }[] = [
     { key: 'sent', label: t('Sent'), done: true, current: status === 'sent' },
@@ -456,6 +459,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                   n: link.accepted_version ?? link.version,
                 })}
           </p>
+          {/* 245 (point 8): the option the client chose on the page; the quote is that option now. */}
+          {chosenOption && (
+            <p className="bw-label-md" data-testid="quote-chosen-option">
+              {t('The client chose {option}', { option: chosenOption })}
+            </p>
+          )}
           {!answeredInApp && <p className="bw-body-sm text-sheet-foreground/70">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>}
           <div className="grid grid-cols-1 @min-[420px]:grid-cols-2 gap-2">
             {onCreateGig && (

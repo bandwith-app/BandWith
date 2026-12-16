@@ -1,0 +1,313 @@
+// Local check of migration 245 (point 8: the client chooses an option, and
+// that is the acceptance) without Docker: PGlite with stand-ins for
+// Supabase's auth / vault / net and the public tables the quote link uses.
+// Loads the quote link as it is live (099, 105, 120, 168, 183, 185, 187),
+// runs 245 twice, then checks:
+//   1. a summary with choosable options needs one of them to accept
+//      (BWQ02, nothing written); an unknown option is refused the same way;
+//   2. the chosen option is the acceptance: a final version (version + 1,
+//      in quote_link_versions) with the option's rows, totals and deposit,
+//      without the other options, "chosenOption" on it; the page shows it;
+//   3. the quote takes the option as its main content (subtotal = the
+//      option's all-in fee, its discount, tax and deposit, by 183's totals
+//      trigger), presentation.acceptedOptionId, no more options offered;
+//   4. the admins are told "<client> chose <option> · <total> — accepted",
+//      the client's final email is dispatched once (quote_final, the link);
+//   5. a summary without choosable options (older builds) is accepted as
+//      before with five arguments, and a decline needs no option;
+//   6. one function: the five-argument version is gone, the six-argument one
+//      is granted to anon and authenticated;
+//   7. 245 refuses to run before 187.
+//
+//   mkdir -p /tmp/pgO && cd /tmp/pgO && npm init -y >/dev/null && npm i @electric-sql/pglite@0.5.15
+//   cp <repo>/supabase/tests/quote_option_choice.pglite.mjs . && node quote_option_choice.pglite.mjs <repo>
+//
+// With /dev/null as a third argument 245 is not loaded and its checks fail.
+import { PGlite } from '@electric-sql/pglite';
+import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const UNDER = process.argv[3] ?? `${REPO}/supabase/migrations/245_quote_client_option_choice.sql`;
+const mig = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
+const SETUP = `
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth; CREATE SCHEMA vault; CREATE SCHEMA net; CREATE SCHEMA extensions;
+GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
+CREATE TABLE vault.decrypted_secrets (name text, decrypted_secret text);
+CREATE FUNCTION net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) RETURNS bigint
+  LANGUAGE sql AS $$ SELECT 1::bigint $$;
+
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, preferred_language varchar, notification_preferences jsonb);
+CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
+CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, client_name text, client_email varchar(255), client_phone varchar(50),
+  status varchar(50) DEFAULT 'draft', sent_at timestamptz, viewed_at timestamptz, responded_at timestamptz, accepted_at timestamptz,
+  response_type varchar(20), rejection_reason text, converted_to_event_id uuid, currency varchar(3) DEFAULT 'USD', updated_at timestamptz DEFAULT now(),
+  base_fee numeric DEFAULT 0, custom_items jsonb DEFAULT '[]', total numeric DEFAULT 0, deposit_amount numeric DEFAULT 0,
+  travel_fee numeric DEFAULT 0, sound_fee numeric DEFAULT 0, presentation jsonb, options jsonb, subtotal numeric DEFAULT 0,
+  discount_type varchar(20) DEFAULT 'none', discount_value numeric DEFAULT 0, discount_amount numeric DEFAULT 0,
+  net_amount numeric DEFAULT 0, vat_rate numeric DEFAULT 0, vat_amount numeric DEFAULT 0, vat_exempt boolean DEFAULT false,
+  reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage integer);
+CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid NOT NULL REFERENCES public.quotes(id) ON DELETE CASCADE,
+  user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
+  is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
+CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, payment_status varchar,
+  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), created_at timestamptz DEFAULT now());
+CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text, fee numeric, paid_at timestamptz, role text, PRIMARY KEY (event_id, user_id));
+CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text,
+  title varchar, body text, data jsonb, created_at timestamptz DEFAULT now());
+GRANT SELECT, UPDATE ON public.quotes TO authenticated;
+CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_can_manage_event(p_event_id uuid) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM events e WHERE e.id = p_event_id AND public.bw_is_band_admin(e.band_id)); $f$;
+CREATE FUNCTION public.bw_plan_guard(p_band_id uuid, p_key text, p_add integer DEFAULT 1) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_band_shows_mark(p_band_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT false $f$;
+-- 063's dispatcher, recorded instead of sent.
+CREATE TABLE public.dispatched (type text, data jsonb, at timestamptz DEFAULT clock_timestamp());
+CREATE FUNCTION public.bw_dispatch_email(p_type text, p_data jsonb) RETURNS void LANGUAGE sql SECURITY DEFINER AS $f$
+  INSERT INTO public.dispatched (type, data) VALUES (p_type, p_data) $f$;
+REVOKE ALL ON FUNCTION public.bw_dispatch_email(text, jsonb) FROM PUBLIC, anon, authenticated;
+`;
+
+async function liveDb({ with187 = true } = {}) {
+  const d = new PGlite({ extensions: { pageinspect } });
+  await d.exec(SETUP);
+  await d.exec(mig('099_quote_client_link.sql'));
+  const m105 = mig('105_quote_link_outcome_rider_preview.sql');
+  await d.exec(m105.slice(0, m105.indexOf('-- 3. The rider page')) + '\nCOMMIT;');
+  await d.exec(mig('120_quote_decline_once.sql'));
+  await d.exec(mig('168_quote_balance.sql'));
+  await d.exec(mig('183_quote_page_fixes.sql'));
+  const m071 = mig('071_member_permissions.sql');
+  const a = m071.indexOf('CREATE OR REPLACE FUNCTION public.bw_mark_event_paid');
+  await d.exec(m071.slice(a, m071.indexOf('$$;', m071.indexOf('$$', m071.indexOf('AS $$', a) + 5)) + 3));
+  if (with187) {
+    await d.exec(mig('185_quote_money_fixes.sql'));
+    await d.exec(mig('187_quote_page_lock_balance_sent.sql'));
+  }
+  return d;
+}
+
+const db = await liveDb();
+const q = (sql, p) => db.query(sql, p);
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+ok(true, 'live quote link loaded (099, 105, 120, 168, 183, 185, 187)');
+
+const m = readFileSync(UNDER, 'utf8');
+await db.exec(m);
+await db.exec(m);
+ok(true, 'migration under test runs twice');
+
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [BAND, ADMIN, MEMBER] = [1, 2, 3].map(id);
+await db.exec(`
+INSERT INTO auth.users VALUES ('${ADMIN}'), ('${MEMBER}');
+INSERT INTO profiles (id, preferred_language) VALUES ('${ADMIN}', 'en'), ('${MEMBER}', 'en');
+INSERT INTO bands VALUES ('${BAND}', 'The Night Shift');
+INSERT INTO band_members VALUES ('${BAND}', '${ADMIN}', 'admin', true), ('${BAND}', '${MEMBER}', 'member', true);
+`);
+
+const as = (who) => async (fn) => {
+  await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"${who}","role":"authenticated"}', true); SET LOCAL ROLE authenticated;`);
+  try { const r = await fn(); await db.exec('COMMIT'); return r; } catch (e) { await db.exec('ROLLBACK'); throw e; }
+};
+const asAdmin = as(ADMIN);
+async function asAnon(fn) {
+  await db.exec(`BEGIN; SET LOCAL ROLE anon;`);
+  try { const r = await fn(); await db.exec('COMMIT'); return r; } catch (e) { await db.exec('ROLLBACK'); throw e; }
+}
+const tryIt = (p) => p.then((r) => ({ r }), (e) => ({ e: e.message, code: e.code }));
+const link = (quote) => q(`SELECT * FROM quote_links WHERE quote_id = $1`, [quote]).then((r) => r.rows[0]);
+const quoteRow = (quote) => q(`SELECT * FROM quotes WHERE id = $1`, [quote]).then((r) => r.rows[0]);
+
+// The wizard's options (quotes.options) and the page's choosable ones (snapshot.options).
+const OPTIONS = [
+  { id: 'opt-1', name: '4pc Lineup', label: '4pc Lineup', lineupLabel: '4 Musicians', musiciansCount: 4, grossFee: 3000, discountPercent: 0, vatRate: 10, depositPercentage: 30, totalWithVat: 3300 },
+  { id: 'opt-2', name: '6pc Lineup', label: '6pc Lineup', lineupLabel: '6 Musicians', musiciansCount: 6, grossFee: 4200, discountPercent: 10, vatRate: 10, depositPercentage: 30, totalWithVat: 4158 },
+];
+const choice = (o) => {
+  const sub = o.grossFee;
+  const disc = Math.round(sub * o.discountPercent) / 100;
+  const net = sub - disc;
+  const vat = Math.round(net * o.vatRate) / 100;
+  const total = net + vat;
+  return {
+    items: [{ label: 'MAIN BAND', detail: o.lineupLabel, amount: o.grossFee - 200 }, { label: 'TRAVEL & LOGISTICS', detail: null, amount: 200 }],
+    subtotal: sub, discount: disc, discountNote: disc ? `Package Discount Applied (${o.discountPercent}%)` : null, net,
+    vatLabel: 'Sales tax (10%)', vat, total, totalLabel: `$${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+    deposit: { percent: 30, amount: Math.round(total * 30) / 100 }, lineup: o.lineupLabel,
+  };
+};
+const snapOf = (choosable = true) => JSON.stringify({
+  v: 1, ref: 'Q-2026-0042', title: 'Rooftop wedding', currency: 'USD',
+  items: [{ label: 'MAIN BAND', detail: '5 Musicians', amount: 3400 }, { label: 'TRAVEL & LOGISTICS', detail: null, amount: 200 }],
+  subtotal: 3600, discount: 0, net: 3600, vatLabel: 'Sales tax (10%)', vat: 360, total: 3960, totalLabel: '$3,960.00',
+  deposit: { percent: 30, amount: 1188 }, lineup: '5 Musicians', contentKey: 'k1',
+  options: OPTIONS.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, ...(choosable ? { id: o.id, choice: choice(o) } : {}) })),
+});
+
+// 246's trigger (quote accepted -> members) tells the link page's answers by
+// the link already accepted when the quote's status changes: record what it
+// would see, for both call shapes.
+await db.exec(`
+  CREATE TABLE link_seen (quote_id uuid, link_answered boolean);
+  CREATE FUNCTION rec_link_seen() RETURNS trigger LANGUAGE plpgsql AS $f$
+  BEGIN
+    INSERT INTO link_seen SELECT NEW.id, EXISTS (SELECT 1 FROM quote_links ql
+      WHERE ql.quote_id = NEW.id AND ql.status::text = 'accepted' AND ql.responded_at = now());
+    RETURN NEW;
+  END $f$;
+  CREATE TRIGGER rec_link_seen AFTER UPDATE OF status ON quotes FOR EACH ROW
+    WHEN (lower(coalesce(NEW.status::text, '')) = 'accepted' AND lower(coalesce(OLD.status::text, '')) <> 'accepted')
+    EXECUTE FUNCTION rec_link_seen();`);
+const seen = (quote) => q(`SELECT link_answered FROM link_seen WHERE quote_id = $1`, [quote]).then((r) => r.rows.map((x) => x.link_answered));
+
+let n = 100;
+async function sentQuote({ choosable = true } = {}) {
+  const Q = id(n++);
+  const E = id(n++);
+  await db.exec(`INSERT INTO quotes (id, band_id, client_name, client_email, status, converted_to_event_id, base_fee, travel_fee, subtotal,
+                   discount_type, vat_rate, net_amount, vat_amount, total, deposit_percentage, deposit_amount, options, presentation)
+                 VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', 3400, 200, 3600,
+                   'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(OPTIONS)}', '{"includeProposalSummary": true, "productionTier": "standard"}')`);
+  await db.exec(`INSERT INTO events (id, band_id, quote_id, status, payment_status) VALUES ('${E}', '${BAND}', '${Q}', 'confirmed', 'pending')`);
+  await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, snapOf(choosable)]));
+  await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+  const l = await link(Q);
+  return { Q, E, T: l.token, version: l.version };
+}
+
+// ---------------------------------------------------------------- 1. an option is needed
+{
+  const { Q, T, version } = await sentQuote();
+  const none = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2) v`, [T, version])));
+  ok(none.code === 'BWQ02', `1: accepting without choosing is refused with BWQ02 (${none.code || 'accepted'})`);
+  const wrong = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, 'opt-9') v`, [T, version])));
+  ok(wrong.code === 'BWQ02', `1: an option that is not on the quote is refused the same way (${wrong.code || wrong.e || 'accepted'})`);
+  const l = await link(Q);
+  const r = await quoteRow(Q);
+  ok(l.status === 'sent' && l.version === version && (r.status === 'draft' || r.status === 'sent'),
+    `1: nothing written (${l.status}, v${l.version}, quote ${r.status})`);
+}
+
+// ---------------------------------------------------------------- 2-4. the choice is the acceptance
+{
+  const { Q, T, version } = await sentQuote();
+  const before = (await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c;
+  const res = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'accept', p_name => 'Emma Carter', p_reason => NULL, p_version => $2, p_option => 'opt-2') v`, [T, version])));
+  const v = res.r?.rows[0]?.v;
+  const sawB = await seen(Q);
+  ok(sawB.length === 1 && sawB[0] === true, `2: six named arguments reach the new respond; the link is written before the quote (${JSON.stringify(sawB)})`);
+  ok(!res.e && v?.status === 'accepted', `2: choosing option B accepts the quote (${res.e || v?.status})`);
+  const l = await link(Q);
+  ok(l.version === version + 1 && l.accepted_version === version + 1, `2: a new final version (v${version} -> v${l.version}, accepted v${l.accepted_version})`);
+  const fin = l.accepted_snapshot;
+  ok(fin && !('options' in fin) && fin.chosenOption?.id === 'opt-2' && fin.chosenOption?.label === '6pc Lineup' && fin.chosenOption?.of === 2,
+    `2: the final summary has no other options and names the choice (${JSON.stringify(fin?.chosenOption)})`);
+  ok(Number(fin?.total) === 4158 && Number(fin?.subtotal) === 4200 && Number(fin?.discount) === 420 && fin?.lineup === '6 Musicians'
+     && Number(fin?.deposit?.amount) === 1247.4 && fin?.items?.[0]?.amount === 4000,
+    `2: with option B's rows, totals, lineup and deposit (${fin?.total}, ${fin?.subtotal}, ${fin?.discount}, ${fin?.deposit?.amount})`);
+  ok(fin?.ref === 'Q-2026-0042' && fin?.title === 'Rooftop wedding', '2: the rest of the summary stays (ref, title)');
+  const hist = (await q(`SELECT version, snapshot FROM quote_link_versions WHERE quote_id = $1 ORDER BY version`, [Q])).rows;
+  ok(hist.length === 2 && hist[1].version === version + 1 && hist[1].snapshot?.chosenOption?.id === 'opt-2',
+    `2: the final version is in the history too (${hist.map((h) => h.version).join(',')})`);
+  ok(v?.quote?.chosenOption?.id === 'opt-2' && Number(v?.quote?.total) === 4158 && v?.version === version + 1,
+    `2: the page shows the final version (${v?.quote?.total}, v${v?.version})`);
+  ok(l.accepted_pdf_url === null, '2: the multi-option PDF is not the accepted PDF');
+
+  // 3. The quote takes option B.
+  const r = await quoteRow(Q);
+  ok(r.status === 'accepted' && Number(r.subtotal) === 4200 && r.discount_type === 'percentage' && Number(r.discount_value) === 10
+     && Number(r.discount_amount) === 420 && Number(r.net_amount) === 3780 && Number(r.vat_amount) === 378 && Number(r.total) === 4158
+     && Number(r.deposit_amount) === 1247.4,
+    `3: the quote's totals are option B's (${r.status}, ${r.subtotal}, ${r.discount_amount}, ${r.vat_amount}, ${r.total}, ${r.deposit_amount})`);
+  ok(Number(r.base_fee) === 4000 && Number(r.travel_fee) === 200, `3: the lineup fee moves by the difference, the extras stay (${r.base_fee}, ${r.travel_fee})`);
+  ok(r.presentation?.acceptedOptionId === 'opt-2' && r.presentation?.includeProposalSummary === false && r.presentation?.productionTier === 'standard',
+    `3: presentation remembers the choice and stops offering options (${JSON.stringify(r.presentation)})`);
+
+  // 4. Admins told, final email dispatched once.
+  const notes = (await q(`SELECT user_id, title, data FROM notifications WHERE data ->> 'quote_id' = $1 AND type = 'quote_accepted'`, [Q])).rows;
+  ok(notes.length === 1 && notes[0].user_id === ADMIN && notes[0].title === 'Emma Carter chose 6pc Lineup · $4,158.00 — accepted'
+     && notes[0].data?.option === '6pc Lineup' && notes[0].data?.source === 'quote_link'
+     && notes[0].data?.total === '6pc Lineup · $4,158.00',
+    `4: the admin (only) is told who chose what (${notes.map((x) => x.title).join(' | ')})`);
+  const sent = (await q(`SELECT type, data FROM dispatched ORDER BY at`)).rows.slice(before);
+  ok(sent.length === 1 && sent[0].type === 'quote_final' && sent[0].data?.linkId === l.id && sent[0].data?.version === version + 1,
+    `4: the final quote email is dispatched once, for this link (${JSON.stringify(sent)})`);
+
+  // A second tap: nothing new.
+  const again = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, 'opt-1') v`, [T, version])));
+  const l2 = await link(Q);
+  const sent2 = (await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c;
+  ok(!again.e && l2.version === version + 1 && l2.accepted_snapshot?.chosenOption?.id === 'opt-2' && sent2 === before + 1,
+    `4: a second tap (even on another option) changes nothing and sends nothing (${again.e || l2.accepted_snapshot?.chosenOption?.id}, ${sent2 - before})`);
+}
+
+// ---------------------------------------------------------------- 5. older summaries, decline
+{
+  const { Q, T, version } = await sentQuote({ choosable: false });
+  const before = (await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c;
+  const res = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'accept', p_name => 'Emma Carter', p_reason => NULL, p_version => $2) v`, [T, version])));
+  const l = await link(Q);
+  const r = await quoteRow(Q);
+  ok(!res.e && l.status === 'accepted' && l.version === version && l.accepted_version === version && Number(r.total) === 3960,
+    `5: a summary without choosable options is accepted as before, five arguments by name (${res.e || l.status}, v${l.version}, ${r.total})`);
+  const notes = (await q(`SELECT title FROM notifications WHERE data ->> 'quote_id' = $1`, [Q])).rows;
+  ok(notes.length === 1 && notes[0].title === 'Emma Carter accepted the quote', `5: the old notification (${notes.map((x) => x.title)})`);
+  const saw = await seen(Q);
+  ok(saw.length === 1 && saw[0] === true, `5: the old call shape still writes the link before the quote (${JSON.stringify(saw)})`);
+  ok((await q(`SELECT count(*)::int c FROM dispatched`)).rows[0].c === before, '5: no final email for an old-style acceptance');
+}
+{
+  const { Q, T, version } = await sentQuote();
+  const res = await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'decline', NULL, 'Too much for us', $2) v`, [T, version])));
+  const l = await link(Q);
+  ok(!res.e && l.status === 'declined' && l.version === version, `5: a decline needs no option (${res.e || l.status})`);
+}
+
+// ---------------------------------------------------------------- 6. two call shapes, both granted
+{
+  const fns = (await q(`SELECT p.oid::regprocedure::text AS sig,
+                                has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
+                                has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth
+                           FROM pg_proc p WHERE p.proname = 'bw_quote_link_respond'`)).rows;
+  const six = fns.find((f) => /integer, ?text\)$/.test(f.sig));
+  const five = fns.find((f) => /integer\)$/.test(f.sig));
+  ok(fns.length === 2 && six?.anon && six?.auth && five?.anon && five?.auth,
+    `6: 187's five-argument respond is kept next to the six-argument one, both for anon and authenticated (${fns.map((f) => `${f.sig} ${f.anon}/${f.auth}`).join('; ')})`);
+  const noDefault = (await q(`SELECT pronargdefaults AS d FROM pg_proc WHERE oid = 'public.bw_quote_link_respond(text,text,text,text,integer,text)'::regprocedure`)).rows[0].d;
+  ok(noDefault === 0, `6: the six-argument one has no defaults, so a five-argument call is never ambiguous (${noDefault})`);
+  // The shapes the page and older pages send: 2, 4 and 5 named arguments.
+  const { T, version } = await sentQuote({ choosable: false });
+  const shapes = [];
+  for (const sql of [
+    `SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'decline') v`,
+    `SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'decline', p_name => NULL, p_reason => 'Other date') v`,
+  ]) shapes.push(await tryIt(asAnon(() => q(sql, [T]))));
+  shapes.push(await tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond(p_token => $1, p_action => 'accept', p_name => 'Emma Carter', p_reason => NULL, p_version => $2) v`, [T, version]))));
+  ok(shapes.every((x) => !x.e), `6: two, four and five named arguments all resolve (${shapes.map((x) => x.e || 'ok').join(', ')})`);
+  const helper = (await q(`SELECT has_function_privilege('anon', 'public.bw_quote_snapshot_choosable(jsonb)', 'EXECUTE') a`).catch(() => ({ rows: [{ a: null }] }))).rows[0].a;
+  ok(helper === false, `6: the helper is not callable by anon (${helper})`);
+}
+
+// ---------------------------------------------------------------- 7. needs 187
+{
+  const bare = await liveDb({ with187: false });
+  const r = await bare.exec(m).then(() => null, (e) => e.message);
+  ok(!!r && /245 needs 187/.test(r), `7: 245 without 187 first: refused (${r})`);
+}
+
+console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');
+process.exit(fails ? 1 : 0);

@@ -28,8 +28,8 @@ const business: AreaText = {
             "Al passo 1, **EVENTO E FORMAZIONE**, scrivi il **Nome del cliente** e, se vuoi, un **Titolo dell’evento**. Senza titolo, il preventivo prende il nome dal tipo di evento e dal cliente, per esempio “Matrimonio - Emma Parker”.",
             "Scegli il **Tipo di evento**: **Matrimonio**, **Aziendale**, **Festa privata**, **Festival**, **Club**, **Pub** o **Altro**.",
             "Controlla la formazione sotto **Pacchetto formazione**. I musicisti e i loro compensi arrivano dal tuo [[pricing-sheet|listino prezzi]]; tocca **Modifica** per cambiare chi suona e ogni compenso.",
-            "Aggiungi le etichette che servono in **Set extra e aggiunte (facoltativo)**, e l’**Email del cliente** e il **Telefono del cliente** se li hai. L’email serve poi per mandare il preventivo via email.",
-            "Tocca **Avanti**. Al passo 2, **DATA E LOCALE**, cerca il **Locale / luogo**, scegli la **Data dell’evento**, gli orari di **Inizio** e **Fine**, il **Numero di set** e i **Min. per set**, e il **Numero di ospiti (facoltativo)**.",
+            "Aggiungi le etichette che servono in **Set extra e aggiunte (facoltativo)**, oppure tocca **Richiesta personalizzata** per qualcosa che il tuo catalogo non ha (nome, prezzo e quantità, solo per questo preventivo), e l’**Email del cliente** e il **Telefono del cliente** se li hai. L’email serve poi per mandare il preventivo via email.",
+            "Tocca **Avanti**. Al passo 2, **DATA E LOCALE**, cerca il **Locale / luogo** o tocca uno dei locali recenti della band (dai suoi gig e preventivi, il più recente per primo) o **Da def.**, scegli la **Data dell’evento**, gli orari di **Inizio** e **Fine**, il **Numero di set** e i **Min. per set**, e il **Numero di ospiti (facoltativo)**.",
             "Tocca **Avanti**. Il passo 3, **RIEPILOGO E CONFERMA**, mostra il riepilogo e il **Dettaglio**. Apri **Fatturazione, sconti, IVA e acconto**, **Produzione e viaggio** o **Proposta a più opzioni e condizioni** per rifinirli.",
             "Tocca **Salva e condividi**. Il preventivo riceve il suo numero (per esempio Q-2026-0014) e si apre la schermata di condivisione, vedi [[share-a-quote]].",
           ],
@@ -74,9 +74,9 @@ const business: AreaText = {
             ["Base della formazione", "Passo 1, **Pacchetto formazione**. Con i pacchetti fissi scegli **Solo**, **Duo**, **Trio**, **Band al completo** o uno dei tuoi pacchetti. Con il prezzo a musicista, tocca **Modifica** per aggiungere o togliere musicisti e scrivi ogni **Compenso di {name}**."],
             ["Compenso base manuale", "Pannello **Fatturazione, sconti, IVA e acconto**, campo **Compenso base manuale**: sostituisce la base della formazione calcolata."],
             ["Set extra e aggiunte", "Etichette del passo 1 prese dal tuo catalogo. Le voci a persona seguono il numero di musicisti; quelle a km seguono la distanza del viaggio."],
-            ["Voci personalizzate", "Pannello **Produzione e viaggio**, **Set scelti e voci personalizzate**: tocca **Aggiungi voce**. La nuova riga parte vuota, senza nome e con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
+            ["Voci personalizzate", "Passo 1, **Richiesta personalizzata** sotto **Set extra e aggiunte**: scrivi **Nome della richiesta**, **Prezzo** e **Quantità** e tocca **Aggiungi**; tocca la nuova etichetta per cambiarla o **Rimuovi**. Oppure nel pannello **Produzione e viaggio**, **Set scelti e voci personalizzate**: tocca **Aggiungi voce**. La nuova riga parte vuota, senza nome e con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
             ["Audio e luci", "Pannello **Produzione e viaggio**, **Produzione audio e luci**: **Incluso nella base** o **Costo a parte**, livello **PA standard**, **PA pro** o **PA cliente**, e il **Costo produzione**."],
-            ["Viaggio", "Il passo 2 calcola la distanza di sola andata dalla tua base quando scegli un locale. In **Viaggio e trasporto** scegli **Incluso**, **Costo a parte** o **Dal cliente**, e regola la distanza o il **Costo viaggio**."],
+            ["Viaggio", "Il passo 2 calcola la distanza di sola andata dalla tua base quando scegli un locale; la riga sotto dice **Dalla sede della band:** e il luogo, e **Cambia** apre **Viaggio e audio** nel tuo listino prezzi per spostarla. **Da def.** azzera la distanza. In **Viaggio e trasporto** scegli **Incluso**, **Costo a parte** o **Dal cliente**, e regola la distanza o il **Costo viaggio**."],
             ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il **Costo alloggio**."],
           ],
         },
@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto.",
+            "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -203,7 +203,7 @@ const business: AreaText = {
       keywords: ["tariffe", "listino", "motore preventivi universale", "impostazioni band", "pacchetti", "catalogo", "chilometri", "prezzi stagionali", "ricarico", "cassa band"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Motore preventivi universale”." },
+        { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Impostazioni band”." },
         { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche." },
         {
           type: "table",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Un saluto con il nome della band, titolo e numero del preventivo, data, orario, locale, città, ospiti, formazione e musica.",
             "**Cosa comprende**: le voci, subtotale, sconto, IVA, totale, acconto e data di validità, più opzioni, note e condizioni. Un pulsante **Scarica il PDF**.",
+            "**Scegli la tua opzione** (preventivo con opzioni): le opzioni come schede con totale e acconto; scegliendone una, il preventivo mostra quell’opzione. Accettando si accetta l’opzione scelta.",
             "**Ti va bene?**: per accettare, il cliente scrive **Nome e cognome**, spunta “Accetto questo preventivo ({ref}, versione {n}).” e tocca **Accetta il preventivo**.",
             "**Rifiuta il preventivo**: un motivo facoltativo, poi **Rifiuta**.",
             "**Domande o modifiche?**: il cliente scrive un messaggio e tocca **Invia messaggio**. La tua risposta compare nella stessa pagina.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Hai modificato il preventivo dopo l’invio", "“Aggiornato il {date}”. Se aveva la pagina aperta, accettando vede “Il preventivo è appena stato aggiornato.” e non viene registrato nulla finché non controlla la nuova versione."],
             ["Accettato", "“Accettato. Grazie!” con chi e quando. Accetta e rifiuta spariscono; può ancora scriverti."],
+            ["Accettato con un’opzione", "“Opzione accettata: {option}”. Il preventivo ora è quell’opzione e il cliente riceve per email il preventivo definitivo."],
             ["Rifiutato", "“Hai rifiutato questo preventivo.” Può ancora accettarlo o scriverti."],
             ["Data di validità superata", "“Questo preventivo è scaduto il {date}.” Accetta e rifiuta spariscono; può scriverti."],
             ["Link sostituito o disattivato", "“Questo link non funziona.” e l’invito a chiederne uno nuovo alla band."],

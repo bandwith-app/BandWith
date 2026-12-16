@@ -21,6 +21,7 @@ import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
 import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
+import { icon } from './quote/icons';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -57,7 +58,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗');
+const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, icon('arrowUpRight'));
 
 // ---------------------------------------------------------------- formatting
 
@@ -91,7 +92,7 @@ const money = (n: number, cur = currency) => {
 type Api = {
   seen: () => Promise<QuoteLinkView | null>;
   view: () => Promise<QuoteLinkView | null>;
-  respond: (action: 'accept' | 'decline', name: string | null, reason: string | null, version: number) => Promise<QuoteLinkView | null>;
+  respond: (action: 'accept' | 'decline', name: string | null, reason: string | null, version: number, option?: string | null) => Promise<QuoteLinkView | null>;
   message: (body: string) => Promise<QuoteLinkView | null>;
 };
 
@@ -126,8 +127,9 @@ const remoteApi: Api = {
     previewKey
       ? rpc('bw_quote_link_preview', { p_token: token, p_key: previewKey })
       : rpc('bw_quote_link_view', { p_token: token }),
-  respond: (action, name, reason, version) =>
-    rpc('bw_quote_link_respond', { p_token: token, p_action: action, p_name: name, p_reason: reason, p_version: version }),
+  // 245: the option only when there is one (a server before 245 has no p_option).
+  respond: (action, name, reason, version, option) =>
+    rpc('bw_quote_link_respond', { p_token: token, p_action: action, p_name: name, p_reason: reason, p_version: version, ...(option ? { p_option: option } : {}) }),
   message: (body) => rpc('bw_quote_link_message', { p_token: token, p_body: body }),
 };
 let api: Api = remoteApi;
@@ -137,10 +139,27 @@ let view: QuoteLinkView | null = null;
 let offline = false;
 let busy = false;
 let failure: string | null = null;
-let fieldError: { field: 'name' | 'check'; text: string } | null = null;
+let fieldError: { field: 'name' | 'check' | 'option'; text: string } | null = null;
 let stale = false;
 // Typed text survives re-renders.
-const draft = { name: '', checked: false, reason: '', message: '' };
+const draft = { name: '', checked: false, reason: '', message: '', option: '' };
+
+/** 245 (point 8): options the client chooses from; choosing one is the acceptance. */
+function choosable(q: ClientQuoteSnapshot | null | undefined): boolean {
+  const opts = q?.options;
+  return !!opts && opts.length > 1 && opts.every((o) => !!o.id && !!o.choice);
+}
+
+/** The option picked on this version, if it is still offered. */
+function pickedOption(q: ClientQuoteSnapshot) {
+  return choosable(q) ? q.options!.find((o) => o.id === draft.option) ?? null : null;
+}
+
+/** The quote as it reads with the option picked: its rows, totals and deposit. */
+function shown(v: QuoteLinkView): ClientQuoteSnapshot {
+  const o = v.status !== 'accepted' ? pickedOption(v.quote) : null;
+  return o?.choice ? { ...v.quote, ...o.choice } : v.quote;
+}
 
 function readFields() {
   const v = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value;
@@ -149,6 +168,8 @@ function readFields() {
   draft.message = v('message') ?? draft.message;
   const box = document.getElementById('acc-check') as HTMLInputElement | null;
   if (box) draft.checked = box.checked;
+  const picked = document.querySelector<HTMLInputElement>('input[name="quote-option"]:checked');
+  if (picked) draft.option = picked.value;
 }
 
 /**
@@ -193,6 +214,11 @@ async function act(run: () => Promise<QuoteLinkView | null>, focus?: string) {
     if (e instanceof RpcError && e.code === 'BWQ01' && view) {
       // 187 round 10: the band cancelled or deleted the date meanwhile; nothing was recorded.
       view = { ...view, unavailable: true };
+    } else if (e instanceof RpcError && e.code === 'BWQ02') {
+      // 245: the option is not on the quote any more (a new version): nothing was recorded.
+      draft.option = '';
+      fieldError = { field: 'option', text: S.optionsChanged };
+      applyView(await api.view().catch(() => null));
     } else {
       failure = e instanceof RpcError && e.code === '54000' ? S.tooMany : S.error;
     }
@@ -205,15 +231,18 @@ async function act(run: () => Promise<QuoteLinkView | null>, focus?: string) {
 function accept() {
   readFields();
   fieldError = null;
-  if (draft.name.trim().length < 2) fieldError = { field: 'name', text: S.needName };
+  const option = pickedOption(view!.quote);
+  if (choosable(view!.quote) && !option) fieldError = { field: 'option', text: S.needOption };
+  else if (draft.name.trim().length < 2) fieldError = { field: 'name', text: S.needName };
   else if (!draft.checked) fieldError = { field: 'check', text: S.needCheck };
   if (fieldError) {
     render();
-    document.getElementById(fieldError.field === 'name' ? 'acc-name' : 'acc-check')?.focus();
+    const target = fieldError.field === 'option' ? 'quote-options' : fieldError.field === 'name' ? 'acc-name' : 'acc-check';
+    (document.getElementById(target)?.querySelector<HTMLElement>('input') ?? document.getElementById(target))?.focus();
     return;
   }
   const version = view!.version;
-  void act(() => api.respond('accept', draft.name.trim(), null, version));
+  void act(() => api.respond('accept', draft.name.trim(), null, version, option?.id ?? null));
 }
 
 function decline() {
@@ -363,7 +392,7 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
         { class: `step ${state}`, 'data-step': key, 'data-state': state },
         h('span', { class: 'n', 'aria-hidden': 'true' }, String(++n).padStart(2, '0')),
         h('div', {}, h('b', {}, title), note ? h('small', {}, note) : null),
-        h('span', { class: 'st' }, label, state === 'done' ? h('span', { 'aria-hidden': 'true' }, ' ✓') : null),
+        h('span', { class: 'st' }, label, state === 'done' ? icon('check', 12) : null),
       ),
     );
   };
@@ -481,7 +510,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
 
   const card = h('section', { class: 'card' }, h('h2', {}, S.itemsTitle), list, totals);
   if (q.discountNote) card.append(h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, q.discountNote));
-  if (q.options && q.options.length > 1) {
+  if (q.options && q.options.length > 1 && !(choosable(q) && answerable(v))) {
     const opts = h('ul', { class: 'items' });
     for (const o of q.options) {
       opts.append(h('li', {}, h('div', { class: 'what' }, h('b', {}, o.label), o.detail ? h('span', {}, o.detail) : null), h('div', { class: 'amt' }, money(o.total))));
@@ -762,6 +791,10 @@ function statusCard(v: QuoteLinkView) {
       h('h2', { 'data-focus': true, tabindex: '-1' }, S.acceptedTitle),
       // No name: the band recorded the client's yes (by phone, in person).
       h('p', {}, fill(v.accepted_name ? S.acceptedBody : S.acceptedBodyBand, at)),
+      // 245: the option the client chose.
+      v.quote.chosenOption?.label
+        ? h('p', { 'data-testid': 'accepted-option' }, h('b', {}, fill(S.acceptedChoice, { option: v.quote.chosenOption.label })))
+        : null,
       h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, S.acceptedLegal),
     );
   }
@@ -793,8 +826,52 @@ function statusCard(v: QuoteLinkView) {
   return null;
 }
 
+/** The client can still answer (accept or decline) on this page. */
+const answerable = (v: QuoteLinkView) => !(v.status === 'accepted' || v.expired || v.unavailable);
+
+/** 245: the options as cards; the one picked is what "I accept" accepts. */
+function optionCards(v: QuoteLinkView) {
+  const q = v.quote;
+  if (!choosable(q)) return null;
+  const picked = pickedOption(q);
+  const invalid = fieldError?.field === 'option';
+  const cards = q.options!.map((o, i) => {
+    const input = h('input', {
+      type: 'radio',
+      name: 'quote-option',
+      value: o.id!,
+      id: `quote-option-${i}`,
+      ...(invalid ? { 'aria-describedby': 'option-err' } : {}),
+      onchange: () => {
+        draft.option = o.id!;
+        if (fieldError?.field === 'option') fieldError = null;
+        readFields();
+        render();
+        document.getElementById(`quote-option-${i}`)?.focus();
+      },
+    }) as HTMLInputElement;
+    input.checked = picked?.id === o.id;
+    const dep = o.choice?.deposit && o.choice.deposit.amount > 0 ? fill(S.deposit, { percent: o.choice.deposit.percent }) + ` · ${money(o.choice.deposit.amount)}` : null;
+    return h(
+      'label',
+      { class: `opt${input.checked ? ' on' : ''}`, for: `quote-option-${i}`, 'data-testid': 'quote-option' },
+      input,
+      h('span', { class: 'what' }, h('b', {}, o.label), o.detail ? h('span', {}, o.detail) : null, dep ? h('span', {}, dep) : null),
+      h('span', { class: 'amt' }, money(o.choice?.total ?? o.total), input.checked ? h('span', { class: 'kicker' }, S.chosen) : null),
+    );
+  });
+  return h(
+    'fieldset',
+    { class: 'opts', id: 'quote-options', tabindex: '-1', ...(invalid ? { 'aria-invalid': 'true' } : {}) },
+    h('legend', { class: 'kicker' }, S.chooseTitle),
+    h('p', { class: 'mute', style: 'font-size:14px;line-height:20px;margin:4px 0 0' }, S.chooseNote),
+    ...cards,
+    invalid ? h('p', { class: 'err', id: 'option-err', role: 'alert' }, fieldError!.text) : null,
+  );
+}
+
 function answerCard(v: QuoteLinkView) {
-  if (v.status === 'accepted' || v.expired || v.unavailable) return null;
+  if (!answerable(v)) return null;
   const err = (field: 'name' | 'check') => (fieldError?.field === field ? h('p', { class: 'err', id: `${field}-err`, role: 'alert' }, fieldError.text) : null);
   const name = h('input', {
     id: 'acc-name',
@@ -814,14 +891,15 @@ function answerCard(v: QuoteLinkView) {
     'section',
     { class: 'card' },
     h('h2', v.status === 'declined' || stale ? {} : { 'data-focus': true, tabindex: '-1' }, S.question),
+    optionCards(v),
     h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'acc-name' }, S.nameLabel), name),
     err('name'),
     h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.checkLabel, vars(v)))),
     err('check'),
     h('div', { class: 'stack' }, h('button', { class: 'btn acc', type: 'button', disabled, onclick: accept }, S.accept, arrow())),
     // 168: the deposit asked to confirm the date, named before the client accepts.
-    v.quote.deposit && v.quote.deposit.amount > 0
-      ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(S.acceptDeposit, { ...vars(v), amount: money(v.quote.deposit.amount) }))
+    shown(v).deposit && shown(v).deposit!.amount > 0
+      ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(S.acceptDeposit, { ...vars(v), amount: money(shown(v).deposit!.amount) }))
       : null,
     h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.acceptNote, vars(v))),
     v.status !== 'declined'
@@ -914,15 +992,17 @@ function render() {
       side = deposit;
     }
     if (v.status !== 'accepted') col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
-    col.push(quoteTicket(v, v.quote, 'h1'));
-    const steps = stepsCard(v, v.quote);
+    // 245: with an option picked, the quote reads as that option.
+    const q = shown(v);
+    col.push(quoteTicket(v, q, 'h1'));
+    const steps = stepsCard(v, q);
     if (steps) col.push(steps);
-    col.push(quoteCard(v, v.quote));
+    col.push(quoteCard(v, q));
     const answer = answerCard(v);
     if (answer) {
       side = answer;
       barTarget = answer;
-      if (v.status !== 'declined') bar = actionBar(S.total, money(v.quote.total), S.acceptShort, '#acc-name');
+      if (v.status !== 'declined') bar = actionBar(S.total, money(q.total), S.acceptShort, choosable(v.quote) && !pickedOption(v.quote) ? '#quote-options' : '#acc-name');
     }
   }
   const after: Node[] = [];
