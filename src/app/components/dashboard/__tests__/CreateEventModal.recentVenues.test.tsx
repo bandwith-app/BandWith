@@ -81,9 +81,9 @@ const draftAt = (step: number, state: Record<string, unknown> = {}) => ({
 afterEach(() => cleanup());
 
 
-describe('step 2 venue chips', () => {
+describe('venue chips on When & where (step 1)', () => {
   it('offers TBD and the band\u2019s recent venues, never made-up ones', async () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
     const group = await screen.findByRole('group', { name: 'Recent venues' });
     await waitFor(() => expect(group.textContent).toContain('Blue Note'));
     expect(group.textContent).toContain('Brooklyn Bowl');
@@ -94,7 +94,7 @@ describe('step 2 venue chips', () => {
 
   it('a recent venue fills its address and city', async () => {
     const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(1, { details: { title: '', clientName: '', date: '2099-12-01', startTime: '21:00', endTime: '23:30', venue: '' } }) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(0, { details: { title: '', clientName: '', date: '2099-12-01', startTime: '21:00', endTime: '23:30', venue: '' } }) as any} currentUserId="me" bandMembers={roster} />);
     fireEvent.click(await screen.findByRole('button', { name: /Blue Note/ }));
     expect(screen.getByRole('button', { name: /Blue Note/ }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByText('Next'));
