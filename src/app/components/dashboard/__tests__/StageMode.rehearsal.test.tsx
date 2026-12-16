@@ -72,6 +72,9 @@ describe('Stage mode on a rehearsal (live mode)', () => {
 
 describe('Stage mode on a gig (unchanged)', () => {
   it('keeps its name, the run of show and striking songs off for tonight', () => {
+    // The afternoon of the gig: the show is still ahead (after it the header shrinks, W-13).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 16, 14, 0));
     render(
       <StageMode title="Rooftop Session" dateLabel="Mon 16 Nov" date="2026-11-16" steps={STEPS} songs={songs} live={leader()} onClose={vi.fn()} />,
     );
@@ -81,6 +84,7 @@ describe('Stage mode on a gig (unchanged)', () => {
     for (const label of ['Load in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
     expect(screen.getByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
+    vi.useRealTimers();
   });
 
   it('with no setlist says so for the gig', () => {

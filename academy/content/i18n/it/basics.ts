@@ -1123,9 +1123,9 @@ const basics: AreaText = {
           title: "Crea il gig (circa 4 minuti)",
           items: [
             "Tocca **+** al centro della barra delle schede, poi **Nuovo gig** ([[create-a-gig]]).",
-            "In **Evento e formazione**, scegli il tipo di evento e tocca i musicisti che suonano. Scrivi il **Compenso** di ciascuno, oppure spunta **Compenso da definire** ([[gig-lineup-and-fees]]).",
-            "In **Data e locale**, imposta data, orari e **Nome del locale**.",
-            "In **Controlla e conferma**, aggiungi i brani sotto **Scaletta e brani** ([[build-a-setlist]]), poi tocca **Crea gig**.",
+            "In **Quando e dove**, imposta data, orari e **Nome del locale**.",
+            "In **Chi suona**, tocca i musicisti che suonano sotto **Modifica** e scrivi il **Compenso** di ciascuno, oppure apri **Compensi** e spunta **Compenso da definire** ([[gig-lineup-and-fees]]).",
+            "Aggiungi i brani sotto **Scaletta e brani** ([[build-a-setlist]]), poi tocca **Crea gig**.",
           ],
         },
         {

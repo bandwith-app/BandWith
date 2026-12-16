@@ -66,7 +66,7 @@ async function expectSongOnly(app: App, song: string, text: RegExp) {
     await expect(display.getByText(song, { exact: true }).filter({ visible: true })).toHaveCount(1);
     await expect(deck.getByRole('tablist')).toHaveCount(0);
     const names = await deck.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()));
-    expect(names.map((n) => (n?.startsWith(app.t('Start the click')) ? 'click' : n))).toEqual([
+    expect(names.map((n) => (n?.startsWith(app.t('Start the beat light')) ? 'click' : n))).toEqual([
       app.t('Show everything'), app.t('Previous song'), 'click', ...(app.role === 'admin' ? [app.t('Count in the band')] : []), app.t('Next song'),
     ]);
     return;
@@ -91,7 +91,7 @@ async function expectSongOnly(app: App, song: string, text: RegExp) {
   await expect(view.getByText(song, { exact: true }).filter({ visible: true })).toHaveCount(1);
   const buttons = view.getByRole('button');
   const names = await buttons.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
-  expect(names.map((n) => (n?.startsWith(app.t('Start the click')) ? 'click' : n))).toEqual([
+  expect(names.map((n) => (n?.startsWith(app.t('Start the beat light')) ? 'click' : n))).toEqual([
     app.t('Show everything'), app.t('Previous song'), 'click', ...(app.role === 'admin' ? [app.t('Count in the band')] : []), app.t('Next song'),
   ]);
   for (let i = 0; i < names.length; i++) {
@@ -185,12 +185,12 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       await expectSongOnly(app, first, firstText);
 
       // The click: on, then off (the synced click of the current song).
-      const click = songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Start the click')}`) });
+      const click = songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Start the beat light')}`) });
       await click.click();
-      const stop = songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Stop the click')}`) });
+      const stop = songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Stop the beat light')}`) });
       await expect(stop).toHaveAttribute('aria-pressed', 'true');
       await stop.click();
-      await expect(songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Start the click')}`) })).toHaveAttribute('aria-pressed', 'false');
+      await expect(songControls(app, first).getByRole('button', { name: new RegExp(`^${app.t('Start the beat light')}`) })).toHaveAttribute('aria-pressed', 'false');
 
       // Show everything: back to the full live screen, still on the song.
       await songControls(app, first).getByRole('button', { name: app.t('Show everything'), exact: true }).click();

@@ -34,6 +34,8 @@ const PRODUCTION_COLUMNS = [
   'parent_event_id', 'price', 'capacity',
   // 219 (plans L4): the member named the event's stage manager; every member reads it.
   'stage_manager_user_id',
+  // 250 (residencies): the series a night belongs to; every member reads it.
+  'series_id',
 ];
 
 beforeEach(() => {

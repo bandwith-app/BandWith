@@ -110,8 +110,8 @@ test.describe('a repeating rehearsal opened from Home @smoke', () => {
 /**
  * A deleted date stays off Home (HomeView's series expansion). If #298's
  * repeatDates() loop lands too, it must keep `!isSkippedOccurrence(e, occDate)`.
- * Other events of the next two weeks move a month out, so Home's three
- * upcoming rows are: today's gig, the rehearsal tomorrow, its next date.
+ * Other events of the next two weeks move a month out. Home shows the
+ * series once (owner request Dec 15): the rehearsal tomorrow, no later date.
  */
 test.describe('a deleted date on Home @smoke', () => {
   let tomorrow = '';
@@ -132,7 +132,7 @@ test.describe('a deleted date on Home @smoke', () => {
     });
   });
 
-  test('does not come back; the date after shows instead', async ({ app }) => {
+  test('does not come back; Home shows the series once', async ({ app }) => {
     expect(tomorrow).not.toBe('');
     if (isLaptop()) {
       // The same three dates, on the Planner.
@@ -146,9 +146,10 @@ test.describe('a deleted date on Home @smoke', () => {
     // Home A rev 2: the Next up card and the Coming up rows carry their date.
     const tile = (day: string) =>
       app.page.locator(`[data-date="${day}"]`).filter({ hasText: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true });
-    await expect(tile(tomorrow), 'the first date is on Home').toHaveCount(1);
-    await expect(tile(shift(tomorrow, 14)), 'the date after the deleted one is on Home').toHaveCount(1);
+    // Owner request Dec 15: Home shows a series once, on its next date.
+    await expect(tile(tomorrow), 'the next date is on Home').toHaveCount(1);
     await expect(tile(shift(tomorrow, 7)), 'the deleted date is not').toHaveCount(0);
+    await expect(tile(shift(tomorrow, 14)), 'nor a later date of the same series').toHaveCount(0);
   });
 });
 

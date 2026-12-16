@@ -62,15 +62,63 @@ import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangemen
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline } from '@/lib/playhead';
 import { saveArrangement } from '@/lib/services/arrangements';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
+import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
 
 export interface StageStep {
   label: string;
+  /** Which phase it is. Absent on the gig's four (load in, soundcheck, show, end): read from their order. */
+  kind?: StageStepKind;
   /** Raw "HH:MM" (24h) used to work out what comes next. */
   time?: string;
   /** Formatted time shown on screen. */
   display: string;
+}
+
+/**
+ * The app's own offline bar is up (no signal, or a hung request): it already says "Offline", what
+ * waits and Send now, so Live doesn't say it again under it (audit 12-15 C-13).
+ */
+function useAppOffline(): boolean {
+  const [offline, setOffline] = useState(() => !getIsNetworkOnline());
+  useEffect(() => {
+    const read = () => setOffline(!getIsNetworkOnline());
+    const off = subscribeNetworkStatus(() => read());
+    window.addEventListener('online', read);
+    window.addEventListener('offline', read);
+    read();
+    return () => {
+      off();
+      window.removeEventListener('online', read);
+      window.removeEventListener('offline', read);
+    };
+  }, []);
+  return offline;
+}
+
+export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
+const GIG_STEP_ORDER: StageStepKind[] = ['loadIn', 'soundcheck', 'show', 'end'];
+
+/**
+ * The run of show as this person needs it (audit 12-15 W-8). Admins and the
+ * leader: the band's four times. A member: their call (the soundcheck, else
+ * the load in: the time their Home card gives), then the show and the end;
+ * the band's load in isn't theirs.
+ */
+export function stageStepsFor(steps: StageStep[], member: boolean, yourCall: string): (StageStep & { kind?: StageStepKind })[] {
+  const kinds = steps.map((s, i) => s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined));
+  const withKind = steps.map((s, i) => ({ ...s, kind: kinds[i] }));
+  if (!member) return withKind;
+  const load = withKind.find((s) => s.kind === 'loadIn');
+  const check = withKind.find((s) => s.kind === 'soundcheck');
+  const call = check?.time ? check : load?.time ? load : null;
+  if (!call) return withKind;
+  return withKind.flatMap((s) => {
+    if (s.kind !== 'loadIn' && s.kind !== 'soundcheck') return [s];
+    return s === call ? [{ ...s, label: yourCall }] : [];
+  });
 }
 
 /**
@@ -102,6 +150,9 @@ export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongF
  * leader" for members, and reordering for the band admin. Without it Stage
  * mode is the plain read-only view.
  */
+/** How long the old leader reads "{name} took the lead" (C-3). */
+const TAKEN_NOTICE_MS = 5000;
+
 export interface StageLiveControls {
   index: number;
   select: (index: number) => void;
@@ -131,6 +182,13 @@ export interface StageLiveControls {
   /** Allow Bluetooth / turn it on. */
   fixBluetooth?: () => void | Promise<void>;
   isLeader: boolean;
+  /** An admin's phone following another leader: Take the lead (audit 12-15 C-3). */
+  canTakeLead?: boolean;
+  takeLead?: () => void;
+  /** The followed leader's first name (C-4). */
+  leaderName?: string | null;
+  /** This phone's lead was taken by another admin (C-3): by whom, and when (Date.now ms). */
+  leadTaken?: { name: string | null; at: number } | null;
   /** The leader may also save (setlist, band settings): an admin, not a member named stage manager. Absent: as `isLeader`. */
   canEdit?: boolean;
   canReorder: boolean;
@@ -411,7 +469,17 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (to === from || to < 0 || to >= songs.length) return;
     haptic.tap();
     live.go(d);
-    if (live.isLeader && swiped) setSwipeUndo(startUndo(from, to, Date.now()));
+    if (live.isLeader) setSwipeUndo(startUndo(from, to, Date.now()));
+  };
+  /**
+   * The leader's song change reaches every phone: for 3 s "Moved the band
+   * to X · Undo" (v1 too, audit 12-15 C-2: an admin tapping a song to read
+   * it moved the whole band with no way back).
+   */
+  const leaderTo = (to: number) => {
+    if (!live) return;
+    const from = Math.max(0, live.index);
+    if (live.isLeader && to !== from && to >= 0 && to < songs.length) setSwipeUndo(startUndo(from, to, Date.now()));
   };
   useEffect(() => {
     if (!swipeUndo) return;
@@ -419,6 +487,30 @@ export const StageMode: React.FC<StageModeProps> = ({
     return () => window.clearTimeout(id);
   }, [swipeUndo]);
   const undoShown = !!live?.isLeader && undoLive(swipeUndo, Date.now(), live.index) ? swipeUndo : null;
+  // Leaving stops this phone's beat light, count-in and Play on every phone:
+  // ask first (audit 12-15 C-10, one mis-tap mid-song stopped the band's click).
+  const [leaveAsk, setLeaveAsk] = useState(false);
+  // One leader at a time (C-3): Take the lead asks first while someone leads; the old leader is told.
+  const [takeAsk, setTakeAsk] = useState(false);
+  const [takenShown, setTakenShown] = useState<{ name: string | null; at: number } | null>(null);
+  const leadTaken = live?.leadTaken ?? null;
+  useEffect(() => {
+    if (!leadTaken) return;
+    setTakenShown(leadTaken);
+    const timer = window.setTimeout(() => setTakenShown((s) => (s === leadTaken ? null : s)), TAKEN_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leadTaken]);
+  const takeLeadNow = () => {
+    haptic.confirm();
+    setTakeAsk(false);
+    live?.takeLead?.();
+  };
+  const runsForBand =
+    !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
+  const requestClose = () => {
+    if (runsForBand) setLeaveAsk(true);
+    else onClose();
+  };
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
@@ -455,13 +547,18 @@ export const StageMode: React.FC<StageModeProps> = ({
   const fsLeftAt = useRef(0);
   useSystemBack(true, () => {
     if (Date.now() - fsLeftAt.current < 600) return true;
-    onClose();
+    requestClose();
   });
   // …and the rehearsal summary on top of it first.
   useSystemBack(summaryOpen, closeSummary);
 
   // Steps in order on the gig day; an end after midnight lands on the next day.
-  const stepDates = useMemo(() => timelineDates(date, steps.map((s) => s.time)), [date, steps]);
+  // A member's run of show starts at their call (W-8): not the band's load in.
+  const member = !!live && !live.isLeader && !live.canTakeLead;
+  const appOffline = useAppOffline();
+  const yourCall = t('Your call');
+  const shownSteps = useMemo(() => stageStepsFor(steps, member, yourCall), [steps, member, yourCall]);
+  const stepDates = useMemo(() => timelineDates(date, shownSteps.map((s) => s.time)), [date, shownSteps]);
 
   const nextIndex = useMemo(
     () => stepDates.findIndex((at) => (at ? at.getTime() > now.getTime() : false)),
@@ -475,7 +572,7 @@ export const StageMode: React.FC<StageModeProps> = ({
 
   const handleClose = () => {
     haptic.tap();
-    onClose();
+    requestClose();
   };
 
   // Black canvas: light system icons, and the iPhone Duo rail in dark glass.
@@ -685,7 +782,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   // title on one line too, so three songs stay in view under it (release gate 12-03, D5).
   const shortScreen = useShortScreen();
   const regiaPlayer = regiaOn && shortScreen;
-  const compactHead = (showLyrics || layoutFull || regiaPlayer) && !split;
+  // The set under way (the show time passed, or the band past the first song): the header
+  // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
+  const showStep = shownSteps.findIndex((s) => s.kind === 'show');
+  const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
+  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time) : '';
+  const compactHead = (showLyrics || layoutFull || regiaPlayer || setUnderWay) && !split;
   // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
   // and the follow scroll takes it off the top. Its head (Turn off, full screen, back to the card) then
   // pins atop the column, during playback and after Stop (release gate 3, D7-follow).
@@ -919,6 +1021,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onStay={live?.stayHere}
             onSetlist={() => setView('setlist')}
             onOptions={() => setOptionsOpen(true)}
+            onExit={handleClose}
             follow={follow}
             accent={accentColor}
             offline={v2Offline}
@@ -929,7 +1032,9 @@ export const StageMode: React.FC<StageModeProps> = ({
           <div className="flex flex-col gap-2 min-w-0">
             <span className="flex items-center gap-2 bw-label-sm text-white">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
-              {t('Live · {date}', { date: dateLabel })}
+              {setUnderWay && showTime && !split
+                ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
+                : t('Live · {date}', { date: dateLabel })}
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} className="bw-display-lg text-white" />
             {(venue || city) && !compactHead && (
@@ -937,7 +1042,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}
               </span>
             )}
-            {offlineFrom && (
+            {offlineFrom && !appOffline && (
               <span
                 role="status"
                 className="self-start inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs text-white/80 whitespace-nowrap overflow-hidden text-ellipsis"
@@ -946,7 +1051,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 <span className="truncate">{t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })}</span>
               </span>
             )}
-            <WaitingChangesTag userId={currentUserId} stage />
+            {!appOffline && <WaitingChangesTag userId={currentUserId} stage />}
           </div>
           <RailCover pane />
           {layoutFull ? (
@@ -968,12 +1073,14 @@ export const StageMode: React.FC<StageModeProps> = ({
         {/* Run of show (its own container: one row of four when short and wide enough) */}
         {/* Hidden while reading lyrics: the song needs the room more than the times. */}
         {/* None on a rehearsal (no steps): no load in, soundcheck or show. */}
-        {steps.length > 0 && (
+        {shownSteps.length > 0 && (
         <div
           className={cn(
             '@container shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-2',
             split && 'col-start-1 row-start-2',
             v2Layout && 'hidden',
+            // The set under way: the times are behind the band, the setlist needs the room (W-13).
+            setUnderWay && !split && 'hidden',
             // Split across two panes the times keep their own column.
             showLyrics && !split && 'hidden',
             // The Regia's player needs the room on a short screen (the Duo closed or as a book) and on
@@ -983,10 +1090,16 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
         >
         <ol
-          className="grid grid-cols-2 gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))] [@media(max-height:760px)]:@min-[330px]:gap-2"
+          className={cn(
+            'grid gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:gap-2',
+            // A member's three (their call, show, end) stay in one row.
+            shownSteps.length === 3
+              ? 'grid-cols-3'
+              : 'grid-cols-2 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))]',
+          )}
           aria-label={t('Run of show')}
         >
-          {steps.map((s, i) => {
+          {shownSteps.map((s, i) => {
             const next = i === nextIndex;
             const done = isDone(i);
             return (
@@ -1003,7 +1116,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                 </span>
                 {/* No nowrap: "11:30 PM" in a tile narrower than it (the Duo closed on its side) sets PM under the digits, nothing spills. */}
                 <span
-                  className="bw-num min-w-0 text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)] leading-[1.1]"
+                  className={cn(
+                    'bw-num min-w-0 leading-[1.1]',
+                    shownSteps.length === 3
+                      ? 'text-[clamp(18px,6cqw,28px)]'
+                      : 'text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)]',
+                  )}
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
                   {clockLabel(s.time) || s.display || t('TBD')}
@@ -1161,10 +1279,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : live.connected || live.bluetooth === 'leading'
-                          ? t('Live')
+                          ? t('Leading · the band follows you')
                           : t('Offline')
                     }
-                    hint={live.connected ? t('Band follows you') : undefined}
                     accentColor={accentColor}
                   />
                 ) : live.followMode === 'peeking' && live.peekUntil && live.stayHere ? (
@@ -1195,6 +1312,20 @@ export const StageMode: React.FC<StageModeProps> = ({
                     <span className="truncate">
                       {followLabel(live)}
                     </span>
+                  </button>
+                )}
+                {live.canTakeLead && live.takeLead && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic.tap();
+                      // Nobody leads now: no one to ask about. Someone leads: ask first.
+                      if (live.leaderHere) setTakeAsk(true);
+                      else takeLeadNow();
+                    }}
+                    className="flex items-center min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap shrink-0"
+                  >
+                    {live.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
                   </button>
                 )}
               </span>
@@ -1255,7 +1386,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   off="text-white/60"
                   className="min-w-0 -ml-1 overflow-x-auto scrollbar-hide"
                 />
-                <FollowTempoSwitch follow={follow} accent={accentColor} />
+                <FollowTempoSwitch follow={follow} accent={accentColor} canEditSong={live ? !!live.isLeader || !!live.canReorder : true} />
                 {lyricsHasChords && <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={lyricsKey} className="ml-auto" />}
               </div>
               </>
@@ -1521,6 +1652,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   live
                     ? (_, i) => {
                         haptic.tap();
+                        leaderTo(i);
                         live.select(i);
                       }
                     : undefined
@@ -1573,7 +1705,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             }}
             className="self-center shrink-0 min-h-14 px-5 rounded-full border border-white/30 text-white bw-button-sm"
           >
-            {t('Undo: back to {title}', { title: songs[undoShown.from]?.title ?? '' })}
+            {t('Moved the band to {title} · Undo', { title: songs[undoShown.to]?.title ?? '' })}
           </button>
         )}
         {/* Live v2, a song open: A's labelled transport (Prev · state · Next).
@@ -1593,6 +1725,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               disabled={current <= 0}
               onClick={() => {
                 haptic.tap();
+                leaderTo(stepOver(songs, Math.max(0, live.index), -1, live.skipped ?? new Set()));
                 live.go(-1);
               }}
               aria-label={t('Previous song')}
@@ -1617,6 +1750,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               disabled={current >= songs.length - 1}
               onClick={() => {
                 haptic.tap();
+                leaderTo(stepOver(songs, Math.max(0, live.index), 1, live.skipped ?? new Set()));
                 live.go(1);
               }}
               aria-label={t('Next song')}
@@ -1748,6 +1882,39 @@ export const StageMode: React.FC<StageModeProps> = ({
           />
         )}
       </AnimatePresence>
+      <ConfirmSheet
+        open={takeAsk}
+        title={t('Take the lead?')}
+        body={
+          live?.leaderName
+            ? t('{name} leads now. They will be told, and the band follows you from this song.', { name: live.leaderName })
+            : t('Another admin leads now. They will be told, and the band follows you from this song.')
+        }
+        confirmLabel={t('Take the lead')}
+        cancelLabel={t('Cancel')}
+        onConfirm={takeLeadNow}
+        onCancel={() => setTakeAsk(false)}
+      />
+      {takenShown && (
+        <div
+          role="status"
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-[130] max-w-[calc(100vw-32px)] px-4 py-3 rounded-full bg-white text-black bw-label-sm shadow-lg"
+        >
+          {takenShown.name ? t('{name} took the lead', { name: takenShown.name }) : t('Another admin took the lead')}
+        </div>
+      )}
+      <ConfirmSheet
+        open={leaveAsk}
+        title={t('Leave Live?')}
+        body={t('The beat light, the count-in and Play stop for the whole band.')}
+        confirmLabel={t('Leave')}
+        cancelLabel={t('Stay')}
+        onConfirm={() => {
+          setLeaveAsk(false);
+          onClose();
+        }}
+        onCancel={() => setLeaveAsk(false)}
+      />
       {regiaFull && live && (
         <StageRegiaFull
           regia={regia!}
@@ -1846,15 +2013,14 @@ const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
           : t('Live');
 
 /** Leader's live dot and status. */
-const LiveStatus: React.FC<{ on: boolean; label: string; hint?: string; accentColor: string }> = ({ on, label, hint, accentColor }) => (
-  <span className="flex items-center gap-2 bw-label-xs text-white/80 whitespace-nowrap min-w-0" role="status" title={hint}>
+const LiveStatus: React.FC<{ on: boolean; label: string; accentColor: string }> = ({ on, label, accentColor }) => (
+  <span className="flex items-center gap-2 bw-label-xs text-white/80 whitespace-nowrap min-w-0" role="status">
     <span
       aria-hidden
       className="w-2 h-2 rounded-full shrink-0"
       style={on ? { backgroundColor: accentColor } : { border: '1px solid rgba(255,255,255,0.6)' }}
     />
     <span className="truncate">{label}</span>
-    {hint && <span className="sr-only">{` · ${hint}`}</span>}
   </span>
 );
 

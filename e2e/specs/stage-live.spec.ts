@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
 import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
@@ -244,16 +244,23 @@ for (const kind of ['rehearsal', 'gig'] as const) {
       await settle(page);
       await openEvent(other, title);
       await openLive(other, kind, title);
-      await expect(other.button('Follow leader').or(other.button('Waiting for leader')).or(other.button('Following leader')).first()).toBeVisible();
+      await expect(other.button('Follow leader').or(other.button('Waiting for leader')).or(followingLeader(app, page)).first()).toBeVisible();
 
       // The leader moves on: the member's screen follows.
       await liveDialog(app, kind, title).getByRole('button', { name: app.t('Next song') }).click();
       await expect(nowPlaying(app, kind, title, second)).toBeVisible();
       await expect(nowPlaying(other, kind, title, second)).toBeVisible({ timeout: 15_000 });
-      await expect(other.button('Following leader').first()).toBeVisible();
+      await expect(followingLeader(app, page).first()).toBeVisible();
       await page.close();
     });
   });
+}
+
+/** The follower's button: it names the leader when known ("Following Leo", audit 12-15 C-4), else "Following leader". */
+function followingLeader(app: { t: (s: string, v?: Record<string, string | number>) => string }, page: Page): Locator {
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const named = esc(app.t('Following {name}', { name: '\u0000' })).replace('\u0000', '.+');
+  return page.getByRole('button', { name: new RegExp(`^(${esc(app.t('Following leader'))}|${named})$`) });
 }
 
 /** A short silent WAV (8 kHz mono, 16-bit): what the Regia plays in the tests. */

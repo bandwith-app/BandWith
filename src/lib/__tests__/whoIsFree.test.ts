@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest';
+import { weekDays, whoIsFreeGrid } from '@/lib/whoIsFree';
+
+describe('weekDays', () => {
+  it('seven days from Monday of the given day', () => {
+    expect(weekDays('2026-12-17')).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+  });
+  it('a Sunday belongs to the week that started the Monday before', () => {
+    expect(weekDays('2026-12-20')[0]).toBe('2026-12-14');
+  });
+});
+
+describe('whoIsFreeGrid', () => {
+  const days = ['2026-12-14', '2026-12-15', '2026-12-16'];
+  const memberIds = ['a', 'b', 'c'];
+
+  it('marked days are busy, this band\'s dates show what they are, the rest is free', () => {
+    const g = whoIsFreeGrid({
+      bandId: 'b1',
+      memberIds,
+      days,
+      busy: [{ userId: 'b', day: '2026-12-15' }],
+      events: [
+        { band_id: 'b1', date: '2026-12-16', status: 'REHEARSAL', memberUserIds: ['a', 'c'] },
+        { band_id: 'b1', date: '2026-12-14', status: 'CONFIRMED', eventType: 'wedding', memberUserIds: ['c'] },
+      ],
+    });
+    expect(g.rows.map((r) => r.cells)).toEqual([
+      ['free', 'free', 'rehearsal'],
+      ['free', 'busy', 'free'],
+      ['gig', 'free', 'rehearsal'],
+    ]);
+    // Free = nothing that day: not marked busy, not on one of the band's dates.
+    expect(g.free).toEqual([2, 2, 1]);
+  });
+
+  it('other bands\' events never show per person', () => {
+    const g = whoIsFreeGrid({
+      bandId: 'b1',
+      memberIds: ['a'],
+      days: ['2026-12-14'],
+      busy: [],
+      events: [{ band_id: 'other', date: '2026-12-14', status: 'CONFIRMED', memberUserIds: ['a'] }],
+    });
+    expect(g.rows[0].cells).toEqual(['free']);
+  });
+
+  it('a gig beats a rehearsal on the same day, and a marked day beats both', () => {
+    const g = whoIsFreeGrid({
+      bandId: 'b1',
+      memberIds: ['a', 'b'],
+      days: ['2026-12-14'],
+      busy: [{ userId: 'b', day: '2026-12-14' }],
+      events: [
+        { band_id: 'b1', date: '2026-12-14', status: 'REHEARSAL', memberUserIds: ['a', 'b'] },
+        { band_id: 'b1', date: '2026-12-14T20:00:00', status: 'CONFIRMED', memberUserIds: ['a', 'b'] },
+      ],
+    });
+    expect(g.rows.map((r) => r.cells[0])).toEqual(['gig', 'busy']);
+  });
+
+  it('cancelled dates and drafts do not book anyone', () => {
+    const g = whoIsFreeGrid({
+      bandId: 'b1',
+      memberIds: ['a'],
+      days: ['2026-12-14'],
+      busy: [],
+      events: [
+        { band_id: 'b1', date: '2026-12-14', status: 'CANCELLED', memberUserIds: ['a'] },
+        { band_id: 'b1', date: '2026-12-14', status: 'DRAFT', memberUserIds: ['a'] },
+      ],
+    });
+    expect(g.rows[0].cells).toEqual(['free']);
+  });
+});

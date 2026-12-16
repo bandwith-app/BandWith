@@ -275,7 +275,7 @@ test.describe('Live v2 screen', () => {
     await liveOptions(app).click();
     const sheet = page.getByRole('dialog', { name: app.t('Options') });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole('button', { name: app.t('Exit live') })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: app.t('Exit Live') })).toBeVisible();
     // The transpose row says the key: E♭m, drawn on every device.
     await checkAccidentals(sheet);
     if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-options.png` });
@@ -353,7 +353,7 @@ test.describe('Live v2 screen', () => {
 
     // Exit live (Options): back on the same event page, panes and chrome as they were.
     await liveOptions(app).click();
-    await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Exit live') }).click();
+    await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Exit Live') }).click();
     await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-live-v2', /.*/);

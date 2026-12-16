@@ -28,6 +28,8 @@ export interface EventData {
   setlistId?: string;
   /** events.stage_manager_user_id (219): the member who leads this event's Stage like an admin. */
   stageManagerUserId?: string;
+  /** events.series_id (250): the residency this night belongs to. */
+  seriesId?: string;
   clientName?: string;
   /** Admins only (bw_event_private): internal notes, e.g. why the fee differs from the quote (F1). */
   internalNotes?: string;
@@ -45,6 +47,8 @@ export interface EventData {
   recurrence_rule?: { freq?: string; frequency?: string; interval?: number; until?: string; count?: number; skip_dates?: string[]; [key: string]: unknown };
   /** Opened on a later date of a repeating rehearsal: the series' first date (Codex #297). */
   seriesDate?: string;
+  /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
+  parentEventId?: string;
   memberUserIds?: string[];
   memberFeeMap?: Record<string, string>;
   /** DB financial/contact fields (events table) */
