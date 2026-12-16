@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Músicas",
           items: [
             "No cartão **Setlist**, toque em **Adicionar músicas** e escolha músicas do seu repertório.",
-            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Manual**: **Título da música \\*** e **Artista**) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em ✓ à direita do campo para usá-lo, ou digite o seu.",
+            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Digite você**: **Título da música \\*** e **Artista**) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em ✓ à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
         },
@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** ou os quadros **INÍCIO** e **FIM**, o quadro **SALA**, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
+            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Recorrência**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],
@@ -236,7 +236,7 @@ const together: AreaText = {
           type: "table",
           head: ["Recorrência", "O que o ensaio mostra"],
           rows: [
-            ["Uma vez", "UMA VEZ"],
+            ["Uma vez", "nenhuma etiqueta de frequência: só ENSAIO"],
             ["Semanal", "TODA {day}, por exemplo TODA TERÇA"],
             ["Quinzenal", "{day} A CADA 2 SEMANAS"],
             ["Mensal", "MENSAL"],
@@ -267,11 +267,11 @@ const together: AreaText = {
           items: [
             "**Você vem?**: o cartão de resposta para os membros convidados (veja [[answer-a-rehearsal-invite]]).",
             "**Abrir o Live**, o botão de play no canto superior direito (na barra lateral num aparelho de duas telas), nos ensaios futuros (no dia do ensaio é o botão grande embaixo): as músicas em foco com letra, acordes e clique, com o admin guiando. Veja [[stage-mode]].",
-            "Blocos de horário: **INÍCIO**, **FIM** e **SALA**.",
+            "Blocos de horário: **INÍCIO**, **FIM** e **DURAÇÃO** (quantas horas). O local fica sob o título, com **MAPA**.",
             "**Cabine**, abaixo das músicas em foco (admins): deixe um membro tocar o áudio das músicas e mover a tela de todos só neste ensaio. Veja [[stage-manager]].",
             "**PRESENÇA**: quem foi convidado e o que respondeu.",
             "**MÚSICAS EM FOCO**: até oito músicas, com **+ {count} MAIS** e **SETLIST** para ver a lista completa.",
-            "**NOTAS**: a nota do ensaio, quando houver.",
+            "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
             "**TAREFAS**: as tarefas de preparação e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
             "No final: **CHAT DO ENSAIO** para os admins e para os membros que responderam que vão. Em **Opções** (…): **Adicionar ao calendário**, mais **Excluir este ensaio** para os admins (que mudam todo o resto com **EDITAR** em cada parte) ou **Desistir deste ensaio** para os membros.",
@@ -414,13 +414,13 @@ const together: AreaText = {
           title: "No celular",
           items: [
             "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
-            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
+            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
             "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota.",
             "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
-            "Adicione datas. Com **Semana inteira**, escolha **Esta semana** ou **Próxima semana**, toque nos dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Data / hora livre**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
+            "Adicione datas. Com **Dias de uma semana**, escolha **Esta semana** ou **Próxima semana**: os dias de segunda a quinta que ainda não passaram começam escolhidos (se restarem menos de dois, abre na próxima semana). Mude os dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Uma data**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
             "Confira os **Horários propostos**. Remova um com **Remover horário** ou toque em **Limpar tudo**.",
-            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]).",
-            "Toque em **Publicar enquete**.",
+            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]). O ✕ ao lado do dia remove o prazo.",
+            "Acima de **Publicar enquete**, uma linha diz quantos membros recebem uma notificação para votar. Toque em **Publicar enquete**. Se nenhum horário foi adicionado ainda, os dias escolhidos são oferecidos: a lista vazia diz quais.",
           ],
         },
         {
@@ -429,13 +429,12 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio; **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes: **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
+          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com o título, o local, as notas e o dia e horários da primeira data que você digitou (ao passar do ensaio para a enquete, eles também ficam). **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se outras datas, o custo da sala ou membros excluídos seriam perdidos): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
         },
         {
           type: "list",
           title: "O que impede a publicação",
           items: [
-            "Sem título: “Dê um título à sua enquete.”",
             "Sem horário: “Adicione pelo menos um horário para os membros votarem.”",
             "Um prazo de votação depois do primeiro horário: “Escolha um dia antes do primeiro horário”.",
             "Adicionar o mesmo dia e horário de início duas vezes: “Esse horário já foi adicionado.”",
