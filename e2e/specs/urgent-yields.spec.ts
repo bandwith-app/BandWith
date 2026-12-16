@@ -75,7 +75,7 @@ test('@smoke system Back with the pop-up waiting closes the sheet, not the hidde
 });
 
 for (const w of [
-  { item: 'New gig', close: 'Close gig wizard', field: 'New gig' },
+  { item: 'New gig', close: 'Close gig wizard', field: 'Search venue or location...' },
   { item: 'New quote', close: 'Close quote wizard', field: 'Client full name' },
 ]) {
   test(`@smoke the urgent pop-up waits while the ${w.item === 'New gig' ? 'gig editor' : 'quote wizard'} is open`, async ({ app }) => {
