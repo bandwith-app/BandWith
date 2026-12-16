@@ -84,6 +84,8 @@
 -- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
+-- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
 -- and of its "all upcoming nights" RPC, and events.series_id),
 -- 255 (audit 12-15 D-20: the band's shared files; a line of its rename trigger, and the table),
@@ -252,6 +254,7 @@ marker(m, f, txt) AS (VALUES
   ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
+  ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('255', 'bw_trg_touch_band_file', 'NEW.ref := OLD.ref;'),
@@ -320,6 +323,7 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
+  ('248', '#644'),
   ('250', '#615'),
   ('255', '#647')
 ),
@@ -597,6 +601,9 @@ FROM (VALUES
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
           'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 248 (owner L2): the busy days and the free counts that read them.
+  ('248', EXISTS (SELECT 1 FROM col WHERE t = 'member_busy_days' AND c = 'day'),
+          'table member_busy_days'),
   -- 250 (gig residencies 12-15): the series, the nights' link and the create RPC.
   ('250', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_create_gig_series')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')

@@ -285,6 +285,7 @@ const eventToEventItem = (event: Event): EventItem => {
     quoteId: (event as any).quote_id || undefined,
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
+    parentEventId: (event as any).parent_event_id || undefined,
     paymentStatus: event.payment_status || undefined,
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,

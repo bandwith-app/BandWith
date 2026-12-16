@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { collapseSeries, seriesUpcomingDates, type SeriesSource } from '../series';
+
+/** Owner request Dec 15: a weekly rehearsal with no end flooded the lists. */
+const weekly = (over: Partial<SeriesSource> = {}): SeriesSource => ({
+  id: 7,
+  eventId: 'series-1',
+  date: '2026-12-01', // a Tuesday, already past
+  is_recurring: true,
+  recurrence_rule: { frequency: 'weekly', interval: 1 },
+  ...over,
+});
+
+describe('seriesUpcomingDates', () => {
+  it('starts at the next date, not the past first one, and leaves deleted dates out', () => {
+    const s = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22'] } });
+    expect(seriesUpcomingDates(s, '2026-12-16', 4)).toEqual(['2026-12-29', '2027-01-05', '2027-01-12', '2027-01-19']);
+  });
+
+  it('includes the first date when it is still ahead, and stops at the end date', () => {
+    const s = weekly({ date: '2026-12-22', recurrence_rule: { frequency: 'weekly', interval: 1, until: '2027-01-05' } });
+    expect(seriesUpcomingDates(s, '2026-12-16')).toEqual(['2026-12-22', '2026-12-29', '2027-01-05']);
+  });
+
+  it('a series that starts years ahead still lists its dates', () => {
+    const s = weekly({ date: '2099-01-06' });
+    expect(seriesUpcomingDates(s, '2026-12-16', 3)).toEqual(['2099-01-06', '2099-01-13', '2099-01-20']);
+  });
+
+  it('is empty for a one-time event', () => {
+    expect(seriesUpcomingDates({ id: 1, date: '2026-12-22' }, '2026-12-16')).toEqual([]);
+  });
+});
+
+describe('collapseSeries', () => {
+  it('a series with no end is ONE entry on its next date, with the next three dates', () => {
+    const out = collapseSeries([weekly()], '2026-12-16');
+    expect(out).toHaveLength(1);
+    expect(out[0].date).toBe('2026-12-22');
+    expect(out[0].seriesNext).toEqual(['2026-12-22', '2026-12-29', '2027-01-05']);
+    expect(out[0].id).toBe('7-occ-2026-12-22');
+  });
+
+  it('a moved date shows on its own, with the date it came from; a cancelled date too', () => {
+    const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22', '2027-01-05'] } });
+    const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2026-12-24', parentEventId: 'series-1' };
+    const out = collapseSeries([series, moved], '2026-12-16');
+    const byKind = (k: string) => out.filter((e) => e.seriesException?.kind === k);
+    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2026-12-24', seriesException: { kind: 'moved', fromDate: '2026-12-22' } })]);
+    expect(byKind('cancelled')).toEqual([expect.objectContaining({ date: '2027-01-05', id: '7-cancelled-2027-01-05' })]);
+    // The series itself: once, on Dec 29 (Dec 22 moved).
+    expect(out.filter((e) => e.seriesNext)).toHaveLength(1);
+    expect(out.find((e) => e.seriesNext)!.date).toBe('2026-12-29');
+  });
+
+  it('leaves one-off events alone and drops past ones', () => {
+    const gig: SeriesSource = { id: 3, date: '2026-12-20' };
+    const old: SeriesSource = { id: 4, date: '2026-12-01' };
+    const undated: SeriesSource = { id: 5 };
+    expect(collapseSeries([gig, old, undated], '2026-12-16').map((e) => e.id)).toEqual([3, 5]);
+  });
+
+  it('a series whose dates are all past makes no entry', () => {
+    const ended = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, until: '2026-12-10' } });
+    expect(collapseSeries([ended], '2026-12-16')).toEqual([]);
+  });
+});

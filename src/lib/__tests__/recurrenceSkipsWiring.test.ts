@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 
 const SOURCES = import.meta.glob(
-  ['/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/AuthenticatedApp.tsx', '/src/lib/recurrenceSkips.ts'],
+  ['/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/AuthenticatedApp.tsx', '/src/lib/series.ts', '/src/lib/recurrenceSkips.ts'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 const hasSkips = !!SOURCES['/src/lib/recurrenceSkips.ts'];
@@ -29,7 +29,7 @@ describe('deleted rehearsal dates stay deleted with repeatDates', () => {
   it.skipIf(!hasSkips)('Home and the lists skip a deleted date inside every repeatDates loop', () => {
     const home = loops(SOURCES['/src/app/views/HomeView.tsx']);
     expect(home).toHaveLength(1);
-    for (const file of ['/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/AuthenticatedApp.tsx']) {
+    for (const file of ['/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/AuthenticatedApp.tsx', '/src/lib/series.ts']) {
       for (const body of loops(SOURCES[file])) {
         expect(body.slice(0, body.indexOf('.push(')), file).toMatch(/!isSkippedOccurrence\(/);
       }
@@ -43,6 +43,9 @@ describe('deleted rehearsal dates stay deleted with repeatDates', () => {
   it('finds the loops (so the check above has something to look at)', () => {
     expect(loops(SOURCES['/src/app/views/HomeView.tsx'])).toHaveLength(1);
     expect(loops(SOURCES['/src/app/AuthenticatedApp.tsx'])).toHaveLength(2);
-    expect(loops(SOURCES['/src/app/views/EventsView.tsx'])).toHaveLength(1);
+    // The Calendar list shows a series once: its dates come from lib/series
+    // (owner request Dec 15); EventsView keeps the month grid's loop.
+    expect(loops(SOURCES['/src/app/views/EventsView.tsx'])).toHaveLength(0);
+    expect(loops(SOURCES['/src/lib/series.ts'])).toHaveLength(1);
   });
 });
