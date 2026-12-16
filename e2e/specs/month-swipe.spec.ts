@@ -24,7 +24,7 @@ async function openQuoteDateSheet(app: App) {
 }
 
 /** Drags across the month grid by `fraction` of its width (negative = to the left). */
-async function swipe(app: App, grid: ReturnType<App['page']['locator']>, fraction: number, slow = false) {
+async function swipe(app: App, grid: ReturnType<App['page']['locator']>, fraction: number, slow = false, wait = true) {
   const box = (await grid.boundingBox())!;
   const y = box.y + box.height / 2;
   const from = box.x + box.width * (fraction < 0 ? 0.8 : 0.2);
@@ -38,7 +38,7 @@ async function swipe(app: App, grid: ReturnType<App['page']['locator']>, fractio
   // Held still before letting go: no flick.
   if (slow) await app.page.waitForTimeout(250);
   await app.page.mouse.up();
-  await app.settle();
+  if (wait) await app.settle();
 }
 
 test('the date picker turns months with a swipe and with the arrows', async ({ app }) => {
@@ -72,4 +72,21 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
   await sheet.getByRole('button', { name: /Friday, November 20, 2026/ }).click();
   await expect(sheet).toBeHidden();
   await expect(app.page.getByRole('button', { name: /Nov 20, 2026/ }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test('a swipe that starts while the month is still sliding still counts', async ({ app }) => {
+  // A busy runner (or a quick thumb) starts the next swipe before the last one
+  // has finished sliding: both must count, and the arrows must keep working.
+  const sheet = await openQuoteDateSheet(app);
+  const month = (name: string) => sheet.getByText(new RegExp(`^${escapeRe(name)}$`, 'i'));
+  const grid = sheet.locator('[data-bw-month-carousel]');
+  await expect(month('November 2026')).toBeVisible();
+
+  await swipe(app, grid, 0.5, false, false);
+  await swipe(app, grid, 0.5, false, false);
+  await app.settle();
+  await expect(month('September 2026')).toBeVisible();
+
+  await sheet.getByRole('button', { name: app.t('Next month') }).click();
+  await expect(month('October 2026')).toBeVisible();
 });

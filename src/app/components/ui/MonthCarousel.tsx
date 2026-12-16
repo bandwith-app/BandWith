@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, animate, type PanInfo } from 'motion/react';
+import { motion, useMotionValue, animate, type AnimationPlaybackControls, type PanInfo } from 'motion/react';
 import { cn } from './utils';
 
 /**
@@ -11,12 +11,15 @@ import { cn } from './utils';
  * - A swipe past 20% of the width, or a flick, turns the month; less springs back.
  * - Focus or scrollIntoView on a day can't slide the track (overflow: clip).
  * - A tap that ends a drag does not reach the day under the finger.
+ * - The month is the new one as soon as a move starts (not when its slide
+ *   ends), so a swipe or an arrow during a slide counts from there instead of
+ *   being lost (e2e/specs/month-swipe.spec.ts).
  * - Vertical scrolling passes through (touch-action: pan-y), so it works inside
  *   scrolling sheets.
  */
 
 export interface MonthCarouselHandle {
-  /** Animates to `target` (false if a move is still running or there is no width yet). */
+  /** Moves to `target`, taking over any slide still running (false if there is no width yet). */
   animateTo: (target: number) => boolean;
 }
 
@@ -48,6 +51,7 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
   offsetRef.current = offset;
   const x = useMotionValue(0);
   const busyRef = useRef(false);
+  const slideRef = useRef<AnimationPlaybackControls | null>(null);
   const draggedRef = useRef(false);
 
   // The track follows the width (rotation, Duo postures, a sheet growing).
@@ -75,17 +79,23 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
     x.set(-offset * width);
   }, [offset, width, x]);
 
+  // The new month is committed at once and the track slides there from where
+  // it is. A slide still running is taken over, never waited for: waiting
+  // dropped a second swipe or tap made during the slide (CI, Dec 16).
   const animateTo = useCallback(
     (target: number, duration = 0.24) => {
       const w = widthRef.current;
-      if (busyRef.current || w <= 0) return false;
+      if (w <= 0) return false;
+      slideRef.current?.stop();
       busyRef.current = true;
-      animate(x, -target * w, {
+      offsetRef.current = target;
+      onOffsetChange(target);
+      slideRef.current = animate(x, -target * w, {
         duration,
         ease: EASE,
         onComplete: () => {
           busyRef.current = false;
-          onOffsetChange(target);
+          slideRef.current = null;
         },
       });
       return true;
@@ -101,16 +111,17 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
     }, 0);
     const w = widthRef.current;
     if (w <= 0) return;
-    const resting = -offset * w;
+    const current = offsetRef.current;
+    const resting = -current * w;
     const displacement = x.get() - resting;
     const threshold = w * 0.2;
     const flick = 250;
     if (displacement < -threshold || info.velocity.x < -flick) {
-      onSwipe?.(offset + 1);
-      animateTo(offset + 1, 0.22);
+      onSwipe?.(current + 1);
+      animateTo(current + 1, 0.22);
     } else if (displacement > threshold || info.velocity.x > flick) {
-      onSwipe?.(offset - 1);
-      animateTo(offset - 1, 0.22);
+      onSwipe?.(current - 1);
+      animateTo(current - 1, 0.22);
     } else {
       animate(x, resting, { duration: 0.2, ease: EASE });
     }
@@ -133,6 +144,11 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
         dragElastic={0.25}
         onDragStart={() => {
           draggedRef.current = true;
+          // The finger takes the track from a slide still running; the month
+          // was already committed when that slide started.
+          slideRef.current?.stop();
+          slideRef.current = null;
+          busyRef.current = false;
         }}
         onDragEnd={handleDragEnd}
         onClickCapture={e => {
