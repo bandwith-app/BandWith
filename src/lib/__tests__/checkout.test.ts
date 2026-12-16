@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const invoke = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } }, isDemoMode: false }));
 
-import { checkoutHere, checkoutOpen, checkoutRefusal, openCheckout, parseCheckoutOffer, sandboxNoteShown } from '../checkout';
+import { checkoutHere, checkoutOpen, checkoutRefusal, fetchWebPrices, openCheckout, parseCheckoutOffer, sandboxNoteShown, yearSaving } from '../checkout';
 
 // The app's tsconfig has no Node types, hence the loose import.
 const NODE_FS = 'node:fs';
@@ -87,5 +87,43 @@ describe('checkout: the paid band is the one refreshed', () => {
     expect(second).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveBeenCalled();
     delete (window as unknown as { Paddle?: unknown }).Paddle;
+  });
+});
+
+// UX audit 12-15, E-5: the web's prices come from Paddle's own preview, before tax.
+describe('web prices (E-5)', () => {
+  it('the yearly saving is whole percent against twelve months, none below 1%', () => {
+    expect(yearSaving(1499, 14900)).toBe(17);
+    expect(yearSaving(2499, 24900)).toBe(17);
+    expect(yearSaving(1000, 12000)).toBeNull();
+    expect(yearSaving(0, 14900)).toBeNull();
+  });
+
+  it('asks the checkout function for both periods and Paddle for one preview', async () => {
+    invoke.mockReset();
+    invoke.mockImplementation(async (_fn: string, o: { body: { period: string } }) => ({
+      data: { environment: 'production', clientToken: 'live_tok', priceId: o.body.period === 'month' ? 'pri_m' : 'pri_y' },
+      error: null,
+    }));
+    const preview = vi.fn(async () => ({
+      data: {
+        details: {
+          lineItems: [
+            { price: { id: 'pri_m' }, totals: { subtotal: '1499' }, formattedTotals: { subtotal: '$14.99' } },
+            { price: { id: 'pri_y' }, totals: { subtotal: '14900' }, formattedTotals: { subtotal: '$149.00' } },
+          ],
+        },
+      },
+    }));
+    (window as unknown as { Paddle: unknown }).Paddle = { Environment: { set: vi.fn() }, Initialize: vi.fn(), Checkout: { open: vi.fn() }, PricePreview: preview };
+    await expect(fetchWebPrices('b1', 'pro')).resolves.toEqual({ month: '$14.99', year: '$149.00', yearSaves: 17 });
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(preview).toHaveBeenCalledWith({ items: [{ priceId: 'pri_m', quantity: 1 }, { priceId: 'pri_y', quantity: 1 }] });
+  });
+
+  it('a refused offer or a failed preview gives no prices (the buttons read Monthly / Yearly)', async () => {
+    invoke.mockReset();
+    invoke.mockResolvedValue({ data: { error: 'not_admin' }, error: null });
+    await expect(fetchWebPrices('b1', 'pro')).resolves.toEqual({});
   });
 });

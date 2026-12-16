@@ -45,7 +45,7 @@ const business: AreaModule = {
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
         { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
-        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with ✕ and choose **Save draft**. See [[quote-drafts]]." },
+        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with :x: and choose **Save draft**. See [[quote-drafts]]." },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
           type: 'devices',
@@ -193,7 +193,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In a new quote, tap ✕ (**Close quote wizard**) or **Cancel**, or use the system back gesture.',
+            'In a new quote, tap :x: (**Close quote wizard**) or **Cancel**, or use the system back gesture.',
             'In **Save this quote as a draft?**, tap **Save draft**. **Discard** throws away what you typed; **Keep editing** goes back.',
             'Find the draft under **Drafts** on Home (shown as **Quote · Draft**), in the Quotes screen with the **Draft** tag, and on its day in the calendar.',
             'Tap it and use **Share quote** when it is ready to go.',
@@ -218,7 +218,7 @@ const business: AreaModule = {
           type: 'table',
           head: ['Tab', 'What you set'],
           rows: [
-            ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Formation packages** with a price each; **Add package**, hide or remove one). **2. Band fund / agency markup**: **None**, a **Fixed {symbol}** amount per gig or a **Markup on lineup** percentage.'],
+            ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Lineup packages** with a price each; **Add package**, hide or remove one). **2. Extra on top of the musicians**: **None**, a **Fixed {symbol}** amount per gig or a **Percent of the musicians’ fees**.'],
             ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted.'],
             ['**Travel & sound**', '**1. Travel & mileage rules**: the **Band home base**, the **Default travel policy**, the **Travel calculation mode** (**Per vehicle**, **Per musician**, flat per km or mile), the **Number of vehicles**, the **Free local radius** and the rate per km or mile, with a worked example. **2. Sound & lighting packages**: the **Default production policy** and the prices of the standard and pro packages and of an extra sound zone. **3. Rider & stage**: the band’s **Stage units** ([[stage-units]]).'],
             ['**Rules & tax**', '**1. Country & currency**, **2. Seasonal pricing** (peak markup and off-peak discount), **3. Tax, deposit & validity** (default VAT rate, **Booking deposit**, **Default validity** in days). **Reset to recommended defaults** asks before it resets every rate and service.'],
@@ -248,7 +248,7 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the pricing sheet on **Branding & payment** (account hub > **Band settings**, or **Branding & payment** on a quote\'s share screen).',
-            'Under **1. Band identity, logo & sign-off**, check the **Band name** and **Band bio / tagline**, then tap **Upload logo**.',
+            'Under **1. Band identity, logo & sign-off**, check the band name, tagline and logo. To change them, tap **Edit band details**: they are changed in one place, the band card in the account hub ([[band-details]]).',
             'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorized signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
             'Under **2. Payment & bank account**, pick the **Bank account format** (**Europe · IBAN**, **USA · ABA routing**, **Other · SWIFT**), then the **Account holder** and the account details.',
             'Type your **Default payment terms**, for example "Deposit on booking, balance on the event date".',
@@ -298,7 +298,7 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the share screen: **Other ways** in the wizard’s preview, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event.',
-            'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap ↻ (**Regenerate PDF preview**) after a change.',
+            'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
             'Pick the **Client language**.',
             'Under **Send to client**, pick how the personal link goes out: **WhatsApp**, **Text message**, **Email** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
@@ -1291,7 +1291,7 @@ const business: AreaModule = {
             'Under **New task**, type a task (for example "Charge in-ears").',
             'Pick when it is **Due**: 14, 7, 3 or 1 day before, **Day of event**, or 1 day after.',
             'Tap **Required** to switch it to **Optional** if needed, then **Add task**.',
-            'Repeat for each task, and remove one with ✕.',
+            'Repeat for each task, and remove one with :x:.',
             'Tap **Create list ({count} tasks)**.',
           ],
         },
@@ -1380,7 +1380,7 @@ const business: AreaModule = {
     { term: 'Version', definition: 'Each edit of a sent quote publishes a new version on the client page; an acceptance is tied to the version the client saw.', see: 'client-confirmation' },
     { term: 'Date on hold', definition: 'A date members are asked to keep free while a gig is still a quote. They see the day, the time and the place, and answer I\'m free or I can\'t.', see: 'ask-lineup-availability' },
     { term: 'Pricing sheet', definition: 'Pricing & services: the band\'s rates, packages, add-ons, travel, sound, tax and branding that new quotes start from.', see: 'pricing-sheet' },
-    { term: 'Band fund', definition: 'An optional fixed amount or percentage added on top of musician fees for band savings, gear or agency commission.', see: 'pricing-sheet' },
+    { term: 'Extra on top of the musicians', definition: 'An optional fixed amount or percentage added on top of musician fees for band savings, gear or agency commission.', see: 'pricing-sheet' },
     { term: 'Flat packages', definition: 'Pricing model with a fixed price per formation (Solo, Duo, Trio, Full band…), instead of a fee per musician.', see: 'pricing-sheet' },
     { term: 'Deposit', definition: 'The share of the total the client pays to lock in the date.', see: 'quote-billing-and-terms' },
     { term: 'Client language', definition: 'The language of the PDF, message and client page, chosen per client and remembered on your device.', see: 'client-language' },

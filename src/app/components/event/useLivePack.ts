@@ -24,18 +24,5 @@ export function useLivePack(userId?: string | null, bandId?: string | null, even
   return pack && pack.eventId === eventId ? pack : null;
 }
 
-/** The device has a network now (navigator.onLine, kept current). */
-export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener('online', up);
-    window.addEventListener('offline', down);
-    return () => {
-      window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
-    };
-  }, []);
-  return online;
-}
+/** Online as the offline bar reads it (src/lib/offline/useOnline.ts). */
+export { useOnline } from '@/lib/offline/useOnline';

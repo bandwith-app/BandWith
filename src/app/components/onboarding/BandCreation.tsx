@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Camera, Sparkles } from '@/app/components/icons';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { WizardTop, wizardStep } from './OnboardingChrome';
+import { WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { resizeImageToDataUrl } from '@/lib/imageResize';
 
@@ -165,7 +165,7 @@ export const BandCreation: React.FC<BandCreationProps> = ({
         )}
       </AnimatePresence>
 
-      <Kicker overline={t('Your band')} title={t('Name your band')} />
+      <Kicker overline={t('Your band')} title={t('Name your band')} className={CLOCK_CLEAR_END} />
       <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px] -mt-1">
         {t('This is how your band appears to members and clients.')}
       </p>

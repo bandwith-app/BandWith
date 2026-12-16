@@ -80,6 +80,11 @@ const IT: Dict = {
   Tip: 'Suggerimento',
   'By role': 'Per ruolo',
   'On your device': 'Sul tuo dispositivo',
+  // Icons inside guide text (./inlineIcons)
+  Close: 'Chiudi',
+  Accept: 'Accetta',
+  Refresh: 'Aggiorna',
+  Play: 'Riproduci',
 };
 
 const ES: Dict = {
@@ -154,6 +159,11 @@ const ES: Dict = {
   Tip: 'Consejo',
   'By role': 'Por rol',
   'On your device': 'En tu dispositivo',
+  // Icons inside guide text (./inlineIcons)
+  Close: 'Cerrar',
+  Accept: 'Aceptar',
+  Refresh: 'Actualizar',
+  Play: 'Reproducir',
 };
 
 const FR: Dict = {
@@ -228,6 +238,11 @@ const FR: Dict = {
   Tip: 'Astuce',
   'By role': 'Par rôle',
   'On your device': 'Sur ton appareil',
+  // Icons inside guide text (./inlineIcons)
+  Close: 'Fermer',
+  Accept: 'Accepter',
+  Refresh: 'Actualiser',
+  Play: 'Lire',
 };
 
 const DE: Dict = {
@@ -302,6 +317,11 @@ const DE: Dict = {
   Tip: 'Tipp',
   'By role': 'Nach Rolle',
   'On your device': 'Auf deinem Gerät',
+  // Icons inside guide text (./inlineIcons)
+  Close: 'Schließen',
+  Accept: 'Übernehmen',
+  Refresh: 'Aktualisieren',
+  Play: 'Abspielen',
 };
 
 const PT: Dict = {
@@ -376,6 +396,11 @@ const PT: Dict = {
   Tip: 'Dica',
   'By role': 'Por papel',
   'On your device': 'No seu dispositivo',
+  // Icons inside guide text (./inlineIcons)
+  Close: 'Fechar',
+  Accept: 'Aceitar',
+  Refresh: 'Atualizar',
+  Play: 'Reproduzir',
 };
 
 export const UI_DICTS: Record<Exclude<Lang, 'en'>, Dict> = { it: IT, es: ES, fr: FR, de: DE, pt: PT };

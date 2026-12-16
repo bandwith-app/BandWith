@@ -1,5 +1,5 @@
 import { useSystemBack } from '@/lib/backStack';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { Toggle, IconButton, NavBackButton, PillButton, Selector } from '@/app/components/bw';
@@ -37,6 +37,8 @@ import { CalendarSyncSection } from '@/app/components/settings/CalendarSyncSecti
 import { OfflineLiveSection } from '@/app/components/settings/OfflineLiveSection';
 import { PlanSection } from '@/app/components/plans/PlanSection';
 import { PlanCard } from '@/app/components/plans/PlanCard';
+import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
+import { notificationStatusText } from '@/lib/notificationStatus';
 import { useOptionalBand } from '@/lib/BandContext';
 import { usePlan } from '@/lib/usePlan';
 import { planName } from '@/lib/planText';
@@ -49,6 +51,11 @@ import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
+import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
+import { fetchBandPlan } from '@/lib/usePlan';
+import { openStoreManage } from '@/lib/storeManage';
+import { personName } from '@/lib/personName';
+import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { useAuth } from '@/lib/AuthContext';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -64,6 +71,8 @@ import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnab
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
 import { CARD, IconTile, ROW, RowText } from '@/app/components/settings/rows';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { saveErrorText } from '@/lib/offline/saveErrorText';
 
 type SettingsSection = 'notifications' | 'calendar' | 'offline' | 'plan' | 'appearance' | 'units' | 'privacy' | 'duo' | 'help' | 'about' | 'language';
 
@@ -96,7 +105,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const languageName = (id: string) => LANGUAGES.find((l) => l.id === id)?.name ?? 'English';
 
   // Paid plans (P3a): the band's plan, read from the server (bw_band_entitlements).
-  const planBand = useOptionalBand()?.selectedBand ?? null;
+  const bandCtx = useOptionalBand();
+  const planBand = bandCtx?.selectedBand ?? null;
+  // The latest bands, for a check run again after a hand-over refreshed them.
+  const bandsRef = useRef(bandCtx?.bands ?? []);
+  bandsRef.current = bandCtx?.bands ?? [];
   const plan = usePlan(planBand?.id);
 
   const themeLabel = mode === 'system' ? t('System') : mode === 'dark' ? t('Dark') : t('Light');
@@ -131,19 +144,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     hint?: string;
     value?: string;
     icon: React.ComponentType<{ className?: string }>;
+    /** E-7: what the setting applies to (the Academy's "Applies to" column). */
+    group?: 'account' | 'phone';
   }[] = [
-    { id: 'notifications', label: t('Notifications'), hint: t('Push and email'), icon: Bell },
-    { id: 'calendar', label: t('Calendar sync'), hint: t('Your events in Apple or Google Calendar'), icon: Calendar },
+    { id: 'notifications', label: t('Notifications'), hint: t('Push and email'), icon: Bell, group: 'account' },
+    { id: 'calendar', label: t('Calendar sync'), hint: t('Your events in Apple or Google Calendar'), icon: Calendar, group: 'account' },
     // Stays while live_pack is off: what is on the device can still be seen and deleted.
-    { id: 'offline' as const, label: t('Offline & live'), hint: t('Setlists on this device for no signal'), icon: WifiOff },
+    { id: 'offline' as const, label: t('Offline & live'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
     ...(planBand ? [{ id: 'plan' as const, label: t('Plan'), hint: t('Your band’s plan'), value: planName(plan), icon: Crown }] : []),
-    { id: 'appearance', label: t('Appearance'), hint: t('Light, dark or system'), value: themeLabel, icon: Sun },
-    { id: 'units', label: t('Units'), hint: t('Distances in km or miles'), value: distanceUnit === 'mi' ? t('Miles') : t('Kilometres'), icon: Navigation },
-    { id: 'privacy', label: t('Privacy & account'), hint: appLockAvailable ? t('App lock, gig privacy, export, delete account') : t('Gig privacy, export, delete account'), icon: Lock },
+    { id: 'appearance', label: t('Appearance'), hint: t('Light, dark or system'), value: themeLabel, icon: Sun, group: 'phone' },
+    { id: 'units', label: t('Units'), hint: t('Distances in km or miles'), value: distanceUnit === 'mi' ? t('Miles') : t('Kilometres'), icon: Navigation, group: 'phone' },
+    { id: 'privacy', label: t('Privacy & account'), hint: appLockAvailable ? t('App lock, gig privacy, export, delete account') : t('Gig privacy, export, delete account'), icon: Lock, group: 'account' },
     ...(postureDetected
-      ? [{ id: 'duo' as const, label: t('iPhone Duo'), hint: t('Laptop pose'), value: laptopPoseEnabled ? t('On') : t('Off'), icon: Smartphone }]
+      ? [{ id: 'duo' as const, label: t('iPhone Duo'), hint: t('Laptop pose'), value: laptopPoseEnabled ? t('On') : t('Off'), icon: Smartphone, group: 'phone' as const }]
       : []),
-    { id: 'language', label: t('Language'), value: languageName(getLocale()), icon: MessageSquare },
+    { id: 'language', label: t('Language'), value: languageName(getLocale()), icon: MessageSquare, group: 'phone' },
     { id: 'help', label: t('Help & support'), hint: t('Answers and what you can do in the app'), icon: Mail },
     { id: 'about', label: t('About'), hint: androidUpdate ? t('BandWith {version} is available', { version: androidUpdate.version }) : appVersion ? t('Version {version}', { version: appVersion }) : undefined, icon: Star },
   ];
@@ -198,6 +213,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, []);
 
   const [notifError, setNotifError] = useState<string | null>(null);
+  // Plain words, never the raw error (it's for the log): offline says so (audit 12-15 C-16).
+  const notifSaveError = (error: { message?: string }): string => {
+    console.warn('notification setting not saved:', error.message);
+    return saveErrorText(getIsNetworkOnline(), t);
+  };
 
   const handleTogglePush = (val: boolean) => {
     setPushEnabled(val);
@@ -205,7 +225,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('push', val).then(({ error }) => {
       if (error) {
         setPushEnabled(!val);
-        setNotifError(t('Couldn’t save push setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };
@@ -216,7 +236,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('email', val).then(({ error }) => {
       if (error) {
         setEmailEnabled(!val);
-        setNotifError(t('Couldn’t save email setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };
@@ -227,7 +247,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     saveNotificationPref('product_updates', val).then(({ error }) => {
       if (error) {
         setProductUpdatesEnabled(!val);
-        setNotifError(t('Couldn’t save product news setting: {error}', { error: error.message }));
+        setNotifError(notifSaveError(error));
       }
     });
   };
@@ -291,19 +311,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const notificationStatus = (() => {
-    if (devicePushOff) return emailEnabled ? t('email alerts enabled') : t('All alerts paused');
-    if (pushEnabled && emailEnabled) return t('push & email alerts enabled');
-    if (pushEnabled) return t('push alerts enabled');
-    if (emailEnabled) return t('email alerts enabled');
-    return t('All alerts paused');
-  })();
+  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled, pushBlocked: devicePushOff });
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteText, setDeleteText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // E-2: what deleting does to the bands, checked before the dialog asks for DELETE.
+  const [deleteCheck, setDeleteCheck] = useState<DeletionCheck | null>(null);
+  const [checkingDelete, setCheckingDelete] = useState(false);
+  const [handOverBand, setHandOverBand] = useState<DeletionCheck['blockers'][number] | null>(null);
+  const blocked = !!deleteCheck && deleteCheck.blockers.length > 0;
+  const runDeleteCheck = async () => {
+    if (!user?.id) return null;
+    const c = await deletionCheck(
+      bandsRef.current,
+      user.id,
+      (m) => m.stage_name || personName(m.profile, t('Unknown')),
+      (id) => fetchBandPlan(id, true),
+    );
+    setDeleteCheck(c);
+    return c;
+  };
+  const openDeleteConfirm = async () => {
+    if (checkingDelete) return;
+    setCheckingDelete(true);
+    await runDeleteCheck().catch(() => null);
+    setCheckingDelete(false);
+    setShowDeleteConfirm(true);
+  };
   const closeDeleteConfirm = () => {
     if (deleting) return;
     setShowDeleteConfirm(false);
@@ -336,7 +373,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (result.reason === 'admin_of_bands') {
       const names = result.bands.filter(Boolean);
       const list = names.length === 0 ? t('your band') : formatList(names);
-      setDeleteError(t('Add another admin to {bands} first.', { bands: list }));
+      setDeleteError(t('Hand {bands} over to another member first.', { bands: list }));
+      void bandCtx?.refreshBands?.().then(() => runDeleteCheck()).catch(() => {});
     } else {
       setDeleteError(result.message);
     }
@@ -359,10 +397,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const renderMenu = () => (
-    <nav aria-label={t('Settings sections')} className="flex flex-col gap-3">
-      {/* The band's plan: the first row, set apart as the plan card (owner 12-13). */}
-      {planBand && (
+  // E-7: grouped by what they apply to. E-4/W-5: a member's plan is one plain line, under their own rows.
+  const memberPlan = !!planBand && memberPlanRowShown(plan);
+  const sectionRows = (group: 'account' | 'phone' | undefined) => SECTIONS.filter((sec) => sec.id !== 'plan' && sec.group === group);
+  const groupHeader = (label: string) => <h2 className="bw-label-sm text-muted-foreground px-1 pt-2">{label}</h2>;
+  const bandGroup = planBand && (
+    <>
+      {groupHeader(t('Your band'))}
+      {memberPlan ? (
+        <MemberPlanRow bandId={String(planBand.id)} bandName={planBand.name} />
+      ) : (
         <PlanCard
           bandId={String(planBand.id)}
           bandName={planBand.name}
@@ -370,7 +414,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onOpen={() => setActiveSection('plan')}
         />
       )}
-      {SECTIONS.filter((sec) => sec.id !== 'plan').map((sec) => {
+    </>
+  );
+  const renderMenu = () => (
+    <nav aria-label={t('Settings sections')} className="flex flex-col gap-3">
+      {/* The band's plan: first for whoever manages or pays for it (owner 12-13). */}
+      {!memberPlan && bandGroup}
+      {groupHeader(t('Your account'))}
+      {sectionRows('account').map(renderSectionRow)}
+      {groupHeader(t('This phone'))}
+      {sectionRows('phone').map(renderSectionRow)}
+      {memberPlan && bandGroup}
+      <div aria-hidden className="h-1" />
+      {sectionRows(undefined).map(renderSectionRow)}
+    </nav>
+  );
+  function renderSectionRow(sec: (typeof SECTIONS)[number]) {
         const Icon = sec.icon;
         const selected = twoPane && selectedSection === sec.id;
         return (
@@ -392,9 +451,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
           </button>
         );
-      })}
-    </nav>
-  );
+  }
 
   const renderNotificationsSection = () => (
     <div className="flex flex-col gap-3">
@@ -554,7 +611,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             title={t('Anonymous usage statistics')}
             hint={
               <>
-                {t('Which screens are used and how often, and the crash details if the app crashes, to improve BandWith. Never your songs, gigs, messages or contacts, and nothing for ads.')}
+                {t('Which screens are used and how often, to improve BandWith. Never your songs, gigs, messages or contacts, and nothing for ads.')}
                 {analyticsSaveFailed && (
                   <span role="alert" className="block mt-1 text-destructive">
                     {t("Couldn't save the choice, free up some space")}
@@ -626,13 +683,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <span className="bw-h2 text-destructive">{t('Delete account')}</span>
         </div>
         <p className="bw-body-md text-foreground">
-          {t('Permanently removes your profile, personal gigs and direct messages. Your messages in band, gig and group chats stay, shown as from a former member. If you are the only admin of a band with other members, make someone else admin first; bands where you are alone are deleted with your account.')}
+          {t('Permanently removes your profile, personal gigs and direct messages. Your messages in band, gig and group chats stay, shown as from a former member. If you are the only admin of a band with other members, hand it over first; bands where you are alone are deleted with your account.')}
         </p>
         <PillButton
           variant="danger"
           size="md"
           fullWidth={false}
-          onClick={() => setShowDeleteConfirm(true)}
+          onClick={() => void openDeleteConfirm()}
+          loading={checkingDelete}
           icon={<Trash2 aria-hidden className="w-[18px] h-[18px]" />}
           className="self-start"
         >
@@ -675,7 +733,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
         </button>
       )}
-      <p className="bw-body-sm text-muted-foreground px-1">{t('The guides are in English for now.')}</p>
       <button
         type="button"
         onClick={() => setLegalDoc('help')}
@@ -684,7 +741,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <IconTile>
           <Mail />
         </IconTile>
-        <RowText title={t('Help & support')} hint={t('Answers and what you can do in the app')} />
+        {/* UX audit A-15: not a second "Help & support" inside Help & support. */}
+        <RowText title={t('Contact & FAQ')} hint={t('Write to us, and quick answers')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
@@ -907,6 +965,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
                 {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
               </p>
+              {blocked ? (
+                <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
+                  {deleteCheck!.blockers.map((b) => (
+                    <div key={b.id} className="flex flex-col gap-2 rounded-2xl border border-destructive p-3">
+                      <p className="bw-body-md text-foreground">
+                        {t('You’re the only admin of {band}. Hand it over before you delete your account.', { band: b.name })}
+                      </p>
+                      <PillButton variant="outline" size="sm" icon={<Crown aria-hidden className="w-4 h-4" />} onClick={() => setHandOverBand(b)}>
+                        {t('Hand over {band}', { band: b.name })}
+                      </PillButton>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                deleteCheck && (deleteCheck.paid.length > 0 || deleteCheck.alone.length > 0 || deleteCheck.planUnknown) && (
+                  <div className="flex flex-col gap-2">
+                    {deleteCheck.paid.map((p) => (
+                      <div key={p.id} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
+                        <p className="bw-body-md text-foreground">
+                          {p.source === 'paddle'
+                            ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
+                            : p.source === 'apple'
+                              ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
+                              : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
+                        </p>
+                        {p.source !== 'paddle' && (
+                          <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
+                            {t('Manage subscription')}
+                          </PillButton>
+                        )}
+                      </div>
+                    ))}
+                    {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
+                      <p className="bw-body-sm text-muted-foreground">
+                        {t('If you pay for Pro in the App Store or Google Play, cancel it there too: deleting your account doesn’t stop it.')}
+                      </p>
+                    )}
+                    {deleteCheck.alone.length > 0 && (
+                      <p className="bw-body-sm text-muted-foreground">
+                        {t('Bands where you’re the only member are deleted too: {bands}.', { bands: formatList(deleteCheck.alone.map((a) => a.name)) })}
+                      </p>
+                    )}
+                  </div>
+                )
+              )}
+              {!blocked && (
               <div className="flex flex-col gap-2">
                 <label htmlFor="delete-account-confirm" className="bw-label-sm text-muted-foreground">
                   {t('Type DELETE to confirm')}
@@ -940,10 +1044,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </p>
                 )}
               </div>
+              )}
               <div className="flex gap-3">
                 <PillButton variant="outline" className="flex-1" onClick={closeDeleteConfirm} disabled={deleting}>
-                  {t('Cancel')}
+                  {blocked ? t('Close') : t('Cancel')}
                 </PillButton>
+                {!blocked && (
                 <PillButton
                   variant="dark"
                   className="flex-1 bg-destructive-solid text-white"
@@ -955,11 +1061,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 >
                   {deleting ? t('Deleting…') : t('Delete')}
                 </PillButton>
+                )}
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+      {handOverBand && (
+        <HandOverSheet
+          open
+          bandId={handOverBand.id}
+          bandName={handOverBand.name}
+          candidates={handOverBand.candidates}
+          zIndex={120}
+          onClose={() => setHandOverBand(null)}
+          onDone={() => {
+            setHandOverBand(null);
+            void Promise.resolve(bandCtx?.refreshBands?.()).then(() => runDeleteCheck()).catch(() => {});
+          }}
+        />
+      )}
     </>
   );
 };

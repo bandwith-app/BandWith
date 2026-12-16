@@ -21,7 +21,7 @@ export const CrashReportsRow: React.FC = () => {
         title={t('Send crash reports')}
         hint={
           <>
-            {t('When something goes wrong: the error, the screen and the app version, so we can fix it. Never your songs, gigs, messages or contacts. On the phone apps, full crash details go only with Anonymous usage statistics on.')}
+            {t('When something goes wrong: the error, the screen and the app version, so we can fix it. If the phone app itself crashes, the full details go too, with Anonymous usage statistics on. Never your songs, gigs, messages or contacts.')}
             {saveFailed && (
               <span role="alert" className="block mt-1 text-destructive">
                 {t("Couldn't save the choice, free up some space")}

@@ -47,7 +47,6 @@ html.is-full .capblock__nums b { color: var(--personal); }
 .gdoor__act { display: grid; gap: 12px; }
 /* 44px to tap, the same place on the page: the extra height is taken back by the margins. */
 .gdoor__watch { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; margin: -15px 0; padding: 0 10px; font-size: 12px; letter-spacing: var(--track-mono); text-transform: uppercase; color: #000; text-decoration: underline; text-underline-offset: 4px; }
-.gdoor__watch::before { content: "▶"; margin-right: 8px; font-size: 10px; }
 
 /* Trust line (and "Made by", once the owner turns it on): after the first door on a phone, under the
    three doors anywhere else (the inline door-order script moves it; without scripts it reads first). */

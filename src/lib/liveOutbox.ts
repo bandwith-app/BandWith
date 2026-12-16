@@ -138,10 +138,23 @@ export type RefusedGigSetlist = {
   reason: 'changed';
 };
 /**
+ * A gig or rehearsal change made offline that the server kept refusing
+ * (syncQueue: MAX_RETRIES, or its offline-made event is gone): kept here with
+ * the gig's title and what changed, not thrown away (audit 12-15 C-17).
+ * `fields`: the changed fields as the words to copy ("start time 9:00 PM").
+ */
+export type RefusedEventChange = {
+  kind: 'eventChange';
+  action: 'create' | 'update' | 'delete';
+  eventId?: string;
+  title: string;
+  fields: string[];
+};
+/**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
  * the server, or `stuck` (it never answered, the stuck cap).
  */
-export type RefusedLiveOp = (LiveOp | RefusedGigSetlist) & { rid?: string; why?: 'refused' | 'stuck' };
+export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange) & { rid?: string; why?: 'refused' | 'stuck' };
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
 
@@ -208,7 +221,7 @@ function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp
 }
 const newRid = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 /** Kept in the refused list; true only when really written (full list or storage: false). */
-export function keepRefused(userId: string, op: LiveOp | RefusedGigSetlist, why?: 'refused' | 'stuck'): boolean {
+export function keepRefused(userId: string, op: LiveOp | RefusedGigSetlist | RefusedEventChange, why?: 'refused' | 'stuck'): boolean {
   const list = readRefusedLiveOps(userId);
   if (list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}) } as RefusedLiveOp;
