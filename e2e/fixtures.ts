@@ -24,6 +24,11 @@ export const FIXED_NOW = new Date('2026-11-16T10:00:00+01:00');
 
 /** Init script: Date (and Date.now) shifted by `offset` ms; timers untouched. */
 export function fakeDate(offset: number) {
+  // Once per page: the context installs it on every page, so a second call
+  // (a spec's own page script) must not shift the clock a second time.
+  const g = globalThis as unknown as { __bwFakeDate?: boolean };
+  if (g.__bwFakeDate) return;
+  g.__bwFakeDate = true;
   const RealDate = Date;
   const now = () => RealDate.now() + offset;
   function FakeDate(this: unknown, ...args: unknown[]) {

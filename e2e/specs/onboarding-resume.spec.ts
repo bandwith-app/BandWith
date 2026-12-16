@@ -1,4 +1,4 @@
-import { test, expect, fakeDate, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 
 /**
@@ -100,12 +100,9 @@ test('@smoke a reload on the Invite step resumes there, and the band already exi
   await expect(heading(app, 'What brings you here?')).toHaveCount(0);
 
   // The system closed the app: a new start on the same device. The new tab
-  // keeps the test's clock (the fixture sets it on the first page only): on
-  // the real clock the step saved "on Nov 16" was over 30 days old from
-  // Dec 16, 09:00 UTC, and the app rightly opened as usual (CI, Dec 16).
-  const offset = (await app.page.evaluate(() => Date.now())) - Date.now();
+  // lives at the test's moment too (the fixture sets the clock on the whole
+  // context): on the real clock the step saved "on Nov 16" is over 30 days old.
   const again = await context.newPage();
-  await again.addInitScript(fakeDate, offset);
   await again.goto('/');
   await expect(again.getByRole('heading', { name: new RegExp(escapeRe(app.t('Invite your bandmates')), 'i') }).first()).toBeVisible({ timeout: 30_000 });
   await again.close();
