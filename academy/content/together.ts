@@ -237,7 +237,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with ↻ and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead.',
+          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead.',
         },
         {
           type: 'table',
