@@ -69,7 +69,7 @@ describe('setlist editor: one confirm', () => {
     // Same sheet as a gig's sets and the Repertoire: search, source chips, tags, New song.
     expect(within(picker).getByPlaceholderText('Title or artist')).toBeTruthy();
     expect(within(picker).getByRole('button', { name: 'From library' })).toBeTruthy();
-    expect(within(picker).getByRole('button', { name: 'Manual' })).toBeTruthy();
+    expect(within(picker).getByRole('button', { name: 'Type it in' })).toBeTruthy();
     expect(within(picker).getByRole('button', { name: 'New song' })).toBeTruthy();
     const inList = await within(picker).findByRole('button', { name: /Brooklyn Lights/ });
     expect(within(inList).getByText('In set')).toBeTruthy();

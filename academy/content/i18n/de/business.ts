@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF.",
+            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -204,7 +204,7 @@ const business: AreaText = {
       keywords: ["Preise", "Tarife", "Angebots-Engine", "Band-Einstellungen", "Pakete", "Katalog", "Kilometer", "Saisonpreise", "Aufschlag", "Bandkasse"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Universelle Angebots-Engine“." },
+        { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
         { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten." },
         {
           type: "table",
@@ -357,6 +357,7 @@ const business: AreaText = {
           items: [
             "Eine Begrüßung mit dem Bandnamen, Titel und Nummer des Angebots, Datum, Uhrzeit, Location, Stadt, Gäste, Besetzung und Musik.",
             "**Was das Angebot umfasst**: die Positionen, Zwischensumme, Rabatt, MwSt., Summe, Anzahlung und Gültigkeitsdatum, dazu Optionen, Notizen und Bedingungen. Ein Button **PDF herunterladen**.",
+            "**Wähl deine Option** (Angebot mit Optionen): die Optionen als Karten mit Summe und Anzahlung; wählt der Kunde eine, zeigt das Angebot diese Option. Mit dem Annehmen nimmt er die gewählte Option an.",
             "**Passt es für dich?**: Zum Annehmen gibt der Kunde **Vor- und Nachname** ein, hakt „Ich nehme dieses Angebot an ({ref}, Version {n}).“ an und tippt auf **Angebot annehmen**.",
             "**Angebot ablehnen**: ein optionaler Grund, dann **Ablehnen**.",
             "**Fragen oder Änderungen?**: Der Kunde schreibt eine Nachricht und tippt auf **Nachricht senden**. Deine Antwort erscheint auf derselben Seite.",
@@ -369,6 +370,7 @@ const business: AreaText = {
           rows: [
             ["Du hast das Angebot nach dem Senden bearbeitet", "„Aktualisiert am {date}“. Hatte er die Seite offen, zeigt die Annahme „Das Angebot wurde gerade aktualisiert.“, und nichts wird gespeichert, bis er die neue Version geprüft hat."],
             ["Angenommen", "„Angenommen. Danke!“ mit wer und wann. Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
+            ["Mit einer Option angenommen", "„Angenommene Option: {option}“. Das Angebot ist jetzt diese Option, und der Kunde bekommt das endgültige Angebot per E-Mail."],
             ["Abgelehnt", "„Du hast dieses Angebot abgelehnt.“ Er kann es trotzdem noch annehmen oder dir schreiben."],
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],

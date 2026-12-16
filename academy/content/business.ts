@@ -122,7 +122,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -212,7 +212,7 @@ const business: AreaModule = {
       keywords: ['rates', 'universal quote engine', 'band settings', 'packages', 'catalog', 'mileage', 'seasonal pricing', 'markup', 'band fund'],
       related: ['create-a-quote', 'quote-price-lines', 'branding-and-payment', 'currency-and-tax'],
       body: [
-        { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Universal quote engine".' },
+        { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Band settings".' },
         { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes.' },
         {
           type: 'table',
@@ -249,7 +249,7 @@ const business: AreaModule = {
           items: [
             'Open the pricing sheet on **Branding & payment** (account hub > **Band settings**, or **Branding & payment** on a quote\'s share screen).',
             'Under **1. Band identity, logo & sign-off**, check the **Band name** and **Band bio / tagline**, then tap **Upload logo**.',
-            'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorised signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
+            'Type the **Signer full name** and, if you want, the **Signer role / title (optional)**. For the **Authorized signature (optional)** tap **Upload image** or **Draw signature** and sign above the line (**Clear pad** starts again).',
             'Under **2. Payment & bank account**, pick the **Bank account format** (**Europe · IBAN**, **USA · ABA routing**, **Other · SWIFT**), then the **Account holder** and the account details.',
             'Type your **Default payment terms**, for example "Deposit on booking, balance on the event date".',
             'Fill **3. Band contact & legal details** if your clients need them (booking email, phone, website, legal name, tax ID, address).',
@@ -365,6 +365,7 @@ const business: AreaModule = {
           items: [
             'A greeting with the band name, the quote title and number, date, time, venue, city, guests, line-up and music.',
             "**What's in the quote**: the line items, subtotal, discount, VAT, total, deposit and validity date, plus options, notes and terms. A **Download the PDF** button.",
+            "**Choose your option** (a quote with options): the options as cards with their total and deposit; picking one shows that option in the quote. Accepting accepts the option picked.",
             '**Does it work for you?**: to accept, the client types **Your full name**, ticks "I accept this quote ({ref}, version {n})." and taps **Accept the quote**.',
             '**Decline the quote**: an optional reason, then **Decline**.',
             '**Questions or changes?**: the client writes a message and taps **Send message**. Your reply appears on the same page.',
@@ -377,6 +378,7 @@ const business: AreaModule = {
           rows: [
             ['You edited the quote after sending it', '"Updated on {date}". If they had the page open, accepting shows "The quote was just updated." and nothing is recorded until they check the new version.'],
             ['Accepted', '"Accepted. Thank you!" with who and when. Accept and decline disappear; they can still write to you.'],
+            ["Accepted with an option", "\"Accepted option: {option}\". The quote is now that option, and the client gets the final quote by email."],
             ['Declined', '"You declined this quote." They can still accept it or write to you.'],
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],

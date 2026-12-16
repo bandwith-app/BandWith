@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Proposition et conditions",
           items: [
             "Ouvre **Proposition multi-options et conditions**.",
-            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF.",
+            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
             "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
@@ -204,7 +204,7 @@ const business: AreaText = {
       keywords: ["tarifs", "moteur de devis", "réglages du groupe", "formules", "catalogue", "kilométrage", "tarifs saisonniers", "majoration", "caisse du groupe"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Moteur de devis universel »." },
+        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
         { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements." },
         {
           type: "table",
@@ -357,6 +357,7 @@ const business: AreaText = {
           items: [
             "Un message d’accueil avec le nom du groupe, le titre et le numéro du devis, la date, l’heure, la salle, la ville, les invités, le line-up et la musique.",
             "**Ce que comprend le devis** : les lignes, le sous-total, la remise, la TVA, le total, l’acompte et la date de validité, plus les options, les notes et les conditions. Un bouton **Télécharger le PDF**.",
+            "**Choisissez votre option** (devis avec options) : les options en cartes avec total et acompte ; en choisir une affiche cette option dans le devis. Accepter, c’est accepter l’option choisie.",
             "**Cela vous convient ?** : pour accepter, le client saisit ses **Nom et prénom**, coche « J’accepte ce devis ({ref}, version {n}). » et touche **Accepter le devis**.",
             "**Refuser le devis** : une raison facultative, puis **Refuser**.",
             "**Des questions ou des changements ?** : le client écrit un message et touche **Envoyer le message**. Ta réponse s’affiche sur la même page.",
@@ -369,6 +370,7 @@ const business: AreaText = {
           rows: [
             ["Tu as modifié le devis après l’avoir envoyé", "« Mis à jour le {date} ». Si la page était ouverte, accepter affiche « Le devis vient d’être mis à jour. » et rien n’est enregistré tant qu’il n’a pas vérifié la nouvelle version."],
             ["Accepté", "« Accepté. Merci ! » avec qui et quand. Accepter et refuser disparaissent ; il peut toujours t’écrire."],
+            ["Accepté avec une option", "« Option acceptée : {option} ». Le devis devient cette option et le client reçoit le devis définitif par e-mail."],
             ["Refusé", "« Vous avez refusé ce devis. » Il peut encore l’accepter ou t’écrire."],
             ["Date de validité dépassée", "« Ce devis a expiré le {date}. » Accepter et refuser disparaissent ; il peut t’écrire."],
             ["Lien remplacé ou désactivé", "« Ce lien ne fonctionne pas. » et une indication pour demander un nouveau lien au groupe."],

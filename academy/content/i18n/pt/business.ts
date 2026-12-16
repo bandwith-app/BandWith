@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Abra **Proposta com opções e condições**.",
-            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF.",
+            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -204,7 +204,7 @@ const business: AreaText = {
       keywords: ["tarifas", "preços", "motor universal de orçamentos", "ajustes da banda", "pacotes", "catálogo", "quilometragem", "preços sazonais", "acréscimo", "caixa da banda"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Motor universal de orçamentos”." },
+        { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
         { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças." },
         {
           type: "table",
@@ -357,6 +357,7 @@ const business: AreaText = {
           items: [
             "Uma saudação com o nome da banda, o título e o número do orçamento, data, horário, local, cidade, convidados, formação e música.",
             "**O que está incluído**: os itens, o subtotal, o desconto, o IVA, o total, o sinal e a data de validade, além de opções, observações e condições. Um botão **Baixar o PDF**.",
+            "**Escolha sua opção** (orçamento com opções): as opções como cartões com total e sinal; ao escolher uma, o orçamento mostra essa opção. Aceitar é aceitar a opção escolhida.",
             "**Está bom para você?**: para aceitar, o cliente digita o **Nome completo**, marca “Aceito este orçamento ({ref}, versão {n}).” e toca em **Aceitar o orçamento**.",
             "**Recusar o orçamento**: um motivo opcional e depois **Recusar**.",
             "**Perguntas ou alterações?**: o cliente escreve uma mensagem e toca em **Enviar mensagem**. A sua resposta aparece na mesma página.",
@@ -369,6 +370,7 @@ const business: AreaText = {
           rows: [
             ["Você editou o orçamento depois de enviar", "“Atualizado em {date}”. Se ele estava com a página aberta, aceitar mostra “O orçamento acabou de ser atualizado.” e nada é registrado até ele conferir a nova versão."],
             ["Aceito", "“Aceito. Obrigado!” com quem aceitou e quando. Aceitar e recusar somem; ele ainda pode escrever para você."],
+            ["Aceito com uma opção", "“Opção aceita: {option}”. O orçamento passa a ser essa opção e o cliente recebe por e-mail o orçamento final."],
             ["Recusado", "“Você recusou este orçamento.” Ele ainda pode aceitar ou escrever para você."],
             ["Data de validade vencida", "“Este orçamento expirou em {date}.” Aceitar e recusar somem; ele pode escrever para você."],
             ["Link substituído ou desativado", "“Este link não funciona.” e uma dica para pedir um novo à banda."],

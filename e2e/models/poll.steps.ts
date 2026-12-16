@@ -110,7 +110,12 @@ export const pollSteps = stepsFor(poll, {
       await expect(builderTitle(app)).toHaveValue('');
       await expect(builderTitle(app)).toHaveAttribute('placeholder', app.t('Upcoming Rehearsal Availability'));
       await expect(app.page.getByRole('button', { name: app.t('Use {name}', { name: app.t('Upcoming Rehearsal Availability') }) })).toBeVisible();
-      await expect(publishBtn(app)).toBeDisabled();
+      // Phone and Duo builder: the days picked are offered on Publish (UX review
+      // Dec 15), so it is on and says which; the tablet composer adds a day
+      // only when it is tapped, so it stays off until then.
+      const pending = app.page.getByText(app.t('Publish offers the days picked above:'), { exact: false });
+      if (await pending.count()) await expect(publishBtn(app).filter({ visible: true }).first()).toBeEnabled();
+      else await expect(publishBtn(app)).toBeDisabled();
       await app.check('poll builder');
     },
     builderTyped: async ({ app }) => {
@@ -122,6 +127,12 @@ export const pollSteps = stepsFor(poll, {
       await expect(discardSheet(app).getByRole('button', { name: app.t('Keep editing'), exact: true }).last()).toBeVisible();
       await expect(discardSheet(app).getByRole('button', { name: app.t('Discard'), exact: true })).toBeVisible();
       await app.check('discard this poll?');
+    },
+    wizardKeepsTitle: async ({ app }) => {
+      await expect(wizardStep1(app)).toHaveValue(TITLE);
+      await expect(builderTitle(app)).toBeHidden();
+      await expect(discardSheet(app)).toHaveCount(0);
+      expect(await dbPoll(app, TITLE)).toBeUndefined();
     },
     wizard: async ({ app }) => {
       await expect(wizardStep1(app)).toBeVisible();
