@@ -96,7 +96,7 @@ function LeaderStage({ initial = null, onSet }: { initial?: PlayheadState | null
 }
 
 const openSong = () => fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
-const followSwitch = () => screen.getByRole('switch', { name: 'Follow the tempo' });
+const followSwitch = () => screen.getByRole('switch', { name: 'Moving highlight' });
 const lit = (sel: string) => document.querySelector(sel)?.hasAttribute('data-follow-now') ?? false;
 
 describe('Follow the tempo: the switch', () => {
@@ -117,7 +117,7 @@ describe('Follow the tempo: the switch', () => {
     render(<Stage controls={member(null)} index={1} />);
     openSong();
     expect(followSwitch()).toBeDisabled();
-    expect(screen.getByText('Add a BPM to follow this song')).toBeInTheDocument();
+    expect(screen.getByText('No BPM yet: ask an admin to add it')).toBeInTheDocument();
   });
 
   it('off: nothing changes, even while the leader plays', () => {
@@ -132,7 +132,7 @@ describe('Follow the tempo: the switch', () => {
     const { playhead: _none, ...noPlayhead } = member(null);
     render(<Stage controls={noPlayhead} />);
     openSong();
-    expect(screen.queryByRole('switch', { name: 'Follow the tempo' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Moving highlight' })).toBeNull();
   });
 });
 

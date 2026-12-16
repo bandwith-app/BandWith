@@ -1124,9 +1124,9 @@ const basics: AreaText = {
           title: "Créer le concert (environ 4 minutes)",
           items: [
             "Touche **+** au milieu de la barre d’onglets, puis **Nouveau concert** ([[create-a-gig]]).",
-            "Sur **Événement et line-up**, choisis le type d’événement et touche les musiciens qui jouent. Saisis le **Cachet** de chacun, ou coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
-            "Sur **Date et salle**, indique la date, les horaires et le **Nom de la salle**.",
-            "Sur **Vérifier et confirmer**, ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
+            "Sur **Quand et où**, indique la date, les horaires et le **Nom de la salle**.",
+            "Sur **Qui joue**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
+            "Ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
           ],
         },
         {

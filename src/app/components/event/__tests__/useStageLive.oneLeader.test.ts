@@ -1,0 +1,144 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import React from 'react';
+
+/**
+ * A tiny stand-in for the Supabase stage channel: every hook instance is a
+ * phone; a broadcast reaches the others (self: false), presence joins are
+ * announced.
+ */
+type Handler = { type: string; event: string; cb: (msg: unknown) => void };
+// One entry per channel: the stage topic and, since #283, the clock topic (members' pings) of the same phone.
+const phones: { key: string; topic: string; handlers: Handler[]; lead?: boolean }[] = [];
+/** The phone whose stage channel was made last: its clock channel (no presence key) comes right after. */
+let lastKey = '';
+/** Clock skew of a phone's pongs (its clock minus the others'). */
+const skew: Record<string, number> = {};
+const bus = {
+  send(from: string, topic: string, event: string, payload: unknown) {
+    // Answers to pings: the old event, and the one for members' pings on the clock topic (#283).
+    if (event.includes('pong') && skew[from]) payload = { ...(payload as object), t1: (payload as { t1: number }).t1 + skew[from] };
+    for (const p of phones)
+      if (p.key !== from && p.topic === topic) p.handlers.filter((h) => h.type === 'broadcast' && h.event === event).forEach((h) => h.cb({ payload }));
+  },
+};
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    channel: (topic: string, opts: { config: { presence?: { key: string } } }) => {
+      const stage = !!opts.config.presence;
+      if (opts.config.presence) lastKey = opts.config.presence.key;
+      const phone = { key: lastKey, topic, handlers: [] as Handler[] };
+      phones.push(phone);
+      const ch = {
+        on(type: string, filter: { event: string }, cb: (msg: unknown) => void) {
+          phone.handlers.push({ type, event: filter.event, cb });
+          return ch;
+        },
+        subscribe(cb: (s: string) => void) {
+          cb('SUBSCRIBED');
+          return ch;
+        },
+        // Like Supabase presence: the others hear who joined (a leader says so), and the one
+        // joining hears who is already there (Stage tells "no leader here" from it).
+        track: async (meta?: { lead?: boolean; name?: string }) => {
+          if (!stage) return;
+          (phone as { lead?: boolean }).lead = meta?.lead === true;
+          (phone as { name?: string }).name = meta?.name;
+          const tell = (to: typeof phone, from: typeof phone) =>
+            to.handlers.filter((h) => h.type === 'presence' && h.event === 'join').forEach((h) => h.cb({ key: from.key, newPresences: [{ lead: (from as { lead?: boolean }).lead, name: (from as { name?: string }).name }] }));
+          for (const p of phones) {
+            if (p.key === phone.key || !p.handlers.some((h) => h.type === 'presence')) continue;
+            tell(p, phone);
+            tell(phone, p);
+          }
+        },
+        send: async (m: { event: string; payload: unknown }) => bus.send(phone.key, topic, m.event, m.payload),
+        __phone: phone,
+      };
+      return ch;
+    },
+    removeChannel: async (ch: { __phone: { key: string; topic: string } }) => {
+      const i = phones.findIndex((p) => p === ch.__phone);
+      if (i >= 0) phones.splice(i, 1);
+    },
+  },
+}));
+// Stable functions, like the real hook's.
+const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst: () => {}, clock: null };
+vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
+
+// Each phone's account name, read once when the phone opens Live (C-4).
+let nextName = 'Maya Chen';
+vi.mock('@/lib/AuthContext', () => ({
+  useOptionalAuth: () => {
+    const name = React.useRef(nextName);
+    return { profile: { full_name: name.current } };
+  },
+}));
+
+import { useStageLive } from '../useStageLive';
+
+// Audit 12-15 C-3 (owner's decision): one Live leader at a time. Another admin
+// who opens Live follows, and takes the lead only on purpose; the leader is told.
+// C-4: the follow line names the leader. Made-up set for a Hoboken bar gig.
+const SONGS = [
+  { id: 'row-1', songId: 'song-1' },
+  { id: 'row-2', songId: 'song-2' },
+  { id: 'row-3', songId: 'song-3' },
+];
+const phone = (name: string, isLeader = true) => {
+  nextName = name;
+  return renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: true, isLeader }));
+};
+
+beforeEach(() => {
+  phones.length = 0;
+  for (const k of Object.keys(skew)) delete skew[k];
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+});
+afterEach(() => vi.useRealTimers());
+
+describe('one Live leader at a time (C-3, C-4)', () => {
+  it('a second admin opening Live follows the leader, named, and can only take the lead on purpose', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500)); // a lead beat names her
+    const sam = phone('Sam Ortiz');
+    act(() => vi.advanceTimersByTime(4_500));
+    expect(sam.result.current.isLeader).toBe(false);
+    expect(sam.result.current.canTakeLead).toBe(true);
+    expect(sam.result.current.leaderName).toBe('Maya');
+    expect(sam.result.current.index).toBe(1);
+    // Sam's tap is his own look, not the band's song.
+    act(() => sam.result.current.go(1));
+    expect(maya.result.current.index).toBe(1);
+    expect(maya.result.current.isLeader).toBe(true);
+    // A phone that just opened is not told anything was taken.
+    expect(sam.result.current.leadTaken).toBeNull();
+  });
+
+  it('Take the lead: the band follows the new leader; the old one follows too and is told who', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    const member = phone('Lee Park', false);
+    act(() => vi.advanceTimersByTime(6_000));
+    act(() => sam.result.current.takeLead());
+    expect(sam.result.current.isLeader).toBe(true);
+    expect(maya.result.current.isLeader).toBe(false);
+    expect(maya.result.current.canTakeLead).toBe(true);
+    expect(maya.result.current.leadTaken?.name).toBe('Sam');
+    act(() => sam.result.current.go(1));
+    expect(member.result.current.index).toBe(2);
+    expect(maya.result.current.index).toBe(2);
+    act(() => vi.advanceTimersByTime(4_500));
+    expect(member.result.current.leaderName).toBe('Sam');
+  });
+
+  it('a member never gets Take the lead', () => {
+    phone('Maya Chen');
+    const member = phone('Lee Park', false);
+    expect(member.result.current.canTakeLead).toBe(false);
+  });
+});

@@ -189,19 +189,19 @@ describe('the admin on the lineup', () => {
   ];
   const lineupDraft = {
     ...draft,
-    state: { ...draft.state, step: 0, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
+    // Who's playing is the second (last) step of the phone wizard.
+    state: { ...draft.state, step: 1, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
   };
   const row = (name: RegExp) => screen.getAllByRole('checkbox').find((el) => name.test(el.textContent || ''))!;
 
   it('can untick themselves on a new gig', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={lineupDraft as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     const me = row(/Ada Admin/);
     expect(me.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(me);
     expect(row(/Ada Admin/).getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(screen.getByText('Next'));
-    fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
