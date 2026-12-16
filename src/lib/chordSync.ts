@@ -21,7 +21,7 @@
  * Pure: no React, no clock.
  */
 import type { FollowContext } from './followTempo';
-import type { SongChart } from './ireal';
+import { chordLabel, type SongChart } from './ireal';
 import { chordRow, parseLyrics, splitChords, type ChordRowPart } from './lyrics';
 import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
 import type { Meter } from './meter';
@@ -204,6 +204,9 @@ interface Occurrence {
 
 const isRow = (raw: string | undefined) => !!raw && !!rowLoop(raw);
 
+/** One chord's name however it is spelled: iReal "D-7" = "Dm7", "C^7" = "Cmaj7", "Bh7" = "Bm7b5", "E-^7" = "Emmaj7", "Bb" = "B♭". */
+const chordName = (c: string) => chordLabel(c.trim()).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[()]/g, '');
+
 /**
  * A row's loop, bar by bar from `from` to `to` (bar positions): each bar's
  * chords on its counted beats (barSlots), the loop again from its first bar,
@@ -285,13 +288,40 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     if (!chords.length) return;
     const start = toTick(ticksAt, occ.start);
     const end = toTick(ticksAt, occ.end);
-    const events = chords.map((c) => ({
-      chord: c.chord,
-      tick: snapToBeat(sync, meters, start + c.frac * (end - start)),
-      end,
-      key: `${l.section}:${l.line}:${c.k}`,
-      box: `${l.section}:${boxOf.get(`${l.section}:${l.line}:${c.k}`) ?? 0}`,
-    }));
+    // A chart song (owner 12-16): the words are not sung at a constant speed, so a chord written
+    // on its word lands on the chart's own change. Each inline chord takes the next change with
+    // the same name inside the line; with none, its place in the words, as before. A chord
+    // written again right after itself ("E E") is the same change, held: it takes no change of
+    // its own, or it would jump to a later one and push out the chords after it.
+    const changes: { name: string; tick: number }[] = [];
+    if (timeline.source === 'chart') {
+      for (const e of sync.chart) {
+        if (e.tick < start - 1e-9) continue;
+        if (e.tick >= end - 1e-9) break;
+        const name = chordName(e.chord);
+        if (changes[changes.length - 1]?.name !== name) changes.push({ name, tick: e.tick });
+      }
+    }
+    let from = 0;
+    let last: string | null = null;
+    const events = chords.map((c) => {
+      let tick = snapToBeat(sync, meters, start + c.frac * (end - start));
+      const name = chordName(c.chord);
+      const held = name === last;
+      last = name;
+      const j = held ? -1 : changes.findIndex((x, i) => i >= from && x.name === name);
+      if (j >= 0) {
+        tick = changes[j].tick;
+        from = j + 1;
+      }
+      return {
+        chord: c.chord,
+        tick,
+        end,
+        key: `${l.section}:${l.line}:${c.k}`,
+        box: `${l.section}:${boxOf.get(`${l.section}:${l.line}:${c.k}`) ?? 0}`,
+      };
+    });
     // In order inside the line; each until the next one.
     for (let k = 1; k < events.length; k++) events[k].tick = Math.max(events[k].tick, events[k - 1].tick);
     for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;
