@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, Camera, InstrumentIcon, Loader2, Check, ArrowLeft, Lock } from '@/app/components/icons';
+import { User, Camera, InstrumentIcon, Loader2, Check, ArrowLeft, Lock, X } from '@/app/components/icons';
 import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
@@ -39,16 +39,27 @@ const INSTRUMENT_OPTIONS: { value: string; aliases?: string[] }[] = [
   { value: 'Other' },
 ];
 
-/** The chip matching a stored instrument (first match of a comma list). */
-const instrumentOptionFor = (stored: string): string | null => {
-  const parts = stored.split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
-  for (const part of parts) {
-    const hit = INSTRUMENT_OPTIONS.find(
-      (o) => o.value.toLowerCase() === part || o.aliases?.includes(part)
-    );
-    if (hit) return hit.value;
+/** The chip of one stored part ("keys", "Keyboard" → Keys), or null for a free-text one ("Accordion"). */
+const instrumentOptionFor = (part: string): string | null => {
+  const p = part.trim().toLowerCase();
+  if (!p) return null;
+  const hit = INSTRUMENT_OPTIONS.find((o) => o.value !== 'Other' && (o.value.toLowerCase() === p || o.aliases?.includes(p)));
+  return hit ? hit.value : null;
+};
+
+/**
+ * Every instrument of the stored comma list, as onboarding saves it (several,
+ * plus free text): chips for the known ones, the rest kept as typed (E-8).
+ */
+export const instrumentParts = (stored: string): string[] => {
+  const out: string[] = [];
+  for (const raw of stored.split(',')) {
+    const part = raw.trim();
+    if (!part) continue;
+    const v = instrumentOptionFor(part) ?? part;
+    if (!out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
   }
-  return null;
+  return out;
 };
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
@@ -63,6 +74,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [instrument, setInstrument] = useState('');
+  const [showOther, setShowOther] = useState(false);
+  const [otherText, setOtherText] = useState('');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -184,7 +197,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   if (!isOpen) return null;
 
-  const selectedInstrument = instrumentOptionFor(instrument);
+  // E-8: several instruments and free text, as in onboarding; nothing stored is dropped.
+  const parts = instrumentParts(instrument);
+  const customParts = parts.filter((p) => !instrumentOptionFor(p));
+  const setParts = (next: string[]) => setInstrument(next.join(', '));
+  const toggleInstrument = (value: string) => {
+    if (value === 'Other') {
+      setShowOther((v) => !v);
+      return;
+    }
+    setParts(parts.includes(value) ? parts.filter((p) => p !== value) : [...parts, value]);
+  };
+  const addOther = () => {
+    const v = otherText.trim();
+    if (!v) return;
+    if (!parts.some((p) => p.toLowerCase() === v.toLowerCase())) setParts([...parts, v]);
+    setOtherText('');
+    setShowOther(false);
+  };
   // Chip labels only — the saved value stays the English option.
   const instrumentLabel: Record<string, string> = {
     Vocals: tr('Vocals'),
@@ -287,28 +317,57 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+1 234 567 8900"
+              placeholder="(201) 555-0123"
               autoComplete="tel"
+              hint={tr('Your bands see your phone and bio.')}
             />
 
             {/* Primary instrument */}
             <fieldset className="flex flex-col gap-2">
-              <legend className="bw-label-sm text-muted-foreground mb-2">{tr('Primary instrument / role')}</legend>
+              <legend className="bw-label-sm text-muted-foreground mb-2">{tr('Instruments / roles')}</legend>
               <div className="flex flex-wrap gap-2">
                 {INSTRUMENT_OPTIONS.map(({ value }) => {
-                  const isSelected = selectedInstrument === value;
+                  const isSelected = value === 'Other' ? showOther : parts.includes(value);
                   return (
                     <Selector
                       key={value}
                       selected={isSelected}
-                      onClick={() => setInstrument(value)}
+                      onClick={() => toggleInstrument(value)}
                       icon={<InstrumentIcon instrumentId={value} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                     >
-                      {instrumentLabel[value] ?? value}
+                      {value === 'Other' ? tr('Other…') : instrumentLabel[value] ?? value}
                     </Selector>
                   );
                 })}
+                {customParts.map((custom) => (
+                  <Selector
+                    key={`custom-${custom}`}
+                    selected
+                    ariaLabel={tr('Remove {name}', { name: custom })}
+                    onClick={() => setParts(parts.filter((p) => p !== custom))}
+                    icon={<X className="w-3 h-3 shrink-0" aria-hidden />}
+                  >
+                    {custom}
+                  </Selector>
+                ))}
               </div>
+              {showOther && (
+                <div className="flex items-end gap-2">
+                  <PillField
+                    label={tr('Other instrument')}
+                    hideLabel
+                    type="text"
+                    value={otherText}
+                    onChange={(e) => setOtherText(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOther(); } }}
+                    placeholder={tr('Enter instrument…')}
+                    className="flex-1"
+                  />
+                  <PillButton variant="outline" fullWidth={false} onClick={addOther} disabled={!otherText.trim()}>
+                    {tr('Add')}
+                  </PillButton>
+                </div>
+              )}
             </fieldset>
 
             {/* Bio */}

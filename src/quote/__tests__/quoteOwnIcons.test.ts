@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientQuoteOption, QuoteLinkView } from '../types';
 import { QUOTE_STRINGS } from '../strings';
+import { GLYPHS as APP_ICONS } from '../../app/components/icons/glyphs';
 
 /**
  * Owner rule (12-15): the client's quote page uses BandWith's own icons,
@@ -110,8 +111,8 @@ beforeEach(() => {
 });
 
 const GLYPHS = /[\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\uFE0E]|\uD83C|\uD83D|\uD83E/;
-const ICONS = import.meta.glob('../../app/components/icons/custom-icons.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const iconPath = (name: string) => new RegExp(`export const ${name} = dotIcon\\('${name}', \\{ d: '([^']+)' \\}\\);`).exec(Object.values(ICONS)[0])?.[1];
+// The app's paths live in icons/glyphs.ts (custom-icons.tsx draws ArrowUpRight and Check from it).
+const iconPath = (name: 'ArrowUpRight' | 'Check') => (name === 'ArrowUpRight' ? APP_ICONS.arrowUpRight : APP_ICONS.check).d;
 const paths = (root: ParentNode) => [...root.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
 
 describe("the client's page draws BandWith's icons, never a glyph", () => {

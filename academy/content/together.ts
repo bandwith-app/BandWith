@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap ✓ at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -148,7 +148,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Closing the sheet with **Cancel**, ✕, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save changes**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
+          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save changes**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
         },
         {
           type: 'list',
@@ -421,12 +421,12 @@ const together: AreaModule = {
           title: 'On a phone',
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
-            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and ✓ at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
+            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
             'Under **Who votes**, tap a member to leave them out. You always vote.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
             'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
             'Check the **Candidate slots**. Remove one with **Remove slot**, or tap **Clear all**.',
-            'Optionally set **Vote by**: a day and a time (see [[poll-who-votes-and-deadline]]). ✕ beside the day removes it.',
+            'Optionally set **Vote by**: a day and a time (see [[poll-who-votes-and-deadline]]). :x: beside the day removes it.',
             'A line over **Publish poll** says how many members get a notification to vote. Tap **Publish poll**. If no slot was added yet, the days picked are offered: the empty list says which.',
           ],
         },
@@ -569,8 +569,8 @@ const together: AreaModule = {
           items: [
             'On the poll card, tap **Details · Lock in**. In the notification sheet, look under **Responses · Lock in a date**.',
             'Next to the date you want (often the **Top pick**), tap **Lock in**.',
-            'Check the **Rehearsal location**. It starts with the place set in the poll, or "Band Practice Space".',
-            'Tap **Confirm & create event**.',
+            'Check the **Rehearsal location**. It starts with the place set in the poll, or empty: left empty, the rehearsal\'s place is TBD and its page asks for it later.',
+            'Tap **Confirm rehearsal**. The line under it says how many invited members get the rehearsal in their calendar.',
           ],
         },
         {

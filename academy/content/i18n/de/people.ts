@@ -185,6 +185,7 @@ const people: AreaText = {
         },
         { type: "p", text: "Die Änderung wird sofort gespeichert; es gibt keine Bestätigung. Die Person sieht ihre neue Rolle, sobald ihre Bandliste das nächste Mal lädt. Danach löscht ihr Handy die für die Offline-Nutzung gespeicherten Banddaten und lädt sie für die neue Rolle neu: Ein neuer Admin sieht den Kunden und die Preise, ein früherer Admin behält sie nicht mehr auf dem Handy." },
         { type: "note", tone: "warning", text: "Den letzten Admin kannst du nicht zum Mitglied machen. Mach zuerst jemand anderen zum Admin." },
+        { type: "p", text: "Um die Band in einem Schritt zu übergeben, öffne die Seite des Mitglieds, tippe auf **Zum Admin machen und abgeben** und bestätige: Die Person wird Admin und du Mitglied. Das geht in jedem Tarif, auch in Free, wo eine Band Platz für einen Admin hat." },
         { type: "note", tone: "tip", text: "Deine eigene Rolle kannst du nicht ändern: Deine Seite und das Menü **⋯** in deiner eigenen Zeile zeigen keine Rollen-Buttons. Bitte einen anderen Admin, dich zum Mitglied zu machen." },
       ],
     },
@@ -230,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Du kannst jede Band, in der du bist, jederzeit verlassen." },
-            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, bittet dich die App, zuerst jemand anderen zum Admin zu machen ([[make-admin]])." },
+            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, öffnet die App **Band übergeben**: Wähle, wer Admin wird, du wirst Mitglied und kannst dann gehen ([[make-admin]])." },
           ],
         },
         {
@@ -242,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zum Startbildschirm. Wieder beitreten kannst du nur mit einer neuen Einladung." },
-        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (Einstellungen, **Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, mach zuerst jemand anderen zum Admin." },
+        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (Einstellungen, **Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
     {
@@ -303,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Ein Mitglied, das die eigene Zeile öffnet, sieht „Deine Standardgage in dieser Band: {fee}“, wenn es eine gibt." },
-        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf deinen Avatar, dann in deiner Profilkarte auf **Ändern**, und wähle es unter **Hauptinstrument / Rolle**. Es erscheint auf deiner Karte in Profil und Konto." },
+        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf deinen Avatar, dann in deiner Profilkarte auf **Ändern**, und wähle es unter **Instrumente / Rollen**. Es erscheint auf deiner Karte in Profil und Konto." },
         { type: "p", text: "Das Instrument neben jedem Namen bei **Bandmitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
         { type: "note", tone: "privacy", text: "Standardgagen folgen der Geld-Regel: Admins sehen die aller, ein Mitglied nur die eigene." },
       ],
@@ -328,7 +329,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Das Logo erscheint auf der Bandkarte, in der Bandauswahl und auf Angebots-PDFs. Die Heimatstadt wird außerdem zum Startpunkt für die Fahrtkosten in deinen Preisen." },
-        { type: "p", text: "**Band-Einstellungen** unter der Bandkarte öffnet Branding und Preise der Band (Bankkonto, Musikersätze, Leistungen für Angebote). Siehe [[pricing-sheet]]." },
+        { type: "p", text: "**Band-Einstellungen** unter der Bandkarte öffnet Branding und Preise der Band (Bankkonto, Musikersätze, Leistungen für Angebote). Siehe [[pricing-sheet]]. Dort stehen Name, Beschreibung und Logo der Band mit **Banddaten bearbeiten**, das dich hierher zurückbringt: Diese Karte ist die einzige Stelle, um sie zu ändern." },
         { type: "note", tone: "privacy", text: "Mitglieder sehen Name, Logo, Stadt und Bio der Band, nie ihre Bank-, Steuer- oder Preisangaben." },
       ],
     },
