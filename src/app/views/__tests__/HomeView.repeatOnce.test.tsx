@@ -68,10 +68,10 @@ describe('Home: a repeating rehearsal is expanded once', () => {
         isAdmin
       />,
     );
-    // Part U: the first date is the Next up card, the next ones Coming up.
+    // Owner request Dec 15: Home shows a series once, on its next date
+    // (the Calendar's series card lists the dates after it).
     const days = shownDates();
-    expect(days.slice(0, 3)).toEqual(['2099-01-31', '2099-02-28', '2099-03-31']);
-    expect(new Set(days).size).toBe(days.length);
+    expect(days).toEqual(['2099-01-31']);
     expect(days).not.toContain('2099-03-28');
   });
 });
@@ -110,5 +110,31 @@ describe('Home: a marked date is never a new series', () => {
       />,
     );
     expect(shownDates()).toEqual(['2099-02-07']);
+  });
+});
+
+// Owner request Dec 15: a weekly rehearsal with no end filled Next up and
+// all of Coming up. Home shows only its next date; the gig after it still
+// shows.
+describe('Home: a series once, other events still shown', () => {
+  it('weekly series + a gig: the series once, then the gig', () => {
+    const weekly = { frequency: 'weekly', interval: 1 };
+    const base = { id: 'r3', title: 'Tuesday Jam', event_type: 'rehearsal', status: 'rehearsal', event_date: '2099-03-03', start_time: '19:00', is_recurring: true, recurrence_rule: weekly };
+    const occ = ['2099-03-10', '2099-03-17', '2099-03-24'].map((d) => ({ ...base, id: `r3-occ-${d}`, eventId: 'r3', occurrence_of: 'r3', event_date: d, date: d }));
+    const gig = { id: 'g1', title: 'Spring Gala', event_type: 'gig', status: 'confirmed', event_date: '2099-03-20', start_time: '20:00' };
+    render(
+      <HomeView
+        selectedBand={{ id: 'b1', name: 'Band' } as any}
+        expandedCard={null as any}
+        setExpandedCard={() => {}}
+        upcomingRehearsals={[]}
+        currentRehearsal={null}
+        onRehearsalClick={() => {}}
+        isHidden={false}
+        dashboardData={{ upcomingEvents: [base, ...occ, gig], recentQuotes: [] } as any}
+        isAdmin
+      />,
+    );
+    expect(shownDates()).toEqual(['2099-03-03', '2099-03-20']);
   });
 });

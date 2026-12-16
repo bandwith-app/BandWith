@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "Sur **Calendrier**, touche un jour dans la grille du mois.",
             "Un jour avec un seul événement ouvre cet événement.",
             "Un jour avec plusieurs événements ouvre un panneau sous la grille avec **{count} événements**. Touche l’événement voulu, ou **Fermer le jour** pour fermer le panneau.",
-            "Un jour sans rien ouvre un panneau **Jour libre**. Les admins voient **Rien de prévu pour l’instant. Ajoute quelque chose pour le groupe :** et trois tuiles : **Concert**, **Répétition** et **Devis**. Touche-en une pour la lancer à cette date.",
+            "Un jour sans rien ouvre un panneau **Jour libre**. Les admins voient **Rien de prévu pour l’instant. Ajoute quelque chose pour le groupe :** et trois tuiles : **Concert**, **Répétition** et **Devis**. Touche-en une pour la lancer à cette date. Avec un seul groupe affiché, l’étiquette indique combien de membres sont libres ce jour-là, par exemple 4 sur 5 libres. Chaque membre peut toucher **Je ne suis pas dispo ce jour-là** : l’étiquette devient **Tu es pris**, le jour apparaît barré pour toi (légende **tu es pris**) et compte comme pris toute la journée dans les comptes de libres du groupe, aussi dans les sélecteurs de date et les sondages. **Finalement je suis dispo** l’annule.",
             "Touche **Annuler la sélection de date** (le X) ou le même jour pour fermer le panneau.",
           ],
         },
