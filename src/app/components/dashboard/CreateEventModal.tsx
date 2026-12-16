@@ -26,6 +26,7 @@ import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
 import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
+import type { ResidencyPreview } from '@/app/components/residency/ResidencyForm';
 import type { CreatedResidency } from '@/lib/services/residency';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
@@ -436,6 +437,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [editingEvent]);
 
   // Drafts from the three-step wizard (before Dec 15) may say step 2: the last step now.
+  // 250: the residency being typed in its form (null when closed), for the live preview.
+  const [residencyPreview, setResidencyPreview] = useState<ResidencyPreview | null>(null);
   const [step, setStep] = useState<number>(() =>
     typeof ds?.step === 'number' ? Math.max(0, Math.min(ds.step, STEPS.length - 1)) : 0,
   );
@@ -1265,7 +1268,24 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // In Laptop pose the same preview fills the Display under the header on
   // every step (the fields are on the Deck), like the quote wizard's desk.
   const laptopPose = useLaptopPose();
-  const gigPreview = (
+  // 250: while the residency form is open, the preview shows the residency.
+  const residencyNames = residencyPreview
+    ? residencyPreview.memberIds.map((u) => MEMBERS.find((m) => m.user_id === u)?.name).filter((n): n is string => !!n)
+    : [];
+  const gigPreview = residencyPreview ? (
+    <LiveGigPreview
+      kindLabel={t('Residency')}
+      title={residencyPreview.venue.trim() || t('New residency')}
+      dateLabel={residencyPreview.datesLabel}
+      timeLabel={clockRange(residencyPreview.startTime, residencyPreview.endTime) || null}
+      venue={residencyPreview.venue}
+      city={residencyPreview.city}
+      lineupCount={residencyPreview.memberIds.length}
+      lineupNames={residencyNames}
+      accent={activeAccentColor}
+      accentFg={activeAccentFg}
+    />
+  ) : (
     <LiveGigPreview
       kindLabel={modalCategory === 'quote' ? t('Quote') : t('Gig')}
       typeLabel={eventType ? eventTypeLabels[eventType]?.label ?? eventType : null}
@@ -1918,6 +1938,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         defaultMemberIds={selectedMembers.map((id) => MEMBERS.find((m) => m.id === id)?.user_id).filter((u): u is string => !!u)}
         defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
         isAdmin
+        onPreview={setResidencyPreview}
         onCreated={(c) => {
           onResidencyCreated?.(c);
           onClose();

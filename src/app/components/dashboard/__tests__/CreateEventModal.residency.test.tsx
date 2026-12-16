@@ -47,11 +47,22 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 }));
 
 vi.mock('@/app/components/residency/ResidencyForm', () => ({
-  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown) => void }) => (
-    <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' })}>
-      Residency form {bandId} {members.map((m) => m.user_id).join(',')}
-    </button>
+  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated, onPreview }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown) => void; onPreview?: (p: unknown) => void }) => (
+    <>
+      <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' })}>
+        Residency form {bandId} {members.map((m) => m.user_id).join(',')}
+      </button>
+      <button type="button" onClick={() => onPreview?.({ venue: 'Blue Note', city: 'New York', datesLabel: '29 nights · every Fri & Sat · Dec 19 – Mar 27', startTime: '21:00', endTime: '23:30', memberIds: ['u-me', 'u-leo'] })}>
+        Type the residency
+      </button>
+    </>
   ),
+}));
+// Laptop pose: the gig preview fills the Display above the fields.
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/app/components/duo', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/duo')>()),
+  useLaptopPose: () => pose.laptop,
 }));
 
 import { CreateEventModal } from '../CreateEventModal';
@@ -100,6 +111,28 @@ describe('gig wizard · residency entry', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
     expect(screen.queryByTestId('residency-entry')).toBeNull();
     band.isAdmin = true;
+  });
+
+  it('Laptop pose: while the residency form is open, the preview shows the residency, not a one-night gig', () => {
+    band.isAdmin = true;
+    pose.laptop = true;
+    try {
+      render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
+      expect(screen.getByRole('region', { name: 'Gig preview' })).toBeInTheDocument();
+      fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Type the residency' }));
+      const preview = screen.getByRole('region', { name: 'Residency preview' });
+      expect(preview).toHaveTextContent('29 nights · every Fri & Sat · Dec 19 – Mar 27');
+      expect(preview).toHaveTextContent('Blue Note, New York');
+      expect(preview).toHaveTextContent('Ada Admin, Leo Drums');
+      expect(preview).not.toHaveTextContent('Date TBD');
+      // Back to one night: the gig preview again.
+      fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'One night' }));
+      expect(screen.queryByRole('region', { name: 'Residency preview' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Gig preview' })).toBeInTheDocument();
+    } finally {
+      pose.laptop = false;
+    }
   });
 
   it('not in the quote wizard', () => {

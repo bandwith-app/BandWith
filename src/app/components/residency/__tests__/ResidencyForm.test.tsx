@@ -68,6 +68,16 @@ describe('ResidencyForm', () => {
     ]);
   });
 
+  it('tells the wizard what it will create, for the live preview', () => {
+    const onPreview = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} onPreview={onPreview} />);
+    expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ venue: '', datesLabel: null, memberIds: ['u-ada', 'u-marta'] }));
+    fill();
+    expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ venue: 'Blue Note', datesLabel: '29 nights · every Fri & Sat · Dec 19 – Mar 27', startTime: '21:00', memberIds: ['u-ada', 'u-marta'] }),
+    );
+  });
+
   it('"after N nights" counts instead of a last date', () => {
     render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} />);
     fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: "Pete's Candy Store" } });

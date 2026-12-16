@@ -4,7 +4,7 @@
  * the wizard (portaled to body, so it covers every Duo posture). One tap there
  * creates every night; the wizard closes after.
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Repeat } from '@/app/components/icons';
@@ -14,18 +14,26 @@ import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import type { CreatedResidency } from '@/lib/services/residency';
-import { ResidencyForm, type ResidencyFormProps } from './ResidencyForm';
+import { ResidencyForm, type ResidencyFormProps, type ResidencyPreview } from './ResidencyForm';
 import { Segmented } from '@/app/components/composer/Composer';
 
-export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated'> {
+export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated' | 'onPreview'> {
   /** Every night was created: close the wizard, refresh, say so. */
   onCreated: (created: CreatedResidency) => void;
+  /** The residency as typed, for the wizard's live preview; null once the form is closed. */
+  onPreview?: (preview: ResidencyPreview | null) => void;
   className?: string;
 }
 
-export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, className, ...form }) => {
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, ...form }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+  // Closed: the wizard's preview goes back to the one-night gig.
+  useEffect(() => {
+    if (!open) previewRef.current?.(null);
+  }, [open]);
   const layerRef = useRef<HTMLDivElement>(null);
   useFocusTrap(layerRef, open);
   useSystemBack(open, () => {
@@ -74,6 +82,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, class
                   <div className="max-w-[640px] mx-auto w-full">
                     <ResidencyForm
                       {...form}
+                      onPreview={(p) => previewRef.current?.(p)}
                       onCreated={(c) => {
                         setOpen(false);
                         onCreated(c);

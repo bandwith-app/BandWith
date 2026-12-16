@@ -8,7 +8,7 @@
  * It needs the network: there is no offline queue for 30 gigs at once. With
  * no connection the form says so and keeps everything typed.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Repeat } from '@/app/components/icons';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Segmented } from '@/app/components/composer/Composer';
@@ -48,6 +48,19 @@ export interface ResidencyFormProps {
   /** Admins see and set fees. */
   isAdmin?: boolean;
   onCreated: (created: CreatedResidency) => void;
+  /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
+  onPreview?: (preview: ResidencyPreview) => void;
+}
+
+/** The residency as typed so far, for a live preview beside the form. */
+export interface ResidencyPreview {
+  venue: string;
+  city: string | null;
+  /** "29 nights · every Fri & Sat · Dec 19 – Mar 27", or null while the nights are not set. */
+  datesLabel: string | null;
+  startTime: string;
+  endTime: string;
+  memberIds: string[];
 }
 
 /** Monday first, as the calendars in the app. */
@@ -72,6 +85,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   defaultFees,
   isAdmin = true,
   onCreated,
+  onPreview,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
@@ -106,6 +120,14 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   );
   const nights = pattern.dates.length;
   const ready = !!venue.trim() && !!startTime && nights > 0 && !pattern.error && selected.length > 0;
+  // The wizard's live preview follows the form (Laptop pose shows it above the fields).
+  const datesLabel = nights > 0 && !pattern.error ? residencySummary(pattern.dates, weekdays) : null;
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+  const selectedKey = selected.join(',');
+  useEffect(() => {
+    previewRef.current?.({ venue, city: venueCity, datesLabel, startTime, endTime, memberIds: selectedKey ? selectedKey.split(',') : [] });
+  }, [venue, venueCity, datesLabel, startTime, endTime, selectedKey]);
   // Say what is missing only once the person has started on the period.
   const patternHint = from && weekdays.length && (untilMode === 'date' ? until : count) && pattern.error ? residencyErrorText(pattern.error) : null;
 
