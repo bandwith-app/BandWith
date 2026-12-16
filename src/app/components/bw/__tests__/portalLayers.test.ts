@@ -32,6 +32,7 @@ const PORTALS: Record<string, Kind> = {
   // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
   '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
+  '/src/app/components/settings/AppLockAskSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
   // APK → Google Play: the farewell screen of the last sideloaded APK (role="alertdialog").
   '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
@@ -113,6 +114,7 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
   '/src/app/components/onboarding/RoleTourModal.tsx': 'modal',
+  '/src/app/components/onboarding/SignInScreen.tsx': 'modal',
   '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',

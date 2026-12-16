@@ -73,7 +73,7 @@ const together: AreaText = {
           title: "Canciones",
           items: [
             "En la tarjeta **Setlist**, toca **Añadir canciones** y elige canciones de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Escríbela**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca ✓ a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Escríbela**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -108,7 +108,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Cerrar la hoja con **Cancelar**, ✕, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
+        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -331,12 +331,12 @@ const together: AreaText = {
           title: "En un móvil",
           items: [
             "Toca **Crear**, elige **Nuevo ensayo** y cambia el **Modo de programación** a **Encuesta**. Se abre el editor de **Encuesta de disponibilidad**.",
-            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el ✓ a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
+            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el :check: a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
             "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas.",
             "En **Lugar, coste y canciones**, rellena el **Lugar / sala** (escribe unas letras y elige una sugerencia, o deja lo que escribiste), el **Coste de la sala** (el **Reparto** muestra la parte de cada uno) y las **Canciones a trabajar** (toca **Añadir**).",
             "Añade fechas. Con **Días de una semana**, elige **Esta semana** o **Próxima semana**: empiezan elegidos los días de lunes a jueves que aún no han pasado (si quedan menos de dos, se abre en la próxima semana). Cambia los días en **Incluir días**, fija el **Inicio** y el **Fin** y toca **Añadir los días elegidos a la encuesta**. Cada día muestra cuántos miembros están libres. Con **Una fecha**, elige una **Fecha propuesta**, un **Inicio** y un **Fin** y toca **Añadir horario a la encuesta**.",
             "Revisa los **Horarios propuestos**. Quita uno con **Quitar horario**, o toca **Borrar todo**.",
-            "Si quieres, fija **Votar antes del**: un día y una hora (consulta [[poll-who-votes-and-deadline]]). La ✕ junto al día lo quita.",
+            "Si quieres, fija **Votar antes del**: un día y una hora (consulta [[poll-who-votes-and-deadline]]). La :x: junto al día lo quita.",
             "Sobre **Publicar encuesta**, una línea dice cuántos miembros reciben un aviso para votar. Toca **Publicar encuesta**. Si aún no añadiste horarios, se ofrecen los días elegidos: la lista vacía dice cuáles.",
           ],
         },
@@ -446,8 +446,8 @@ const together: AreaText = {
           items: [
             "En la tarjeta de la encuesta, toca **Detalles · Fijar**. En la hoja de la notificación, mira en **Respuestas · Fija una fecha**.",
             "Junto a la fecha que quieras (a menudo la **Favorita**), toca **Fijar**.",
-            "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o «Local de ensayo».",
-            "Toca **Confirmar y crear evento**.",
+            "Revisa el **Lugar del ensayo**. Empieza con el lugar puesto en la encuesta, o vacío: si lo dejas vacío, el lugar del ensayo queda por definir y su página te lo pide más tarde.",
+            "Toca **Confirmar ensayo**. La línea de debajo dice cuántos miembros invitados reciben el ensayo en su calendario.",
           ],
         },
         {

@@ -191,6 +191,7 @@ const people: AreaModule = {
         },
         { type: 'p', text: 'The change is saved at once; there is no confirmation. The person sees their new role the next time their band list loads. Their phone then drops the band data it kept for offline use and loads it again for the new role: a new admin sees the client and prices, a former admin no longer keeps them on the phone.' },
         { type: 'note', tone: 'warning', text: 'You can’t turn the last admin into a member. Make someone else admin first.' },
+        { type: 'p', text: 'To hand the band over in one step, open the member’s page and tap **Make admin and step down**, then confirm: they become the admin and you a member. It works on every plan, Free included, where a band has room for one admin.' },
         { type: 'note', tone: 'tip', text: 'You can’t change your own role: your page and the **⋯** menu on your own row show no role buttons. Ask another admin to make you a member.' },
       ],
     },
@@ -236,7 +237,7 @@ const people: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'member', text: 'You can leave any band you are in, whenever you want.' },
-            { role: 'admin', text: 'You can leave while the band has another admin. If you are the only one, the app asks you to make someone else admin first ([[make-admin]]).' },
+            { role: 'admin', text: 'You can leave while the band has another admin. If you are the only one, the app opens **Hand over the band**: pick who becomes the admin, you become a member, then leave ([[make-admin]]).' },
           ],
         },
         {
@@ -248,7 +249,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'When you leave, the others get “{name} left {band}”. The app moves you to your other band, or to the start screen if you have none. You can join again only with a new invite.' },
-        { type: 'note', tone: 'warning', text: 'Deleting your account (Settings, **Delete account**) also takes you out of every band. If you are the only admin of a band, make someone else admin first.' },
+        { type: 'note', tone: 'warning', text: 'Deleting your account (Settings, **Delete account**) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.' },
       ],
     },
     {
@@ -309,7 +310,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'A member who opens their own row sees “Your default fee in this band: {fee}” when they have one.' },
-        { type: 'p', text: 'Your own primary instrument is on your profile: tap your avatar, then **Edit** on your profile card, and pick it under **Primary instrument / role**. It shows on your Account Hub card.' },
+        { type: 'p', text: 'Your own primary instrument is on your profile: tap your avatar, then **Edit** on your profile card, and pick it under **Instruments / roles**. It shows on your Account Hub card.' },
         { type: 'p', text: 'The instrument next to each name on **Band members** is the one stored for that person in this band. The deputies’ **Who covers what** card groups the band by these instruments. A small icon shows each instrument (guitar, bass, drums, vocals, keys, sax, trumpet, violin, cello, percussion, and a note for anything else) on member rows, member pages, the deputy lists and **Find a deputy**.' },
         { type: 'note', tone: 'privacy', text: 'Default fees follow the money rule: admins see everyone’s, a member sees only their own.' },
       ],
@@ -334,7 +335,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing.' },
-        { type: 'p', text: '**Band settings** under the band card opens the band’s branding and pricing (bank account, musician rates, quote services). See [[pricing-sheet]].' },
+        { type: 'p', text: '**Band settings** under the band card opens the band’s branding and pricing (bank account, musician rates, quote services). See [[pricing-sheet]]. It shows the band’s name, tagline and logo with **Edit band details**, which brings you back here: this card is the one place to change them.' },
         { type: 'note', tone: 'privacy', text: 'Members see the band’s name, logo, city and bio, never its bank, tax or pricing details.' },
       ],
     },

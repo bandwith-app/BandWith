@@ -72,7 +72,7 @@ stateDiagram-v2
 | `CONFIRM_DECLINE_WITH_REASON` | Type a reason, tap Decline. |
 | `BUILD_POLL` | Tap Build poll. |
 | `PUBLISH` | Add next week's days, Publish poll. |
-| `LOCK_IN` | Details · Lock in → Lock in → Confirm & create event. |
+| `LOCK_IN` | Details · Lock in → Lock in → Confirm rehearsal. |
 
 ## Generated paths
 

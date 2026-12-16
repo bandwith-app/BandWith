@@ -1,0 +1,66 @@
+/**
+ * Audit 12-15 C-18: "You're offline · 3 changes waiting for signal" couldn't
+ * be tapped, so nobody could check whether their edit was among them. The
+ * words open "Waiting on this phone": each change by name, chat messages,
+ * and Send now. Made-up New York area gigs.
+ */
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { t } from '@/lib/i18n';
+
+const pending = vi.fn();
+vi.mock('@/lib/offline/syncQueue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/offline/syncQueue')>()),
+  getPendingMutations: () => pending(),
+  subscribeToSyncQueue: () => () => undefined,
+}));
+vi.mock('@/lib/offline/storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/offline/storage')>()),
+  readChatOutboxCount: async () => 2,
+}));
+vi.mock('@/lib/liveOutbox', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/liveOutbox')>()),
+  readLiveOutbox: () => [{ kind: 'note', id: 'n1', songId: 's1', anchor: { type: 'song' }, body: 'capo 2', isNew: true }],
+}));
+
+import { waitingItems } from '../WaitingOnPhoneSheet';
+import { OfflineBanner, AppOfflineBanner } from '../OfflineBanner';
+
+const MUTATIONS = [
+  { id: 'm1', type: 'create_event', timestamp: 1, retryCount: 0, payload: { eventData: { title: 'Friday at The Loft' } } },
+  { id: 'm2', type: 'update_event', timestamp: 2, retryCount: 0, payload: { eventId: 'e2', updates: { title: 'Hoboken wedding' } } },
+  { id: 'm3', type: 'update_event', timestamp: 3, retryCount: 0, payload: { eventId: 'e3', updates: {}, extrasOnly: true } },
+  { id: 'm4', type: 'delete_event', timestamp: 4, retryCount: 0, payload: { eventId: 'e4' } },
+] as never[];
+
+describe('what waits on this phone (C-18)', () => {
+  it('names each change', () => {
+    const items = waitingItems(MUTATIONS, [{ kind: 'order', setlistId: 'l1', rows: [], before: [] }] as never[], t);
+    expect(items.map((i) => i.text)).toEqual([
+      'New: Friday at The Loft',
+      'Changed: Hoboken wedding',
+      'Changes to a gig or rehearsal',
+      'A gig or rehearsal deleted',
+      'A new setlist order',
+    ]);
+  });
+
+  it('the bar alone, with nothing to open: plain words, no button', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={2} />);
+    expect(screen.queryByRole('button', { name: /waiting for signal/ })).toBeNull();
+  });
+
+  it("the app's bar: a tap on the words lists the changes, the chat messages and Send now", async () => {
+    pending.mockResolvedValue(MUTATIONS.slice(0, 2));
+    const sync = vi.fn();
+    render(<AppOfflineBanner userId="u1" isOnline={false} wasOffline={false} pendingCount={2} onSyncNow={sync} />);
+    fireEvent.click(screen.getByRole('button', { name: /changes waiting for signal/ }));
+    expect(await screen.findByText('Waiting on this phone')).toBeTruthy();
+    expect(await screen.findByText('New: Friday at The Loft')).toBeTruthy();
+    expect(screen.getByText('Changed: Hoboken wedding')).toBeTruthy();
+    expect(screen.getByText('A note on a song')).toBeTruthy();
+    expect(await screen.findByText('2 messages, sent from their chat')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    expect(sync).toHaveBeenCalled();
+  });
+});

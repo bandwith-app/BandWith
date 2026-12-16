@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
-        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con ✕ e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
           type: "devices",
@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire più formazioni affiancate. L’app compila le opzioni dai tuoi pacchetti; cambia per ciascuna **Nome opzione**, **Musicisti**, **Compenso lordo**, **Sconto** e **Formazione / strumenti**, tocca **Aggiungi opzione** per aggiungerne altre, oppure toglile. Il PDF riceve una pagina di riepilogo con la tabella di confronto. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo.",
+            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "In un nuovo preventivo, tocca ✕ (**Chiudi creazione preventivo**) o **Annulla**, oppure usa il gesto indietro di sistema.",
+            "In un nuovo preventivo, tocca :x: (**Chiudi creazione preventivo**) o **Annulla**, oppure usa il gesto indietro di sistema.",
             "In **Salvare questo preventivo come bozza?**, tocca **Salva bozza**. **Scarta** butta via quello che hai scritto; **Continua a modificare** torna indietro.",
             "Trovi la bozza in **Bozze** nella Home (come **Preventivo · Bozza**), nella schermata Preventivi con l’etichetta **Bozza** e nel suo giorno sul calendario.",
             "Toccala e usa **Condividi** quando è pronta da inviare.",
@@ -209,7 +209,7 @@ const business: AreaText = {
           type: "table",
           head: ["Scheda", "Cosa imposti"],
           rows: [
-            ["**Formazione e tariffe**", "**1. Modello di prezzo base**: **Tariffa a musicista** (un **Compenso standard per musicista**, eventualmente **Usa i compensi dei singoli membri** dal profilo di ciascuno nell’organico, i **Membri predefiniti** e una **Tariffa musicista esterno / sostituto** a parte) oppure **Pacchetti fissi** (i tuoi **Pacchetti formazione**, ciascuno con un prezzo; **Aggiungi pacchetto**, nascondine o eliminane uno). **2. Cassa band / ricarico agenzia**: **Nessuno**, un importo **Fisso {symbol}** a gig o una percentuale di **Ricarico sulla formazione**."],
+            ["**Formazione e tariffe**", "**1. Modello di prezzo base**: **Tariffa a musicista** (un **Compenso standard per musicista**, eventualmente **Usa i compensi dei singoli membri** dal profilo di ciascuno nell’organico, i **Membri predefiniti** e una **Tariffa musicista esterno / sostituto** a parte) oppure **Pacchetti fissi** (i tuoi **Pacchetti formazione**, ciascuno con un prezzo; **Aggiungi pacchetto**, nascondine o eliminane uno). **2. Extra oltre ai musicisti**: **Nessuno**, un importo **Fisso {symbol}** a gig o una **Percentuale sui compensi dei musicisti**."],
             ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata."],
             ["**Viaggio e audio**", "**1. Regole di viaggio e chilometri**: la **Base della band**, la **Regola di viaggio predefinita**, il **Calcolo del viaggio** (**Per veicolo**, **Per musicista**, fisso a km o a miglio), il **Numero di veicoli**, il **Raggio locale gratuito** e la tariffa a km o a miglio, con un esempio di calcolo. **2. Pacchetti audio e luci**: la **Regola di produzione predefinita** e i prezzi dei pacchetti standard e pro e di una zona audio extra. **3. Rider e palco**: le **Unità del palco** della band ([[stage-units]])."],
             ["**Regole e tasse**", "**1. Paese e valuta**, **2. Prezzi stagionali** (ricarico in alta stagione e sconto in bassa stagione), **3. Tasse, acconto e validità** (aliquota IVA predefinita, **Acconto di prenotazione**, **Validità predefinita** in giorni). **Ripristina i valori consigliati** chiede conferma prima di riportare ogni tariffa e servizio ai valori iniziali."],
@@ -239,7 +239,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Apri il listino prezzi su **Branding e pagamento** (profilo > **Impostazioni band**, oppure **Branding e pagamento** nella schermata di condivisione di un preventivo).",
-            "Sotto **1. Identità, logo e firma della band**, controlla **Nome della band** e **Bio / slogan della band**, poi tocca **Carica logo**.",
+            "Sotto **1. Identità, logo e firma della band**, controlla nome, descrizione e logo della band. Per cambiarli tocca **Modifica i dati della band**: si cambiano in un solo posto, la scheda della band nell’hub account ([[band-details]]).",
             "Scrivi **Nome e cognome del firmatario** e, se vuoi, **Ruolo / titolo del firmatario (facoltativo)**. Per la **Firma autorizzata (facoltativa)** tocca **Carica immagine** o **Disegna firma** e firma sopra la linea (**Cancella** ricomincia).",
             "Sotto **2. Pagamento e conto bancario**, scegli il **Formato del conto** (**Europa · IBAN**, **USA · ABA routing**, **Altro · SWIFT**), poi l’**Intestatario** e i dati del conto.",
             "Scrivi le tue **Condizioni di pagamento predefinite**, per esempio “Acconto alla prenotazione, saldo il giorno dell’evento”.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Apri la schermata di condivisione: **Salva e condividi** nella procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario.",
-            "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca ↻ (**Rigenera anteprima PDF**) dopo una modifica.",
+            "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca :refresh: (**Rigenera anteprima PDF**) dopo una modifica.",
             "Scegli la **Lingua del cliente**.",
             "Sotto **Invia al cliente**, scegli come mandare il link personale: **WhatsApp**, **SMS**, **Email** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
             "Oppure, sotto **Solo PDF**, tocca **Condividi il PDF** (il foglio di condivisione del sistema) per mandare tu il file, o **Apri PDF** per guardarlo, salvarlo o stamparlo.",
@@ -1282,7 +1282,7 @@ const business: AreaText = {
             "Sotto **Nuova attività**, scrivi un’attività (per esempio “Caricare gli in-ear”).",
             "Scegli la **Scadenza**: 14, 7, 3 o 1 giorno prima, **Giorno dell’evento** o 1 giorno dopo.",
             "Tocca **Obbligatorio** per passarla a **Facoltativo** se serve, poi **Aggiungi attività**.",
-            "Ripeti per ogni attività, e togline una con ✕.",
+            "Ripeti per ogni attività, e togline una con :x:.",
             "Tocca **Crea lista ({count} attività)**.",
           ],
         },
@@ -1371,7 +1371,7 @@ const business: AreaText = {
     { term: "Versione", definition: "Ogni modifica di un preventivo inviato pubblica una nuova versione sulla pagina del cliente; un’accettazione è legata alla versione che il cliente ha visto.", see: "client-confirmation" },
     { term: "Data in sospeso", definition: "Una data che i membri devono tenere libera finché un gig è ancora un preventivo. Vedono il giorno, l’orario e il luogo, e rispondono Sono libero o Non posso.", see: "ask-lineup-availability" },
     { term: "Listino prezzi", definition: "Prezzi e servizi: tariffe, pacchetti, extra, viaggio, audio, tasse e branding della band da cui partono i nuovi preventivi.", see: "pricing-sheet" },
-    { term: "Cassa della band", definition: "Un importo fisso o una percentuale facoltativi aggiunti ai compensi dei musicisti, per i risparmi della band, l’attrezzatura o la commissione di un’agenzia.", see: "pricing-sheet" },
+    { term: "Extra oltre ai musicisti", definition: "Un importo fisso o una percentuale facoltativi aggiunti ai compensi dei musicisti, per i risparmi della band, l’attrezzatura o la commissione di un’agenzia.", see: "pricing-sheet" },
     { term: "Pacchetti fissi", definition: "Modello di prezzo con un prezzo fisso per formazione (Solo, Duo, Trio, Band al completo…), invece di un compenso per musicista.", see: "pricing-sheet" },
     { term: "Acconto", definition: "La quota del totale che il cliente paga per bloccare la data.", see: "quote-billing-and-terms" },
     { term: "Lingua del cliente", definition: "La lingua del PDF, del messaggio e della pagina del cliente, scelta per cliente e ricordata sul tuo dispositivo.", see: "client-language" },

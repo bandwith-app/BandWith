@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Vedere il piano della tua band",
-    summary: "Impostazioni › Piano mostra il piano della band, quello che usa e cosa puoi fare dopo.",
+    summary: "La scheda del piano in cima al menu mostra agli admin il piano della band; toccala per vedere cosa usa la band e cosa puoi fare dopo. I membri la vedono come una riga.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["piano", "impostazioni", "utilizzo", "indicatore", "spazio usato", "eventi con clienti", "admin", "abbonamento"],
@@ -69,11 +69,11 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**.",
-          "Tocca **Piano**. La riga mostra il piano della band in cui sei.",
+          "Apri il menu (l’ultima scheda). Gli admin vedono la scheda scura **Il piano della tua band** subito sotto il profilo, con il piano della band in cui sono. I membri vedono invece una riga sotto **Impostazioni**: il piano della band e che lo gestisce l’admin.",
+          "Tocca la scheda. Per un admin di una band Free mostra **Passa a Pro**.",
         ],
       },
-      { type: "shot", id: "plans-screen", caption: "Impostazioni › Piano per un admin su Free: la prova, il pagamento e quello che la band usa." },
+      { type: "shot", id: "plans-screen", caption: "Il piano per un admin su Free: la prova, il pagamento e quello che la band usa." },
       {
         type: "list",
         title: "Cosa mostra la schermata",
@@ -173,7 +173,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Apri **Impostazioni e account › Piano** nella band che ha bisogno del piano.",
-          "Sotto **Scegli Pro per questa band** (o **Scegli Bandleader**), tocca **Mensile** o **Annuale**. Nelle app per telefono e tablet i pulsanti mostrano il prezzo dello store.",
+          "Sotto **Scegli Pro per questa band** (o **Scegli Bandleader**), tocca il pulsante mensile o quello annuale. Ognuno mostra il suo prezzo; sul web quello annuale dice anche quanto risparmi. Le eventuali tasse compaiono prima di pagare. Mentre il prezzo si carica i pulsanti dicono **Mensile** e **Annuale**.",
           "Paga nella finestra che si apre. Il prezzo ed eventuali tasse compaiono lì prima di pagare.",
           "Tornato nell’app, il piano cambia in pochi istanti.",
         ],
