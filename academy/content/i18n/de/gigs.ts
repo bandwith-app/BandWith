@@ -714,7 +714,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen." },
-        { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]). Wer auf der Bühne was hört, steht in [[monitor-mixes]]." },
+        { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig startet stattdessen mit dem eigenen Setup seines Musikers. Wer auf der Bühne was hört, steht in [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Einrichten (Admins)",

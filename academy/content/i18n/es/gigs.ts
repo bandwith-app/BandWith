@@ -709,7 +709,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué." },
-        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]). Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
+        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepáralo (admins)",
