@@ -225,16 +225,16 @@ const gigs: AreaText = {
             "La procedura si apre su **Passo 1 di 3 · Evento e formazione**. I tre segmenti in alto mostrano dove sei: tocca un segmento per saltare a un passaggio che hai già raggiunto.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: titolo, cliente, tipo di evento, formazione tipo e organico." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: titolo, cliente, tipo di evento e chi suona." },
         {
           type: "steps",
           title: "Passo 1 · Evento e formazione",
           items: [
-            "Scrivi un **Titolo dell’evento**, oppure lascialo vuoto: l’app ne crea uno dal tipo e dal cliente (per esempio “Matrimonio - Emma Parker”), o “Club Gig” senza cliente.",
+            "Scrivi un **Titolo dell’evento**, oppure lascialo vuoto: l’app ne crea uno dal tipo e dal cliente (per esempio “Matrimonio - Emma Parker”), dal locale senza cliente (per esempio “Gig al Blue Lantern”), o “Club Gig” senza nessuno dei due.",
             "Scrivi il **Cliente / promoter** (facoltativo).",
-            "Scegli un **Tipo di evento**: **Matrimonio**, **Aziendale**, **Festa privata**, **Festival**, **Club**, **Pub** o **Altro**. Serve un tipo per andare avanti.",
-            "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Scegli una **Formazione tipo** (**Solo**, **Duo**, **Trio** o **Band al completo**) oppure spunta i musicisti uno per uno nella scheda dell’organico. Tocca **Modifica** per aprire l’organico e **Fatto** per richiuderlo.",
-            "Controlla il compenso di ogni musicista accanto al suo nome, oppure attiva **Compenso da definire**. Aggiungi **Extra band / servizi** se la band chiede più dei compensi dei musicisti. Vedi [[gig-lineup-and-fees]].",
+            "Scegli un **Tipo di evento** nella riga di etichette: **Matrimonio**, **Aziendale**, **Festa privata**, **Festival**, **Club**, **Pub** o **Altro**. Serve un tipo per andare avanti.",
+            "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Sotto **Chi suona**, scegli **Solo**, **Duo**, **Trio** o **Band al completo**, oppure spunta i musicisti uno per uno nella scheda Musicisti. Tocca **Modifica** per aprirla e **Fatto** per richiuderla.",
+            "Controlla il compenso di ogni musicista accanto al suo nome, oppure attiva **Compenso da definire**. Aggiungi **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]].",
             "Tocca **Avanti**.",
           ],
         },
@@ -242,10 +242,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Passo 2 · Data e locale",
           items: [
-            "Cerca il **Locale / luogo** e scegli un risultato, oppure tocca un’etichetta rapida: **Da def.**, **Palco principale** o **Location privata**.",
             "Scegli la **Data dell’evento**. È l’unico campo obbligatorio di questo passaggio. Il selettore mostra quanti membri sono liberi ([[free-slots-and-conflicts]]).",
             "Imposta **Inizio** e **Fine** (all’inizio 20:00 e 23:30). La durata compare accanto a **Fine**.",
             "Tocca **Aggiungi** sotto **Carico (facolt.)** e **Soundcheck (facolt.)** per impostare gli orari di ritrovo.",
+            "Cerca il **Locale / luogo** e scegli un risultato, oppure tocca un’etichetta rapida: **Da def.**, **Palco principale** o **Location privata**.",
             "Tocca **Avanti**.",
           ],
         },
@@ -257,7 +257,7 @@ const gigs: AreaText = {
             "Apri **Scaletta e brani** per aggiungere brani (facoltativo). Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
             "Apri **Logistica, ospiti e ambiente** (facoltativo): **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
             "Apri **Attività e note per la band** (facoltativo): carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
-            "Tocca **Crea gig**.",
+            "Leggi la riga sotto la scheda di riepilogo: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
           ],
         },
         {
@@ -714,7 +714,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
-        { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]). Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
+        { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]); un gig in solo parte invece dall’attrezzatura del suo musicista. Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepararlo (admin)",

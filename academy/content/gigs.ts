@@ -234,16 +234,16 @@ const gigs: AreaModule = {
             'The wizard opens on **Step 1 of 3 · Event & lineup**. The three segments at the top show where you are: tap a segment to jump to a step you have already reached.',
           ],
         },
-        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: title, client, event type, lineup preset and roster.' },
+        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: title, client, event type and who’s playing.' },
         {
           type: 'steps',
           title: 'Step 1 · Event & lineup',
           items: [
-            'Type an **Event title**, or leave it empty: the app builds one from the type and the client (for example "Wedding - Emma Parker"), or "Club Gig" without a client.',
+            'Type an **Event title**, or leave it empty: the app builds one from the type and the client (for example "Wedding - Emma Parker"), from the venue without a client (for example "Gig at Blue Lantern"), or "Club Gig" with neither.',
             'Type the **Client / promoter** (optional).',
-            'Pick an **Event type**: **Wedding**, **Corporate**, **Private party**, **Festival**, **Club**, **Pub** or **Other**. You need a type to go on.',
-            'The lineup starts as the band’s usual one: the lineup of the last gig you created, or else the band’s core lineup. Pick a **Lineup preset** (**Solo**, **Duo**, **Trio** or **Full band**) or tick musicians one by one in the roster card. Tap **Customize** to open the roster and **Done** to fold it.',
-            'Check each musician’s fee next to their name, or turn on **Fee to be discussed (TBD)**. Add an **Extra band fee / services** if the band charges more than the musicians’ fees. See [[gig-lineup-and-fees]].',
+            'Pick an **Event type** in the row of chips: **Wedding**, **Corporate**, **Private party**, **Festival**, **Club**, **Pub** or **Other**. You need a type to go on.',
+            'The lineup starts as the band’s usual one: the lineup of the last gig you created, or else the band’s core lineup. Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**, or tick musicians one by one in the Musicians card. Tap **Customize** to open it and **Done** to fold it.',
+            'Check each musician’s fee next to their name, or turn on **Fee to be discussed (TBD)**. Add an **Extra band fee / services** for what the band keeps on top of the musicians’ fees: members don’t see it. See [[gig-lineup-and-fees]].',
             'Tap **Next**.',
           ],
         },
@@ -251,10 +251,10 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Step 2 · Date & venue',
           items: [
-            'Search the **Venue / location** and pick a result, or tap a quick chip: **TBD**, **Main Stage** or **Private Venue**.',
             'Pick the **Event date**. It is the only field this step needs. The picker shows how many members are free ([[free-slots-and-conflicts]]).',
             'Set **Start time** and **End time** (8 PM and 11:30 PM to start with). The length shows next to **End time**.',
             'Tap **Add** under **Load-in (optional)** and **Soundcheck (optional)** to set call times.',
+            'Search the **Venue / location** and pick a result, or tap a quick chip: **TBD**, **Main Stage** or **Private Venue**.',
             'Tap **Next**.',
           ],
         },
@@ -266,7 +266,7 @@ const gigs: AreaModule = {
             'Open **Setlist & songs** to add songs (optional). Tap **Start from a saved setlist**, or **Add songs** to pick from your library. **New set** adds another set, with its own **Add songs to Set …**. See [[build-a-setlist]].',
             'Open **Logistics, guests & setting** (optional): **Setting** (**Indoor** or **Outdoor**), **Estimated guests** and **Performance duration**.',
             'Open **Tasks & band notes** (optional): load a list under **Load a to-do list**, type tasks and tap **Add**, and write **Band notes** for directions or details.',
-            'Tap **Create gig**.',
+            'Read the line under the summary card: it says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. Then tap **Create gig**.',
           ],
         },
         {
@@ -723,7 +723,7 @@ const gigs: AreaModule = {
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
-        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]). For who hears what on stage, see [[monitor-mixes]].' },
+        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
           title: 'Set it up (admins)',

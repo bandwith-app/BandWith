@@ -28,8 +28,8 @@ const business: AreaText = {
             "Gib in Schritt 1, **EVENT & BESETZUNG**, den **Kundenname** ein und, wenn du magst, einen **Eventtitel**. Ohne Titel wird das Angebot nach Eventtyp und Kunde benannt, zum Beispiel „Hochzeit - Kunde A“.",
             "Wähle den **Eventtyp**: **Hochzeit**, **Firmenevent**, **Privatfeier**, **Festival**, **Club**, **Kneipe** oder **Sonstiges**.",
             "Prüfe die Besetzung unter **Besetzungspaket**. Musiker und Gagen kommen aus deinem [[pricing-sheet|Preisblatt]]; tippe auf **Anpassen**, um zu ändern, wer spielt und welche Gage jeder bekommt.",
-            "Füge eventuelle Chips unter **Extra-Sets & Add-ons (optional)** hinzu sowie **E-Mail des Kunden** und **Telefon des Kunden**, falls vorhanden. Die E-Mail brauchst du später, um das Angebot per E-Mail zu schicken.",
-            "Tippe auf **Weiter**. Such in Schritt 2, **DATUM & LOCATION**, die **Location / Ort**, wähle **Eventdatum**, die Zeiten für **Start** und **Ende**, **Anzahl Sets** und **Min. pro Set** sowie die **Gästezahl (optional)**.",
+            "Füge eventuelle Chips unter **Extra-Sets & Add-ons (optional)** hinzu, oder tippe auf **Individueller Wunsch** für etwas, das dein Katalog nicht hat (Name, Preis und Menge, nur für dieses Angebot), sowie **E-Mail des Kunden** und **Telefon des Kunden**, falls vorhanden. Die E-Mail brauchst du später, um das Angebot per E-Mail zu schicken.",
+            "Tippe auf **Weiter**. Such in Schritt 2, **DATUM & LOCATION**, die **Location / Ort** oder tippe auf eine der letzten Locations der Band (aus ihren Gigs und Angeboten, die neueste zuerst) oder **Offen**, wähle **Eventdatum**, die Zeiten für **Start** und **Ende**, **Anzahl Sets** und **Min. pro Set** sowie die **Gästezahl (optional)**.",
             "Tippe auf **Weiter**. Schritt 3, **PRÜFEN & BESTÄTIGEN**, zeigt die Übersicht und die **Aufschlüsselung**. Öffne **Abrechnung, Rabatte, MwSt. & Anzahlung**, **Produktion & Anfahrt** oder **Mehrfachangebot & Bedingungen**, um nachzujustieren.",
             "Tippe auf **Speichern & teilen**. Das Angebot bekommt seine Nummer (zum Beispiel Q-2026-0014) und das Teilen-Fenster öffnet sich, siehe [[share-a-quote]].",
           ],
@@ -74,9 +74,9 @@ const business: AreaText = {
             ["Grundpreis der Besetzung", "Schritt 1, **Besetzungspaket**. Bei Pauschalpaketen wählst du **Solo**, **Duo**, **Trio**, **Ganze Band** oder eines deiner Pakete. Bei Preisen pro Musiker tippst du auf **Anpassen**, um Musiker hinzuzufügen oder zu entfernen, und gibst jede **Gage für {name}** ein."],
             ["Grundgage manuell", "Bereich **Abrechnung, Rabatte, MwSt. & Anzahlung**, Feld **Grundgage manuell**: ersetzt den berechneten Grundpreis der Besetzung."],
             ["Extra-Sets & Add-ons", "Chips aus deinem Katalog in Schritt 1. Posten pro Person folgen der Besetzungsgröße, Posten pro km der Fahrstrecke."],
-            ["Eigene Positionen", "Bereich **Produktion & Anfahrt**, **Gewählte Sets & eigene Posten**: Tippe auf **Posten hinzufügen**. Die neue Zeile ist leer, ohne Namen und mit Preis 0: Gib **Name des Postens**, **Menge** und **Preis** ein. **Posten entfernen** löscht ihn."],
+            ["Eigene Positionen", "Schritt 1, **Individueller Wunsch** unter **Extra-Sets & Add-ons**: Gib **Name des Wunsches**, **Preis** und **Menge** ein und tippe auf **Hinzufügen**; tippe auf den neuen Chip, um ihn zu ändern, oder auf **Entfernen**. Oder im Bereich **Produktion & Anfahrt**, **Gewählte Sets & eigene Posten**: Tippe auf **Posten hinzufügen**. Die neue Zeile ist leer, ohne Namen und mit Preis 0: Gib **Name des Postens**, **Menge** und **Preis** ein. **Posten entfernen** löscht ihn."],
             ["Ton & Licht", "Bereich **Produktion & Anfahrt**, **Ton- & Lichtproduktion**: **Im Grundpreis** oder **Separat**, Stufe **Standard-PA**, **Profi-PA** oder **Kunden-PA** und die **Produktionskosten**."],
-            ["Anfahrt", "Schritt 2 berechnet die einfache Strecke von deiner Heimatbasis aus, sobald du eine Location wählst. Wähle unter **Anfahrt & Transport** **Inklusive**, **Separat** oder **Durch Kunden** und pass Strecke oder **Fahrtkosten** an."],
+            ["Anfahrt", "Schritt 2 berechnet die einfache Strecke von deiner Heimatbasis aus, sobald du eine Location wählst; die Zeile darunter zeigt **Ab Band-Basis:** und den Ort, und **Ändern** öffnet **Anfahrt & Ton** in deiner Preisliste, um sie zu verlegen. **Offen** löscht die Strecke. Wähle unter **Anfahrt & Transport** **Inklusive**, **Separat** oder **Durch Kunden** und pass Strecke oder **Fahrtkosten** an."],
             ["Unterkunft", "**Hotel & Unterkunft**: **Inklusive**, **Separat**, **Kundenhotel** oder **Nicht nötig**, mit **Zimmer**, **Nächte** und **Unterkunftskosten**."],
           ],
         },
@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um mehrere Besetzungsgrößen nebeneinander anzubieten. Die App füllt die Optionen aus deinen Paketen; ändere bei jeder **Name der Option**, **Musiker**, **Bruttogage**, **Rabatt** und **Besetzung / Instrumente**, tippe auf **Option hinzufügen** für weitere oder entferne eine. Das PDF bekommt eine Übersichtsseite mit der Vergleichstabelle.",
+            "Schalte **Optionsvergleich** ein, um mehrere Besetzungsgrößen nebeneinander anzubieten. Die App füllt die Optionen aus deinen Paketen; ändere bei jeder **Name der Option**, **Musiker**, **Bruttogage**, **Rabatt** und **Besetzung / Instrumente**, tippe auf **Option hinzufügen** für weitere oder entferne eine. Das PDF bekommt eine Übersichtsseite mit der Vergleichstabelle. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -203,7 +203,7 @@ const business: AreaText = {
       keywords: ["Preise", "Tarife", "Angebots-Engine", "Band-Einstellungen", "Pakete", "Katalog", "Kilometer", "Saisonpreise", "Aufschlag", "Bandkasse"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Universelle Angebots-Engine“." },
+        { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
         { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten." },
         {
           type: "table",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Eine Begrüßung mit dem Bandnamen, Titel und Nummer des Angebots, Datum, Uhrzeit, Location, Stadt, Gäste, Besetzung und Musik.",
             "**Was das Angebot umfasst**: die Positionen, Zwischensumme, Rabatt, MwSt., Summe, Anzahlung und Gültigkeitsdatum, dazu Optionen, Notizen und Bedingungen. Ein Button **PDF herunterladen**.",
+            "**Wähl deine Option** (Angebot mit Optionen): die Optionen als Karten mit Summe und Anzahlung; wählt der Kunde eine, zeigt das Angebot diese Option. Mit dem Annehmen nimmt er die gewählte Option an.",
             "**Passt es für dich?**: Zum Annehmen gibt der Kunde **Vor- und Nachname** ein, hakt „Ich nehme dieses Angebot an ({ref}, Version {n}).“ an und tippt auf **Angebot annehmen**.",
             "**Angebot ablehnen**: ein optionaler Grund, dann **Ablehnen**.",
             "**Fragen oder Änderungen?**: Der Kunde schreibt eine Nachricht und tippt auf **Nachricht senden**. Deine Antwort erscheint auf derselben Seite.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Du hast das Angebot nach dem Senden bearbeitet", "„Aktualisiert am {date}“. Hatte er die Seite offen, zeigt die Annahme „Das Angebot wurde gerade aktualisiert.“, und nichts wird gespeichert, bis er die neue Version geprüft hat."],
             ["Angenommen", "„Angenommen. Danke!“ mit wer und wann. Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
+            ["Mit einer Option angenommen", "„Angenommene Option: {option}“. Das Angebot ist jetzt diese Option, und der Kunde bekommt das endgültige Angebot per E-Mail."],
             ["Abgelehnt", "„Du hast dieses Angebot abgelehnt.“ Er kann es trotzdem noch annehmen oder dir schreiben."],
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],

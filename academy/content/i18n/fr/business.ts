@@ -28,8 +28,8 @@ const business: AreaText = {
             "À l’étape 1, **ÉVÉNEMENT ET LINE-UP**, saisis le **Nom du client** et, si tu veux, un **Titre de l’événement**. Sans titre, le devis prend le nom du type d’événement et du client, par exemple « Mariage - Emma Parker ».",
             "Choisis le **Type d’événement** : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**.",
             "Vérifie le line-up sous **Formule line-up**. Les musiciens et leurs cachets viennent de ta [[pricing-sheet|grille tarifaire]] ; touche **Modifier** pour changer qui joue et chaque cachet.",
-            "Ajoute les pastilles **Sets en plus et options (facultatif)** voulues, ainsi que l’**E-mail du client** et le **Téléphone du client** si tu les as. L’e-mail sera nécessaire pour envoyer le devis par e-mail.",
-            "Touche **Suivant**. À l’étape 2, **DATE ET SALLE**, cherche la **Salle / lieu**, choisis la **Date de l’événement**, les heures de **Début** et de **Fin**, le **Nombre de sets** et les **Min. par set**, et le **Nombre d’invités (facultatif)**.",
+            "Ajoute les pastilles **Sets en plus et options (facultatif)** voulues, ou touche **Demande personnalisée** pour ce que ton catalogue n’a pas (un nom, un prix et une quantité, pour ce devis seulement), ainsi que l’**E-mail du client** et le **Téléphone du client** si tu les as. L’e-mail sera nécessaire pour envoyer le devis par e-mail.",
+            "Touche **Suivant**. À l’étape 2, **DATE ET SALLE**, cherche la **Salle / lieu** ou touche une des salles récentes du groupe (de ses gigs et devis, la plus récente d’abord) ou **À déf.**, choisis la **Date de l’événement**, les heures de **Début** et de **Fin**, le **Nombre de sets** et les **Min. par set**, et le **Nombre d’invités (facultatif)**.",
             "Touche **Suivant**. L’étape 3, **VÉRIFIER ET CONFIRMER**, montre le résumé et le **Détail**. Ouvre **Facturation, remises, TVA et acompte**, **Production et trajet** ou **Proposition multi-options et conditions** pour les ajuster.",
             "Touche **Enregistrer et partager**. Le devis reçoit son numéro (par exemple Q-2026-0014) et l’écran de partage s’ouvre, voir [[share-a-quote]].",
           ],
@@ -74,9 +74,9 @@ const business: AreaText = {
             ["Base du line-up", "Étape 1, **Formule line-up**. Avec des forfaits, tu choisis **Solo**, **Duo**, **Trio**, **Groupe complet** ou l’une de tes formules. Avec un tarif par musicien, touche **Modifier** pour ajouter ou retirer des musiciens et saisir chaque **Cachet de {name}**."],
             ["Cachet de base manuel", "Tiroir de vérification **Facturation, remises, TVA et acompte**, champ **Cachet de base manuel** : remplace la base calculée du line-up."],
             ["Sets en plus et options", "Pastilles de l’étape 1 issues de ton catalogue. Les éléments par personne suivent la taille du line-up ; les éléments au km suivent la distance du trajet."],
-            ["Lignes personnalisées", "Tiroir **Production et trajet**, **Sets choisis et lignes personnalisées** : touche **Ajouter une ligne**. La nouvelle ligne est vide, sans nom et avec un prix de 0 : saisis le **Nom de la ligne**, la **Quantité** et le **Prix**. **Retirer la ligne** la supprime."],
+            ["Lignes personnalisées", "Étape 1, **Demande personnalisée** sous **Sets en plus et options** : saisis le **Nom de la demande**, le **Prix** et la **Quantité** et touche **Ajouter** ; touche la nouvelle pastille pour la changer ou **Retirer**. Ou dans le tiroir **Production et trajet**, **Sets choisis et lignes personnalisées** : touche **Ajouter une ligne**. La nouvelle ligne est vide, sans nom et avec un prix de 0 : saisis le **Nom de la ligne**, la **Quantité** et le **Prix**. **Retirer la ligne** la supprime."],
             ["Son et lumière", "Tiroir **Production et trajet**, **Production son et lumière** : **Inclus dans la base** ou **Frais à part**, niveau **Sono standard**, **Sono pro** ou **Sono client**, et les **Frais de production**."],
-            ["Trajet", "L’étape 2 calcule la distance aller depuis ton point de départ quand tu choisis une salle. Dans **Trajet et transport**, choisis **Inclus**, **Frais à part** ou **Par le client**, et ajuste la distance ou les **Frais de trajet**."],
+            ["Trajet", "L’étape 2 calcule la distance aller depuis ton point de départ quand tu choisis une salle ; la ligne en dessous indique **Depuis la base du groupe :** et le lieu, et **Changer** ouvre **Trajet et son** dans ta grille tarifaire pour la déplacer. **À déf.** efface la distance. Dans **Trajet et transport**, choisis **Inclus**, **Frais à part** ou **Par le client**, et ajuste la distance ou les **Frais de trajet**."],
             ["Hébergement", "**Hôtel et hébergement** : **Inclus**, **Frais à part**, **Hôtel client** ou **Pas besoin**, avec les **Chambres**, les **Nuits** et les **Frais d’hébergement**."],
           ],
         },
@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposition et conditions",
           items: [
             "Ouvre **Proposition multi-options et conditions**.",
-            "Active **Comparaison d’options** pour proposer plusieurs tailles de line-up côte à côte. L’app remplit les options d’après tes formules ; change pour chacune le **Nom de l’option**, les **Musiciens**, le **Cachet brut**, la **Remise** et **Line-up / instruments**, touche **Ajouter une option** pour en ajouter, ou retires-en une. Le PDF reçoit une page de synthèse avec le tableau comparatif.",
+            "Active **Comparaison d’options** pour proposer plusieurs tailles de line-up côte à côte. L’app remplit les options d’après tes formules ; change pour chacune le **Nom de l’option**, les **Musiciens**, le **Cachet brut**, la **Remise** et **Line-up / instruments**, touche **Ajouter une option** pour en ajouter, ou retires-en une. Le PDF reçoit une page de synthèse avec le tableau comparatif. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
             "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
@@ -203,7 +203,7 @@ const business: AreaText = {
       keywords: ["tarifs", "moteur de devis", "réglages du groupe", "formules", "catalogue", "kilométrage", "tarifs saisonniers", "majoration", "caisse du groupe"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Moteur de devis universel »." },
+        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
         { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements." },
         {
           type: "table",
@@ -356,6 +356,7 @@ const business: AreaText = {
           items: [
             "Un message d’accueil avec le nom du groupe, le titre et le numéro du devis, la date, l’heure, la salle, la ville, les invités, le line-up et la musique.",
             "**Ce que comprend le devis** : les lignes, le sous-total, la remise, la TVA, le total, l’acompte et la date de validité, plus les options, les notes et les conditions. Un bouton **Télécharger le PDF**.",
+            "**Choisissez votre option** (devis avec options) : les options en cartes avec total et acompte ; en choisir une affiche cette option dans le devis. Accepter, c’est accepter l’option choisie.",
             "**Cela vous convient ?** : pour accepter, le client saisit ses **Nom et prénom**, coche « J’accepte ce devis ({ref}, version {n}). » et touche **Accepter le devis**.",
             "**Refuser le devis** : une raison facultative, puis **Refuser**.",
             "**Des questions ou des changements ?** : le client écrit un message et touche **Envoyer le message**. Ta réponse s’affiche sur la même page.",
@@ -368,6 +369,7 @@ const business: AreaText = {
           rows: [
             ["Tu as modifié le devis après l’avoir envoyé", "« Mis à jour le {date} ». Si la page était ouverte, accepter affiche « Le devis vient d’être mis à jour. » et rien n’est enregistré tant qu’il n’a pas vérifié la nouvelle version."],
             ["Accepté", "« Accepté. Merci ! » avec qui et quand. Accepter et refuser disparaissent ; il peut toujours t’écrire."],
+            ["Accepté avec une option", "« Option acceptée : {option} ». Le devis devient cette option et le client reçoit le devis définitif par e-mail."],
             ["Refusé", "« Vous avez refusé ce devis. » Il peut encore l’accepter ou t’écrire."],
             ["Date de validité dépassée", "« Ce devis a expiré le {date}. » Accepter et refuser disparaissent ; il peut t’écrire."],
             ["Lien remplacé ou désactivé", "« Ce lien ne fonctionne pas. » et une indication pour demander un nouveau lien au groupe."],

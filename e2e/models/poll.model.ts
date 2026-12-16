@@ -8,8 +8,9 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Builder (src/app/components/rehearsal/RehearsalPollModal.tsx): Back with
  *   nothing typed goes straight back to the rehearsal wizard; with something
  *   typed (isDirty) it asks "Discard this poll?" with Keep editing / Discard.
- *   Publish needs a title and at least one slot ("Add selected days to
- *   poll"). Publishing toasts "Rehearsal availability poll published to band!".
+ *   Publish needs at least one slot: added with "Add selected days to poll",
+ *   or the days picked when none was added (an empty title publishes with
+ *   the suggested one). Publishing toasts "Rehearsal availability poll published to band!".
  * - Votes (src/lib/pollVoteSync.ts, setPollVote): each tap sets the vote to
  *   the pad's new state, so fast taps end on the last one.
  * - Lock in (src/lib/services/rehearsalPolls.ts finalizePollIntoRehearsal):
@@ -34,7 +35,7 @@ export const poll = defineLifecycle({
       on: { OPEN_BUILDER: 'builderEmpty', RESTRICT_INVITEES: 'restrictedPoll' },
     },
     builderEmpty: {
-      see: '"Availability poll" with its default title (nothing typed) and Publish poll disabled (no slots).',
+      see: '"Availability poll" with its default title (nothing typed); Publish poll offers the days picked (phone) or stays off with no slot (tablet).',
       on: { BACK: 'wizard', TYPE_TITLE: 'builderTyped' },
     },
     builderTyped: {

@@ -222,16 +222,16 @@ const gigs: AreaText = {
             "El asistente se abre en **Paso 1 de 3 · Evento y formación**. Los tres segmentos de arriba muestran dónde estás: toca un segmento para saltar a un paso al que ya hayas llegado.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: título, cliente, tipo de evento, formación tipo y plantilla." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: título, cliente, tipo de evento y quién toca." },
         {
           type: "steps",
           title: "Paso 1 · Evento y formación",
           items: [
-            "Escribe un **Título del evento**, o déjalo vacío: la app crea uno a partir del tipo y del cliente (por ejemplo «Boda - Emma Parker»), o «Concierto en club» sin cliente.",
+            "Escribe un **Título del evento**, o déjalo vacío: la app crea uno a partir del tipo y del cliente (por ejemplo «Boda - Emma Parker»), a partir del lugar sin cliente (por ejemplo «Concierto en Blue Lantern»), o «Concierto en club» sin ninguno de los dos.",
             "Escribe el **Cliente / promotor** (opcional).",
-            "Elige un **Tipo de evento**: **Boda**, **Empresa**, **Fiesta privada**, **Festival**, **Club**, **Bar** u **Otro**. Necesitas un tipo para seguir.",
-            "La formación empieza con la habitual de la banda: la del último concierto que creaste, o si no la formación base de la banda. Elige una **Formación tipo** (**Solo**, **Dúo**, **Trío** o **Banda completa**) o marca los músicos uno a uno en la tarjeta de la plantilla. Toca **Ajustar** para abrir la plantilla y **Listo** para plegarla.",
-            "Revisa el caché de cada músico junto a su nombre, o activa **Caché por definir**. Añade un **Extra de la banda / servicios** si la banda cobra más que los cachés de los músicos. Consulta [[gig-lineup-and-fees]].",
+            "Elige un **Tipo de evento** en la fila de atajos: **Boda**, **Empresa**, **Fiesta privada**, **Festival**, **Club**, **Bar** u **Otro**. Necesitas un tipo para seguir.",
+            "La formación empieza con la habitual de la banda: la del último concierto que creaste, o si no la formación base de la banda. En **Quién toca**, elige **Solo**, **Dúo**, **Trío** o **Banda completa**, o marca los músicos uno a uno en la tarjeta Músicos. Toca **Ajustar** para abrirla y **Listo** para plegarla.",
+            "Revisa el caché de cada músico junto a su nombre, o activa **Caché por definir**. Añade un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]].",
             "Toca **Siguiente**.",
           ],
         },
@@ -239,10 +239,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Paso 2 · Fecha y sala",
           items: [
-            "Busca la **Sala / lugar** y elige un resultado, o toca un atajo: **A def.**, **Escenario principal** o **Espacio privado**.",
             "Elige la **Fecha del evento**. Es el único campo obligatorio de este paso. El selector muestra cuántos miembros están libres ([[free-slots-and-conflicts]]).",
             "Fija el **Inicio** y el **Fin** (de entrada, 20:00 y 23:30). La duración aparece junto a **Fin**.",
             "Toca **Añadir** en **Montaje (opcional)** y **Prueba (opcional)** para fijar las horas de llegada.",
+            "Busca la **Sala / lugar** y elige un resultado, o toca un atajo: **A def.**, **Escenario principal** o **Espacio privado**.",
             "Toca **Siguiente**.",
           ],
         },
@@ -254,7 +254,7 @@ const gigs: AreaText = {
             "Abre **Setlist y canciones** para añadir canciones (opcional). Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
             "Abre **Logística, invitados y espacio** (opcional): **Espacio** (**Interior** o **Exterior**), **Invitados estimados** y **Duración de la actuación**.",
             "Abre **Tareas y notas para la banda** (opcional): carga una lista en **Cargar una lista de tareas**, escribe tareas y toca **Añadir**, y escribe **Notas para la banda** con indicaciones o detalles.",
-            "Toca **Crear concierto**.",
+            "Lee la línea bajo la tarjeta de resumen: dice quién recibe una notificación y debe decir si se apunta, y que cada músico ve solo su propio caché. Luego toca **Crear concierto**.",
           ],
         },
         {
@@ -709,7 +709,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué." },
-        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]). Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
+        { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepáralo (admins)",
