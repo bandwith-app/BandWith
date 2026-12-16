@@ -429,8 +429,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return timeA.localeCompare(timeB);
     });
 
+    // A repeating rehearsal once, on its next date (owner request Dec 15: a
+    // weekly series with no end filled Next up and all of Coming up). Its
+    // dates carry `occurrence_of`, or the series id as eventId / id.
+    const seenSeries = new Set<string>();
+    const nextOnly = finalEvents.filter((e: any) => {
+      if (!e.is_recurring && !e.occurrence_of) return true;
+      const key = String(e.occurrence_of || e.eventId || e.id);
+      if (seenSeries.has(key)) return false;
+      seenSeries.add(key);
+      return true;
+    });
+
     // Next up + up to 3 coming up (Part U · Home A rev 2).
-    return finalEvents.slice(0, 4);
+    return nextOnly.slice(0, 4);
   }, [dashboardData?.upcomingEvents, upcomingRehearsals]);
 
 
