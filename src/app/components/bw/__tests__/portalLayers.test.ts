@@ -52,6 +52,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/ChordEditor.tsx': 'dialog',
   '/src/app/components/songs/SongSuggestionsView.tsx': 'dialog',
   '/src/app/components/dashboard/ToPractisePage.tsx': 'dialog',
+  // The band's shared files (audit 12-15 D-20): a full page, role="dialog".
+  '/src/app/components/band/BandFilesPage.tsx': 'dialog',
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
