@@ -257,7 +257,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Sem banda (agenda solo) o tour mostra seu Início, suas datas, como entrar numa banda ou criar uma, e termina com **Adicione seu primeiro show**." },
-        { type: "p", text: "**Pular** ou o X guardam o tour: ele volta no mesmo passo da próxima vez que você abrir o app, até você ver tudo. Depois de três vezes pulado, ele não volta até você pedir. Enquanto uma folha ou outra tela estiver aberta, o tour espera e volta quando ela fecha. Cada passo tem **Saiba mais na Academy**, que abre o guia correspondente." },
+        { type: "p", text: "**Mais tarde** ou o X guardam o tour: ele volta no mesmo passo da próxima vez que você abrir o app, até você ver tudo. Depois de três vezes pulado, ele não volta até você pedir. Enquanto uma folha ou outra tela estiver aberta, o tour espera e volta quando ela fecha. Cada passo tem **Saiba mais na Academy**, que abre o guia correspondente." },
         { type: "note", tone: "tip", text: "Para ver de novo: Ajustes, **Ajuda e suporte**, **Ver o tour outra vez**. Sem banda, um substituto recebe o tour de substituto, sobre **Shows como substituto**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Num celular de duas telas aberto, o cartão fica na página do controle que ele mostra. Na posição laptop, fica na metade de baixo, nunca sobre a dobra." }] },
       ],
@@ -1057,7 +1057,8 @@ const basics: AreaText = {
       keywords: ["ajuda", "suporte", "versão", "sobre", "termos", "política de privacidade", "perguntas frequentes"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Ajuda e suporte** (no menu e em **Ajustes e conta**) abre a página de ajuda: login, entrar numa banda, usar o BandWith offline e os seus dados. Ela vem com o app, então abre até offline." },
+        { type: "p", text: "**Ajuda e suporte** (no menu e em **Ajustes e conta**) tem **BandWith Academy** (estes guias, no seu idioma), **Ver o tour outra vez** e **Contato e perguntas frequentes**: a página de ajuda com login, entrar numa banda, usar o BandWith offline, os seus dados e como escrever para nós. Ela vem com o app, então abre até offline." },
+        { type: "p", text: "O **?** no alto de Início, Chat e Calendário abre o guia daquela tela." },
         { type: "p", text: "Os **Termos de Serviço** e a **Política de Privacidade** ficam em **Privacidade e conta**, com links também no formulário de cadastro." },
         { type: "p", text: "**Sobre** mostra o logo do BandWith e a versão (**Versão** seguido do número). O menu também mostra a versão bem no final. Informe esse número quando relatar um problema." },
       ],
@@ -1303,7 +1304,7 @@ const basics: AreaText = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Mesa de orçamento: o orçamento do jeito que o cliente lê em cima, o formulário embaixo." },
         { type: "p", text: "Painéis, menus e o teclado abrem no Deck; mensagens curtas (avisos rápidos) aparecem no Display. A barra lateral fica ao longo da borda de baixo do Deck." },
         { type: "p", text: "Os formulários deixam o cabeçalho no Display e todos os campos no Deck: **Entrar**, a criação da conta, **O que traz você aqui?**, **Shows como substituto**, os formulários de show, ensaio e enquete, **Criar contrato** e a caixa de avisos. Enquanto você digita, o campo em que está fica à vista: logo acima do teclado ou, quando o teclado cobre todo o Deck, inteiro no Display, logo acima da dobra." },
-        { type: "p", text: "Os tours de cada função colocam o ícone e o título de cada cartão no Display e o texto e os botões no Deck, os dois nas cores escuras do tour ([[welcome-tour]])." },
+        { type: "p", text: "O cartão do tour guiado fica na metade de baixo, nunca atravessando a dobra ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Desativar a posição notebook",

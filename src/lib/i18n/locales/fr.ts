@@ -53,6 +53,8 @@ const dict: Dictionary = {
   "Off": "Désactivée",
   "Language": "Langue",
   "Help & support": "Aide et assistance",
+  "Contact & FAQ": "Contact et FAQ",
+  "Write to us, and quick answers": "Écris-nous, et réponses rapides",
   "About": "À propos",
   "Version {version}": "Version {version}",
   "Couldn’t save push setting: {error}": "Impossible d’enregistrer le réglage push : {error}",

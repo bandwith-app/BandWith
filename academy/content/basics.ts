@@ -264,7 +264,7 @@ const basics: AreaModule = {
           ],
         },
         { type: "p", text: "With no band (solo schedule) the tour shows your Home, your dates, how to join or start a band, and ends with **Add your first gig**." },
-        { type: "p", text: "**Skip** or the X put the tour away: it comes back at the same step the next time you open the app, until you have seen it to the end. After three skips it stays away until you ask for it. While a sheet or another screen is open, the tour waits and comes back when it closes. Each step has **Learn more in the Academy**, which opens the matching guide." },
+        { type: "p", text: "**Later** or the X put the tour away: it comes back at the same step the next time you open the app, until you have seen it to the end. After three skips it stays away until you ask for it. While a sheet or another screen is open, the tour waits and comes back when it closes. Each step has **Learn more in the Academy**, which opens the matching guide." },
         { type: "note", tone: "tip", text: "To see it again: Settings, **Help & support**, **Show the tour again**. With no band, a deputy gets the deputy tour, over **Deputy gigs**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "On an open dual-screen phone the card stays on the page of the control it points at. In Laptop pose it sits on the lower half, never across the fold." }] },
       ],
@@ -1064,7 +1064,8 @@ const basics: AreaModule = {
       keywords: ["help", "support", "version", "about", "terms", "privacy policy", "faq"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Help & support** (in the menu, and in **Settings & account**) opens the help page: signing in, joining a band, using BandWith offline and your data. It ships with the app, so it opens offline too." },
+        { type: "p", text: "**Help & support** (in the menu, and in **Settings & account**) has **BandWith Academy** (these guides, in your language), **Show the tour again** and **Contact & FAQ**: the help page with signing in, joining a band, using BandWith offline, your data and how to write to us. It ships with the app, so it opens offline too." },
+        { type: "p", text: "The **?** at the top of Home, Chat and Calendar opens the guide for that screen." },
         { type: "p", text: "**Terms of Service** and **Privacy Policy** are in **Privacy & account**, and linked from the sign-up form." },
         { type: "p", text: "**About** shows the BandWith logo and the version (**Version** followed by the number). The menu shows it at the very bottom too. Give this number when you report a problem." },
       ],
@@ -1310,7 +1311,7 @@ const basics: AreaModule = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Quote desk: the quote as the client reads it on top, the quote form below." },
         { type: "p", text: "Sheets, menus and the keyboard open on the Deck; short messages (toasts) show on the Display. The rail lies along the bottom edge of the Deck." },
         { type: "p", text: "Forms keep their header on the Display and every field on the Deck: **Sign in**, creating an account, **What brings you here?**, **Deputy gigs**, the gig, rehearsal and poll forms, **Create contract** and the inbox. While you type, the field you are in stays in sight: just above the keyboard or, when the keyboard covers the whole Deck, whole on the Display just above the fold." },
-        { type: "p", text: "The role tours put each card's icon and title on the Display and its text and buttons on the Deck, both in the tour's dark colors ([[welcome-tour]])." },
+        { type: "p", text: "The guided tour's card sits on the lower half, never across the fold ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Switch Laptop pose off",

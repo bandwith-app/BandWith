@@ -257,7 +257,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Senza band (agenda solista) il tour mostra la tua Home, le tue date, come entrare in una band o fondarne una, e finisce con **Aggiungi il primo gig**." },
-        { type: "p", text: "**Salta** o la X mettono via il tour: torna allo stesso passo la prossima volta che apri l’app, finché non l’hai visto fino in fondo. Dopo tre salti resta via finché non lo chiedi tu. Se è aperto un pannello o un’altra schermata, il tour aspetta e torna quando si chiude. Ogni passo ha **Scopri di più nell’Academy**, che apre la guida corrispondente." },
+        { type: "p", text: "**Più tardi** o la X mettono via il tour: torna allo stesso passo la prossima volta che apri l’app, finché non l’hai visto fino in fondo. Dopo tre salti resta via finché non lo chiedi tu. Se è aperto un pannello o un’altra schermata, il tour aspetta e torna quando si chiude. Ogni passo ha **Scopri di più nell’Academy**, che apre la guida corrispondente." },
         { type: "note", tone: "tip", text: "Per rivederlo: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour**. Senza band, un sostituto riceve il tour da sostituto, sopra **Date da sostituto**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Su un telefono a doppio schermo aperto la scheda resta sulla pagina del comando che indica. In posizione laptop sta nella metà bassa, mai a cavallo della piega." }] },
       ],
@@ -1057,7 +1057,8 @@ const basics: AreaText = {
       keywords: ["aiuto", "assistenza", "versione", "informazioni", "termini", "informativa sulla privacy", "domande frequenti"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Aiuto e assistenza** (nel menu e in **Impostazioni e account**) apre la pagina di aiuto: accesso, ingresso in una band, uso offline di BandWith e i tuoi dati. È inclusa nell’app, quindi si apre anche offline." },
+        { type: "p", text: "**Aiuto e assistenza** (nel menu e in **Impostazioni e account**) ha **BandWith Academy** (queste guide, nella tua lingua), **Rivedi il tour** e **Contatti e FAQ**: la pagina di aiuto con accesso, ingresso in una band, uso offline di BandWith, i tuoi dati e come scriverci. È inclusa nell’app, quindi si apre anche offline." },
+        { type: "p", text: "Il **?** in alto in Home, Chat e Calendario apre la guida di quella schermata." },
         { type: "p", text: "**Termini di servizio** e **Informativa sulla privacy** sono in **Privacy e account** e collegati dal modulo di registrazione." },
         { type: "p", text: "**Informazioni** mostra il logo di BandWith e la versione (**Versione** seguito dal numero). Il menu la mostra anche in fondo. Indica questo numero quando segnali un problema." },
       ],
@@ -1303,7 +1304,7 @@ const basics: AreaText = {
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Banco preventivi: il preventivo come lo legge il cliente in alto, il modulo del preventivo in basso." },
         { type: "p", text: "Fogli, menu e tastiera si aprono sul Deck; i messaggi brevi (toast) compaiono sul Display. La barra laterale si trova lungo il bordo inferiore del Deck." },
         { type: "p", text: "I moduli tengono l’intestazione sul Display e tutti i campi sul Deck: **Accedi**, la creazione dell’account, **Cosa ti porta qui?**, **Date da sostituto**, i moduli di gig, prove e sondaggi, **Crea contratto** e le notifiche. Mentre scrivi, il campo in cui sei resta in vista: subito sopra la tastiera oppure, quando la tastiera copre tutto il Deck, intero sul Display appena sopra la piega." },
-        { type: "p", text: "I tour per ruolo mettono l’icona e il titolo di ogni scheda sul Display e il testo e i pulsanti sul Deck, entrambi con i colori scuri del tour ([[welcome-tour]])." },
+        { type: "p", text: "La scheda del tour guidato sta nella metà bassa, mai a cavallo della piega ([[welcome-tour]])." },
         {
           type: "steps",
           title: "Disattivare la posizione laptop",
