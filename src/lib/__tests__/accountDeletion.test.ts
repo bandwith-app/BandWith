@@ -204,7 +204,7 @@ describe('delete-account: round 4, files and texts', () => {
   });
 
   it('the Settings description counts group chats among the ones that stay', () => {
-    const key = 'Permanently removes your profile, personal gigs and direct messages. Your messages in band, gig and group chats stay, shown as from a former member. If you are the only admin of a band with other members, make someone else admin first; bands where you are alone are deleted with your account.';
+    const key = 'Permanently removes your profile, personal gigs and direct messages. Your messages in band, gig and group chats stay, shown as from a former member. If you are the only admin of a band with other members, hand it over first; bands where you are alone are deleted with your account.';
     expect(settingsSource).toContain(`t('${key}')`);
     for (const [lang, dict] of Object.entries({ it: itDict, es: esDict, fr: frDict, de: deDict, pt: ptDict })) {
       expect(dict[key], lang).toBeTruthy();

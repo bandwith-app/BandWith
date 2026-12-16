@@ -84,6 +84,8 @@
 -- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
+-- and of its "all upcoming nights" RPC, and events.series_id),
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
@@ -252,6 +254,8 @@ marker(m, f, txt) AS (VALUES
   ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
+  ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
+  ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
@@ -319,6 +323,7 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
+  ('250', '#615'),
   ('254', '#637')
 ),
 marked(m, ok, fns) AS (
@@ -595,6 +600,11 @@ FROM (VALUES
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
           'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 250 (gig residencies 12-15): the series, the nights' link and the create RPC.
+  ('250', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_create_gig_series')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
+          'function bw_create_gig_series, column events.series_id, table gig_series_members')
   -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')

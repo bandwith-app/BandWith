@@ -28,7 +28,7 @@ const business: AreaText = {
             "Na etapa 1, **EVENTO E FORMAÇÃO**, digite o **Nome do cliente** e, se quiser, um **Título do evento**. Sem título, o orçamento recebe o nome do tipo de evento e do cliente, por exemplo “Casamento - Emma Parker”.",
             "Escolha o **Tipo de evento**: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**.",
             "Confira a formação em **Pacote de formação**. Os músicos e os cachês vêm da sua [[pricing-sheet|tabela de preços]]; toque em **Ajustar** para mudar quem toca e cada cachê.",
-            "Adicione os atalhos de **Sets extras e adicionais (opcional)** que quiser, e o **E-mail do cliente** e o **Telefone do cliente** se você tiver. O e-mail é necessário depois para enviar o orçamento por e-mail.",
+            "Adicione os atalhos de **Sets extras e adicionais (opcional)** que quiser, ou toque em **Pedido personalizado** para algo que o seu catálogo não tem (nome, preço e quantidade, só para este orçamento), e o **E-mail do cliente** e o **Telefone do cliente** se você tiver. O e-mail é necessário depois para enviar o orçamento por e-mail.",
             "Toque em **Próximo**. Na etapa 2, **DATA E LOCAL**, busque o **Local / endereço** ou toque num dos locais recentes da banda (dos shows e orçamentos, o mais recente primeiro) ou **A def.**, escolha a **Data do evento**, os horários de **Início** e **Fim**, o **Número de sets** e os **Min. por set**, e o **Número de convidados (opcional)**.",
             "Toque em **Próximo**. A etapa 3, **REVISAR E CONFIRMAR**, mostra o resumo e o **Detalhamento**. Abra **Cobrança, descontos, IVA e sinal**, **Produção e viagem** ou **Proposta com opções e condições** para ajustar os detalhes.",
             "Toque em **Salvar e compartilhar**. O orçamento recebe um número (por exemplo Q-2026-0014) e a tela de compartilhamento abre; veja [[share-a-quote]].",
@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
         { type: "p", text: "O **Total estimado** na parte de baixo se atualiza enquanto você digita, em todas as etapas. Toque numa barra de etapa no alto, ou em **Formação** e **Local** no cartão de resumo, para voltar. Não dá para ir à etapa 3 antes de definir um tipo de evento e uma data." },
-        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com ✕ e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
         {
           type: "devices",
@@ -74,7 +74,7 @@ const business: AreaText = {
             ["Base da formação", "Etapa 1, **Pacote de formação**. Com pacotes fixos, você escolhe **Solo**, **Duo**, **Trio**, **Banda completa** ou um dos seus pacotes. Com preço por músico, toque em **Ajustar** para adicionar ou remover músicos e digite cada **Cachê de {name}**."],
             ["Cachê base manual", "Gaveta **Cobrança, descontos, IVA e sinal** da revisão, campo **Cachê base manual**: substitui a base da formação calculada."],
             ["Sets extras e adicionais", "Atalhos da etapa 1, vindos do seu catálogo. Itens por pessoa acompanham o tamanho da formação; itens por km acompanham a distância da viagem."],
-            ["Itens personalizados", "Gaveta **Produção e viagem**, **Sets escolhidos e itens personalizados**: toque em **Adicionar item**. A nova linha começa vazia, sem nome e com preço 0: digite o **Nome do item**, a **Quantidade** e o **Preço**. **Remover item** o exclui."],
+            ["Itens personalizados", "Etapa 1, **Pedido personalizado** em **Sets extras e adicionais**: digite o **Nome do pedido**, o **Preço** e a **Quantidade** e toque em **Adicionar**; toque no novo atalho para mudá-lo ou em **Remover**. Ou na gaveta **Produção e viagem**, **Sets escolhidos e itens personalizados**: toque em **Adicionar item**. A nova linha começa vazia, sem nome e com preço 0: digite o **Nome do item**, a **Quantidade** e o **Preço**. **Remover item** o exclui."],
             ["Som e luz", "Gaveta **Produção e viagem**, **Produção de som e luz**: **Incluído na base** ou **Valor à parte**, nível **PA padrão**, **PA pro** ou **PA do cliente**, e o **Valor da produção**."],
             ["Viagem", "A etapa 2 calcula a distância de ida a partir da sua cidade-base quando você escolhe um local; a linha embaixo diz **Da sede da banda:** e o lugar, e **Trocar** abre **Viagem e som** na sua tabela de preços para mudá-la. **A def.** zera a distância. Em **Viagem e transporte**, escolha **Incluído**, **Valor à parte** ou **Pelo cliente**, e ajuste a distância ou o **Valor da viagem**."],
             ["Hospedagem", "**Hotel e hospedagem**: **Incluído**, **Valor à parte**, **Hotel do cliente** ou **Não precisa**, com **Quartos**, **Noites** e o **Valor da hospedagem**."],
@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Abra **Proposta com opções e condições**.",
-            "Ative **Comparação de opções** para oferecer vários tamanhos de formação lado a lado. O app preenche as opções a partir dos seus pacotes; mude o **Nome da opção**, **Músicos**, **Cachê bruto**, **Desconto** e **Formação / instrumentos** de cada uma, toque em **Adicionar opção** para criar mais, ou remova uma. O PDF ganha uma página de resumo com a tabela comparativa. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento.",
+            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Num novo orçamento, toque em ✕ (**Fechar assistente de orçamento**) ou em **Cancelar**, ou use o gesto de voltar do sistema.",
+            "Num novo orçamento, toque em :x: (**Fechar assistente de orçamento**) ou em **Cancelar**, ou use o gesto de voltar do sistema.",
             "Em **Salvar este orçamento como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou; **Continuar editando** volta ao assistente.",
             "Encontre o rascunho em **Rascunhos** na tela Início (como **Orçamento · Rascunho**), na tela Orçamentos com a etiqueta **Rascunho** e no dia dele no calendário.",
             "Toque nele e use **Compartilhar** quando estiver pronto para enviar.",
@@ -203,13 +203,13 @@ const business: AreaText = {
       keywords: ["tarifas", "preços", "motor universal de orçamentos", "ajustes da banda", "pacotes", "catálogo", "quilometragem", "preços sazonais", "acréscimo", "caixa da banda"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Motor universal de orçamentos”." },
+        { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
         { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças." },
         {
           type: "table",
           head: ["Aba", "O que você define"],
           rows: [
-            ["**Formação e preços**", "**1. Modelo de preço base**: **Valor por músico** (um **Cachê padrão por músico**, opcionalmente **Usar o cachê de cada membro** a partir do perfil de cada um no elenco, um **Tamanho padrão da formação** e um **Valor de músico externo / substituto** separado) ou **Pacotes fixos** (seus **Pacotes de formação**, cada um com um preço; **Adicionar pacote**, ocultar ou remover um). **2. Caixa da banda / taxa de agência**: **Nenhum**, um valor **Fixo {symbol}** por show ou uma porcentagem de **Acréscimo sobre a formação**."],
+            ["**Formação e preços**", "**1. Modelo de preço base**: **Valor por músico** (um **Cachê padrão por músico**, opcionalmente **Usar o cachê de cada membro** a partir do perfil de cada um no elenco, um **Tamanho padrão da formação** e um **Valor de músico externo / substituto** separado) ou **Pacotes fixos** (seus **Pacotes de formação**, cada um com um preço; **Adicionar pacote**, ocultar ou remover um). **2. Extra além dos músicos**: **Nenhum**, um valor **Fixo {symbol}** por show ou uma **Porcentagem dos cachês dos músicos**."],
             ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído."],
             ["**Viagem e som**", "**1. Regras de viagem e quilometragem**: a **Base da banda**, a **Regra de viagem padrão**, o **Cálculo da viagem** (**Por veículo**, **Por músico**, valor fixo por km ou milha), o **Número de veículos**, o **Raio local gratuito** e o valor por km ou milha, com um exemplo calculado. **2. Pacotes de som e luz**: a **Regra de produção padrão** e os preços dos pacotes padrão e pro e de uma zona de som extra. **3. Rider e palco**: as **Unidades do palco** da banda ([[stage-units]])."],
             ["**Regras e impostos**", "**1. País e moeda**, **2. Preços sazonais** (acréscimo na alta temporada e desconto na baixa), **3. Impostos, sinal e validade** (IVA padrão, **Sinal da reserva**, **Validade padrão** em dias). **Restaurar padrões recomendados** pede confirmação antes de redefinir todas as tarifas e serviços."],
@@ -239,7 +239,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abra a tabela de preços em **Marca e pagamento** (perfil e conta > **Ajustes da banda**, ou **Marca e pagamento** na tela de compartilhamento de um orçamento).",
-            "Em **1. Identidade, logo e assinatura da banda**, confira o **Nome da banda** e a **Bio / slogan da banda** e toque em **Enviar logo**.",
+            "Em **1. Identidade, logo e assinatura da banda**, confira o nome, a descrição e o logo da banda. Para mudá-los, toque em **Editar os dados da banda**: eles mudam em um só lugar, o cartão da banda no hub da conta ([[band-details]]).",
             "Digite o **Nome completo do signatário** e, se quiser, a **Função / cargo do signatário (opcional)**. Para a **Assinatura autorizada (opcional)**, toque em **Enviar imagem** ou em **Desenhar assinatura** e assine acima da linha (**Limpar** recomeça).",
             "Em **2. Pagamento e conta bancária**, escolha o **Formato da conta** (**Europa · IBAN**, **EUA · ABA routing**, **Outro · SWIFT**) e depois o **Titular da conta** e os dados da conta.",
             "Digite as suas **Condições de pagamento padrão**, por exemplo “Sinal na reserva, restante no dia do evento”.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abra a tela de compartilhamento: **Salvar e compartilhar** no assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário.",
-            "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em ↻ (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
+            "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Escolha o **Idioma do cliente**.",
             "Em **Enviar ao cliente**, escolha como o link pessoal vai sair: **WhatsApp**, **SMS**, **E-mail** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
@@ -1282,7 +1282,7 @@ const business: AreaText = {
             "Em **Nova tarefa**, digite uma tarefa (por exemplo “Carregar os in-ears”).",
             "Escolha o **Prazo**: 14, 7, 3 ou 1 dia antes, **Dia do evento** ou 1 dia depois.",
             "Toque em **Obrigatória** para mudar para **Opcional** se precisar, e depois em **Adicionar tarefa**.",
-            "Repita para cada tarefa, e remova uma com ✕.",
+            "Repita para cada tarefa, e remova uma com :x:.",
             "Toque em **Criar lista ({count} tarefas)**.",
           ],
         },
@@ -1371,7 +1371,7 @@ const business: AreaText = {
     { term: "Versão", definition: "Cada edição de um orçamento enviado publica uma nova versão na página do cliente; um aceite fica ligado à versão que o cliente viu.", see: "client-confirmation" },
     { term: "Data reservada", definition: "Uma data que os membros são chamados a deixar livre enquanto um show ainda é um orçamento. Eles veem o dia, a hora e o local, e respondem Estou livre ou Não posso.", see: "ask-lineup-availability" },
     { term: "Tabela de preços", definition: "Preços e serviços: as tarifas, pacotes, extras, viagem, som, impostos e marca da banda de que partem os novos orçamentos.", see: "pricing-sheet" },
-    { term: "Caixa da banda", definition: "Um valor fixo ou porcentagem opcional somado aos cachês dos músicos para a poupança da banda, equipamento ou comissão de agência.", see: "pricing-sheet" },
+    { term: "Extra além dos músicos", definition: "Um valor fixo ou porcentagem opcional somado aos cachês dos músicos para a poupança da banda, equipamento ou comissão de agência.", see: "pricing-sheet" },
     { term: "Pacotes fixos", definition: "Modelo de preço com um valor fixo por formação (solo, duo, trio, banda completa…), em vez de um cachê por músico.", see: "pricing-sheet" },
     { term: "Sinal", definition: "A parte do total que o cliente paga para garantir a data.", see: "quote-billing-and-terms" },
     { term: "Idioma do cliente", definition: "O idioma do PDF, da mensagem e da página do cliente, escolhido por cliente e lembrado no seu dispositivo.", see: "client-language" },

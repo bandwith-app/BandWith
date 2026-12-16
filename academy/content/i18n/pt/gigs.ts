@@ -225,16 +225,16 @@ const gigs: AreaText = {
             "O assistente abre em **Etapa 1 de 3 · Evento e formação**. Os três segmentos no alto mostram onde você está: toque num segmento para pular para uma etapa que você já alcançou.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: título, cliente, tipo de evento, formação padrão e elenco." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: título, cliente, tipo de evento e quem toca." },
         {
           type: "steps",
           title: "Etapa 1 · Evento e formação",
           items: [
-            "Digite um **Título do evento**, ou deixe em branco: o app monta um a partir do tipo e do cliente (por exemplo “Casamento - Emma Parker”), ou “Show em clube” sem cliente.",
+            "Digite um **Título do evento**, ou deixe em branco: o app monta um a partir do tipo e do cliente (por exemplo “Casamento - Emma Parker”), a partir do local sem cliente (por exemplo “Show no Blue Lantern”), ou “Show em clube” sem nenhum dos dois.",
             "Digite o **Cliente / produtor** (opcional).",
-            "Escolha um **Tipo de evento**: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**. Você precisa de um tipo para continuar.",
-            "Escolha uma **Formação padrão** (**Solo**, **Duo**, **Trio** ou **Banda completa**) ou marque os músicos um a um no cartão do elenco. Toque em **Ajustar** para abrir o elenco e em **Pronto** para recolhê-lo.",
-            "Confira o cachê de cada músico ao lado do nome, ou ative **Cachê a definir**. Adicione um **Extra da banda / serviços** se a banda cobrar mais do que os cachês dos músicos. Veja [[gig-lineup-and-fees]].",
+            "Escolha um **Tipo de evento** na fileira de atalhos: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**. Você precisa de um tipo para continuar.",
+            "A formação começa com a de sempre da banda: a do último show que você criou, ou então a formação base da banda. Em **Quem toca**, escolha **Solo**, **Duo**, **Trio** ou **Banda completa**, ou marque os músicos um a um no cartão Músicos. Toque em **Ajustar** para abri-lo e em **Pronto** para recolhê-lo.",
+            "Confira o cachê de cada músico ao lado do nome, ou ative **Cachê a definir**. Adicione um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]].",
             "Toque em **Próximo**.",
           ],
         },
@@ -242,10 +242,10 @@ const gigs: AreaText = {
           type: "steps",
           title: "Etapa 2 · Data e local",
           items: [
-            "Busque o **Local / endereço** e escolha um resultado, ou toque num atalho: **A def.**, **Palco principal** ou **Local particular**.",
             "Escolha a **Data do evento**. É o único campo obrigatório desta etapa. O seletor mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
             "Defina **Início** e **Fim** (20:00 e 23:30 de início). A duração aparece ao lado de **Fim**.",
             "Toque em **Adicionar** abaixo de **Montagem (opcional)** e **Passagem (opcional)** para definir os horários de chegada.",
+            "Busque o **Local / endereço** e escolha um resultado, ou toque num atalho: **A def.**, **Palco principal** ou **Local particular**.",
             "Toque em **Próximo**.",
           ],
         },
@@ -257,7 +257,7 @@ const gigs: AreaText = {
             "Abra **Setlist e músicas** para adicionar músicas (opcional). Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
             "Abra **Logística, convidados e ambiente** (opcional): **Ambiente** (**Interno** ou **Externo**), **Convidados estimados** e **Duração da apresentação**.",
             "Abra **Tarefas e notas para a banda** (opcional): carregue uma lista em **Carregar uma lista de tarefas**, digite tarefas e toque em **Adicionar**, e escreva **Notas para a banda** com indicações ou detalhes.",
-            "Toque em **Criar show**.",
+            "Leia a linha abaixo do cartão de resumo: ela diz quem recebe uma notificação e precisa dizer se topa, e que cada músico vê só o próprio cachê. Depois toque em **Criar show**.",
           ],
         },
         {
@@ -455,7 +455,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, ✕, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
@@ -714,7 +714,7 @@ const gigs: AreaText = {
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê." },
-        { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]). Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
+        { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]); um show solo parte do equipamento do próprio músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Preparar (admins)",
@@ -724,7 +724,7 @@ const gigs: AreaText = {
             "Em **Mapa de palco**, toque em **EDITAR**. Abaixo do mapa, a primeira linha de botões (**Adicionar um músico**) adiciona um instrumento: voz, guitarra, baixo, teclado, bateria, percussão, sax ou trompete. A segunda linha (**Adicionar equipamento**) adiciona **Outro músico**, um retorno, uma caixa de som ou uma caixa DI, e um praticável, um ponto de energia, um pedestal de microfone ou um bodypack in-ear ([[stage-plot-risers-and-power]]). Mantenha pressionado um espaço vazio para ter as mesmas opções ali mesmo.",
             "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. **Outro músico** começa sem código: o campo mostra ?? em cinza até você digitar um. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição** e a largura e a profundidade do palco, nas [[stage-units|unidades do palco]] da sua banda, e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições.",
             "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
-            "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, defina o pedestal, o 48V e as notas de cada canal para o técnico ([[input-list-for-the-engineer]]), arraste para reordenar e toque em **SALVAR LISTA**. Num canal novo, **MIC / DI** fica vazio e mostra em cinza o microfone de sempre, SM58: toque em ✓ à direita do campo para usá-lo, ou digite o seu. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
+            "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, defina o pedestal, o 48V e as notas de cada canal para o técnico ([[input-list-for-the-engineer]]), arraste para reordenar e toque em **SALVAR LISTA**. Num canal novo, **MIC / DI** fica vazio e mostra em cinza o microfone de sempre, SM58: toque em :check: à direita do campo para usá-lo, ou digite o seu. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
             "Se ainda não há canais, toque em **CRIAR A PARTIR DA FORMAÇÃO** em **Lista de canais**. Se a formação mudar depois, a lista oferece **ATUALIZAR A PARTIR DA FORMAÇÃO** ou **MANTER ESTA LISTA**. Se você editou a lista à mão, o BandWith pergunta antes (**Refazer a lista de canais?**), porque suas alterações seriam substituídas.",
             "Ao lado de **Quem leva o quê**, toque em **EDITAR**, escreva **A BANDA LEVA** e **O LOCAL FORNECE** (um item por linha), marque **O local concordou** quando estiver acertado e toque em **SALVAR**.",
           ],
@@ -794,7 +794,7 @@ const gigs: AreaText = {
             "Um pedestal adequado à fonte: um clipe para a caixa e os tons, um pedestal baixo para o bumbo e os amplificadores, nenhum para uma DI, um pedestal alto para o resto.",
             "48V para os microfones condensadores mais conhecidos (C414, KM184, SM81, Beta 91A e semelhantes) e para as DIs ativas.",
             "Mude o que quiser: um canal guarda só o que você mudou e segue os padrões no resto.",
-            "O microfone é só sugerido: num canal novo **MIC / DI** fica vazio, com SM58 em cinza e um ✓ à direita do campo para aceitar.",
+            "O microfone é só sugerido: num canal novo **MIC / DI** fica vazio, com SM58 em cinza e um :check: à direita do campo para aceitar.",
           ],
         },
         {

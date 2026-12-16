@@ -40,6 +40,8 @@ import { inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
+import { HandOverSheet } from '@/app/components/band/HandOverSheet';
+import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
 import { ScreenHeader, IconButton, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -239,14 +241,31 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const myRow = authUser?.id ? members.find((m) => m.user_id === authUser.id) : undefined;
+  // Hand the band over (E-1, 254): from Member detail (that member) or the Leave band notice (a pick).
+  const [handOver, setHandOver] = useState<{ candidates: HandOverCandidate[]; lead?: string } | null>(null);
+  const memberLabel = (m: BandMember) => m.stage_name || personName(m.profile, t('Unknown'));
   const handleLeave = () => {
     setActionMenuId(null);
     if (leaveBandBlock(members, authUser?.id) === 'last_admin') {
       setDetailId(null);
-      flashNotice(t("You're the only admin. Make someone else admin before you leave."));
+      const candidates = handOverCandidates(members, authUser?.id, memberLabel);
+      if (candidates.length === 0) {
+        flashNotice(t("You're the only admin. Make someone else admin before you leave."));
+        return;
+      }
+      setHandOver({ candidates, lead: t("You're the only admin. Hand the band over to someone first, then you can leave.") });
       return;
     }
     setLeaveOpen(true);
+  };
+  const handOverDone = (to: HandOverCandidate) => {
+    setHandOver(null);
+    setDetailId(null);
+    setMembers((prev) => prev.map((m) =>
+      m.user_id === to.userId ? { ...m, role: 'admin' } : m.user_id === authUser?.id ? { ...m, role: 'member' } : m));
+    flashNotice(t('{name} is now the admin. You can leave the band from your own page.', { name: to.name }));
+    void refreshMembers?.();
+    void refreshBands();
   };
   const confirmLeave = async () => {
     if (!myRow || leaving) return;
@@ -699,6 +718,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   : undefined
               }
               onLeave={self ? handleLeave : undefined}
+              onHandOver={
+                isAdmin && !self && m.role !== 'admin' && m.is_active !== false
+                  ? () => setHandOver({ candidates: [{ userId: m.user_id, name: memberLabel(m) }] })
+                  : undefined
+              }
               onSaveBandDetails={isAdmin ? (details) => handleSaveBandDetails(m, details) : undefined}
             />
           );
@@ -709,6 +733,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   );
   const memberOverlays = (
     <>
+      {selectedBand && (
+        <HandOverSheet
+          open={!!handOver}
+          bandId={selectedBand.id}
+          bandName={selectedBand.name}
+          candidates={handOver?.candidates ?? []}
+          lead={handOver?.lead}
+          zIndex={103}
+          onClose={() => setHandOver(null)}
+          onDone={handOverDone}
+        />
+      )}
 
       <BwSheet
         open={leaveOpen}
@@ -783,6 +819,39 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             )}
           </label>
 
+          {/* Access first: chosen before the Invite button below (UX review 12-15). */}
+          <section className="flex flex-col gap-3">
+            <h3 className="bw-label-sm text-sheet-foreground/70">{t('Access')}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { value: 'member', label: t('Member'), desc: t('Sees gigs, rehearsals and songs, and only their own fee') },
+                  { value: 'admin', label: t('Admin'), desc: t('Edits everything, sees clients and money') },
+                ] as const
+              ).map((role) => {
+                const selected = inviteRole === role.value;
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    aria-pressed={selected}
+                    {...keyboardSafeTap(() => setInviteRole(role.value))}
+                    className={cn(
+                      'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
+                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                    )}
+                  >
+                    <span className="bw-label-md flex items-center gap-1.5">
+                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                      {role.label}
+                    </span>
+                    <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {error && (
             <div role="alert" className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08] text-destructive">
               <X className="w-[18px] h-[18px] shrink-0" />
@@ -821,9 +890,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               <p className="bw-body-sm text-sheet-foreground/70">
                 {/* "mar@" is not an address yet: no invite until it is a whole one. */}
                 {!searchQuery.includes('@')
-                  ? t('No users found. Enter an email to invite.')
+                  ? t('Nobody on BandWith by that name. Type their email to invite them.')
                   : isValidEmail(searchQuery)
-                    ? t('User not found. Send them an invitation?')
+                    ? t('Not on BandWith yet. We’ll email them a link to join {band}.', { band: selectedBand?.name || t('the band') })
                     : t('Enter a valid email address.')}
               </p>
               {isValidEmail(searchQuery) && (
@@ -842,39 +911,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               )}
             </div>
           )}
-
-          {/* Role */}
-          <section className="flex flex-col gap-3">
-            <h3 className="bw-label-sm text-sheet-foreground/70">{t('Role')}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { value: 'member', label: t('Member'), desc: t('Can view band content') },
-                  { value: 'admin', label: t('Admin'), desc: t('Manage members, events & settings') },
-                ] as const
-              ).map((role) => {
-                const selected = inviteRole === role.value;
-                return (
-                  <button
-                    key={role.value}
-                    type="button"
-                    aria-pressed={selected}
-                    {...keyboardSafeTap(() => setInviteRole(role.value))}
-                    className={cn(
-                      'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
-                    )}
-                  >
-                    <span className="bw-label-md flex items-center gap-1.5">
-                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                      {role.label}
-                    </span>
-                    <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
 
           {inviteSuccess && (
             <div role="status" className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">

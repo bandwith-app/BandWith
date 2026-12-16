@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Statut", "Signification"],
           rows: [
-            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés ou importés par un admin commencent ici."],
-            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée commence ici."],
+            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés par un admin commencent ici."],
+            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée et une liste de morceaux importée commencent ici."],
             ["**Suggéré**", "Un membre l’a proposé. Il attend qu’un admin l’approuve ou le refuse."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Importer accords et paroles**", "Importe une grille d’accords et des paroles depuis le forum iReal Pro, un fichier ou le presse-papiers. Une fois une grille associée, une carte **Grille d’accords** affiche sa tonalité, son style, son tempo, ses mesures et ses sections, avec **Aperçu des accords**, **Remplacer** et un X pour la retirer."],
             ["**Durée**", "Minutes et secondes dans deux cases (min : s). Sert aux totaux des setlists."],
             ["**BPM**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise."],
-            ["**Tonalité**", "Texte libre, p. ex. Do maj. Affichée dans la liste, sur scène et dans la transposition du lecteur."],
+            ["**Tonalité**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
             ["**Mesure**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
             ["**Décompte**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Commence sur le temps 1**, sauf si tu le déplaces avec − et +."],
             ["**Joué avec une bande**", "Le morceau n’a pas de décompte sur scène : la bande lance le groupe."],
@@ -196,7 +196,7 @@ const music: AreaText = {
           type: "table",
           head: ["Onglet", "Ce qu’il montre", "Quand"],
           rows: [
-            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
+            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords**, qui ouvre la fiche du morceau, et les membres **Suggérer les paroles**.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
             ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition. − et + autour de la tonalité la transposent pour vous, dans la même tonalité que **Paroles et accords**.", "Quand le morceau a une grille d’accords, des accords dans ses paroles ou une grille envoyée"],
             ["**Audio**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app.", "Quand le morceau a un enregistrement ou un lien Spotify ou YouTube"],
             ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. »", "Toujours"],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **Prêt**.",
+          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **À l’étude**, pour que le groupe les vérifie ; active **Prêts à jouer** dans l’aperçu pour les ajouter en **Prêt**.",
         },
         {
           type: "steps",
@@ -1137,8 +1137,8 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
-            "Touche la nouvelle setlist dans la liste pour l’ouvrir.",
-            "Touche **Ajouter morceaux**. Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**.",
+            "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, touche **Ajouter morceaux**.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche ⇄ sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
@@ -1858,7 +1858,7 @@ const music: AreaText = {
             "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans la fiche du morceau. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
             "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
-            "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du ▶ de chaque morceau se remplit pendant le téléchargement.",
+            "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
             "Attendez que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie vous le dit (voir plus bas).",
           ],
         },
@@ -1866,7 +1866,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sur scène",
           items: [
-            "Touchez ▶ sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
+            "Touchez :play: sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
             "La régie a son propre écran : la setlist à gauche, le morceau à droite dans la vue choisie (**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords** ; sur un téléphone, **Setlist** ouvre la liste). Touchez un morceau de la liste, balayez le morceau ou utilisez les flèches pour le préparer : seul votre écran bouge, le groupe et l’audio restent en place jusqu’à ce que **Lire en synchro** y amène tout le monde. À la fin d’un morceau, le suivant est déjà préparé. **Pause** met en pause ; **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique. **Retour à l’admin** demande d’abord et laisse l’audio jouer ; le bouton plein écran de la barre de régie rouvre l’écran. Tant qu’un morceau est en attente, **En attente · pas envoyé** s’affiche dessus et le grand bouton dit vers quel morceau tout le monde va sauter.",
             "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le grand bouton devient **Arrêter** et arrête le morceau pour tout le groupe. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul.",
             "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
@@ -1879,7 +1879,7 @@ const music: AreaText = {
           type: "table",
           head: ["Qui", "Ce qui s’affiche"],
           rows: [
-            ["La régie (un admin, ou le membre choisi pour l’événement)", "Le lecteur, ▶ sur chaque morceau avec audio, où sort le son (**Sortie**) et combien de morceaux sont prêts."],
+            ["La régie (un admin, ou le membre choisi pour l’événement)", "Le lecteur, :play: sur chaque morceau avec audio, où sort le son (**Sortie**) et combien de morceaux sont prêts."],
             ["Les autres admins et les membres", "Le morceau en cours, avec **En cours** ou **En pause** et le temps. Si vous êtes sur un autre morceau, **Aller** vous y amène."],
             ["Tout le monde, quand la régie part", "Le bandeau disparaît. Le Live fonctionne comme avant."],
           ],

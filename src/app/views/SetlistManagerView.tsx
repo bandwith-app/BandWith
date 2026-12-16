@@ -354,6 +354,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setSetlists(prev => [data, ...prev]);
     setNewSetlistName('');
     setShowAddSetlist(false);
+    // A new setlist is empty: open it and its song picker, so the next step
+    // (adding songs) is right there instead of back on the list.
+    if (await openSetlistEditor(data.id)) openEditorPicker(null);
   };
 
   /**
@@ -489,6 +492,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
   const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
+  const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmNode, confirm] = useConfirm();
@@ -514,6 +519,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         return;
       }
       setNotice(null);
+      setImportAsReady(false);
       setImportPreview({ fileName: file.name, list });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
@@ -536,8 +542,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         bpm: p.bpm,
         duration_seconds: p.duration,
         genre: p.genre,
-        // The import is admin-only (button and RLS): straight into the library.
-        status: 'ready' as const,
+        // The import is admin-only (button and RLS). Learning unless the admin says they are ready.
+        status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
     );
@@ -658,21 +664,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return kept ? { data: kept, error: null } : answer;
   }, []);
 
-  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean }) => {
+  /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
+  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean }): Promise<boolean> => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
     // has arrived; if it can't be fetched, nothing the user typed is lost.
     if (opts?.keepDraftUntilLoaded) {
       setEditorError(null);
       const { data, error } = await getSetlist(setlistId);
-      if (editorRequestRef.current !== request) return;
+      if (editorRequestRef.current !== request) return false;
       if (!data || (data.id && data.id !== setlistId)) {
         setEditorError(errorText(error, t('Could not load this setlist')));
-        return;
+        return false;
       }
       applyLoadedSetlist(setlistId, data);
       setEditorConflict(null);
-      return;
+      return true;
     }
     setEditorLoadedId(null);
     editorLoadedStateRef.current = null;
@@ -687,8 +694,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
     const { data, error } = await getSetlistOrKept(setlistId);
     // Opened again (this or another setlist), or closed, meanwhile: drop this answer.
-    if (editorRequestRef.current !== request) return;
-    if (data && data.id && data.id !== setlistId) return;
+    if (editorRequestRef.current !== request) return false;
+    if (data && data.id && data.id !== setlistId) return false;
     if (data) {
       applyLoadedSetlist(setlistId, data);
     } else {
@@ -696,6 +703,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setEditorLoadFailed(true);
     }
     setSetlistEditorLoading(false);
+    return !!data;
   }, [t]);
 
   // A loaded setlist into the editor, in play order. A song played twice
@@ -1240,7 +1248,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 <div className="flex flex-col gap-1">
                   <h2 className="bw-h3">{searchQuery ? t('No matches') : t('No setlists yet')}</h2>
                   <p className="bw-body-sm text-muted-foreground max-w-xs">
-                    {searchQuery ? t('Try another name.') : t('Organise your repertoire into performance sets, weddings or gig playlists.')}
+                    {searchQuery ? t('Try another name.') : t('Organize your repertoire into performance sets, weddings or gig playlists.')}
                   </p>
                 </div>
                 {!searchQuery && canEditSetlists && (
@@ -1356,6 +1364,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   })}
                 </span>
               )}
+              <div className="flex items-start gap-3 pt-2">
+                <span className="flex-1 flex flex-col gap-0.5">
+                  <span className="bw-label-md text-sheet-foreground">{t('Ready to play')}</span>
+                  <span className="bw-body-sm">{importAsReady ? t('They come in as Ready.') : t('Off: they come in as Learning, so the band can check them first.')}</span>
+                </span>
+                {/* The sheet is dark: a switch in its colors (as Stage's count-in), not the light Toggle. */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={importAsReady}
+                  aria-label={t('Ready to play')}
+                  onClick={() => setImportAsReady((v) => !v)}
+                  className={cn(
+                    'inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sheet-foreground/60',
+                    importAsReady ? 'bg-sheet-foreground' : 'bg-sheet-foreground/25',
+                  )}
+                >
+                  <span className={cn('block size-6 rounded-full transition-transform', importAsReady ? 'translate-x-5 bg-sheet' : 'translate-x-0 bg-sheet-foreground')} />
+                </button>
+              </div>
             </>
           )
         }

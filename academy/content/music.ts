@@ -59,8 +59,8 @@ const music: AreaModule = {
           type: "table",
           head: ["Status", "Meaning"],
           rows: [
-            ["**Ready**", "The band plays it. Songs an admin adds or imports start here."],
-            ["**Learning**", "The band is working on it. An approved suggestion starts here."],
+            ["**Ready**", "The band plays it. Songs an admin adds start here."],
+            ["**Learning**", "The band is working on it. An approved suggestion and an imported song list start here."],
             ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
           ],
         },
@@ -155,7 +155,7 @@ const music: AreaModule = {
             ["**Import chords and lyrics**", "Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a **Chord chart** card shows its key, style, tempo, bars and sections, with **Preview chords**, **Replace** and an X to remove it."],
             ["**Duration**", "Minutes and seconds in two boxes (min : sec). Used for setlist totals."],
             ["**BPM**", "Tempo, up to 3 digits. Live's click uses it."],
-            ["**Key**", "Free text, e.g. C maj. Shown in the list, on stage and in the reader's transpose control."],
+            ["**Key**", "Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control."],
             ["**Time signature**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]."],
             ["**Count-in**", "**1 bar** or **2 bars**, and the beat the band comes in on: **Starts on beat 1** unless you move it with − and +."],
             ["**Played with a backing track**", "The song gets no count-in on stage: the track starts the band."],
@@ -206,7 +206,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Tab", "What it shows", "When"],
           rows: [
-            ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see.", "Always. It is named **Lyrics** when the song has no chords"],
+            ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see. With no words yet, admins get **Add lyrics & chords**, which opens the song form, and members get **Suggest the lyrics**.", "Always. It is named **Lyrics** when the song has no chords"],
             ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link. − and + around the key transpose it for you, the same key as on **Lyrics & chords**.", "When the song has a chord chart, chords inside its lyrics or an uploaded chart"],
             ["**Audio**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app.", "When the song has a recording or a Spotify or YouTube link"],
             ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.”", "Always"],
@@ -870,7 +870,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Ready**.",
+          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Learning**, so the band can check them; switch on **Ready to play** in the preview to add them as **Ready**.",
         },
         {
           type: "steps",
@@ -1147,8 +1147,8 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
-            "Tap the new setlist in the list to open it.",
-            "Tap **Add songs**. Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**.",
+            "The new setlist opens, with the song picker on top.",
+            "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, tap **Add songs**.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",
@@ -1872,7 +1872,7 @@ const music: AreaModule = {
             "Give each song a **Recording** (an audio file) in the song form. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
             "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren't in the phone's backup.",
-            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.",
+            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
         },
@@ -1880,7 +1880,7 @@ const music: AreaModule = {
           type: "steps",
           title: "On stage",
           items: [
-            "Tap ▶ on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
+            "Tap :play: on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
             "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. While a song is cued, **Cued · not sent** shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
             "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
@@ -1893,7 +1893,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Who", "What they see"],
           rows: [
-            ["The stage manager (an admin, or the member named for the event)", "The player, ▶ on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
+            ["The stage manager (an admin, or the member named for the event)", "The player, :play: on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
             ["Other admins and members", "The song that's playing, with **Now playing** or **Paused** and the time. If you're on another song, **Go** takes you to it."],
             ["Everyone, when the stage manager leaves", "The strip goes away. Live works as before."],
           ],

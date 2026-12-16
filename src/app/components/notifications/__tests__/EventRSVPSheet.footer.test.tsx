@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 const lineup = vi.hoisted(() => ({
@@ -30,6 +30,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventRSVPSheet } from '../EventRSVPSheet';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 import type { Notification } from '@/lib/services/notifications';
 
 afterEach(cleanup);
@@ -92,3 +93,16 @@ describe('EventRSVPSheet footer', () => {
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
   });
 });
+
+describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
+  afterEach(() => reportNetworkStatus(true));
+  it('the note says it needs internet and is off; the answer can still be sent', () => {
+    open();
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByTestId('rsvp-note-offline').textContent).toBe('Notes need internet: you’re offline. Your answer is still sent when you’re back online.');
+    expect((screen.getByLabelText('Note for the band (optional)') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+

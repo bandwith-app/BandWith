@@ -57,13 +57,36 @@ describe('Poll builder with nothing typed', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('a typed title still asks before going back', async () => {
+  // Owner L1 (Dec 15): a typed title comes along to the wizard, so going
+  // back loses nothing and asks nothing.
+  it('a typed title goes back with it', async () => {
     const back = vi.fn();
-    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
+    const close = vi.fn();
+    render(<RehearsalPollModal isOpen onClose={close} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
     await act(async () => {});
     fireEvent.change(screen.getByPlaceholderText('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
-    expect(screen.getByText('Discard this poll?')).toBeTruthy();
-    expect(back).not.toHaveBeenCalled();
+    expect(screen.queryByText('Discard this poll?')).toBeNull();
+    expect(back).toHaveBeenCalledWith(expect.objectContaining({ title: 'Horn run-through' }));
+  });
+
+  it('opened from New rehearsal, it starts from what was typed there', async () => {
+    const back = vi.fn();
+    render(
+      <RehearsalPollModal
+        isOpen
+        onClose={() => {}}
+        bandId="b1"
+        adminId="a1"
+        onScheduleDirectly={back}
+        carry={{ title: 'Horn sectional', location: 'Brooklyn Rehearsal Lab', notes: 'Bring the charts', date: '2099-12-04', start: '19:00', end: '21:30' }}
+      />,
+    );
+    await act(async () => {});
+    expect(screen.getByDisplayValue('Horn sectional')).toBeTruthy();
+    expect(screen.getByDisplayValue('Brooklyn Rehearsal Lab')).toBeTruthy();
+    expect(screen.getByDisplayValue('Bring the charts')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    expect(back).toHaveBeenCalledWith(expect.objectContaining({ title: 'Horn sectional', location: 'Brooklyn Rehearsal Lab', notes: 'Bring the charts', start: '19:00', end: '21:30' }));
   });
 });

@@ -72,7 +72,8 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   });
   const [finalizingOptionId, setFinalizingOptionId] = useState<string | null>(null);
   const [showLocationInput, setShowLocationInput] = useState<string | null>(null); // optionId when admin clicks lock-in
-  const [finalLocation, setFinalLocation] = useState(() => poll.location?.trim() || t('Band Practice Space'));
+  // Never a made-up place (UX review Dec 15): the poll's own, or empty (saved as TBD).
+  const [finalLocation, setFinalLocation] = useState(() => poll.location?.trim() || '');
   const [declining, setDeclining] = useState(false);
   const [showDeclineConfirm, setShowDeclineConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -609,8 +610,15 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                             icon={<Check className="w-4 h-4" />}
                             onClick={() => handleConfirmFinalize(option.id)}
                           >
-                            {t('Confirm & create event')}
+                            {t('Confirm rehearsal')}
                           </PillButton>
+                          {totalMembers > 1 && (
+                            <p className="bw-body-sm text-white/75">
+                              {totalMembers - 1 === 1
+                                ? t('1 invited member gets the rehearsal in their calendar.')
+                                : t('{count} invited members get the rehearsal in their calendar.', { count: totalMembers - 1 })}
+                            </p>
+                          )}
                         </motion.div>
                       )}
                     </div>

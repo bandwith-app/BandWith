@@ -99,6 +99,7 @@ import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePac
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
+import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
 import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
@@ -163,6 +164,8 @@ interface EventDetailProps {
   onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
   /** The viewer has an event_members row (shows the rehearsal RSVP card). Defaults to !isAdmin. */
   canRespond?: boolean;
+  /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
+  rsvpWaiting?: 'confirmed' | 'declined' | null;
   onEdit?: () => void;
   /**
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
@@ -376,6 +379,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onClose: onCloseProp,
   userResponse = 'accepted',
   onAccept,
+  rsvpWaiting,
   onDecline,
   onRespond,
   canRespond,
@@ -1455,7 +1459,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : typeLabels[eventType];
   const statusChips: string[] = [];
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
-  else if (isRehearsal) statusChips.push(cancelledDate ? t('CANCELLED') : rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
+  else if (isRehearsal) {
+    // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
+    if (cancelledDate) statusChips.push(t('CANCELLED'));
+    else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
+  }
   else if (isQuote) {
     // Same fallback as the status card below: a quote never shared is a draft.
     const qs = String(linkedQuote?.status || event.quoteStatus || 'draft');
@@ -1858,12 +1866,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <>
           <TimeTile label={t('START')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
           <TimeTile label={t('END')} value={endTimeFormatted || t('TBD')} onEdit={editTimes} editLabel={t('Edit date & times')} />
+          {/* The place has its own card: the third tile is how long it runs. */}
           <TimeTile
-            label={t('ROOM')}
-            value={roomLabel || t('TBD')}
+            label={t('LENGTH')}
+            value={rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : t('TBD')}
             text
-            onEdit={canEditOverview ? () => openEdit('venue') : undefined}
-            editLabel={t('Edit venue')}
+            onEdit={editTimes}
+            editLabel={t('Edit date & times')}
           />
         </>
       ) : (
@@ -2265,6 +2274,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}
@@ -2330,8 +2340,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {isPersonalGig && <PersonalPrivacyCard />}
 
               {/* ─── SHOW READINESS (upcoming band gig) ─── */}
+              {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
+                  and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
               {inOverview && showReadiness && readinessLoaded && (
-                <ReadinessSection readiness={readiness} onOpen={readinessOpen} />
+                <ReadinessSection readiness={readiness} onOpen={primaryOpen} />
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
               {tab === 'overview' && offlineReady}
@@ -2652,6 +2664,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     />
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}
@@ -2695,6 +2708,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </button>
                   )}
                   {liveReadiness}
+                  <RsvpWaitingLine status={rsvpWaiting} />
                   {offlineReady}
                   {stageManagerRow}
                   {offlineAudio}
@@ -2730,9 +2744,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── NOTE (rehearsal): set in the iPad composer, Figma "Focus & note" ─── */}
               {isRehearsal && !isPersonalGig && (!!event.notes?.trim() || canEditOverview) && (
-                <section className="flex flex-col gap-6" aria-label={t('Notes')}>
+                <section className="flex flex-col gap-6" aria-label={t('Notes for the band')}>
                   <SectionTitle
-                    title={t('NOTES')}
+                    title={t('NOTES FOR THE BAND')}
                     actionLabel={canEditOverview ? t('EDIT') : undefined}
                     onAction={canEditOverview ? () => openEdit('notes') : undefined}
                   />

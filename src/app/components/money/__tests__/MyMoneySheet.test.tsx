@@ -3,8 +3,8 @@
  * own fee, paid or due (method and date), the year total, and their own
  * statement PDF. Nothing that is not theirs is ever asked for.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 const getMemberStatement = vi.fn();
 const buildStatementPdfReady = vi.fn(async (_input: Record<string, unknown>) => new Blob(['%PDF'], { type: 'application/pdf' }));
@@ -32,6 +32,7 @@ vi.mock('@/lib/services/statementPdf', async (orig) => ({
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: (blob: Blob, name: string) => shareFile(blob, name) }));
 
 import { MyMoneySheet } from '../MyMoneySheet';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const rows = [
@@ -200,3 +201,36 @@ describe('My money: "Received" and how I get paid', () => {
     expect(screen.queryByTestId('my-payout-pref')).toBeNull();
   });
 });
+
+describe('My money offline (audit 12-15 C-15)', () => {
+  const rows = [
+    { eventId: 'b', title: 'Summer Fest Opening', date: '2026-11-25', venue: 'Riverside Bandshell', fee: 300, paidAt: 'T', method: 'venmo', paidOn: '2026-11-27', note: null, receivedAt: null },
+  ];
+  afterEach(() => reportNetworkStatus(true));
+
+  it('"Received" says it needs internet before the tap, and nothing is sent', async () => {
+    getMemberStatement.mockResolvedValue({ data: rows, error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByRole('button', { name: 'Received: Summer Fest Opening' });
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByTestId('my-money-offline').textContent).toBe('Needs internet: you’re offline. Received works again when you’re back online.');
+    fireEvent.click(screen.getByRole('button', { name: 'Received: Summer Fest Opening' }));
+    expect(confirmPayoutReceived).not.toHaveBeenCalled();
+  });
+
+  it('how I get paid: Save and Remove are off offline, and the sheet says why', async () => {
+    getMyPayoutPref.mockResolvedValue({ data: { method: 'zelle', handle: 'marta@example.com' }, error: null, supported: true });
+    render(<MyMoneySheet {...props} />);
+    const row = await screen.findByTestId('my-payout-pref');
+    await waitFor(() => expect(row.textContent).toContain('Zelle'));
+    fireEvent.click(within(row).getByRole('button', { name: 'Change' }));
+    await screen.findByRole('button', { name: 'Remove my preference' });
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByTestId('payout-pref-offline').textContent).toBe('Needs internet: you’re offline.');
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Remove my preference' }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => reportNetworkStatus(true));
+    expect(screen.queryByTestId('payout-pref-offline')).toBeNull();
+  });
+});
+

@@ -49,6 +49,7 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
   const active = posture === 'tabletop' && !!fold && fold.orientation === 'horizontal';
   const anchorRef = useRef<HTMLSpanElement>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
+  const [scope, setScope] = useState<WizardScope | null>(null);
   // Mount next to the caller's own layers: inside #root for callers in the
   // app tree, on <body> for callers already portaled there. (#root no longer
   // sets -webkit-overflow-scrolling, which made it its own stacking context
@@ -59,6 +60,14 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
     const root = document.getElementById('root');
     setHost(anchor && root && root.contains(anchor) ? root : document.body);
   }, [active]);
+  // The portal leaves the caller's wizard: carry its colour scope along, or
+  // var(--wizard-accent) in the halves falls back to :root (the rehearsal blue).
+  // Read on every render, since the wizard's accent follows its event type.
+  useLayoutEffect(() => {
+    if (!active) return;
+    const next = readWizardScope(anchorRef.current);
+    setScope(prev => (sameScope(prev, next) ? prev : next));
+  });
   if (!active || typeof document === 'undefined') return null;
   const stage = variant === 'stage';
   return (
@@ -69,7 +78,8 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
           <div
             className={cn('bw-fold-split', stage && 'bw-fold-split--stage dark', className)}
             data-variant={variant}
-            style={zIndex !== undefined ? { zIndex } : undefined}
+            data-wizard-type={scope?.type}
+            style={foldStyle(zIndex, scope)}
           >
             <section className="bw-fold-display" aria-label={displayLabel}>
               {display}
@@ -84,6 +94,35 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
     </>
   );
 };
+
+interface WizardScope {
+  type: string;
+  accent: string;
+  accentFg: string;
+}
+
+function readWizardScope(anchor: HTMLElement | null): WizardScope | null {
+  const el = anchor?.closest<HTMLElement>('[data-wizard-type]');
+  if (!el) return null;
+  return {
+    type: el.getAttribute('data-wizard-type') ?? '',
+    accent: el.style.getPropertyValue('--wizard-accent'),
+    accentFg: el.style.getPropertyValue('--wizard-accent-fg'),
+  };
+}
+
+function sameScope(a: WizardScope | null, b: WizardScope | null): boolean {
+  if (!a || !b) return a === b;
+  return a.type === b.type && a.accent === b.accent && a.accentFg === b.accentFg;
+}
+
+function foldStyle(zIndex: number | undefined, scope: WizardScope | null): React.CSSProperties | undefined {
+  const style: Record<string, string | number> = {};
+  if (zIndex !== undefined) style.zIndex = zIndex;
+  if (scope?.accent) style['--wizard-accent'] = scope.accent;
+  if (scope?.accentFg) style['--wizard-accent-fg'] = scope.accentFg;
+  return Object.keys(style).length ? (style as React.CSSProperties) : undefined;
+}
 
 /** True while Laptop pose is on screen (posture settled, preference on). */
 export function useLaptopPose(): boolean {

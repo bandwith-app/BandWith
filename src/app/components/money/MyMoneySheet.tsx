@@ -4,6 +4,7 @@ import { DotText } from '@/app/components/bw';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { statementRange, statementTotals, type StatementRow } from '@/lib/payouts';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { Capacitor } from '@capacitor/core';
@@ -53,6 +54,7 @@ export const MyMoneySheet: React.FC<{
   const [otherPeriod, setOtherPeriod] = useState(false);
   const { methods } = usePayoutWords();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const online = useOnline();
   const [confirmError, setConfirmError] = useState<string | null>(null);
   // undefined: not loaded, or a database before 221 (the row is not shown).
   const [pref, setPref] = useState<PayoutPref | null | undefined>(undefined);
@@ -86,6 +88,11 @@ export const MyMoneySheet: React.FC<{
   /** "Received": the member's own payout of one gig closes. */
   const confirm = async (eventId: string) => {
     if (confirming) return;
+    // Offline: said before the tap (the line under the list), and not sent (audit 12-15 C-15).
+    if (!online) {
+      setConfirmError(t('Needs internet: you’re offline.'));
+      return;
+    }
     setConfirming(eventId);
     setConfirmError(null);
     const res = await confirmPayoutReceived(eventId);
@@ -251,6 +258,9 @@ export const MyMoneySheet: React.FC<{
                 <p className="bw-body-sm text-muted-foreground" role="status">
                   {t('Done. The band’s admins were told.')}
                 </p>
+              )}
+              {!online && rows.some((r) => !r.receivedAt) && !confirmError && (
+                <p className="bw-body-sm text-muted-foreground" data-testid="my-money-offline">{t('Needs internet: you’re offline. Received works again when you’re back online.')}</p>
               )}
               {confirmError && <FormError>{confirmError}</FormError>}
               <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>

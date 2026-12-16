@@ -106,7 +106,7 @@ export const proposal = defineLifecycle({
     CONFIRM_DECLINE_WITH_REASON: { do: 'Type a reason, tap Decline.' },
     BUILD_POLL: { do: 'Tap Build poll.' },
     PUBLISH: { do: 'Add next week\'s days, Publish poll.' },
-    LOCK_IN: { do: 'Details · Lock in → Lock in → Confirm & create event.' },
+    LOCK_IN: { do: 'Details · Lock in → Lock in → Confirm rehearsal.' },
   },
   wide: [],
   knownBugs: [],

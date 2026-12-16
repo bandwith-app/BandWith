@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, cleanup, screen, waitFor, fireEvent, configure } from '@testing-library/react';
 
 // Two songs on the gig's setlist; every other query resolves empty.
 const rows = vi.hoisted(() => ({
@@ -56,6 +56,13 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+
+// EventDetail is a large screen: on a busy machine (12-15: a Mac at load ~800) a
+// render plus the editor round trip took 5–7 s and hit the 5 s default, while CI
+// passed; closing the sheet also waits for its exit animation, past waitFor's
+// 1 s default. Same allowance as the other heavy screens (QuoteShareModal tests).
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 10_000 });
 import type { EventData } from '../EventCard';
 
 const gig: EventData = {
