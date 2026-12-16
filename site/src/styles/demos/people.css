@@ -35,6 +35,9 @@
 .pd__wire:not([data-dir]) .pd__dir { display: none; }
 .pd__wire[data-dir="leo"] .pd__dir { order: -1; transform: scaleX(-1); }
 .pd__wtext { max-width: 100%; font-family: var(--font-display); font-weight: 700; font-size: clamp(15px, 1.4vw, 20px); line-height: 1.1; letter-spacing: -0.01em; text-transform: uppercase; text-align: center; overflow-wrap: anywhere; }
+/* A notification's title travelling: quoted here, so the words stay one unit for the translator (ui/demos/people.ts). */
+.pd__wire[data-dir] .pd__wtext::before { content: '“'; }
+.pd__wire[data-dir] .pd__wtext::after { content: '”'; }
 
 .pd__note { min-height: 1.4em; margin: 0; font-size: 15px; color: var(--ink-copy); overflow-wrap: anywhere; }
 .pd__log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--ink-copy); }

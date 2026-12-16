@@ -159,7 +159,10 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
     later(() => (reduce ? el.remove() : gsap.to(el, { yPercent: -130, autoAlpha: 0, duration: 0.4, onComplete: () => el.remove() })), 4200);
   };
 
-  /** The wire between the phones: what just travelled, and which way. */
+  /**
+   * The wire between the phones: what just travelled, and which way. `text` is a notification's title, as the
+   * dictionary has it: the quotes around it are drawn by the CSS, so on /it/ and /es/ it is translated whole.
+   */
   const send = (label: string, text: string, toIvo: boolean, to: HTMLElement, jumpText: string) => {
     if (wireLabel) wireLabel.textContent = label;
     if (wireText) wireText.textContent = text;
@@ -253,11 +256,11 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       if (before) { msg = 'Already sent a moment ago: the same request goes out at most once every 2 minutes.'; }
       else if (recap) {
         push(ivo, 'You’re confirmed: Hudson Valley Wedding', 'Hudson Valley Wedding · Sat, Nov 21 · Glenwood Manor, Rhinebeck, NY');
-        send('Recap in the app', '“You’re confirmed: Hudson Valley Wedding”', true, ivo, 'Ivo’s phone: the recap');
+        send('Recap in the app', 'You’re confirmed: Hudson Valley Wedding', true, ivo, 'Ivo’s phone: the recap');
         say('Leo sent Ivo the recap in the app'); msg = 'Ivo gets “You’re confirmed: Hudson Valley Wedding”.';
       } else {
         push(ivo, 'Velvet Static: can you play?', 'Hudson Valley Wedding · Sat, Nov 21 · Glenwood Manor, Rhinebeck, NY');
-        send('Request in the app', '“Velvet Static: can you play?”', true, ivo, 'Ivo’s phone: new request');
+        send('Request in the app', 'Velvet Static: can you play?', true, ivo, 'Ivo’s phone: new request');
         say('Leo asked <b>Ivo M.</b> in the app · <b>Asked · no answer yet</b>');
         msg = 'Ivo gets a notification. His request shows the date, times, venue, city, role and fee offered. No street address yet: it comes with a yes.';
         later(() => reveal(ivo, '.pdr__can'), reduce ? 0 : 900);
@@ -268,7 +271,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       ivo.querySelector<HTMLElement>('[data-k="change"]')?.focus({ preventScroll: true });
       const body = `Hudson Valley Wedding · Sat, Nov 21${s.note ? ` · "${s.note}"` : ''}`;
       push(leo, ADMIN_PUSH[a], body);
-      send(a === 'available' ? 'Yes' : a === 'maybe' ? 'Not sure yet' : 'No, I can’t', `“${ADMIN_PUSH[a]}”`, false, leo, `Leo’s phone: ${LEO_STATUS[a]}`);
+      send(a === 'available' ? 'Yes' : a === 'maybe' ? 'Not sure yet' : 'No, I can’t', ADMIN_PUSH[a], false, leo, `Leo’s phone: ${LEO_STATUS[a]}`);
       say(`Ivo answered · Leo reads <b>${LEO_STATUS[a]}</b>`);
       if (a === 'available') {
         msg = 'Leo gets “Ivo M. is available”. Ivo now sees the street address, 14 Orchard Rd, with Open in Maps.';
@@ -289,7 +292,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
     } else if (act === 'cancel') {
       s = cancelRequest(s); render();
       push(ivo, 'Velvet Static no longer needs you', 'Hudson Valley Wedding · Sat, Nov 21: the request was withdrawn.');
-      send('Request withdrawn', '“Velvet Static no longer needs you”', true, ivo, 'Ivo’s phone: withdrawn');
+      send('Request withdrawn', 'Velvet Static no longer needs you', true, ivo, 'Ivo’s phone: withdrawn');
       say('Leo cancelled the request · Ivo reads <b>Request withdrawn</b>');
       msg = 'Ivo gets “Velvet Static no longer needs you”. Leo can ask again.';
       leo.querySelector<HTMLElement>('[data-k="ask"]')?.focus({ preventScroll: true });
