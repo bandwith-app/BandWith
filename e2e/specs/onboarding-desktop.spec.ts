@@ -200,7 +200,7 @@ for (const size of WINDOWS) {
 
       await button(app, 'Skip for now').click();
       await expect(heading(app, 'Ready to rock.')).toBeVisible();
-      await expect(button(app, 'Go to dashboard')).toBeVisible();
+      await expect(button(app, 'Go to Home')).toBeVisible();
       await band('Ready to rock');
     });
 
@@ -220,7 +220,7 @@ for (const size of WINDOWS) {
       await button(app, 'Guitar').click();
       await button(app, 'Continue').click();
       await expect(heading(app, 'Ready to rock.')).toBeVisible();
-      await expect(button(app, 'Go to dashboard')).toBeVisible();
+      await expect(button(app, 'Go to Home')).toBeVisible();
       await solo('Ready to rock (solo)');
     });
   });

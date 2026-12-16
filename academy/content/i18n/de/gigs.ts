@@ -241,7 +241,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Schritt 2 · Wer spielt",
           items: [
-            "Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**. Die Musiker-Karte zeigt, wer in der Besetzung ist: Tippe auf **Anpassen**, um die Musiker einzeln anzuhaken und die Gage jedes Musikers neben seinem Namen zu prüfen, und auf **Fertig**, um sie zuzuklappen.",
+            "Die Besetzung startet mit der üblichen der Band: der Besetzung des letzten Gigs, den du erstellt hast, sonst der Stammbesetzung. Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**. Die Musiker-Karte zeigt, wer in der Besetzung ist: Tippe auf **Anpassen**, um die Musiker einzeln anzuhaken und die Gage jedes Musikers neben seinem Namen zu prüfen, und auf **Fertig**, um sie zuzuklappen.",
             "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Datum & Location**, um zurückzugehen.",
             "Alles Weitere ist optional und zugeklappt. Öffne **Name, Kunde & Art**, um einen **Eventtitel** einzugeben (leer gelassen, bildet die App einen: „Hochzeit - Kunde A“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**).",
             "Öffne **Gagen**, um **Gage noch offen** einzuschalten oder einen **Band-Zuschlag / Leistungen** zu ergänzen, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]].",

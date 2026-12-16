@@ -726,7 +726,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
         </button>
       )}
-      <p className="bw-body-sm text-muted-foreground px-1">{t('The guides are in English for now.')}</p>
       <button
         type="button"
         onClick={() => setLegalDoc('help')}
@@ -735,7 +734,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <IconTile>
           <Mail />
         </IconTile>
-        <RowText title={t('Help & support')} hint={t('Answers and what you can do in the app')} />
+        {/* UX audit A-15: not a second "Help & support" inside Help & support. */}
+        <RowText title={t('Contact & FAQ')} hint={t('Write to us, and quick answers')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />

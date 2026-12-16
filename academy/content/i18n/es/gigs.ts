@@ -238,7 +238,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Paso 2 · Quién toca",
           items: [
-            "En **Quién toca**, elige **Solo**, **Dúo**, **Trío** o **Banda completa**. La tarjeta Músicos muestra quién está en la formación: toca **Ajustar** para marcar los músicos uno a uno y revisar el caché de cada uno junto a su nombre, y **Listo** para plegarla.",
+            "La formación empieza con la habitual de la banda: la del último concierto que creaste, o si no la formación base de la banda. En **Quién toca**, elige **Solo**, **Dúo**, **Trío** o **Banda completa**. La tarjeta Músicos muestra quién está en la formación: toca **Ajustar** para marcar los músicos uno a uno y revisar el caché de cada uno junto a su nombre, y **Listo** para plegarla.",
             "Revisa la tarjeta de resumen: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
             "Todo lo de abajo es opcional y está plegado. Abre **Nombre, cliente y tipo** para escribir un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» a partir del tipo y del cliente, «Concierto en Blue Lantern» a partir del lugar, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (de entrada, **Club**).",
             "Abre **Cachés** para activar **Caché por definir**, o para añadir un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]].",

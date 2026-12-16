@@ -250,7 +250,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Step 2 · Who’s playing',
           items: [
-            'Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**. The Musicians card shows who is on the lineup: tap **Customize** to tick musicians one by one and check each one’s fee next to their name, and **Done** to fold it.',
+            'The lineup starts as the band’s usual one: the lineup of the last gig you created, or else the band’s core lineup. Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**. The Musicians card shows who is on the lineup: tap **Customize** to tick musicians one by one and check each one’s fee next to their name, and **Done** to fold it.',
             'Check the summary card: title, date and times, venue and lineup. Tap **Edit date & venue** to go back.',
             'Everything below is optional and folded. Open **Name, client & type** to type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with).',
             'Open **Fees** to turn on **Fee to be discussed (TBD)**, or to add an **Extra band fee / services** for what the band keeps on top of the musicians’ fees: members don’t see it. See [[gig-lineup-and-fees]].',

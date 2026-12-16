@@ -241,7 +241,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Étape 2 · Qui joue",
           items: [
-            "Sous **Qui joue**, choisis **Solo**, **Duo**, **Trio** ou **Groupe complet**. La carte Musiciens montre qui est dans le line-up : touche **Modifier** pour cocher les musiciens un par un et vérifier le cachet de chacun à côté de son nom, et **OK** pour la replier.",
+            "Le line-up part de celui du groupe : celui du dernier concert que tu as créé, sinon le line-up de base du groupe. Sous **Qui joue**, choisis **Solo**, **Duo**, **Trio** ou **Groupe complet**. La carte Musiciens montre qui est dans le line-up : touche **Modifier** pour cocher les musiciens un par un et vérifier le cachet de chacun à côté de son nom, et **OK** pour la replier.",
             "Vérifie la carte de résumé : titre, date et horaires, salle et line-up. Touche **Date et salle** pour revenir en arrière.",
             "Tout ce qui suit est facultatif et replié. Ouvre **Nom, client et type** pour saisir un **Titre de l’événement** (laissé vide, l’app en crée un : « Mariage - Emma Parker » à partir du type et du client, « Concert à Blue Lantern » à partir de la salle, ou « Concert Club »), le **Client / organisateur** et le **Type d’événement** (**Club** au départ).",
             "Ouvre **Cachets** pour activer **Cachet à définir**, ou pour ajouter un **Supplément groupe / services** pour ce que le groupe garde en plus des cachets des musiciens : les membres ne le voient pas. Voir [[gig-lineup-and-fees]].",

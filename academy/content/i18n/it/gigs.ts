@@ -241,7 +241,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Passo 2 · Chi suona",
           items: [
-            "Sotto **Chi suona**, scegli **Solo**, **Duo**, **Trio** o **Band al completo**. La scheda Musicisti mostra chi è in formazione: tocca **Modifica** per spuntare i musicisti uno per uno e controllare il compenso di ognuno accanto al suo nome, e **Fatto** per richiuderla.",
+            "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Sotto **Chi suona**, scegli **Solo**, **Duo**, **Trio** o **Band al completo**. La scheda Musicisti mostra chi è in formazione: tocca **Modifica** per spuntare i musicisti uno per uno e controllare il compenso di ognuno accanto al suo nome, e **Fatto** per richiuderla.",
             "Controlla la scheda di riepilogo: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
             "Tutto quello che segue è facoltativo e richiuso. Apri **Nome, cliente e tipo** per scrivere un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: “Matrimonio - Emma Parker” dal tipo e dal cliente, “Gig al Blue Lantern” dal locale, o “Club Gig”), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**).",
             "Apri **Compensi** per attivare **Compenso da definire**, oppure per aggiungere **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]].",

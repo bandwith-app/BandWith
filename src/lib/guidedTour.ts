@@ -46,7 +46,7 @@ export function tourSteps(role: TourRole, t: T): TourStep[] {
           anchor: 'home',
           title: t('Home shows what needs you'),
           body: t('Missing answers, payouts due and your next gig, at a glance.'),
-          article: 'money-on-home',
+          article: 'home-screen',
         },
         {
           id: 'calendar',
@@ -84,8 +84,8 @@ export function tourSteps(role: TourRole, t: T): TourStep[] {
           id: 'home',
           anchor: 'home',
           title: t('Your next gig, first'),
-          body: t('Home shows your next gig, what to answer and what changed.'),
-          article: 'gig-on-home',
+          body: t('Home shows your next gig and what needs your answer.'),
+          article: 'home-screen',
         },
         {
           id: 'chat',
