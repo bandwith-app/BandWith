@@ -1520,6 +1520,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       };
       break;
     }
+    // 254: an admin hands the band over (one swap: the target becomes the admin, the caller a member).
+    case 'bw_hand_over_admin': {
+      const rows = table('band_members').filter((m) => m.band_id === args.p_band_id);
+      const me = rows.find((m) => m.user_id === demoUid() && m.role === 'admin' && m.is_active !== false);
+      const to = rows.find((m) => m.user_id === args.p_user_id && m.role !== 'admin' && m.is_active !== false);
+      if (!me) { error = { code: '42501', message: 'Only a band admin can hand the band over' }; break; }
+      if (!to || to.user_id === demoUid()) { error = { code: 'P0002', message: 'Pick an active member of the band' }; break; }
+      to.role = 'admin';
+      me.role = 'member';
+      persist();
+      data = null;
+      break;
+    }
     case 'bw_answer_date_hold': {
       if (args.p_answer !== 'free' && args.p_answer !== 'busy') {
         error = { code: '22023', message: 'Answer free or busy' };

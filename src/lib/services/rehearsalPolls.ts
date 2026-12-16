@@ -5,6 +5,7 @@ import { createSetlist, deleteSetlist } from './songs';
 import { createBulkNotifications } from './notifications';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
+import { builtinText } from '@/lib/i18n/builtins';
 import { pollNotifyTargets } from '@/lib/pollPermissions';
 import { isProposalExpired } from '@/lib/proposalExpiry';
 import { newUuid } from '@/lib/uuid';
@@ -1050,7 +1051,8 @@ export const finalizePollIntoRehearsal = async ({
 
     // 5. Create confirmed rehearsal event, with the place, room cost and
     // focus songs set in the poll (097).
-    const venueName = location?.trim() || poll.location?.trim() || t('Band Practice Space');
+    // Never a made-up place (UX review Dec 15): TBD, which the rehearsal page asks to fill.
+    const venueName = location?.trim() || poll.location?.trim() || builtinText('TBD');
     // The room's total (admins only, 114): the caller locking it in is an admin.
     const roomCost = (await getPollCosts([poll])).get(poll.id)?.room_cost ?? 0;
     const focusIds: string[] = Array.isArray(poll.focus_song_ids) ? poll.focus_song_ids.filter(Boolean) : [];
@@ -1063,7 +1065,8 @@ export const finalizePollIntoRehearsal = async ({
       if (slErr) console.warn('Failed to create the poll setlist:', slErr);
       setlistId = sl?.id || null;
     }
-    const finalNotes = notes?.trim() || poll.notes || t('Scheduled via Band Availability Poll');
+    // No filler note: the rehearsal's notes are the band's own or none.
+    const finalNotes = notes?.trim() || poll.notes?.trim() || undefined;
 
     const { data: newEvent, error: eventError } = await createEvent(
       {

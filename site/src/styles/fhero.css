@@ -107,7 +107,8 @@
 .hs-msg--me { justify-self: end; border-radius: 1.1em 1.1em .3em 1.1em; background: var(--lime); color: #000; }
 .hs-msg__who { color: var(--lime); }
 .hs-msg__t { justify-self: end; color: rgba(0,0,0,.6); }
-.hs-ticks { color: #0147ff; letter-spacing: -0.2em; }
+.hs-ticks { display: inline-flex; vertical-align: -0.15em; color: #0147ff; }
+.hs-ticks .ico { width: 1.15em; height: 1.15em; }
 .hs-input { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .35em .35em .35em 1em; border-radius: 99em; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); color: #8a8986; }
 .hs-send { display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; background: #555; color: #fff; }
 

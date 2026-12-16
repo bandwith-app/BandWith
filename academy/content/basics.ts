@@ -182,7 +182,7 @@ const basics: AreaModule = {
       keywords: ["lock", "passcode", "pin", "privacy", "unlock", "face id"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "App lock protects your bands if someone picks up your unlocked phone. It is on by default in the phone and tablet apps. It asks only when the app starts again after being closed (or after the system ended it); coming back from the background doesn't ask." },
+        { type: "p", text: "App lock protects your bands if someone picks up your unlocked phone. In the phone and tablet apps it is off until you say yes: after your first sign-in on a phone, a sheet asks **Lock BandWith with Face ID?** (or your fingerprint), with **Not now** and **Turn on**. It asks only when the app starts again after being closed (or after the system ended it); coming back from the background doesn't ask. If you had app lock on before this question existed, it stays on." },
         { type: "p", text: "The **Locked** screen asks as soon as the start screen has gone. You have three ways in:" },
         {
           type: "list",
@@ -596,19 +596,19 @@ const basics: AreaModule = {
       keywords: ["menu", "identity", "account hub", "who you are", "more", "settings tab"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "The menu (Identity & account): profile, current band, assets and app settings." },
+        { type: "shot", id: "basics-menu", caption: "The menu (You & your band): profile, current band, assets and app settings." },
         { type: "p", text: "Tap the last tab (**Settings**) or your photo at the top right. The menu is titled **Who you are**. From top to bottom:" },
         {
           type: "list",
           items: [
             "Your profile card: name, email and instrument. **Edit** opens [[edit-your-profile]]. With no name yet, **Add your name** reminds you that your band sees your email until you add one.",
-            "**Your band’s plan**: a card with the band's name and the plan it is on. Tap it to open **Plan** in Settings. Only when you are in a band.",
+            "**Your band’s plan**: a card with the band's name and the plan it is on, for admins and for a member whose own plan pays for the band. Tap it to open **Plan** in Settings. Other members see the plan as one line under **App settings**. Only when you are in a band.",
             "**Deputy gigs**: only if bands ask you to play as a deputy ([[deputy-gigs]]).",
             "The current band: name, number of musicians and your role (**Band admin** or **Band member**). Admins see **Edit** and **Band settings**. **Members** opens the lineup.",
             "**Your bands**, with **Switch** on each other band, and **New band**.",
             "**Band assets & workflows**: **Repertoire**, **Gear & inventory**, **Contracts & docs** (admins only) and **To-do lists**, each with a count and a status line such as **3 learning** or **All in order**.",
             "**Pricing, fees & services** (admins only): logo, bank account, musician fees and quote services.",
-            "**App settings**: the **Appearance** theme (**Light**, **Dark**, **System**) and one **Notifications** switch for push and email together.",
+            "**App settings**: one **Notifications** row that says how they are set, for example **Push and email on**. Tap it to change them in Settings. The theme is in Settings, under **Appearance**.",
             "**Settings & account**: every setting ([[settings-overview]]).",
             "**Help & support**, **Export my data** and **Sign out**.",
           ],
@@ -787,7 +787,7 @@ const basics: AreaModule = {
             "Open the menu (the last tab, or your photo at the top right of Home).",
             "On your profile card, tap **Edit**. **Edit profile** opens.",
             "Tap **Upload photo** to change your picture (JPG or PNG, up to 8 MB).",
-            "Change your **Full name**, **Phone number**, **Primary instrument / role** and **Bio & background**.",
+            "Change your **Full name**, **Phone number**, **Instruments / roles** and **Bio & background**.",
             "Tap **Save changes**.",
           ],
         },
@@ -804,12 +804,12 @@ const basics: AreaModule = {
       keywords: ["settings", "preferences", "options", "app settings"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections:" },
+        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This phone** and **Your band** (the plan)." },
         {
           type: "table",
           head: ["Section", "What's in it", "Applies to"],
           rows: [
-            ["**Your band’s plan**", "A card above the sections, when you are in a band: the plan the band is on. It opens **Plan**", "The band"],
+            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This phone** with the plan the band is on", "The band"],
             ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
@@ -924,7 +924,6 @@ const basics: AreaModule = {
             "Tap **Light**, **Dark** or **System** (follows the phone). The line above says **Current: dark mode** or **Current: light mode**.",
           ],
         },
-        { type: "p", text: "The menu has the same three buttons under **App settings**, for a quick change." },
         {
           type: "steps",
           title: "Distance",
@@ -969,9 +968,9 @@ const basics: AreaModule = {
         {
           type: "list",
           items: [
-            "**App lock** (phones and tablets only): ask for Face ID, fingerprint or the device passcode when BandWith starts again after being closed. Per device ([[app-lock]]).",
-            "**Anonymous usage statistics** (Android and iOS apps only): off until you say yes. BandWith asks once, after the first tour; the answer can be changed here anytime. It shares only which screens are used and how often, never your songs, gigs, messages or contacts, and nothing for ads. Switching it off deletes what was collected on this device. Per device. With a yes, the phone apps also send the crash details if the app crashes.",
-            "**Send crash reports**: on unless you switch it off. When something goes wrong, BandWith sends the error, the screen it happened on and the app version, so it can be fixed. Never your songs, gigs, messages or contacts. Per device. On the phone apps, full crash details go only with **Anonymous usage statistics** on too.",
+            "**App lock** (phones and tablets only): ask for Face ID, fingerprint or the device passcode when BandWith starts again after being closed. Off until you say yes. Per device ([[app-lock]]).",
+            "**Anonymous usage statistics** (Android and iOS apps only): off until you say yes. BandWith asks once, after the first tour; the answer can be changed here anytime. It shares only which screens are used and how often, never your songs, gigs, messages or contacts, and nothing for ads. Switching it off deletes what was collected on this device. Per device.",
+            "**Send crash reports**: on unless you switch it off. When something goes wrong, BandWith sends the error, the screen it happened on and the app version, so it can be fixed. If the phone app itself crashes, the full details go too, when **Anonymous usage statistics** is also on. Never your songs, gigs, messages or contacts. Per device.",
             "**Personal gigs stay private**: an info row, not a switch. Only you see the title and venue of your personal gigs; bands only see that you are busy ([[personal-gigs]]).",
             "**Export my data**: a JSON copy of what you own ([[export-your-data]]).",
             "**Terms of Service** and **Privacy Policy**: open the documents inside the app.",
@@ -1031,7 +1030,7 @@ const basics: AreaModule = {
             "Tap **Delete**. The app signs you out.",
           ],
         },
-        { type: "p", text: "If you are the only admin of a band that has other members, the app stops with **Add another admin to** followed by the band's name. Make another member admin first ([[make-admin]]), then try again. Bands where you are the only person are deleted with your account." },
+        { type: "p", text: "Before it asks for `DELETE`, the app checks your bands. If you are the only admin of a band that has other members, it says so and gives you a button with the band's name to hand it over: pick who becomes the admin and you become a member ([[make-admin]]). If you pay for Pro in the App Store or Google Play, it says the subscription keeps renewing until you cancel it there and offers **Manage subscription**; a Pro paid on the web is canceled with the account. Either way the band goes back to Free. Bands where you are the only person are listed: they are deleted with your account." },
         { type: "p", text: "Deleting also removes Face ID / fingerprint sign-in for the account from this device." },
       ],
     },
@@ -1396,7 +1395,7 @@ const basics: AreaModule = {
     { q: "My invite is not found, or it has expired.", a: "Check your spam folder and the address you typed. If it still isn't there, ask your band admin to send it again." },
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },
-    { q: "Can I delete my account if I run a band?", a: "Yes, once the band has another admin. If you are the only admin of a band with other members, make one of them admin first. See [[delete-your-account]].", roles: ["admin"] },
+    { q: "Can I delete my account if I run a band?", a: "Yes. If you are the only admin of a band with other members, hand the band over to one of them first: the app offers it before you delete. See [[delete-your-account]].", roles: ["admin"] },
     { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gig and rehearsal changes you make offline are sent when the connection comes back. See [[offline-mode]]." },
   ],
 
