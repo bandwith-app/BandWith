@@ -146,7 +146,11 @@ export const test = base.extend<Options & { app: App }>({
     // the reload, so exit animations (closing the urgent pop-up, sheets)
     // stall for that long. The offset is fixed per test, so time keeps
     // flowing across reloads without jumping back.
-    await page.addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
+    // On the context, not the page: a second page of the same device (a tab
+    // opened again after the system closed the app) must live at the same
+    // moment, or data saved "on 16 Nov" reads as a month old once the real
+    // date passes 16 Dec (onboarding resume keeps a draft 30 days).
+    await page.context().addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
 
     // Signed in to the demo, first-run tours already seen, language chosen.
     // Only on a fresh context: a reload keeps what the test changed.
