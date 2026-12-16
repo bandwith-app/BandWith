@@ -6259,6 +6259,8 @@ const dict: Dictionary = {
   "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Las notas necesitan internet: estás sin conexión. Tu respuesta se envía igual cuando tengas conexión.",
   "Couldn’t save this setting. Try again.": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
   "Couldn’t save: you’re offline. Try again when you’re back online.": "No se pudo guardar: estás sin conexión. Inténtalo de nuevo cuando tengas conexión.",
+  "Everyone who said yes will be asked again for the new date.": "A quien dijo que sí se le volverá a preguntar por la nueva fecha.",
+  "Everyone who said yes will be asked again for the new time.": "A quien dijo que sí se le volverá a preguntar por la nueva hora.",
 };
 
 export default dict;

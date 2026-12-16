@@ -147,7 +147,8 @@ const together: AreaText = {
           type: "list",
           title: "Chi viene avvisato",
           items: [
-            "Una nuova data, nuovi orari o un nuovo luogo mandano a chi partecipa alla prova una notifica e una push “Prova aggiornata”.",
+            "Una nuova data o un nuovo orario di inizio chiedono di nuovo: chi aveva detto sì torna a «nessuna risposta» e riceve “Prova spostata” con la domanda. Chi aveva rifiutato riceve solo la nuova data.",
+            "Un nuovo orario di fine o un nuovo luogo mandano a chi partecipa alla prova una notifica e una push “Prova aggiornata”.",
             "I membri che aggiungi all’organico ricevono l’invito “Nuova prova”.",
           ],
         },

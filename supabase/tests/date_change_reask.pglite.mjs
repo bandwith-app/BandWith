@@ -79,7 +79,8 @@ BEGIN
   IF cardinality(c) > 0 THEN
     INSERT INTO notifications (user_id, band_id, type, title, data, reference_id, reference_type)
     SELECT em.user_id, NEW.band_id, 'event_update', 'Gig updated', jsonb_build_object('event_id', NEW.id, 'changes', to_jsonb(c)), NEW.id, 'event'
-      FROM event_members em WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM auth.uid();
+      FROM event_members em WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM auth.uid()
+       AND lower(em.status) NOT IN ('declined', 'dropped_out', 'removed'); -- as bw_event_recipient_ids
   END IF;
   RETURN NEW;
 END $f$;
@@ -147,8 +148,10 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(maxInv[0]?.title === 'New date: Harbor Lights' && /at 9:00 PM\./.test(maxInv[0]?.body ?? ''), `English, US time (${maxInv[0]?.body})`);
   ok((await notes(ev, MARTA, 'event_update')).length === 0 && (await notes(ev, MAX, 'event_update')).length === 0,
      'no second "Gig updated" notice for who is asked again');
-  ok((await notes(ev, LEO, 'event_update')).length === 1 && (await notes(ev, LEO, 'event_invite')).length === 0,
-     'who declined is only told the new date');
+  const leo = await notes(ev, LEO, 'event_update');
+  ok(leo.length === 1 && (await notes(ev, LEO, 'event_invite')).length === 0, 'who declined is only told the new date, once');
+  ok(leo[0]?.title === 'New date: Harbor Lights' && /You had said you can’t make it: if the new date works for you, tell the band\./.test(leo[0]?.body ?? '')
+     && leo[0]?.data?.kind === 'date_changed_declined' && !leo[0]?.data?.server, `told, with a way back (${leo[0]?.body})`);
   ok((await notes(ev, ADA, 'event_invite')).length === 0, 'the editor is not asked');
 }
 

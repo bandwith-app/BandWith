@@ -42,6 +42,8 @@ import {
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
+import { asksLineupAgain } from '@/lib/dateReask';
+import { localToday } from '@/lib/audioPrefetch';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
 
 /**
@@ -234,6 +236,8 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
     ? changedPatch(event, eventCardPatch(kind, v, event, askMove ? moveScope ?? undefined : undefined))
     : null;
   const moveOnly = askMove && moveScope === 'date';
+  // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
+  const reask = moveOnly ? null : asksLineupAgain(event, initial, v, localToday());
   const accent = kind === 'rehearsal' ? 'var(--accent-rehearsal)' : 'var(--accent-gig)';
   const overline = timeOverlineOf(t, kind, v.date);
   const pickerEvents = useMemo(() => toDatePickerEvents(allEvents, event.eventId), [allEvents, event.eventId]);
@@ -334,6 +338,13 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
           <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>
+      {reask && (
+        <p className="bw-body-sm text-muted-foreground" role="note">
+          {reask === 'date'
+            ? t('Everyone who said yes will be asked again for the new date.')
+            : t('Everyone who said yes will be asked again for the new time.')}
+        </p>
+      )}
       {kind === 'gig' && (
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2 min-w-0">

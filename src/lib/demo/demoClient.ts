@@ -647,6 +647,8 @@ class DemoQuery implements PromiseLike<Result> {
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
+          // 258's trigger: a new day or start time asks the lineup again.
+          if (this.name === 'events') reaskLineup(before, r);
         }
         persist();
         return this.shape(rows);
@@ -909,6 +911,33 @@ function copyBandStage(ev: Row) {
       venue_provides: b.venue_provides ?? [], venue_agreed: false, updated_by: demoUid(), created_at: now, updated_at: now,
     }),
   );
+}
+
+// ------------------------------------------------ a new date asks again (258) --
+
+/**
+ * As 258's trigger: a band event's new day or start time puts the yes / maybe
+ * answers of its band members back to pending (not the editor's; declined
+ * stays). Quotes, drafts, cancelled / completed and past events are left alone.
+ */
+function reaskLineup(before: Row, ev: Row) {
+  const day = (e: Row) => String(e.event_date ?? e.date ?? '');
+  const start = (e: Row) => String(e.start_time ?? e.time ?? '').slice(0, 5);
+  if (day(before) === day(ev) && start(before) === start(ev)) return;
+  if (!ev.band_id) return;
+  const status = String(ev.status ?? '').toLowerCase();
+  if (['draft', 'cancelled', 'canceled', 'completed', 'quote', 'quoted', 'tentative'].includes(status) || ev.quote_id && status !== 'confirmed') return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (day(ev) && day(ev) < today) return;
+  const inBand = new Set(table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false).map((m) => m.user_id));
+  for (const m of table('event_members')) {
+    if (m.event_id !== ev.id || m.user_id === demoUid() || !inBand.has(m.user_id)) continue;
+    if (!['confirmed', 'accepted', 'available', 'maybe', 'tentative'].includes(String(m.status ?? '').toLowerCase())) continue;
+    const old = { ...m };
+    m.status = 'pending';
+    m.responded_at = null;
+    emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(m), old });
+  }
 }
 
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */

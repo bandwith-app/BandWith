@@ -147,7 +147,8 @@ const together: AreaText = {
           type: "list",
           title: "Wer es erfährt",
           items: [
-            "Ein neues Datum, neue Zeiten oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
+            "Ein neues Datum oder ein neuer Beginn fragt erneut: Wer zugesagt hat, steht wieder auf „keine Antwort“ und bekommt „Probe verschoben“ mit der Frage. Wer abgesagt hat, erfährt nur den neuen Termin.",
+            "Ein neues Ende oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
             "Mitglieder, die du zur Besetzung hinzufügst, bekommen die Einladung „Neue Probe“.",
           ],
         },

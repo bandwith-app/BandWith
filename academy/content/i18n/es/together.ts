@@ -113,7 +113,8 @@ const together: AreaText = {
           type: "list",
           title: "A quién se avisa",
           items: [
-            "Una fecha, unos horarios o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
+            "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
+            "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
         },

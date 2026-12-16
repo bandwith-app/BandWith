@@ -154,7 +154,8 @@ const together: AreaModule = {
           type: 'list',
           title: 'Who is told',
           items: [
-            'A new date, new times or a new place sends a "Rehearsal updated" notification and push to the people on the rehearsal.',
+            'A new date or start time asks again: everyone who said yes goes back to not answered and gets "Rehearsal moved" with the question. Who declined is only told the new date.',
+            'A new end time or a new place sends a "Rehearsal updated" notification and push to the people on the rehearsal.',
             'Members you add to the roster get the "New Rehearsal" invite.',
           ],
         },

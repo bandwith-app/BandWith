@@ -15,8 +15,9 @@
 --   · who:  active band members on the lineup whose answer was a yes or a
 --           maybe ('confirmed', 'accepted', 'available', 'maybe', 'tentative').
 --           The person making the change answers with it and keeps their row.
---           "Declined" stays declined: they can't come anyway; the usual
---           "updated: new date" notice tells them (bw_trg_event_changed).
+--           "Declined" stays declined: they can't come anyway. They are only
+--           told the new day (bw_trg_event_changed skips who declined), with
+--           a line: if it works for them, tell the band.
 --           Deputies outside the band have their own notices (deputy flow).
 --   · when: the day (event_date / date) or the start time (start_time /
 --           time) changes. The end time, the venue, the notes: nothing.
@@ -63,6 +64,8 @@ DECLARE
     "rehearsal.title": "Rehearsal moved: {title}",
     "body": "{creator} moved “{title}” to {when} at {time}. Your answer was for the old date: are you still in?",
     "body.day": "{creator} moved “{title}” to {when}. Your answer was for the old date: are you still in?",
+    "declined.body": "{creator} moved “{title}” to {when} at {time}. You had said you can’t make it: if the new date works for you, tell the band.",
+    "declined.body.day": "{creator} moved “{title}” to {when}. You had said you can’t make it: if the new date works for you, tell the band.",
     "someone": "A bandmate"
   },
   "it": {
@@ -70,6 +73,8 @@ DECLARE
     "rehearsal.title": "Prova spostata: {title}",
     "body": "{creator} ha spostato “{title}” a {when} alle {time}. La tua risposta era per la data precedente: ci sei ancora?",
     "body.day": "{creator} ha spostato “{title}” a {when}. La tua risposta era per la data precedente: ci sei ancora?",
+    "declined.body": "{creator} ha spostato “{title}” a {when} alle {time}. Avevi detto che non potevi: se la nuova data ti va bene, dillo alla band.",
+    "declined.body.day": "{creator} ha spostato “{title}” a {when}. Avevi detto che non potevi: se la nuova data ti va bene, dillo alla band.",
     "someone": "Un compagno di band"
   },
   "es": {
@@ -77,6 +82,8 @@ DECLARE
     "rehearsal.title": "Ensayo movido: {title}",
     "body": "{creator} movió “{title}” al {when} a las {time}. Tu respuesta era para la fecha anterior: ¿sigues disponible?",
     "body.day": "{creator} movió “{title}” al {when}. Tu respuesta era para la fecha anterior: ¿sigues disponible?",
+    "declined.body": "{creator} movió “{title}” al {when} a las {time}. Habías dicho que no podías: si la nueva fecha te va bien, díselo a la banda.",
+    "declined.body.day": "{creator} movió “{title}” al {when}. Habías dicho que no podías: si la nueva fecha te va bien, díselo a la banda.",
     "someone": "Un compañero de banda"
   },
   "fr": {
@@ -84,6 +91,8 @@ DECLARE
     "rehearsal.title": "Répétition déplacée : {title}",
     "body": "{creator} a déplacé « {title} » au {when} à {time}. Ta réponse valait pour l’ancienne date : tu es toujours disponible ?",
     "body.day": "{creator} a déplacé « {title} » au {when}. Ta réponse valait pour l’ancienne date : tu es toujours disponible ?",
+    "declined.body": "{creator} a déplacé « {title} » au {when} à {time}. Tu avais dit que tu ne pouvais pas : si la nouvelle date te convient, dis-le au groupe.",
+    "declined.body.day": "{creator} a déplacé « {title} » au {when}. Tu avais dit que tu ne pouvais pas : si la nouvelle date te convient, dis-le au groupe.",
     "someone": "Un membre du groupe"
   },
   "de": {
@@ -91,6 +100,8 @@ DECLARE
     "rehearsal.title": "Probe verschoben: {title}",
     "body": "{creator} hat „{title}“ auf {when} um {time} verschoben. Deine Antwort galt für den alten Termin: Bist du noch dabei?",
     "body.day": "{creator} hat „{title}“ auf {when} verschoben. Deine Antwort galt für den alten Termin: Bist du noch dabei?",
+    "declined.body": "{creator} hat „{title}“ auf {when} um {time} verschoben. Du hattest abgesagt: Wenn dir der neue Termin passt, sag der Band Bescheid.",
+    "declined.body.day": "{creator} hat „{title}“ auf {when} verschoben. Du hattest abgesagt: Wenn dir der neue Termin passt, sag der Band Bescheid.",
     "someone": "Ein Bandmitglied"
   },
   "pt": {
@@ -98,6 +109,8 @@ DECLARE
     "rehearsal.title": "Ensaio remarcado: {title}",
     "body": "{creator} mudou “{title}” para {when} às {time}. Sua resposta era para a data anterior: você ainda está disponível?",
     "body.day": "{creator} mudou “{title}” para {when}. Sua resposta era para a data anterior: você ainda está disponível?",
+    "declined.body": "{creator} mudou “{title}” para {when} às {time}. Você tinha dito que não podia: se a nova data der certo, avise a banda.",
+    "declined.body.day": "{creator} mudou “{title}” para {when}. Você tinha dito que não podia: se a nova data der certo, avise a banda.",
     "someone": "Um colega de banda"
   }
 }$j$;
@@ -122,6 +135,7 @@ DECLARE
   v_start time := coalesce(NEW.start_time, NEW."time");
   v_type text := lower(coalesce(NEW.event_type::text, 'gig'));
   v_ids uuid[];
+  v_declined uuid[];
   v_creator text;
   v_lang text;
   u uuid;
@@ -149,11 +163,18 @@ BEGIN
                     WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true))
     RETURNING em.user_id)
   SELECT coalesce(array_agg(r.user_id), '{}'::uuid[]) INTO v_ids FROM r;
-  IF cardinality(v_ids) = 0 THEN RETURN NULL; END IF;
+  SELECT coalesce(array_agg(em.user_id), '{}'::uuid[]) INTO v_declined
+    FROM event_members em
+   WHERE em.event_id = NEW.id
+     AND lower(btrim(coalesce(em.status::text, ''))) = 'declined'
+     AND em.user_id IS DISTINCT FROM v_actor
+     AND EXISTS (SELECT 1 FROM band_members bm
+                  WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true));
+  IF cardinality(v_ids) = 0 AND cardinality(v_declined) = 0 THEN RETURN NULL; END IF;
 
   -- For the notice guard below: these members get the question, not also "Gig updated".
-  PERFORM set_config('bw.reask',
-    coalesce(current_setting('bw.reask', true), '') || ' ' || NEW.id::text || ':' || array_to_string(v_ids, ','), true);
+  IF cardinality(v_ids) > 0 THEN PERFORM set_config('bw.reask',
+    coalesce(current_setting('bw.reask', true), '') || ' ' || NEW.id::text || ':' || array_to_string(v_ids, ','), true); END IF;
 
   -- A notice that fails never blocks the new date (the answers are already reset).
   BEGIN
@@ -177,6 +198,26 @@ BEGIN
           'old_date', coalesce(OLD.event_date, OLD.date), 'old_time', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI'),
           'creator_id', v_actor, 'creator_name', v_creator),
         'high', 'accept', 'decline', NEW.id, 'event', false);
+    END LOOP;
+    -- Who declined: only told (no question, their answer stays). Not marked
+    -- 'server' (that text trigger would rewrite an event_update): written here
+    -- in their language already.
+    FOREACH u IN ARRAY v_declined LOOP
+      v_lang := public.bw_series_lang(u);
+      INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
+      VALUES (u, NEW.band_id, 'event_update',
+        left(public.bw_reask_text(CASE WHEN v_type = 'rehearsal' THEN 'rehearsal.title' ELSE 'gig.title' END, v_lang,
+                                  jsonb_build_object('title', NEW.title)), 250),
+        public.bw_reask_text(CASE WHEN v_start IS NULL THEN 'declined.body.day' ELSE 'declined.body' END, v_lang, jsonb_build_object(
+          'creator', coalesce(v_creator, public.bw_reask_text('someone', v_lang)),
+          'title', NEW.title,
+          'when', public.bw_series_date(v_day, v_lang),
+          'time', CASE WHEN v_lang = 'en' THEN to_char(v_start, 'FMHH12:MI AM') ELSE to_char(v_start, 'HH24:MI') END)),
+        jsonb_build_object(
+          'kind', 'date_changed_declined', 'event_id', NEW.id, 'event_title', NEW.title, 'event_type', v_type,
+          'event_date', v_day, 'event_time', to_char(v_start, 'HH24:MI'),
+          'old_date', coalesce(OLD.event_date, OLD.date), 'old_time', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI')),
+        NEW.id, 'event', false);
     END LOOP;
   EXCEPTION WHEN others THEN
     IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;

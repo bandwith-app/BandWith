@@ -147,7 +147,8 @@ const together: AreaText = {
           type: "list",
           title: "Quem é avisado",
           items: [
-            "Uma nova data, novos horários ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
+            "Uma nova data ou horário de início pergunta de novo: quem disse sim volta a «sem resposta» e recebe “Ensaio remarcado” com a pergunta. Quem recusou só recebe a nova data.",
+            "Um novo horário de término ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
             "Os membros que você adiciona ao elenco recebem o convite “Novo ensaio”.",
           ],
         },
