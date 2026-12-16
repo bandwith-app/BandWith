@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, waitFor, act, fireEvent } from '@testing-library/react';
 
 // U2.5: deletes still waiting for their Undo run before another band shows.
@@ -50,6 +50,7 @@ function Switcher() {
   );
 }
 
+beforeEach(() => h.flush.mockClear());
 afterEach(cleanup);
 
 describe('U2.5: a band switch runs the deletes waiting for Undo', () => {
@@ -57,6 +58,9 @@ describe('U2.5: a band switch runs the deletes waiting for Undo', () => {
     render(<BandProvider><Switcher /></BandProvider>);
     await waitFor(() => expect(screen.getByTestId('band').textContent).not.toBe(''));
     const first = screen.getByTestId('band').textContent;
+    // The first band's own flush (none → first band) lands before counting:
+    // on screen is not yet "effects done".
+    await waitFor(() => expect(h.flush).toHaveBeenCalledTimes(1));
     h.flush.mockClear();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'switch' }));
