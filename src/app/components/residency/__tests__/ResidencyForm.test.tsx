@@ -1,0 +1,133 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+const createResidency = vi.fn();
+vi.mock('@/lib/services/residency', () => ({ createResidency: (...a: unknown[]) => createResidency(...a) }));
+let online = true;
+vi.mock('@/lib/offline/useNetworkStatus', () => ({
+  getIsNetworkOnline: () => online,
+  isOfflineError: (e: { message?: string } | null) => /Failed to fetch/.test(e?.message || ''),
+}));
+// The pickers are sheets; plain inputs stand in for them here.
+vi.mock('@/app/components/ui/DatePicker', () => ({
+  DatePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (v: string) => void }) => (
+    <input data-testid={id} value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+vi.mock('@/app/components/ui/TimePicker', () => ({
+  TimePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (v: string) => void }) => (
+    <input data-testid={id} value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
+  VenueAutocomplete: ({ inputId, value, onChange }: { inputId?: string; value: string; onChange: (v: string) => void }) => (
+    <input data-testid={inputId} value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+
+import { ResidencyForm } from '../ResidencyForm';
+
+const members = [
+  { user_id: 'u-ada', name: 'Ada Admin', initials: 'AA', instrument: 'Vocals', role: 'admin' },
+  { user_id: 'u-marta', name: 'Marta Keys', initials: 'MK', instrument: 'Keys', role: 'member' },
+  { user_id: 'u-leo', name: 'Leo Drums', initials: 'LD', instrument: 'Drums', role: 'member' },
+];
+
+const fill = () => {
+  fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+  fireEvent.click(screen.getByRole('button', { name: /Fri/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Sat/ }));
+  fireEvent.change(screen.getByTestId('residency-from'), { target: { value: '2026-12-19' } });
+  fireEvent.change(screen.getByTestId('residency-until'), { target: { value: '2027-03-28' } });
+};
+
+describe('ResidencyForm', () => {
+  beforeEach(() => {
+    createResidency.mockReset();
+    online = true;
+  });
+
+  it('shows the live summary and creates every night in one call, with the lineup and fees', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, error: null });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={onCreated} />);
+    expect(screen.getByRole('button', { name: 'Create residency' })).toBeDisabled();
+    fill();
+    expect(screen.getByTestId('residency-summary').textContent).toBe('29 nights · every Fri & Sat · Dec 19 – Mar 27 · Blue Note');
+    fireEvent.change(screen.getByLabelText('Fee per night for Marta Keys'), { target: { value: '250' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createResidency).toHaveBeenCalledTimes(1);
+    const [band, series, lineup] = createResidency.mock.calls[0];
+    expect(band).toBe('b1');
+    expect(series).toMatchObject({ venue_name: 'Blue Note', weekdays: [5, 6], start_time: '21:00', start_date: '2026-12-19', end_date: '2027-03-28', count: null, currency: 'USD' });
+    // The usual lineup by default (Leo is not on it).
+    expect(lineup).toEqual([
+      { user_id: 'u-ada', role: 'Vocals', fee: null },
+      { user_id: 'u-marta', role: 'Keys', fee: 250 },
+    ]);
+  });
+
+  it('tells the wizard what it will create, for the live preview', () => {
+    const onPreview = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} onPreview={onPreview} />);
+    expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ venue: '', datesLabel: null, memberIds: ['u-ada', 'u-marta'] }));
+    fill();
+    expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ venue: 'Blue Note', datesLabel: '29 nights · every Fri & Sat · Dec 19 – Mar 27', startTime: '21:00', memberIds: ['u-ada', 'u-marta'] }),
+    );
+  });
+
+  it('"after N nights" counts instead of a last date', () => {
+    render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: "Pete's Candy Store" } });
+    fireEvent.click(screen.getByRole('button', { name: /Thu/ }));
+    fireEvent.change(screen.getByTestId('residency-from'), { target: { value: '2027-01-07' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'A number of nights' }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 12'), { target: { value: '8' } });
+    expect(screen.getByTestId('residency-summary').textContent).toBe("8 nights · every Thu · Jan 7 – Feb 25 · Pete's Candy Store");
+  });
+
+  it('starts today: venue, days and a number of nights are enough', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T15:00:00'));
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" onCreated={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+    fireEvent.click(screen.getByRole('button', { name: /Fri/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'A number of nights' }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 12'), { target: { value: '4' } });
+    expect(screen.getByTestId('residency-summary').textContent).toBe('4 nights · every Fri · Dec 18 – Jan 8 · Blue Note');
+    vi.useRealTimers();
+  });
+
+  it('says when the period is over the cap', () => {
+    render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Note' } });
+    for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) fireEvent.click(screen.getByRole('button', { name: new RegExp(d) }));
+    fireEvent.change(screen.getByTestId('residency-from'), { target: { value: '2026-12-19' } });
+    fireEvent.change(screen.getByTestId('residency-until'), { target: { value: '2027-06-30' } });
+    expect(screen.getByRole('alert').textContent).toMatch(/up to 104 nights/);
+    expect(screen.getByRole('button', { name: 'Create residency' })).toBeDisabled();
+  });
+
+  it('offline: a clear message, nothing sent, the form keeps what was typed', () => {
+    online = false;
+    render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    expect(createResidency).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toMatch(/needs an internet connection/);
+    expect((screen.getByTestId('residency-venue') as HTMLInputElement).value).toBe('Blue Note');
+    expect(screen.getByTestId('residency-summary').textContent).toMatch(/^29 nights/);
+  });
+
+  it('a refused create says why and keeps the form', async () => {
+    createResidency.mockResolvedValue({ data: null, error: new Error('residency_lineup_not_member') });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/must be in the band/));
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+});

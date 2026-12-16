@@ -1410,6 +1410,59 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "gig-residency",
+      title: "Eine Residency anlegen",
+      summary: "Jede Woche dieselbe Location: alle Abende auf einmal, eine Einladung fürs Line-up, eine Karte im Kalender.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["Residency", "jeden Freitag", "wöchentlicher Gig", "wiederkehrender Gig", "Hausband", "feste Location"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Eine Residency ist eine Reihe von Gigs in derselben Location an denselben Tagen, zum Beispiel jeden Freitag und Samstag im Blue Note vom 19. Dezember bis 28. März. Jeder Abend ist ein echter Gig mit eigenem Line-up, eigener Setlist und eigener Bezahlung: Du kannst einen Abend ändern, ohne die anderen anzufassen." },
+        {
+          type: "steps",
+          title: "Eine Residency anlegen (Admins)",
+          items: [
+            "Beginne einen neuen Gig ([[create-a-gig]]) und wähl oben im ersten Schritt **Residency** (**Ein Abend** ist ein einzelner Gig).",
+            "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
+            "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
+            "Das Line-up startet mit dem üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
+            "Prüf die Zusammenfassung, zum Beispiel „29 Abende · jeden Fr. und Sa. · 19. Dez. – 27. März · Blue Note“, und tippe auf den Button, der alle Abende anlegt.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Zum Anlegen einer Residency brauchst du eine Internetverbindung. Offline bleibt im Formular alles Eingegebene erhalten: versuch es wieder, sobald du online bist." },
+        {
+          type: "list",
+          title: "Was die Band sieht",
+          items: [
+            "Alle im Line-up bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
+            "Sie antworten einmal: **An allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
+            "Die Kalenderliste zeigt die Residency als eine einzige Karte: „Residency“, ihre Tage (Fr. und Sa.) mit dem Wiederholungs-Symbol, den nächsten Abend und die zwei danach. Die Startseite zeigt nur ihren nächsten Abend. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Die Residency ändern (Admins)",
+          items: [
+            "Tippe in der Kalenderliste auf die Karte der Residency oder auf **Teil einer Residency: alle Abende ansehen** an einem ihrer Abende.",
+            "**Alle kommenden Abende bearbeiten** ändert Uhrzeit, Line-up oder Gagen. Vor dem Speichern steht dort, wie viele Abende sich ändern und wie viele einzeln bearbeitete ihre eigenen Werte behalten.",
+            "**Absagen** neben einem Abend sagt nur diesen ab. **Vorzeitig beenden** sagt die Abende nach dem letzten gespielten ab und behält die vergangenen. **Verlängern** fügt Abende mit denselben Tagen, derselben Uhrzeit und demselben Line-up hinzu.",
+            "Alle Betroffenen bekommen eine Nachricht zur Änderung, nicht eine pro Abend.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Geld (nur Admins)",
+          items: [
+            "Die Seite der Residency zeigt Monat für Monat, was die Location zahlt und wie viele Abende bezahlt sind.",
+            "Tippe bei einem Abend auf **Als bezahlt markieren** oder markier den ganzen Monat als bezahlt: Das gilt für gespielte, noch nicht bezahlte Abende.",
+            "Ab zwei Wochen vor dem letzten Abend fragt „Du bist dran“ auf der Startseite, ob du verlängern willst.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Mitglieder sehen nur die eigene Gage und die Logistik. Was die Location zahlt und wer bezahlt wurde, bleibt bei den Admins." },
+      ],
+    },
+    {
       id: "find-a-deputy",
       title: "Eine Vertretung für einen Gig finden",
       summary: "Ersetze einen Musiker, der abgesagt hat, durch eine Vertretung der Band, und verfolge die Antworten.",
