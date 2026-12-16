@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova; **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima: **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
+          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con il titolo, il posto, le note e giorno e orari della prima data che hai scritto (passando dalla prova al sondaggio restano anche loro). **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date, il costo della sala o i membri esclusi): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
         },
         {
           type: "list",

@@ -121,7 +121,7 @@ check (`app.check`) on each screen it reaches.
 | Gig / quote / rehearsal wizard: ✕ or Back half-way asks Save draft / Discard / Keep editing | `create-wizards` | full |
 | Save draft shows under Drafts on Home; Discard leaves nothing | `create-wizards` | full |
 | An untouched wizard just closes | `create-wizards` | full |
-| Poll builder: header Back, CTA Back, system Back ask before discarding | `polls` | phone only |
+| Poll builder: header Back, CTA Back, system Back keep the typed title (back to the wizard); with several dates they ask before discarding | `polls` | phone only |
 | Poll builder with nothing typed: Back doesn't ask | `polls` | phone only |
 | Poll location suggests venues | `polls` | full |
 | Poll from Home's Your turn (Vote → the vote sheet): fast votes, last tap wins; admin locks in a date | `polls` | full |
