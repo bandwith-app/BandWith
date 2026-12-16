@@ -211,7 +211,10 @@ export const StageV2Strip: React.FC<{
               onExit();
             }}
             aria-label={t('Exit Live')}
-            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white"
+            // Not in a narrow strip (under 320 px, the closed Duo on its side): there the title needs the
+            // width (CI 12-16: "SUPERSTITIO / N"), and Exit Live stays in Options.
+            data-v2-strip-exit
+            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white @max-[320px]:hidden"
           >
             <X className="w-5 h-5" aria-hidden />
           </button>

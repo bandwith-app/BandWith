@@ -54,4 +54,19 @@ describe('audit 12-15 C-11: Live v2 has a visible way out', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Exit Live' }));
     expect(onExit).toHaveBeenCalled();
   });
+
+  it('in a narrow strip (the closed Duo on its side) the X steps aside, so the title keeps its width', () => {
+    render(
+      <StageV2Strip
+        songs={[{ id: 'r1', title: 'Superstition' }] as never}
+        index={0}
+        onSetlist={vi.fn()}
+        onOptions={vi.fn()}
+        onExit={vi.fn()}
+        follow={follow({ available: false })}
+        accent="#d4ff3a"
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Exit Live' }).className).toMatch(/@max-\[320px\]:hidden/);
+  });
 });
