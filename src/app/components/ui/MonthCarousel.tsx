@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, type AnimationPlaybackControls, type PanInfo } from 'motion/react';
 import { cn } from './utils';
 
@@ -14,6 +14,9 @@ import { cn } from './utils';
  * - The month is the new one as soon as a move starts (not when its slide
  *   ends), so a swipe or an arrow during a slide counts from there instead of
  *   being lost (e2e/specs/month-swipe.spec.ts).
+ * - A swipe over before the next frame (a phone dropping frames) still turns
+ *   the month: motion only starts a drag on the frame after a move, so it
+ *   would take that swipe for a tap.
  * - Vertical scrolling passes through (touch-action: pan-y), so it works inside
  *   scrolling sheets.
  */
@@ -38,6 +41,12 @@ export interface MonthCarouselProps {
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 const FALLBACK_WIDTH = 360;
+/** Share of the width a swipe must cover to turn the month. */
+const TURN_SHARE = 0.2;
+/** A flick: px per second. */
+const FLICK = 250;
+/** A flick still has to move this far (px), so a tap's jitter never turns. */
+const FLICK_MIN_PX = 24;
 
 export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>(function MonthCarousel(
   { offset, onOffsetChange, renderMonth, height, className, onSwipe },
@@ -53,6 +62,9 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
   const busyRef = useRef(false);
   const slideRef = useRef<AnimationPlaybackControls | null>(null);
   const draggedRef = useRef(false);
+  const releasePressRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => releasePressRef.current?.(), []);
 
   // The track follows the width (rotation, Duo postures, a sheet growing).
   useLayoutEffect(() => {
@@ -105,26 +117,67 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
 
   useImperativeHandle(ref, () => ({ animateTo: (target: number) => animateTo(target) }), [animateTo]);
 
+  /** Turns one month forward (1) or back (-1) from the month committed now. */
+  const turn = (step: 1 | -1) => {
+    const target = offsetRef.current + step;
+    onSwipe?.(target);
+    animateTo(target, 0.22);
+  };
+
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     setTimeout(() => {
       draggedRef.current = false;
     }, 0);
     const w = widthRef.current;
     if (w <= 0) return;
-    const current = offsetRef.current;
-    const resting = -current * w;
+    const resting = -offsetRef.current * w;
     const displacement = x.get() - resting;
-    const threshold = w * 0.2;
-    const flick = 250;
-    if (displacement < -threshold || info.velocity.x < -flick) {
-      onSwipe?.(current + 1);
-      animateTo(current + 1, 0.22);
-    } else if (displacement > threshold || info.velocity.x > flick) {
-      onSwipe?.(current - 1);
-      animateTo(current - 1, 0.22);
-    } else {
-      animate(x, resting, { duration: 0.2, ease: EASE });
-    }
+    const threshold = w * TURN_SHARE;
+    if (displacement < -threshold || info.velocity.x < -FLICK) turn(1);
+    else if (displacement > threshold || info.velocity.x > FLICK) turn(-1);
+    else animate(x, resting, { duration: 0.2, ease: EASE });
+  };
+
+  // A press that motion never turned into a drag: the whole swipe came and
+  // went between two frames (motion took it for a tap), or it was a tap that
+  // stopped a slide partway. Read from the pointer itself, after motion's own
+  // pointerup (its window listener was added first, on its pointerdown).
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    releasePressRef.current?.();
+    const start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    const release = () => {
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', release);
+      if (releasePressRef.current === release) releasePressRef.current = null;
+    };
+    const end = (ev: PointerEvent) => {
+      release();
+      // A real drag is decided by handleDragEnd.
+      if (draggedRef.current) return;
+      const w = widthRef.current;
+      if (w <= 0) return;
+      const dx = ev.clientX - start.x;
+      const dy = ev.clientY - start.y;
+      const dt = Math.max(1, ev.timeStamp - start.t);
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      const far = Math.abs(dx) > w * TURN_SHARE;
+      const flick = Math.abs(dx) >= FLICK_MIN_PX && (Math.abs(dx) / dt) * 1000 > FLICK;
+      if (sideways && (far || flick)) {
+        // The click that ends this swipe must not reach the day under it.
+        draggedRef.current = true;
+        setTimeout(() => {
+          draggedRef.current = false;
+        }, 0);
+        turn(dx < 0 ? 1 : -1);
+      } else if (Math.abs(x.get() + offsetRef.current * w) > 0.5) {
+        // The press stopped a slide partway: finish it.
+        animateTo(offsetRef.current, 0.2);
+      }
+    };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', release);
+    releasePressRef.current = release;
   };
 
   const w = width || FALLBACK_WIDTH;
@@ -151,6 +204,7 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
           busyRef.current = false;
         }}
         onDragEnd={handleDragEnd}
+        onPointerDown={handlePointerDown}
         onClickCapture={e => {
           if (!draggedRef.current) return;
           e.preventDefault();
