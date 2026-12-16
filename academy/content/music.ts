@@ -1872,7 +1872,7 @@ const music: AreaModule = {
             "Give each song a **Recording** (an audio file) in the song form. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
             "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren't in the phone's backup.",
-            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.",
+            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
         },
@@ -1880,7 +1880,7 @@ const music: AreaModule = {
           type: "steps",
           title: "On stage",
           items: [
-            "Tap ▶ on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
+            "Tap :play: on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
             "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. While a song is cued, **Cued · not sent** shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
             "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
@@ -1893,7 +1893,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Who", "What they see"],
           rows: [
-            ["The stage manager (an admin, or the member named for the event)", "The player, ▶ on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
+            ["The stage manager (an admin, or the member named for the event)", "The player, :play: on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
             ["Other admins and members", "The song that's playing, with **Now playing** or **Paused** and the time. If you're on another song, **Go** takes you to it."],
             ["Everyone, when the stage manager leaves", "The strip goes away. Live works as before."],
           ],

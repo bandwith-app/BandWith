@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Songs",
           items: [
             "Tippe in der Karte **Setlist** auf **Songs hinzufügen** und wähle Songs aus deinem Repertoire.",
-            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Selbst eintippen**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf ✓ rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
+            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Selbst eintippen**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
             "Um einen Song zu entfernen, tippe unter **Ausgewählte Songs** auf das X daneben.",
           ],
         },
@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, ✕, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",
@@ -414,12 +414,12 @@ const together: AreaText = {
           title: "Auf dem Handy",
           items: [
             "Tippe auf **Erstellen**, wähle **Neue Probe** und stell dann **Planungsmodus** auf **Umfrage**. Der Editor **Verfügbarkeitsumfrage** öffnet sich.",
-            "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das ✓ rechts daneben übernimmt ihn. Bleibt es leer, bekommt die Umfrage den vorgeschlagenen Titel. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
+            "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das :check: rechts daneben übernimmt ihn. Bleibt es leer, bekommt die Umfrage den vorgeschlagenen Titel. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
             "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab.",
             "Fülle unter **Ort, Kosten & Songs** **Ort / Studio** (tipp ein paar Buchstaben und wähl einen Vorschlag, oder behalte, was du getippt hast), die **Raumkosten** (die **Aufteilung** zeigt den Anteil jeder Person) und die **Fokus-Songs** aus (tippe auf **Hinzufügen**).",
             "Füge Termine hinzu. Mit **Tage einer Woche** wählst du **Diese Woche** oder **Nächste Woche**: Montag bis Donnerstag, soweit noch nicht vorbei, sind schon gewählt (sind es weniger als zwei, öffnet sich die nächste Woche). Du änderst die **Tage**, legst **Start** und **Ende** fest und tippst auf **Gewählte Tage zur Umfrage hinzufügen**. Jeder Tag zeigt, wie viele Mitglieder frei sind. Mit **Ein Termin** wählst du **Terminvorschlag**, **Start** und **Ende** und tippst auf **Termin zur Umfrage hinzufügen**.",
             "Prüfe die **Terminvorschläge**. Entferne einen mit **Termin entfernen** oder tippe auf **Alle löschen**.",
-            "Lege, wenn du magst, **Abstimmen bis** fest: einen Tag und eine Uhrzeit (siehe [[poll-who-votes-and-deadline]]). Das ✕ neben dem Tag entfernt sie.",
+            "Lege, wenn du magst, **Abstimmen bis** fest: einen Tag und eine Uhrzeit (siehe [[poll-who-votes-and-deadline]]). Das :x: neben dem Tag entfernt sie.",
             "Über **Umfrage starten** sagt eine Zeile, wie viele Mitglieder eine Benachrichtigung zum Abstimmen bekommen. Tippe auf **Umfrage starten**. Wurde noch kein Termin hinzugefügt, werden die gewählten Tage angeboten: Die leere Liste sagt, welche.",
           ],
         },

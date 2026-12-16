@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
         { type: "p", text: "O **Total estimado** na parte de baixo se atualiza enquanto você digita, em todas as etapas. Toque numa barra de etapa no alto, ou em **Formação** e **Local** no cartão de resumo, para voltar. Não dá para ir à etapa 3 antes de definir um tipo de evento e uma data." },
-        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com ✕ e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
         {
           type: "devices",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Num novo orçamento, toque em ✕ (**Fechar assistente de orçamento**) ou em **Cancelar**, ou use o gesto de voltar do sistema.",
+            "Num novo orçamento, toque em :x: (**Fechar assistente de orçamento**) ou em **Cancelar**, ou use o gesto de voltar do sistema.",
             "Em **Salvar este orçamento como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou; **Continuar editando** volta ao assistente.",
             "Encontre o rascunho em **Rascunhos** na tela Início (como **Orçamento · Rascunho**), na tela Orçamentos com a etiqueta **Rascunho** e no dia dele no calendário.",
             "Toque nele e use **Compartilhar** quando estiver pronto para enviar.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abra a tela de compartilhamento: **Salvar e compartilhar** no assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário.",
-            "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em ↻ (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
+            "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Escolha o **Idioma do cliente**.",
             "Em **Enviar ao cliente**, escolha como o link pessoal vai sair: **WhatsApp**, **SMS**, **E-mail** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
@@ -1282,7 +1282,7 @@ const business: AreaText = {
             "Em **Nova tarefa**, digite uma tarefa (por exemplo “Carregar os in-ears”).",
             "Escolha o **Prazo**: 14, 7, 3 ou 1 dia antes, **Dia do evento** ou 1 dia depois.",
             "Toque em **Obrigatória** para mudar para **Opcional** se precisar, e depois em **Adicionar tarefa**.",
-            "Repita para cada tarefa, e remova uma com ✕.",
+            "Repita para cada tarefa, e remova uma com :x:.",
             "Toque em **Criar lista ({count} tarefas)**.",
           ],
         },

@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Morceaux",
           items: [
             "Dans la carte **Setlist**, touche **Ajouter morceaux** et choisis des morceaux de ton répertoire.",
-            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Tape-la** : **Titre du morceau \\*** et **Artiste**), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche ✓ à droite du champ pour l’utiliser, ou saisis le tien.",
+            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Tape-la** : **Titre du morceau \\*** et **Artiste**), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
             "Pour retirer un morceau, touche le X à côté sous **Morceaux choisis**.",
           ],
         },
@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec **Annuler**, ✕, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
+          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
         },
         {
           type: "list",
@@ -414,12 +414,12 @@ const together: AreaText = {
           title: "Sur un téléphone",
           items: [
             "Touche **Créer** et choisis **Répétition**, puis passe **Mode de planification** sur **Sondage**. Le créateur de **Sondage de dispos** s’ouvre.",
-            "Saisis un **Titre du sondage** : le champ est vide au départ et affiche en gris un titre suggéré, et le ✓ à sa droite l’utilise. Laissé vide, le sondage prend le titre suggéré. Si tu veux, ajoute un **Objectif / notes (facultatif)**.",
+            "Saisis un **Titre du sondage** : le champ est vide au départ et affiche en gris un titre suggéré, et le :check: à sa droite l’utilise. Laissé vide, le sondage prend le titre suggéré. Si tu veux, ajoute un **Objectif / notes (facultatif)**.",
             "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours.",
             "Sous **Lieu, coût et morceaux**, remplis **Lieu / studio** (tape quelques lettres et choisis une suggestion, ou garde ce que tu as tapé), le **Coût de la salle** (le **Partage** montre la part de chacun) et les **Morceaux à travailler** (touche **Ajouter**).",
             "Ajoute des dates. Avec **Jours d’une semaine**, choisis **Cette semaine** ou **Semaine pro** : les jours du lundi au jeudi encore à venir sont choisis au départ (s’il en reste moins de deux, le créateur s’ouvre sur la semaine pro). Change les **Jours inclus**, règle **Début** et **Fin**, et touche **Ajouter les jours choisis au sondage**. Chaque jour indique combien de membres sont libres. Avec **Une date**, choisis une **Date proposée**, un **Début** et une **Fin**, puis touche **Ajouter le créneau au sondage**.",
             "Vérifie les **Créneaux proposés**. Retires-en un avec **Retirer le créneau**, ou touche **Tout effacer**.",
-            "Règle si tu veux **Voter avant le** : un jour et une heure (voir [[poll-who-votes-and-deadline]]). Le ✕ à côté du jour la retire.",
+            "Règle si tu veux **Voter avant le** : un jour et une heure (voir [[poll-who-votes-and-deadline]]). Le :x: à côté du jour la retire.",
             "Au-dessus de **Publier le sondage**, une ligne dit combien de membres reçoivent une notification pour voter. Touche **Publier le sondage**. Si aucun créneau n’a encore été ajouté, les jours choisis sont proposés : la liste vide dit lesquels.",
           ],
         },
