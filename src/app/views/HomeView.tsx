@@ -42,6 +42,8 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { clockLabel } from '@/lib/clock';
+import { collapseResidencyNights } from '@/lib/residency';
+import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 
 
 interface DashboardData {
@@ -85,6 +87,8 @@ interface HomeViewProps {
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
   onSelectEvent?: (eventId: string, date?: string) => void;
+  /** 250: open a residency's page. */
+  onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
   onGoLive?: (eventId: string) => void;
   isAdmin?: boolean;
@@ -239,6 +243,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onViewChange,
   onFilterEvents,
   onSelectEvent,
+  onOpenResidency,
   onGoLive,
   isAdmin: _isAdminProp = true,
   isSolo = false,
@@ -314,6 +319,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const rehearsalCount = upcomingRehearsals.length;
 
   // Filter strictly to upcoming confirmed gigs and rehearsals (max 3 in schedule)
+  // Residencies (250): Home shows a residency's next night only, plus a night
+  // that needs attention (someone out, no deputy yet).
+  const seriesOfRow = (e: any): string | undefined => e?.seriesId || e?.series_id || undefined;
+  const residencyRows = React.useMemo(
+    () => (dashboardData?.upcomingEvents || []).map((e: any) => ({ eventId: e.eventId || e.id, seriesId: seriesOfRow(e) })),
+    [dashboardData?.upcomingEvents],
+  );
+  const residencyProblems = useResidencyProblems(residencyRows);
   const upcomingGigsAndRehearsals = React.useMemo(() => {
     const raw = dashboardData?.upcomingEvents || [];
     const now = new Date();
@@ -444,9 +457,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return true;
     });
 
+    // A residency (250) once too, on its next night, unless a night needs
+    // attention (someone out, no sub yet).
+    const listed = collapseResidencyNights(nextOnly, {
+      seriesOf: seriesOfRow,
+      dateOf: (e: any) => String(e.event_date || e.date || '').slice(0, 10) || '9999-99-99',
+      today: todayStr,
+      problem: (e: any) => residencyProblems.has(String(e.eventId || e.id)),
+    });
+
     // Next up + up to 3 coming up (Part U · Home A rev 2).
-    return nextOnly.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, upcomingRehearsals]);
+    return listed.slice(0, 4);
+  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems]);
 
 
 
@@ -708,6 +730,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
+    onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     onPractise: (songId) => {
       if (contextBand?.id) void openSongPage(songId, contextBand.id);
     },
@@ -883,7 +906,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       kind: upcomingKind(event),
       band: bandMarkOf(event),
       title: event.title || t('Untitled Event'),
-      meta: upcomingMeta(event),
+      meta: seriesOfRow(event) ? [t('Residency'), upcomingMeta(event)].filter(Boolean).join(' · ') : upcomingMeta(event),
+      repeat: !!seriesOfRow(event),
       value: upcomingValue(event),
       date: rawDate ? String(rawDate).slice(0, 10) : undefined,
       onOpen: () => (onSelectEvent && eventId ? onSelectEvent(eventId, rawDate || undefined) : onViewChange?.('Events')),

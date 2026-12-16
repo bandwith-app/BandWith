@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Les décomptes de membres libres viennent des calendriers de chacun, mais seul le nombre s’affiche (« 4 sur 5 libres »), jamais qui est occupé ni pourquoi.",
+          text: "Les décomptes de membres libres viennent des calendriers de chacun, mais seul le nombre s’affiche (« 4 sur 5 libres »), jamais qui est occupé ni pourquoi. **Qui est libre** dans le Calendrier ajoute seulement les jours que les membres ont marqués occupés et les dates du groupe.",
         },
       ],
     },

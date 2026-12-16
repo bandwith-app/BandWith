@@ -32,6 +32,8 @@ export interface YourTurnHandlers {
   onAckDate?: (quoteId: string) => void;
   /** A series ending in two weeks: 3 more months (admins, owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
+  /** 250: open a residency's page (to extend it). */
+  onOpenResidency?: (seriesId: string) => void;
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -95,7 +97,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'rsvp':
       return {
         icon: <Users />,
-        title: t('Are you in?'),
+        title: item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Answer'),
@@ -208,6 +210,15 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
         onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
+      };
+    case 'residency_end':
+      return {
+        icon: <Calendar />,
+        title: item.days <= 0 ? t('This residency ends tonight: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
+        meta: [item.title, shortDate(item.last)].filter(Boolean).join(' · '),
+        tone: 'gig',
+        action: t('Extend'),
+        onAction: () => h.onOpenResidency?.(item.seriesId),
       };
     case 'quote':
       return {

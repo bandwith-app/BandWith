@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum.",
+          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum. **Wer Zeit hat** im Kalender zeigt zusätzlich nur die Tage, die Mitglieder selbst als belegt markiert haben, und die Termine der Band.",
         },
       ],
     },

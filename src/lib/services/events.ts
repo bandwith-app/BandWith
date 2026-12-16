@@ -44,6 +44,8 @@ export interface Event {
   setlist_id?: string;
   /** The member named this event's stage manager (219); null: the band's admins only. */
   stage_manager_user_id?: string | null;
+  /** 250: the residency (gig_series) this night belongs to. */
+  series_id?: string | null;
   notes?: string;
   internal_notes?: string;
   
