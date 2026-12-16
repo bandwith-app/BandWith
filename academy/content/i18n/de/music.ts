@@ -196,7 +196,7 @@ const music: AreaText = {
           type: "table",
           head: ["Tab", "Was er zeigt", "Wann"],
           rows: [
-            ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle zwischen **Songtext** und **Text & Akkorde**; bei den Akkorden transponieren − und + neben der Tonart, was du siehst.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
+            ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle zwischen **Songtext** und **Text & Akkorde**; bei den Akkorden transponieren − und + neben der Tonart, was du siehst. Ohne Text bisher sehen Admins **Text und Akkorde hinzufügen**, das das Song-Formular öffnet, und Mitglieder **Text vorschlagen**.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
             ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link. − und + neben der Tonart transponieren es für dich, mit derselben Tonart wie bei **Text & Akkorde**.", "Wenn der Song ein Akkordchart, Akkorde in seinem Songtext oder ein hochgeladenes Chart hat"],
             ["**Audio**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen** und öffnet außerhalb der App.", "Wenn der Song eine Aufnahme oder einen Spotify- oder YouTube-Link hat"],
             ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“", "Immer"],
@@ -1137,8 +1137,8 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
-            "Tippe in der Liste auf die neue Setlist, um sie zu öffnen.",
-            "Tippe auf **Songs hinzufügen**. Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**.",
+            "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
+            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**. Für weitere Songs später tippe auf **Songs hinzufügen**.",
             "Für ein zweites Set tippst du auf **Neues Set**: Set 2 entsteht, und **Songs hinzufügen** öffnet sich dafür. Danach hat jedes Set unter seinen Songs sein eigenes **Songs zu Set … hinzufügen**.",
             "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf ⇄ und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
             "Ändere oben den **Name der Setlist**, wenn du willst.",

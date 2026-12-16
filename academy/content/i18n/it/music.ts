@@ -196,7 +196,7 @@ const music: AreaText = {
           type: "table",
           head: ["Scheda", "Cosa mostra", "Quando"],
           rows: [
-            ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
+            ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi. Se mancano ancora le parole, gli admin trovano **Aggiungi testo e accordi**, che apre la scheda del brano, e i membri **Suggerisci il testo**.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
             ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito. − e + attorno alla tonalità lo traspongono per te, con la stessa tonalità di **Testo e accordi**.", "Se il brano ha una griglia accordi, accordi dentro il testo o uno spartito caricato"],
             ["**Audio**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app.", "Se il brano ha una registrazione o un link Spotify o YouTube"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.”", "Sempre"],
@@ -1137,8 +1137,8 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
-            "Tocca la nuova scaletta nell’elenco per aprirla.",
-            "Tocca **Aggiungi brani**. Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**.",
+            "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
+            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**. Per aggiungerne altri dopo, tocca **Aggiungi brani**.",
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
             "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca ⇄ sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",
