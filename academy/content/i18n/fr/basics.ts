@@ -175,7 +175,7 @@ const basics: AreaText = {
       keywords: ["verrouillage", "code", "pin", "confidentialité", "déverrouiller", "face id"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "Le verrouillage protège tes groupes si quelqu’un prend ton téléphone déverrouillé. Il est activé par défaut dans les apps pour téléphone et tablette. Il ne se déclenche que lorsque l’app redémarre après avoir été fermée (ou arrêtée par le système) ; revenir depuis l’arrière-plan ne le déclenche pas." },
+        { type: "p", text: "Le verrouillage protège tes groupes si quelqu’un prend ton téléphone déverrouillé. Dans les apps pour téléphone et tablette, il est désactivé tant que tu ne dis pas oui : après ta première connexion sur un téléphone, un panneau demande **Verrouiller BandWith avec Face ID ?** (ou avec ton empreinte), avec **Pas maintenant** et **Activer**. Il ne se déclenche que lorsque l’app redémarre après avoir été fermée (ou arrêtée par le système) ; revenir depuis l’arrière-plan ne le déclenche pas. Si tu avais activé le verrouillage avant que cette question existe, il reste activé." },
         { type: "p", text: "L’écran **Verrouillée** s’affiche dès que l’écran de démarrage disparaît. Tu as trois façons d’entrer :" },
         {
           type: "list",
@@ -589,19 +589,19 @@ const basics: AreaText = {
       keywords: ["menu", "profil", "compte", "qui tu es", "plus", "onglet réglages"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "Le menu (Profil et compte) : profil, groupe actuel, ressources et réglages de l’app." },
+        { type: "shot", id: "basics-menu", caption: "Le menu (Toi et ton groupe) : profil, groupe actuel, ressources et réglages de l’app." },
         { type: "p", text: "Touche le dernier onglet (**Réglages**) ou ta photo en haut à droite. Le menu s’intitule **Qui tu es**. De haut en bas :" },
         {
           type: "list",
           items: [
             "Ta carte de profil : nom, e-mail et instrument. **Modifier** ouvre [[edit-your-profile]]. Sans nom, **Ajoute ton nom** te rappelle que ton groupe voit ton e-mail tant que tu n’en as pas ajouté.",
-            "**La formule de votre groupe** : une carte avec le nom du groupe et sa formule. Touche-la pour ouvrir **Formule** dans les réglages. Seulement quand tu es dans un groupe.",
+            "**La formule de votre groupe** : une carte avec le nom du groupe et sa formule, pour les admins et pour un membre dont la propre formule paie pour le groupe. Touche-la pour ouvrir **Formule** dans les réglages. Les autres membres voient la formule sur une ligne sous **Réglages**. Seulement quand tu es dans un groupe.",
             "**Dates de remplaçant** : seulement si des groupes te demandent de jouer comme remplaçant ([[deputy-gigs]]).",
             "Le groupe actuel : nom, nombre de musiciens et ton rôle (**Admin du groupe** ou **Membre du groupe**). Les admins voient **Modifier** et **Réglages du groupe**. **Membres** ouvre le line-up.",
             "**Tes groupes**, avec **Changer** sur chacun des autres groupes, et **Nouveau groupe**.",
             "**Ressources et outils du groupe** : **Répertoire**, **Matériel & stock**, **Contrats & docs** (admins uniquement) et **Tâches**, chacun avec un compteur et une ligne d’état comme **3 en apprentissage** ou **Tout est en ordre**.",
             "**Tarifs, cachets et prestations** (admins uniquement) : logo, compte bancaire, cachets des musiciens et prestations des devis.",
-            "**Réglages** : le thème **Apparence** (**Clair**, **Sombre**, **Système**) et un seul interrupteur **Notifications** pour le push et l’e-mail ensemble.",
+            "**Réglages** : une ligne **Notifications** qui indique comment elles sont réglées, par exemple **Push et e-mail activés**. Touche-la pour les changer dans les réglages. Le thème est dans les réglages, sous **Apparence**.",
             "**Réglages et compte** : tous les réglages ([[settings-overview]]).",
             "**Aide et assistance**, **Exporter mes données** et **Se déconnecter**.",
           ],
@@ -780,7 +780,7 @@ const basics: AreaText = {
             "Ouvre le menu (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
             "Sur ta carte de profil, touche **Modifier**. **Modifier le profil** s’ouvre.",
             "Touche **Importer une photo** pour changer ton image (JPG ou PNG, jusqu’à 8 Mo).",
-            "Change ton **Nom complet**, ton **Numéro de téléphone**, ton **Instrument / rôle principal** et ta **Bio et parcours**.",
+            "Change ton **Nom complet**, ton **Numéro de téléphone**, ton **Instruments / rôles** et ta **Bio et parcours**.",
             "Touche **Enregistrer**.",
           ],
         },
@@ -797,12 +797,12 @@ const basics: AreaText = {
       keywords: ["réglages", "préférences", "options", "paramètres", "réglages de l’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections :" },
+        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections par groupes : **Ton compte**, **Ce téléphone** et **Ton groupe** (la formule)." },
         {
           type: "table",
           head: ["Section", "Contenu", "S’applique à"],
           rows: [
-            ["**La formule de votre groupe**", "Une carte au-dessus des sections, quand tu es dans un groupe : la formule du groupe. Elle ouvre **Formule**", "Le groupe"],
+            ["**La formule de votre groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Ce téléphone** avec la formule du groupe", "Le groupe"],
             ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],
@@ -917,7 +917,6 @@ const basics: AreaText = {
             "Touche **Clair**, **Sombre** ou **Système** (suit le téléphone). La ligne au-dessus indique **Actuel : mode sombre** ou **Actuel : mode clair**.",
           ],
         },
-        { type: "p", text: "Le menu a les trois mêmes boutons sous **Réglages**, pour un changement rapide." },
         {
           type: "steps",
           title: "Distance",
@@ -962,9 +961,9 @@ const basics: AreaText = {
         {
           type: "list",
           items: [
-            "**Verrouillage de l’app** (téléphones et tablettes uniquement) : demande Face ID, l’empreinte ou le code de l’appareil quand BandWith redémarre après avoir été fermée. Par appareil ([[app-lock]]).",
-            "**Statistiques d’utilisation anonymes** (apps Android et iOS uniquement) : désactivées tant que tu ne dis pas oui. BandWith le demande une fois, après la première visite guidée ; tu peux changer ta réponse ici à tout moment. Seuls les écrans utilisés et leur fréquence sont partagés, jamais tes morceaux, concerts, messages ou contacts, et rien pour la publicité. Les désactiver efface ce qui a été collecté sur cet appareil. Par appareil. Avec un oui, les apps pour téléphone envoient aussi les détails du plantage si l’app plante.",
-            "**Envoyer les rapports d’erreur** : activé sauf si tu le désactives. Quand quelque chose ne va pas, BandWith envoie l’erreur, l’écran où elle s’est produite et la version de l’app, pour pouvoir la corriger. Jamais tes morceaux, concerts, messages ou contacts. Par appareil. Sur les apps pour téléphone, les détails complets des plantages ne partent qu’avec **Statistiques d’utilisation anonymes** activé.",
+            "**Verrouillage de l’app** (téléphones et tablettes uniquement) : demande Face ID, l’empreinte ou le code de l’appareil quand BandWith redémarre après avoir été fermée. Désactivé tant que tu ne dis pas oui. Par appareil ([[app-lock]]).",
+            "**Statistiques d’utilisation anonymes** (apps Android et iOS uniquement) : désactivées tant que tu ne dis pas oui. BandWith le demande une fois, après la première visite guidée ; tu peux changer ta réponse ici à tout moment. Seuls les écrans utilisés et leur fréquence sont partagés, jamais tes morceaux, concerts, messages ou contacts, et rien pour la publicité. Les désactiver efface ce qui a été collecté sur cet appareil. Par appareil.",
+            "**Envoyer les rapports d’erreur** : activé sauf si tu le désactives. Quand quelque chose ne va pas, BandWith envoie l’erreur, l’écran où elle s’est produite et la version de l’app, pour pouvoir la corriger. Si c’est l’app pour téléphone elle-même qui plante, les détails complets partent aussi, quand **Statistiques d’utilisation anonymes** est aussi activé. Jamais tes morceaux, concerts, messages ou contacts. Par appareil.",
             "**Les dates perso restent privées** : une ligne d’information, pas un interrupteur. Toi seul vois le titre et le lieu de tes concerts perso ; les groupes voient seulement que tu es occupé ([[personal-gigs]]).",
             "**Exporter mes données** : une copie JSON de ce qui t’appartient ([[export-your-data]]).",
             "**Conditions d’utilisation** et **Politique de confidentialité** : ouvrent les documents dans l’app.",
@@ -1024,7 +1023,7 @@ const basics: AreaText = {
             "Touche **Supprimer**. L’app te déconnecte.",
           ],
         },
-        { type: "p", text: "Si tu es le seul admin d’un groupe qui a d’autres membres, l’app s’arrête avec **Ajoutez d’abord un autre admin à** suivi du nom du groupe. Nomme d’abord un autre membre admin ([[make-admin]]), puis réessaie. Les groupes dont tu es le seul membre sont supprimés avec ton compte." },
+        { type: "p", text: "Avant de te demander `DELETE`, l’app vérifie tes groupes. Si tu es le seul admin d’un groupe qui a d’autres membres, elle te le dit et te donne un bouton au nom du groupe pour le confier : choisis qui devient admin et tu deviens membre ([[make-admin]]). Si tu paies Pro sur l’App Store ou Google Play, elle t’indique que l’abonnement continue de se renouveler jusqu’à ce que tu l’annules là-bas et te propose **Gérer l’abonnement** ; un Pro payé sur le web est annulé avec le compte. Dans les deux cas, le groupe repasse en Free. Les groupes dont tu es le seul membre sont listés : ils sont supprimés avec ton compte." },
         { type: "p", text: "La suppression retire aussi de cet appareil la connexion par Face ID / empreinte pour ce compte." },
       ],
     },
@@ -1389,7 +1388,7 @@ const basics: AreaText = {
     { q: "Mon invitation est introuvable, ou elle a expiré.", a: "Regarde dans tes spams et vérifie l’adresse saisie. Si elle n’y est toujours pas, demande à l’admin de ton groupe de la renvoyer." },
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },
-    { q: "Puis-je supprimer mon compte si je dirige un groupe ?", a: "Oui, dès que le groupe a un autre admin. Si tu es le seul admin d’un groupe qui a d’autres membres, nomme d’abord l’un d’eux admin. Voir [[delete-your-account]].", roles: ["admin"] },
+    { q: "Puis-je supprimer mon compte si je dirige un groupe ?", a: "Oui. Si tu es le seul admin d’un groupe qui a d’autres membres, confie d’abord le groupe à l’un d’eux : l’app te le propose avant la suppression. Voir [[delete-your-account]].", roles: ["admin"] },
     { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les modifications de concerts et de répétitions faites hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
   ],
 
