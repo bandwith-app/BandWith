@@ -141,7 +141,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
-            'Tap what you want to change: **Options** (…) › **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND**, **TASKS** or **STUDIO COST**.',
+            'Tap what you want to change: **Options** (…) → **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND**, **TASKS** or **STUDIO COST**.',
             'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
@@ -237,7 +237,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead.',
+          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
         },
         {
           type: 'table',
@@ -460,7 +460,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'privacy',
-          text: 'The free counts come from everyone\'s calendars, but only the number is shown ("4 of 5 free"), never who is busy or why.',
+          text: 'The free counts come from everyone\'s calendars, but only the number is shown ("4 of 5 free"), never who is busy or why. **Who\'s free** in the Calendar adds only the days members marked busy themselves and the band\'s own dates.',
         },
       ],
     },

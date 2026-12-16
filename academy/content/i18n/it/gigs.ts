@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "In **Calendario**, tocca un giorno nella griglia del mese.",
             "Un giorno con un solo evento apre quell’evento.",
             "Un giorno con più eventi apre un pannello sotto la griglia con **{count} eventi**. Tocca l’evento che ti interessa, oppure **Chiudi giorno** per chiudere il pannello.",
-            "Un giorno senza niente apre un pannello **Giorno libero**. Gli admin vedono **Ancora niente in programma. Aggiungi qualcosa per la band:** e tre riquadri: **Gig**, **Prova** e **Preventivo**. Toccane uno per iniziarlo in quella data. Con una sola band mostrata, l’etichetta dice quanti membri sono liberi quel giorno, per esempio 4 su 5 liberi. Ogni membro può toccare **Questo giorno non ci sono**: l’etichetta diventa **Sei occupato**, il giorno appare barrato per te (legenda **sei occupato**) e conta occupato tutto il giorno nei conteggi dei liberi della band, anche nei selettori di data e nei sondaggi. **Alla fine ci sono** lo annulla.",
+            "Un giorno senza niente apre un pannello **Giorno libero**. Gli admin vedono **Ancora niente in programma. Aggiungi qualcosa per la band:** e tre riquadri: **Gig**, **Prova** e **Preventivo**. Toccane uno per iniziarlo in quella data. Con una sola band mostrata, l’etichetta dice quanti membri sono liberi quel giorno, per esempio 4 su 5 liberi. Ogni membro può toccare **Questo giorno non ci sono**: l’etichetta diventa **Sei occupato**, il giorno appare barrato per te (legenda **sei occupato**) e conta occupato tutto il giorno nei conteggi dei liberi della band, anche nei selettori di data e nei sondaggi. **Alla fine ci sono** lo annulla. Con una sola band mostrata, **Chi è libero** sotto la legenda apre una settimana di membri × giorni: un punto se sono liberi, un cerchio barrato nei giorni che hanno segnato occupati, e i concerti e le prove della band. Gli altri calendari non si vedono mai per persona: contano solo nei totali.",
             "Tocca **Annulla selezione data** (la X) o di nuovo lo stesso giorno per chiudere il pannello.",
           ],
         },
@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
-            "**Ospiti stimati**: usa i pulsanti meno e più (a passi di 10) o le etichette 50, 100, 150, 200 e **300+**.",
-            "**Durata dell’esibizione**: da 15 minuti a 6 ore.",
+            "**Ospiti stimati**: scrivi un numero o tocca 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto **NOTE**.",
+            "**Durata dell’esibizione**, in minuti: parte dal tempo tra inizio e fine (dalle 20:00 alle 23:30 sono 210, 3 h 30) e segue gli orari finché non la cambi. Se è più lunga, una riga sotto lo dice.",
           ],
         },
         {

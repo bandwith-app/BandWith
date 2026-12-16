@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
-            "Tippe auf das, was du ändern willst: **Optionen** (…) › **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND**, **AUFGABEN** oder **STUDIOKOSTEN**.",
+            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND**, **AUFGABEN** oder **STUDIOKOSTEN**.",
             "Ein Fenster öffnet sich nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit :refresh: und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus.",
+          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit :refresh: und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus: den nächsten in der Probenfarbe, die späteren umrandet mit :refresh: (**Wiederholung** in der Legende). Auf der Probenseite listet **NÄCHSTE TERMINE** die nächsten 8 (**MEHR ANZEIGEN** für den Rest); tippe auf einen Termin, um ihn zu öffnen. Admins tippen bei einem Termin auf ⋯, um **Diesen Termin verschieben** oder **Diesen Termin absagen** einzeln, oder tippen auf **GANZE SERIE BEARBEITEN**. Unter **Wiederholung** legt **Endet** fest, wann die Serie aufhört: **Nie**, **An einem Datum** oder **Nach…** einer Anzahl von Malen. Eine neue Serie endet nach 3 Monaten, und die Zeile darunter sagt, was das ergibt, zum Beispiel 13 Proben · JEDEN DIENSTAG · 22. Dez. – 16. März. Zwei Wochen vor dem Ende sehen Admins „Diese Serie endet am …“ auf der Startseite: **Verlängern** fügt 3 Monate hinzu.",
         },
         {
           type: "table",
@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum.",
+          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum. **Wer Zeit hat** im Kalender zeigt zusätzlich nur die Tage, die Mitglieder selbst als belegt markiert haben, und die Termine der Band.",
         },
       ],
     },

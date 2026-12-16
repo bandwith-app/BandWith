@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "Em **Calendário**, toque num dia da grade do mês.",
             "Um dia com um evento abre esse evento.",
             "Um dia com vários eventos abre um painel abaixo da grade com **{count} eventos**. Toque no evento que você quer, ou em **Fechar dia** para fechar o painel.",
-            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data. Com uma só banda à vista, a etiqueta diz quantos membros estão livres nesse dia, por exemplo 4 de 5 livres. Qualquer membro pode tocar em **Neste dia não posso**: a etiqueta vira **Você está ocupado**, o dia aparece riscado para você (legenda **você está ocupado**) e conta como ocupado o dia todo nas contagens de livres da banda, também nos seletores de data e nas enquetes. **No fim, posso** desfaz.",
+            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data. Com uma só banda à vista, a etiqueta diz quantos membros estão livres nesse dia, por exemplo 4 de 5 livres. Qualquer membro pode tocar em **Neste dia não posso**: a etiqueta vira **Você está ocupado**, o dia aparece riscado para você (legenda **você está ocupado**) e conta como ocupado o dia todo nas contagens de livres da banda, também nos seletores de data e nas enquetes. **No fim, posso** desfaz. Com uma só banda na tela, **Quem está livre** abaixo da legenda abre uma semana de membros × dias: um ponto quando estão livres, um círculo com um X nos dias que marcaram como ocupados, e os shows e ensaios da banda. Os outros calendários nunca aparecem por pessoa: só contam nos totais.",
             "Toque em **Descartar data selecionada** (o X) ou no mesmo dia de novo para fechar o painel.",
           ],
         },
@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Para um show nos próximos sete dias com cidade definida, o assistente mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
-            "**Convidados estimados**: use os botões de menos e mais (de 10 em 10) ou os atalhos 50, 100, 150, 200 e **300+**.",
-            "**Duração da apresentação**: de 15 minutos a 6 horas.",
+            "**Convidados estimados**: digite um número ou toque em 50, 100, 150, 200 ou 300. Cada músico vê isso no show, em **NOTAS**.",
+            "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
           ],
         },
         {

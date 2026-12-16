@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : **Options** (…) › **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE**, **TÂCHES** ou **COÛT DU STUDIO**.",
+            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE**, **TÂCHES** ou **COÛT DU STUDIO**.",
             "Une feuille s’ouvre avec seulement cette partie. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec :refresh: et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance.",
+          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec :refresh: et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance : la prochaine dans la couleur des répétitions, les suivantes cerclées avec :refresh: (**répétition de la série** dans la légende). Sur la page de la répétition, **PROCHAINES DATES** liste les 8 prochaines (**VOIR PLUS** pour le reste) ; touche une date pour l’ouvrir. Les admins touchent ⋯ sur une date pour **Déplacer cette date** ou **Annuler cette date** seule, ou touchent **MODIFIER TOUTE LA SÉRIE**. Sous **Récurrence**, **Fin** indique quand la série s’arrête : **Jamais**, **À une date** ou **Après…** un certain nombre de fois. Une nouvelle série se termine après 3 mois, et la ligne dessous dit ce que cela donne, par exemple 13 répétitions · CHAQUE MARDI · 22 déc. – 16 mars. Deux semaines avant la fin, les admins voient « Cette série se termine le … » sur l’accueil : **Prolonger** ajoute 3 mois.",
         },
         {
           type: "table",
@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Les décomptes de membres libres viennent des calendriers de chacun, mais seul le nombre s’affiche (« 4 sur 5 libres »), jamais qui est occupé ni pourquoi.",
+          text: "Les décomptes de membres libres viennent des calendriers de chacun, mais seul le nombre s’affiche (« 4 sur 5 libres »), jamais qui est occupé ni pourquoi. **Qui est libre** dans le Calendrier ajoute seulement les jours que les membres ont marqués occupés et les dates du groupe.",
         },
       ],
     },

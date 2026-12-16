@@ -99,7 +99,7 @@ describe('Laptop pose: Follow the tempo on the floor wedge', () => {
     expect(screen.queryByText('Chorus in 3')).toBeNull();
     expect(document.body.textContent).toContain('Walking down to');
     // The switch is on the Deck, off.
-    fireEvent.click(screen.getByRole('switch', { name: 'Follow the tempo' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Moving highlight' }));
     expect(screen.getByText('Chorus in 3')).toBeInTheDocument();
   });
 

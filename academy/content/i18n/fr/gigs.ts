@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "Sur **Calendrier**, touche un jour dans la grille du mois.",
             "Un jour avec un seul événement ouvre cet événement.",
             "Un jour avec plusieurs événements ouvre un panneau sous la grille avec **{count} événements**. Touche l’événement voulu, ou **Fermer le jour** pour fermer le panneau.",
-            "Un jour sans rien ouvre un panneau **Jour libre**. Les admins voient **Rien de prévu pour l’instant. Ajoute quelque chose pour le groupe :** et trois tuiles : **Concert**, **Répétition** et **Devis**. Touche-en une pour la lancer à cette date. Avec un seul groupe affiché, l’étiquette indique combien de membres sont libres ce jour-là, par exemple 4 sur 5 libres. Chaque membre peut toucher **Je ne suis pas dispo ce jour-là** : l’étiquette devient **Tu es pris**, le jour apparaît barré pour toi (légende **tu es pris**) et compte comme pris toute la journée dans les comptes de libres du groupe, aussi dans les sélecteurs de date et les sondages. **Finalement je suis dispo** l’annule.",
+            "Un jour sans rien ouvre un panneau **Jour libre**. Les admins voient **Rien de prévu pour l’instant. Ajoute quelque chose pour le groupe :** et trois tuiles : **Concert**, **Répétition** et **Devis**. Touche-en une pour la lancer à cette date. Avec un seul groupe affiché, l’étiquette indique combien de membres sont libres ce jour-là, par exemple 4 sur 5 libres. Chaque membre peut toucher **Je ne suis pas dispo ce jour-là** : l’étiquette devient **Tu es pris**, le jour apparaît barré pour toi (légende **tu es pris**) et compte comme pris toute la journée dans les comptes de libres du groupe, aussi dans les sélecteurs de date et les sondages. **Finalement je suis dispo** l’annule. Avec un seul groupe affiché, **Qui est libre** sous la légende ouvre une semaine de membres × jours : un point quand ils sont libres, un cercle barré les jours qu'ils ont marqués occupés, et les concerts et répétitions du groupe. Les autres agendas ne s'affichent jamais par personne : ils comptent seulement dans les totaux.",
             "Touche **Annuler la sélection de date** (le X) ou le même jour pour fermer le panneau.",
           ],
         },
@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Pour un concert dans les sept prochains jours avec une ville, l’assistant affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
             "**Cadre** : **Intérieur** ou **Extérieur**. Modifier un concert garde le cadre enregistré (y compris **MIXTE** venant des devis) sauf si tu le changes.",
-            "**Invités estimés** : utilise les boutons moins et plus (par pas de 10) ou les pastilles 50, 100, 150, 200 et **300+**.",
-            "**Durée de la prestation** : de 15 minutes à 6 heures.",
+            "**Invités estimés** : tape un nombre ou touche 50, 100, 150, 200 ou 300. Chaque musicien le voit sur le concert, sous **NOTES**.",
+            "**Durée de la prestation**, en minutes : elle part du temps entre le début et la fin (de 20 h à 23 h 30, 210, soit 3 h 30) et suit les horaires tant que tu ne la changes pas. Si elle est plus longue, une ligne en dessous le dit.",
           ],
         },
         {

@@ -70,12 +70,13 @@ describe('Live: changes waiting for signal', () => {
 
   const setOnline = (on: boolean) => Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => on });
 
-  it('the header counts the changes waiting on this phone', async () => {
+  it("no signal: the app's offline bar counts the changes waiting, Live doesn't say it again (audit 12-15 C-13)", async () => {
     setOnline(false);
     try {
       queueLiveOp('u-1', { kind: 'note', id: 'n1', songId: 's1', anchor: { type: 'song' }, body: 'capo 2', isNew: true });
       render(<StageMode title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" steps={[]} songs={songs} currentUserId="u-1" onClose={vi.fn()} />);
-      expect(await screen.findByText('1 change waiting for signal')).toBeInTheDocument();
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.queryByText(/waiting for signal/)).toBeNull();
     } finally {
       setOnline(true);
     }

@@ -120,6 +120,8 @@ export function mergeRecurrenceRule<T extends Record<string, unknown>>(
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return cadence as T & Record<string, unknown>;
   const { freq: _f, frequency: _fr, interval: _i, skip_dates: _s, ...rest } = stored as Record<string, unknown>;
   const merged: Record<string, unknown> = { ...rest, ...cadence };
+  // An end given as null ("Ends: never", owner request Dec 15) takes the stored one out.
+  for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
   const kept = skippedDates(stored);
   if (kept.size > 0) merged.skip_dates = Array.from(kept).sort();
   return merged as T & Record<string, unknown>;
@@ -137,6 +139,19 @@ const cadenceOf = (rule: unknown): string => {
 /** True when both rules repeat the same way (deleted dates and other keys aside). */
 export function sameCadence(a: unknown, b: unknown): boolean {
   return !!a && !!b && cadenceOf(a) === cadenceOf(b);
+}
+
+/**
+ * The same end ("Ends: never / on a date / after N times", owner request
+ * Dec 15). A rule with no end keys says nothing about the end: the same.
+ */
+export function sameEnd(stored: unknown, next: unknown): boolean {
+  const n = (next && typeof next === 'object' ? next : {}) as Record<string, unknown>;
+  if (!('until' in n) && !('count' in n)) return true;
+  const s = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  const until = (r: Record<string, unknown>) => (typeof r.until === 'string' ? r.until.slice(0, 10) : '');
+  const count = (r: Record<string, unknown>) => (Number(r.count) >= 1 ? Math.floor(Number(r.count)) : 0);
+  return until(s) === until(n) && count(s) === count(n);
 }
 
 /**

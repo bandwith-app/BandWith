@@ -580,9 +580,18 @@ export interface PlayheadPosition {
   /** The next section, and how many bars until it starts (counting this one). */
   next: number | null;
   barsToNext: number | null;
-  /** Current lyric line (liveLines index), -1 before the first. */
+  /** Current lyric line (liveLines index), -1 before the first. Lit LINE_LEAD_MS early (see lineAt). */
   line: number;
+  /**
+   * Where the lyric line is read from: the position a touch ahead (LINE_LEAD_MS, at most a beat),
+   * so a line lights just before its downbeat, not with it (owner 12-16). Display only: bar, beat,
+   * section and every recorded timing stay where they are.
+   */
+  lineAt?: number;
 }
+
+/** How early a lyric line lights before its downbeat, at most one beat of the bar (owner 12-16). */
+export const LINE_LEAD_MS = 300;
 
 const startsCache = new WeakMap<Timeline, Map<number, number[]>>();
 
@@ -664,10 +673,23 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   });
   const section = sectionOf(timeline, bar);
   const nextSec = section + 1 < timeline.sections.length ? section + 1 : null;
-  const pos = bar + phase;
+  // The line a touch ahead: the eye is on it when the voice comes in. Not while waiting on a
+  // fermata or past the end (the next downbeat is the leader's tap, not the clock).
+  const beatLen = len / Math.max(1, m.starts.length);
+  const lead = waiting || done ? 0 : Math.min(LINE_LEAD_MS, beatLen);
+  let lt = before ? starts[from] + Math.max(0, elapsed + lead) : t + lead;
+  if (hold && !over) {
+    const a = starts[hold[0]];
+    const b = starts[Math.min(n, hold[1] + 1)];
+    if (lt >= b && b > a) lt = a + ((lt - a) % (b - a));
+  }
+  lt = Math.min(lt, starts[n] - 1e-6);
+  const lineBar = findBar(starts, lt);
+  const lineLen = starts[lineBar + 1] - starts[lineBar];
+  const lineAt = lineBar + (lineLen > 0 ? Math.min(1, (lt - starts[lineBar]) / lineLen) : 0);
   let line = -1;
   for (const q of timeline.cues) {
-    if (q.at > pos + 1e-9) break;
+    if (q.at > lineAt + 1e-9) break;
     line = q.line;
   }
   return {
@@ -681,6 +703,7 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
     next: nextSec,
     barsToNext: nextSec == null ? null : timeline.sections[nextSec].start - bar,
     line,
+    lineAt,
   };
 }
 

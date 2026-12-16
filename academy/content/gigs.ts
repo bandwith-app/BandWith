@@ -150,7 +150,7 @@ const gigs: AreaModule = {
             'On **Calendar**, tap a day in the month grid.',
             'A day with one event opens that event.',
             'A day with several events opens a panel under the grid with **{count} events**. Tap the event you want, or **Close day** to close the panel.',
-            'A day with nothing on it opens a **Free day** panel. Admins see **Nothing scheduled yet. Add something for the band:** and three tiles: **Gig**, **Rehearsal** and **Quote**. Tap one to start it on that date. With one band shown, the tag reads how many members are free that day, for example 4 of 5 free. Any member can tap **I can\'t make this day**: the tag reads **You\'re busy**, the day is crossed out for you (legend **you\'re busy**), and it counts as busy all day in the band\'s free counts, in date pickers and polls too. **I\'m free after all** takes it back.',
+            'A day with nothing on it opens a **Free day** panel. Admins see **Nothing scheduled yet. Add something for the band:** and three tiles: **Gig**, **Rehearsal** and **Quote**. Tap one to start it on that date. With one band shown, the tag reads how many members are free that day, for example 4 of 5 free. Any member can tap **I can\'t make this day**: the tag reads **You\'re busy**, the day is crossed out for you (legend **you\'re busy**), and it counts as busy all day in the band\'s free counts, in date pickers and polls too. **I\'m free after all** takes it back. With one band shown, **Who\'s free** under the legend opens one week of members × days: a dot when they are free, a crossed circle on a day they marked busy, and the band\'s own gigs and rehearsals. Other calendars never show per person; they only count toward the totals.',
             'Tap **Dismiss date selection** (the X) or the same day again to close the panel.',
           ],
         },
@@ -357,8 +357,8 @@ const gigs: AreaModule = {
           items: [
             'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
-            '**Estimated guests**: use the minus and plus buttons (steps of 10) or the chips 50, 100, 150, 200 and **300+**.',
-            '**Performance duration**: from 15 minutes to 6 hours.',
+            '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
+            '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
           ],
         },
         {

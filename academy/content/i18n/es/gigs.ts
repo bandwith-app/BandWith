@@ -140,7 +140,7 @@ const gigs: AreaText = {
             "En **Calendario**, toca un día de la cuadrícula del mes.",
             "Un día con un solo evento abre ese evento.",
             "Un día con varios eventos abre un panel bajo la cuadrícula con **{count} eventos**. Toca el evento que quieras, o **Cerrar día** para cerrar el panel.",
-            "Un día sin nada abre un panel **Día libre**. Los admins ven **Aún no hay nada programado. Añade algo para la banda:** y tres botones: **Concierto**, **Ensayo** y **Presupuesto**. Toca uno para empezarlo en esa fecha. Con una sola banda a la vista, la etiqueta dice cuántos miembros están libres ese día, por ejemplo 4 de 5 libres. Cualquier miembro puede tocar **Este día no puedo**: la etiqueta pasa a **Estás ocupado**, el día aparece tachado para ti (leyenda **estás ocupado**) y cuenta como ocupado todo el día en los recuentos de libres de la banda, también en los selectores de fecha y en las encuestas. **Al final sí puedo** lo deshace.",
+            "Un día sin nada abre un panel **Día libre**. Los admins ven **Aún no hay nada programado. Añade algo para la banda:** y tres botones: **Concierto**, **Ensayo** y **Presupuesto**. Toca uno para empezarlo en esa fecha. Con una sola banda a la vista, la etiqueta dice cuántos miembros están libres ese día, por ejemplo 4 de 5 libres. Cualquier miembro puede tocar **Este día no puedo**: la etiqueta pasa a **Estás ocupado**, el día aparece tachado para ti (leyenda **estás ocupado**) y cuenta como ocupado todo el día en los recuentos de libres de la banda, también en los selectores de fecha y en las encuestas. **Al final sí puedo** lo deshace. Con una sola banda mostrada, **Quién está libre** bajo la leyenda abre una semana de miembros × días: un punto si están libres, un círculo con una cruz en los días que marcaron ocupados, y los conciertos y ensayos de la banda. Los demás calendarios nunca se ven por persona: solo cuentan en los totales.",
             "Toca **Descartar fecha seleccionada** (la X) o el mismo día otra vez para cerrar el panel.",
           ],
         },
@@ -345,8 +345,8 @@ const gigs: AreaText = {
           items: [
             "Para un concierto en los próximos siete días con ciudad, el asistente muestra **Previsión: {temp}° {sky}** con la hora de la puesta de sol. La cabecera del concierto también muestra el tiempo, hasta que pasa el día.",
             "**Espacio**: **Interior** o **Exterior**. Al editar un concierto se mantiene el espacio guardado (también **MIXTO**, que viene de los presupuestos) salvo que lo cambies.",
-            "**Invitados estimados**: usa los botones menos y más (de 10 en 10) o los atajos 50, 100, 150, 200 y **300+**.",
-            "**Duración de la actuación**: de 15 minutos a 6 horas.",
+            "**Invitados estimados**: escribe un número o toca 50, 100, 150, 200 o 300. Cada músico lo ve en el concierto, en **NOTAS**.",
+            "**Duración de la actuación**, en minutos: empieza como el tiempo entre el inicio y el final (de 8 PM a 11:30 PM son 210, 3 h 30) y sigue los horarios hasta que la cambies. Si es más larga, una línea debajo lo dice.",
           ],
         },
         {

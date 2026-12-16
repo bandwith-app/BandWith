@@ -141,7 +141,7 @@ const gigs: AreaText = {
             "Tippe im **Kalender** auf einen Tag im Monatsraster.",
             "Ein Tag mit einem Termin öffnet diesen Termin.",
             "Ein Tag mit mehreren Terminen öffnet unter dem Raster ein Feld mit **{count} Termine**. Tippe auf den gewünschten Termin oder auf **Tag schließen**, um das Feld zu schließen.",
-            "Ein Tag ohne Termine öffnet das Feld **Freier Tag**. Admins sehen **Noch nichts geplant. Füge etwas für die Band hinzu:** und drei Kacheln: **Gig**, **Probe** und **Angebot**. Tippe auf eine, um sie an diesem Datum zu starten. Ist nur eine Band zu sehen, zeigt das Etikett, wie viele Mitglieder an dem Tag frei sind, zum Beispiel 4 von 5 frei. Jedes Mitglied kann auf **An dem Tag kann ich nicht** tippen: Das Etikett zeigt **Du hast keine Zeit**, der Tag erscheint für dich durchgestrichen (Legende **du hast keine Zeit**) und zählt den ganzen Tag als belegt in den Frei-Zählungen der Band, auch in Datumsauswahl und Umfragen. **Ich kann doch** nimmt es zurück.",
+            "Ein Tag ohne Termine öffnet das Feld **Freier Tag**. Admins sehen **Noch nichts geplant. Füge etwas für die Band hinzu:** und drei Kacheln: **Gig**, **Probe** und **Angebot**. Tippe auf eine, um sie an diesem Datum zu starten. Ist nur eine Band zu sehen, zeigt das Etikett, wie viele Mitglieder an dem Tag frei sind, zum Beispiel 4 von 5 frei. Jedes Mitglied kann auf **An dem Tag kann ich nicht** tippen: Das Etikett zeigt **Du hast keine Zeit**, der Tag erscheint für dich durchgestrichen (Legende **du hast keine Zeit**) und zählt den ganzen Tag als belegt in den Frei-Zählungen der Band, auch in Datumsauswahl und Umfragen. **Ich kann doch** nimmt es zurück. Ist nur eine Band zu sehen, öffnet **Wer Zeit hat** unter der Legende eine Woche Mitglieder × Tage: ein Punkt, wenn sie frei sind, ein durchgestrichener Kreis an Tagen, die sie als belegt markiert haben, und die Gigs und Proben der Band. Andere Kalender erscheinen nie pro Person; sie zählen nur bei den Summen mit.",
             "Tippe auf **Datumsauswahl schließen** (das X) oder noch einmal auf denselben Tag, um das Feld zu schließen.",
           ],
         },
@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der Assistent **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
-            "**Geschätzte Gäste**: Nutze die Minus- und Plus-Buttons (in Zehnerschritten) oder die Chips 50, 100, 150, 200 und **300+**.",
-            "**Spieldauer**: von 15 Minuten bis 6 Stunden.",
+            "**Geschätzte Gäste**: Tippe eine Zahl ein oder tippe auf 50, 100, 150, 200 oder 300. Jeder Musiker sieht sie beim Gig unter **NOTIZEN**.",
+            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
           ],
         },
         {

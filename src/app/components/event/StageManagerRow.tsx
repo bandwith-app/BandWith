@@ -125,6 +125,12 @@ export const StageManagerRow: React.FC<{
           })}
           {choices.length === 0 && <p className="bw-body-sm text-muted-foreground pt-1">{t('No members to name yet: invite them to the band first.')}</p>}
           {!online && <p className="bw-body-sm text-muted-foreground pt-1">{t('Needs internet to change.')}</p>}
+          {/* What happens next (audit 12-15 C-5, migration 257): the member named is told. */}
+          {choices.length > 0 && online && (
+            <p className="bw-body-sm text-muted-foreground pt-1" data-testid="stage-manager-next">
+              {shown && name && !mine ? t('{name} gets a notification.', { name }) : t('The member you pick gets a notification.')}
+            </p>
+          )}
         </div>
       )}
       {failed && (
