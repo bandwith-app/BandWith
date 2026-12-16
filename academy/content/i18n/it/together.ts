@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Brani",
           items: [
             "Nella scheda **Scaletta**, tocca **Aggiungi brani** e scegli i brani dal tuo repertorio.",
-            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Manuale**: **Titolo del brano \\*** e **Artista**), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca ✓ a destra del campo per usarlo, oppure scrivi il tuo.",
+            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Scrivila tu**: **Titolo del brano \\*** e **Artista**), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca ✓ a destra del campo per usarlo, oppure scrivi il tuo.",
             "Per togliere un brano, tocca la X accanto a lui sotto **Brani selezionati**.",
           ],
         },
@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** o i riquadri **INIZIO** e **FINE**, il riquadro **SALA**, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE**, **ATTIVITÀ** o **COSTO SALA**.",
+            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND**, **ATTIVITÀ** o **COSTO SALA**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
@@ -236,7 +236,7 @@ const together: AreaText = {
           type: "table",
           head: ["Ricorrenza", "Cosa mostra la prova"],
           rows: [
-            ["Una volta", "UNA VOLTA"],
+            ["Una volta", "nessuna etichetta di cadenza: solo PROVA"],
             ["Ogni settimana", "OGNI {day}, per esempio OGNI MARTEDÌ"],
             ["Ogni due settimane", "{day} A SETTIMANE ALTERNE"],
             ["Mensile", "MENSILE"],
@@ -267,11 +267,11 @@ const together: AreaText = {
           items: [
             "**Ci sarai?**: la scheda per rispondere, per i membri invitati (vedi [[answer-a-rehearsal-invite]]).",
             "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e click, con l’admin che guida. Vedi [[stage-mode]].",
-            "Riquadri degli orari: **INIZIO**, **FINE** e **SALA**.",
+            "Riquadri degli orari: **INIZIO**, **FINE** e **DURATA** (quante ore). Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani da provare (admin): fai riprodurre a un membro l’audio dei brani e spostare lo schermo di tutti solo per questa prova. Vedi [[stage-manager]].",
             "**PRESENZE**: chi è invitato e cosa ha risposto.",
             "**BRANI DA PROVARE**: fino a otto brani, con **+ ALTRI {count}** e **SCALETTA** per vedere l’elenco completo.",
-            "**NOTE**: la nota della prova, quando c’è.",
+            "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
             "**ATTIVITÀ**: i compiti di preparazione e quanti sono fatti. Tocca un compito per spuntarlo.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
             "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno risposto ci sono. In **Opzioni** (…): **Aggiungi al calendario**, più **Elimina questa prova** per gli admin (che cambiano tutto il resto con **MODIFICA** su ogni parte) o **Ritirati da questa prova** per i membri.",
@@ -414,13 +414,13 @@ const together: AreaText = {
           title: "Su un telefono",
           items: [
             "Tocca **Crea** e scegli **Nuova prova**, poi passa **Modalità di programmazione** su **Sondaggio**. Si apre il **Sondaggio disponibilità**.",
-            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il ✓ alla sua destra lo usa. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
+            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il ✓ alla sua destra lo usa. Lasciato vuoto, il sondaggio prende il titolo suggerito. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
             "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre.",
             "Sotto **Luogo, costo e brani**, compila **Luogo / sala** (scrivi qualche lettera e scegli un suggerimento, oppure tieni quello che hai scritto), il **Costo sala** (la **Divisione** mostra la quota di ciascuno) e i **Brani su cui lavorare** (tocca **Aggiungi**).",
-            "Aggiungi le date. Con **Tutta la settimana**, scegli **Questa settimana** o **Prossima settimana**, tocca i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Data / ora a scelta**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",
+            "Aggiungi le date. Con **Giorni di una settimana**, scegli **Questa settimana** o **Prossima settimana**: partono scelti i giorni da lunedì a giovedì ancora da venire (se ne restano meno di due, si apre sulla prossima settimana). Cambia i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Una data**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",
             "Controlla gli **Orari proposti**. Toglierne uno con **Rimuovi orario**, oppure tocca **Svuota**.",
-            "Se vuoi, imposta **Vota entro**: un giorno e un orario (vedi [[poll-who-votes-and-deadline]]).",
-            "Tocca **Pubblica sondaggio**.",
+            "Se vuoi, imposta **Vota entro**: un giorno e un orario (vedi [[poll-who-votes-and-deadline]]). La ✕ accanto al giorno la toglie.",
+            "Sopra **Pubblica sondaggio**, una riga dice quanti membri ricevono una notifica per votare. Tocca **Pubblica sondaggio**. Se non hai ancora aggiunto orari, vengono proposti i giorni scelti: la lista vuota dice quali.",
           ],
         },
         {
@@ -429,13 +429,12 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova; **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima: **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
+          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con il titolo, il posto, le note e giorno e orari della prima data che hai scritto (passando dalla prova al sondaggio restano anche loro). **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date, il costo della sala o i membri esclusi): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
         },
         {
           type: "list",
           title: "Cosa impedisce la pubblicazione",
           items: [
-            "Nessun titolo: “Dai un titolo al sondaggio.”",
             "Nessun orario: “Aggiungi almeno un orario da far votare ai membri.”",
             "Un giorno per votare dopo il primo orario: “Scegli un giorno prima del primo orario”.",
             "Lo stesso giorno e orario di inizio aggiunti due volte: “Questo orario è già stato aggiunto.”",
