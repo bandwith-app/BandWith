@@ -175,6 +175,8 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(ADA, "UPDATE events SET venue_name = 'Birdland', event_date = '2099-06-20' WHERE id = $1", [ev]);
   ok((await status(ev, MARTA)).status === 'pending', 'day + venue: asked again');
   ok((await notes(ev, MARTA, 'event_update')).length === 2, 'day + venue: the venue notice still goes out');
+  const last = (await notes(ev, MARTA, 'event_update')).find((n) => (n.data?.changes ?? []).includes('date'));
+  ok(JSON.stringify(last?.data?.changes) === '["date","venue"]', `…the one of the same update, saying the venue (${JSON.stringify(last?.data?.changes)})`);
 }
 
 // 4. Left alone: quotes, personal gigs, drafts, cancelled, past, a residency's bulk change.
@@ -224,7 +226,40 @@ for (const [label, extra, change] of [
   ok((await one("SELECT has_function_privilege('authenticated', to_regprocedure('public.bw_trg_event_reask()'), 'EXECUTE') x")).x === false, 'not callable by apps');
 }
 
-// 7. Runs twice cleanly.
+// 7. The guard drops only the date / time notice of the members asked again, for that event.
+{
+  const ev = await gig();
+  const other = await gig();
+  const r = await as(ADA, `WITH m AS (UPDATE events SET event_date = '2099-09-01' WHERE id = $1 RETURNING 1)
+                           SELECT count(*) FROM m`, [ev]);
+  ok(!r.error, `moved (${r.error ?? 'ok'})`);
+  const dee = await notes(ev, DEP, 'event_update');
+  ok(dee.length === 1 && JSON.stringify(dee[0]?.data?.changes) === '["date"]', 'not asked again (a deputy): still told the new date');
+  ok((await notes(ev, MARTA, 'event_update')).length === 0, 'asked again: no second notice');
+  // Same transaction: Marta's date notice for ANOTHER event still goes out.
+  await db.exec('BEGIN');
+  await db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${ADA}","role":"authenticated"}', true)`);
+  await db.query("UPDATE events SET event_date = '2099-09-02' WHERE id = $1", [ev]);
+  await db.query(`INSERT INTO notifications (user_id, band_id, type, title, data, reference_id, reference_type)
+                  VALUES ($1, $2, 'event_update', 'Gig updated', jsonb_build_object('event_id', $3::text, 'changes', '["date"]'::jsonb), $3::uuid, 'event')`,
+                 [MARTA, BAND, other]);
+  await db.exec('COMMIT');
+  ok((await notes(other, MARTA, 'event_update')).length === 1, 'same transaction, another event: its notice goes out');
+}
+
+// 8. An admin who is not on the lineup moves the day: nothing errors, every yes is asked again.
+{
+  const ZED = id(990);
+  await db.exec(`INSERT INTO profiles VALUES ('${ZED}', 'Zed Admin', 'en'); INSERT INTO band_members VALUES ('${BAND}', '${ZED}', 'admin', true);`);
+  const ev = await gig();
+  const r = await as(ZED, "UPDATE events SET event_date = '2099-10-01' WHERE id = $1", [ev]);
+  ok(!r.error && r.n === 1, `an admin off the lineup moves it (${r.error ?? 'ok'})`);
+  ok((await status(ev, ADA)).status === 'pending' && (await status(ev, MARTA)).status === 'pending', 'every yes on the lineup asked again');
+  ok(!(await status(ev, ZED)), 'no row is made for the editor');
+  ok(/^Zed Admin ha spostato/.test((await notes(ev, MARTA, 'event_invite'))[0]?.body ?? ''), 'the notice names who moved it');
+}
+
+// 9. Runs twice cleanly.
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, 'runs twice'); } catch (e) { ok(false, `runs twice: ${e.message}`); }
 ok((await one("SELECT count(*)::int n FROM pg_trigger WHERE tgname IN ('bw_event_00_reask', 'bw_notifications_0_reask_quiet')")).n === 2, 'one trigger each');
 
