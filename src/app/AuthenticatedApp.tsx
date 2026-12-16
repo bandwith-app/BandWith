@@ -21,6 +21,8 @@ import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
+import { carryDraft } from "@/lib/rehearsalCarry";
+import type { RehearsalCarry } from "@/app/components/rehearsal/types";
 import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
@@ -2655,10 +2657,25 @@ export default function AuthenticatedApp() {
     setShowRehearsalPollModal(true);
   };
 
-  const handleOpenPollBuilder = () => {
+  // Owner L1 (Dec 15): "Schedule directly" ↔ "Poll availability" is one
+  // flow; what was typed in one starts the other.
+  const [pollCarry, setPollCarry] = useState<RehearsalCarry | null>(null);
+  // The wizard calls this through CreateEventModal (same function), with what was typed.
+  const handleOpenPollBuilder = (carry?: RehearsalCarry) => {
     setIsCreateEventOpen(false);
     setPollModalInitialProposal(null);
+    setPollCarry(carry ?? null);
     setShowRehearsalPollModal(true);
+  };
+  // Back to "New rehearsal" from the poll: the wizard opens on what the poll
+  // had, as an unsaved draft it already knows how to restore.
+  const scheduleDirectlyFromPoll = (carry: RehearsalCarry) => {
+    setShowRehearsalPollModal(false);
+    setPollModalInitialProposal(null);
+    setPollCarry(null);
+    handleCreateEvent('rehearsal');
+    const draft = carryDraft(carry, { userId: user?.id, bandId: realBand?.id });
+    if (draft) setActiveEventDraft(draft);
   };
 
   const handleRehearsalClick = () => {
@@ -5137,6 +5154,7 @@ export default function AuthenticatedApp() {
               onClose={() => {
                 setShowRehearsalPollModal(false);
                 setPollModalInitialProposal(null);
+                setPollCarry(null);
               }}
               // A proposal opened from a notification may be another band's (audit 05 #1).
               bandId={pollModalInitialProposal?.band_id || realBand.id}
@@ -5146,11 +5164,8 @@ export default function AuthenticatedApp() {
                 refetchRehearsalPolls();
                 refetchEvents();
               }}
-              onScheduleDirectly={() => {
-                setShowRehearsalPollModal(false);
-                setPollModalInitialProposal(null);
-                handleCreateEvent('rehearsal');
-              }}
+              carry={pollCarry}
+              onScheduleDirectly={scheduleDirectlyFromPoll}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />
           )}

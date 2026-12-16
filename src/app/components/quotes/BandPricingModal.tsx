@@ -780,7 +780,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         <header className="px-4 pb-4" style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 8px)' }}>
           <div className="max-w-2xl mx-auto w-full flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
-              <p className="bw-label-sm text-muted-foreground">{t('Universal quote engine')}</p>
+              <p className="bw-label-sm text-muted-foreground">{t('Band settings')}</p>
               <h1 className="bw-display-lg text-foreground [overflow-wrap:anywhere]">{t('Pricing & services')}</h1>
             </div>
             <RailCover pane />
@@ -1801,7 +1801,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             <div className="flex flex-col gap-6">
               <Section
                 title={t('1. Band identity, logo & sign-off')}
-                hint={t('Band name, tagline, logo and authorised signer shown in the app and on exported A4 quote PDFs.')}
+                hint={t('Band name, tagline, logo and authorized signer shown in the app and on your quote PDFs.')}
               >
                 <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-4">
                   <PillField label={t('Band name')} placeholder={t('Your band name')} value={bandName} onChange={(e) => setBandName(e.target.value)} />
@@ -1824,7 +1824,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   </div>
                   <div className="flex-1 min-w-[160px] flex flex-col gap-1">
                     <span className="bw-label-sm text-foreground">{t('Band logo')}</span>
-                    <span className="bw-body-sm text-muted-foreground">{t('PNG, JPG or SVG. Transparent or white background works best on A4 PDFs.')}</span>
+                    <span className="bw-body-sm text-muted-foreground">{t('PNG, JPG or SVG. A transparent or white background works best on PDFs.')}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoFileChange} className="hidden" />
@@ -1876,7 +1876,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 {/* Signature upload or draw pad */}
                 <Card>
                   <div className="flex flex-col gap-1">
-                    <span className="bw-label-sm text-foreground">{t('Authorised signature (optional)')}</span>
+                    <span className="bw-label-sm text-foreground">{t('Authorized signature (optional)')}</span>
                     <span className="bw-body-sm text-muted-foreground">{t("Appears bottom-right of the quote PDF above the signer's name.")}</span>
                   </div>
                   <div className="flex gap-2">
