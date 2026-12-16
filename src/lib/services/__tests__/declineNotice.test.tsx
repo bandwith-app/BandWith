@@ -90,9 +90,7 @@ describe("can't make it vs dropped out", () => {
 
 describe('the app picks the notice from the answer before (B-13)', () => {
   it('a decline sent now or later from this phone (C-14 queue) uses declineNotice, not always "dropped out"', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const src = readFileSync(resolve(__dirname, '../../../app/AuthenticatedApp.tsx'), 'utf8');
+    const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     const start = src.indexOf('const tellAdminsOfAnswer');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('\n  };\n', start));
