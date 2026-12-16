@@ -73,6 +73,16 @@ describe('gig wizard · residency entry', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('sits first in step 1, When & where, above the date (#660 slot)', () => {
+    band.isAdmin = true;
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
+    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    const entry = screen.getAllByTestId('residency-entry')[0];
+    const firstDay = screen.getAllByRole('button', { pressed: false }).find((b) => /\d/.test(b.getAttribute('aria-label') ?? ''));
+    expect(firstDay).toBeDefined();
+    expect(entry.compareDocumentPosition(firstDay!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('not when editing a gig, and not for members', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={{ id: 3, eventId: 'e3', title: 'Rooftop', status: 'CONFIRMED', date: '2099-11-13', time: '21:00', location: 'The Loft', price: '0' }} currentUserId="u-me" />);
