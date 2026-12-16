@@ -102,7 +102,8 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           <p className="bw-body-sm text-sheet-foreground/80">{t('These changes couldn’t be saved. Copy what you need, then remove them.')}</p>
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
-            const words = item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' ? refusedText(item, t) : '';
+            const words =
+              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' ? refusedText(item, t) : '';
             const what =
               item.kind === 'note'
                 ? t('Your note')
@@ -112,7 +113,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     ? t('New song order')
                     : item.kind === 'noteDelete'
                       ? t('Deleting one of my notes')
-                      : null;
+                      : item.kind === 'eventChange'
+                        ? t('Gig or rehearsal change')
+                        : null;
             const rid = refusedId(item);
             return (
               <div key={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">

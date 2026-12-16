@@ -35,7 +35,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
-        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con ✕ y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
           type: "devices",
@@ -183,7 +183,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "En un presupuesto nuevo, toca ✕ (**Cerrar asistente de presupuesto**) o **Cancelar**, o usa el gesto de volver del sistema.",
+            "En un presupuesto nuevo, toca :x: (**Cerrar asistente de presupuesto**) o **Cancelar**, o usa el gesto de volver del sistema.",
             "En **¿Guardar este presupuesto como borrador?**, toca **Guardar borrador**. **Descartar** tira lo que escribiste; **Seguir editando** vuelve al asistente.",
             "Encontrarás el borrador en **Borradores** en Inicio (como **Presupuesto · Borrador**), en la pantalla de Presupuestos con la etiqueta **Borrador** y en su día del calendario.",
             "Tócalo y usa **Compartir** cuando esté listo para enviarlo.",
@@ -288,7 +288,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abre la pantalla de compartir: **Otras formas** en la vista previa del asistente, **Compartir** en el presupuesto o **COMPARTIR** en su evento del calendario.",
-            "Espera a la vista previa en A4. Pasa las páginas con los botones de página o las flechas; toca ↻ (**Regenerar vista previa del PDF**) después de un cambio.",
+            "Espera a la vista previa en A4. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
             "Elige el **Idioma del cliente**.",
             "En **Enviar al cliente**, elige cómo sale el enlace personal: **WhatsApp**, **SMS**, **Email** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
@@ -1273,7 +1273,7 @@ const business: AreaText = {
             "En **Nueva tarea**, escribe una tarea (por ejemplo «Cargar los in-ears»).",
             "Elige el **Plazo**: 14, 7, 3 o 1 día antes, **Día del evento** o 1 día después.",
             "Toca **Obligatoria** para cambiarla a **Opcional** si hace falta, y luego **Añadir tarea**.",
-            "Repite con cada tarea, y quita una con ✕.",
+            "Repite con cada tarea, y quita una con :x:.",
             "Toca **Crear lista ({count} tareas)**.",
           ],
         },

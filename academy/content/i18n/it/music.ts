@@ -1862,7 +1862,7 @@ const music: AreaText = {
             "Dai a ogni brano una **Registrazione** (un file audio) nella scheda del brano. I brani senza muovono comunque la band, ma non suona niente.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
             "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. I file restano sul dispositivo e non finiscono nel backup del telefono.",
-            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.",
+            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al :play: di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
         },
@@ -1870,7 +1870,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sul palco",
           items: [
-            "Tocca ▶ su un brano per suonarlo. Lo schermo di tutti passa a quel brano e mostra **In riproduzione** con il tempo.",
+            "Tocca :play: su un brano per suonarlo. Lo schermo di tutti passa a quel brano e mostra **In riproduzione** con il tempo.",
             "La regia ha uno schermo tutto suo: la scaletta a sinistra, il brano a destra nella vista che scegli (**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**; sul telefono **Scaletta** apre la lista). Tocca un brano nella lista, scorri il brano o usa le frecce per prepararlo: si muove solo il tuo schermo, la band e l’audio restano dove sono finché **Play in sync** porta tutti lì. A fine brano il successivo è già pronto. **Pausa** mette in pausa; **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica. **Torna ad admin** chiede conferma e lascia suonare l’audio; il pulsante a tutto schermo nella barra della regia riapre lo schermo. Mentre un brano è in attesa, sopra compare **In attesa · non inviato** e il pulsante grande dice su quale brano salteranno tutti.",
             "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il pulsante grande diventa **Stop** e ferma il brano per tutta la band. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo.",
             "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
@@ -1883,7 +1883,7 @@ const music: AreaText = {
           type: "table",
           head: ["Chi", "Cosa vede"],
           rows: [
-            ["La regia (un admin, o il membro scelto per l’evento)", "Il player, ▶ su ogni brano con l’audio, dove esce il suono (**Uscita**) e quanti brani sono pronti."],
+            ["La regia (un admin, o il membro scelto per l’evento)", "Il player, :play: su ogni brano con l’audio, dove esce il suono (**Uscita**) e quanti brani sono pronti."],
             ["Gli altri admin e i membri", "Il brano in play, con **In riproduzione** o **In pausa** e il tempo. Se sei su un altro brano, **Vai** ti porta lì."],
             ["Tutti, quando la regia esce", "La striscia sparisce. Live funziona come prima."],
           ],
