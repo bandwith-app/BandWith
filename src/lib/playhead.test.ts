@@ -195,6 +195,22 @@ describe('timeline', () => {
     expect(playheadAt(tl, head, T + 11 * 2000).line).toBe(3);
   });
 
+  // Owner 12-16: the line lit with the music felt late. It lights a touch before its downbeat:
+  // about 300 ms, never more than one beat. Display only: the cues (and Sync lines' timings) stay put.
+  it('lights a line a touch before its downbeat (≈300 ms, at most a beat); bar, beat and cues stay put', () => {
+    const tl = buildTimeline({ lyrics: '# Verse\nA\nB\n# Chorus x2\nC\nD' })!;
+    const T = 1_000_000;
+    const head = startPlayhead({ from: 'l', songId: 's', bpm: 120, startAt: T });
+    // Line B starts on bar 2 = 4 s in (2 s a bar, 500 ms a beat).
+    expect(playheadAt(tl, head, T + 3_650).line).toBe(0);
+    expect(playheadAt(tl, head, T + 3_750)).toMatchObject({ line: 1, bar: 1, beat: 3 });
+    expect(tl.cues[1]).toEqual({ at: 2, line: 1 });
+    // At 240 BPM a beat is 250 ms: the lead is one beat, not 300 ms.
+    const fast = startPlayhead({ from: 'l', songId: 's', bpm: 240, startAt: T });
+    expect(playheadAt(tl, fast, T + 2_000 - 260).line).toBe(0);
+    expect(playheadAt(tl, fast, T + 2_000 - 240).line).toBe(1);
+  });
+
   it('with a chart: a lyric "Chorus x2" goes on the next two choruses of the chart', () => {
     const c = chart([['Verse', bars('C', 'F')], ['Chorus', bars('F', 'G')], ['Chorus', bars('F', 'G')]]);
     const tl = buildTimeline({ chart: c, lyrics: '# Verse\nOne\n# Chorus x2\nTwo\nThree' })!;
