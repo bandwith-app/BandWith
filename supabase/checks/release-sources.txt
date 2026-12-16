@@ -68,3 +68,4 @@
 246 #600 feat/quote-accept-notify 609c5c81
 248 #644 feat/rehearsal-busy-days c7d056ef
 250 #615 feat/residency-data 067301d0
+257 #641 fix/live-polish d0e52694

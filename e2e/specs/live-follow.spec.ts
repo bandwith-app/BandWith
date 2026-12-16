@@ -107,7 +107,7 @@ test.describe('Follow the tempo on two devices, one clock', () => {
     await openStageSong(app);
     const lead = app.page;
     // Off by default: today's Stage, untouched.
-    const leadSwitch = lead.getByRole('switch', { name: app.t('Follow the tempo') });
+    const leadSwitch = lead.getByRole('switch', { name: app.t('Moving highlight') });
     await expect(leadSwitch).toHaveAttribute('aria-checked', 'false');
     await expect(lead.locator('[data-follow-strip]')).toHaveCount(0);
     await leadSwitch.click();
@@ -121,7 +121,7 @@ test.describe('Follow the tempo on two devices, one clock', () => {
     await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await settle(page);
     await openStageSong(other);
-    await expect(page.getByRole('switch', { name: app.t('Follow the tempo') })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('switch', { name: app.t('Moving highlight') })).toHaveAttribute('aria-checked', 'true');
     await expect(strip(page)).toHaveText(app.t('Starts when the leader starts the song'));
     // Members don't drive it.
     await expect(page.getByRole('button', { name: app.t('Start', { context: 'follow' }), exact: true })).toHaveCount(0);

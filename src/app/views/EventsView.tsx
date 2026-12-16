@@ -13,13 +13,14 @@ import {
   ChevronRight,
   History,
   RefreshCw,
+  Repeat,
 } from '@/app/components/icons';
 import { createPortal } from 'react-dom';
 import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/components/bw/Screen';
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
-import { collapseSeries, type SeriesEntry } from '@/lib/series';
+import { collapseSeries, collapseSeriesRows, type SeriesEntry } from '@/lib/series';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
@@ -41,7 +42,12 @@ import { useSystemBack } from '@/lib/backStack';
 import { eventWarningKeys, isQuoteEvent } from '@/lib/eventVisibility';
 import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForViewer, matchesBandFilter, type BandFilterOption } from '@/lib/bandFilter';
 import { repeatDates } from '@/lib/recurrence';
+import { residencyDaysText } from '@/lib/residency';
+import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { useMyBusyDays } from '@/lib/services/busyDays';
+import { useOptionalBand } from '@/lib/BandContext';
+import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
+import type { GridEvent } from '@/lib/whoIsFree';
 import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
@@ -84,6 +90,8 @@ interface EventsViewProps {
   selectedEventId?: string | null;
   /** An event detail is open (any layout): Back closes it before the search under it. */
   eventOpen?: boolean;
+  /** Open a residency's page (250): its nights, edits, money. */
+  onOpenResidency?: (seriesId: string) => void;
 }
 
 const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
@@ -281,6 +289,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   focusMonth,
   selectedEventId = null,
   eventOpen = false,
+  onOpenResidency,
 }) => {
   const t = useT();
   useCurrency(); // re-render money labels when the band currency changes
@@ -571,6 +580,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return { upcomingEvents: upcoming, pastEvents: past };
   }, [filteredAllEvents, todayStr]);
 
+  // Residencies (250): one card per residency (SeriesCard, its next nights),
+  // plus any night that needs attention on its own (someone out, no sub yet).
+  const residencyProblems = useResidencyProblems(upcomingEvents);
+  const { listedUpcoming, residencyWeekdays } = useMemo(() => {
+    const days = new Map<string, Set<number>>();
+    for (const e of upcomingEvents) {
+      const d = normalizeDateStr(e.date);
+      if (e.seriesId && d && d >= todayStr) days.set(e.seriesId, (days.get(e.seriesId) ?? new Set()).add(parseLocalDate(d).getDay()));
+    }
+    const listed = collapseSeriesRows(upcomingEvents, todayStr, {
+      keyOf: (e) => e.seriesId,
+      dateOf: (e) => normalizeDateStr(e.date) || '9999-99-99',
+      keep: (e) => !!e.eventId && residencyProblems.has(e.eventId),
+    });
+    const weekdays = new Map([...days].map(([id, set]) => [id, [...set].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))]));
+    return { listedUpcoming: listed, residencyWeekdays: weekdays };
+  }, [upcomingEvents, todayStr, residencyProblems]);
+
   const maxUpcomingFee = useMemo(
     () => Math.max(0, ...upcomingEvents.map((e) => parseFloat(String(e.price || '').replace(/[^0-9.]/g, '')) || 0)),
     [upcomingEvents]
@@ -668,6 +695,26 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return map;
   }, [filteredAllEvents]);
 
+  // "Who's free" (L3): the band the free counts are for, with 2+ members.
+  const bandCtx = useOptionalBand();
+  const [whoOpen, setWhoOpen] = useState(false);
+  const whoBand = countBandId ? bandCtx?.bands.find((b) => b.id === countBandId) : undefined;
+  const whoMembers = useMemo(
+    () =>
+      (whoBand?.members || [])
+        .filter((m) => m.is_active !== false && !m.left_at)
+        .map((m) => ({ userId: m.user_id, name: m.profile?.full_name ?? m.stage_name ?? null, email: m.profile?.email ?? null })),
+    [whoBand],
+  );
+  const whoEvents = useMemo<GridEvent[]>(
+    () =>
+      Object.values(eventDatesMap)
+        .flat()
+        .filter((e) => !(e as { draftOf?: unknown }).draftOf)
+        .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.memberUserIds })),
+    [eventDatesMap],
+  );
+
   // The swipeable 3-month grid (shared with the date pickers).
   const carouselRef = useRef<MonthCarouselHandle>(null);
 
@@ -749,6 +796,27 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const kind = calendarKind(event);
     const domId = `bw-ev-card-${event.id}`;
     const timeLabel = event.time ? clockRange(event.time, event.endTime || '') : undefined;
+    // A residency (250): its nights are real gigs of one series; the card
+    // opens the residency's page.
+    if (event.seriesId && event.seriesNext) {
+      const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
+      const seriesId = event.seriesId;
+      return (
+        <SeriesCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          typeLabel={t('Residency')}
+          title={event.title}
+          cadenceLabel={residencyDaysText(residencyWeekdays.get(seriesId) ?? [])}
+          timeLabel={timeLabel}
+          place={place}
+          nextDates={event.seriesNext}
+          selected={!!selectedEventId && event.eventId === selectedEventId}
+          onOpen={() => (onOpenResidency ? onOpenResidency(seriesId) : onEventClick(event))}
+        />
+      );
+    }
     if (event.seriesNext) {
       const place = (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
       return (
@@ -901,6 +969,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
             <div className="flex items-center gap-1.5 flex-wrap">
               <EventMark kind={kind} size={20} bare />
               <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center">{typeLabel}</span>
+              {event.seriesId && (
+                <span data-residency-mark className="h-4 px-1 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }} title={t('Residency')}>
+                  <Repeat className="w-3 h-3" aria-hidden />
+                  <span className="sr-only">{t('Residency')}</span>
+                </span>
+              )}
               {statusChip && (
                 <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }}>
                   {statusChip}
@@ -1396,6 +1470,25 @@ export const EventsView: React.FC<EventsViewProps> = ({
             )}
           </div>
 
+          {whoBand && whoMembers.length >= 2 && (
+            <div>
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setWhoOpen(true)} data-testid="open-who-is-free">
+                {t("Who's free")}
+              </PillButton>
+              <WhoIsFreeSheet
+                open={whoOpen}
+                onClose={() => setWhoOpen(false)}
+                bandId={whoBand.id}
+                bandName={whoBand.name}
+                members={whoMembers}
+                events={whoEvents}
+                startDay={selectedEmptyDate || todayStr}
+                today={todayStr}
+                currentUserId={currentUserId}
+              />
+            </div>
+          )}
+
           {/* ═══ SECTION HEADER ═══ */}
           <div className="flex flex-col gap-2">
             {eyebrowLabel !== 'SCHEDULE' && (
@@ -1411,7 +1504,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
             ) : upcomingEvents.length > 0 ? (
-              upcomingEvents.map((event) => renderUpcomingCard(event))
+              listedUpcoming.map((event) => renderUpcomingCard(event))
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <Card className="items-center text-center py-10 px-6 gap-3">
