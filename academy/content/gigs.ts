@@ -723,7 +723,7 @@ const gigs: AreaModule = {
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
-        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]). For who hears what on stage, see [[monitor-mixes]].' },
+        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
           title: 'Set it up (admins)',
