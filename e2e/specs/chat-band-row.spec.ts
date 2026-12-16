@@ -15,7 +15,11 @@ const shot = async (app: App, name: string) => {
 test('@smoke a band with no chat yet shows its band chat, and opening it starts the chat', async ({ app }) => {
   // A brand-new band: no band chat, no event chats, no direct chats.
   // The offline cache would show the old chats first: clear it too.
-  await app.page.evaluate((k) => {
+  // Done before the app starts (init script, once): an edit while the demo
+  // runs can be written over by the app's own next save of its stored data.
+  await app.page.addInitScript((k) => {
+    if (sessionStorage.getItem('bw-e2e-no-chats')) return;
+    sessionStorage.setItem('bw-e2e-no-chats', '1');
     const d = JSON.parse(localStorage.getItem(k) || '{}');
     d.chats = [];
     d.messages = [];
