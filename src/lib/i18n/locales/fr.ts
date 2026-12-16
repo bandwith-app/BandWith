@@ -808,6 +808,9 @@ const dict: Dictionary = {
   "{h} h": "{h} h",
   "{h} h {m}": "{h} h {m}",
   "Longer than the time from start to end ({window}).": "Plus long que le temps entre le début et la fin ({window}).",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Quand et où",
+  "Name, client & type": "Nom, client et type",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Qui joue",
   "Musicians · {count} of {total}": "Musiciens · {count} sur {total}",
@@ -818,6 +821,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} reçoit une notification et dit s'il ou elle en est.",
   "{count} musicians get a notification and say if they’re in.": "{count} musiciens reçoivent une notification et disent s'ils en sont.",
   "Each musician sees only their own fee.": "Chaque musicien ne voit que son propre cachet.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Choisis la date du concert pour continuer. Tu pourras la changer plus tard.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "Le concert est confirmé dans le calendrier ; fixe les cachets une fois l’accord conclu.",
   "Extra band fee / services": "Supplément groupe / services",
   "Venue / location": "Salle / lieu",
@@ -3321,6 +3326,11 @@ const dict: Dictionary = {
   "DAILY": "QUOTIDIEN",
   "EVERY {day}|weekend": "CHAQUE {day}",
   "EVERY {day}": "CHAQUE {day}",
+  "NEXT": "PROCHAINE",
+  "then {dates}": "puis {dates}",
+  "MOVED TO {date}": "DÉPLACÉE AU {date}",
+  "instead of {date}": "au lieu du {date}",
+  "DATE CANCELLED": "DATE ANNULÉE",
   "To confirm this quote, switch to {band} first.": "Pour confirmer ce devis, passe d’abord à {band}.",
   "To {action}, switch to {band} first.": "Passe d’abord à {band} pour continuer ({action}).",
   "To change this quote, switch to {band} first.": "Pour modifier ce devis, passe d’abord à {band}.",

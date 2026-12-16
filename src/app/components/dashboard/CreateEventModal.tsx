@@ -75,6 +75,7 @@ import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDef
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
+import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 
 export interface BandMember {
   id: string;
@@ -111,10 +112,11 @@ const EVENT_TYPE_OPTIONS: { value: EventType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
+// Phone wizard (owner, Dec 15): two short steps, the key facts first.
+// When & where, then who's playing; the rest is optional and folded.
 const STEPS = [
-  { id: 'basics', title: 'Event & lineup' },
-  { id: 'datetime', title: 'Date & venue' },
-  { id: 'review', title: 'Review & confirm' },
+  { id: 'where', title: 'When & where' },
+  { id: 'lineup', title: 'Who’s playing' },
 ];
 
 export const DURATION_15M_OPTIONS = [
@@ -431,7 +433,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return w;
   }, [editingEvent]);
 
-  const [step, setStep] = useState<number>(() => (typeof ds?.step === 'number' ? ds.step : 0));
+  // Drafts from the three-step wizard (before Dec 15) may say step 2: the last step now.
+  const [step, setStep] = useState<number>(() =>
+    typeof ds?.step === 'number' ? Math.max(0, Math.min(ds.step, STEPS.length - 1)) : 0,
+  );
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
   /** "Start from a saved setlist" (SavedSetlistSheet). */
@@ -443,7 +448,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [isReviewTasksExpanded, setIsReviewTasksExpanded] = useState(false);
 
   // Lineup bar expansion in Step 1 (Figma: open by default)
-  const [isRosterExpanded, setIsRosterExpanded] = useState(true);
+  // Folded: the lineup starts right (the band's usual one); Customize opens it.
+  const [isRosterExpanded, setIsRosterExpanded] = useState(false);
+  const [isReviewDetailsExpanded, setIsReviewDetailsExpanded] = useState(false);
+  const [isReviewFeesExpanded, setIsReviewFeesExpanded] = useState(false);
 
   // Accordion state for Edit mode
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
@@ -490,6 +498,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setLibraryError(err ? t("Couldn't load saved templates: {error}", { error: err.message }) : null);
     };
     fetchLibrary();
+    return () => {
+      live = false;
+    };
+  }, [selectedBand?.id]);
+
+  // The band's own recent venues (its gigs and quotes) as one-tap chips under Venue.
+  const [recentVenues, setRecentVenues] = useState<RecentVenue[]>([]);
+  useEffect(() => {
+    let live = true;
+    setRecentVenues([]);
+    if (!selectedBand?.id) return;
+    getRecentVenues(selectedBand.id)
+      .then(v => {
+        if (live) setRecentVenues(v);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -629,7 +653,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
-    title: [t('Event & lineup'), t('Date & venue'), t('Review & confirm')][i] ?? st.title,
+    title: [t('When & where'), t('Who’s playing')][i] ?? st.title,
   }));
   const skyLabel = (sky: string) =>
     (({
@@ -665,7 +689,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     province: '',
     zip: '',
     country: '',
-    date: editingEvent?.date || initialDate || todayLocal(),
+    // A new gig has no date until one is picked (owner, Dec 15: today was
+    // taken for a choice); a day tapped on the calendar comes as initialDate.
+    date: editingEvent?.date || initialDate || (modalCategory === 'rehearsal' ? todayLocal() : ''),
     // Saved times come back as 20:00:00; the wizard works in HH:MM.
     startTime: editingEvent?.time?.slice(0, 5) || '20:00',
     endTime: editingEvent?.endTime?.slice(0, 5) || '23:30',
@@ -938,8 +964,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const maxAccessibleStep = useMemo(() => {
     if (isEditing) return STEPS.length - 1;
-    if (!eventType) return 0;
-    if (!details.date) return 1;
+    if (!details.date) return 0;
     return STEPS.length - 1;
   }, [isEditing, eventType, details.date]);
 
@@ -968,7 +993,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return modalCategory === 'quote' ? t('{type} Quote', { type: typeLabel }) : t('{type} Gig', { type: typeLabel });
   }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
+  // Next without a date: say a date is needed, instead of a dead button.
+  const [dateNudge, setDateNudge] = useState(false);
   const handleNext = () => {
+    if (step === 0 && !details.date) {
+      setDateNudge(true);
+      return;
+    }
     if (step < STEPS.length - 1) setStep(step + 1);
     else handleCreate();
   };
@@ -1238,7 +1269,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     to: details.date,
     start: details.startTime,
     end: details.endTime,
-    enabled: composerOn && !!details.date,
+    // The phone wizard shows the picked day's count under the date too.
+    enabled: !isEditing && modalCategory === 'gig' && !!details.date,
   });
 
   // iPhone Duo book layout (Figma "Duo · 04"): on step 1 the leading page
@@ -1616,9 +1648,23 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
+  const pickedDayFree = !isEditing && details.date ? composerFree?.get(details.date) ?? null : null;
   const renderDateField = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event date')}</FieldLabel>
+      {!details.date && !isEditing ? (
+        // No date yet: the calendar is open, one tap picks the day.
+        <InlineMonthCalendar
+          value={details.date}
+          onChange={d => {
+            setDateNudge(false);
+            setDetails(prev => ({ ...prev, date: d }));
+          }}
+          events={pickerEvents}
+          accent={activeAccentColor}
+          accentFg={activeAccentFg}
+        />
+      ) : (
       <DatePicker
         value={details.date}
         onChange={d => setDetails(prev => ({ ...prev, date: d }))}
@@ -1628,6 +1674,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         events={pickerEvents}
         availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime, excludeEventId: editingEvent?.eventId }}
       />
+      )}
+      {pickedDayFree && (
+        <p className={cn('bw-label-xs flex items-center gap-2', freeTone(pickedDayFree))} aria-live="polite">
+          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+          {heatLevel(pickedDayFree) === 4
+            ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
+            : t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total })}
+        </p>
+      )}
     </div>
   );
 
@@ -1870,14 +1925,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   // ── STEP 01: EVENT & LINEUP ─────────────────────────────────
-  const renderStep1 = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {renderTitleField()}
-      {renderClientField()}
-      {renderEventTypeGrid()}
-      {renderPresets()}
-
-      {/* Roster card */}
+  // Roster card: who's playing, folded to faces; Customize opens the rows.
+  const renderRosterCard = () => (
+    <>
       <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-3 min-h-9">
           <span className="bw-label-md">
@@ -1929,27 +1979,44 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </AnimatePresence>
       </div>
 
-      {renderExtraFee()}
-    </div>
+    </>
   );
 
-  // ── STEP 02: DATE & VENUE ───────────────────────────────────
-  const renderStep2 = () => (
+  // ── STEP 01: WHEN & WHERE ───────────────────────────────────
+  const renderStep1 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {/* residency toggle slot: "One night | Residency" goes here (migration 250) */}
       {renderDateField()}
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
 
-      {/* Quick-select chips */}
-      <div className="flex flex-wrap gap-2 -mt-1">
-        {['TBD', 'Main Stage', 'Private Venue'].map(loc => (
+      {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
+      <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 -mt-1">
+        <Selector
+          size="sm"
+          selected={details.venue === builtinText('TBD')}
+          onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
+        >
+          {builtinText('TBD')}
+        </Selector>
+        {recentVenues.map(v => (
           <Selector
-            key={loc}
+            key={`${v.name}|${v.city || ''}`}
             size="sm"
-            selected={details.venue === builtinText(loc)}
-            onClick={() => setDetails(prev => ({ ...prev, venue: builtinText(loc) }))}
+            selected={details.venue === v.name && (!v.city || !details.city || details.city === v.city)}
+            onClick={() =>
+              setDetails(prev => ({
+                ...prev,
+                venue: v.name,
+                address: v.address || '',
+                city: v.city || '',
+                province: '',
+                zip: '',
+                ...(v.country ? { country: v.country } : {}),
+              }))
+            }
           >
-            {builtinText(loc)}
+            {v.name}
           </Selector>
         ))}
       </div>
@@ -2079,8 +2146,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </p>
     );
 
-  const renderStep3 = () => (
+  // ── STEP 02: WHO'S PLAYING, THEN WHAT'S OPTIONAL ────────────
+  const detailsSummary = [t('Optional'), eventType ? eventTypeLabels[eventType]?.label ?? rawWord(eventType) : null, details.clientName.trim() || null]
+    .filter(Boolean)
+    .join(' · ');
+  const feesSummary = feeTbd
+    ? t('Fee to be discussed (TBD)')
+    : [t('Optional'), grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null].filter(Boolean).join(' · ');
+
+  const renderStep2 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {renderPresets()}
+      {renderRosterCard()}
+
       {/* Summary card (event colour) */}
       <div
         className="rounded-[24px] p-5 flex flex-col gap-3"
@@ -2111,17 +2189,38 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-body-md">{lineupSummary}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-1">
+        <div className="pt-1">
           <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(0)}>
-            {t('Edit lineup')}
-          </PillButton>
-          <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
             {t('Edit date & venue')}
           </PillButton>
         </div>
       </div>
 
       {renderNextStep()}
+
+      {/* Optional, folded: name, client & type */}
+      <EditAccordionCard
+        isOpen={isReviewDetailsExpanded}
+        onToggle={() => setIsReviewDetailsExpanded(!isReviewDetailsExpanded)}
+        title={t('Name, client & type')}
+        summary={detailsSummary}
+      >
+        {renderTitleField()}
+        {renderClientField()}
+        {renderEventTypeGrid()}
+      </EditAccordionCard>
+
+      {/* Optional, folded: fees (admins) */}
+      {isAdmin && (
+        <EditAccordionCard
+          isOpen={isReviewFeesExpanded}
+          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
+          title={t('Fees')}
+          summary={feesSummary}
+        >
+          {renderExtraFee()}
+        </EditAccordionCard>
+      )}
 
       {/* Accordion 1: Setlist & songs */}
       <EditAccordionCard
@@ -2309,11 +2408,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const canProceed = (() => {
     switch (step) {
       case 0:
-        return eventType !== null;
-      case 1:
-        return !!details.date;
-      case 2:
+        // Tapping Next without a date explains it (dateNudge).
         return true;
+      case 1:
+        return eventType !== null;
       default:
         return true;
     }
@@ -2451,7 +2549,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const doneDate = !!details.date;
     const doneLineup = selectedMembers.length > 0;
     const ready = [doneEvent, doneDate, venueSet, doneLineup, feeSet].filter(Boolean).length;
-    const canCreate = !!eventType && !!details.date;
+    // Without a date, Create gig says one is needed (dateNudge).
+    const canCreate = !!eventType;
     const dateShort = details.date
       ? new Date(details.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
           weekday: 'short',
@@ -2491,7 +2590,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <ComposerCard n={2} title={t('Date & time')} done={doneDate}>
         <InlineMonthCalendar
           value={details.date}
-          onChange={d => setDetails(prev => ({ ...prev, date: d }))}
+          onChange={d => {
+            setDateNudge(false);
+            setDetails(prev => ({ ...prev, date: d }));
+          }}
           events={pickerEvents}
           accent={activeAccentColor}
           accentFg={activeAccentFg}
@@ -2637,17 +2739,25 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     );
 
     const createButton = (
-      <PillButton
-        variant="primary"
-        size="lg"
-        icon={<Check className="w-5 h-5" />}
-        onClick={handleCreate}
-        disabled={!canCreate}
-        loading={isSaving}
-        style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
-      >
-        {t('Create gig')}
-      </PillButton>
+      <div className="flex flex-col gap-2 min-w-0">
+        {dateNudge && !details.date && (
+          <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground flex items-center gap-2">
+            <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+            {t('Pick the gig’s date to go on. You can change it later.')}
+          </p>
+        )}
+        <PillButton
+          variant="primary"
+          size="lg"
+          icon={<Check className="w-5 h-5" />}
+          onClick={() => (details.date ? handleCreate() : setDateNudge(true))}
+          disabled={!canCreate}
+          loading={isSaving}
+          style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
+        >
+          {t('Create gig')}
+        </PillButton>
+      </div>
     );
 
     const lineupDots = (
@@ -2913,11 +3023,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           {step === 0 && renderStep1()}
           {step === 1 && renderStep2()}
-          {step === 2 && renderStep3()}
         </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+          {step === 0 && dateNudge && !details.date && (
+            <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
+              <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+              {t('Pick the gig’s date to go on. You can change it later.')}
+            </p>
+          )}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" size="lg" onClick={isFirstStep ? requestClose : handleBack}>
               {isFirstStep ? t('Cancel') : t('Back')}

@@ -122,12 +122,15 @@ describe('the review step', () => {
   });
 });
 
-describe('step 1', () => {
+describe('who’s playing (step 2)', () => {
   it('plain words: event type chips, who is playing, what the extra fee is', () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    // Optional, folded: open them to read them.
+    fireEvent.click(screen.getByRole('button', { name: /Name, client & type/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Fees/ }));
     expect(screen.queryByText('Ceremony & reception')).toBeNull();
     expect(screen.getByRole('button', { name: 'Wedding' })).toBeTruthy();
-    expect(screen.getByText("Who’s playing")).toBeTruthy();
+    expect(screen.getAllByText("Who’s playing").length).toBeGreaterThan(0);
     expect(screen.queryByText('Lineup preset')).toBeNull();
     expect(screen.getByText('Musicians · 1 of 3')).toBeTruthy();
     expect(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeTruthy();
@@ -137,9 +140,9 @@ describe('step 1', () => {
   });
 });
 
-describe('step 2', () => {
+describe('when & where (step 1)', () => {
   it('asks for the date and times before the venue', () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
     const date = screen.getByText('Event date');
     const venue = screen.getByText('Venue / location');
     expect(date.compareDocumentPosition(venue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

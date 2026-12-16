@@ -1,0 +1,138 @@
+/**
+ * Repeating events shown as ONE series instead of a flood of identical cards
+ * (owner request Dec 15: a weekly rehearsal with no end made 24 cards in the
+ * Calendar list and filled Home).
+ *
+ * - `seriesUpcomingDates`: the dates of a series from today on (its first date
+ *   included when it is still ahead), deleted dates left out.
+ * - `collapseSeries`: the upcoming list with each series once, on its next
+ *   date (`seriesNext` = the next dates), plus its exceptions on their own:
+ *   a date moved to another day (the one-off carries `parentEventId`, the
+ *   series keeps the old date in skip_dates) and a cancelled date (in
+ *   skip_dates with no one-off for it).
+ *
+ * Kind-agnostic: rehearsals today, resident gigs later.
+ */
+import { repeatDates, type RepeatRule } from './recurrence';
+import { isSkippedOccurrence, skippedDates } from './recurrenceSkips';
+
+export interface SeriesSource {
+  id: string | number;
+  eventId?: string;
+  date?: string;
+  is_recurring?: boolean;
+  recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
+  /** A one-off made from a series date ("Only this date"): the series' id. */
+  parentEventId?: string;
+}
+
+export type SeriesException = { kind: 'moved'; fromDate?: string } | { kind: 'cancelled' };
+
+export type SeriesEntry<T> = T & {
+  /** On a series: its next dates (the first is this entry's date). */
+  seriesNext?: string[];
+  seriesException?: SeriesException;
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayOf = (s?: string | null) => (/^\d{4}-\d{2}-\d{2}/.exec(s || '') || [''])[0];
+
+/** True when the event repeats with a rule the app can expand. */
+export const isSeries = (ev: SeriesSource): boolean => {
+  const rule = ev.recurrence_rule;
+  return !!ev.is_recurring && !!rule && !!String(rule.freq || rule.frequency || '');
+};
+
+/**
+ * The series' dates from `todayYmd` on, soonest first, at most `max`
+ * (deleted dates left out). Without an end: two years ahead, as the grid.
+ */
+export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 104): string[] {
+  const start = dayOf(ev.date);
+  if (!start || !isSeries(ev)) return [];
+  const rule = ev.recurrence_rule as RepeatRule & { count?: number };
+  const skip = new Set(skippedDates(rule));
+  // Two years past today, or past the first date for a series that starts later.
+  const from = new Date(`${start > todayYmd ? start : todayYmd}T12:00:00`);
+  const horizon = new Date(from.getFullYear() + 2, 11, 31);
+  const out: string[] = [];
+  if (start >= todayYmd && !skip.has(start)) out.push(start);
+  for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
+    if (out.length >= max) break;
+    const day = ymd(d);
+    if (day >= todayYmd && !isSkippedOccurrence(ev, day)) out.push(day);
+  }
+  return out;
+}
+
+const daysBetween = (a: string, b: string) =>
+  Math.abs(new Date(`${a}T12:00:00`).getTime() - new Date(`${b}T12:00:00`).getTime()) / 86_400_000;
+
+/**
+ * Each series once, on its next date; its moved and cancelled dates on their
+ * own. Other events pass through untouched. Only entries from `todayYmd` on
+ * (undated ones included); the caller sorts and keeps the past apart.
+ */
+export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: string, nextCount = 3): SeriesEntry<T>[] {
+  const out: SeriesEntry<T>[] = [];
+  // One-offs moved out of a series, by the series' id.
+  const movedBySeries = new Map<string, T[]>();
+  for (const ev of events) {
+    if (ev.parentEventId) {
+      const list = movedBySeries.get(ev.parentEventId) || [];
+      list.push(ev);
+      movedBySeries.set(ev.parentEventId, list);
+    }
+  }
+  // Which deleted date each moved one-off came from: the nearest one.
+  const movedFrom = new Map<T, string>();
+  const pairedSkips = new Map<string, Set<string>>();
+  for (const ev of events) {
+    if (!isSeries(ev) || !ev.eventId) continue;
+    const skips = skippedDates(ev.recurrence_rule);
+    const used = new Set<string>();
+    for (const child of movedBySeries.get(ev.eventId) || []) {
+      const to = dayOf(child.date);
+      if (!to) continue;
+      let best: string | null = null;
+      for (const s of skips) {
+        if (used.has(s)) continue;
+        if (best === null || daysBetween(s, to) < daysBetween(best, to)) best = s;
+      }
+      if (best) {
+        used.add(best);
+        movedFrom.set(child, best);
+      }
+    }
+    pairedSkips.set(ev.eventId, used);
+  }
+
+  for (const ev of events) {
+    const day = dayOf(ev.date);
+    if (isSeries(ev)) {
+      const next = seriesUpcomingDates(ev, todayYmd, nextCount);
+      if (next.length) {
+        out.push({
+          ...ev,
+          id: (next[0] === day ? ev.id : `${ev.id}-occ-${next[0]}`) as T['id'],
+          date: next[0],
+          seriesNext: next,
+        });
+      }
+      const used = (ev.eventId && pairedSkips.get(ev.eventId)) || new Set<string>();
+      for (const s of skippedDates(ev.recurrence_rule)) {
+        if (s < todayYmd || used.has(s)) continue;
+        out.push({ ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
+      }
+      continue;
+    }
+    if (day && day < todayYmd) continue;
+    if (ev.parentEventId) {
+      out.push({ ...ev, seriesException: { kind: 'moved', fromDate: movedFrom.get(ev) } });
+      continue;
+    }
+    out.push(ev);
+  }
+  return out;
+}
