@@ -8,6 +8,8 @@ import { renderHook, act } from '@testing-library/react';
  */
 type Handler = { type: string; event: string; cb: (msg: unknown) => void };
 // One entry per channel: the stage topic and, since #283, the clock topic (members' pings) of the same phone.
+/** Presence that never announces (it lags, or the channel doesn't relay it): only states and beats arrive. */
+let quietPresence = false;
 const phones: { key: string; topic: string; handlers: Handler[]; lead?: boolean }[] = [];
 /** The phone whose stage channel was made last: its clock channel (no presence key) comes right after. */
 let lastKey = '';
@@ -41,7 +43,7 @@ vi.mock('@/lib/supabase', () => ({
         // Like Supabase presence: the others hear who joined (a leader says so), and the one
         // joining hears who is already there (Stage tells "no leader here" from it).
         track: async (meta?: { lead?: boolean }) => {
-          if (!stage) return;
+          if (!stage || quietPresence) return;
           (phone as { lead?: boolean }).lead = meta?.lead === true;
           const tell = (to: typeof phone, from: typeof phone) =>
             to.handlers.filter((h) => h.type === 'presence' && h.event === 'join').forEach((h) => h.cb({ key: from.key, newPresences: [{ lead: (from as { lead?: boolean }).lead }] }));
@@ -117,7 +119,10 @@ beforeEach(() => {
   for (const k of Object.keys(skew)) delete skew[k];
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  quietPresence = false;
+});
 
 describe('useStageLive v2: the follower lands back on the playing song', () => {
   it("back from a peek, it is on the song the leader's playhead plays, even if the leader never changed song", () => {
@@ -378,3 +383,20 @@ describe('useStageLive v2: a leader that only pressed Play (follow-up 12-14)', (
     }
   });
 });
+
+describe("useStageLive: the leader's presence lags its states", () => {
+  it('a member hearing the leader\'s moves counts it here (no "left Live"), until the moves stop', () => {
+    quietPresence = true;
+    const leader = phone(true);
+    const member = phone(false);
+    act(() => leader.result.current.select(1));
+    act(() => vi.advanceTimersByTime(1_100));
+    expect(member.result.current.currentId).toBe('row-2');
+    expect(member.result.current.leaderHere).toBe(true);
+    // The leader goes quiet (no state, no beat for long): no longer here.
+    leader.unmount();
+    act(() => vi.advanceTimersByTime(12_000));
+    expect(member.result.current.leaderHere).toBe(false);
+  });
+});
+
