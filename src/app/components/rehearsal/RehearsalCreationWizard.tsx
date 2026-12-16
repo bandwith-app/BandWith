@@ -53,6 +53,8 @@ import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { recentRehearsalPlaces, type PlaceSourceEvent } from '@/lib/rehearsalPlaces';
+import { FitText, FIT } from '@/app/components/bw/FitText';
 
 interface TaskTemplateDB {
   id: string;
@@ -134,7 +136,7 @@ interface Props {
   editingEvent?: EditingEvent | null;
   onOpenPollBuilder?: () => void;
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
-  existingEvents?: PickerSourceEvents;
+  existingEvents?: Array<NonNullable<PickerSourceEvents>[number] & PlaceSourceEvent>;
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
   /** To-dos to start with (a to-do list template). */
@@ -348,6 +350,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
     [existingEvents, editingEvent?.eventId]
   );
+  // One-tap places: where this band rehearsed lately, never made-up ones (UX review Dec 15).
+  const recentPlaces = useMemo(() => recentRehearsalPlaces(existingEvents), [existingEvents]);
   useCurrency(); // re-render money labels when the band currency changes
   const { selectedBand, isAdmin } = useBand();
   const isEditing = !!editingEvent;
@@ -710,7 +714,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     if (!dateStr) return '';
     const parts = dateStr.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    return d.toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+    // The same long date as the date field ("Wed, Dec 16, 2026"), never 12/16/2026.
+    return d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   const handleTypeChange = (newType: RehearsalType) => {
@@ -971,6 +976,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   };
 
   const audienceCount = data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
+  // What happens on Create, said before it (UX review Dec 15): the others on
+  // the roster are told; you are marked as going.
+  const toldCount = data.members.filter(
+    m => m.id !== currentUserId && (data.audienceIds.length === 0 || data.audienceIds.includes(m.id))
+  ).length;
+  const whoIsToldLine = toldCount === 0
+    ? t('Only you are on this rehearsal: nobody else is told.')
+    : toldCount === 1
+      ? t('1 member gets a notification, and the rehearsal shows up in their calendar.')
+      : t('{count} members get a notification, and the rehearsal shows up in their calendar.', { count: toldCount });
   const costNumber = parseFloat(data.totalCost || '0') || 0;
   const perPerson = costNumber / Math.max(audienceCount, 1);
   const perPersonLabel = `${sym().trim()} ${Number.isInteger(perPerson) ? perPerson : perPerson.toFixed(2)}`;
@@ -1052,6 +1067,28 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         className="border-0 pb-0 h-11 text-lg font-medium normal-case tracking-normal text-foreground placeholder:text-muted-foreground/60"
       />
     </PillShell>
+  );
+
+  // The band's recent rehearsal places, then "Not booked yet" (saved as TBD:
+  // the rehearsal page asks for the place later).
+  const renderPlaceChips = () => (
+    <div className="flex flex-wrap gap-2 -mt-1">
+      {recentPlaces.map((place) => (
+        <Selector
+          key={place.name}
+          selected={data.location === place.name}
+          onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}
+        >
+          {place.name}
+        </Selector>
+      ))}
+      <Selector
+        selected={data.location === builtinText('TBD')}
+        onClick={() => setData(prev => ({ ...prev, location: builtinText('TBD'), address: '' }))}
+      >
+        {t('Not booked yet')}
+      </Selector>
+    </div>
   );
 
   const renderDateTimeFields = () => (
@@ -1223,14 +1260,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {renderLocationField(t('Search venue or studio…'))}
 
-      {/* Quick-select chips */}
-      <div className="flex flex-wrap gap-2 -mt-1">
-        {['Band HQ', 'Studio A', 'Home Studio', 'TBD'].map((loc) => (
-          <Selector key={loc} selected={data.location === builtinText(loc)} onClick={() => setData(prev => ({ ...prev, location: builtinText(loc) }))}>
-            {builtinText(loc)}
-          </Selector>
-        ))}
-      </div>
+      {renderPlaceChips()}
+      {!data.location.trim() && (
+        <p className="bw-body-sm text-muted-foreground -mt-1">{t('Add a place to go on, or tap Not booked yet.')}</p>
+      )}
 
       {renderDateTimeFields()}
 
@@ -1339,7 +1372,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             <div className="min-w-0 flex flex-col gap-0.5">
               <span className="bw-body-lg">{data.date ? formatDate(data.date) : t('Date TBD')}</span>
               <span className="bw-body-sm text-muted-foreground">
-                {data.time || '19:00'} – {endTime || '21:00'} · {data.duration || '2h'}
+                {clockRange(data.time, endTime)}{data.duration ? ` · ${data.duration}` : ''}
               </span>
             </div>
           </div>
@@ -2143,6 +2176,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     const placeCard = (
       <ComposerCard n={3} title={isAdmin ? t('Place & cost') : t('Place')} done={!!data.location.trim()}>
         {renderLocationField(t('Search venue or studio…'))}
+        {renderPlaceChips()}
         {data.address && <p className="bw-label-xs text-muted-foreground px-1 [overflow-wrap:anywhere]">{data.address}</p>}
         {isAdmin && (
           <>
@@ -2489,7 +2523,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         <header className="shrink-0 px-4 pb-3 flex flex-col gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
           <div className="flex items-center gap-3 min-h-11">
             <NavBackButton pane label={step > 0 ? t('Back') : t('Cancel')} onClick={handleBack} />
-            <h2 className="flex-1 min-w-0 bw-h1 truncate">{t('New rehearsal')}</h2>
+            <FitText as="h2" text={t('New rehearsal')} sizes={FIT.h1} maxLines={1} className="flex-1 min-w-0 bw-h1" />
             {!closeInRail && (
               <IconButton label={t('Close rehearsal wizard')} icon={<X />} variant="ghost" onClick={requestClose} />
             )}
@@ -2506,6 +2540,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
 
         {/* CTA bar */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          {step === STEPS.length - 1 && (
+            <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>
+          )}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" onClick={step > 0 ? handleBack : requestClose}>
               {step > 0 ? t('Back') : t('Cancel')}
