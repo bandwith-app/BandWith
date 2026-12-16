@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, closeUrgentPopup, fakeDate, FIXED_NOW, type App } from '../fixtures';
+import { test, expect, closeUrgentPopup, type App } from '../fixtures';
 import { openHub } from '../support/hub';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
@@ -221,7 +221,6 @@ test.describe('Count-in on two devices, one clock', () => {
 /** A second device of the band, in the same browser (the demo's live channel is a BroadcastChannel). */
 async function secondDevice(app: App): Promise<{ page: Page; other: App }> {
   const page = await app.page.context().newPage();
-  await page.addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
   await page.addLocatorHandler(page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), closeUrgentPopup);
   await page.addLocatorHandler(page.getByRole('button', { name: app.t('Close tour'), exact: true }), (b) => b.click());
   const other = {

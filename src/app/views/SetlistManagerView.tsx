@@ -495,6 +495,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
   const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
+  const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmNode, confirm] = useConfirm();
@@ -520,6 +522,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         return;
       }
       setNotice(null);
+      setImportAsReady(false);
       setImportPreview({ fileName: file.name, list });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
@@ -542,8 +545,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         bpm: p.bpm,
         duration_seconds: p.duration,
         genre: p.genre,
-        // The import is admin-only (button and RLS): straight into the library.
-        status: 'ready' as const,
+        // The import is admin-only (button and RLS). Learning unless the admin says they are ready.
+        status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
     );
@@ -1364,6 +1367,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   })}
                 </span>
               )}
+              <div className="flex items-start gap-3 pt-2">
+                <span className="flex-1 flex flex-col gap-0.5">
+                  <span className="bw-label-md text-sheet-foreground">{t('Ready to play')}</span>
+                  <span className="bw-body-sm">{importAsReady ? t('They come in as Ready.') : t('Off: they come in as Learning, so the band can check them first.')}</span>
+                </span>
+                {/* The sheet is dark: a switch in its colors (as Stage's count-in), not the light Toggle. */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={importAsReady}
+                  aria-label={t('Ready to play')}
+                  onClick={() => setImportAsReady((v) => !v)}
+                  className={cn(
+                    'inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sheet-foreground/60',
+                    importAsReady ? 'bg-sheet-foreground' : 'bg-sheet-foreground/25',
+                  )}
+                >
+                  <span className={cn('block size-6 rounded-full transition-transform', importAsReady ? 'translate-x-5 bg-sheet' : 'translate-x-0 bg-sheet-foreground')} />
+                </button>
+              </div>
             </>
           )
         }
