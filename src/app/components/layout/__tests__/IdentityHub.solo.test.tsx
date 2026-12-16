@@ -177,9 +177,28 @@ describe('Account hub: the band’s plan on the first level (owner 12-13)', () =
     expect(props.onOpenSettings).toHaveBeenCalledWith('plan');
   });
 
-  it('a member: the plan, no Upgrade', () => {
+  // UX audit 12-15, E-4 + W-5: a member gets one plain line under their band, not the card on top.
+  it('a member: the plan as one line under the band, no card, no Upgrade', () => {
     inBand('MEMBER');
-    expect(screen.getByTestId('plan-card')).toBeTruthy();
+    expect(screen.queryByTestId('plan-card')).toBeNull();
     expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
+    const row = screen.getByTestId('member-plan-row');
+    expect(row).toHaveTextContent('The Band is on Free');
+    expect(row).toHaveTextContent('Your admin manages the plan; you never pay for the band.');
+    expect(row.tagName).not.toBe('BUTTON');
+    const band = screen.getByRole('region', { name: /current band/i });
+    expect(band.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // UX audit 12-15, E-6: one status, and the row opens Settings → Notifications (no master switch here).
+  it('notifications: a row with the status that opens Settings, no switch', () => {
+    const props = inBand('MEMBER');
+    expect(screen.queryByRole('switch', { name: 'Notifications' })).toBeNull();
+    const row = screen.getByRole('button', { name: /Notifications/ });
+    expect(row).toHaveTextContent('Push and email on');
+    fireEvent.click(row);
+    expect(props.onOpenSettings).toHaveBeenCalledWith('notifications');
+    // The theme is in Settings only.
+    expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull();
   });
 });

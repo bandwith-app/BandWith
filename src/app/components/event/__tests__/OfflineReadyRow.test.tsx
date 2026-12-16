@@ -48,4 +48,13 @@ describe('Offline ready: when it was saved', () => {
     render(<OfflineReadyRow pack={{ ...pack([file('f2', 'Bass.pdf')]), savedAt: at.toISOString() } as never} userId="u1" event={{ id: 'e1' }} online />);
     expect(screen.getByText('Offline ready · updated 9:41 AM')).toBeTruthy();
   });
+
+  // Audit 12-15 C-19: offline and not saved, the row told you to download with no button to do it.
+  it('offline, not on this device: says to connect, no Download', () => {
+    render(<OfflineReadyRow pack={null} userId="u1" event={{ id: 'e1' }} online={false} />);
+    expect(screen.getByText('Not on this device yet')).toBeTruthy();
+    expect(screen.getByText('Connect to the internet to save it for Live.')).toBeTruthy();
+    expect(screen.queryByText(/^Download lyrics/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Download for offline/ })).toBeNull();
+  });
 });

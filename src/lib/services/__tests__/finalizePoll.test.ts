@@ -156,3 +156,20 @@ describe('finalizePollIntoRehearsal (notification)', () => {
     expect(rows[0].body).toBe('Rehearsal locked in for Tue, Dec 1 at 20:00 (Studio).');
   });
 });
+
+// UX review Dec 15: locking in a date gave the rehearsal a made-up place
+// ("Band Practice Space") and a filler note ("Scheduled via Band
+// Availability Poll").
+describe('finalizePollIntoRehearsal (nothing made up)', () => {
+  const created = () => (createEvent.mock.calls[0] as unknown[])[0] as { venue_name: string; notes: string | null };
+
+  it('no place given: the rehearsal is TBD, the page asks for it later', async () => {
+    await finalizePollIntoRehearsal({ ...args, location: '  ' });
+    expect(created().venue_name).toBe('TBD');
+  });
+
+  it('no note given: the rehearsal has none', async () => {
+    await finalizePollIntoRehearsal(args);
+    expect(created().notes ?? null).toBeNull();
+  });
+});

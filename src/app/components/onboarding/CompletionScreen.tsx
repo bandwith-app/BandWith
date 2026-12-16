@@ -74,13 +74,13 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
                 {t('Invite your bandmates')}
               </PillButton>
               <PillButton variant="outline" onClick={onComplete} loading={loading} aria-busy={loading}>
-                {t('Go to dashboard')}
+                {t('Go to Home')}
               </PillButton>
             </>
           ) : (
             <>
               <PillButton onClick={onComplete} loading={loading} aria-busy={loading} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
-                {error ? t('Try again') : t('Go to dashboard')}
+                {error ? t('Try again') : t('Go to Home')}
               </PillButton>
               {canInvite && !error && (
                 <PillButton variant="ghost" size="sm" onClick={() => setInviteOpen(true)} disabled={loading}>
@@ -157,6 +157,12 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
             <InvitedRow key={invite.email} email={invite.email} sent={!!sentInvites[invite.email]} url={sentInvites[invite.email]?.inviteUrl ?? null} band={bandData?.name} />
           ))}
         </ul>
+      )}
+      {/* What happens next for the people invited. */}
+      {canInvite && invites.length > 0 && (
+        <p className="bw-body-sm text-muted-foreground">
+          {t('They get an email with a link to join. Until then they show as Invited in Band members.')}
+        </p>
       )}
 
       {/* Signed-in chip */}

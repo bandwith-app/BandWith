@@ -10,14 +10,19 @@
  * is no device check a page can trust, and closing the tab of a shared
  * computer is what signing out is for, so the web never locks.
  *
- * The setting is per device (Settings › Privacy & account › App lock), on by
- * default, like the theme and the language.
+ * The setting is per device (Settings › Privacy & account › App lock), like
+ * the theme and the language. It is off until the user says yes (UX audit
+ * 12-15, E-12): after the first sign-in on a phone one sheet asks "Lock
+ * BandWith with Face ID?" (useAppLockAsk). Installs that had the lock on by
+ * default before keep it on (adoptLegacyAppLock).
  */
 import { useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { isDemoMode } from '@/lib/supabase';
 
 const KEY = 'bw-app-lock-v1';
+/** Set on the first launch with the opt-in lock; before it, no answer meant "on". */
+const ADOPTED = 'bw-app-lock-optin-v2';
 const CHANGED = 'bw:app-lock';
 
 /** Set once the user has unlocked (or signed in) in this run of the app. */
@@ -25,13 +30,35 @@ let unlockedThisRun = false;
 
 export const appLockSupported = (): boolean => Capacitor.isNativePlatform() && !isDemoMode;
 
-const readEnabled = (): boolean => {
+const readStored = (): 'on' | 'off' | null => {
   try {
-    return localStorage.getItem(KEY) !== 'off';
+    const v = localStorage.getItem(KEY);
+    return v === 'on' || v === 'off' ? v : null;
   } catch {
-    return true;
+    return 'off';
   }
 };
+
+const readEnabled = (): boolean => readStored() === 'on';
+
+/**
+ * Once per install, on the first launch of the opt-in lock: an account that
+ * was already signed in had the lock on by default, so it keeps it (a silent
+ * "off" would drop a protection it had). A fresh install, or one signed out,
+ * gets the question instead.
+ */
+export const adoptLegacyAppLock = (hadSavedSession: boolean) => {
+  try {
+    if (localStorage.getItem(ADOPTED)) return;
+    localStorage.setItem(ADOPTED, '1');
+    if (hadSavedSession && localStorage.getItem(KEY) === null) localStorage.setItem(KEY, 'on');
+  } catch {
+    /* storage blocked: no lock, no question */
+  }
+};
+
+/** Native, signed in, never answered on this device: the question is due. */
+export const appLockAskDue = (): boolean => appLockSupported() && readStored() === null;
 
 export const isAppLockEnabled = (): boolean => appLockSupported() && readEnabled();
 
@@ -63,10 +90,9 @@ if (typeof window !== 'undefined') syncPrivacyCover();
 
 export const setAppLockEnabled = (on: boolean) => {
   try {
-    if (on) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, 'off');
+    localStorage.setItem(KEY, on ? 'on' : 'off');
   } catch {
-    /* storage blocked: stays on */
+    /* storage blocked: stays off */
   }
   try {
     window.dispatchEvent(new Event(CHANGED));
