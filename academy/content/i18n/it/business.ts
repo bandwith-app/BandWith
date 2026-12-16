@@ -36,6 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
+        { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una piccola freccia in giù che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
         { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
@@ -336,7 +337,7 @@ const business: AreaText = {
             "Tocca **Anteprima e invio**, controlla il PDF, poi tocca **Invia al cliente**. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
           ],
         },
-        { type: "p", text: "La schermata di condivisione conferma con “Email inviata a {email}”. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
+        { type: "p", text: "Appena l’email è partita, la schermata di condivisione mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
         { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },

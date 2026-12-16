@@ -125,6 +125,8 @@ interface HomeViewProps {
   onOpenQuote?: (quoteId: string) => void;
   /** Members: "My money", their own pay in this band (a gig to show first). */
   onOpenMyMoney?: (eventId?: string) => void;
+  /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
+  onExtendSeries?: (eventId: string) => void;
 }
 
 const formatEventTime = (timeStr?: string): string => {
@@ -268,6 +270,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onReviewPayouts,
   onOpenQuote,
   onOpenMyMoney,
+  onExtendSeries,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -737,6 +740,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onFollowUp: () => setExpandedCard('quotes'),
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
+    onExtendSeries,
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     onPractise: (songId) => {
       if (contextBand?.id) void openSongPage(songId, contextBand.id);
