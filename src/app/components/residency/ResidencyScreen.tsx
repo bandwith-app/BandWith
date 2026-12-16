@@ -1,0 +1,535 @@
+/**
+ * A residency's page (migration 250): every night with its status chips,
+ * edit all upcoming nights (time, lineup, fees) with a confirmation that
+ * counts what changes and what stays, cancel one night, end early, extend,
+ * and for admins the money per month (mark a night or a whole month paid).
+ * Members see their own nights, their own fee and the logistics only.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import { Repeat } from '@/app/components/icons';
+import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { Segmented } from '@/app/components/composer/Composer';
+import { DatePicker } from '@/app/components/ui/DatePicker';
+import { TimePicker } from '@/app/components/ui/TimePicker';
+import { cn } from '@/app/components/ui/utils';
+import { clockLabel } from '@/lib/clock';
+import { currencySymbol } from '@/lib/currency';
+import { dateName, intlLocale, useT } from '@/lib/i18n';
+import {
+  daysUntil,
+  residencyDayText,
+  residencyDaysText,
+  residencyEndsSoon,
+  residencyErrorText,
+  residencyExtensionDates,
+  residencyMonths,
+  residencyNightState,
+  residencySummary,
+} from '@/lib/residency';
+import {
+  cancelNight,
+  endResidency,
+  extendResidency,
+  loadResidency,
+  markNightsPaid,
+  updateResidency,
+  type LoadedResidency,
+  type ResidencyChanges,
+  type ResidencyNightRow,
+} from '@/lib/services/residency';
+import { todayLocal } from '@/lib/dates';
+import { useSystemBack } from '@/lib/backStack';
+
+export interface ResidencyScreenProps {
+  seriesId: string;
+  isAdmin: boolean;
+  currentUserId?: string | null;
+  /** Names for the lineup (user id → name). */
+  names: Record<string, string>;
+  onClose: () => void;
+  onOpenNight?: (eventId: string) => void;
+  onNotify?: (message: string) => void;
+  /** Overrides today (tests). */
+  today?: string;
+}
+
+const day = (s: string) => new Date(`${s}T00:00:00`);
+
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, today: todayProp }) => {
+  const t = useT();
+  const today = todayProp ?? todayLocal();
+  const [data, setData] = useState<LoadedResidency | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
+  const [busy, setBusy] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+
+  // System Back closes an open sheet first, then the page.
+  useSystemBack(true, () => {
+    if (sheet) setSheet(null);
+    else onClose();
+    return true;
+  });
+
+  const reload = useCallback(async () => {
+    const r = await loadResidency(seriesId, { admin: isAdmin, userId: currentUserId });
+    if (r.error || !r.data) setLoadError(residencyErrorText(r.error?.message));
+    else {
+      setLoadError(null);
+      setData(r.data);
+    }
+  }, [seriesId, isAdmin, currentUserId]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const s = data?.series;
+  const sym = currencySymbol(s?.currency || 'USD');
+  const money = (n: number) => `${sym}${n.toLocaleString(intlLocale(), { maximumFractionDigits: 2 })}`;
+  const nights = useMemo(() => data?.nights ?? [], [data]);
+  const upcoming = nights.filter((n) => n.date >= today);
+  const past = nights.filter((n) => n.date < today);
+  const live = (n: ResidencyNightRow) => !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase());
+  const lastNight = [...nights].filter(live).map((n) => n.date).sort().pop() ?? s?.end_date ?? null;
+  const months = residencyMonths((showPast ? nights : upcoming).map((n) => ({ ...n, fee: n.fee, paid: n.paid })));
+
+  const timeText = (start?: string | null, end?: string | null) =>
+    [start ? clockLabel(start.slice(0, 5)) : null, end ? clockLabel(end.slice(0, 5)) : null].filter(Boolean).join(' – ');
+
+  const togglePaid = async (ids: string[], paid: boolean) => {
+    setBusy(true);
+    const { error } = await markNightsPaid(ids, paid, today);
+    setBusy(false);
+    if (error) onNotify?.(t('Something went wrong. Please try again.'));
+    await reload();
+  };
+
+  if (!data || !s) {
+    return (
+      <Shell onClose={onClose} title={t('Residency')}>
+        <p className="bw-body-md text-muted-foreground px-1">{loadError ?? t('Loading…')}</p>
+      </Shell>
+    );
+  }
+
+  const endsSoon = isAdmin && residencyEndsSoon(today, lastNight, s.status);
+
+  return (
+    <Shell onClose={onClose} title={s.title}>
+      <div className="flex flex-col gap-1">
+        <span className="bw-label-sm text-muted-foreground inline-flex items-center gap-1.5">
+          <Repeat className="w-3.5 h-3.5" aria-hidden />
+          {t('Residency')} · {s.venue_name || s.title} · {residencyDaysText(s.weekdays)}
+        </span>
+        <span className="bw-body-md text-foreground">
+          {[timeText(s.start_time, s.end_time), lastNight ? `${residencyDayText(s.start_date)} – ${residencyDayText(lastNight)}` : null].filter(Boolean).join(' · ')}
+        </span>
+        {s.status === 'ended' && <span className="bw-body-sm text-muted-foreground">{t('Ended early. Past nights are kept.')}</span>}
+      </div>
+
+      {endsSoon && lastNight && (
+        <Card className="flex flex-col gap-3 p-4" data-testid="residency-ends-soon">
+          <p className="bw-label-md">
+            {daysUntil(today, lastNight) <= 0
+              ? t('This residency ends tonight: extend?')
+              : t('This residency ends in {n} days: extend?', { n: daysUntil(today, lastNight) })}
+          </p>
+          <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setSheet('extend')}>
+            {t('Extend')}
+          </PillButton>
+        </Card>
+      )}
+
+      {isAdmin && s.status !== 'ended' && (
+        <div className="flex flex-wrap gap-2">
+          <Selector size="md" selected={false} onClick={() => setSheet('edit')}>
+            {t('Edit all upcoming nights')}
+          </Selector>
+          <Selector size="md" selected={false} onClick={() => setSheet('extend')}>
+            {t('Extend')}
+          </Selector>
+          <Selector size="md" selected={false} onClick={() => setSheet('end')}>
+            {t('End early')}
+          </Selector>
+        </div>
+      )}
+
+      {past.length > 0 && (
+        <Selector size="sm" selected={showPast} onClick={() => setShowPast((v) => !v)}>
+          {t('Show past nights ({n})', { n: past.length })}
+        </Selector>
+      )}
+
+      {months.map((m) => {
+        const unpaid = m.nights.filter((n) => live(n) && n.paid === false && n.date <= today).map((n) => n.id);
+        return (
+          <section key={m.month} className="flex flex-col gap-2" aria-label={dateName(day(`${m.month}-01`), { month: 'long', year: 'numeric' })}>
+            <div className="flex items-baseline justify-between gap-2 pt-2">
+              <h2 className="bw-h4 capitalize">{dateName(day(`${m.month}-01`), { month: 'long', year: 'numeric' })}</h2>
+              {isAdmin && m.total > 0 && (
+                <span className="bw-body-sm text-muted-foreground" data-testid={`month-total-${m.month}`}>
+                  {t('{amount} · {paid} of {n} paid', { amount: money(m.total), paid: m.paidCount, n: m.count })}
+                </span>
+              )}
+            </div>
+            {isAdmin && unpaid.length > 0 && (
+              <PillButton variant="outline" size="sm" fullWidth={false} disabled={busy} onClick={() => togglePaid(unpaid, true)}>
+                {t('Mark the month paid ({n} nights)', { n: unpaid.length })}
+              </PillButton>
+            )}
+            <ul className="flex flex-col divide-y divide-border">
+              {m.nights.map((n) => {
+                const st = residencyNightState({ id: n.id, date: n.date, status: n.status, setlistId: n.setlist_id, lineup: n.lineup.map((l) => ({ userId: l.user_id, status: l.status })), deputiesFor: n.deputies_for, fee: n.fee, paid: n.paid });
+                const mine = n.lineup.find((l) => l.user_id === currentUserId);
+                const sameTime = (n.start_time ?? null) === (s.start_time ?? null) && (n.end_time ?? null) === (s.end_time ?? null);
+                return (
+                  <li key={n.id} className={cn('flex items-center gap-3 py-3', st.cancelled && 'opacity-60')} data-testid="residency-night">
+                    <button type="button" className="flex-1 min-w-0 flex flex-col items-start gap-1 text-left" onClick={() => onOpenNight?.(n.id)} disabled={st.cancelled}>
+                      <span className="bw-label-md">
+                        {dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' })}
+                        {!sameTime && n.start_time ? <span className="text-muted-foreground"> · {timeText(n.start_time, n.end_time)}</span> : null}
+                      </span>
+                      <span className="flex flex-wrap gap-1.5">
+                        {st.cancelled ? (
+                          <Tag variant="outline">{t('Cancelled')}</Tag>
+                        ) : isAdmin ? (
+                          <>
+                            {st.missing > 0 ? (
+                              <Tag variant="accent">{st.missing === 1 ? t('Missing 1 musician') : t('Missing {n} musicians', { n: st.missing })}</Tag>
+                            ) : st.waiting > 0 ? (
+                              <Tag variant="outline">{t('{n} not answered', { n: st.waiting })}</Tag>
+                            ) : (
+                              <Tag variant="outline">{t('Lineup complete')}</Tag>
+                            )}
+                            {st.setlistReady && <Tag variant="outline">{t('Setlist ready')}</Tag>}
+                            {st.paid && <Tag variant="outline">{t('Paid')}</Tag>}
+                          </>
+                        ) : (
+                          <>
+                            <Tag variant="outline">
+                              {String(mine?.status || '').toLowerCase() === 'declined' ? t("Can't make it") : String(mine?.status || '').toLowerCase() === 'confirmed' ? t("I'm in") : t('Not answered')}
+                            </Tag>
+                            {st.setlistReady && <Tag variant="outline">{t('Setlist ready')}</Tag>}
+                            {n.fee != null && n.fee > 0 && <Tag variant="outline">{t('Your fee {amount}', { amount: money(n.fee) })}</Tag>}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                    {isAdmin && !st.cancelled && n.fee != null && (
+                      <Selector size="sm" selected={!!n.paid} onClick={() => togglePaid([n.id], !n.paid)} ariaLabel={n.paid ? t('Paid: tap to undo') : t('Mark paid')}>
+                        {n.paid ? t('Paid') : t('Mark paid')}
+                      </Selector>
+                    )}
+                    {isAdmin && !st.cancelled && n.date >= today && (
+                      <Selector size="sm" selected={false} onClick={() => setSheet({ cancel: n })} ariaLabel={t('Cancel this night')}>
+                        {t('Cancel')}
+                      </Selector>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+
+      {upcoming.length === 0 && !showPast && <p className="bw-body-md text-muted-foreground">{t('No upcoming nights.')}</p>}
+
+      {sheet === 'edit' && (
+        <EditUpcomingSheet
+          data={data}
+          names={names}
+          today={today}
+          onClose={() => setSheet(null)}
+          onDone={async (msg) => {
+            setSheet(null);
+            onNotify?.(msg);
+            await reload();
+          }}
+        />
+      )}
+      {sheet === 'end' && (
+        <EndSheet
+          nights={nights.filter(live)}
+          today={today}
+          onClose={() => setSheet(null)}
+          onConfirm={async (last) => {
+            const r = await endResidency(s.id, last);
+            if (r.error) return residencyErrorText(r.error.message);
+            setSheet(null);
+            onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
+            await reload();
+            return null;
+          }}
+        />
+      )}
+      {sheet === 'extend' && lastNight && (
+        <ExtendSheet
+          weekdays={s.weekdays}
+          lastNight={lastNight}
+          today={today}
+          venue={s.venue_name}
+          onClose={() => setSheet(null)}
+          onConfirm={async (until) => {
+            const r = await extendResidency(s.id, until);
+            if (r.error) return residencyErrorText(r.error.message);
+            setSheet(null);
+            onNotify?.(t('{n} nights added. The lineup gets one invite.', { n: r.data?.nights ?? 0 }));
+            await reload();
+            return null;
+          }}
+        />
+      )}
+      {sheet && typeof sheet === 'object' && (
+        <BwSheet open onClose={() => setSheet(null)} title={t('Cancel this night?')}>
+          <div className="flex flex-col gap-4">
+            <p className="bw-body-md">
+              {t('{date} is cancelled for everyone on its lineup, and they are told. The other nights stay as they are.', {
+                date: dateName(day(sheet.cancel.date), { weekday: 'long', month: 'long', day: 'numeric' }),
+              })}
+            </p>
+            <PillButton
+              variant="danger"
+              loading={busy}
+              onClick={async () => {
+                setBusy(true);
+                const { error } = await cancelNight(sheet.cancel.id);
+                setBusy(false);
+                if (error) return onNotify?.(t('Something went wrong. Please try again.'));
+                setSheet(null);
+                await reload();
+              }}
+            >
+              {t('Cancel this night')}
+            </PillButton>
+          </div>
+        </BwSheet>
+      )}
+    </Shell>
+  );
+};
+
+const Shell: React.FC<{ onClose: () => void; title: string; children: React.ReactNode }> = ({ onClose, title, children }) => (
+  <motion.div
+    initial={{ x: '100%' }}
+    animate={{ x: 0 }}
+    exit={{ x: '100%' }}
+    transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+    className="bw-pane-hub fixed inset-0 z-[95] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+    style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+    data-testid="residency-screen"
+  >
+    <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
+      <div className="h-14 flex items-center gap-3">
+        <BackButton onClick={onClose} />
+        <h1 className="bw-h2 flex-1 min-w-0 truncate">{title}</h1>
+      </div>
+    </header>
+    <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[700px] w-full mx-auto">{children}</div>
+  </motion.div>
+);
+
+// ── Edit all upcoming nights ────────────────────────────────────────────────
+const EditUpcomingSheet: React.FC<{
+  data: LoadedResidency;
+  names: Record<string, string>;
+  today: string;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}> = ({ data, names, today, onClose, onDone }) => {
+  const t = useT();
+  const s = data.series;
+  const feeOf = (uid: string) => data.fees?.fees.find((f) => f.user_id === uid)?.fee;
+  const [start, setStart] = useState((s.start_time || '').slice(0, 5));
+  const [end, setEnd] = useState((s.end_time || '').slice(0, 5));
+  const [nightFee, setNightFee] = useState(data.fees?.night_fee != null ? String(data.fees.night_fee) : '');
+  const [lineup, setLineup] = useState<Record<string, string>>(() =>
+    Object.fromEntries(data.members.map((m) => [m.user_id, feeOf(m.user_id) != null ? String(feeOf(m.user_id)) : ''])),
+  );
+  const [count, setCount] = useState<{ changed: number; kept: number; nights: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const sym = currencySymbol(s.currency || 'USD');
+  const people = [...new Set([...data.members.map((m) => m.user_id), ...Object.keys(names)])];
+  const nameOf = (uid: string) => names[uid] || t('Member');
+
+  const changes = (): ResidencyChanges => {
+    const c: ResidencyChanges = {};
+    if (start !== (s.start_time || '').slice(0, 5) || end !== (s.end_time || '').slice(0, 5)) {
+      c.start_time = start || null;
+      c.end_time = end || null;
+    }
+    const nf = nightFee.trim() ? Number(nightFee) : 0;
+    if (nf !== Number(data.fees?.night_fee || 0)) c.night_fee = nf;
+    const before = data.members.map((m) => `${m.user_id}:${Number(feeOf(m.user_id) || 0)}`).sort().join();
+    const after = Object.entries(lineup).map(([u, f]) => `${u}:${Number(f || 0)}`).sort().join();
+    if (before !== after) {
+      c.lineup = Object.entries(lineup).map(([u, f]) => ({ user_id: u, role: data.members.find((m) => m.user_id === u)?.role ?? null, fee: f.trim() ? Number(f) : null }));
+    }
+    return c;
+  };
+
+  const review = async () => {
+    const c = changes();
+    if (Object.keys(c).length === 0) return onClose();
+    setBusy(true);
+    setError(null);
+    const r = await updateResidency(s.id, c, false, today);
+    setBusy(false);
+    if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
+    setCount(r.data);
+  };
+  const apply = async () => {
+    setBusy(true);
+    const r = await updateResidency(s.id, changes(), true, today);
+    setBusy(false);
+    if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
+    onDone(t('{n} upcoming nights updated.', { n: r.data.changed }));
+  };
+
+  return (
+    <BwSheet open onClose={onClose} title={t('Edit all upcoming nights')} tone="light">
+      {count ? (
+        <div className="flex flex-col gap-4" data-testid="residency-edit-confirm">
+          <p className="bw-label-md">
+            {count.changed === 1 ? t('1 upcoming night changes.') : t('{n} upcoming nights change.', { n: count.changed })}
+          </p>
+          {count.kept > 0 && (
+            <p className="bw-body-md text-muted-foreground">
+              {count.kept === 1
+                ? t('1 night you edited on its own keeps its own values.')
+                : t('{n} nights you edited on their own keep their own values.', { n: count.kept })}
+            </p>
+          )}
+          <p className="bw-body-sm text-muted-foreground">{t('Each musician concerned gets one notice, not one per night.')}</p>
+          {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+          <PillButton loading={busy} disabled={count.changed === 0} onClick={apply}>
+            {count.changed === 1 ? t('Change 1 night') : t('Change {n} nights', { n: count.changed })}
+          </PillButton>
+          <PillButton variant="outline" onClick={() => setCount(null)}>
+            {t('Back')}
+          </PillButton>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
+              {t('Starts at')}
+              <TimePicker id="residency-edit-start" value={start} onChange={setStart} />
+            </label>
+            <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
+              {t('Ends at')}
+              <TimePicker id="residency-edit-end" value={end} onChange={setEnd} allowEmpty emptyLabel={t('Not set')} />
+            </label>
+          </div>
+          <PillField label={t('The venue pays per night')} type="number" inputMode="decimal" value={nightFee} onChange={(e) => setNightFee(e.target.value)} icon={<span className="bw-body-lg text-muted-foreground w-5 text-center">{sym}</span>} />
+          <div className="flex flex-col gap-2">
+            <span className="bw-label-sm text-muted-foreground">{t("Who's playing")}</span>
+            {people.map((uid) => {
+              const on = uid in lineup;
+              return (
+                <div key={uid} className="flex items-center gap-3 min-h-[48px]">
+                  <Selector size="md" selected={on} onClick={() => setLineup((l) => { const n = { ...l }; if (on) delete n[uid]; else n[uid] = ''; return n; })}>
+                    {nameOf(uid)}
+                  </Selector>
+                  {on && (
+                    <label className="ml-auto flex items-center gap-1 h-10 px-3 rounded-full bg-field border border-border">
+                      <span className="bw-body-md text-muted-foreground">{sym}</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        aria-label={t('Fee per night for {name}', { name: nameOf(uid) })}
+                        value={lineup[uid]}
+                        onChange={(e) => setLineup((l) => ({ ...l, [uid]: e.target.value }))}
+                        className="w-14 bg-transparent text-right bw-label-md focus:outline-none"
+                      />
+                    </label>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+          <PillButton loading={busy} onClick={review}>
+            {t('Review changes')}
+          </PillButton>
+        </div>
+      )}
+    </BwSheet>
+  );
+};
+
+// ── End early ───────────────────────────────────────────────────────────────
+const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: () => void; onConfirm: (last: string) => Promise<string | null> }> = ({ nights, today, onClose, onConfirm }) => {
+  const t = useT();
+  const dates = nights.map((n) => n.date).sort();
+  const pastOnes = dates.filter((d) => d < today);
+  const [last, setLast] = useState<string>(pastOnes[pastOnes.length - 1] ?? dates[0] ?? today);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const after = dates.filter((d) => d > last).length;
+  return (
+    <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
+          {t('Last night played')}
+          <select value={last} onChange={(e) => setLast(e.target.value)} className="h-12 px-4 rounded-full bg-field border border-border bw-body-md text-foreground">
+            {dates.map((d) => (
+              <option key={d} value={d}>
+                {dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="bw-body-md">
+          {after === 1 ? t('The 1 night after it is cancelled; the nights up to it are kept. The band is told once.') : t('The {n} nights after it are cancelled; the nights up to it are kept. The band is told once.', { n: after })}
+        </p>
+        {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+        <PillButton variant="danger" loading={busy} disabled={after === 0} onClick={async () => { setBusy(true); setError(await onConfirm(last)); setBusy(false); }}>
+          {after === 1 ? t('Cancel 1 night') : t('Cancel {n} nights', { n: after })}
+        </PillButton>
+      </div>
+    </BwSheet>
+  );
+};
+
+// ── Extend ──────────────────────────────────────────────────────────────────
+const ExtendSheet: React.FC<{
+  weekdays: number[];
+  lastNight: string;
+  today: string;
+  venue: string | null;
+  onClose: () => void;
+  onConfirm: (until: { endDate?: string | null; count?: number | null }) => Promise<string | null>;
+}> = ({ weekdays, lastNight, today, venue, onClose, onConfirm }) => {
+  const t = useT();
+  const [mode, setMode] = useState<'date' | 'count'>('count');
+  const [until, setUntil] = useState('');
+  const [count, setCount] = useState('8');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const target = mode === 'date' ? { endDate: until || null } : { count: count.trim() ? Number(count) : null };
+  const ext = residencyExtensionDates(weekdays, lastNight, today, target);
+  return (
+    <BwSheet open onClose={onClose} title={t('Extend the residency')} tone="light">
+      <div className="flex flex-col gap-4">
+        <p className="bw-body-md text-muted-foreground">{t('Same days, time and lineup, after the last night.')}</p>
+        <Segmented label={t('Until')} value={mode} onChange={setMode} options={[{ value: 'count', label: t('A number of nights') }, { value: 'date', label: t('A last date') }]} />
+        {mode === 'date' ? (
+          <DatePicker id="residency-extend-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+        ) : (
+          <PillField label={t('Number of nights')} hideLabel type="number" inputMode="numeric" min={1} max={104} value={count} onChange={(e) => setCount(e.target.value)} />
+        )}
+        <p className="bw-label-md" aria-live="polite" data-testid="residency-extend-summary">
+          {ext.error ? residencyErrorText(ext.error) : residencySummary(ext.dates, weekdays, venue)}
+        </p>
+        {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+        <PillButton loading={busy} disabled={!!ext.error} onClick={async () => { setBusy(true); setError(await onConfirm(target)); setBusy(false); }}>
+          {ext.dates.length ? t('Add {n} nights', { n: ext.dates.length }) : t('Extend')}
+        </PillButton>
+      </div>
+    </BwSheet>
+  );
+};

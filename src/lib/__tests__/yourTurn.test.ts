@@ -136,4 +136,35 @@ describe('yourTurn', () => {
     );
     expect(items.map((i) => i.id)).toEqual(['quote-old']);
   });
+
+  describe('residencies (250)', () => {
+    // Every Fri & Sat at the Blue Note from Dec 4; I'm invited to all nights.
+    const nights = ['2026-12-04', '2026-12-05', '2026-12-11', '2026-12-12'].map((d, i) =>
+      gig(`n${i + 1}`, d, { series_id: 's1', venue_name: 'Blue Note', title: 'Blue Note' }),
+    );
+    const pendingFor = (who: string) =>
+      Object.fromEntries(nights.map((n) => [n.id, [{ name: 'Leo Drums', userId: who, status: 'pending' }]]));
+
+    it('a member is asked once for the whole residency, from its first night', () => {
+      const items = yourTurn(base({ isAdmin: false, events: [...nights, gig('e9', '2026-12-06')], lineups: { ...pendingFor(ME), e9: [{ name: 'Me', userId: ME, status: 'pending' }] } }));
+      expect(items.filter((i) => i.kind === 'rsvp').map((i) => i.id)).toEqual(['rsvp-n1', 'rsvp-e9']);
+      const first = items[0];
+      expect(first.kind === 'rsvp' && first.event.seriesId).toBe('s1');
+    });
+
+    it('admins see one "hasn\'t answered" row per residency', () => {
+      const items = yourTurn(base({ events: nights, lineups: pendingFor('u-leo') }));
+      expect(items.filter((i) => i.kind === 'lineup').map((i) => i.id)).toEqual(['lineup-n1']);
+    });
+
+    it('admins are asked to extend from 14 days before the last night', () => {
+      const early = yourTurn(base({ today: '2026-11-27', events: nights }));
+      expect(early.some((i) => i.kind === 'residency_end')).toBe(false);
+      const items = yourTurn(base({ today: '2026-11-28', events: nights }));
+      expect(items.filter((i) => i.kind === 'residency_end')).toEqual([
+        { kind: 'residency_end', id: 'residency-end-s1', seriesId: 's1', title: 'Blue Note', last: '2026-12-12', days: 14, sortKey: '2026-12-12' },
+      ]);
+      expect(yourTurn(base({ isAdmin: false, events: nights })).some((i) => i.kind === 'residency_end')).toBe(false);
+    });
+  });
 });

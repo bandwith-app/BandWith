@@ -137,7 +137,7 @@ export const StageSetEnd: React.FC<{
         <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>
       </div>
       <button type="button" onClick={onExit} className="min-h-14 px-6 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
-        {t('Exit live')}
+        {t('Exit Live')}
       </button>
     </div>
   );
