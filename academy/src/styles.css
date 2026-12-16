@@ -458,3 +458,6 @@ tbody td:first-child { font-weight: 600; }
 .symbols__row { display: contents; }
 .symbols__row dt { display: flex; justify-content: center; min-width: 2.75em; font-size: 1.1em; white-space: nowrap; }
 .symbols__row dd { margin: 0; }
+
+/* App icons inside guide text (:x: :check: :refresh: :play:, ./inlineIcons). */
+.ico-inline { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.17em; margin: 0 0.08em; }

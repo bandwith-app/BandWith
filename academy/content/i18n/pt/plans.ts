@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Ver o plano da sua banda",
-    summary: "Ajustes › Plano mostra o plano da banda, o que ela usa e o que você pode fazer em seguida.",
+    summary: "O cartão do plano no topo do menu mostra aos admins o plano da banda; toque nele para ver o que a banda usa e o que você pode fazer em seguida. Os membros o veem como uma linha.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["plano", "ajustes", "configurações", "uso", "medidor", "armazenamento usado", "eventos com clientes", "admins", "assinatura"],
@@ -69,11 +69,11 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Abra o menu (a última aba) e toque em **Ajustes e conta**.",
-          "Toque em **Plano**. A linha mostra o plano da banda em que você está.",
+          "Abra o menu (a última aba). Os admins veem o cartão escuro **O plano da sua banda** logo abaixo do perfil, com o plano da banda em que estão. Os membros veem, em vez disso, uma linha em **Configurações**: o plano da banda e que o admin cuida dele.",
+          "Toque no cartão. Para um admin de uma banda Free, ele mostra **Mudar para Pro**.",
         ],
       },
-      { type: "shot", id: "plans-screen", caption: "Ajustes › Plano para um admin no Free: o teste, o pagamento e o que a banda usa." },
+      { type: "shot", id: "plans-screen", caption: "O plano para um admin no Free: o teste, o pagamento e o que a banda usa." },
       {
         type: "list",
         title: "O que a tela mostra",
@@ -173,7 +173,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Abra **Ajustes e conta › Plano** na banda que precisa do plano.",
-          "Em **Escolher Pro para esta banda** (ou **Escolher Bandleader**), toque em **Mensal** ou **Anual**. Nos apps para celular e tablet, os botões mostram o preço da loja.",
+          "Em **Escolher Pro para esta banda** (ou **Escolher Bandleader**), toque no botão mensal ou no anual. Cada um mostra seu preço; na web o anual também diz quanto você economiza. Impostos, se houver, aparecem antes de pagar. Enquanto o preço carrega, os botões dizem **Mensal** e **Anual**.",
           "Pague na janela que abre. O preço e os eventuais impostos aparecem ali antes de você pagar.",
           "De volta ao app, o plano muda em poucos instantes.",
         ],

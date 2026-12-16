@@ -13,6 +13,7 @@ import {
   Lock,
   Upload,
   Image,
+  Edit3,
   FileSignature,
   ChevronDown,
   X,
@@ -62,6 +63,8 @@ interface BandPricingModalProps {
   bandId?: string;
   initialTab?: PricingModalTabType;
   onSaved?: (settings: BandPricingSettings) => void;
+  /** Name, tagline and logo are edited in one place, the band's details: this opens them. */
+  onEditBandDetails?: () => void;
 }
 
 type TabType = PricingModalTabType;
@@ -273,17 +276,14 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   bandId = 'default',
   initialTab = 'rates',
   onSaved,
+  onEditBandDetails,
 }) => {
   const t = useT();
   const { isAdmin, selectedBand, refreshBands } = useBand();
   const effectiveBandId = bandId !== 'default' ? bandId : (selectedBand?.id || 'default');
 
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
-  const [bandName, setBandName] = useState(selectedBand?.name || '');
-  const [bandDescription, setBandDescription] = useState(selectedBand?.description || '');
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
-  // "Remove logo" was pressed in this visit: Save then takes the logo off the band too (12-06).
-  const logoRemovedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -350,9 +350,6 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   useEffect(() => {
     if (isOpen && effectiveBandId) {
-      logoRemovedRef.current = false;
-      setBandName(selectedBand?.name || '');
-      setBandDescription(selectedBand?.description || '');
       getBandPricing(effectiveBandId).then((res) => {
         setSettings({
           ...res,
@@ -377,22 +374,6 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       : quoteTaxCountry(settings.country, settings.currency)
         ? quoteTaxText(t, { vatRate: sampleTaxRate, currency: settings.currency }, settings.country)
         : quoteTaxNeutralText(t, { vatRate: sampleTaxRate });
-
-  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingLogo(true);
-    try {
-      const url = await uploadBandBrandingAsset(effectiveBandId, file, 'logo');
-      logoRemovedRef.current = false;
-      setSettings((prev) => ({ ...prev, band_logo_url: url }));
-    } catch (err) {
-      console.error('Logo upload failed:', err);
-    } finally {
-      setUploadingLogo(false);
-      e.target.value = '';
-    }
-  };
 
   const handleSignatureFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -543,11 +524,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     if (effectiveBandId && effectiveBandId !== 'default') {
       try {
         await updateBand(effectiveBandId, {
-          name: bandName.trim() || selectedBand?.name || 'My Band',
-          description: bandDescription.trim() || undefined,
-          // Removed here: null takes it off the band (leaving the key out kept the old one, and
-          // Pricing took it back at its next opening). Never touched: the band's logo is left alone.
-          logo_url: saved.band_logo_url || (logoRemovedRef.current ? null : undefined),
+          // Name, tagline and logo are not written here: they are edited in the band's details only.
           home_base_address: saved.band_origin_address || undefined,
           ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
         });
@@ -755,7 +732,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     return createPortal(
       <BandRiderScreen
         bandId={effectiveBandId}
-        bandName={bandName || selectedBand?.name || ''}
+        bandName={selectedBand?.name || ''}
         lineup={bandLineup}
         units={stageUnits}
         onClose={() => setBandRiderOpen(false)}
@@ -797,7 +774,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               <span className="bw-label-xs opacity-60 [overflow-wrap:anywhere]">
                 {t('Lineup')} {currencySymbol}
                 {sampleQuote.coreMusiciansCost.toLocaleString(intlLocale())}
-                {sampleQuote.bandMarkupCost > 0 ? ` + ${t('markup {amount}', { amount: `${currencySymbol}${sampleQuote.bandMarkupCost.toLocaleString(intlLocale())}` })}` : ''}
+                {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: `${currencySymbol}${sampleQuote.bandMarkupCost.toLocaleString(intlLocale())}` })}` : ''}
                 {' · PA '}
                 {sampleQuote.productionCost > 0 ? `${currencySymbol}${sampleQuote.productionCost.toLocaleString(intlLocale())}` : t('incl.')}
                 {` · ${t('Travel')} `}
@@ -947,7 +924,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                                     enable_external_sub_rate: !settings.enable_external_sub_rate,
                                   })
                                 }
-                                aria-label={t('Enable separate external / sub rate')}
+                                aria-label={t('A different rate for subs and guests')}
                               />
                               <span className="bw-body-sm text-foreground">{t('Separate sub rate')}</span>
                             </label>
@@ -978,7 +955,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   flat mode; the flat price only applies in Flat packages mode. */}
               {settings.pricing_mode === 'per_musician' && (
                 <Section
-                  title={t('Formation packages')}
+                  title={t('Lineup packages')}
                   hint={t('Prices apply when the base pricing model is Flat packages.')}
                 >
                   <ul className="rounded-[24px] bg-card divide-y divide-border">
@@ -992,8 +969,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                             type="text"
                             value={builtinText(pkg.name)}
                             onChange={(e) => handleUpdatePackage(pkg.id, { name: e.target.value })}
-                            placeholder={t('Formation name')}
-                            aria-label={t('Formation name')}
+                            placeholder={t('Lineup name')}
+                            aria-label={t('Lineup name')}
                             className="w-full min-w-0 bg-transparent outline-none bw-label-md text-foreground placeholder:text-muted-foreground/60 border-b border-transparent focus:border-foreground"
                           />
                           <span className="bw-body-sm text-muted-foreground">
@@ -1001,7 +978,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           </span>
                         </div>
                         <NumberPill
-                          label={t('{name} package price ({symbol})', { name: builtinText(pkg.name) || t('Formation'), symbol: currencySymbol.trim() })}
+                          label={t('{name} package price ({symbol})', { name: builtinText(pkg.name) || t('Lineup'), symbol: currencySymbol.trim() })}
                           prefix={currencySymbol}
                           min="0"
                           className="w-28 shrink-0"
@@ -1016,7 +993,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           <IconButton
                             size="sm"
                             variant="ghost"
-                            label={t('Remove {name}', { name: builtinText(pkg.name) || t('formation') })}
+                            label={t('Remove {name}', { name: builtinText(pkg.name) || t('lineup') })}
                             icon={<Trash2 />}
                             onClick={() => handleRemovePackage(pkg.id)}
                           />
@@ -1032,7 +1009,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
               {/* Mode B: flat lineup packages */}
               {settings.pricing_mode === 'flat_packages' && (
-                <Section title={t('Formation packages')}>
+                <Section title={t('Lineup packages')}>
                   <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-2">
                     {settings.lineup_packages.map((pkg) => (
                       <div
@@ -1042,22 +1019,22 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                         <div className="flex items-center gap-3">
                           <CheckDot
                             checked={pkg.is_active}
-                            label={pkg.is_active ? t('Hide {name} in quotes', { name: builtinText(pkg.name) || t('formation') }) : t('Show {name} in quotes', { name: builtinText(pkg.name) || t('formation') })}
+                            label={pkg.is_active ? t('Hide {name} in quotes', { name: builtinText(pkg.name) || t('lineup') }) : t('Show {name} in quotes', { name: builtinText(pkg.name) || t('lineup') })}
                             onClick={() => handleUpdatePackage(pkg.id, { is_active: !pkg.is_active })}
                           />
                           <input
                             type="text"
                             value={builtinText(pkg.name)}
                             onChange={(e) => handleUpdatePackage(pkg.id, { name: e.target.value })}
-                            placeholder={t('Formation name')}
-                            aria-label={t('Formation name')}
+                            placeholder={t('Lineup name')}
+                            aria-label={t('Lineup name')}
                             className="flex-1 min-w-0 bg-transparent outline-none bw-label-md text-foreground placeholder:text-muted-foreground/60 border-b border-transparent focus:border-foreground"
                           />
                           {settings.lineup_packages.length > 1 && (
                             <IconButton
                               size="sm"
                               variant="ghost"
-                              label={t('Remove formation')}
+                              label={t('Remove lineup')}
                               icon={<Trash2 />}
                               onClick={() => handleRemovePackage(pkg.id)}
                             />
@@ -1102,13 +1079,13 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </Section>
               )}
 
-              {/* Band fund / agency markup */}
+              {/* Extra on top of the musicians (band fund / agency cut) */}
               <Section
-                title={t('2. Band fund / agency markup')}
-                hint={t('Optional fee on top of musician rates for band savings, gear wear or agency commission.')}
+                title={t('2. Extra on top of the musicians')}
+                hint={t('Optional amount added to the musicians’ fees: for band savings, gear wear or an agency cut.')}
               >
                 <Segmented
-                  label={t('Band fund / agency markup')}
+                  label={t('Extra on top of the musicians')}
                   options={[
                     { id: 'none' as BandMarkupType, label: t('None'), active: settings.band_markup_type === 'none' },
                     { id: 'percent' as BandMarkupType, label: '+ %', active: settings.band_markup_type === 'percent' },
@@ -1118,7 +1095,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 />
                 {settings.band_markup_type !== 'none' && (
                   <SettingRow
-                    label={settings.band_markup_type === 'fixed' ? t('Fixed band fund per gig') : t('Markup on lineup')}
+                    label={settings.band_markup_type === 'fixed' ? t('Same amount on every gig') : t('Percent of the musicians’ fees')}
                     hint={
                       settings.band_markup_type === 'fixed'
                         ? t('Adds {amount} to every quote base fee', { amount: `${currencySymbol}${settings.band_markup_value}` })
@@ -1126,7 +1103,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     }
                   >
                     <NumberPill
-                      label={settings.band_markup_type === 'fixed' ? t('Fixed band fund') : t('Markup percentage')}
+                      label={settings.band_markup_type === 'fixed' ? t('Amount per gig') : t('Extra percentage')}
                       prefix={settings.band_markup_type === 'fixed' ? currencySymbol : undefined}
                       suffix={settings.band_markup_type === 'percent' ? '%' : undefined}
                       min="0"
@@ -1348,7 +1325,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     <span className="bw-label-sm text-foreground">{t('Band home base')}</span>
                     {typeof settings.band_origin_lat === 'number' && typeof settings.band_origin_lng === 'number' && (
                       <Tag variant="solid">
-                        {t('Coordinates set ({lat}°, {lng}°)', { lat: settings.band_origin_lat.toFixed(2), lng: settings.band_origin_lng.toFixed(2) })}
+                        {t('Found on the map')}
                       </Tag>
                     )}
                   </div>
@@ -1658,9 +1635,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       exit={{ height: 0, opacity: 0 }}
                       className="overflow-hidden flex flex-col gap-3"
                     >
-                      <SettingRow label={t('Peak season markup')} hint={t('May, Jun, Sep & Oct (high-demand months)')}>
+                      <SettingRow label={t('Peak season extra')} hint={t('May, Jun, Sep & Oct (high-demand months)')}>
                         <NumberPill
-                          label={t('Peak season markup percentage')}
+                          label={t('Peak season extra percentage')}
                           prefix="+"
                           suffix="%"
                           min="0"
@@ -1803,55 +1780,26 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 title={t('1. Band identity, logo & sign-off')}
                 hint={t('Band name, tagline, logo and authorized signer shown in the app and on your quote PDFs.')}
               >
-                <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-4">
-                  <PillField label={t('Band name')} placeholder={t('Your band name')} value={bandName} onChange={(e) => setBandName(e.target.value)} />
-                  <PillField
-                    label={t('Band bio / tagline')}
-                    placeholder={t('e.g. 5-piece soul & funk band')}
-                    value={bandDescription}
-                    onChange={(e) => setBandDescription(e.target.value)}
-                  />
-                </div>
-
-                {/* Band logo */}
+                {/* Name, tagline and logo: shown here, edited in one place (the band's details). */}
                 <Card className="flex-row items-center gap-4 flex-wrap">
                   <div className="w-20 h-20 rounded-[16px] bg-field border border-border flex items-center justify-center overflow-hidden shrink-0">
-                    {settings.band_logo_url ? (
-                      <img src={settings.band_logo_url} alt={t('Band logo')} className="w-full h-full object-contain p-2" />
+                    {settings.band_logo_url || selectedBand?.logo_url ? (
+                      <img src={settings.band_logo_url || selectedBand?.logo_url || ''} alt={t('Band logo')} className="w-full h-full object-contain p-2" />
                     ) : (
                       <Image className="w-7 h-7 text-muted-foreground" />
                     )}
                   </div>
                   <div className="flex-1 min-w-[160px] flex flex-col gap-1">
-                    <span className="bw-label-sm text-foreground">{t('Band logo')}</span>
-                    <span className="bw-body-sm text-muted-foreground">{t('PNG, JPG or SVG. A transparent or white background works best on PDFs.')}</span>
+                    <span className="bw-label-md text-foreground [overflow-wrap:anywhere]">{selectedBand?.name || t('Your band name')}</span>
+                    <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{selectedBand?.description || t('No tagline yet')}</span>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoFileChange} className="hidden" />
-                    <PillButton
-                      size="sm"
-                      variant="dark"
-                      fullWidth={false}
-                      loading={uploadingLogo}
-                      icon={<Upload className="w-3.5 h-3.5" />}
-                      onClick={() => logoInputRef.current?.click()}
-                    >
-                      {settings.band_logo_url ? t('Change logo') : t('Upload logo')}
+                  {onEditBandDetails && (
+                    <PillButton size="sm" variant="outline" fullWidth={false} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={onEditBandDetails} className="shrink-0">
+                      {t('Edit band details')}
                     </PillButton>
-                    {settings.band_logo_url && (
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        label={t('Remove logo')}
-                        icon={<Trash2 />}
-                        onClick={() => {
-                          logoRemovedRef.current = true;
-                          setSettings({ ...settings, band_logo_url: '' });
-                        }}
-                      />
-                    )}
-                  </div>
+                  )}
                 </Card>
+                <p className="bw-body-sm text-muted-foreground -mt-2">{t('Name, tagline and logo are changed in one place: the band’s details. PNG, JPG or SVG logos with a transparent or white background work best on PDFs.')}</p>
 
                 {/* Quote + invoice redesign: the colour of the client's documents */}
                 <Card>

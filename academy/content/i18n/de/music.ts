@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Bedeutung"],
           rows: [
-            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt oder importiert, starten hier."],
-            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag startet hier."],
+            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt, starten hier."],
+            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag und eine importierte Songliste starten hier."],
             ["**Vorschlag**", "Ein Mitglied hat ihn vorgeschlagen. Er wartet darauf, dass ein Admin ihn annimmt oder ablehnt."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Akkorde und Songtexte importieren**", "Holt ein Akkordchart und einen Songtext aus dem iReal Pro Forum, einer Datei oder der Zwischenablage. Ist ein Chart zugeordnet, zeigt eine Karte **Akkordchart** Tonart, Stil, Tempo, Takte und Teile, mit **Akkorde ansehen**, **Ersetzen** und einem X zum Entfernen."],
             ["**Dauer**", "Minuten und Sekunden in zwei Feldern (Min : Sek). Wird für die Summen der Setlists verwendet."],
             ["**BPM**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es."],
-            ["**Tonart**", "Freier Text, z. B. C-Dur. Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
+            ["**Tonart**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
             ["**Taktart**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
             ["**Einzählen**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Beginnt auf Schlag 1**, außer du verschiebst ihn mit − und +."],
             ["**Mit Playback gespielt**", "Der Song wird auf der Bühne nicht eingezählt: Das Playback startet die Band."],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Bereit** hinzugefügt.",
+          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Wird geübt** hinzugefügt, damit die Band sie prüfen kann; schalte in der Vorschau **Spielbereit** ein, um sie als **Bereit** hinzuzufügen.",
         },
         {
           type: "steps",
@@ -1852,7 +1852,7 @@ const music: AreaText = {
             "Gib jedem Song eine **Aufnahme** (eine Audiodatei) im Songformular. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
             "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
-            "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das ▶ jedes Songs füllt sich beim Laden.",
+            "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
             "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 11/11): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
           ],
         },
@@ -1860,7 +1860,7 @@ const music: AreaText = {
           type: "steps",
           title: "Auf der Bühne",
           items: [
-            "Tippe bei einem Song auf ▶, um ihn abzuspielen. Der Bildschirm aller springt zu diesem Song und zeigt **Läuft gerade** mit der Zeit.",
+            "Tippe bei einem Song auf :play:, um ihn abzuspielen. Der Bildschirm aller springt zu diesem Song und zeigt **Läuft gerade** mit der Zeit.",
             "Die Regie hat einen eigenen Bildschirm: links die Setlist, rechts der Song in der gewählten Ansicht (**Songtext**, **Text & Akkorde**, **Akkordchart**, **Große Akkorde**; am Handy öffnet **Setlist** die Liste). Tippe auf einen Song in der Liste, wische über den Song oder nutze die Pfeile, um ihn vorzumerken: Nur dein Bildschirm wechselt, Band und Audio bleiben, bis **Synchron abspielen** alle dorthin bringt. Am Ende eines Songs ist der nächste schon vorgemerkt. **Pause** pausiert; **Stopp** muss gedrückt gehalten werden, damit ein versehentlicher Tipp die Musik nicht abbricht. **Zurück zu Admin** fragt vorher und lässt das Audio weiterlaufen; die Vollbild-Taste in der Regie-Leiste holt den Bildschirm zurück. Solange ein Song vorgemerkt ist, steht darüber **Vorgemerkt · nicht gesendet**, und die große Taste sagt, zu welchem Song alle springen.",
             "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Die große Taste heißt dann **Stopp** und stoppt den Song für die ganze Band. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein.",
             "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
@@ -1873,7 +1873,7 @@ const music: AreaText = {
           type: "table",
           head: ["Wer", "Was angezeigt wird"],
           rows: [
-            ["Die Regie (ein Admin oder das für das Event gewählte Mitglied)", "Den Player, ▶ bei jedem Song mit Audio, wohin der Ton geht (**Ausgang**) und wie viele Songs bereit sind."],
+            ["Die Regie (ein Admin oder das für das Event gewählte Mitglied)", "Den Player, :play: bei jedem Song mit Audio, wohin der Ton geht (**Ausgang**) und wie viele Songs bereit sind."],
             ["Die anderen Admins und die Mitglieder", "Den laufenden Song, mit **Läuft gerade** oder **Pausiert** und der Zeit. Bist du bei einem anderen Song, bringt dich **Los** dorthin."],
             ["Alle, wenn die Regie geht", "Der Streifen verschwindet. Live funktioniert wie vorher."],
           ],

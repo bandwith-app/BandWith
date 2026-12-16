@@ -1,0 +1,141 @@
+import React, { useEffect, useState } from 'react';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { useT } from '@/lib/i18n';
+import { getPendingMutations, subscribeToSyncQueue, type OfflineMutation } from '@/lib/offline/syncQueue';
+import { LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
+import { readChatOutboxCount } from '@/lib/offline/storage';
+
+type T = ReturnType<typeof useT>;
+
+export interface WaitingItem {
+  key: string;
+  group: 'event' | 'live';
+  text: string;
+}
+
+const titleOf = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * What waits on this phone, one line each (audit 12-15 C-18: the bar said
+ * "3 changes waiting" and nothing could tell which): gig and rehearsal
+ * changes from the offline queue, then notes, suggestions and setlist
+ * orders made in Live. Named by title when the change carries one.
+ */
+export function waitingItems(mutations: readonly OfflineMutation[], live: readonly LiveOp[], t: T): WaitingItem[] {
+  const out: WaitingItem[] = [];
+  for (const m of mutations) {
+    const p = (m.payload ?? {}) as { eventData?: { title?: unknown }; updates?: { title?: unknown } };
+    if (m.type === 'create_event') {
+      const title = titleOf(p.eventData?.title);
+      out.push({ key: m.id, group: 'event', text: title ? t('New: {title}', { title }) : t('A new gig or rehearsal') });
+    } else if (m.type === 'update_event') {
+      const title = titleOf(p.updates?.title);
+      out.push({ key: m.id, group: 'event', text: title ? t('Changed: {title}', { title }) : t('Changes to a gig or rehearsal') });
+    } else {
+      out.push({ key: m.id, group: 'event', text: t('A gig or rehearsal deleted') });
+    }
+  }
+  live.forEach((op, i) => {
+    const text =
+      op.kind === 'note'
+        ? t('A note on a song')
+        : op.kind === 'noteDelete'
+          ? t('A note deleted')
+          : op.kind === 'suggestion'
+            ? t('A suggestion to the band')
+            : t('A new setlist order');
+    out.push({ key: `live-${i}`, group: 'live', text });
+  });
+  return out;
+}
+
+/** Opened from the offline bar: the list, unsent chat messages, and Send now. */
+export const WaitingOnPhoneSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  userId?: string | null;
+  online: boolean;
+  onSendNow?: () => void;
+}> = ({ open, onClose, userId, online, onSendNow }) => {
+  const t = useT();
+  const [mutations, setMutations] = useState<OfflineMutation[]>([]);
+  const [live, setLive] = useState<LiveOp[]>([]);
+  const [chat, setChat] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const read = () => {
+      void getPendingMutations().then((m) => alive && setMutations(m)).catch(() => undefined);
+      setLive(readLiveOutbox(userId));
+      void readChatOutboxCount(userId).then((n) => alive && setChat(n)).catch(() => undefined);
+    };
+    read();
+    const off = subscribeToSyncQueue(read);
+    window.addEventListener(LIVE_OUTBOX_EVENT, read);
+    return () => {
+      alive = false;
+      off();
+      window.removeEventListener(LIVE_OUTBOX_EVENT, read);
+    };
+  }, [open, userId]);
+
+  const items = waitingItems(mutations, live, t);
+  const events = items.filter((i) => i.group === 'event');
+  const liveItems = items.filter((i) => i.group === 'live');
+  const nothing = items.length === 0 && chat === 0;
+
+  const section = (title: string, list: WaitingItem[]) =>
+    list.length > 0 && (
+      <section className="flex flex-col gap-2">
+        <h3 className="bw-label-sm text-muted-foreground">{title}</h3>
+        <ul className="flex flex-col gap-1">
+          {list.map((i) => (
+            <li key={i.key} className="bw-body-md">
+              {i.text}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      title={t('Waiting on this phone')}
+      tone="light"
+      zIndex={1005}
+      footer={
+        onSendNow && !nothing ? (
+          <PillButton
+            onClick={() => {
+              onSendNow();
+              onClose();
+            }}
+          >
+            {t('Send now')}
+          </PillButton>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <p className="bw-body-sm text-muted-foreground">
+          {online ? t('These go to the band as soon as the server answers.') : t('These go to the band when you’re back online.')}
+        </p>
+        {nothing && <p className="bw-body-md">{t('Nothing is waiting any more')}</p>}
+        {section(t('Gigs and rehearsals'), events)}
+        {section(t('From Live'), liveItems)}
+        {chat > 0 && (
+          <section className="flex flex-col gap-2">
+            <h3 className="bw-label-sm text-muted-foreground">{t('Chat')}</h3>
+            <p className="bw-body-md">
+              {chat === 1 ? t('1 message, sent from its chat') : t('{n} messages, sent from their chat', { n: chat })}
+            </p>
+          </section>
+        )}
+      </div>
+    </BwSheet>
+  );
+};

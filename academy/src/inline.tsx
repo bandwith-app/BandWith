@@ -1,14 +1,16 @@
 import { Fragment, type ReactNode } from 'react';
 import { BY_ID } from '../content';
+import { ICON_TOKEN_SRC, inlineIconSvg, isIconToken, plainIcons } from './inlineIcons';
+import { u } from './ui';
 
 /** Links that point to an article that doesn't exist (shown on #/dev). */
 export const brokenLinks = new Set<string>();
 
 // A label may end in an escaped asterisk, a required field: **Song title \***.
-const TOKEN = /(\*\*(?:\\\*|[^*])+\*\*|\[\[[^\]]+\]\]|`[^`]+`)/g;
+const TOKEN = new RegExp(`(\\*\\*(?:\\\\\\*|[^*])+\\*\\*|\\[\\[[^\\]]+\\]\\]|\`[^\`]+\`|${ICON_TOKEN_SRC})`, 'g');
 const unescape = (s: string) => s.replace(/\\\*/g, '*');
 
-/** Renders the inline conventions of the content: **label**, [[id|text]], `code`. */
+/** Renders the inline conventions of the content: **label**, [[id|text]], `code`, :icon:. */
 export function Inline({ text }: { text: string }) {
   const parts = text.split(TOKEN);
   return (
@@ -35,6 +37,9 @@ export function Inline({ text }: { text: string }) {
             </a>
           );
         }
+        if (isIconToken(part)) {
+          return <span key={i} className="ico-wrap" dangerouslySetInnerHTML={{ __html: inlineIconSvg(part, u) }} />;
+        }
         if (part.startsWith('`') && part.endsWith('`')) {
           return <code key={i}>{part.slice(1, -1)}</code>;
         }
@@ -60,7 +65,7 @@ function placeholders(text: string): ReactNode {
 
 /** Plain text of an inline string (for search and summaries). */
 export const plain = (text: string) =>
-  text
+  plainIcons(text, u)
     .replace(/\*\*((?:\\\*|[^*])+)\*\*/g, (_, l: string) => unescape(l))
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => BY_ID.get(id.trim())?.title ?? id)

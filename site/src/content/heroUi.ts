@@ -135,7 +135,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-chathead"><i class="hs-ev" aria-hidden="true">${ico('music')}</i><div><p class="hs-t hs-t--sm">Rooftop Session</p><p class="hs-sub">5 members</p></div></div>` +
       `<div class="hs-strip">${mark(1)}<i class="hs-ev" aria-hidden="true">${ico('music')}</i><div><p class="hs-m">Today · Load-in 5:00 PM</p><p class="hs-sub">Aurora Rooftop, Brooklyn</p></div>${ico('arrow-up-right')}</div>` +
       `<p class="hs-day"><span class="hs-m">Today</span></p>` +
-      `<div class="hs-msg hs-msg--me">${mark(2, 'r')}<p>Setlist is attached to the event, check the second set order.</p><p class="hs-m hs-msg__t">8:56 AM <span class="hs-ticks">✓✓</span></p></div>` +
+      `<div class="hs-msg hs-msg--me">${mark(2, 'r')}<p>Setlist is attached to the event, check the second set order.</p><p class="hs-m hs-msg__t">8:56 AM <span class="hs-ticks" role="img" aria-label="Read">${ico('check-check')}</span></p></div>` +
       `<div class="hs-msg">${mark(3)}<p class="hs-m hs-msg__who">${keep('Nico')}</p><p>${keep('@Sara')} on it. Can we open the second set with ${keep('September')}?</p></div>` +
       `<div class="hs-input"><span>Write a message…</span><i class="hs-send" aria-hidden="true">${ico('arrow-right')}</i></div>`,
     notes: notes(

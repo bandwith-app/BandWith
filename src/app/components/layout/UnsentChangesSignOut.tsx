@@ -32,7 +32,7 @@ async function chatIdsNow(): Promise<Set<string> | null> {
 }
 
 /**
- * "You have 2 unsent changes · Send now / Sign out anyway": asked before any
+ * "You have 2 unsent changes · Send now / Delete changes and sign out": asked before any
  * sign-out while changes made on this phone haven't reached the band yet.
  * Only refused changes left: "they stay on this phone for your account ·
  * Sign out / Erase them and sign out". Closing the sheet (X, scrim, swipe)
@@ -218,6 +218,9 @@ export const UnsentChangesSignOut: React.FC = () => {
     );
   };
 
+  // Signing out from here deletes changes (queued not kept, or chat messages not kept), or keeps them all.
+  const signOutDeletes = (count > 0 && copy?.queued !== QUEUED_KEPT) || (messages > 0 && !copy?.chatKept);
+
   return (
     <BwSheet
       open={!!ask}
@@ -282,8 +285,9 @@ export const UnsentChangesSignOut: React.FC = () => {
             <PillButton onClick={sendNow} loading={sending}>
               {t('Send now')}
             </PillButton>
-            <PillButton variant="outline" onClick={() => done('signout')} disabled={sending}>
-              {t('Sign out anyway')}
+            {/* The button says what signing out does here (audit 12-15 C-20): deletes something → the danger style. */}
+            <PillButton variant={signOutDeletes ? 'danger' : 'outline'} onClick={() => done('signout')} disabled={sending}>
+              {signOutDeletes ? t('Delete changes and sign out') : t('Sign out, keep changes on this phone')}
             </PillButton>
           </div>
         )
@@ -294,17 +298,17 @@ export const UnsentChangesSignOut: React.FC = () => {
       {count > 0 && (
         <p className="bw-body-md text-muted-foreground">
           {copy?.queued === QUEUED_KEPT
-            ? t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. “Sign out anyway” keeps them on this phone, and they’re sent when you sign in again.')
+            ? t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Signing out keeps them on this phone, and they’re sent when you sign in again.')
             : locked
               ? t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. “Sign out” keeps them on this phone for your account, with the refused changes.')
-              : t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: “Sign out anyway” deletes them from this phone.')}
+              : t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: signing out deletes them from this phone.')}
         </p>
       )}
       {messages > 0 && (
         <p className="bw-body-md text-muted-foreground mt-2">
           {copy?.chatKept
-            ? t('Unsent chat messages stay on this phone for your account, also after “Sign out anyway”, and are sent when you sign in again.')
-            : t('“Sign out anyway” also deletes the unsent chat messages from this phone.')}
+            ? t('Unsent chat messages stay on this phone for your account, also after you sign out, and are sent when you sign in again.')
+            : t('Signing out also deletes the unsent chat messages from this phone.')}
         </p>
       )}
       {orphans.length > 0 && (

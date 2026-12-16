@@ -2,7 +2,7 @@
  * Signing out with changes still waiting on this phone (notes, suggestions,
  * a setlist order, rehearsal notes: liveOutbox.ts, rehearsalNotesOutbox.ts;
  * chat messages, #291):
- * the person is asked first ("Send now" / "Sign out anyway"), never left to
+ * the person is asked first ("Send now" / "Delete changes and sign out"), never left to
  * lose them without a word. The sheet that asks registers itself here
  * (UnsentChangesSignOut); AuthContext asks before every sign-out.
  */
@@ -57,11 +57,11 @@ export async function askSignOutChoice(userId: string | null | undefined, again?
 export const signOutCancelled = (res: unknown): boolean =>
   !!res && typeof res === 'object' && (res as { cancelled?: unknown }).cancelled === true;
 
-/** What "Sign out anyway" does to the queued changes, as the sheet says it. */
+/** What signing out does to the queued changes, as the sheet says it. */
 export const QUEUED_DELETED =
-  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: “Sign out anyway” deletes them from this phone.';
+  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: signing out deletes them from this phone.';
 export const QUEUED_KEPT =
-  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. “Sign out anyway” keeps them on this phone, and they’re sent when you sign in again.';
+  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Signing out keeps them on this phone, and they’re sent when you sign in again.';
 
 /**
  * The sheet's sentences, from what sign-out really keeps (signOutKeeps asks

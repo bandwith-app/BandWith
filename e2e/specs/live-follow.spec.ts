@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
+import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 
@@ -74,7 +74,6 @@ const stripSeen = (page: Page) => page.evaluate(() => (window as unknown as { __
 /** A second device of the band, in the same browser (the demo's live channel is a BroadcastChannel). */
 async function secondDevice(app: App): Promise<{ page: Page; other: App }> {
   const page = await app.page.context().newPage();
-  await page.addInitScript(fakeDate, FIXED_NOW.getTime() - Date.now());
   await page.addLocatorHandler(page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), (b) => b.click());
   await page.addLocatorHandler(page.getByRole('button', { name: app.t('Close tour'), exact: true }), (b) => b.click());
   const other = {
