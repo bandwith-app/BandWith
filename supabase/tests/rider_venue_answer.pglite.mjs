@@ -80,6 +80,14 @@ INSERT INTO public.event_stage (event_id, band_id) VALUES ('${GIG}', '${BAND}'),
 INSERT INTO public.event_stage (event_id, band_id, venue_agreed) VALUES ('${GIG_HAND}', '${BAND}', true);
 `);
 
+// The test's clock. PGlite's now() reads Date.now, in whole milliseconds: on a
+// fast runner two answers can land in the same one, share a created_at, and
+// "the latest answer" (created_at, then a random id) becomes a coin toss.
+// `frozen` holds it still, as the fastest runner would.
+const realNow = Date.now.bind(Date);
+const clock = { frozen: null };
+Date.now = () => clock.frozen ?? realNow();
+
 const sql = readFileSync(MIG, 'utf8');
 const ran = await db.exec(sql).then(() => null, (e) => e.message);
 ok(!ran, `runs${ran ? `: ${ran}` : ''}`);
@@ -196,7 +204,9 @@ ok((await answer(TOKEN_YDAY, 'ok'))?.answer?.answer === 'ok', 'the day after a l
 
 // ── Rate limit: 6 an hour, 20 a day per rider ──
 let last = null;
+clock.frozen = realNow(); // all six in the same millisecond
 for (let i = 0; i < 6; i++) last = await answer(TOKEN2, i % 2 ? 'ok' : 'changes', 'Sam Ortiz', 'Sound engineer', `Round ${i}`);
+clock.frozen = null;
 ok(last?.answer?.note === 'Round 5' && (await rows(RIDER2)) === 6, 'six answers in an hour go through');
 const seventh = await answer(TOKEN2, 'changes', 'Sam Ortiz', 'Sound engineer', 'Round 6');
 ok(seventh?.error?.code === '54000' && (await rows(RIDER2)) === 6, 'the seventh is refused (54000)');
