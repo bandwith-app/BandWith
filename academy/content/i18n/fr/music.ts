@@ -196,7 +196,7 @@ const music: AreaText = {
           type: "table",
           head: ["Onglet", "Ce qu’il montre", "Quand"],
           rows: [
-            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
+            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords**, qui ouvre la fiche du morceau, et les membres **Suggérer les paroles**.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
             ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition. − et + autour de la tonalité la transposent pour vous, dans la même tonalité que **Paroles et accords**.", "Quand le morceau a une grille d’accords, des accords dans ses paroles ou une grille envoyée"],
             ["**Audio**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app.", "Quand le morceau a un enregistrement ou un lien Spotify ou YouTube"],
             ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. »", "Toujours"],
@@ -1137,8 +1137,8 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
-            "Touche la nouvelle setlist dans la liste pour l’ouvrir.",
-            "Touche **Ajouter morceaux**. Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**.",
+            "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, touche **Ajouter morceaux**.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche ⇄ sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
