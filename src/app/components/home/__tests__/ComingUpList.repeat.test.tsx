@@ -19,7 +19,7 @@ describe('Coming up · residency night', () => {
   });
 });
 
-const SOURCES = import.meta.glob<string>(['/src/app/components/residency/*.tsx', '/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/components/yourTurn/*.tsx'], {
+const SOURCES = import.meta.glob<string>(['/src/app/components/residency/*.tsx', '/src/app/views/HomeView.tsx', '/src/app/views/EventsView.tsx', '/src/app/components/home/ComingUpList.tsx'], {
   query: '?raw',
   import: 'default',
   eager: true,
