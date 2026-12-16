@@ -36,7 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
-        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit ✕ und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
           type: "devices",
@@ -184,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in einem neuen Angebot auf ✕ (**Angebots-Assistent schließen**) oder **Abbrechen** oder nutze die Zurück-Geste des Systems.",
+            "Tippe in einem neuen Angebot auf :x: (**Angebots-Assistent schließen**) oder **Abbrechen** oder nutze die Zurück-Geste des Systems.",
             "Tippe bei **Dieses Angebot als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, **Weiter bearbeiten** führt zurück.",
             "Du findest den Entwurf unter **Entwürfe** auf Start (angezeigt als **Angebot · Entwurf**), im Bildschirm Angebote mit dem Tag **Entwurf** und an seinem Tag im Kalender.",
             "Tippe darauf und nutze **Teilen**, wenn er fertig zum Versenden ist.",
@@ -289,7 +289,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Öffne das Teilen-Fenster: **Speichern & teilen** im Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin.",
-            "Warte auf die A4-Vorschau. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf ↻ (**PDF-Vorschau neu erstellen**).",
+            "Warte auf die A4-Vorschau. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
             "Wähle die **Sprache des Kunden**.",
             "Wähle unter **An Kunden senden**, wie der persönliche Link rausgeht: **WhatsApp**, **SMS**, **E-Mail** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
@@ -1281,7 +1281,7 @@ const business: AreaText = {
             "Tippe unter **Neue Aufgabe** eine Aufgabe ein (zum Beispiel „In-Ears laden“).",
             "Wähle, wann sie **Fällig** ist: 14, 7, 3 oder 1 Tag vorher, **Am Termintag** oder 1 Tag danach.",
             "Tippe bei Bedarf auf **Pflicht**, um auf **Optional** umzustellen, und dann auf **Aufgabe hinzufügen**.",
-            "Wiederhole das für jede Aufgabe; mit ✕ entfernst du eine.",
+            "Wiederhole das für jede Aufgabe; mit :x: entfernst du eine.",
             "Tippe auf **Liste erstellen ({count} Aufgaben)**.",
           ],
         },
