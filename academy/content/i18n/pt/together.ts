@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio; **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes: **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
+          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com o título, o local, as notas e o dia e horários da primeira data que você digitou (ao passar do ensaio para a enquete, eles também ficam). **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se outras datas, o custo da sala ou membros excluídos seriam perdidos): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
         },
         {
           type: "list",

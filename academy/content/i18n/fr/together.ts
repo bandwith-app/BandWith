@@ -429,7 +429,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition ; **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
+          text: "Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition avec le titre, le lieu, les notes, le jour et les horaires de la première date que tu as saisis (en passant de la répétition au sondage, ils restent aussi). **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord (Retour demande aussi si d’autres dates, le coût de la salle ou les membres exclus seraient perdus) : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
         },
         {
           type: "list",
