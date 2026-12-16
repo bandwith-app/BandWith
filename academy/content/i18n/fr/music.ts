@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Statut", "Signification"],
           rows: [
-            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés ou importés par un admin commencent ici."],
-            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée commence ici."],
+            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés par un admin commencent ici."],
+            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée et une liste de morceaux importée commencent ici."],
             ["**Suggéré**", "Un membre l’a proposé. Il attend qu’un admin l’approuve ou le refuse."],
           ],
         },
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **Prêt**.",
+          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **À l’étude**, pour que le groupe les vérifie ; active **Prêts à jouer** dans l’aperçu pour les ajouter en **Prêt**.",
         },
         {
           type: "steps",

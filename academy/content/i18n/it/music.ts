@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Stato", "Significato"],
           rows: [
-            ["**Pronto**", "La band lo suona. I brani aggiunti o importati da un admin partono da qui."],
-            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato parte da qui."],
+            ["**Pronto**", "La band lo suona. I brani aggiunti da un admin partono da qui."],
+            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato e una lista di brani importata partono da qui."],
             ["**Proposto**", "L’ha proposto un membro. Aspetta che un admin lo approvi o lo rifiuti."],
           ],
         },
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l’artista. Se quasi ogni riga è una sola parola, l’anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati vengono aggiunti come **Pronto**.",
+          text: "Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l’artista. Se quasi ogni riga è una sola parola, l’anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati vengono aggiunti come **In studio**, così la band può controllarli; attiva **Pronti da suonare** nell’anteprima per aggiungerli come **Pronto**.",
         },
         {
           type: "steps",

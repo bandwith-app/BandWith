@@ -59,8 +59,8 @@ const music: AreaModule = {
           type: "table",
           head: ["Status", "Meaning"],
           rows: [
-            ["**Ready**", "The band plays it. Songs an admin adds or imports start here."],
-            ["**Learning**", "The band is working on it. An approved suggestion starts here."],
+            ["**Ready**", "The band plays it. Songs an admin adds start here."],
+            ["**Learning**", "The band is working on it. An approved suggestion and an imported song list start here."],
             ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
           ],
         },
@@ -870,7 +870,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Ready**.",
+          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Learning**, so the band can check them; switch on **Ready to play** in the preview to add them as **Ready**.",
         },
         {
           type: "steps",

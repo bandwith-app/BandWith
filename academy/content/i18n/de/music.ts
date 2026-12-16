@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Bedeutung"],
           rows: [
-            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt oder importiert, starten hier."],
-            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag startet hier."],
+            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt, starten hier."],
+            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag und eine importierte Songliste starten hier."],
             ["**Vorschlag**", "Ein Mitglied hat ihn vorgeschlagen. Er wartet darauf, dass ein Admin ihn annimmt oder ablehnt."],
           ],
         },
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Bereit** hinzugefügt.",
+          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Wird geübt** hinzugefügt, damit die Band sie prüfen kann; schalte in der Vorschau **Spielbereit** ein, um sie als **Bereit** hinzuzufügen.",
         },
         {
           type: "steps",
