@@ -2,7 +2,18 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, waitFor, act, fireEvent } from '@testing-library/react';
 
 // U2.5: deletes still waiting for their Undo run before another band shows.
-const h = vi.hoisted(() => ({ flush: vi.fn(async () => {}) }));
+const h = vi.hoisted(() => {
+  // A loaded CI runner, every time: React's scheduler turns come late (it
+  // reads setImmediate once, when it loads, so it is slowed here, before the
+  // imports) and the render below runs past React's 5 ms slice. Then the
+  // first band is on screen while its effect (the first flush) still waits
+  // for the next turn, and waitFor settles before that turn (#659's merge
+  // group: "called 2 times").
+  const g = globalThis as unknown as { setImmediate: (fn: (...a: unknown[]) => void, ...args: unknown[]) => unknown };
+  const realSetImmediate = g.setImmediate;
+  g.setImmediate = (fn, ...args) => realSetImmediate(() => setTimeout(() => fn(...args), 20));
+  return { flush: vi.fn(async () => {}) };
+});
 vi.mock('../deferredDelete', () => ({ flushDeletes: h.flush }));
 vi.mock('../AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'admin' } }) }));
 vi.mock('../offline/storage', () => ({
@@ -29,6 +40,8 @@ import { BandProvider, useBand } from '../BandContext';
 
 function Switcher() {
   const { selectedBand, selectBand } = useBand();
+  const start = performance.now();
+  while (selectedBand && performance.now() - start < 8) { /* a slow render */ }
   return (
     <div>
       <span data-testid="band">{selectedBand?.id ?? ''}</span>
