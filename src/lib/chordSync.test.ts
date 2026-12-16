@@ -169,18 +169,20 @@ describe('the chord to play now, and the next one', () => {
 });
 
 describe('inline chords on the lyric lines', () => {
-  it('each chord gets a beat inside its line\'s time ("line:chord" keys)', () => {
+  it('each chord gets a beat inside its line\'s time ("line:chord" keys): on a chart song, the chart\'s change', () => {
     const { sync } = setup();
-    // Line 1 spans bars 0–2 (8 beats); F sits 16/28 into the words → 4.57 beats → beat 5.
+    // Chart song (owner 12-16): each inline chord takes its chart change inside the line, not its
+    // place in the words. Line 1 (bars 0–2): F on bar 2's F (tick 4). Line 2 (bars 2–4) starts on
+    // the repeat bar's F: its G is the repeat's G (tick 10), its C bar 4's C (tick 12). The chorus'
+    // last C is on beat 4 of "G / / C" (tick 23).
     expect(sync.lyric.map((e) => [e.chord, e.tick, e.key])).toEqual([
       ['C', 0, '0:0:0'],
-      ['F', 5, '0:0:1'],
-      ['G', 8, '0:1:0'],
-      // 20/24 into line 2 (bars 2–4) → 6.67 beats in → beat 15.
-      ['C', 15, '0:1:1'],
+      ['F', 4, '0:0:1'],
+      ['G', 10, '0:1:0'],
+      ['C', 12, '0:1:1'],
       ['F', 16, '1:0:0'],
       ['G', 20, '1:1:0'],
-      ['C', 22, '1:1:1'],
+      ['C', 23, '1:1:1'],
     ]);
   });
 
@@ -192,13 +194,14 @@ describe('inline chords on the lyric lines', () => {
   });
 
   it('an exact "Sync lines" timing moves the chords with the lines', () => {
-    // Line 2 starts on beat 7 (tick 6): line 1 is 6 beats long, its F lands on beat 4 (tick 3).
+    // Line 2 starts on beat 7 (tick 6): line 1 is 6 beats long, its F on the chart's F (tick 4);
+    // line 2's G on the chart's G, now inside line 2 (tick 6).
     const tl = buildTimeline({ chart, lyrics, bpm: 120, lineTiming: { v: 1, hash: lyricsHash(lyrics), at: [0, 6, 16, 20], mode: 'tap' } })!;
     expect(tl.timedLines).toBe(true);
     const s = buildChordSync(followContext(tl, lyrics), chart, lyrics);
     expect(s.lyric.slice(0, 3).map((e) => [e.chord, e.tick])).toEqual([
       ['C', 0],
-      ['F', 3],
+      ['F', 4],
       ['G', 6],
     ]);
   });
@@ -218,6 +221,58 @@ describe('inline chords on the lyric lines', () => {
     const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 0 });
     expect(chordFrame(s.lyric, s, playheadAt(tl, head, 13_000), { anticipation: 0 }).now).toBeNull();
     expect(chordFrame(s.chart, s, playheadAt(tl, head, 13_000), { anticipation: 0 }).now?.chord).toBe('Am');
+  });
+});
+
+describe('inline chords on a chart song land on the chart\'s own change (owner 12-16, Mirage R3)', () => {
+  // The words are not sung at a constant speed: by characters alone, G and F below would light a
+  // bar late. On a chart song each inline chord takes the tick of the next chart change with the
+  // same name inside its line; with no match it keeps its place in the words.
+  const c: SongChart = {
+    v: 1,
+    source: 'ireal',
+    title: 'Hudson Line',
+    time: '4/4',
+    sections: [{ label: 'Verse', bars: [{ chords: ['D-7'] }, { chords: ['G7'] }, { chords: ['C^7'] }, { chords: ['Bh7', 'E-^7'] }] }],
+  };
+  const words = '# Verse\n[Dm7]Walking all the way down Canal Street [G7]to [Cmaj7]the [Bm7b5]train [Emmaj7]now [Em]home';
+  const s = () => {
+    const tl = buildTimeline({ chart: c, lyrics: words, bpm: 120 })!;
+    return buildChordSync(followContext(tl, words), c, words);
+  };
+
+  it('each inline chord takes its chart change (iReal names read as standard: -7 = m7, ^7 = maj7, h7 = m7b5, -^7 = mmaj7)', () => {
+    const lyric = s().lyric;
+    expect(lyric.slice(0, 4).map((e) => [e.chord, e.tick])).toEqual([
+      ['Dm7', 0],
+      ['G7', 4],
+      ['Cmaj7', 8],
+      ['Bm7b5', 12],
+    ]);
+    expect(lyric.find((e) => e.chord === 'Emmaj7')?.tick).toBe(14);
+  });
+
+  it('a chord written again right after itself is not a change: nothing after it is pushed out (Mirage R3 song 01)', () => {
+    const row: SongChart = { ...c, sections: [{ label: 'Bridge', bars: [{ chords: ['F#-'] }, { chords: ['B7'] }, { chords: ['E'] }, { chords: ['E'] }, { chords: ['F#-'] }, { chords: ['B7'] }, { chords: ['E'] }] }] };
+    const line = '# Bridge\n[F#m] [B7] [E] [E] [F#m] [B7] [E]';
+    const tl = buildTimeline({ chart: row, lyrics: line, bpm: 120 })!;
+    const sync = buildChordSync(followContext(tl, line), row, line);
+    expect(sync.lyric.map((e) => [e.chord, e.tick])).toEqual([
+      ['F#m', 0],
+      ['B7', 4],
+      ['E', 8],
+      ['E', 12],
+      ['F#m', 16],
+      ['B7', 20],
+      ['E', 24],
+    ]);
+  });
+
+  it('a chord the chart does not have keeps its place in the words, after the one before', () => {
+    const em = s().lyric[5];
+    expect(em.chord).toBe('Em');
+    expect(em.tick).toBeGreaterThanOrEqual(14);
+    expect(em.tick).toBeLessThan(16);
   });
 });
 
