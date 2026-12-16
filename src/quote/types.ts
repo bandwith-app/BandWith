@@ -15,6 +15,29 @@ export interface ClientQuoteOption {
   label: string;
   detail?: string | null;
   total: number;
+  /**
+   * 245 (point 8, "choice = acceptance"): the option's id in quotes.options
+   * and what accepting it means, in the client's language. With both on
+   * every option the page offers them as cards and the client accepts one.
+   */
+  id?: string;
+  choice?: ClientQuoteChoice;
+}
+
+/** 245: one option as the quote it becomes once accepted (the server copies these keys onto the final version). */
+export interface ClientQuoteChoice {
+  items: ClientQuoteItem[];
+  subtotal: number;
+  discount: number;
+  discountNote?: string | null;
+  net: number;
+  vatLabel: string;
+  vat: number;
+  total: number;
+  totalLabel: string;
+  deposit?: { percent: number; amount: number; dueDate?: string | null } | null;
+  lineup?: string | null;
+  sets?: string | null;
 }
 
 export interface ClientQuoteSnapshot {
@@ -61,8 +84,10 @@ export interface ClientQuoteSnapshot {
   validUntil?: string | null;
   notes?: string | null;
   terms?: string | null;
-  /** Package options shown side by side in the PDF summary page. */
+  /** Package options shown side by side in the PDF summary page (245: the client picks one). */
   options?: ClientQuoteOption[];
+  /** 245: on the final version, the option the client chose, and how many there were. */
+  chosenOption?: { id: string; label: string; detail?: string | null; of: number } | null;
   /** The band's colour (#RRGGBB) and logo (https), when it set them: the page wears them. */
   brand?: { color?: string; logo?: string } | null;
 }
