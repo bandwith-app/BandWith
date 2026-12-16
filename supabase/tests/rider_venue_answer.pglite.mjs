@@ -83,10 +83,11 @@ INSERT INTO public.event_stage (event_id, band_id, venue_agreed) VALUES ('${GIG_
 // The test's clock. PGlite's now() reads Date.now, in whole milliseconds: on a
 // fast runner two answers can land in the same one, share a created_at, and
 // "the latest answer" (created_at, then a random id) becomes a coin toss.
-// `frozen` holds it still, as the fastest runner would.
+// `frozen` holds it still, as the fastest runner would; every answer moves it
+// 10 ms on (`ahead`), so no two answers ever share a millisecond.
 const realNow = Date.now.bind(Date);
-const clock = { frozen: null };
-Date.now = () => clock.frozen ?? realNow();
+const clock = { frozen: null, ahead: 0 };
+Date.now = () => (clock.frozen ?? realNow()) + clock.ahead;
 
 const sql = readFileSync(MIG, 'utf8');
 const ran = await db.exec(sql).then(() => null, (e) => e.message);
@@ -107,6 +108,7 @@ const notes = () => one(`SELECT count(*)::int AS v FROM public.notifications`);
 const ANSWER = `SELECT public.bw_rider_answer($1, $2, $3, $4, $5, $6) AS v`;
 /** The venue (anon) answers; returns the reply, or { error }. */
 const answer = async (token, a, name = 'Jane Doyle', role = 'Production manager', note = null, version = null) => {
+  clock.ahead += 10;
   try { return (await as(null, ANSWER, [token, a, name, role, note, version])).rows[0].v; } catch (e) { return { error: e }; }
 };
 
