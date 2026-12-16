@@ -6,7 +6,7 @@
  * Amounts in dollars, no tax line: the total, $2,400, is the band fee the gig gets; the deposit is 25% of it.
  */
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-const arrow = `<span class="qc__arr" aria-hidden="true">→</span>`;
+const arrow = `<svg class="ico qc__arr" aria-hidden="true"><use href="#i-arrow-right"/></svg>`;
 
 const hero =
   `<section class="qc qc--lime">` +
