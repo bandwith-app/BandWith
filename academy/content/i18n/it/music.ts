@@ -1853,7 +1853,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un admin può affidare la regia a un membro per un solo gig o una sola prova: apri l’evento, tocca **Regia** sotto la scaletta (sul tablet è anche nella prima scheda), poi il nome del membro. Quel membro accende la regia in Live come un admin, solo per quell’evento, e dal suo schermo esce con **Torna a Live**. Suona l’audio e muove gli schermi di tutti; suonare un brano fuori scaletta e salvare un nuovo ordine restano agli admin. **Solo gli admin** la riprende; torna agli admin anche se quel membro lascia la band. Per cambiarla serve internet.",
+          text: "Un admin può affidare la regia a un membro per un solo gig o una sola prova: apri l’evento, tocca **Regia** sotto la scaletta (sul tablet è anche nella prima scheda), poi il nome del membro: riceve una notifica sul telefono. Quel membro accende la regia in Live come un admin, solo per quell’evento, e dal suo schermo esce con **Torna a Live**. Suona l’audio e muove gli schermi di tutti; suonare un brano fuori scaletta e salvare un nuovo ordine restano agli admin. **Solo gli admin** la riprende; torna agli admin anche se quel membro lascia la band. Per cambiarla serve internet.",
         },
         {
           type: "steps",

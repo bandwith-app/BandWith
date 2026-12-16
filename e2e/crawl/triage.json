@@ -101,7 +101,7 @@
     "verdict": "false-positive",
     "note": "iPad: Edit opens Edit profile, which is already open in the hub detail"
   },
-  "dead-control|*|Dead control \"Step 1: Event & lineup\" on \"New gig\"": {
+  "dead-control|*|Dead control \"Step 1: When & where\" on \"New gig\"": {
     "verdict": "false-positive",
     "note": "The wizard is already on step 1"
   },

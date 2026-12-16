@@ -70,7 +70,7 @@ describe('Song only (the clean full-screen song view)', () => {
     expect(within(view).queryByRole('tablist')).toBeNull();
     expect(within(view).queryByRole('heading')).toBeNull();
     const names = within(view).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Show everything', 'Previous song', 'Start the click · 96 BPM', 'Next song']);
+    expect(names).toEqual(['Show everything', 'Previous song', 'Start the beat light · 96 BPM', 'Next song']);
     // The app's chrome and the system bars go, as in Full screen.
     expect(document.documentElement.hasAttribute(STAGE_FULL_ATTR)).toBe(true);
   });
@@ -82,7 +82,7 @@ describe('Song only (the clean full-screen song view)', () => {
     const view = screen.getByRole('dialog', { name: 'Song only: Paper Boats' });
     fireEvent.click(within(view).getByRole('button', { name: 'Next song' }));
     expect(controls.go).toHaveBeenCalledWith(1);
-    fireEvent.click(within(view).getByRole('button', { name: /^Start the click/ }));
+    fireEvent.click(within(view).getByRole('button', { name: /^Start the beat light/ }));
     expect(controls.click!.setOn).toHaveBeenCalledWith(true, expect.objectContaining({ bpm: 96 }));
   });
 

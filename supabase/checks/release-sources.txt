@@ -69,3 +69,4 @@
 248 #644 feat/rehearsal-busy-days c7d056ef
 250 #615 feat/residency-data 067301d0
 255 #647 feat/band-files 9368cbe1
+257 #641 fix/live-polish d0e52694

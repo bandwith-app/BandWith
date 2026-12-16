@@ -1849,7 +1849,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un admin peut confier la régie à un membre pour un seul concert ou une seule répétition : ouvrez l’événement, touchez **Régie** sous la setlist (sur tablette, elle est aussi dans le premier onglet), puis le nom du membre. Ce membre allume la régie dans le Live comme un admin, pour cet événement seulement, et quitte son écran avec **Retour à Live**. Il lit l’audio et déplace les écrans de tous ; lire un morceau hors setlist et enregistrer un nouvel ordre restent aux admins. **Les admins seulement** la reprend ; elle revient aussi aux admins si ce membre quitte le groupe. Il faut internet pour la changer.",
+          text: "Un admin peut confier la régie à un membre pour un seul concert ou une seule répétition : ouvrez l’événement, touchez **Régie** sous la setlist (sur tablette, elle est aussi dans le premier onglet), puis le nom du membre : il reçoit une notification sur son téléphone. Ce membre allume la régie dans le Live comme un admin, pour cet événement seulement, et quitte son écran avec **Retour à Live**. Il lit l’audio et déplace les écrans de tous ; lire un morceau hors setlist et enregistrer un nouvel ordre restent aux admins. **Les admins seulement** la reprend ; elle revient aussi aux admins si ce membre quitte le groupe. Il faut internet pour la changer.",
         },
         {
           type: "steps",

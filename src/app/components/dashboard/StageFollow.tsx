@@ -548,7 +548,7 @@ export function statusText(status: FollowStatus, t: T): string {
 
 // ── The switch ─────────────────────────────────────────────────────────────
 
-export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; className?: string; /** Can edit the song (add its BPM). */ canEditSong?: boolean }> = ({ follow, accent, className, canEditSong = true }) => {
   const t = useT();
   if (!follow.available) return null;
   const disabled = !follow.canFollow;
@@ -572,12 +572,13 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
         style={checked ? { backgroundColor: accent } : undefined}
       >
         <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', checked ? 'bg-black' : 'border border-white')} />
-        {/* Live v2: Follow is one thing (song + position); this only hides the moving highlight. */}
-        {follow.v2 ? t('Moving highlight') : t('Follow the tempo')}
+        {/* One name in v1 and v2 (audit 12-15 C-7): next to "Follow leader" a second
+            "Follow" pill read as the same switch. It shows or hides the moving highlight. */}
+        {t('Moving highlight')}
       </button>
       {disabled && follow.needsBpm && (
         <span id="bw-follow-needs-bpm" className="bw-label-xs normal-case text-white/60 min-w-0">
-          {t('Add a BPM to follow this song')}
+          {canEditSong ? t('Add a BPM to follow this song') : t('No BPM yet: ask an admin to add it')}
         </span>
       )}
     </span>

@@ -136,3 +136,40 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
   }
   return out;
 }
+
+/**
+ * Series made of real rows (residencies, 250: every night is its own gig with
+ * a series id) as ONE entry: the series' next row, carrying its next dates in
+ * `seriesNext`. Its later rows drop out unless `keep` says one needs attention
+ * (that one then shows on its own); past rows and rows of no series pass
+ * through, in order. A sibling of collapseSeries, which expands rules instead.
+ */
+export function collapseSeriesRows<T extends object>(
+  events: T[],
+  todayYmd: string,
+  opts: { keyOf: (e: T) => string | null | undefined; dateOf: (e: T) => string; keep?: (e: T) => boolean; nextCount?: number },
+): SeriesEntry<T>[] {
+  const nextCount = opts.nextCount ?? 3;
+  const dates = new Map<string, Set<string>>();
+  const first = new Map<string, T>();
+  const live = (e: T) => {
+    const key = opts.keyOf(e);
+    const day = dayOf(opts.dateOf(e));
+    return key && day && day >= todayYmd ? { key, day } : null;
+  };
+  for (const e of events) {
+    const at = live(e);
+    if (!at) continue;
+    dates.set(at.key, (dates.get(at.key) ?? new Set()).add(at.day));
+    const cur = first.get(at.key);
+    if (!cur || at.day < dayOf(opts.dateOf(cur))) first.set(at.key, e);
+  }
+  const out: SeriesEntry<T>[] = [];
+  for (const e of events) {
+    const at = live(e);
+    if (!at) out.push(e);
+    else if (first.get(at.key) === e) out.push({ ...e, seriesNext: [...(dates.get(at.key) ?? [])].sort().slice(0, nextCount) });
+    else if (opts.keep?.(e)) out.push(e);
+  }
+  return out;
+}

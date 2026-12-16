@@ -112,6 +112,8 @@ import { HomeView } from "@/app/views/HomeView";
 import { ChatView } from "@/app/views/ChatView";
 import { EventsView } from "@/app/views/EventsView";
 import { PastEventsView } from "@/app/views/PastEventsView";
+import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
+import { showAppToast } from "@/lib/appToast";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
@@ -271,6 +273,7 @@ const eventToEventItem = (event: Event): EventItem => {
     createdBy: event.created_by || undefined,
     setlistId: event.setlist_id || undefined,
     stageManagerUserId: event.stage_manager_user_id || undefined,
+    seriesId: event.series_id || undefined,
     clientName: event.client_name || undefined,
     internalNotes: event.internal_notes || undefined,
     venueAddress: event.venue_address || undefined,
@@ -1829,6 +1832,8 @@ export default function AuthenticatedApp() {
   const [quoteFocus, setQuoteFocus] = useState<string | null>(null);
   const [showTaskTemplates, setShowTaskTemplates] = useState(false);
   const [showPastEvents, setShowPastEvents] = useState(false);
+  /** A residency's page (250), by series id. */
+  const [openResidency, setOpenResidency] = useState<{ seriesId: string; bandId?: string } | null>(null);
   // Requests from other bands to this account as a deputy (086).
   const [showDeputyGigs, setShowDeputyGigs] = useState(false);
   const [deputyGigsFocus, setDeputyGigsFocus] = useState<string | null>(null);
@@ -4790,7 +4795,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {
@@ -4851,7 +4856,7 @@ export default function AuthenticatedApp() {
                 setEditingEventData(null);
                 setIsCreateEventOpen(true);
               }
-            }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : () => handleCreateEvent('rehearsal')} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth}
+            }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : () => handleCreateEvent('rehearsal')} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })}
               rehearsalPolls={rehearsalPolls}
               onConvertProposal={handleConvertProposal}
               onPollUpdated={() => {
@@ -5092,6 +5097,26 @@ export default function AuthenticatedApp() {
               bands={formattedBands}
               userFeeMap={userFeeMap}
               userPaidMap={userPaidMap}
+            />
+          )}
+          {openResidency && (
+            <ResidencyScreen
+              key={`residency-${openResidency.seriesId}`}
+              seriesId={openResidency.seriesId}
+              isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
+              currentUserId={user?.id}
+              names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}
+              onClose={() => setOpenResidency(null)}
+              onOpenNight={(eventId) => {
+                const ev = calendarEvents.find((e) => e.eventId === eventId);
+                setOpenResidency(null);
+                if (ev) handleEventCardClick(ev);
+              }}
+              onNotify={(m) => {
+                showAppToast(m, 'success');
+                refetchEvents();
+                if (refetchDashboard) refetchDashboard();
+              }}
             />
           )}
 
@@ -5479,6 +5504,7 @@ export default function AuthenticatedApp() {
             // carry over "Confirm delete", sheets or the previous setlist.
             key={`event-detail-${selectedEvent.eventId ?? selectedEvent.id}`}
             event={selectedEvent}
+            onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: selectedEvent.band_id })}
             startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
             startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
