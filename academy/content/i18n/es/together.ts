@@ -103,7 +103,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre el ensayo desde el **Calendario** o desde Inicio.",
-            "Toca lo que quieras cambiar: **Opciones** (…) → **Editar título, fecha y horarios** o los recuadros **INICIO** y **FIN**, el recuadro **SALA**, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS**, **TAREAS** o **COSTE DE SALA**.",
+            "Toca lo que quieras cambiar: **Opciones** (…) → **Editar título, fecha y horarios** los recuadros **INICIO**, **FIN** y **DURACIÓN**, el lápiz junto al lugar, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS PARA LA BANDA**, **TAREAS** o **COSTE DE SALA**.",
             "Se abre una hoja solo con esa parte. **Título, fecha y horarios** también tiene **Repetición**; **Plantilla** tiene **Seleccionar todo**.",
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
@@ -181,7 +181,7 @@ const together: AreaText = {
           type: "table",
           head: ["Repetición", "Qué muestra el ensayo"],
           rows: [
-            ["Una vez", "UNA VEZ"],
+            ["Una vez", "ninguna etiqueta de frecuencia: solo ENSAYO"],
             ["Semanal", "CADA {day}, por ejemplo CADA MARTES"],
             ["Quincenal", "{day} CADA 2 SEMANAS"],
             ["Mensual", "MENSUAL"],
@@ -205,11 +205,11 @@ const together: AreaText = {
           items: [
             "**¿Vienes?**: la tarjeta de respuesta para los miembros invitados (consulta [[answer-a-rehearsal-invite]]).",
             "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y clic, con el admin guiando. Consulta [[stage-mode]].",
-            "Las casillas de horarios: **INICIO**, **FIN** y **SALA**.",
+            "Las casillas de horarios: **INICIO**, **FIN** y **DURACIÓN** (cuántas horas). El lugar está bajo el título, con **MAPA**.",
             "**Cabina**, bajo las canciones a ensayar (admins): deja que un miembro reproduzca el audio de las canciones y mueva la pantalla de todos, solo en este ensayo. Consulta [[stage-manager]].",
             "**ASISTENCIA**: quién está invitado y qué ha respondido.",
             "**CANCIONES A ENSAYAR**: hasta ocho canciones, con **+ {count} MÁS** y **SETLIST** para ver la lista entera.",
-            "**NOTAS**: la nota del ensayo, si la hay.",
+            "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: las tareas previas y cuántas están hechas. Toca una tarea para marcarla.",
             "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **POR PERSONA**.",
             "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que han respondido que van. En **Opciones** (…): **Añadir al calendario**, más **Eliminar este ensayo** para los admins (que cambian todo lo demás con **EDITAR** en cada parte) o **Retirarme de este ensayo** para los miembros.",
