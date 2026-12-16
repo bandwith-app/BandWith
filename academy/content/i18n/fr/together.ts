@@ -562,8 +562,8 @@ const together: AreaText = {
           items: [
             "Sur la carte du sondage, touche **Détails · Valider**. Dans la feuille de la notification, regarde sous **Réponses · Valide une date**.",
             "À côté de la date choisie (souvent la **Favorite**), touche **Valider**.",
-            "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou « Local de répétition ».",
-            "Touche **Confirmer et créer**.",
+            "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou reste vide : laissé vide, le lieu de la répétition est à définir et sa page te le demande plus tard.",
+            "Touche **Confirmer la répétition**. La ligne en dessous dit combien de membres invités reçoivent la répétition dans leur calendrier.",
           ],
         },
         {

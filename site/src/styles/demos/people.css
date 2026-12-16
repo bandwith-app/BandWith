@@ -30,7 +30,14 @@
 .pd__line i { --p: 0; position: absolute; top: 50%; left: calc(var(--p) * 100%); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 16px 4px rgba(213,251,70,.55); opacity: 0; visibility: hidden; }
 .pd__wire b { max-width: 100%; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); text-align: center; overflow-wrap: anywhere; }
 .pd__wire[data-dir] b { color: var(--lime); }
+.pd__wire b { display: inline-flex; align-items: center; gap: 6px; }
+.pd__dir { width: 14px; height: 14px; }
+.pd__wire:not([data-dir]) .pd__dir { display: none; }
+.pd__wire[data-dir="leo"] .pd__dir { order: -1; transform: scaleX(-1); }
 .pd__wtext { max-width: 100%; font-family: var(--font-display); font-weight: 700; font-size: clamp(15px, 1.4vw, 20px); line-height: 1.1; letter-spacing: -0.01em; text-transform: uppercase; text-align: center; overflow-wrap: anywhere; }
+/* A notification's title travelling: quoted here, so the words stay one unit for the translator (ui/demos/people.ts). */
+.pd__wire[data-dir] .pd__wtext::before { content: '“'; }
+.pd__wire[data-dir] .pd__wtext::after { content: '”'; }
 
 .pd__note { min-height: 1.4em; margin: 0; font-size: 15px; color: var(--ink-copy); overflow-wrap: anywhere; }
 .pd__log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--ink-copy); }
@@ -40,6 +47,8 @@
 .pd__log b { color: #000; font-weight: 600; }
 .pd__jump { position: fixed; z-index: 60; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; height: 48px; max-width: calc(100vw - 32px); padding: 0 20px; border: 0; border-radius: 99px; background: var(--lime); color: #000; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 10px 30px rgba(0,0,0,.35); cursor: pointer; }
 .pd__jump[hidden] { display: none; }
+.pd__jump .ico { width: 16px; height: 16px; margin-left: 8px; }
+.pd__jump:not([data-dir="up"]) .pd__jumpUp, .pd__jump[data-dir="up"] .pd__jumpDown { display: none; }
 .pd__nojs { margin: 0; color: var(--ink-copy); }
 .pd noscript img { width: min(100%, 320px); height: auto; border-radius: 28px; }
 
@@ -177,7 +186,7 @@
   .pd__line { width: 2px; height: 52px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.28) 0 6px, transparent 6px 12px); }
   .pd__line i { top: calc(var(--p) * 100%); left: 50%; margin: -6px 0 0 -6px; }
   .pd__wire { grid-template-columns: auto minmax(0, 1fr); width: min(100%, 340px); justify-content: start; }
-  .pd__wire b { display: block; text-align: left; }
+  .pd__wire b { display: inline-flex; justify-content: flex-start; text-align: left; }
   .pd__wtext { display: none; }
   .pdp { border-width: 3px; }
   .pd__steps li { height: 34px; padding: 0 10px; font-size: 11px; }

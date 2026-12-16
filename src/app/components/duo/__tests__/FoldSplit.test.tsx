@@ -55,6 +55,29 @@ describe('FoldSplit', () => {
     expect(document.documentElement.style.getPropertyValue('--bw-deck-top')).toBe('472px');
   });
 
+  it("keeps the wizard's colour: the portaled halves carry the caller's data-wizard-type and --wizard-accent", () => {
+    tabletop();
+    render(
+      <div data-root>
+        <div data-wizard-type="quote" style={{ '--wizard-accent': 'rgb(1, 2, 3)' } as React.CSSProperties}>
+          <FoldSplit display={<p>poster</p>} deck={<p>controls</p>} />
+        </div>
+      </div>,
+    );
+    const split = screen.getByText('controls').closest('.bw-fold-split') as HTMLElement;
+    // Portaled out of the wizard: without the scope, var(--wizard-accent) fell back to :root's rehearsal blue.
+    expect(split.closest('[data-wizard-type="quote"]')).toBe(split);
+    expect(split.style.getPropertyValue('--wizard-accent')).toBe('rgb(1, 2, 3)');
+  });
+
+  it('adds no wizard scope when the caller has none', () => {
+    tabletop();
+    render(<FoldSplit display={<p>poster</p>} deck={<p>controls</p>} />);
+    const split = screen.getByText('controls').closest('.bw-fold-split') as HTMLElement;
+    expect(split.hasAttribute('data-wizard-type')).toBe(false);
+    expect(split.style.getPropertyValue('--wizard-accent')).toBe('');
+  });
+
   it('honours the Settings switch', () => {
     tabletop();
     act(() => setLaptopPoseEnabled(false));

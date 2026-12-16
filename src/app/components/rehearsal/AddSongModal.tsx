@@ -1,3 +1,5 @@
+import { DurationField } from '@/app/components/songs/DurationField';
+import { KeyField } from '@/app/components/songs/KeyField';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
@@ -783,46 +785,11 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               <p className="bw-body-md text-muted-foreground">{stepInfo.subtitle}</p>
 
               {/* Duration: minutes : seconds (numeric pads have no colon key) */}
-              <fieldset className="flex flex-col gap-2">
-                <legend className="bw-label-sm text-muted-foreground mb-2">{t('Duration')}</legend>
-                <div className="flex items-center gap-2">
-                  <PillField
-                    label={t('Minutes')}
-                    hideLabel
-                    className="w-24"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={2}
-                    value={durMin}
-                    onChange={(e) => setDurMin(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                    placeholder="4"
-                    trailing={<span className="bw-label-xs text-muted-foreground">{t('min')}</span>}
-                  />
-                  <span className="bw-h2" aria-hidden>:</span>
-                  <PillField
-                    label={t('Seconds')}
-                    hideLabel
-                    className="w-24"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={2}
-                    value={durSec}
-                    onChange={(e) => {
-                      const v = e.target.value.replace(/\D/g, '').slice(0, 2);
-                      setDurSec(v && parseInt(v, 10) > 59 ? '59' : v);
-                    }}
-                    onBlur={() => durSec.length === 1 && setDurSec(`0${durSec}`)}
-                    placeholder="00"
-                    trailing={<span className="bw-label-xs text-muted-foreground">{t('sec')}</span>}
-                  />
-                </div>
-              </fieldset>
+              <DurationField min={durMin} sec={durSec} onMin={setDurMin} onSec={setDurSec} />
 
               <div className="grid grid-cols-2 gap-3">
                 <PillField label="BPM" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={bpm} onChange={(e) => setBpm(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="120" />
-                <PillField label={t('Key')} value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('C maj')} />
+                <KeyField label={t('Key')} value={key} onChange={setKey} />
               </div>
               <TempoKeyTools
                 bpm={bpm}

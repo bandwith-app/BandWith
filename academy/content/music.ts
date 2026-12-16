@@ -59,8 +59,8 @@ const music: AreaModule = {
           type: "table",
           head: ["Status", "Meaning"],
           rows: [
-            ["**Ready**", "The band plays it. Songs an admin adds or imports start here."],
-            ["**Learning**", "The band is working on it. An approved suggestion starts here."],
+            ["**Ready**", "The band plays it. Songs an admin adds start here."],
+            ["**Learning**", "The band is working on it. An approved suggestion and an imported song list start here."],
             ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
           ],
         },
@@ -155,7 +155,7 @@ const music: AreaModule = {
             ["**Import chords and lyrics**", "Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a **Chord chart** card shows its key, style, tempo, bars and sections, with **Preview chords**, **Replace** and an X to remove it."],
             ["**Duration**", "Minutes and seconds in two boxes (min : sec). Used for setlist totals."],
             ["**BPM**", "Tempo, up to 3 digits. Live's click uses it."],
-            ["**Key**", "Free text, e.g. C maj. Shown in the list, on stage and in the reader's transpose control."],
+            ["**Key**", "Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control."],
             ["**Time signature**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]."],
             ["**Count-in**", "**1 bar** or **2 bars**, and the beat the band comes in on: **Starts on beat 1** unless you move it with − and +."],
             ["**Played with a backing track**", "The song gets no count-in on stage: the track starts the band."],
@@ -870,7 +870,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Ready**.",
+          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Learning**, so the band can check them; switch on **Ready to play** in the preview to add them as **Ready**.",
         },
         {
           type: "steps",

@@ -68,7 +68,7 @@ export const plansArticles: Article[] = [
   {
     id: "plan-screen",
     title: "See your band's plan",
-    summary: "The plan card at the top of the menu shows the band's plan; tap it for what the band uses and what you can do next.",
+    summary: "The plan card at the top of the menu shows admins the band's plan; tap it for what the band uses and what you can do next. Members see it as one line.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["plan", "settings", "usage", "meter", "storage used", "client events", "admins", "subscription"],
@@ -77,7 +77,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open the menu (the last tab). The dark **Your band’s plan** card right under your profile shows the plan of the band you are in.",
+          "Open the menu (the last tab). Admins see the dark **Your band’s plan** card right under the profile, with the plan of the band they are in. Members see one line under **App settings** instead: the plan the band is on, and that the admin manages it.",
           "Tap the card. For an admin of a Free band it carries **Upgrade**.",
         ],
       },
@@ -181,7 +181,7 @@ export const plansArticles: Article[] = [
         type: "steps",
         items: [
           "In the band that needs the plan, open the menu (the last tab) and tap the **Your band’s plan** card (**Upgrade** on Free).",
-          "Under **Choose Pro for this band** (or **Choose Bandleader**), tap **Monthly** or **Yearly**. In the phone and tablet apps the buttons show the store's price.",
+          "Under **Choose Pro for this band** (or **Choose Bandleader**), tap the monthly or the yearly button. Each shows its price; on the web the yearly one also says how much it saves. Taxes, if any, show before you pay. While the price loads the buttons read **Monthly** and **Yearly**.",
           "Pay in the window that opens. The price and any taxes show there before you pay.",
           "Back in the app, the plan changes within a few moments.",
         ],

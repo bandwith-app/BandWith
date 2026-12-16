@@ -22,7 +22,7 @@ import { EMAIL_ACTION_PARAMS, emailActionFromUrl, savePendingEmailAction } from 
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
-import { appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
+import { adoptLegacyAppLock, appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
 import { lazyScreen } from "./components/ui/lazyLayer";
@@ -115,6 +115,7 @@ export default function App() {
   const [lock, setLock] = useState<'checking' | 'locked' | 'open'>(() => (appLockSupported() ? 'checking' : 'open'));
   useEffect(() => {
     if (lock !== 'checking' || authLoading) return;
+    adoptLegacyAppLock(isAuthenticated);
     if (isAuthenticated && shouldLockOnLaunch(true)) {
       setLock('locked');
     } else {

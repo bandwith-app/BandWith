@@ -48,6 +48,7 @@ const NEUTRAL_TAX: Record<string, string> = {
   'VAT exempt': 'Tax exempt',
   'Quote at 0% VAT': 'Quote at 0% tax',
   'Option {number} · incl. VAT {amount}': 'Option {number} · incl. tax {amount}',
+  'incl. VAT {amount}': 'incl. tax {amount}',
   '{rate}% VAT': '{rate}% tax',
   'VAT {rate}': 'Tax {rate}',
   'Billing, discounts, VAT & deposit': 'Billing, discounts, tax & deposit',

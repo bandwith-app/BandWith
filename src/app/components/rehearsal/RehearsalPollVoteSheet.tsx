@@ -74,7 +74,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const [loading, setLoading] = useState(true);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [showLocationInput, setShowLocationInput] = useState<string | null>(null);
-  const [finalLocation, setFinalLocation] = useState(() => t('Band Practice Space'));
+  // Never a made-up place (UX review Dec 15): the poll's own, or empty (saved as TBD).
+  const [finalLocation, setFinalLocation] = useState('');
   // The place set in the poll (097) is the default for the lock-in.
   const pollLocation = fetchedPoll?.location?.trim();
   useEffect(() => {
@@ -172,7 +173,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
-      location: finalLocation.trim() || t('Band Practice Space'),
+      location: finalLocation.trim(),
       notes: poll.notes || undefined,
       adminId: currentUserId,
     });
@@ -637,8 +638,15 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               icon={<Check className="w-4 h-4" />}
                               onClick={() => handleFinalize(option.id)}
                             >
-                              {t('Confirm & create event')}
+                              {t('Confirm rehearsal')}
                             </PillButton>
+                            {totalMembers > 1 && (
+                              <p className="bw-body-sm text-sheet-foreground/75">
+                                {totalMembers - 1 === 1
+                                  ? t('1 invited member gets the rehearsal in their calendar.')
+                                  : t('{count} invited members get the rehearsal in their calendar.', { count: totalMembers - 1 })}
+                              </p>
+                            )}
                           </motion.div>
                         )}
                       </div>

@@ -84,3 +84,19 @@ describe('member page: the "Paid" tile counts only confirmed payouts', () => {
     expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]250(\.00)? owed$/);
   });
 });
+
+// UX audit 12-15, E-1: an admin on a member's page hands the band over in one step.
+describe('member page: hand the band over', () => {
+  it('an admin gets "Make admin and step down" when the parent offers it', async () => {
+    const onHandOver = vi.fn();
+    render(<MemberDetail {...base} member={member('u2', 'Jonah R.')} viewerId="me" viewerIsAdmin onHandOver={onHandOver} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make admin and step down' }));
+    expect(onHandOver).toHaveBeenCalledTimes(1);
+  });
+
+  it('nobody else sees it', async () => {
+    render(<MemberDetail {...base} member={member('u2', 'Jonah R.')} viewerId="me" viewerIsAdmin={false} />);
+    await screen.findByRole('heading', { name: 'Jonah R.' });
+    expect(screen.queryByRole('button', { name: 'Make admin and step down' })).toBeNull();
+  });
+});

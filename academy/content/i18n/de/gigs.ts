@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Gib einen **Eventtitel** ein oder lass ihn leer: Die App bildet einen aus Typ und Kunde (zum Beispiel „Hochzeit - Kunde A“) ohne Kunde aus der Location (zum Beispiel „Gig im Blue Lantern“) oder „Club-Gig“ ohne beides.",
             "Gib den **Kunde / Veranstalter** ein (optional).",
             "Wähle einen **Eventtyp** in der Chip-Reihe: **Hochzeit**, **Firmenevent**, **Privatfeier**, **Festival**, **Club**, **Kneipe** oder **Sonstiges**. Ohne Typ geht es nicht weiter.",
-            "Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**, oder hak die Musiker einzeln in der Musiker-Karte an. Tippe auf **Anpassen**, um sie zu öffnen, und auf **Fertig**, um sie zuzuklappen.",
+            "Die Besetzung startet mit der üblichen der Band: der Besetzung des letzten Gigs, den du erstellt hast, sonst der Stammbesetzung. Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**, oder hak die Musiker einzeln in der Musiker-Karte an. Tippe auf **Anpassen**, um sie zu öffnen, und auf **Fertig**, um sie zuzuklappen.",
             "Prüfe die Gage jedes Musikers neben seinem Namen oder schalte **Gage noch offen** ein. Ergänze einen **Band-Zuschlag / Leistungen**, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]].",
             "Tippe auf **Weiter**.",
           ],

@@ -242,7 +242,7 @@ const gigs: AreaModule = {
             'Type an **Event title**, or leave it empty: the app builds one from the type and the client (for example "Wedding - Emma Parker"), from the venue without a client (for example "Gig at Blue Lantern"), or "Club Gig" with neither.',
             'Type the **Client / promoter** (optional).',
             'Pick an **Event type** in the row of chips: **Wedding**, **Corporate**, **Private party**, **Festival**, **Club**, **Pub** or **Other**. You need a type to go on.',
-            'Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**, or tick musicians one by one in the Musicians card. Tap **Customize** to open it and **Done** to fold it.',
+            'The lineup starts as the band’s usual one: the lineup of the last gig you created, or else the band’s core lineup. Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**, or tick musicians one by one in the Musicians card. Tap **Customize** to open it and **Done** to fold it.',
             'Check each musician’s fee next to their name, or turn on **Fee to be discussed (TBD)**. Add an **Extra band fee / services** for what the band keeps on top of the musicians’ fees: members don’t see it. See [[gig-lineup-and-fees]].',
             'Tap **Next**.',
           ],

@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Saisis un **Titre de l’événement**, ou laisse-le vide : l’app en crée un à partir du type et du client (par exemple « Mariage - Emma Parker »), à partir de la salle sans client (par exemple « Concert à Blue Lantern »), ou « Concert Club » sans les deux.",
             "Saisis le **Client / organisateur** (facultatif).",
             "Choisis un **Type d’événement** dans la rangée de pastilles : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**. Il faut un type pour continuer.",
-            "Sous **Qui joue**, choisis **Solo**, **Duo**, **Trio** ou **Groupe complet**, ou coche les musiciens un par un dans la carte Musiciens. Touche **Modifier** pour l’ouvrir et **OK** pour la replier.",
+            "Le line-up part de celui du groupe : celui du dernier concert que tu as créé, sinon le line-up de base du groupe. Sous **Qui joue**, choisis **Solo**, **Duo**, **Trio** ou **Groupe complet**, ou coche les musiciens un par un dans la carte Musiciens. Touche **Modifier** pour l’ouvrir et **OK** pour la replier.",
             "Vérifie le cachet de chaque musicien à côté de son nom, ou active **Cachet à définir**. Ajoute un **Supplément groupe / services** pour ce que le groupe garde en plus des cachets des musiciens : les membres ne le voient pas. Voir [[gig-lineup-and-fees]].",
             "Touche **Suivant**.",
           ],

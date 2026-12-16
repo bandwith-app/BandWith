@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Significado"],
           rows: [
-            ["**Pronta**", "A banda toca. As músicas que um admin adiciona ou importa começam aqui."],
-            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada começa aqui."],
+            ["**Pronta**", "A banda toca. As músicas que um admin adiciona começam aqui."],
+            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada e uma lista de músicas importada começam aqui."],
             ["**Sugerida**", "Um membro propôs. Espera um admin aprovar ou recusar."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Importar acordes e letras**", "Traz uma grade de acordes e a letra do fórum do iReal Pro, de um arquivo ou da área de transferência. Depois de anexada uma grade, um cartão **Grade de acordes** mostra o tom, o estilo, o andamento, os compassos e as seções, com **Ver acordes**, **Substituir** e um X para removê-la."],
             ["**Duração**", "Minutos e segundos em duas caixas (min : seg). Usada nos totais das setlists."],
             ["**BPM**", "Andamento, até 3 dígitos. O clique do Live usa esse valor."],
-            ["**Tom**", "Texto livre, por exemplo C maj. Aparece na lista, no palco e no controle de transposição do leitor."],
+            ["**Tom**", "Escolhido na lista: os 12 tons maiores e os 12 menores, com bemóis e sustenidos (Bb, F#m…). Aparece na lista, no palco e no controle de transposição do leitor."],
             ["**Compasso**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]."],
             ["**Contagem**", "**1 compasso** ou **2 compassos**, e o tempo em que a banda entra: **Começa no tempo 1**, a não ser que você o mude com − e +."],
             ["**Tocada com playback**", "A música não tem contagem no palco: o playback dá a entrada à banda."],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Uma música que já está na biblioteca fica de fora: mesmo título e artista, ou mesmo título quando a linha não tem artista. Se quase toda linha tiver uma só palavra, a prévia avisa que o texto pode estar quebrado em várias linhas. As músicas importadas entram como **Pronta**.",
+          text: "Uma música que já está na biblioteca fica de fora: mesmo título e artista, ou mesmo título quando a linha não tem artista. Se quase toda linha tiver uma só palavra, a prévia avisa que o texto pode estar quebrado em várias linhas. As músicas importadas entram como **Aprendendo**, para a banda conferir; ligue **Prontas para tocar** na prévia para adicioná-las como **Pronta**.",
         },
         {
           type: "steps",
