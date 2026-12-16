@@ -23,7 +23,8 @@ const USER_RESOLVE_TIMEOUT_MS = 2000;
 
 export interface OfflineMutation {
   id: string;
-  type: 'create_event' | 'update_event' | 'delete_event';
+  /** rsvp: the user's own answer to an event invite, made with no signal (C-14). */
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp';
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -36,8 +37,26 @@ export interface OfflineMutation {
 export interface DroppedMutation {
   mutation: OfflineMutation;
   error: string;
-  /** max_retries: rejected by the server MAX_RETRIES times; orphaned: targets an offline event that no longer exists. */
-  reason: 'max_retries' | 'orphaned';
+  /**
+   * max_retries: rejected by the server MAX_RETRIES times; orphaned: targets
+   * an offline event that no longer exists; refused: an invite answer the
+   * server would not take (removed from the event, event deleted): it would
+   * never go through, so it is not retried.
+   */
+  reason: 'max_retries' | 'orphaned' | 'refused';
+}
+
+/** What a queued invite answer carries (rsvpQueue.ts builds it). */
+export interface QueuedRsvp {
+  membershipId: string;
+  status: 'confirmed' | 'declined';
+  eventId: string;
+  title?: string;
+  bandId?: string;
+  eventType?: 'gig' | 'rehearsal' | 'quote';
+  date?: string;
+  /** The answer before this one, to show again if the server refuses. */
+  previousStatus?: string;
 }
 
 export interface SyncResult {
@@ -48,9 +67,11 @@ export interface SyncResult {
   /** Mutations permanently removed from the queue without being applied. */
   dropped: number;
   droppedMutations: DroppedMutation[];
+  /** Invite answers made offline that reached the server this pass: the admins are told now. */
+  rsvpsSent: QueuedRsvp[];
 }
 
-const emptyResult = (): SyncResult => ({ synced: 0, failed: 0, dropped: 0, droppedMutations: [] });
+const emptyResult = (): SyncResult => ({ synced: 0, failed: 0, dropped: 0, droppedMutations: [], rsvpsSent: [] });
 
 // ---------------------------------------------------------------------------
 // User scoping
@@ -279,7 +300,10 @@ export const enqueueMutation = async (
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
-    const current = (await readQueue(key)) || [];
+    let current = (await readQueue(key)) || [];
+    // A second answer to the same invite replaces the first: only the
+    // latest is sent (C-14).
+    if (type === 'rsvp') current = current.filter((m) => !(m.type === 'rsvp' && m.payload?.membershipId === payload?.membershipId));
     current.push(newMutation);
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
@@ -368,7 +392,7 @@ interface ExtrasLeft {
 
 type ExecOutcome =
   | { ok: true; realId?: string; extrasLeft?: ExtrasLeft }
-  | { ok: false; error: any; orphaned?: boolean; extrasLeft?: ExtrasLeft };
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -403,6 +427,13 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 };
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
+  if (mutation.type === 'rsvp') {
+    const { membershipId, status } = (mutation.payload || {}) as QueuedRsvp;
+    const { data, error } = await eventsService.respondToEventInvite(membershipId, status);
+    if (!error && data) return { ok: true };
+    // No row came back: the member is no longer on the event (or it was deleted).
+    return { ok: false, error: error || new Error('BW_RSVP_REFUSED'), refused: !error || !isTransientSyncError(error) };
+  }
   if (mutation.type === 'create_event') {
     const { eventData, memberIds, isPersonalGig, personalGigInput, clientId } = mutation.payload || {};
     let result: { data: any; error: any };
@@ -692,6 +723,7 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
+        if (mutation.type === 'rsvp') result.rsvpsSent.push(mutation.payload as QueuedRsvp);
         if (mutation.type === 'create_event' && outcome.realId) {
           tempIdsOf(mutation).forEach((t) => tempIdMap.set(t, outcome.realId as string));
         }
@@ -720,10 +752,10 @@ export const processSyncQueue = async (
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
 
-      if (outcome.orphaned) {
+      if (outcome.orphaned || outcome.refused) {
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        result.droppedMutations.push({ mutation, error: message, reason: 'orphaned' });
+        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned' });
         continue;
       }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { processSyncQueue, subscribeToSyncQueue, type DroppedMutation, type SyncResult } from './syncQueue';
+import { processSyncQueue, subscribeToSyncQueue, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
 import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
@@ -26,7 +26,9 @@ export { getIsNetworkOnline, reportNetworkStatus } from './networkState';
 
 export const useNetworkStatus = (
   onSyncSuccess?: (msg: string) => void,
-  onSyncDropped?: (dropped: DroppedMutation[]) => void
+  onSyncDropped?: (dropped: DroppedMutation[]) => void,
+  /** Invite answers made offline that reached the server: tell the admins now (C-14). */
+  onRsvpsSent?: (sent: QueuedRsvp[]) => void
 ): NetworkStatus => {
   const [isOnline, setIsOnline] = useState<boolean>(() => {
     return typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -47,6 +49,8 @@ export const useNetworkStatus = (
   const onSyncDroppedRef = useRef(onSyncDropped);
   onSyncSuccessRef.current = onSyncSuccess;
   onSyncDroppedRef.current = onSyncDropped;
+  const onRsvpsSentRef = useRef(onRsvpsSent);
+  onRsvpsSentRef.current = onRsvpsSent;
 
   const runSync = useCallback(async (force: boolean) => {
     const result = await processSyncQueue(
@@ -54,6 +58,7 @@ export const useNetworkStatus = (
       force ? { force: true } : undefined
     );
     if (result.droppedMutations.length > 0) onSyncDroppedRef.current?.(result.droppedMutations);
+    if (result.rsvpsSent?.length) onRsvpsSentRef.current?.(result.rsvpsSent);
     return result;
   }, []);
 
