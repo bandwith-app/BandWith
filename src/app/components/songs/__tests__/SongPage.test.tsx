@@ -144,3 +144,33 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(document.documentElement.dataset.bwKeepAwake).toBe('1');
   });
 });
+
+describe('SongPage: first-time clarity (ux-band 12-15)', () => {
+  it('the key chip keeps its case (Bb, not BB)', () => {
+    render(<SongPage {...props({ song: { ...song, key: 'Bb' } as Song })} />);
+    const chip = within(screen.getByRole('list', { name: 'Song details' })).getByText('Bb');
+    expect(chip.className).toContain('normal-case');
+    expect(within(screen.getByRole('list', { name: 'Song details' })).getByText('100 BPM').className).not.toContain('normal-case');
+  });
+
+  it('no lyrics yet: admins get Add lyrics & chords, which opens Edit', () => {
+    const p = props({ song: { ...song, lyrics: null, chord_chart: null } as unknown as Song });
+    render(<SongPage {...p} />);
+    expect(screen.getByText('No lyrics for this song yet.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
+    expect(p.onEdit).toHaveBeenCalledWith(p.song);
+  });
+
+  it('no lyrics yet: members can suggest them', () => {
+    const p = props({ isAdmin: false, song: { ...song, lyrics: null, chord_chart: null } as unknown as Song });
+    render(<SongPage {...p} />);
+    expect(screen.queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest the lyrics' }));
+    expect(p.onSuggestChange).toHaveBeenCalledWith(p.song);
+  });
+
+  it('with lyrics there is no add button', () => {
+    render(<SongPage {...props()} />);
+    expect(screen.queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+  });
+});
