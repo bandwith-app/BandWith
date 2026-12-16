@@ -89,8 +89,9 @@ const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
 
 
 
+/** A repeating rehearsal's cadence tag; none for a one-time one ("ONCE" read as noise). */
 const getRehearsalCadence = (event: EventData): string => {
-  if (!event.is_recurring) return 'ONCE';
+  if (!event.is_recurring) return '';
   const rule = event.recurrence_rule;
   const freq = (rule?.freq || rule?.frequency || '').toLowerCase();
   const interval = rule?.interval || 1;
@@ -99,7 +100,7 @@ const getRehearsalCadence = (event: EventData): string => {
   if (freq === 'monthly' && interval === 1) return 'MONTHLY';
   if (freq === 'monthly' && interval === 2) return 'BI-MONTHLY';
   if (freq) return freq.toUpperCase();
-  return 'ONCE';
+  return '';
 };
 
 const getEventTags = (event: EventData): string[] => {
@@ -110,7 +111,8 @@ const getEventTags = (event: EventData): string[] => {
     tags.push(event.indoorOutdoor?.toUpperCase() || 'INDOOR');
   } else if (status === 'REHEARSAL') {
     tags.push('REHEARSAL');
-    tags.push(getRehearsalCadence(event));
+    const cadence = getRehearsalCadence(event);
+    if (cadence) tags.push(cadence);
   } else if (status === 'QUOTED' || status === 'QUOTE') {
     tags.push('QUOTE');
     tags.push((event.quoteStatus || 'draft').toUpperCase());
@@ -126,7 +128,6 @@ const tagLabel = (tag: string): string => {
     case 'INDOOR': return t('INDOOR');
     case 'OUTDOOR': return t('OUTDOOR');
     case 'HYBRID': return t('HYBRID');
-    case 'ONCE': return t('ONCE');
     case 'WEEKLY': return t('WEEKLY');
     case 'BI-WEEKLY': return t('BI-WEEKLY');
     case 'MONTHLY': return t('MONTHLY');

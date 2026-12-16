@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { PAYOUT_METHODS, type PayoutMethod } from '@/lib/payouts';
 import { PAYOUT_HANDLE_MAX, cleanHandle, needsHandle } from '@/lib/payLinks';
 import { setMyPayoutPref, type PayoutPref } from '@/lib/services/payouts';
@@ -59,6 +60,8 @@ export const PayoutPrefSheet: React.FC<{
   const wantsHandle = !!method && needsHandle(method);
   const cleaned = method && wantsHandle ? cleanHandle(method, handle) : '';
   const ready = !!method && (!wantsHandle || !!cleaned);
+  // Saving can't wait for a signal: off, and said, while offline (audit 12-15 C-15).
+  const online = useOnline();
 
   const save = async (next: PayoutPref | null) => {
     if (saving) return;
@@ -82,7 +85,7 @@ export const PayoutPrefSheet: React.FC<{
       overline={t('Only you and your bands’ admins')}
       title={t('How I get paid')}
       footer={
-        <PillButton variant="primary" disabled={!ready} loading={saving === 'save'} onClick={() => method && void save({ method, handle: wantsHandle ? cleaned : null })}>
+        <PillButton variant="primary" disabled={!ready || !online} loading={saving === 'save'} onClick={() => method && void save({ method, handle: wantsHandle ? cleaned : null })}>
           {t('Save')}
         </PillButton>
       }
@@ -122,13 +125,14 @@ export const PayoutPrefSheet: React.FC<{
         {current && (
           <button
             type="button"
-            disabled={!!saving}
+            disabled={!!saving || !online}
             onClick={() => void save(null)}
             className="self-start min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer disabled:opacity-60"
           >
             {t('Remove my preference')}
           </button>
         )}
+        {!online && <p className="bw-body-sm text-muted-foreground" data-testid="payout-pref-offline">{t('Needs internet: you’re offline.')}</p>}
         {error && <FormError>{error}</FormError>}
       </div>
     </BwSheet>

@@ -35,6 +35,13 @@ export const StepIndicator: React.FC<{ step: number; total: number; className?: 
   </div>
 );
 
+/**
+ * iPhone Duo, closed: the clock, battery and Wi-Fi sit in a block at the top
+ * right, over the wizard's big title and a sheet's close button. These rows
+ * step left of it (the same rule as Check your email); elsewhere no change.
+ */
+export const CLOCK_CLEAR_END = '[[data-bw-posture=closed][data-bw-status-edge=right]_&]:pe-[max(0px,calc(var(--bw-status-clear-x)-1rem))]';
+
 /** Figma "Wizard top": back · step indicator · step label. Pass to AuthScreen `top`. */
 export const WizardTop: React.FC<{ onBack: () => void; step: number; total: number; backLabel?: string }> = ({
   onBack,
@@ -145,7 +152,7 @@ export const OnboardingSheet: React.FC<{
   >
     <div {...handleProps}>
     <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/40" aria-hidden />
-    <div className="flex items-start justify-between gap-3 mb-5">
+    <div className={cn('flex items-start justify-between gap-3 mb-5', CLOCK_CLEAR_END)}>
       <div className="flex flex-col gap-1 min-w-0">
         {overline && <p className="bw-label-sm text-muted-foreground truncate">{overline}</p>}
         <h3 id={labelledBy} className="bw-h2">

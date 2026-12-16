@@ -32,6 +32,7 @@ import { FreeDots, FreeHeatLegend, FreeLabel, freeTone, heatStyle } from '@/app/
 import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
 import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { clockLabel, clockRange } from '@/lib/clock';
+import type { RehearsalCarry } from './types';
 
 interface TimeSlotDraft {
   id: string;
@@ -52,7 +53,9 @@ interface RehearsalPollModalProps {
    * Back to the rehearsal wizard the poll was picked in ("Schedule directly"
    * on the iPad, Back on phones and the Duo). Not offered for a proposal.
    */
-  onScheduleDirectly?: () => void;
+  onScheduleDirectly?: (carry: RehearsalCarry) => void;
+  /** What was typed in "New rehearsal" before switching here (owner L1, Dec 15). */
+  carry?: RehearsalCarry | null;
 }
 
 const DAYS_META = [
@@ -74,6 +77,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   onSuccess,
   onShowToast,
   onScheduleDirectly,
+  carry,
 }) => {
   const t = useT();
   // iPad (data-bw-wide, no Duo rail): the poll opens as a one-screen composer
@@ -203,9 +207,29 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
   const leave = (to: () => void) => (isDirty && !submitting ? setLeaveTo(() => to) : to());
   const requestClose = () => leave(onClose);
+  // "Schedule directly" keeps what was typed (owner L1, Dec 15): the title,
+  // place, notes and the first date's day and times. Only what can't come
+  // along (more dates, the room cost, who's left out) asks before it's lost.
+  const carryOut = (): RehearsalCarry => {
+    const first = timeSlots[0];
+    return {
+      title: title.trim() || undefined,
+      location: location.trim() || undefined,
+      notes: notes.trim() || undefined,
+      date: first?.proposed_date || (generatorMode === 'custom' ? customDate : undefined),
+      start: first?.start_time || (generatorMode === 'custom' ? customStartTime : presetStartTime),
+      end: first?.end_time || (generatorMode === 'custom' ? customEndTime : presetEndTime),
+    };
+  };
+  const losesTyping = timeSlots.length > 1 || !!roomCost.trim() || excluded.length > 0;
+  const toWizard = onScheduleDirectly && !initialProposal
+    ? () => {
+        const go = () => onScheduleDirectly(carryOut());
+        return losesTyping ? leave(go) : go();
+      }
+    : undefined;
   // Picked in the rehearsal wizard: Back returns there; otherwise it closes.
-  const backToWizard = !initialProposal ? onScheduleDirectly : undefined;
-  const goBack = () => leave(backToWizard ?? onClose);
+  const goBack = () => (toWizard ? toWizard() : leave(onClose));
   // Android Back, the browser's Back and Escape: one step back, not out of the
   // whole flow. Sheets on top (song picker, the leave sheet) close first.
   useSystemBack(isOpen, () => {
@@ -301,6 +325,22 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTitle(start.title);
     setNotes(start.notes);
     setTimeSlots(start.timeSlots);
+    // Switched here from "New rehearsal": start from what was typed there.
+    // The baseline stays the empty form, so closing still asks before it's lost.
+    if (!initialProposal && carry) {
+      if (carry.title) setTitle(carry.title);
+      if (carry.notes) setNotes(carry.notes);
+      if (carry.location) setLocation(carry.location);
+      if (carry.start) {
+        setPresetStartTime(carry.start);
+        setCustomStartTime(carry.start);
+      }
+      if (carry.end) {
+        setPresetEndTime(carry.end);
+        setCustomEndTime(carry.end);
+      }
+      if (carry.date) setCustomDate(carry.date);
+    }
     if (initialProposal) {
       // If proposal had preferred days, select them in preset generator
       if (initialProposal.preferred_days && initialProposal.preferred_days.length > 0) {
@@ -994,7 +1034,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             { value: 'poll', label: t('Poll availability') },
           ]}
           onChange={v => {
-            if (v === 'direct') leave(onScheduleDirectly);
+            if (v === 'direct') toWizard?.();
           }}
         />
       </div>
@@ -1098,7 +1138,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               <RailCover pane />
               <NavBackButton
                 pane
-                label={backToWizard ? t('Back') : t('Cancel')}
+                label={toWizard ? t('Back') : t('Cancel')}
                 variant="sheet"
                 onClick={goBack}
               />
@@ -1368,8 +1408,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         >
           {toldCount > 0 && <p className="max-w-xl mx-auto bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
           <div className="max-w-xl mx-auto grid grid-cols-[2fr_3fr] gap-3">
-            <PillButton variant="outline" onClick={backToWizard ? goBack : requestClose} disabled={submitting}>
-              {backToWizard ? t('Back') : t('Cancel')}
+            <PillButton variant="outline" onClick={toWizard ? goBack : requestClose} disabled={submitting}>
+              {toWizard ? t('Back') : t('Cancel')}
             </PillButton>
             <PillButton
               onClick={handlePublish}

@@ -34,10 +34,25 @@ test.describe('poll builder', () => {
   ];
 
   for (const b of backs) {
-    test(`${b.name}: with a title typed it asks first (Keep editing / Discard), then returns to the rehearsal wizard`, async ({ app }) => {
+    // Owner L1 (Dec 15): rehearsal ↔ poll is one flow. Back takes the title
+    // along to the rehearsal wizard without asking.
+    test(`${b.name}: with a title typed it returns to the rehearsal wizard with that title, without asking`, async ({ app }) => {
       await openPollBuilder(app);
       await app.check('poll builder');
       await builderTitle(app).fill('Horn section run-through');
+      await b.go(app);
+      await expect(wizardStep1(app)).toHaveValue('Horn section run-through');
+      await expect(builderTitle(app)).toBeHidden();
+      await expect(discardSheet(app)).toHaveCount(0);
+    });
+
+    // What can't come along (more than one date) asks first.
+    test(`${b.name}: with several dates added it asks first (Keep editing / Discard), then returns to the rehearsal wizard`, async ({ app }) => {
+      await openPollBuilder(app);
+      await builderTitle(app).fill('Horn section run-through');
+      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
+      await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
+      await app.settle();
       await b.go(app);
       await expect(discardSheet(app)).toBeVisible();
       await app.check('discard this poll?');
@@ -111,7 +126,7 @@ test.describe('poll on Home', () => {
     await openFromHome(app);
     await app.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
     // Lock-in may ask for the room first; confirm whatever it needs.
-    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm & create event')})`, 'i') });
+    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') });
     await expect
       .poll(async () => {
         const db = await app.readDb();

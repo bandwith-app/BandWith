@@ -86,6 +86,8 @@
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
 -- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
+-- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
+-- and of its "all upcoming nights" RPC, and events.series_id),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -252,6 +254,8 @@ marker(m, f, txt) AS (VALUES
   ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
+  ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
+  ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -317,7 +321,8 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
-  ('248', '#644')
+  ('248', '#644'),
+  ('250', '#615')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -595,7 +600,12 @@ FROM (VALUES
           'function bw_my_quote_reminders, table quote_date_reminders'),
   -- 248 (owner L2): the busy days and the free counts that read them.
   ('248', EXISTS (SELECT 1 FROM col WHERE t = 'member_busy_days' AND c = 'day'),
-          'table member_busy_days')
+          'table member_busy_days'),
+  -- 250 (gig residencies 12-15): the series, the nights' link and the create RPC.
+  ('250', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_create_gig_series')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
+          'function bw_create_gig_series, column events.series_id, table gig_series_members')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
