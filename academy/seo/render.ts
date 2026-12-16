@@ -7,6 +7,7 @@ import type { Block, Device, Role, ShotDevice } from '../content/types';
 import { SHOT_FILES, SHOT_SIZES } from '../content/shotFiles';
 import type { Lang } from '../src/langs';
 import { translate } from '../src/uiText';
+import { ICON_TOKEN_SRC, inlineIconSvg, isIconToken, plainIcons } from '../src/inlineIcons';
 import { MUSIC_SYMBOLS, type MusicSymbolId } from '@/lib/musicSymbols';
 
 export const esc = (s: string) =>
@@ -24,13 +25,13 @@ export interface Ctx {
 export const t = (ctx: { lang: Lang }, s: string, vars?: Record<string, string | number>) => translate(ctx.lang, s, vars);
 
 // The same tokens as academy/src/inline.tsx.
-const TOKEN = /(\*\*(?:\\\*|[^*])+\*\*|\[\[[^\]]+\]\]|`[^`]+`)/g;
+const TOKEN = new RegExp(`(\\*\\*(?:\\\\\\*|[^*])+\\*\\*|\\[\\[[^\\]]+\\]\\]|\`[^\`]+\`|${ICON_TOKEN_SRC})`, 'g');
 const unescape = (s: string) => s.replace(/\\\*/g, '*');
 
 const placeholders = (text: string) =>
   esc(text).replace(/\{([a-zA-Z]+)\}/g, (_, p: string) => `<span class="ph">${p}</span>`);
 
-/** **label**, [[id|text]] and `code` → HTML. */
+/** **label**, [[id|text]], `code` and :icon: → HTML. */
 export function inline(text: string, ctx: Ctx): string {
   return text
     .split(TOKEN)
@@ -45,14 +46,15 @@ export function inline(text: string, ctx: Ctx): string {
         return `<a class="xref" href="${ctx.articlePath(id)}">${esc(label ?? title)}</a>`;
       }
       if (part.startsWith('`') && part.endsWith('`')) return `<code>${esc(part.slice(1, -1))}</code>`;
+      if (isIconToken(part)) return inlineIconSvg(part, (s) => t(ctx, s));
       return placeholders(part);
     })
     .join('');
 }
 
 /** Plain text of an inline string (descriptions, JSON-LD, llms.txt). */
-export const plain = (text: string, titles: Map<string, string>) =>
-  text
+export const plain = (text: string, titles: Map<string, string>, lang: Lang = 'en') =>
+  plainIcons(text, (s) => translate(lang, s))
     .replace(/\*\*((?:\\\*|[^*])+)\*\*/g, (_, l: string) => unescape(l))
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => titles.get(id.trim()) ?? id)

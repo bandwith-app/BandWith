@@ -67,3 +67,5 @@
 245 #606 feat/quote-client-choice b4d0cf87
 246 #600 feat/quote-accept-notify 609c5c81
 247 #623 ux-gigs/guests-duration 08e535a3
+248 #644 feat/rehearsal-busy-days c7d056ef
+250 #615 feat/residency-data 067301d0

@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowUpRight, Check, Send } from '@/app/components/icons';
 import { AuthScreen, BackButton, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
+import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 
@@ -60,7 +61,7 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
 
   return (
     <AuthScreen top={<BackButton onClick={onBack} />} bodyClassName="pt-2 gap-5">
-      <Kicker overline={t('Your band')} title={t('Join my band')} />
+      <Kicker overline={t('Your band')} title={t('Join my band')} className={CLOCK_CLEAR_END} />
       <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px] -mt-1">
         {t('Your bandleader sends the invite from BandWith. Open its link, or paste the code here.')}
       </p>

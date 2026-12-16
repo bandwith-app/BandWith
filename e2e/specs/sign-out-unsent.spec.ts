@@ -32,8 +32,10 @@ test('@smoke signing out with an unsent change asks first, and closing keeps me 
   await expect(sheet).toBeVisible();
   await app.settle();
   const viewport = app.page.viewportSize()!;
-  for (const name of ['Send now', 'Sign out anyway']) {
-    const button = sheet.getByRole('button', { name: app.t(name), exact: true });
+  // The sign-out button says what it does (audit 12-15 C-20): "Delete changes and sign out", or
+  // "Sign out, keep changes on this phone" when everything stays.
+  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this phone']) {
+    const button = sheet.getByRole('button', { name: new RegExp(`^(${name.split('|').map((n) => escapeRe(app.t(n))).join('|')})$`) });
     await expect(button).toBeVisible();
     const box = (await button.boundingBox())!;
     expect(box.x, name).toBeGreaterThanOrEqual(0);
@@ -187,8 +189,10 @@ test('@smoke the unsent-changes sheet opens above "Update BandWith" and takes ta
   // the screen its point belongs to nothing (CI, 11-22: settle() can return
   // before the slide ends on a loaded machine). Under the update screen it
   // would never be true.
-  for (const name of ['Send now', 'Sign out anyway']) {
-    const button = sheet.getByRole('button', { name: app.t(name), exact: true });
+  // The sign-out button says what it does (audit 12-15 C-20): "Delete changes and sign out", or
+  // "Sign out, keep changes on this phone" when everything stays.
+  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this phone']) {
+    const button = sheet.getByRole('button', { name: new RegExp(`^(${name.split('|').map((n) => escapeRe(app.t(n))).join('|')})$`) });
     await expect
       .poll(
         async () => {

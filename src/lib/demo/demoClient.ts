@@ -1505,6 +1505,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       };
       break;
     }
+    // 254: an admin hands the band over (one swap: the target becomes the admin, the caller a member).
+    case 'bw_hand_over_admin': {
+      const rows = table('band_members').filter((m) => m.band_id === args.p_band_id);
+      const me = rows.find((m) => m.user_id === demoUid() && m.role === 'admin' && m.is_active !== false);
+      const to = rows.find((m) => m.user_id === args.p_user_id && m.role !== 'admin' && m.is_active !== false);
+      if (!me) { error = { code: '42501', message: 'Only a band admin can hand the band over' }; break; }
+      if (!to || to.user_id === demoUid()) { error = { code: 'P0002', message: 'Pick an active member of the band' }; break; }
+      to.role = 'admin';
+      me.role = 'member';
+      persist();
+      data = null;
+      break;
+    }
     case 'bw_answer_date_hold': {
       if (args.p_answer !== 'free' && args.p_answer !== 'busy') {
         error = { code: '22023', message: 'Answer free or busy' };
@@ -1762,6 +1775,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           skip_dates: Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : null,
         })),
         ...table('demo_member_busy').map((b) => ({ ...b, user_id: String(b.user_id), event_date: String(b.event_date), answer: null })),
+        // A day a member marked busy (248): busy all day.
+        ...table('member_busy_days').map((b) => ({ user_id: String(b.user_id), event_date: String(b.day), start_time: null, end_time: null, answer: null })),
       ];
       data = freeSlotsFromRows(ids, commitments, {
         from: String(args.p_from ?? ''), to: String(args.p_to ?? ''), start: args.p_start ?? null, end: args.p_end ?? null,

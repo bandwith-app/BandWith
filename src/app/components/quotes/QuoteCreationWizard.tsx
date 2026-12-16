@@ -85,7 +85,9 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
-import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel } from '@/lib/quoteTax';
+import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
+import { MiniNumber } from './MiniNumber';
+import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison } from './QuoteOptionsComparison';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -191,33 +193,6 @@ const PICKER_PILL =
 /** Pill wrapper for inputs that are not PillFields (venue search, inline numbers). */
 const PILL_WRAP =
   'flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-foreground focus-within:border-2 focus-within:border-foreground transition-[border-color]';
-
-/** Compact numeric pill (44 / 36pt) used inside cards. */
-const MiniNumber: React.FC<
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'size'> & {
-    label: string;
-    prefix?: React.ReactNode;
-    suffix?: React.ReactNode;
-    size?: 'md' | 'sm';
-  }
-> = ({ label, prefix, suffix, size = 'md', className, ...rest }) => (
-  <label
-    className={cn(
-      'flex items-center gap-1 rounded-full bg-field border border-border px-3 text-foreground focus-within:border-foreground',
-      size === 'md' ? 'h-11' : 'h-9',
-      className,
-    )}
-  >
-    <span className="sr-only">{label}</span>
-    {prefix != null && <span className="bw-body-sm text-muted-foreground shrink-0">{prefix}</span>}
-    <input
-      type="number"
-      className={cn('flex-1 min-w-0 w-full bg-transparent outline-none text-right tabular-nums', size === 'md' ? 'bw-body-lg' : 'bw-body-sm font-medium')}
-      {...rest}
-    />
-    {suffix != null && <span className="bw-label-sm text-muted-foreground shrink-0">{suffix}</span>}
-  </label>
-);
 
 /** Choice chip (Figma Selector): selected is black with a check. */
 const Chip: React.FC<{
@@ -1658,6 +1633,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   };
 
   const addPackageOption = () => {
+    if (quoteOptions.length >= MAX_QUOTE_OPTIONS) return;
     const prev = quoteOptions[quoteOptions.length - 1];
     const stepFee =
       pricingSettings.external_sub_rate ||
@@ -3094,76 +3070,20 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </div>
 
         {includeProposalSummary && (
-          <div className="flex flex-col gap-2">
-            {quoteOptions.map((opt, idx) => (
-              <div key={opt.id} className="p-4 rounded-[16px] bg-background flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="bw-label-sm text-foreground">
-                    {tax('Option {number} · incl. VAT {amount}', 'Option {number} · incl. sales tax {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale()) })}
-                  </span>
-                  {quoteOptions.length > 1 && (
-                    <IconButton size="sm" variant="ghost" label={t('Remove option {number}', { number: idx + 1 })} icon={<Trash2 />} onClick={() => removePackageOption(opt.id)} />
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1.5 col-span-2">
-                    <span className="bw-label-xs text-muted-foreground">{t('Tier name')}</span>
-                    <input
-                      type="text"
-                      value={builtinText(opt.name) ?? undefined}
-                      onChange={e => updatePackageOption(opt.id, { name: e.target.value })}
-                      className="h-11 px-4 rounded-full bg-field border border-border bw-body-sm font-medium text-foreground outline-none focus:border-foreground"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Musicians')}</span>
-                    <MiniNumber
-                      label={t('Musicians')}
-                      min="1"
-                      value={opt.musiciansCount}
-                      onChange={e => updatePackageOption(opt.id, { musiciansCount: Math.max(1, parseInt(e.target.value) || 1) })}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Gross fee')}</span>
-                    <MiniNumber
-                      label={t('Gross fee')}
-                      prefix={currencySymbol}
-                      value={opt.grossFee}
-                      onChange={e => updatePackageOption(opt.id, { grossFee: Math.max(0, parseFloat(e.target.value) || 0) })}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground">{t('Discount')}</span>
-                    <MiniNumber
-                      label={t('Discount percentage')}
-                      suffix="%"
-                      min="0"
-                      max="90"
-                      value={opt.discountPercent}
-                      onChange={e =>
-                        updatePackageOption(opt.id, {
-                          discountPercent: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)),
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5 col-span-2">
-                    <span className="bw-label-xs text-muted-foreground">{t('Lineup / instrumentation')}</span>
-                    <input
-                      type="text"
-                      value={opt.instrumentsText}
-                      onChange={e => updatePackageOption(opt.id, { instrumentsText: e.target.value })}
-                      className="h-11 px-4 rounded-full bg-field border border-border bw-body-sm text-foreground outline-none focus:border-foreground"
-                    />
-                  </label>
-                </div>
-              </div>
-            ))}
-            <PillButton size="md" variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addPackageOption} disabled={!pricingLoaded}>
-              {t('Add option tier')}
-            </PillButton>
-          </div>
+          <QuoteOptionsComparison
+            options={quoteOptions}
+            currencySymbol={currencySymbol}
+            taxCaption={opt =>
+              opt.vatAmount > 0
+                ? tax('incl. VAT {amount}', 'incl. sales tax {amount}', { amount: formatQuoteMoney(opt.vatAmount, currencySymbol, intlLocale()) })
+                : null
+            }
+            taxRowLabel={taxKnown ? quoteTaxText(t, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry) || null : null}
+            onUpdate={updatePackageOption}
+            onRemove={removePackageOption}
+            onAdd={addPackageOption}
+            addDisabled={!pricingLoaded}
+          />
         )}
       </div>
 

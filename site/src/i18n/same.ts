@@ -5,7 +5,7 @@
  */
 export const SAME: string[] = [
   'BandWith', 'BANDWITH', 'BandWith Academy', 'iOS', 'Android', 'iPhone', 'iPad', 'Web', 'TestFlight', 'Google Play', 'Surface Duo',
-  'iReal Pro', 'Google', 'Apple', 'Unsplash', 'Bluetooth',
+  'iReal Pro', 'Google', 'Google Calendar', 'Apple', 'Unsplash', 'Bluetooth',
   // The app's gig-day mode (U2.3): a product name, never translated.
   'Live',
   // The plans' names (docs/plans/paid-plans.md §0): the app keeps them in every language.
