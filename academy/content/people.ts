@@ -907,7 +907,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-invite',
-      how: 'Enter demo. Home → Quick Actions → Members → tap Invite member at the bottom. Type "ma" plus one more letter in the search field.',
+      how: 'Enter demo. Home › Quick Actions › Members › tap Invite member at the bottom. Type "ma" plus one more letter in the search field.',
       role: 'admin',
       viewport: 'phone',
     },

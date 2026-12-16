@@ -2059,7 +2059,7 @@ export default function AuthenticatedApp() {
       if (type === "direct") subtitle = bandName;
       else if (type === "event") {
         const ed = chat.event_id ? "Event" : "";
-        subtitle = bandName ? `${bandName}${ed ? " • " + ed : ""}` : ed;
+        subtitle = bandName ? `${bandName}${ed ? " · " + ed : ""}` : ed;
       }
 
       let senderName = "";
@@ -4226,7 +4226,7 @@ export default function AuthenticatedApp() {
             });
           }
         }
-        setSaveToast({ message: t('Saved offline • Will sync when connected'), type: 'info' });
+        setSaveToast({ message: t('Saved offline · Will sync when connected'), type: 'info' });
         setMembersRefreshKey(k => k + 1);
         refetchEvents().catch(() => {});
         if (refetchDashboard) refetchDashboard().catch(() => {});

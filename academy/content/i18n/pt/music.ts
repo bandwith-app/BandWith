@@ -360,7 +360,7 @@ const music: AreaText = {
           title: "O topo se recolhe enquanto você lê",
           items: [
             "Role a música para baixo e o topo do leitor (o título, as abas das visualizações, o tom e **Minhas notas**) se recolhe numa única linha que mantém o título, os botões do tamanho do texto e o X, para a letra ter mais espaço.",
-            "Role de volta para cima, chegue ao começo da música, ou toque no título ou em ▾ (**Mostrar controles**) para trazer tudo de volta.",
+            "Role de volta para cima, chegue ao começo da música, ou toque no título ou em :down: (**Mostrar controles**) para trazer tudo de volta.",
           ],
         },
         {
@@ -1140,7 +1140,7 @@ const music: AreaText = {
             "A nova setlist abre, com a escolha de músicas por cima.",
             "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, toque em **Adicionar músicas**.",
             "Para um segundo set, toque em **Novo set**: o Set 2 é criado e **Adicionar músicas** abre para ele. A partir daí cada set tem o seu próprio **Adicionar músicas ao Set …** embaixo das músicas dele.",
-            "Para mover uma música, toque e segure e arraste-a dentro do set dela. Para passá-la a outro set, toque em ⇄ na linha dela e escolha o set. Toque no X de uma linha para removê-la.",
+            "Para mover uma música, toque e segure e arraste-a dentro do set dela. Para passá-la a outro set, toque em :move: na linha dela e escolha o set. Toque no X de uma linha para removê-la.",
             "Mude o **Nome da setlist** no alto se quiser.",
             "Toque em **Salvar setlist**.",
           ],
@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Os sets funcionam do mesmo jeito no Repertório, no formulário do show e na visão geral do show: cada set é um bloco com o seu próprio **Adicionar músicas ao Set …**, e **Novo set** embaixo do último cria o set seguinte.",
-            "Para mover uma música para outro set, toque em ⇄ na linha dela e escolha o set, ou **Novo set** para dar a ela um set próprio no final. Adicioná-la por **Adicionar músicas ao Set …** de outro set também a move: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**.",
+            "Para mover uma música para outro set, toque em :move: na linha dela e escolha o set, ou **Novo set** para dar a ela um set próprio no final. Adicioná-la por **Adicionar músicas ao Set …** de outro set também a move: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**.",
             "O botão ••• de um set o move para cima ou para baixo ou o remove. Os sets são numerados em ordem; um set sem músicas não é salvo.",
             "Toda setlist do Repertório é uma setlist salva. Um show as oferece em **Começar de um setlist salvo** (**Substituir por um setlist salvo** quando o show já tem músicas): primeiro as criadas no Repertório, depois **De outros shows**.",
             "Quando você carrega uma setlist salva num show, o show ganha uma cópia própria, com o nome do show (por exemplo “Setlist de Rooftop Session”). Mudar depois a setlist do show não muda a setlist de origem.",
@@ -1253,7 +1253,7 @@ const music: AreaText = {
           items: [
             "Abra um show futuro. A seção **SETLIST** da visão geral mostra uma prévia: o número de músicas ao lado do título e as primeiras músicas (com sets, o nome de cada set, quantas músicas tem e as primeiras dele).",
             "Toque em **EDITAR** ao lado de **SETLIST**. A setlist abre num painel.",
-            "Para mover uma música dentro do set dela, toque e segure e arraste-a. Com teclado, foque na alça e use as setas para cima e para baixo. Para passá-la a outro set, toque em ⇄ na linha dela e escolha o set.",
+            "Para mover uma música dentro do set dela, toque e segure e arraste-a. Com teclado, foque na alça e use as setas para cima e para baixo. Para passá-la a outro set, toque em :move: na linha dela e escolha o set.",
             "Para remover uma música, toque no X dela (**Remover música**).",
             "Para adicionar músicas, toque em **Adicionar músicas** embaixo do set (**Adicionar músicas ao Set …** quando há vários). Marque as músicas e toque em **Adicionar … músicas**. As que já estão nesse set mostram **No set**; as de outro set mostram **No Set …** e vêm para cá quando marcadas.",
             "Para mais um set, toque em **Novo set** embaixo do último. O botão ••• de um set tem **Mover set para cima**, **Mover set para baixo** e **Remover set**.",

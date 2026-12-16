@@ -392,7 +392,7 @@ export const buildSeed = (): DemoDB => {
     msg(1, id(1100), IDS.me, 'Yes, 5 PM sharp. Soundcheck at 6:30.', 170),
     msg(2, id(1100), IDS.lena, 'I\'ll bring the Nord and the spare stand.', 95),
     msg(3, id(1100), IDS.sam, 'Can we open with Superstition tonight?', 40),
-    msg(4, id(1100), IDS.marta, '+1, then straight into September 🔥', 12),
+    msg(4, id(1100), IDS.marta, '+1, then straight into September!', 12),
     msg(5, id(1101), IDS.me, 'Setlist is attached to the event, check the second set order.', 45),
     msg(6, id(1102), IDS.marta, 'Do you have the click track for the new arrangement?', 60 * 5),
     msg(7, id(1102), IDS.me, 'Yes, sending it tonight with the stems.', 60 * 4),
@@ -403,7 +403,7 @@ export const buildSeed = (): DemoDB => {
   const notifications: Row[] = [
     { id: id(1405), user_id: IDS.me, band_id: IDS.band, type: 'date_hold', title: 'Possible gig – keep the date free', body: `${holdDay} · 22:00–01:00 · Blue Lantern, New York. Are you free?`, data: { server: true, kind: 'hold', event_id: id(604), band_id: IDS.band, event_date: day(14), tag: `hold-${id(604)}` }, read: false, priority: 'high', reference_id: id(604), reference_type: 'date_hold', created_at: ago(60 * 2) },
     { id: id(1400), user_id: IDS.me, band_id: IDS.band, type: 'event_invite', title: 'Availability check: Jazz Club Night', body: 'Jazz Club Night is still a quote: the client hasn\'t accepted. Are you available?', data: { event_id: id(604), event_title: 'Jazz Club Night', event_type: 'gig', tentative: true, requires_rsvp: true }, read: false, priority: 'high', reference_id: id(604), reference_type: 'event', created_at: ago(60 * 2) },
-    { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September 🔥', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
+    { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September!', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
     { id: id(1402), user_id: IDS.me, band_id: IDS.band, type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: 'Jonah proposed 3 dates for next week.', data: { poll_id: id(1500) }, read: false, priority: 'normal', reference_id: id(1500), reference_type: 'rehearsal_poll', created_at: ago(60 * 20) },
     { id: id(1404), user_id: IDS.me, band_id: IDS.band, type: 'song_suggestion', title: 'Lyrics correction · Paper Boats', body: 'Marta C. suggests a correction to the lyrics.', data: { suggestion_id: id(3000), song_id: id(350), kind: 'lyrics' }, read: false, priority: 'normal', reference_id: id(3000), reference_type: 'song_suggestion', created_at: ago(60 * 3) },
     { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,600.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: 'Q-2026-0014', accepted_name: 'Emma Parker', total: '$3,600.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },

@@ -103,7 +103,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre el ensayo desde el **Calendario** o desde Inicio.",
-            "Toca lo que quieras cambiar: **Opciones** (…) → **Editar título, fecha y horarios** los recuadros **INICIO**, **FIN** y **DURACIÓN**, el lápiz junto al lugar, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS PARA LA BANDA**, **TAREAS** o **COSTE DE SALA**.",
+            "Toca lo que quieras cambiar: **Opciones** (…) › **Editar título, fecha y horarios** los recuadros **INICIO**, **FIN** y **DURACIÓN**, el lápiz junto al lugar, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS PARA LA BANDA**, **TAREAS** o **COSTE DE SALA**.",
             "Se abre una hoja solo con esa parte. **Título, fecha y horarios** también tiene **Repetición**; **Plantilla** tiene **Seleccionar todo**.",
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],

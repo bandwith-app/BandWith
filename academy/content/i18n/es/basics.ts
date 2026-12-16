@@ -368,7 +368,7 @@ const basics: AreaText = {
             "Mira en la carpeta de spam.",
             "Toca **Probar otro correo** y usa otra dirección.",
             "Pide a tu admin que vuelva a enviar la invitación.",
-            "O toca **O crea tu propia banda →**.",
+            "O toca **O crea tu propia banda**.",
           ],
         },
         { type: "p", text: "**Demasiados intentos. Espera un minuto e inténtalo de nuevo.** significa que se ha usado la búsqueda demasiadas veces en poco tiempo." },

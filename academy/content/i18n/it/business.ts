@@ -604,7 +604,7 @@ const business: AreaText = {
           type: "steps",
           title: "Modificare",
           items: [
-            "Apri il preventivo e tocca **Modifica** (o **Opzioni** → **Modifica** sul suo evento in calendario).",
+            "Apri il preventivo e tocca **Modifica** (o **Opzioni** › **Modifica** sul suo evento in calendario).",
             "Apri le sezioni che ti servono: **Cliente e occasione**, **Data e locale**, **Formazione e set extra**, **Prezzi, logistica e fatturazione**, **Opzioni della proposta e condizioni**.",
             "Tocca **Salva**, oppure **Salva e condividi** per inviarlo subito.",
           ],

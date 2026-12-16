@@ -360,7 +360,7 @@ const music: AreaText = {
           title: "Der obere Bereich klappt beim Lesen weg",
           items: [
             "Scrolle im Song nach unten, und der obere Bereich des Readers (der Titel, die Tabs der Ansichten, die Tonart und **Meine Notizen**) klappt zu einer Zeile zusammen, die den Titel, die Buttons für die Schriftgröße und das X behält, damit der Text mehr Platz hat.",
-            "Scrolle wieder nach oben, geh an den Anfang des Songs oder tippe auf den Titel oder ▾ (**Steuerung anzeigen**), um alles zurückzuholen.",
+            "Scrolle wieder nach oben, geh an den Anfang des Songs oder tippe auf den Titel oder :down: (**Steuerung anzeigen**), um alles zurückzuholen.",
           ],
         },
         {
@@ -1140,7 +1140,7 @@ const music: AreaText = {
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
             "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**. Für weitere Songs später tippe auf **Songs hinzufügen**.",
             "Für ein zweites Set tippst du auf **Neues Set**: Set 2 entsteht, und **Songs hinzufügen** öffnet sich dafür. Danach hat jedes Set unter seinen Songs sein eigenes **Songs zu Set … hinzufügen**.",
-            "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf ⇄ und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
+            "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
             "Ändere oben den **Name der Setlist**, wenn du willst.",
             "Tippe auf **Setlist speichern**.",
           ],
@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Sets funktionieren im Repertoire, im Gig-Formular und in der Gig-Übersicht gleich: Jedes Set ist ein Block mit eigenem **Songs zu Set … hinzufügen**, und **Neues Set** unter dem letzten legt das nächste Set an.",
-            "Um einen Song in ein anderes Set zu verschieben, tippe in seiner Zeile auf ⇄ und wähle das Set, oder **Neues Set**, um ihm am Ende ein eigenes Set zu geben. Auch über **Songs zu Set … hinzufügen** eines anderen Sets wechselt er: Songs aus einem anderen Set zeigen **In Set …**, angehakt dann **Wechselt aus Set …**.",
+            "Um einen Song in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set, oder **Neues Set**, um ihm am Ende ein eigenes Set zu geben. Auch über **Songs zu Set … hinzufügen** eines anderen Sets wechselt er: Songs aus einem anderen Set zeigen **In Set …**, angehakt dann **Wechselt aus Set …**.",
             "Der Button ••• eines Sets schiebt es nach oben oder unten oder entfernt es. Sets werden der Reihe nach nummeriert; ein Set ohne Songs wird nicht gespeichert.",
             "Jede Setlist im Repertoire ist eine gespeicherte Setlist. Ein Gig bietet sie unter **Mit einer gespeicherten Setlist starten** an (**Durch eine gespeicherte Setlist ersetzen**, sobald der Gig Songs hat): zuerst die im Repertoire erstellten, dann **Aus anderen Gigs**.",
             "Lädst du eine gespeicherte Setlist in einen Gig, bekommt der Gig eine eigene Kopie, benannt nach dem Gig (zum Beispiel „Setlist Rooftop Session“). Spätere Änderungen an der Setlist des Gigs ändern die Setlist nicht, aus der du geladen hast.",
@@ -1253,7 +1253,7 @@ const music: AreaText = {
           items: [
             "Öffne einen kommenden Gig. Der Bereich **SETLIST** der Übersicht zeigt eine Vorschau: die Songanzahl neben dem Titel und die ersten Songs (mit Sets den Namen jedes Sets, seine Anzahl und seine ersten Songs).",
             "Tippe auf **ÄNDERN** neben **SETLIST**. Die Setlist öffnet sich in einem Fenster.",
-            "Um einen Song innerhalb seines Sets zu verschieben, drück lange darauf und zieh ihn. Mit einer Tastatur setzt du den Fokus auf seinen Griff und nutzt die Pfeiltasten nach oben und unten. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf ⇄ und wähle das Set.",
+            "Um einen Song innerhalb seines Sets zu verschieben, drück lange darauf und zieh ihn. Mit einer Tastatur setzt du den Fokus auf seinen Griff und nutzt die Pfeiltasten nach oben und unten. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set.",
             "Um einen Song zu entfernen, tippe auf sein X (**Song entfernen**).",
             "Um Songs hinzuzufügen, tippe unter dem Set auf **Songs hinzufügen** (**Songs zu Set … hinzufügen**, wenn es mehrere gibt). Hake die Songs an und tippe dann auf **… Songs hinzufügen**. Songs, die schon in diesem Set sind, zeigen **Im Set**; Songs aus einem anderen Set zeigen **In Set …** und wechseln hierher, wenn du sie anhakst.",
             "Für ein weiteres Set tippst du unter dem letzten auf **Neues Set**. Der Button ••• eines Sets bietet **Set nach oben**, **Set nach unten** und **Set entfernen**.",

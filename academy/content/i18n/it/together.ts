@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND**, **ATTIVITÀ** o **COSTO SALA**.",
+            "Tocca quello che vuoi cambiare: **Opzioni** (…) › **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND**, **ATTIVITÀ** o **COSTO SALA**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],

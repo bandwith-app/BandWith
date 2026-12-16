@@ -180,7 +180,7 @@ const formatEventLocation = (event: any): string | null => {
   // Rule 1: How far the gig is (Distance / Travel time when available)
   if (distance) {
     if (isCityValid && city) {
-      return `${distance} • ${toTitleCase(city)}`;
+      return `${distance} · ${toTitleCase(city)}`;
     }
     return distance;
   }

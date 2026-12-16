@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
+            "Toque no que você quer mudar: **Opções** (…) › **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Recorrência**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],

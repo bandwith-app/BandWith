@@ -604,7 +604,7 @@ const business: AreaText = {
           type: "steps",
           title: "Bearbeiten",
           items: [
-            "Öffne das Angebot und tippe auf **Bearbeiten** (oder **Optionen** → **Bearbeiten** an seinem Kalendertermin).",
+            "Öffne das Angebot und tippe auf **Bearbeiten** (oder **Optionen** › **Bearbeiten** an seinem Kalendertermin).",
             "Öffne die Bereiche, die du brauchst: **Kunde & Anlass**, **Datum & Location**, **Besetzung & Extra-Sets**, **Preise, Logistik & Abrechnung**, **Angebotsoptionen & Bedingungen**.",
             "Tippe auf **Speichern** oder auf **Speichern & teilen**, um es sofort zu verschicken.",
           ],

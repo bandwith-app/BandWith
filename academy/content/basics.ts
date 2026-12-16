@@ -376,7 +376,7 @@ const basics: AreaModule = {
             "Check your spam folder.",
             "Tap **Try another email** and use another address.",
             "Ask your band admin to resend the invite.",
-            "Or tap **Or create your own band →**.",
+            "Or tap **Or create your own band**.",
           ],
         },
         { type: "p", text: "**Too many attempts. Wait a minute and try again.** means the lookup was used too often in a short time." },

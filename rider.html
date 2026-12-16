@@ -115,7 +115,7 @@
   .contact { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.08); }
   .contact b { display: block; margin-top: 4px; font-size: 17px; }
   .contact .mute { color: rgba(255,255,255,0.6); font-size: 14px; }
-  .call { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 999px; background: var(--lime); color: #000; font-weight: 600; text-decoration: none; }
+  .call { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; background: var(--lime); color: #000; font-weight: 600; text-decoration: none; }
   dl.sum { margin-top: 14px; }
   table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
   th { text-align: left; font: 500 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); padding: 0 8px 10px 0; }
@@ -126,8 +126,9 @@
   td .v48 { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: #000; color: #fff; font-size: 10px; line-height: 18px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   ul.check { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 17px; }
-  ul.check li::before { content: '✓'; margin-right: 10px; color: var(--mute); }
-  .ink ul.check li::before { color: var(--lime); }
+  /* our Check icon (src/app/components/icons/glyphs.ts), never a ✓ glyph */
+  ul.check li::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -1px; background: var(--mute); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .ink ul.check li::before { background: var(--lime); }
   .pre { white-space: pre-wrap; }
   @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr; } .p { width: 32px; height: 32px; font-size: 11px; } .cap { display: none; } }
   @media print { body { background: #fff; padding: 0; } .card { break-inside: avoid; } .noprint { display: none !important; } }

@@ -463,7 +463,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was jeder Teil ändert",
           items: [
-            "**Titel, Datum & Zeiten** (**Optionen** → **Titel, Datum und Zeiten bearbeiten** oder eine Zeit-Kachel): Titel, Eventtyp, Datum, Beginn und Ende, Load-in und Soundcheck.",
+            "**Titel, Datum & Zeiten** (**Optionen** › **Titel, Datum und Zeiten bearbeiten** oder eine Zeit-Kachel): Titel, Eventtyp, Datum, Beginn und Ende, Load-in und Soundcheck.",
             "**Location & Adresse** (der Stift neben der Location, oder die Location, wenn dort **Offen** steht): Name der Location, Adresse, Stadt und **Ort**.",
             "**Besetzung** (**ÄNDERN** neben **BESETZUNG**, oder **MUSIKER HINZUFÜGEN**): eine **Besetzungsvorlage** oder wer spielt, und die Gagen. Der Stift auf der Gagen-Karte (**Gage bearbeiten**): die Gagen, **Gage noch offen** und der Band-Zuschlag.",
             "**AUFGABEN** und **KUNDE & NOTIZEN**: **ÄNDERN**, um Aufgaben hinzuzufügen, umzubenennen oder zu löschen (oder **To-do-Liste laden**), und um Kunde und **Notizen für die Band** zu ändern.",

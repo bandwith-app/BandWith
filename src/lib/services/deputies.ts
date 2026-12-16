@@ -217,9 +217,9 @@ export function deputyRequestText(o: DeputyGigText): string {
     o.role
       ? t('Are you available to play {role} with us at "{event}"?', { role: o.role.toLowerCase(), event: o.eventTitle })
       : t('Are you available to play with us at "{event}"?', { event: o.eventTitle }),
-    `📅 ${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}`,
-    o.venue ? `📍 ${o.venue}` : null,
-    o.fee ? `💶 ${o.fee}` : null,
+    t('Date: {date}', { date: `${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}` }),
+    o.venue ? t('Where: {venue}', { venue: o.venue }) : null,
+    o.fee ? t('Fee: {fee}', { fee: o.fee }) : null,
     o.link ? t('Answer here in one tap: {link}', { link: o.link }) : t('Let us know as soon as you can. Thanks!'),
   ]
     .filter(Boolean)
@@ -227,11 +227,11 @@ export function deputyRequestText(o: DeputyGigText): string {
 }
 
 const gigLines = (o: DeputyGigText) => [
-  `📅 ${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}`,
-  o.loadInLabel ? `🚚 ${t('Load-in {time}', { time: o.loadInLabel })}` : null,
-  o.venue ? `📍 ${o.venue}` : null,
-  o.role ? `🎸 ${o.role}` : null,
-  o.fee ? `💶 ${o.fee}` : null,
+  t('Date: {date}', { date: `${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}` }),
+  o.loadInLabel ? t('Load-in: {time}', { time: o.loadInLabel }) : null,
+  o.venue ? t('Where: {venue}', { venue: o.venue }) : null,
+  o.role ? t('Part: {role}', { role: o.role }) : null,
+  o.fee ? t('Fee: {fee}', { fee: o.fee }) : null,
 ];
 
 /** After the deputy said yes: the gig in short, with the page (address, calendar). */

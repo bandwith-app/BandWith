@@ -369,7 +369,7 @@ const basics: AreaText = {
             "Regarde dans tes spams.",
             "Touche **Essayer un autre e-mail** et utilise une autre adresse.",
             "Demande à l’admin de ton groupe de renvoyer l’invitation.",
-            "Ou touche **Ou crée ton propre groupe →**.",
+            "Ou touche **Ou crée ton propre groupe**.",
           ],
         },
         { type: "p", text: "**Trop de tentatives. Attends une minute et réessaie.** signifie que la recherche a été utilisée trop souvent en peu de temps." },
