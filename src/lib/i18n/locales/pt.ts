@@ -861,6 +861,10 @@ const dict: Dictionary = {
   "You · {role}": "Você · {role}",
   "Fee for {name}": "Cachê de {name}",
   "Fee to be discussed (TBD)": "Cachê a definir",
+  // Gig guests & duration (247, 12-15)
+  "{h} h": "{h} h",
+  "{h} h {m}": "{h} h {m}",
+  "Longer than the time from start to end ({window}).": "Mais longo que o tempo entre o início e o fim ({window}).",
   // Phone gig wizard in two steps (12-15)
   "When & where": "Quando e onde",
   "Name, client & type": "Nome, cliente e tipo",

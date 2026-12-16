@@ -3,6 +3,7 @@ import sql079 from '../../../../supabase/migrations/079_band_member_fees_revoke.
 import sql080 from '../../../../supabase/migrations/080_band_private_revoke.sql?raw';
 import sql081 from '../../../../supabase/migrations/081_event_private_revoke.sql?raw';
 import sql219 from '../../../../supabase/migrations/219_event_stage_manager.sql?raw';
+import sql247 from '../../../../supabase/migrations/247_gig_guests_duration.sql?raw';
 import sql250 from '../../../../supabase/migrations/250_gig_residency.sql?raw';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, getSafeUser: async () => ({ data: { user: null } }) }));
@@ -24,6 +25,6 @@ const cols = (list: string) => list.split(',').map((c: string) => c.trim()).sort
 describe('column grants match what the app reads (079-081)', () => {
   it('band_members', () => expect(granted(sql079, 'band_members')).toEqual(cols(BAND_MEMBER_COLUMNS)));
   it('bands', () => expect(granted(sql080, 'bands')).toEqual(cols(BAND_PUBLIC_COLUMNS)));
-  // 219 adds the event's stage manager (plans L4).
-  it('events', () => expect([...granted(sql081, 'events'), ...granted(sql219, 'events'), ...granted(sql250, 'events')].sort()).toEqual(cols(EVENT_PUBLIC_COLUMNS)));
+  // 219 adds the event's stage manager (plans L4); 247 the gig's guests and performance duration; 250 the residency series.
+  it('events', () => expect([...granted(sql081, 'events'), ...granted(sql219, 'events'), ...granted(sql247, 'events'), ...granted(sql250, 'events')].sort()).toEqual(cols(EVENT_PUBLIC_COLUMNS)));
 });

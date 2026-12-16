@@ -345,8 +345,8 @@ const gigs: AreaText = {
           items: [
             "Para un concierto en los próximos siete días con ciudad, el asistente muestra **Previsión: {temp}° {sky}** con la hora de la puesta de sol. La cabecera del concierto también muestra el tiempo, hasta que pasa el día.",
             "**Espacio**: **Interior** o **Exterior**. Al editar un concierto se mantiene el espacio guardado (también **MIXTO**, que viene de los presupuestos) salvo que lo cambies.",
-            "**Invitados estimados**: usa los botones menos y más (de 10 en 10) o los atajos 50, 100, 150, 200 y **300+**.",
-            "**Duración de la actuación**: de 15 minutos a 6 horas.",
+            "**Invitados estimados**: escribe un número o toca 50, 100, 150, 200 o 300. Cada músico lo ve en el concierto, en **NOTAS**.",
+            "**Duración de la actuación**, en minutos: empieza como el tiempo entre el inicio y el final (de 8 PM a 11:30 PM son 210, 3 h 30) y sigue los horarios hasta que la cambies. Si es más larga, una línea debajo lo dice.",
           ],
         },
         {
