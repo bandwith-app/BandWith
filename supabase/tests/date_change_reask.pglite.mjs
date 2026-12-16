@@ -42,7 +42,7 @@ CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_acti
 CREATE TABLE public.events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
   event_date date, date date, start_time time, end_time time, "time" time, venue text, venue_name text, notes text,
-  quote_id uuid, series_id uuid);
+  quote_id uuid, series_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb, parent_event_id uuid);
 CREATE TABLE public.event_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
   user_id uuid NOT NULL, status varchar(20) DEFAULT 'pending', responded_at timestamptz, UNIQUE (event_id, user_id));
@@ -68,6 +68,45 @@ CREATE FUNCTION public.bw_series_lang(p_user uuid) RETURNS text LANGUAGE sql STA
   SELECT coalesce((SELECT preferred_language FROM profiles WHERE id = p_user), 'en') $f$;
 CREATE FUNCTION public.bw_series_date(p_date date, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$
   SELECT CASE WHEN p_lang = 'en' THEN to_char(p_date, 'Dy, Mon FMDD') ELSE to_char(p_date, 'DD/MM') END $f$;
+
+-- 182's next date of a series (weekly / monthly, skip_dates, until, count), as live.
+CREATE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE plpgsql IMMUTABLE AS $f$
+DECLARE v_freq text; v_every int := 1; v_count int := 1000; v_until text; v_skip jsonb; v_cur date;
+BEGIN
+  IF p_rule IS NULL OR jsonb_typeof(p_rule) <> 'object' OR p_start IS NULL OR p_from IS NULL THEN RETURN NULL; END IF;
+  v_freq := lower(coalesce(p_rule->>'freq', p_rule->>'frequency', ''));
+  IF v_freq NOT IN ('weekly', 'biweekly', 'monthly') THEN RETURN NULL; END IF;
+  v_skip := CASE WHEN jsonb_typeof(p_rule->'skip_dates') = 'array' THEN p_rule->'skip_dates' ELSE '[]'::jsonb END;
+  IF (p_rule->>'interval') ~ '^[0-9]{1,2}$' THEN v_every := (p_rule->>'interval')::int; END IF;
+  IF (p_rule->>'count') ~ '^[0-9]{1,4}$' THEN v_count := (p_rule->>'count')::int; END IF;
+  v_until := substring(coalesce(p_rule->>'until', '') FROM '^([0-9]{4}-[0-9]{2}-[0-9]{2})');
+  FOR i IN 0..v_count LOOP
+    IF i = 0 THEN v_cur := p_start;
+    ELSIF v_freq = 'weekly' THEN v_cur := p_start + 7 * v_every * i;
+    ELSIF v_freq = 'biweekly' THEN v_cur := p_start + 14 * i;
+    ELSE v_cur := (p_start + make_interval(months => v_every * i))::date;
+    END IF;
+    IF i > 0 AND v_until IS NOT NULL AND to_char(v_cur, 'YYYY-MM-DD') > v_until THEN RETURN NULL; END IF;
+    IF v_cur >= p_from AND NOT (v_skip ? to_char(v_cur, 'YYYY-MM-DD')) THEN RETURN v_cur; END IF;
+  END LOOP;
+  RETURN NULL;
+END $f$;
+
+-- Stand-in for 195's bw_trg_events_skip_notice on "Only this date": one "updated" notice
+-- for the new one-off to the series' lineup (not who declined), data.event_id = the one-off.
+CREATE FUNCTION public.bw_test_skip_notice() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE v_moved text := coalesce(current_setting('bw.skip_moved_to', true), '');
+BEGIN
+  IF v_moved !~ '^[0-9a-f-]{36}$' THEN RETURN NULL; END IF;
+  INSERT INTO notifications (user_id, band_id, type, title, data, reference_id, reference_type)
+  SELECT em.user_id, NEW.band_id, 'event_update', 'Rehearsal updated',
+         jsonb_build_object('event_id', v_moved, 'changes', '["date"]'::jsonb, 'series_id', NEW.id), v_moved::uuid, 'event'
+    FROM event_members em WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM auth.uid()
+     AND lower(em.status) NOT IN ('declined', 'dropped_out', 'removed');
+  RETURN NULL;
+END $f$;
+CREATE TRIGGER bw_events_skip_notice AFTER UPDATE OF recurrence_rule ON public.events
+  FOR EACH ROW WHEN (NEW.recurrence_rule IS DISTINCT FROM OLD.recurrence_rule) EXECUTE FUNCTION public.bw_test_skip_notice();
 
 -- Stand-in for bw_trg_event_changed's "updated" notice (to everyone but the editor, with data.changes).
 CREATE FUNCTION public.bw_test_event_changed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
@@ -111,10 +150,13 @@ let seq = 100;
 async function gig(extra = {}) {
   const ev = id(seq++);
   const e = { band_id: BAND, title: 'Harbor Lights', event_type: 'gig', status: 'confirmed', event_date: FUTURE,
-              start_time: '21:00', end_time: '23:30', venue_name: 'Harbor Lights Bar', quote_id: null, series_id: null, ...extra };
-  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, quote_id, series_id)
-                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [ev, e.band_id, e.title, e.event_type, e.status, e.event_date, e.start_time, e.end_time, e.venue_name, e.quote_id, e.series_id]);
+              start_time: '21:00', end_time: '23:30', venue_name: 'Harbor Lights Bar', quote_id: null, series_id: null,
+              is_recurring: false, recurrence_rule: null, ...extra };
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, quote_id, series_id,
+                                      is_recurring, recurrence_rule)
+                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+    [ev, e.band_id, e.title, e.event_type, e.status, e.event_date, e.start_time, e.end_time, e.venue_name, e.quote_id, e.series_id,
+     e.is_recurring, e.recurrence_rule ? JSON.stringify(e.recurrence_rule) : null]);
   await db.query(`INSERT INTO event_members (event_id, user_id, status, responded_at) VALUES
     ($1,'${ADA}','confirmed',now()), ($1,'${MARTA}','confirmed',now()), ($1,'${LEO}','declined',now()),
     ($1,'${MAX}','maybe',now()), ($1,'${DEP}','confirmed',now())`, [ev]);
@@ -259,9 +301,95 @@ for (const [label, extra, change] of [
   ok(/^Zed Admin ha spostato/.test((await notes(ev, MARTA, 'event_invite'))[0]?.body ?? ''), 'the notice names who moved it');
 }
 
-// 9. Runs twice cleanly.
+// 9. Rehearsals. A one-off: as a gig. A repeating one: one answer per member for the series.
+const WEEKLY = { frequency: 'weekly', interval: 1 };
+// A series that started three weeks ago (182 looks 1000 dates ahead, as live).
+const PAST = (await one("SELECT (current_date - 21)::text d")).d;
+const PAST2 = (await one("SELECT (current_date - 19)::text d")).d;
+const ENDED = (await one("SELECT (current_date - 7)::text d")).d;
+const rehearsal = (extra = {}) => gig({ event_type: 'rehearsal', title: 'Tuesday run-through', ...extra });
+const nextDate = async (ev) => (await one(
+  'SELECT bw_calendar_next_occurrence(recurrence_rule, event_date, current_date)::text d FROM events WHERE id = $1', [ev])).d;
+/** 195's bw_move_rehearsal_date, step by step: the one-off copy (answers as they were), then the old date skipped. */
+async function moveOneDate(series, from, to, start, venue) {
+  const copy = id(seq++);
+  await db.exec('BEGIN');
+  try {
+    await db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${ADA}","role":"authenticated"}', true)`);
+    await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, parent_event_id)
+                    SELECT $2, band_id, title, event_type, status, $3, coalesce($4::time, start_time), end_time, coalesce($5, venue_name), id
+                      FROM events WHERE id = $1`, [series, copy, to, start ?? null, venue ?? null]);
+    await db.query(`INSERT INTO event_members (event_id, user_id, status, responded_at)
+                    SELECT $2, user_id, status, responded_at FROM event_members WHERE event_id = $1`, [series, copy]);
+    await db.query(`SELECT set_config('bw.skip_moved_to', $1, true)`, [copy]);
+    await db.query(`UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('skip_dates', jsonb_build_array($2::text))
+                    WHERE id = $1`, [series, from]);
+    await db.exec(`SELECT set_config('bw.skip_moved_to', '', true)`);
+    await db.exec('COMMIT');
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    throw e;
+  }
+  return copy;
+}
+{
+  // A one-off rehearsal.
+  const ev = await rehearsal();
+  await as(ADA, "UPDATE events SET event_date = '2099-06-17' WHERE id = $1", [ev]);
+  ok((await status(ev, MARTA)).status === 'pending' && (await status(ev, ADA)).status === 'confirmed', 'a one-off rehearsal: asked again, the editor keeps theirs');
+  ok((await notes(ev, MARTA, 'event_invite'))[0]?.title === 'Prova spostata: Tuesday run-through', 'a one-off rehearsal: its own words');
+}
+{
+  // A series that started long ago: a new start time asks it again, for the next date.
+  const ev = await rehearsal({ event_date: PAST, recurrence_rule: WEEKLY, is_recurring: true });
+  const next = await nextDate(ev);
+  const r = await as(ADA, "UPDATE events SET start_time = '20:00' WHERE id = $1", [ev]);
+  ok(!r.error && (await status(ev, MARTA)).status === 'pending' && (await status(ev, MAX)).status === 'pending', `a series, new start time: asked again (${r.error ?? 'ok'})`);
+  ok((await status(ev, LEO)).status === 'declined' && (await status(ev, ADA)).status === 'confirmed', 'a series: declined stays, the editor keeps theirs');
+  const inv = (await notes(ev, MARTA, 'event_invite'))[0];
+  ok(inv?.data?.event_date === next && /alle 20:00/.test(inv?.body ?? ''), `a series: the notice names the next date (${inv?.data?.event_date} vs ${next})`);
+  ok((await notes(ev, MARTA, 'event_update')).length === 0, 'a series: one notice, not two');
+}
+{
+  // The whole series to another weekday (its start date moves).
+  const ev = await rehearsal({ event_date: PAST, recurrence_rule: WEEKLY, is_recurring: true });
+  await as(ADA, 'UPDATE events SET event_date = $2 WHERE id = $1', [ev, PAST2]);
+  ok((await status(ev, MARTA)).status === 'pending', 'a series to another weekday: asked again');
+}
+{
+  // A series that is over: nothing.
+  const ev = await rehearsal({ event_date: PAST, recurrence_rule: { ...WEEKLY, until: ENDED }, is_recurring: true });
+  await as(ADA, "UPDATE events SET start_time = '20:00' WHERE id = $1", [ev]);
+  ok((await status(ev, MARTA)).status === 'confirmed' && (await notes(ev, MARTA, 'event_invite')).length === 0, 'a series already over: nothing reset');
+}
+{
+  // "Only this date": the copy's lineup is asked again for it; the series' answers stay.
+  const ev = await rehearsal({ event_date: PAST, recurrence_rule: WEEKLY, is_recurring: true });
+  const from = await nextDate(ev);
+  const to = (await one("SELECT ($1::date + 1)::text d", [from])).d;
+  const copy = await moveOneDate(ev, from, to);
+  ok((await status(copy, MARTA)).status === 'pending' && (await status(copy, MAX)).status === 'pending', 'only this date: its lineup asked again');
+  ok((await status(copy, ADA)).status === 'confirmed' && (await status(copy, LEO)).status === 'declined', 'only this date: the editor keeps theirs, declined stays');
+  ok((await status(copy, DEP)).status === 'confirmed', 'only this date: a deputy outside the band is left alone');
+  ok((await status(ev, MARTA)).status === 'confirmed' && (await notes(ev, MARTA, 'event_invite')).length === 0, 'only this date: the series answers stay');
+  const inv = await notes(copy, MARTA, 'event_invite');
+  ok(inv.length === 1 && inv[0]?.data?.event_date === to && inv[0]?.data?.old_date === from, `only this date: asked for the new date (${inv[0]?.data?.event_date})`);
+  ok((await notes(copy, MARTA, 'event_update')).length === 0, 'only this date: no second "updated" notice for who is asked');
+  ok((await notes(copy, DEP, 'event_update')).length === 1, 'only this date: the deputy is still told');
+  ok((await notes(copy, LEO, 'event_update')).length === 1 && /You had said/.test((await notes(copy, LEO, 'event_update'))[0]?.body ?? ''), 'only this date: who declined is told');
+  // The same date at the same time, only a new place: nothing to ask.
+  const from2 = (await one("SELECT ($1::date + 7)::text d", [from])).d;
+  const same = await moveOneDate(ev, from2, from2, null, 'Studio B');
+  ok((await status(same, MARTA)).status === 'confirmed' && (await notes(same, MARTA, 'event_invite')).length === 0, 'only this date, same day and time: nothing reset');
+  // A date deleted (no copy): nothing.
+  const from3 = (await one("SELECT ($1::date + 14)::text d", [from])).d;
+  await as(ADA, "UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('skip_dates', recurrence_rule->'skip_dates' || jsonb_build_array($2::text)) WHERE id = $1", [ev, from3]);
+  ok((await status(ev, MARTA)).status === 'confirmed', 'a date deleted: nothing reset');
+}
+
+// 10. Runs twice cleanly.
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, 'runs twice'); } catch (e) { ok(false, `runs twice: ${e.message}`); }
-ok((await one("SELECT count(*)::int n FROM pg_trigger WHERE tgname IN ('bw_event_00_reask', 'bw_notifications_0_reask_quiet')")).n === 2, 'one trigger each');
+ok((await one("SELECT count(*)::int n FROM pg_trigger WHERE tgname IN ('bw_event_00_reask', 'bw_event_00_reask_moved', 'bw_notifications_0_reask_quiet')")).n === 3, 'one trigger each');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

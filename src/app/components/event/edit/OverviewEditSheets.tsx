@@ -237,7 +237,8 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
     : null;
   const moveOnly = askMove && moveScope === 'date';
   // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
-  const reask = moveOnly ? null : asksLineupAgain(event, initial, v, localToday());
+  // "Only this date" too: the copy for that date asks its lineup again.
+  const reask = asksLineupAgain(event, initial, v, localToday());
   const accent = kind === 'rehearsal' ? 'var(--accent-rehearsal)' : 'var(--accent-gig)';
   const overline = timeOverlineOf(t, kind, v.date);
   const pickerEvents = useMemo(() => toDatePickerEvents(allEvents, event.eventId), [allEvents, event.eventId]);

@@ -62,4 +62,28 @@ describe('a new date or start time: the sheet says the lineup is asked again', (
     fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-06-19' } });
     expect(note()).toBeNull();
   });
+
+  // 258 for rehearsals: a one-off one as a gig; a repeating one asks again
+  // for the whole series or, with "Only this date", for that date.
+  const rehearsal = { ...gig, title: 'Tuesday run-through', eventType: 'rehearsal', date: '2099-06-16', time: '19:00' };
+  const weekly = { ...rehearsal, is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 }, seriesDate: '2099-06-16' };
+
+  it('a one-off rehearsal: the same line', () => {
+    open(rehearsal, 'rehearsal');
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-06-17' } });
+    expect(note()?.textContent).toBe('Everyone who said yes will be asked again for the new date.');
+  });
+
+  it('a repeating rehearsal, a new start time: the series is asked again', () => {
+    open(weekly, 'rehearsal');
+    fireEvent.change(screen.getByTestId('ovw-start'), { target: { value: '20:00' } });
+    expect(note()?.textContent).toBe('Everyone who said yes will be asked again for the new time.');
+  });
+
+  it('a repeating rehearsal, only this date moved: asked again for that date', () => {
+    open(weekly, 'rehearsal');
+    fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-06-17' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Only this date' }));
+    expect(note()?.textContent).toBe('Everyone who said yes will be asked again for the new date.');
+  });
 });

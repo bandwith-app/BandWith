@@ -21,6 +21,13 @@
 --           Deputies outside the band have their own notices (deputy flow).
 --   · when: the day (event_date / date) or the start time (start_time /
 --           time) changes. The end time, the venue, the notes: nothing.
+--   · rehearsals too. A one-off one: as a gig. A repeating one is one row
+--           with one answer per member for the whole series: a new weekday
+--           (its start date) or start time asks it again while it still has
+--           dates ahead, the notice naming the next one. "Only this date"
+--           (195's bw_move_rehearsal_date: a one-off copy with the answers as
+--           they were) asks the copy's lineup again, for that date only; the
+--           series' answers stay.
 --   · not:  personal gigs (no band), quotes (178's hold already asks again),
 --           drafts, cancelled or completed events, a day already past, and a
 --           residency's "all upcoming nights" change (250's bulk marks: its
@@ -32,9 +39,10 @@
 --           also moves the venue or the load-in still goes out.
 --
 -- From now on only: no backfill, no past rows touched.
--- Additive: new functions, two new triggers. Replaces nothing. Safe to run
--- more than once. Needs 178 (bw_event_is_quote) and 250 (bw_series_lang,
--- bw_series_date, gig_series_bulk_marks, events.series_id).
+-- Additive: new functions, three new triggers. Replaces nothing. Safe to run
+-- more than once. Needs 178 (bw_event_is_quote), 250 (bw_series_lang,
+-- bw_series_date, gig_series_bulk_marks, events.series_id) and 182
+-- (bw_calendar_next_occurrence).
 -- ============================================================================
 BEGIN;
 
@@ -50,6 +58,11 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns
                      WHERE table_schema = 'public' AND table_name = 'events' AND column_name = 'series_id') THEN
     RAISE EXCEPTION '258 needs 250 (bw_series_lang, bw_series_date, gig_series_bulk_marks, events.series_id)';
+  END IF;
+  IF to_regprocedure('public.bw_calendar_next_occurrence(jsonb, date, date)') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'public' AND table_name = 'events' AND column_name = 'parent_event_id') THEN
+    RAISE EXCEPTION '258 needs 182 (bw_calendar_next_occurrence) and events.parent_event_id';
   END IF;
 END
 $g$;
@@ -126,55 +139,45 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_reask_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
 
--- ── The day or the start moved: ask the lineup again ────────────────────────
-CREATE OR REPLACE FUNCTION public.bw_trg_event_reask()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+-- ── Ask one event's lineup again (both triggers below) ───────────────────────
+-- p_day / p_start: the new day and start the members read in the notice (for
+-- a repeating rehearsal, its next date); p_old_*: what their answer was for.
+CREATE OR REPLACE FUNCTION public.bw_reask_lineup(p_event uuid, p_band uuid, p_title text, p_type text,
+                                                  p_day date, p_start time, p_old_day date, p_old_start time)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   v_actor uuid := auth.uid();
-  v_day date := coalesce(NEW.event_date, NEW.date);
-  v_start time := coalesce(NEW.start_time, NEW."time");
-  v_type text := lower(coalesce(NEW.event_type::text, 'gig'));
+  v_type text := lower(coalesce(p_type, 'gig'));
   v_ids uuid[];
   v_declined uuid[];
   v_creator text;
   v_lang text;
   u uuid;
 BEGIN
-  IF v_day IS NOT DISTINCT FROM coalesce(OLD.event_date, OLD.date)
-     AND v_start IS NOT DISTINCT FROM coalesce(OLD.start_time, OLD."time") THEN
-    RETURN NULL;
-  END IF;
-  IF NEW.band_id IS NULL THEN RETURN NULL; END IF;
-  IF lower(btrim(coalesce(NEW.status::text, ''))) IN ('draft', 'cancelled', 'canceled', 'completed') THEN RETURN NULL; END IF;
-  IF public.bw_event_is_quote(NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN RETURN NULL; END IF;
-  IF v_day IS NOT NULL AND v_day < current_date THEN RETURN NULL; END IF;
-  IF NEW.series_id IS NOT NULL AND EXISTS (
-       SELECT 1 FROM gig_series_bulk_marks m WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN
-    RETURN NULL;
-  END IF;
-
   WITH r AS (
     UPDATE event_members em
        SET status = 'pending', responded_at = NULL
-     WHERE em.event_id = NEW.id
+     WHERE em.event_id = p_event
        AND lower(btrim(coalesce(em.status::text, ''))) IN ('confirmed', 'accepted', 'available', 'maybe', 'tentative')
        AND em.user_id IS DISTINCT FROM v_actor
        AND EXISTS (SELECT 1 FROM band_members bm
-                    WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true))
+                    WHERE bm.band_id = p_band AND bm.user_id = em.user_id AND coalesce(bm.is_active, true))
     RETURNING em.user_id)
   SELECT coalesce(array_agg(r.user_id), '{}'::uuid[]) INTO v_ids FROM r;
   SELECT coalesce(array_agg(em.user_id), '{}'::uuid[]) INTO v_declined
     FROM event_members em
-   WHERE em.event_id = NEW.id
+   WHERE em.event_id = p_event
      AND lower(btrim(coalesce(em.status::text, ''))) = 'declined'
      AND em.user_id IS DISTINCT FROM v_actor
      AND EXISTS (SELECT 1 FROM band_members bm
-                  WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true));
-  IF cardinality(v_ids) = 0 AND cardinality(v_declined) = 0 THEN RETURN NULL; END IF;
+                  WHERE bm.band_id = p_band AND bm.user_id = em.user_id AND coalesce(bm.is_active, true));
+  IF cardinality(v_ids) = 0 AND cardinality(v_declined) = 0 THEN RETURN; END IF;
 
-  -- For the notice guard below: these members get the question, not also "Gig updated".
-  IF cardinality(v_ids) > 0 THEN PERFORM set_config('bw.reask',
-    coalesce(current_setting('bw.reask', true), '') || ' ' || NEW.id::text || ':' || array_to_string(v_ids, ','), true); END IF;
+  -- For the notice guard below: these members get the question, not also "updated".
+  IF cardinality(v_ids) > 0 THEN
+    PERFORM set_config('bw.reask',
+      coalesce(current_setting('bw.reask', true), '') || ' ' || p_event::text || ':' || array_to_string(v_ids, ','), true);
+  END IF;
 
   -- A notice that fails never blocks the new date (the answers are already reset).
   BEGIN
@@ -183,21 +186,21 @@ BEGIN
       v_lang := public.bw_series_lang(u);
       INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action,
                                  reference_id, reference_type, read)
-      VALUES (u, NEW.band_id, 'event_invite',
+      VALUES (u, p_band, 'event_invite',
         left(public.bw_reask_text(CASE WHEN v_type = 'rehearsal' THEN 'rehearsal.title' ELSE 'gig.title' END, v_lang,
-                                  jsonb_build_object('title', NEW.title)), 250),
-        public.bw_reask_text(CASE WHEN v_start IS NULL THEN 'body.day' ELSE 'body' END, v_lang, jsonb_build_object(
+                                  jsonb_build_object('title', p_title)), 250),
+        public.bw_reask_text(CASE WHEN p_start IS NULL THEN 'body.day' ELSE 'body' END, v_lang, jsonb_build_object(
           'creator', coalesce(v_creator, public.bw_reask_text('someone', v_lang)),
-          'title', NEW.title,
-          'when', public.bw_series_date(v_day, v_lang),
-          'time', CASE WHEN v_lang = 'en' THEN to_char(v_start, 'FMHH12:MI AM') ELSE to_char(v_start, 'HH24:MI') END)),
+          'title', p_title,
+          'when', public.bw_series_date(p_day, v_lang),
+          'time', CASE WHEN v_lang = 'en' THEN to_char(p_start, 'FMHH12:MI AM') ELSE to_char(p_start, 'HH24:MI') END)),
         jsonb_build_object(
           'server', 'true', 'kind', 'date_changed', 'reask', true, 'requires_rsvp', true,
-          'event_id', NEW.id, 'event_title', NEW.title, 'event_type', v_type,
-          'event_date', v_day, 'event_time', to_char(v_start, 'HH24:MI'),
-          'old_date', coalesce(OLD.event_date, OLD.date), 'old_time', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI'),
+          'event_id', p_event, 'event_title', p_title, 'event_type', v_type,
+          'event_date', p_day, 'event_time', to_char(p_start, 'HH24:MI'),
+          'old_date', p_old_day, 'old_time', to_char(p_old_start, 'HH24:MI'),
           'creator_id', v_actor, 'creator_name', v_creator),
-        'high', 'accept', 'decline', NEW.id, 'event', false);
+        'high', 'accept', 'decline', p_event, 'event', false);
     END LOOP;
     -- Who declined: only told (no question, their answer stays). Not marked
     -- 'server' (that text trigger would rewrite an event_update): written here
@@ -205,35 +208,121 @@ BEGIN
     FOREACH u IN ARRAY v_declined LOOP
       v_lang := public.bw_series_lang(u);
       INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
-      VALUES (u, NEW.band_id, 'event_update',
+      VALUES (u, p_band, 'event_update',
         left(public.bw_reask_text(CASE WHEN v_type = 'rehearsal' THEN 'rehearsal.title' ELSE 'gig.title' END, v_lang,
-                                  jsonb_build_object('title', NEW.title)), 250),
-        public.bw_reask_text(CASE WHEN v_start IS NULL THEN 'declined.body.day' ELSE 'declined.body' END, v_lang, jsonb_build_object(
+                                  jsonb_build_object('title', p_title)), 250),
+        public.bw_reask_text(CASE WHEN p_start IS NULL THEN 'declined.body.day' ELSE 'declined.body' END, v_lang, jsonb_build_object(
           'creator', coalesce(v_creator, public.bw_reask_text('someone', v_lang)),
-          'title', NEW.title,
-          'when', public.bw_series_date(v_day, v_lang),
-          'time', CASE WHEN v_lang = 'en' THEN to_char(v_start, 'FMHH12:MI AM') ELSE to_char(v_start, 'HH24:MI') END)),
+          'title', p_title,
+          'when', public.bw_series_date(p_day, v_lang),
+          'time', CASE WHEN v_lang = 'en' THEN to_char(p_start, 'FMHH12:MI AM') ELSE to_char(p_start, 'HH24:MI') END)),
         jsonb_build_object(
-          'kind', 'date_changed_declined', 'event_id', NEW.id, 'event_title', NEW.title, 'event_type', v_type,
-          'event_date', v_day, 'event_time', to_char(v_start, 'HH24:MI'),
-          'old_date', coalesce(OLD.event_date, OLD.date), 'old_time', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI')),
-        NEW.id, 'event', false);
+          'kind', 'date_changed_declined', 'event_id', p_event, 'event_title', p_title, 'event_type', v_type,
+          'event_date', p_day, 'event_time', to_char(p_start, 'HH24:MI'),
+          'old_date', p_old_day, 'old_time', to_char(p_old_start, 'HH24:MI')),
+        p_event, 'event', false);
     END LOOP;
   EXCEPTION WHEN others THEN
     IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
-    RAISE WARNING 'bw_trg_event_reask notice: %', SQLERRM;
+    RAISE WARNING 'bw_reask_lineup notice: %', SQLERRM;
   END;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_reask_lineup(uuid, uuid, text, text, date, time, date, time) FROM PUBLIC, anon, authenticated;
+
+-- Left alone: personal gigs, quotes, drafts, cancelled / completed events.
+CREATE OR REPLACE FUNCTION public.bw_reask_skips(p_band uuid, p_status text, p_type text, p_quote uuid)
+RETURNS boolean LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT p_band IS NULL
+      OR lower(btrim(coalesce(p_status, ''))) IN ('draft', 'cancelled', 'canceled', 'completed')
+      OR public.bw_event_is_quote(p_status, p_type, p_quote)
+$f$;
+REVOKE ALL ON FUNCTION public.bw_reask_skips(uuid, text, text, uuid) FROM PUBLIC, anon, authenticated;
+
+-- ── The day or the start moved: a gig, a one-off rehearsal, a whole series ──
+CREATE OR REPLACE FUNCTION public.bw_trg_event_reask()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  v_day date := coalesce(NEW.event_date, NEW.date);
+  v_start time := coalesce(NEW.start_time, NEW."time");
+  v_when date := v_day;
+BEGIN
+  IF v_day IS NOT DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+     AND v_start IS NOT DISTINCT FROM coalesce(OLD.start_time, OLD."time") THEN
+    RETURN NULL;
+  END IF;
+  IF public.bw_reask_skips(NEW.band_id, NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN RETURN NULL; END IF;
+  IF coalesce(NEW.is_recurring, false) AND jsonb_typeof(NEW.recurrence_rule) = 'object' THEN
+    -- A repeating rehearsal: one answer per member for the whole series, so a
+    -- new weekday or start time asks it again while dates are still ahead
+    -- (its first date may be long past); the notice names the next one.
+    v_when := public.bw_calendar_next_occurrence(NEW.recurrence_rule, v_day, current_date);
+    IF v_when IS NULL THEN RETURN NULL; END IF;
+  ELSIF v_day IS NOT NULL AND v_day < current_date THEN
+    RETURN NULL;
+  END IF;
+  IF NEW.series_id IS NOT NULL AND EXISTS (
+       SELECT 1 FROM gig_series_bulk_marks m WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM public.bw_reask_lineup(NEW.id, NEW.band_id, NEW.title, NEW.event_type::text, v_when, v_start,
+                                 coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD."time"));
   RETURN NULL;
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_trg_event_reask() FROM PUBLIC, anon, authenticated;
 
 -- "00": before bw_event_changed_notify (AFTER triggers fire in name order),
--- so its "Gig updated" notice finds the members already asked again.
+-- so its "updated" notice finds the members already asked again.
 DROP TRIGGER IF EXISTS bw_event_00_reask ON public.events;
 CREATE TRIGGER bw_event_00_reask
   AFTER UPDATE OF event_date, date, start_time, "time" ON public.events
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_reask();
+
+-- ── "Only this date" of a repeating rehearsal ───────────────────────────────
+-- bw_move_rehearsal_date (195) copies the series as a one-off on the new date
+-- with the lineup's answers as they were, then adds the old date to the
+-- series' skip_dates with bw.skip_moved_to = the one-off. On that update the
+-- one-off's members are asked again for it, when its day or start differs
+-- from the date it replaces. A date deleted (no bw.skip_moved_to): nothing.
+-- "00" again: before bw_events_skip_notice, whose "updated" notice for the
+-- one-off is then the one dropped for them.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_reask_moved()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  v_moved text := coalesce(current_setting('bw.skip_moved_to', true), '');
+  v_old jsonb := CASE WHEN jsonb_typeof(OLD.recurrence_rule -> 'skip_dates') = 'array' THEN OLD.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END;
+  v_new jsonb := CASE WHEN jsonb_typeof(NEW.recurrence_rule -> 'skip_dates') = 'array' THEN NEW.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END;
+  v_from date;
+  v_one record;
+BEGIN
+  IF v_moved !~ '^[0-9a-f-]{36}$' THEN RETURN NULL; END IF;
+  SELECT min(x::date) INTO v_from FROM jsonb_array_elements_text(v_new) AS x
+   WHERE x ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND NOT (v_old ? x);
+  IF v_from IS NULL THEN RETURN NULL; END IF;
+  SELECT e.id, e.band_id, e.title, e.event_type::text AS event_type, e.status::text AS status, e.quote_id,
+         coalesce(e.event_date, e.date) AS day, coalesce(e.start_time, e."time") AS start
+    INTO v_one
+    FROM events e
+   WHERE e.id = v_moved::uuid AND e.band_id = NEW.band_id AND e.parent_event_id = NEW.id;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF v_one.day IS NOT DISTINCT FROM v_from AND v_one.start IS NOT DISTINCT FROM coalesce(NEW.start_time, NEW."time") THEN
+    RETURN NULL;
+  END IF;
+  IF public.bw_reask_skips(v_one.band_id, v_one.status, v_one.event_type, v_one.quote_id) THEN RETURN NULL; END IF;
+  IF v_one.day IS NOT NULL AND v_one.day < current_date THEN RETURN NULL; END IF;
+  PERFORM public.bw_reask_lineup(v_one.id, v_one.band_id, v_one.title, v_one.event_type, v_one.day, v_one.start,
+                                 v_from, coalesce(NEW.start_time, NEW."time"));
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_reask_moved() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_00_reask_moved ON public.events;
+CREATE TRIGGER bw_event_00_reask_moved
+  AFTER UPDATE OF recurrence_rule ON public.events
+  FOR EACH ROW WHEN (NEW.recurrence_rule IS DISTINCT FROM OLD.recurrence_rule)
+  EXECUTE FUNCTION public.bw_trg_event_reask_moved();
 
 -- ── One notice, not two ─────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.bw_trg_notification_reask_quiet()

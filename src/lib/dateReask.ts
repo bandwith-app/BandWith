@@ -8,6 +8,9 @@
  *     or completed event, nor a day already past;
  *   · the day or the start time changed (the end time, the venue, the notes:
  *     nothing).
+ * Rehearsals too: a repeating one is opened on one of its dates (`date`), so
+ * the same check covers the whole series and "Only this date" (the server
+ * asks that date's copy again).
  * 'date' when the day moved, 'time' when only the start did; null otherwise.
  */
 import { isQuoteEvent } from './eventVisibility';
