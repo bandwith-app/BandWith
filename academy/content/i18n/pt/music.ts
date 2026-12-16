@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Importar acordes e letras**", "Traz uma grade de acordes e a letra do fórum do iReal Pro, de um arquivo ou da área de transferência. Depois de anexada uma grade, um cartão **Grade de acordes** mostra o tom, o estilo, o andamento, os compassos e as seções, com **Ver acordes**, **Substituir** e um X para removê-la."],
             ["**Duração**", "Minutos e segundos em duas caixas (min : seg). Usada nos totais das setlists."],
             ["**BPM**", "Andamento, até 3 dígitos. O clique do Live usa esse valor."],
-            ["**Tom**", "Texto livre, por exemplo C maj. Aparece na lista, no palco e no controle de transposição do leitor."],
+            ["**Tom**", "Escolhido na lista: os 12 tons maiores e os 12 menores, com bemóis e sustenidos (Bb, F#m…). Aparece na lista, no palco e no controle de transposição do leitor."],
             ["**Compasso**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]."],
             ["**Contagem**", "**1 compasso** ou **2 compassos**, e o tempo em que a banda entra: **Começa no tempo 1**, a não ser que você o mude com − e +."],
             ["**Tocada com playback**", "A música não tem contagem no palco: o playback dá a entrada à banda."],

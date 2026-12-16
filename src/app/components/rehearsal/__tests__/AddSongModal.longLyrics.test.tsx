@@ -123,7 +123,7 @@ describe('song form: one write, a conflict that can be resolved, a quiet length 
   it('transposed (lyrics and key): saved in one request, never the lyrics without the key', { timeout: 60000 }, async () => {
     render(<AddSongModal isOpen onClose={() => {}} bandId="b1" song={keyed} />);
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    fireEvent.change(await screen.findByDisplayValue('C'), { target: { value: 'D' } });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Key' }), { target: { value: 'D' } });
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     fireEvent.change(await screen.findByDisplayValue('[C]Uptown lights'), { target: { value: '[D]Uptown lights' } });
     fireEvent.click(screen.getByRole('button', { name: /save song/i }));
@@ -185,7 +185,7 @@ describe('song form: "Load the latest version" reloads the whole song', () => {
     svc.getSong.mockImplementationOnce(async () => ({ data: { ...(keyed as object), lyrics: theirs, key: 'C' }, error: null }));
     render(<AddSongModal isOpen onClose={() => {}} bandId="b1" song={keyed} />);
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    fireEvent.change(await screen.findByDisplayValue('C'), { target: { value: 'D' } });
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Key' }), { target: { value: 'D' } });
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     fireEvent.change(await screen.findByDisplayValue('[C]Uptown lights'), { target: { value: '[D]Uptown lights' } });
     fireEvent.click(screen.getByRole('button', { name: /save song/i }));

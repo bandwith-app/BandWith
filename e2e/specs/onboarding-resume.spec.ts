@@ -5,7 +5,7 @@ import { escapeRe } from '../support/flows';
  * The band is made on "Name your band", and the onboarding picks up where it
  * was left (UX review 12-13, #1 + #5).
  *
- * Before: the band was created only by the last tap ("Go to dashboard") and
+ * Before: the band was created only by the last tap ("Go to Home") and
  * nothing was kept. A reload on step 5 (Invite: the step that sends you to
  * your contacts or a chat to find emails) went back to "What brings you
  * here?" with no band at all: a sign-up without a band.
@@ -115,7 +115,7 @@ test('@smoke a reload on the Invite step resumes there, and the band already exi
   await expect(heading(app, 'Ready to rock.')).toBeVisible();
   await expect(button(app, 'Invite your bandmates')).toHaveAttribute('data-variant', 'primary');
   await app.check('Ready to rock, band of one');
-  await button(app, 'Go to dashboard').click();
+  await button(app, 'Go to Home').click();
   await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
 
   // Done: a reload opens the app, not the onboarding again.
