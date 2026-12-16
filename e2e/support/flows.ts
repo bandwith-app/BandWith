@@ -188,6 +188,22 @@ export async function eventOption(app: App, row: string) {
 export const isWide = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
 
 /** Create (+) → one of its entries ("New gig", "New rehearsal", "Propose rehearsal"…). */
+/**
+ * A new gig starts with no date and its month calendar open (owner, Dec 15):
+ * pick the last day of the month it shows (never in the past). Days are told
+ * apart by their label (month and year), since the calendar keeps the months
+ * beside it rendered for the slide. No calendar on screen: nothing to do.
+ */
+export async function pickGigDate(app: App) {
+  const next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
+  if (!(await next.count())) return;
+  const header = ((await next.locator('xpath=..').locator('span[aria-live]').first().textContent()) || '').trim();
+  const [month, year] = [header.replace(/\s*\d{4}.*$/, '').trim(), (header.match(/\d{4}/) || [''])[0]];
+  const days = app.page.getByRole('button', { name: new RegExp(`${escapeRe(month)}.*${year}|${year}.*${escapeRe(month)}`, 'i') });
+  await days.last().click();
+  await app.settle();
+}
+
 export async function openCreate(app: App, item: string) {
   await app.tab('Create');
   const menu = app.page.getByRole('dialog').last();

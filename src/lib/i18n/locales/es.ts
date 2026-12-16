@@ -804,6 +804,9 @@ const dict: Dictionary = {
   "You · {role}": "Tú · {role}",
   "Fee for {name}": "Caché de {name}",
   "Fee to be discussed (TBD)": "Caché por definir",
+  // Phone gig wizard in two steps (12-15)
+  "When & where": "Cuándo y dónde",
+  "Name, client & type": "Nombre, cliente y tipo",
   // Gig wizard clarity (12-15)
   "Who’s playing": "Quién toca",
   "Musicians · {count} of {total}": "Músicos · {count} de {total}",
@@ -814,6 +817,8 @@ const dict: Dictionary = {
   "{name} gets a notification and says if they’re in.": "{name} recibe una notificación y dice si se apunta.",
   "{count} musicians get a notification and say if they’re in.": "{count} músicos reciben una notificación y dicen si se apuntan.",
   "Each musician sees only their own fee.": "Cada músico ve solo su propio caché.",
+  // Gig date starts empty (12-15)
+  "Pick the gig’s date to go on. You can change it later.": "Elige la fecha del concierto para seguir. Puedes cambiarla después.",
   "The gig is confirmed on the calendar; set the fees once the deal is closed.": "El concierto queda confirmado en el calendario; fija los cachés cuando cierres el trato.",
   "Extra band fee / services": "Extra de la banda / servicios",
   "Venue / location": "Sala / lugar",

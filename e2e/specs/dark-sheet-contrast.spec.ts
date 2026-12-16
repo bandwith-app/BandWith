@@ -57,6 +57,20 @@ async function expectReadable(app: App) {
   }
 }
 
+/**
+ * Opens the "…" menu of a member and waits until it has grown open. The menu opens from height 0
+ * (framer-motion, `height: 'auto'`) and its rows slide while it grows; on a busy runner Playwright
+ * can find a row "stable" between two slow frames and click it mid-slide: press and release then
+ * land on different elements, the browser sends no click to the row, and the sheet never opens
+ * (CI 12-16, #657's merge group, ipad-landscape). Framer-motion leaves `height: auto` once done.
+ */
+async function openMemberMenu(app: App, name: string) {
+  await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
+  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => menu.evaluate((m) => (m.parentElement as HTMLElement).style.height)).toBe('auto');
+}
+
 async function openMembers(app: App) {
   await openHub(app);
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
@@ -73,7 +87,7 @@ for (const mode of ['light', 'dark'] as const) {
       test.use({ role: 'member' });
       test('Leave band: Cancel and Leave band both read on the black sheet', async ({ app }) => {
         await openMembers(app);
-        await app.page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Leo M.' }) }).filter({ visible: true }).first().click();
+        await openMemberMenu(app, 'Leo M.');
         await app.page.getByRole('menuitem', { name: new RegExp(escapeRe(app.t('Leave band'))) }).filter({ visible: true }).first().click();
         await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).toContainText(app.t('Cancel'));
         await expectReadable(app);
@@ -82,7 +96,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('an admin, Remove from band: Cancel and Remove both read', async ({ app }) => {
       await openMembers(app);
-      await app.page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Marta C.' }) }).filter({ visible: true }).first().click();
+      await openMemberMenu(app, 'Marta C.');
       await app.page.getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
       await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).toContainText(app.t('Remove from band?'));
       await expectReadable(app);
