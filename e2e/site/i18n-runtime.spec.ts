@@ -57,6 +57,31 @@ async function useControls(page: Page, scope: string) {
   }
 }
 
+/**
+ * Demos whose states hang on the order and timing of taps (useControls presses whatever is on screen when it gets
+ * there): walked through every state in a fixed order, by data-k, so no state is left to chance. A step that is not
+ * on screen fails the test: keep the walk in step with the demo.
+ */
+const WALKS: Record<string, string[]> = {
+  // People (ui/demos/people.ts): ask, the throttle, each answer, Change your answer and its Cancel, the recap after a
+  // yes, the links that open other apps, Copy link, Cancel request, then ask again.
+  'features/people/': [
+    'find', 'ask', 'ask', 'yes', 'maps', 'cal', 'gcal', 'sub', 'ask', 'change', 'ecancel', 'change', 'maybe',
+    'change', 'no', 'copy', 'wa-ivo', 'close', 'asked', 'cancel', 'ask', 'close',
+  ],
+};
+
+async function walk(page: Page, steps: string[]) {
+  // A click event on the control itself: a notification banner or the stacked layout's jump button may sit on top.
+  await page.locator('[data-pd-reset]').first().dispatchEvent('click');
+  for (const k of steps) {
+    const el = page.locator(`main [data-k="${k}"]`).first();
+    await expect(el, `walk step ${k}`).toBeVisible();
+    await el.dispatchEvent('click');
+    await page.waitForTimeout(150);
+  }
+}
+
 test.describe.configure({ mode: 'parallel' });
 
 for (const lang of ['it', 'es'] as const) {
@@ -84,6 +109,14 @@ for (const lang of ['it', 'es'] as const) {
       for (let y = 0; y < h; y += 800) { await page.evaluate((top) => window.scrollTo(0, top), y); await page.waitForTimeout(60); }
       // Every control of the page: the home's sentence picker and tabs, the feature demos, the roles, the flows.
       await useControls(page, 'main');
+      // Then the demos' states one by one: on the desktop, and stacked on a phone's width (where a button points
+      // to the phone that changed).
+      if (WALKS[p]) {
+        await walk(page, WALKS[p]);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('[data-pd-phone="leo"]').first().scrollIntoViewIfNeeded();
+        await walk(page, WALKS[p]);
+      }
       await page.waitForTimeout(600);
       expect(page.url()).toBe(url);
       expect(await misses(page)).toEqual([]);

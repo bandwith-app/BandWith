@@ -328,7 +328,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Das Logo erscheint auf der Bandkarte, in der Bandauswahl und auf Angebots-PDFs. Die Heimatstadt wird außerdem zum Startpunkt für die Fahrtkosten in deinen Preisen." },
-        { type: "p", text: "**Band-Einstellungen** unter der Bandkarte öffnet Branding und Preise der Band (Bankkonto, Musikersätze, Leistungen für Angebote). Siehe [[pricing-sheet]]." },
+        { type: "p", text: "**Band-Einstellungen** unter der Bandkarte öffnet Branding und Preise der Band (Bankkonto, Musikersätze, Leistungen für Angebote). Siehe [[pricing-sheet]]. Dort stehen Name, Beschreibung und Logo der Band mit **Banddaten bearbeiten**, das dich hierher zurückbringt: Diese Karte ist die einzige Stelle, um sie zu ändern." },
         { type: "note", tone: "privacy", text: "Mitglieder sehen Name, Logo, Stadt und Bio der Band, nie ihre Bank-, Steuer- oder Preisangaben." },
       ],
     },

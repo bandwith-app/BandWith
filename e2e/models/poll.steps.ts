@@ -128,6 +128,12 @@ export const pollSteps = stepsFor(poll, {
       await expect(discardSheet(app).getByRole('button', { name: app.t('Discard'), exact: true })).toBeVisible();
       await app.check('discard this poll?');
     },
+    wizardKeepsTitle: async ({ app }) => {
+      await expect(wizardStep1(app)).toHaveValue(TITLE);
+      await expect(builderTitle(app)).toBeHidden();
+      await expect(discardSheet(app)).toHaveCount(0);
+      expect(await dbPoll(app, TITLE)).toBeUndefined();
+    },
     wizard: async ({ app }) => {
       await expect(wizardStep1(app)).toBeVisible();
       await expect(builderTitle(app)).toBeHidden();

@@ -328,7 +328,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Le logo s’affiche sur la carte du groupe, dans le sélecteur de groupe et sur les PDF de devis. La ville d’attache devient aussi le point de départ des frais de déplacement dans tes tarifs." },
-        { type: "p", text: "**Réglages du groupe** sous la carte du groupe ouvre l’identité visuelle et les tarifs du groupe (compte bancaire, tarifs des musiciens, prestations des devis). Voir [[pricing-sheet]]." },
+        { type: "p", text: "**Réglages du groupe** sous la carte du groupe ouvre l’identité visuelle et les tarifs du groupe (compte bancaire, tarifs des musiciens, prestations des devis). Voir [[pricing-sheet]]. Il montre le nom, la description et le logo du groupe avec **Modifier les infos du groupe**, qui te ramène ici : cette carte est le seul endroit pour les changer." },
         { type: "note", tone: "privacy", text: "Les membres voient le nom, le logo, la ville et la bio du groupe, jamais ses infos bancaires, fiscales ou tarifaires." },
       ],
     },

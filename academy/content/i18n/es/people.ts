@@ -327,7 +327,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "El logo aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. La ciudad de origen también pasa a ser el punto de partida de los gastos de desplazamiento en tus precios." },
-        { type: "p", text: "**Ajustes de la banda**, debajo de la tarjeta de la banda, abre la imagen de marca y los precios de la banda (cuenta bancaria, tarifas de los músicos, servicios de los presupuestos). Consulta [[pricing-sheet]]." },
+        { type: "p", text: "**Ajustes de la banda**, debajo de la tarjeta de la banda, abre la imagen de marca y los precios de la banda (cuenta bancaria, tarifas de los músicos, servicios de los presupuestos). Consulta [[pricing-sheet]]. Muestra el nombre, la descripción y el logo de la banda con **Editar los datos de la banda**, que te trae aquí: esta tarjeta es el único sitio para cambiarlos." },
         { type: "note", tone: "privacy", text: "Los miembros ven el nombre, el logo, la ciudad y la bio de la banda, nunca sus datos bancarios, fiscales ni de precios." },
       ],
     },

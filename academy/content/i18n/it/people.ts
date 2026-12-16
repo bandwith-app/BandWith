@@ -328,7 +328,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Il logo compare sulla scheda della band, nel selettore delle band e sui PDF dei preventivi. La città di base diventa anche il punto di partenza per i costi di trasferta nel tuo listino." },
-        { type: "p", text: "**Impostazioni band** sotto la scheda della band apre il branding e i prezzi della band (conto bancario, tariffe dei musicisti, servizi per i preventivi). Vedi [[pricing-sheet]]." },
+        { type: "p", text: "**Impostazioni band** sotto la scheda della band apre il branding e i prezzi della band (conto bancario, tariffe dei musicisti, servizi per i preventivi). Vedi [[pricing-sheet]]. Mostra nome, descrizione e logo della band con **Modifica i dati della band**, che ti riporta qui: questa scheda è l’unico posto in cui cambiarli." },
         { type: "note", tone: "privacy", text: "I membri vedono nome, logo, città e bio della band, mai i suoi dati bancari, fiscali o i prezzi." },
       ],
     },
