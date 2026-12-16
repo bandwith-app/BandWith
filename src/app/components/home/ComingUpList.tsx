@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { ChevronRight, Repeat } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
@@ -23,6 +23,8 @@ export interface ComingUpItem {
   onOpen: () => void;
   /** People in several bands: whose event it is. */
   band?: BandMark;
+  /** 250: a night of a residency (the repeat icon before the line). */
+  repeat?: boolean;
 }
 
 const BAR: Record<string, string> = {
@@ -57,6 +59,7 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
                 {(it.band || it.meta) && (
                   <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
                     {it.band && <BandDot color={it.band.color} size={8} />}
+                    {it.repeat && <Repeat data-testid="coming-up-repeat" className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                     {/* Home lists the active band's events, named in the header: the dot is enough to see, the name is read. */}
                     <span className="text-muted-foreground truncate">
                       {it.band && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}

@@ -181,4 +181,8 @@ describe('followLabel: the member\'s follow button, one state at a time', () => 
   it('stepping on your own', () => {
     expect(f({ following: false, leaderSeen: true, leaderHere: true })).toBe('Follow leader');
   });
+
+  it('audit 12-15 C-6: the leader closed Live (or their phone died): never "Following" over a frozen screen', () => {
+    expect(f({ leaderSeen: true, leaderHere: false, connected: true })).toBe('Leader left Live');
+  });
 });

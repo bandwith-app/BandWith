@@ -91,6 +91,7 @@
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
+-- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -261,6 +262,7 @@ marker(m, f, txt) AS (VALUES
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
+  ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -328,7 +330,8 @@ source(m, pr) AS (VALUES
   ('246', '#600'),
   ('248', '#644'),
   ('250', '#615'),
-  ('254', '#637')
+  ('254', '#637'),
+  ('257', '#641')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -616,7 +619,11 @@ FROM (VALUES
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
-          'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks')
+          'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks'),
+  -- 257 (audit 12-15 C-5): the member named stage manager is told.
+  ('257', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'),
+          'function bw_trg_stage_manager_notify (trigger bw_stage_manager_notify on events)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

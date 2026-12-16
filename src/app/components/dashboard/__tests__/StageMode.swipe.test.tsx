@@ -89,10 +89,10 @@ describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
     openSong();
     swipeLeft(body());
     view.rerender(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={{ ...moved, index: 1 }} onClose={vi.fn()} />);
-    const undo = screen.getByRole('button', { name: 'Undo: back to Harbor Lights' });
+    const undo = screen.getByRole('button', { name: /^Moved the band to .+ · Undo$/ });
     fireEvent.click(undo);
     expect(moved.select).toHaveBeenCalledWith(0);
-    expect(screen.queryByRole('button', { name: /^Undo: back to/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Moved the band to/ })).toBeNull();
   });
 
   it('a swipe skips struck songs, like Next', () => {
@@ -101,7 +101,7 @@ describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
     openSong();
     swipeLeft(body());
     view.rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={{ ...l, index: 2 }} onClose={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Undo: back to Harbor Lights' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Moved the band to .+ · Undo$/ })).toBeTruthy();
   });
 
   it('pedals step the song in every view, also the setlist; not while typing', () => {

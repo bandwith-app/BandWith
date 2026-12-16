@@ -64,8 +64,11 @@ for (const role of ['admin', 'member'] as const) {
         const stage = stageDialog(app);
         // The kept songs, not "the setlist couldn't be loaded".
         await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toHaveCount(0);
-        await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toBeVisible();
-        await expect(stage.getByRole('status').filter({ hasText: prefix(app, 'Offline · content from {time}') })).toBeVisible();
+        // One offline message on stage (audit 12-15 C-13): the app's bar, in Live's dark look; Live's
+        // own "Offline · content from" tag steps aside while the bar says it.
+        await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing cached info') }).first()).toBeVisible();
+        await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
+        await expect(stage.getByText('Superstition', { exact: false }).first()).toBeVisible();
       } else {
         await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
       }

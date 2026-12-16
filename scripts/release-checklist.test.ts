@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '248', '250', '254'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '248', '250', '254', '257'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -303,6 +303,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 254 (UX audit 12-15, D-3 D-4 D-9 E-1): the hand-over RPC and the notes table, a line of the flag and of 161's admins guard.
     expect(checkSql).toMatch(/\('254', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin'\)/);
     for (const fn of ['bw_flag_payout', 'bw_trg_plan_admins']) expect(markers.some((k) => k.m === '254' && k.fn === fn)).toBe(true);
+    // 257 (audit 12-15 C-5): a line of the stage manager trigger.
+    expect(checkSql).toMatch(/\('257', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'\)/);
+    expect(markers.some((k) => k.m === '257' && k.fn === 'bw_trg_stage_manager_notify')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

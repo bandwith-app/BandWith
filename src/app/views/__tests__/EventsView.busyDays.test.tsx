@@ -12,6 +12,10 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 
+// The band context ("Who's free" needs the band's members); none by default.
+const bandCtx = vi.hoisted(() => ({ value: undefined as unknown }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => bandCtx.value }));
+
 // member_busy_days as a list; the free count drops by one per marked day.
 const store = vi.hoisted(() => ({ rows: [] as { user_id: string; day: string }[], writes: [] as string[] }));
 vi.mock('@/lib/supabase', () => {
@@ -61,6 +65,7 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
+  bandCtx.value = undefined;
   store.rows = [];
   store.writes = [];
 });
@@ -121,5 +126,19 @@ describe("Calendar: a day you can't make", () => {
     await screen.findByText("You're busy");
     // The busy outline is an inline box-shadow; it must not wipe out the ring (also a box-shadow).
     expect(cell().style.boxShadow).toBe('');
+  });
+
+  it("Who's free: opens the band's member × day grid (owner L3)", async () => {
+    const member = (user_id: string, full_name: string) => ({ user_id, is_active: true, profile: { full_name, email: `${user_id}@example.com` } });
+    bandCtx.value = { bands: [{ id: 'b1', name: 'Hudson Line', members: [member('me', 'Sam Ortiz'), member('a', 'Alex Rivera'), member('b', 'Bea Kim')] }] };
+    renderCalendar();
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    const grid = await screen.findByTestId('who-is-free');
+    expect(grid.querySelectorAll('tbody tr')).toHaveLength(3);
+  });
+
+  it("Who's free is not offered without band members to compare", () => {
+    renderCalendar();
+    expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
   });
 });
