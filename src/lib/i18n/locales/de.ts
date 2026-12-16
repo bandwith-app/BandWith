@@ -3494,7 +3494,6 @@ const dict: Dictionary = {
   "Edits everything, sees clients and money": "Bearbeitet alles, sieht Kunden und Geld",
   "Not on BandWith yet. We’ll email them a link to join {band}.": "Noch nicht bei BandWith. Wir schicken eine E-Mail mit einem Link, um {band} beizutreten.",
   "Nobody on BandWith by that name. Type their email to invite them.": "Niemand bei BandWith mit diesem Namen. Gib die E-Mail ein, um die Person einzuladen.",
-  "You're on {band}'s deputy list": "Du bist auf der Vertretungsliste von {band}",
   "From now on {band} can ask you in the app: you get a notification and answer here.": "Ab jetzt kann {band} dich in der App anfragen: Du bekommst eine Mitteilung und antwortest hier.",
   "Your gigs with {band} are below.": "Deine Gigs mit {band} findest du unten.",
   "This link belongs to another account": "Dieser Link gehört zu einem anderen Konto",

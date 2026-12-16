@@ -17,8 +17,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const articles = (mods: AreaModule[]) => mods.flatMap((m) => m.articles.map((a) => ({ ...a, area: m.area.title })));
 export const ACADEMY_COUNT = articles(SOURCE).length;
 
-/** Popular questions: inviting members, a quote, a deputy, playing without signal. */
-const POPULAR = [/invite/i, /quote/i, /deputy|sub/i, /offline|signal/i];
+/** Popular questions: inviting members, a quote, finding a sub, playing without signal. */
+const POPULAR = [/invite/i, /quote/i, /find a (sub|deputy)/i, /offline|signal/i];
 export function popularArticles() {
   const all = articles(SOURCE);
   return POPULAR.map((re) => all.find((a) => re.test(a.title))).filter((a): a is NonNullable<typeof a> => !!a);
