@@ -78,7 +78,8 @@ const createdWith = async (musicians: number) => {
   const onCreate = vi.fn(async () => true);
   render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review as any} currentUserId="me" bandMembers={roster} />);
   // The core lineup comes with the price list: wait until the summary shows it (a fixed delay flaked on CI).
-  await screen.findByText(new RegExp(`${musicians} musicians`), undefined, { timeout: 5000 });
+  // (Also in the next-step line once others are on it: any match will do.)
+  await waitFor(() => expect(screen.getAllByText(new RegExp(`${musicians} musicians`)).length).toBeGreaterThan(0), { timeout: 5000 });
   fireEvent.click(screen.getByText('Create gig'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (((onCreate.mock.calls[0] as unknown[])[0] as any).members as { memberId: string }[]).map(m => m.memberId);
