@@ -117,7 +117,7 @@ for (const role of ['admin', 'member', 'deputy', 'solo'] as const) {
         expect(s.buttons).toContain(LAST_ACTION[role]);
         break;
       }
-      expect(s.buttons).toContain('Skip');
+      expect(s.buttons).toContain('Later');
       expect(s.buttons).toContain('Close tour');
       if (i > 0) expect(s.buttons).toContain('Back');
       await press(app, 'Next');
@@ -145,10 +145,10 @@ test('@smoke Back steps the tour back, then closes it; it comes back at the next
   expect((await readStep(app)).counter).toContain('1');
 });
 
-test('@smoke Skip keeps the place; seen to the end, the tour no longer shows by itself', async ({ app }) => {
+test('@smoke Later keeps the place; seen to the end, the tour no longer shows by itself', async ({ app }) => {
   await startTour(app, 'admin');
   await press(app, 'Next');
-  await press(app, 'Skip');
+  await press(app, 'Later');
   await app.page.waitForFunction(() => !document.querySelector('[data-guided-tour]'));
   await app.page.reload();
   await app.page.waitForFunction(() => !!document.querySelector('[data-guided-tour] h2'), null, { timeout: 30_000 });

@@ -40,6 +40,8 @@ import { inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
+import { HandOverSheet } from '@/app/components/band/HandOverSheet';
+import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
 import { ScreenHeader, IconButton, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -239,14 +241,31 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const myRow = authUser?.id ? members.find((m) => m.user_id === authUser.id) : undefined;
+  // Hand the band over (E-1, 254): from Member detail (that member) or the Leave band notice (a pick).
+  const [handOver, setHandOver] = useState<{ candidates: HandOverCandidate[]; lead?: string } | null>(null);
+  const memberLabel = (m: BandMember) => m.stage_name || personName(m.profile, t('Unknown'));
   const handleLeave = () => {
     setActionMenuId(null);
     if (leaveBandBlock(members, authUser?.id) === 'last_admin') {
       setDetailId(null);
-      flashNotice(t("You're the only admin. Make someone else admin before you leave."));
+      const candidates = handOverCandidates(members, authUser?.id, memberLabel);
+      if (candidates.length === 0) {
+        flashNotice(t("You're the only admin. Make someone else admin before you leave."));
+        return;
+      }
+      setHandOver({ candidates, lead: t("You're the only admin. Hand the band over to someone first, then you can leave.") });
       return;
     }
     setLeaveOpen(true);
+  };
+  const handOverDone = (to: HandOverCandidate) => {
+    setHandOver(null);
+    setDetailId(null);
+    setMembers((prev) => prev.map((m) =>
+      m.user_id === to.userId ? { ...m, role: 'admin' } : m.user_id === authUser?.id ? { ...m, role: 'member' } : m));
+    flashNotice(t('{name} is now the admin. You can leave the band from your own page.', { name: to.name }));
+    void refreshMembers?.();
+    void refreshBands();
   };
   const confirmLeave = async () => {
     if (!myRow || leaving) return;
@@ -699,6 +718,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   : undefined
               }
               onLeave={self ? handleLeave : undefined}
+              onHandOver={
+                isAdmin && !self && m.role !== 'admin' && m.is_active !== false
+                  ? () => setHandOver({ candidates: [{ userId: m.user_id, name: memberLabel(m) }] })
+                  : undefined
+              }
               onSaveBandDetails={isAdmin ? (details) => handleSaveBandDetails(m, details) : undefined}
             />
           );
@@ -709,6 +733,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   );
   const memberOverlays = (
     <>
+      {selectedBand && (
+        <HandOverSheet
+          open={!!handOver}
+          bandId={selectedBand.id}
+          bandName={selectedBand.name}
+          candidates={handOver?.candidates ?? []}
+          lead={handOver?.lead}
+          zIndex={103}
+          onClose={() => setHandOver(null)}
+          onDone={handOverDone}
+        />
+      )}
 
       <BwSheet
         open={leaveOpen}

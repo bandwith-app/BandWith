@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Stato", "Significato"],
           rows: [
-            ["**Pronto**", "La band lo suona. I brani aggiunti o importati da un admin partono da qui."],
-            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato parte da qui."],
+            ["**Pronto**", "La band lo suona. I brani aggiunti da un admin partono da qui."],
+            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato e una lista di brani importata partono da qui."],
             ["**Proposto**", "L’ha proposto un membro. Aspetta che un admin lo approvi o lo rifiuti."],
           ],
         },
@@ -145,7 +145,7 @@ const music: AreaText = {
             ["**Importa accordi e testi**", "Porta dentro una griglia accordi e il testo dal forum di iReal Pro, da un file o dagli appunti. Una volta collegata la griglia, una scheda **Griglia accordi** ne mostra tonalità, stile, tempo, battute e sezioni, con **Anteprima accordi**, **Sostituisci** e una X per toglierla."],
             ["**Durata**", "Minuti e secondi in due caselle (min : sec). Serve per i totali delle scalette."],
             ["**BPM**", "Il tempo, fino a 3 cifre. Lo usa il click di Live."],
-            ["**Tonalità**", "Testo libero, per esempio Do magg. Compare nell’elenco, sul palco e nel controllo di trasposizione del lettore."],
+            ["**Tonalità**", "Si sceglie dall’elenco: le 12 tonalità maggiori e le 12 minori, con bemolle e diesis (Bb, F#m…). Compare nell’elenco, sul palco e nel controllo di trasposizione del lettore."],
             ["**Tempo (metro)**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il conteggio. Se non ne scegli uno, vale quello della griglia accordi, altrimenti 4/4. Vedi [[song-live-settings]]."],
             ["**Conteggio**", "**1 battuta** o **2 battute**, e il movimento su cui entra la band: **Parte sul movimento 1**, a meno che tu non lo sposti con − e +."],
             ["**Suonato con una base**", "Il brano non ha conteggio sul palco: è la base a far partire la band."],
@@ -860,7 +860,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l’artista. Se quasi ogni riga è una sola parola, l’anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati vengono aggiunti come **Pronto**.",
+          text: "Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l’artista. Se quasi ogni riga è una sola parola, l’anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati vengono aggiunti come **In studio**, così la band può controllarli; attiva **Pronti da suonare** nell’anteprima per aggiungerli come **Pronto**.",
         },
         {
           type: "steps",

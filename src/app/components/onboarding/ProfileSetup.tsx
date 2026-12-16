@@ -4,7 +4,7 @@ import { ArrowUpRight, Crown, InstrumentIcon, User, X } from '@/app/components/i
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { ChoicePill, WizardTop, wizardStep } from './OnboardingChrome';
+import { ChoicePill, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 
 interface ProfileSetupProps {
@@ -107,7 +107,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
         </PillButton>
       }
     >
-      <Kicker overline={t('Your profile')} title={t('Tell us about you')} />
+      <Kicker overline={t('Your profile')} title={t('Tell us about you')} className={CLOCK_CLEAR_END} />
 
       {/* Name: asked only when it isn't known yet */}
       {editingName ? (
@@ -143,7 +143,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
       {/* Instruments */}
       <div className="flex flex-col gap-3">
         <p id="instrument-label" className="bw-label-sm text-muted-foreground">
-          {t('Your role / instrument *')}
+          {t('Your instrument *')}
         </p>
 
         <div role="group" aria-labelledby="instrument-label" className="flex flex-wrap gap-2">
@@ -233,7 +233,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
             <Crown className="w-[22px] h-[22px]" />
           </div>
           <div className="flex flex-col gap-1 min-w-0">
-            <p className="bw-label-md text-foreground">{t('Your role: band admin')}</p>
+            <p className="bw-label-md text-foreground">{t('You’re the band admin')}</p>
             <p className="bw-body-sm text-muted-foreground">{t('Full control over settings, events and members.')}</p>
           </div>
         </motion.div>

@@ -67,6 +67,7 @@ import { LIVE_REFUSED_EVENT } from "@/lib/liveOutbox";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
+import { createdToast } from "@/lib/createdToast";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
@@ -220,6 +221,8 @@ import { installKeyboardDismissOnTouch } from "@/lib/keyboardDismiss";
 import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } from "@/lib/appAnalytics";
 import { useAnalyticsAsk, useAnalyticsAskOpen } from "@/app/hooks/useAnalyticsAsk";
 import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsentSheet";
+import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
+import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
@@ -432,6 +435,8 @@ export default function AuthenticatedApp() {
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useState(false);
+  // Band settings' "Edit band details": the hub opens with the band card in edit mode.
+  const [identityEditBand, setIdentityEditBand] = useState(false);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
@@ -1902,6 +1907,9 @@ export default function AuthenticatedApp() {
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
   const askBlocked = analyticsAskBlocked({ tour: showAdminTour, urgent: !!urgentNotification || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
   const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked);
+  // E-12: the app lock question comes after the analytics one, never with it.
+  const appLockAsk = useAppLockAsk();
+  const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || analyticsAsk.due || askAnalyticsOpen);
 
   // The screen in view, by name only (no ids or names), for usage analytics.
   const analyticsOverlay: ScreenOverlay | null = showSettings ? 'settings'
@@ -2321,7 +2329,7 @@ export default function AuthenticatedApp() {
 
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
-  const closeIdentity = () => { setIsIdentityOpen(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
+  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   useEffect(() => {
     const on = twoPane && !!selectedChat && !!selectedEvent;
@@ -4346,7 +4354,13 @@ export default function AuthenticatedApp() {
           } else if (stageError) {
             setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
           } else {
-            setSaveToast({ message: t('Event created!'), type: 'success' });
+            // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
+            const savedId = saved.id;
+            setSaveToast(
+              !isRehearsalWizard && data.status !== 'tentative'
+                ? createdToast(t, 'gig', () => void navigateToEvent(savedId, date))
+                : createdToast(t, 'other'),
+            );
           }
         } else if (isOfflineError(error)) {
           await saveEventOffline(false);
@@ -4776,6 +4790,7 @@ export default function AuthenticatedApp() {
         <IdentityHub
           isOpen={isIdentityOpen}
           onClose={closeIdentity}
+          startEditingBand={identityEditBand}
           showCloseButton
           onBandUpdated={() => {
             refetchChats?.();
@@ -5013,6 +5028,12 @@ export default function AuthenticatedApp() {
                 setPricingReturnTo(null);
               }}
               bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
+              onEditBandDetails={() => {
+                setShowPricingModal(false);
+                setPricingReturnTo(null);
+                setIdentityEditBand(true);
+                setIsIdentityOpen(true);
+              }}
               onSaved={() => {
                 refreshBands();
               }}
@@ -5023,6 +5044,13 @@ export default function AuthenticatedApp() {
             open={askAnalyticsOpen}
             onAnswer={analyticsAsk.answer}
             onDismiss={analyticsAsk.dismiss}
+          />
+          <AppLockAskSheet
+            key="app-lock-ask"
+            open={askAppLockOpen}
+            kind={appLockAsk.kind}
+            onAnswer={appLockAsk.answer}
+            onDismiss={appLockAsk.dismiss}
           />
           {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => { selectBand(id); }} />}
           <PendingInvitesPrompt
