@@ -12,11 +12,17 @@
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node gig_residency.pglite.mjs <repo> [250-file]
 //   node gig_residency.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//   node gig_residency.pglite.mjs <repo> [250-file] [259-file]
+//
+// 259 (audit 12-17, 01 #5): an extension's nights and invite only for who is
+// still in the band. With /dev/null as the 259 file those checks FAIL (250
+// alone copies the saved lineup as it is).
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/250_gig_residency.sql`;
+const MIG259 = process.argv[4] ?? `${REPO}/supabase/migrations/259_band_today_former_members.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -335,6 +341,32 @@ ok(await count(`SELECT count(*) n FROM gig_series_bulk_marks`).catch(() => -1) =
   await db.exec(`RESET bw.gig_series_bulk`);
   ok(!!night && await count(`SELECT count(*) n FROM notifications WHERE type = 'event_update'`) === 2,
     'a client-set bw.gig_series_bulk silences nothing: a residency night changed by hand still tells the band');
+}
+
+// ── 259: a former member is not on an extension's nights, nor invited ───────
+try { await db.exec(readFileSync(MIG259, 'utf8')); ok(true, '259 runs'); } catch (e) { ok(false, `259 runs: ${e.message}`); }
+{
+  await db.query(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+  await db.query(`DELETE FROM notifications`);
+  r = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2) AS r`, [SID]);
+  const more = r.rows[0]?.r?.event_ids ?? [];
+  ok(!r.error && more.length === 2, `259: extend by 2 after Leo left the band (${r.error ?? more.length})`);
+  ok(await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1) AND user_id = $2`, [more, LEO]) === 0,
+    '259: the former member is on none of the new nights');
+  ok(await count(`SELECT count(*) n FROM notifications WHERE user_id = $1`, [LEO]) === 0, '259: …and gets no "more nights" invite');
+  ok(await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1) AND user_id = $2`, [more, MARTA]) === 2
+     && await count(`SELECT count(*) n FROM notifications WHERE user_id = $1 AND type = 'event_invite'`, [MARTA]) === 1,
+    '259: who is still in the band gets the nights and one invite');
+  ok(await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [SID, LEO]) === 1,
+    '259: their place in the default lineup is kept');
+  // Back in the band: on the next nights again.
+  await db.query(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+  r = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 1) AS r`, [SID]);
+  ok(await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1) AND user_id = $2`, [r.rows[0]?.r?.event_ids ?? [], LEO]) === 1,
+    '259: back in the band, they are on the next nights again');
+  const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_series_add_nights(uuid, date[])', 'EXECUTE') a,
+    has_function_privilege('authenticated', 'public.bw_series_invite(uuid, uuid[], boolean)', 'EXECUTE') b`)).rows[0];
+  ok(g && !g.a && !g.b, '259: the two helpers are still not callable by clients');
 }
 
 // ── Gigs and rehearsals outside a residency notify exactly as before ───────
