@@ -96,6 +96,28 @@ describe('Analyze audio (local dev flag)', () => {
     expect(opts.chartBase).toEqual(oldChart);
   });
 
+  it('the chord choices are drawn in the dark sheet’s colors (they were dark on dark in the iOS WebView)', async () => {
+    localStorage.setItem(CHORD_ANALYZER_KEY, '1');
+    az.load.mockResolvedValue({ ok: true, samples: new Float32Array(8 * 11025), durationMs: 8000 });
+    az.run.mockResolvedValue(cells);
+    openSheet();
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze audio' }));
+    const flow = await screen.findByTestId('analyze-audio');
+    fireEvent.change(flow.querySelector('[data-analyze-input]') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'houston-take.m4a', { type: 'audio/mp4' })] },
+    });
+    await waitFor(() => expect(within(flow).getByRole('status').textContent).toContain('4 bars of 4/4'));
+    fireEvent.click(screen.getByRole('button', { name: 'Find the chords' }));
+    await screen.findByRole('button', { name: '2 beats to check' });
+    fireEvent.click(screen.getByRole('gridcell', { name: 'Bar 1, beat 1: C' }));
+    const picker = screen.getByRole('group', { name: 'Chord for bar 1, beat 1' });
+    const chip = (name: string) => within(picker).getByRole('button', { name }).className;
+    expect(chip('No chord')).toContain('text-sheet-foreground');
+    expect(chip('D')).toContain('text-sheet-foreground');
+    expect(chip('C')).toContain('bg-sheet-foreground');
+    expect(chip('C')).toContain('text-sheet');
+  });
+
   it('someone changed the song meanwhile: nothing saved, the sheet stays open and says so', async () => {
     localStorage.setItem(CHORD_ANALYZER_KEY, '1');
     az.load.mockResolvedValue({ ok: true, samples: new Float32Array(8 * 11025), durationMs: 8000 });

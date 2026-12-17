@@ -41,6 +41,9 @@ export interface AnalyzeAudioSheetProps {
   onApply: (chart: SongChart) => void;
 }
 
+/** A Selector on this dark sheet: the sheet's inverse when chosen, an outline otherwise (as in the song picker). */
+const onSheet = (active: boolean) => (active ? 'bg-sheet-foreground text-sheet' : 'border-sheet-foreground/85 text-sheet-foreground');
+
 export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onClose, title, bpm: songBpm, timeSignature, hasChart, onApply }) => {
   const t = useT();
   const [step, setStep] = React.useState<Step>('pick');
@@ -292,11 +295,11 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
               <div className="flex flex-col gap-2" role="group" aria-label={t('Chord for bar {bar}, beat {beat}', { bar: Math.floor(selected / 4) + 1, beat: (selected % 4) + 1 })}>
                 <div className="flex flex-wrap gap-2">
                   {selected > 0 && cells[selected - 1].token && (
-                    <Selector size="sm" selected={false} onClick={() => setCell(selected, cells[selected - 1].token as string)}>
+                    <Selector size="sm" selected={false} onClick={() => setCell(selected, cells[selected - 1].token as string)} className={onSheet(false)}>
                       {t('Same as before')}
                     </Selector>
                   )}
-                  <Selector size="sm" selected={cells[selected].token === NO_CHORD} onClick={() => setCell(selected, NO_CHORD)}>
+                  <Selector size="sm" selected={cells[selected].token === NO_CHORD} onClick={() => setCell(selected, NO_CHORD)} className={onSheet(cells[selected].token === NO_CHORD)}>
                     {t('No chord')}
                   </Selector>
                 </div>
@@ -305,7 +308,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
                     {ROOTS.map((r) => {
                       const tok = minor ? `${r}-` : r;
                       return (
-                        <Selector key={tok} size="sm" selected={cells[selected].token === tok} onClick={() => setCell(selected, tok)} className="normal-case">
+                        <Selector key={tok} size="sm" selected={cells[selected].token === tok} onClick={() => setCell(selected, tok)} className={cn('normal-case', onSheet(cells[selected].token === tok))}>
                           {chordLabel(tok)}
                         </Selector>
                       );
