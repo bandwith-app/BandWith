@@ -135,7 +135,7 @@ const rows: Record<string, Record<Locale, string>> = {
   },
 
   // Deputy
-  'Welcome, deputy': {
+  'Welcome, sub': {
     it: 'Benvenuto, sostituto',
     es: 'Bienvenido, sustituto',
     fr: 'Bienvenue, remplaçant',
@@ -149,7 +149,7 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Bands, die dich anfragen, schicken ihre Anfragen hierher. Das ? auf jedem Bildschirm öffnet die Anleitung dazu.',
     pt: 'As bandas que chamam você enviam os pedidos aqui. O ? em cada tela abre o guia dela.',
   },
-  'Set up your band or join one with an invite. Your deputy gigs stay in the menu.': {
+  'Set up your band or join one with an invite. Your sub gigs stay in the menu.': {
     it: 'Crea la tua band o entra in una con un invito. Le date da sostituto restano nel menu.',
     es: 'Crea tu banda o únete a una con una invitación. Tus bolos como sustituto siguen en el menú.',
     fr: 'Crée ton groupe ou rejoins-en un avec une invitation. Tes dates de remplaçant restent dans le menu.',

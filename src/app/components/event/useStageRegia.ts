@@ -113,6 +113,12 @@ interface Options {
    * Sync here, stops it when the playhead stops. Null / absent: as before.
    */
   cue?: RegiaCue | null;
+  /**
+   * useStageLive: this phone leads the band now (default true). On standby (another admin leads,
+   * C-3) Play would move only this phone while its file goes to the mixer (Codex audit 12-17,
+   * 03 #1): it asks for the lead first (`leadAsk`) and plays once this phone leads.
+   */
+  leads?: boolean;
 }
 
 /** Live v2: when position 0 of a song's file plays, in this device's clock and in the playhead sender's. */
@@ -176,9 +182,24 @@ export function useStageRegia({
   jumpTo,
   createPlayer = createRegiaPlayer,
   cue = null,
+  leads = true,
 }: Options) {
   const available = open && isAdmin && !!eventId;
   const [on, setOn] = useState(false);
+  const leadsRef = useRef(leads);
+  leadsRef.current = leads;
+  /** What waits for the lead: a song of the live order, or a song added on stage. */
+  const waitingLead = useRef<{ index: number } | { extra: RegiaExtraSong } | null>(null);
+  /** Play asked on standby: the song's index (-1: a song added on stage) until the lead is taken or Cancel. */
+  const [leadAsk, setLeadAsk] = useState<number | null>(null);
+  const askLead = useCallback((wait: { index: number } | { extra: RegiaExtraSong }) => {
+    waitingLead.current = wait;
+    setLeadAsk('index' in wait ? wait.index : -1);
+  }, []);
+  const cancelLeadAsk = useCallback(() => {
+    waitingLead.current = null;
+    setLeadAsk(null);
+  }, []);
   const [lostTo, setLostTo] = useState<string | null>(null);
   /** Someone else's Regia (what plays on the band's stage now). */
   const [remote, setRemote] = useState<{ state: RegiaState; receivedAt: number } | null>(null);
@@ -457,11 +478,15 @@ export function useStageRegia({
     async (i: number) => {
       const song = ctx.current.songs[i];
       if (!on || !song?.id) return;
+      if (!leadsRef.current) {
+        askLead({ index: i });
+        return;
+      }
       cueRef.current = null;
       ctx.current.select(i);
       await start({ id: song.id, title: song.title, audio: song.audio });
     },
-    [on, start],
+    [on, start, askLead],
   );
 
   /** Play / pause the song in the player (or play the current song when none is loaded). */
@@ -474,6 +499,11 @@ export function useStageRegia({
       return;
     }
     const { songs: list, currentId: cur } = ctx.current;
+    // Standby: sound to the mixer needs the lead (Pause above never does).
+    if (!leadsRef.current) {
+      askLead({ index: Math.max(0, list.findIndex((x) => x.id === cur)) });
+      return;
+    }
     // A song is loaded but the band moved on: play the current song instead.
     if (fileRef.current && fileRef.current === cur && s !== 'idle' && s !== 'error') {
       await player.play();
@@ -481,7 +511,7 @@ export function useStageRegia({
     }
     const i = Math.max(0, list.findIndex((x) => x.id === cur));
     await play(i);
-  }, [on, play]);
+  }, [on, play, askLead]);
 
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
@@ -547,6 +577,10 @@ export function useStageRegia({
     async (song: RegiaExtraSong): Promise<boolean | 'changed'> => {
       const { setlistId: list, songs: ordered, stored, pendingOrder: pendingNow, clearPendingOrder: dropPending, currentId: cur, jumpTo: jump } = ctx.current;
       if (!on || !list) return false;
+      if (!leadsRef.current) {
+        askLead({ extra: song });
+        return false;
+      }
       setError(null);
       // The order save pending now is the one this save includes; a move made while it runs isn't.
       const pendingAtStart = pendingNow?.() ?? null;
@@ -627,7 +661,7 @@ export function useStageRegia({
       done();
       return start({ id: added.id, title: song.title, audio: song.audio });
     },
-    [on, start],
+    [on, start, askLead],
   );
 
   /**
@@ -658,6 +692,23 @@ export function useStageRegia({
     }
     return out;
   }, [songs, audio]);
+
+  // The lead taken (Take the lead after Play on standby): what waited plays now, moving the band.
+  // Turned off or Stage closed meanwhile: it is forgotten.
+  useEffect(() => {
+    const wait = waitingLead.current;
+    if (!wait) return;
+    if (!on) {
+      waitingLead.current = null;
+      setLeadAsk(null);
+      return;
+    }
+    if (!leads) return;
+    waitingLead.current = null;
+    setLeadAsk(null);
+    if ('index' in wait) void play(wait.index);
+    else void playExtra(wait.extra);
+  }, [leads, on, play, playExtra]);
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
   const otherRegia = remote && remote.state.on ? remote : null;
@@ -703,6 +754,12 @@ export function useStageRegia({
     toggle,
     stop,
     playExtra,
+    /**
+     * Play asked while another admin leads (standby): the song waiting (-1: one added on stage),
+     * until the lead is taken (then it plays) or `cancelLeadAsk`. The UI asks "Take the lead?".
+     */
+    leadAsk,
+    cancelLeadAsk,
     /** What the Regia (another device) is playing, for the musicians' "Now playing". */
     nowPlaying: !on && otherRegia && otherRegia.state.songId ? otherRegia : null,
   };

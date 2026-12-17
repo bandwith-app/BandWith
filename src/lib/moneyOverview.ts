@@ -413,6 +413,12 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     if (!yearIds.has(p.eventId) || !countsAsMusician(p)) continue;
     musiciansOf.set(p.eventId, (musiciansOf.get(p.eventId) ?? 0) + cents(p.fee));
   }
+  // Audit 12-15 D-15: the sub booked for a gig is paid too (their offered
+  // fee); the member they replace declined, so is not counted above.
+  for (const d of rows.deputies) {
+    if (!yearIds.has(d.eventId)) continue;
+    musiciansOf.set(d.eventId, (musiciansOf.get(d.eventId) ?? 0) + cents(d.fee));
+  }
   const expensesOf = new Map<string, number>();
   let otherExpenses = 0;
   for (const e of rows.expenses) {

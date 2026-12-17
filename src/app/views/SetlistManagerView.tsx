@@ -33,6 +33,7 @@ import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { CHART_OFFLINE_MISSING, openBandChart } from '@/lib/bandChartOpen';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import {
   getSongs, createSong, deleteSong, updateSong,
@@ -47,7 +48,6 @@ import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSo
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
-import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
@@ -223,15 +223,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [confirmDelete, setConfirmDelete] = useState<{ kind: 'song' | 'setlist'; id: string; title: string; body: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const [newSong, setNewSong] = useState({
-    title: '',
-    artist: '',
-    bpm: '',
-    key: '',
-    duration: ''
-  });
-  
-  const [editingSong, setEditingSong] = useState<Song | null>(null);
   const [newSetlistName, setNewSetlistName] = useState('');
 
   // Setlist editor state
@@ -274,16 +265,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     };
     refresh(false);
     const onChange = () => refresh(true);
-    // A chord edit only changes that song's lyrics: patch it here rather than
-    // downloading every song (with lyrics) and every setlist again.
+    // A chord edit or a song-page section changes one song: patch it here
+    // rather than downloading every song (with lyrics) and every setlist again.
     const onSongSaved = (e: Event) => {
-      const detail = (e as CustomEvent<{ id?: string; lyrics?: string } | undefined>).detail;
-      if (!detail?.id || typeof detail.lyrics !== 'string') {
+      const detail = (e as CustomEvent<{ id?: string; lyrics?: string; patch?: Partial<Song> } | undefined>).detail;
+      if (!detail?.id || (typeof detail.lyrics !== 'string' && !detail.patch)) {
         refresh(true);
         return;
       }
-      const { id, lyrics } = detail;
-      setSongs((prev) => prev.map((s) => (s.id === id ? { ...s, lyrics } : s)));
+      const { id, lyrics, patch } = detail;
+      const next: Partial<Song> = { ...(patch ?? {}), ...(typeof lyrics === 'string' ? { lyrics } : {}) };
+      setSongs((prev) => prev.map((s) => (s.id === id ? { ...s, ...next } : s)));
     };
     window.addEventListener(SUGGESTIONS_CHANGED, onChange);
     window.addEventListener(SONG_SAVED, onSongSaved);
@@ -467,21 +459,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!opened) setNotice({ text: t('Could not open this song. Check its recording or links.'), error: true });
   };
 
+  // D-21: offline, the copy the gig's pack keeps; none here says offline, not "Try again".
   const handleOpenChart = async (song: Song) => {
-    const opened = await openSongResource(song.chart_url);
-    if (!opened) setNotice({ text: t('Could not open the chart. Try again.'), error: true });
-  };
-
-  const handleEditSong = (song: Song) => {
-    setEditingSong(song);
-    setNewSong({
-      title: song.title,
-      artist: song.artist || '',
-      bpm: song.bpm?.toString() || '',
-      key: song.key || '',
-      duration: song.duration_seconds ? Math.floor(song.duration_seconds / 60).toString() : ''
-    });
-    setShowAddSong(true);
+    const r = await openBandChart(user?.id, song);
+    if (r === 'offline-missing') setNotice({ text: t(CHART_OFFLINE_MISSING), error: true });
+    else if (r === 'failed') setNotice({ text: t('Could not open the chart. Try again.'), error: true });
   };
 
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -1312,8 +1294,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onClose={() => setOpenSongId(null)}
         onPlay={(x) => void handlePlaySong(x)}
         onOpenChart={(x) => void handleOpenChart(x)}
-        onEdit={handleEditSong}
-        onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes })}
+        onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
+        onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes, key: x.key, bpm: x.bpm, duration_seconds: x.duration_seconds })}
         onSetStatus={(x, status) => void handleSetSongStatus(x, status)}
         onDelete={(x) => void requestDeleteSong(x)}
         onOpenExternal={(x) => void openExternal(ultimateGuitarSearchUrl(x.title, x.artist))}
@@ -1457,7 +1439,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           (song editor redesign, 12-15). Members suggest with title, artist, link. */}
       {selectedBand?.id && (
         <AddSongSheet
-          open={showAddSong && !editingSong}
+          open={showAddSong}
           onClose={() => setShowAddSong(false)}
           bandId={selectedBand.id}
           isAdmin={isAdmin}
@@ -1470,24 +1452,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             void fetchData();
           }}
         />
-      )}
-
-      {/* Editing a song (until its page's own sheets replace it). Rendered on
-          <body>: inside this list-column hub a fixed layer is clipped to the
-          hub on iPadOS / the open Duo. */}
-      {selectedBand?.id && editingSong && createPortal(
-        <AddSongModal
-          isOpen={showAddSong}
-          onClose={() => {
-            setShowAddSong(false);
-            setEditingSong(null);
-            setNewSong({ title: '', artist: '', bpm: '', key: '', duration: '' });
-          }}
-          bandId={selectedBand.id}
-          song={editingSong}
-          onSongAdded={fetchData}
-        />,
-        document.body,
       )}
 
       <UnsavedChangesSheet

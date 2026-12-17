@@ -94,6 +94,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   const past = nights.filter((n) => n.date < today);
   const live = (n: ResidencyNightRow) => !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase());
   const lastNight = [...nights].filter(live).map((n) => n.date).sort().pop() ?? s?.end_date ?? null;
+  // Where an extension starts, as 250 bw_extend_gig_series: after every night, cancelled ones included.
+  const extendAfter = [...nights.map((n) => n.date), s?.end_date, s?.start_date].filter((d): d is string => !!d).sort().pop() ?? null;
   const months = residencyMonths((showPast ? nights : upcoming).map((n) => ({ ...n, fee: n.fee, paid: n.paid })));
 
   const timeText = (start?: string | null, end?: string | null) =>
@@ -266,10 +268,10 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           }}
         />
       )}
-      {sheet === 'extend' && lastNight && (
+      {sheet === 'extend' && extendAfter && (
         <ExtendSheet
           weekdays={s.weekdays}
-          lastNight={lastNight}
+          lastNight={extendAfter}
           today={today}
           venue={s.venue_name}
           onClose={() => setSheet(null)}

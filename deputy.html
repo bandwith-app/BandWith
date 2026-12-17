@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Deputy request · BandWith</title>
+<title>Sub request · BandWith</title>
 <style>
   :root { color-scheme: light; --lime: #D5FB46; --ink: #050505; --bone: #E5E3E0; --mute: #5C5B5A; }
   * { box-sizing: border-box; }
@@ -38,6 +38,10 @@
     text-transform: uppercase; color: var(--mute); padding-top: 4px; white-space: nowrap;
   }
   dd { margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
+  .setlist { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: song; }
+  .setlist li:not(.set) { display: grid; gap: 2px; font-size: 17px; line-height: 22px; overflow-wrap: anywhere; }
+  .setlist li.set { margin-top: 8px; color: var(--mute); }
+  .setlist .mute { font-size: 14px; line-height: 20px; }
   dd s { color: var(--mute); font-weight: 400; margin-right: 6px; }
   .ink dd s { color: rgba(255,255,255,0.5); }
   .ink dt { color: rgba(255,255,255,0.6); }

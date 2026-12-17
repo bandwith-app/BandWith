@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Suchergebnisse zeigen E-Mails teilweise verdeckt (zum Beispiel gi•••@…), außer du gibst die genaue Adresse ein. Wer schon in der Band ist, erscheint nicht." },
         { type: "shot", id: "people-invite", caption: "Das Fenster Mitglied einladen mit Suche, Ergebnissen und Rollenwahl." },
-        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Die Person muss sich mit dieser Adresse anmelden, um beizutreten." },
+        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Wenn es nicht klappt",
           items: [
-            "„Diese Einladung ging an eine andere E-Mail-Adresse“ heißt, dass du mit einer anderen Adresse angemeldet bist. Melde dich ab und nutze die eingeladene.",
+            "„Diese Einladung ging an eine andere E-Mail-Adresse“ heißt, dass du mit einer anderen Adresse angemeldet bist. Bitte um den Beitritt mit der Adresse, die du nutzt: Du siehst **Warten auf die Zusage eines Admins**, bis ein Admin antwortet, und **Erneut prüfen** schaut sofort nach. Oder melde dich ab und nutze die eingeladene Adresse.",
             "„Diese Einladung ist abgelaufen“ oder „nicht mehr gültig“: Bitte einen Admin, dich noch einmal einzuladen.",
             "„Das sieht nicht nach einem Einladungscode aus“: Füg den ganzen Code oder den ganzen Link ein.",
           ],
@@ -361,10 +361,10 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Fügt Vertretungen hinzu, bearbeitet und löscht sie; sieht Telefon, E-Mail, übliche Gage und Notizen; sendet, verfolgt und storniert Anfragen; trennt das Konto einer Vertretung." },
             { role: "member", text: "Sieht weder die Liste der Vertretungen noch die Anfragen. Ein Mitglied, das einen Vertretungslink der eigenen Band öffnet, sieht „Du bist schon in {band}“." },
-            { role: "deputy", text: "Sieht nur die eigenen Anfragen: Bandname, Gig-Titel, Datum, Zeiten für Load-in, Soundcheck und Show, Location und Stadt, die Rolle und die angebotene Gage. Die Straße erscheint erst nach einer Zusage." },
+            { role: "deputy", text: "Sieht nur die eigenen Anfragen: Bandname, Gig-Titel, Datum, Zeiten für Load-in, Soundcheck und Show, Location und Stadt, die Rolle und die angebotene Gage. Die Straße erscheint erst nach einer Zusage. Sobald gebucht: die Setlist dieses Gigs." },
           ],
         },
-        { type: "note", tone: "privacy", text: "Eine Vertretung sieht nie den Kunden, den Preis des Gigs, die Gagen der anderen Musiker, die Setlist, den Chat oder sonst etwas aus der Band." },
+        { type: "note", tone: "privacy", text: "Eine Vertretung sieht nie den Kunden, den Preis des Gigs, die Gagen der anderen Musiker, den Chat oder sonst etwas aus der Band. Einzige Ausnahme: Sobald sie gebucht ist, sieht sie die Setlist dieses Gigs." },
         { type: "note", tone: "tip", text: "Eine Vertretung, die zusagt, kommt nicht in die Besetzung des Gigs. Die Admins verfolgen sie im Besetzungsfenster unter **Angefragte Aushilfen**." },
       ],
     },
@@ -423,7 +423,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Öffne den Gig und tippe im Bereich **BESETZUNG** auf die Liste der Namen (nicht auf **ÄNDERN**), um das Fenster **Besetzung** zu öffnen.",
-            "Tippe neben dem Mitglied, das abgesagt hat, auf **Vertretung finden**. Das Fenster zeigt „Ersatz für {name}“ und die Vertretungen der Band, die mit demselben Instrument zuerst.",
+            "Tippe neben dem Mitglied, das abgesagt hat, auf **Vertretung finden**. Das Fenster zeigt „Ersatz für {name}“ und die Vertretungen der Band, die mit demselben Instrument zuerst. Gib die **Angebotene Gage** ein oder lass das Feld leer, um jeder Vertretung ihre übliche Gage anzubieten.",
             "Bei einer Vertretung auf BandWith tippst du auf **In der App anfragen**. Sie bekommt eine Mitteilung.",
             "Sonst tippe auf **WhatsApp**, **SMS** oder **E-Mail**. Deine Nachrichten-App öffnet sich mit den Gig-Details und dem Antwortlink. Schick die Nachricht von deinem Handy.",
             "Komm zurück zu BandWith. Die Antwort der Vertretung erscheint unter ihrem Namen: **Angefragt · noch keine Antwort**, **Verfügbar**, **Gibt später Bescheid** oder **Kann nicht**, mit ihrer Notiz.",
@@ -433,6 +433,7 @@ const people: AreaText = {
           type: "list",
           title: "Nach der Antwort",
           items: [
+            "Die erste Vertretung, die zusagt, ist gebucht. Die anderen, die für denselben Platz angefragt wurden, lesen „Schon besetzt, danke.“ und zeigen hier **Von einer anderen Aushilfe besetzt**.",
             "Nach einer Zusage senden die Buttons stattdessen die Zusammenfassung (**Zusammenfassung senden**, **Zusammenfassung in der App**) mit der ganzen Adresse und dem Kalenderlink.",
             "Änderst du Datum, Zeiten oder Location nach der Antwort, wird die Vertretung markiert: „Der Gig hat sich nach der Antwort geändert: Schick das Update.“ Die Buttons senden dann das Update (**Update senden**, **Update in der App**).",
             "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück; eine verknüpfte Vertretung bekommt eine Mitteilung.",
@@ -444,7 +445,7 @@ const people: AreaText = {
           title: "Was in der Anfrage steht",
           items: [
             "Bandname, Gig-Titel, Datum und Uhrzeit, Location und Stadt, die Rolle und die Gage.",
-            "Die Gage ist die Gage des ersetzten Mitglieds bei diesem Gig oder die übliche Gage der Vertretung, wenn keine festgelegt ist.",
+            "Die Gage ist die **Angebotene Gage**, die du eingegeben hast, oder die übliche Gage der Vertretung, wenn du das Feld leer gelassen hast. Die Gage des ersetzten Mitglieds wird nie gesendet.",
             "Die Straße steht nur in der Zusammenfassung und im Update, nach einer Zusage.",
           ],
         },
@@ -467,9 +468,9 @@ const people: AreaText = {
           type: "list",
           title: "Was die Vertretung sieht",
           items: [
-            "„{band} sucht eine Aushilfe für diesen Gig.“ mit Datum, Zeiten für Aufbau, Soundcheck und Show, Location, Stadt, Rolle und angebotener Gage.",
+            "„{band} sucht eine Aushilfe für diesen Gig.“ mit Datum, Zeiten für Aufbau, Soundcheck und Show, Location, Stadt, Rolle und angebotener Gage, und „Den Gig bekommt die erste Aushilfe, die zusagt.“",
             "Drei Antworten: **Ja, ich kann**, **Noch nicht sicher, ich sage später Bescheid**, **Nein, ich kann nicht**, dazu **Nachricht an die Band (optional)**.",
-            "Nach einer Zusage: die Adresse, **In Karten öffnen** und **Zum Kalender hinzufügen** (**Apple Kalender · Outlook**, **Google Kalender** oder **Abonnieren · aktualisiert sich selbst**).",
+            "Nach einer Zusage: „Du bist gebucht.“, die Setlist dieses Gigs, die Adresse, **In Karten öffnen** und **Zum Kalender hinzufügen** (**Apple Kalender · Outlook**, **Google Kalender** oder **Abonnieren · aktualisiert sich selbst**).",
             "**Antwort ändern** bleibt bis zum Gig verfügbar.",
             "Ändert die Band den Gig nach der Antwort: **Etwas hat sich geändert** mit alten und neuen Werten und **Passt trotzdem** oder **Ich kann nicht mehr**.",
             "**BandWith holen** öffnet die App und verknüpft das Konto. Siehe [[deputy-gigs]].",
@@ -541,7 +542,7 @@ const people: AreaText = {
           type: "list",
           title: "Jede Anfrage",
           items: [
-            "Gig-Titel und Band mit einem Status: **Wartet auf deine Antwort**, **Du hast zugesagt**, **Du sagst später Bescheid**, **Du hast abgesagt**, **Anfrage zurückgezogen**, **Gig abgesagt** oder **Gig vorbei**.",
+            "Gig-Titel und Band mit einem Status: **Wartet auf deine Antwort**, **Du bist gebucht**, **Du sagst später Bescheid**, **Du hast abgesagt**, **Schon besetzt**, **Anfrage zurückgezogen**, **Gig abgesagt** oder **Gig vorbei**.",
             "Datum, Load-in, Soundcheck, Show, Location, Stadt, Rolle und **Angebotene Gage**. Die Adresse erscheint nach einer Zusage.",
             "Zum Antworten: **Ja**, **Noch unsicher** oder **Nein, ich kann nicht**, mit optionaler Nachricht. Später **Antwort ändern**.",
             "Hat sich der Gig geändert: **Etwas hat sich geändert**, dann **Passt weiterhin** oder **Ich kann nicht mehr**.",
@@ -615,6 +616,28 @@ const people: AreaText = {
         },
         { type: "p", text: "Mitteilungen an Admins öffnen den Gig. Mitteilungen an Vertretungen öffnen **Vertretungs-Gigs** bei dieser Anfrage. Eine Vertretung ohne App bekommt nichts automatisch: Schick das Update über **Vertretung finden**." },
         { type: "note", tone: "tip", text: "Mehrere Meldungen kurz hintereinander werden zusammengefasst: Dieselbe Anfrage, Zusammenfassung oder Änderungsmeldung erreicht eine Vertretung höchstens alle 2 Minuten." },
+      ],
+    },
+
+    {
+      id: "band-files",
+      title: "Band-Dateien",
+      summary: "Eine gemeinsame Liste für die Dokumente der Band: Load-in-Blätter, Bühnenpläne, das W-9, Pressefotos. Admins fügen sie hinzu, jedes Mitglied öffnet sie.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["band-dateien", "geteilte dateien", "dokumente", "load-in", "bühnenplan", "w-9", "pressefotos", "pdf", "hochladen", "herunterladen"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Öffne dein Profil und tippe unter den Band-Ressourcen auf **Band-Dateien**. Tippe auf eine Datei, um sie zu öffnen: Sie wird erst dann geladen, nie nur weil die Liste offen ist." },
+        { type: "list", items: ["Admins tippen auf **Dateien hinzufügen** und wählen eine oder mehrere: ein PDF, ein Bild, eine Aufnahme, eine Textdatei oder ein Word-Dokument, je bis 25 MB.", "Admins können eine Datei umbenennen (der Stift) oder auf **Löschen** tippen. Löschen entfernt sie für die ganze Band und lässt sich nicht rückgängig machen.", "Offline zeigt die Seite die letzte Liste auf diesem Gerät; Dateien öffnen und laden wieder, sobald du online bist."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Fügt die Dateien der Band hinzu, benennt sie um, löscht und öffnet sie." },
+            { role: "member", text: "Öffnet und lädt die Dateien der Band herunter. Kann sie nicht hinzufügen, umbenennen oder löschen." },
+            { role: "deputy", text: "Kein Zugriff: Vertretungen sehen nur ihren Gig." },
+          ],
+        },
       ],
     },
 
@@ -852,7 +875,7 @@ const people: AreaText = {
             ["Gig-Details", "Nur für Gigs, für die sie angefragt wurde: Bandname, Titel, Datum, Zeiten für Load-in, Soundcheck und Show, Location und Stadt. Die Straße erst nach einer Zusage"],
             ["Eigene Gage", "Die in jeder Anfrage angebotene Gage"],
             ["Andere Gagen, Angebote, Finanzen, Preise", "Nein"],
-            ["Besetzung, Setlists, Repertoire, Verträge, Chat, Equipment", "Nein"],
+            ["Besetzung, andere Setlists, Repertoire, Verträge, Chat, Equipment", "Nein. Sobald gebucht: die Setlist dieses Gigs"],
             ["Kontaktdaten der Mitglieder", "Nein"],
             ["Infos zur Vertretung", "Die eigenen Anfragen und der Name, unter dem die Band sie gespeichert hat"],
           ],
@@ -876,6 +899,7 @@ const people: AreaText = {
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
     { q: "Wo ändere ich das Band-Logo?", a: "Profil und Konto, Karte der aktuellen Band, Ändern, Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
     { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Bandmitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },
+    { q: "Wer sieht die Dateien der Band?", a: "Jedes Mitglied der Band kann sie öffnen; nur Admins fügen sie hinzu, benennen sie um oder löschen sie. Vertretungen und andere Bands sehen nichts. Siehe [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

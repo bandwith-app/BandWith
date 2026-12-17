@@ -59,10 +59,10 @@ function leoHtml(s: PeopleState, copied: boolean) {
   const rows = LINEUP.map(([ini, n, inst]) => {
     const out = n === 'Lena P.';
     return `<li class="pdl__row${out ? ' is-out' : ''}"><span class="pdl__av">${ini}</span><span class="pdl__n"><b>${n}</b><em>${inst}</em></span>` +
-      `<span class="pdl__st">${out ? 'Declined' : 'Confirmed'}</span>${out ? btn('find', 'find', 'pdb--white pdl__find', 'Find a deputy') : ''}</li>`;
+      `<span class="pdl__st">${out ? 'Declined' : 'Confirmed'}</span>${out ? btn('find', 'find', 'pdb--white pdl__find', 'Find a sub') : ''}</li>`;
   }).join('');
   const asked = open(s)
-    ? `<p class="pds__lab">Deputies asked</p><button type="button" class="pda" data-k="asked" data-act="find"><span class="pda__n"><b>Ivo M.</b><em>for Lena P.${s.note ? ` · “${esc(s.note)}”` : ''}</em></span>${status(s.req!, LEO_STATUS[s.req!])}</button>`
+    ? `<p class="pds__lab">Subs asked</p><button type="button" class="pda" data-k="asked" data-act="find"><span class="pda__n"><b>Ivo M.</b><em>for Lena P.${s.note ? ` · “${esc(s.note)}”` : ''}</em></span>${status(s.req!, LEO_STATUS[s.req!])}</button>`
     : '';
   const req = s.req;
   const ivo = `<li class="pdd__c"><p class="pdd__n"><b>Ivo M.</b><span class="pdtag">On BandWith</span></p><p class="pdd__l">Keys · usual fee $180</p>` +
@@ -75,11 +75,11 @@ function leoHtml(s: PeopleState, copied: boolean) {
   const luca = `<li class="pdd__c"><p class="pdd__n"><b>Luca T.</b></p><p class="pdd__l">Bass · usual fee $180</p><div class="pdd__msg">` +
     btn('wa-luca', 'msg', 'pdb--lime', `${ico('message-circle')}WhatsApp`) + btn('sms-luca', 'msg', 'pdb--white', `${ico('smartphone')}SMS`) + btn('em-luca', 'msg', 'pdb--white', `${ico('mail')}Email`) + `</div></li>`;
   const sheet = s.sheet
-    ? `<section class="pds pds--dep" aria-label="Find a deputy"><span class="pds__grab"></span>` +
-      `<div class="pds__top"><div><p class="pds__over">Replacing Lena P. · Keys</p><h3 class="pds__t">Find a deputy</h3></div>` +
-      `<button type="button" class="pds__x" data-k="close" data-act="close" aria-label="Close Find a deputy">${ico('x')}</button></div>` +
-      `<p class="pds__p">Send a request for Hudson Valley Wedding · Sat, Nov 21, 2026. It opens WhatsApp, Messages or Mail with the details and a link: the deputy answers in one tap, no app needed, and you get a notification. Deputies on BandWith get it in the app.</p>` +
-      `<ul class="pdd" aria-label="Deputies">${ivo}${luca}</ul></section>`
+    ? `<section class="pds pds--dep" aria-label="Find a sub"><span class="pds__grab"></span>` +
+      `<div class="pds__top"><div><p class="pds__over">Replacing Lena P. · Keys</p><h3 class="pds__t">Find a sub</h3></div>` +
+      `<button type="button" class="pds__x" data-k="close" data-act="close" aria-label="Close Find a sub">${ico('x')}</button></div>` +
+      `<p class="pds__p">Send a request for Hudson Valley Wedding · Sat, Nov 21, 2026. It opens WhatsApp, Messages or Mail with the details and a link: the sub answers in one tap, no app needed, and you get a notification. Subs on BandWith get it in the app.</p>` +
+      `<ul class="pdd" aria-label="Subs">${ivo}${luca}</ul></section>`
     : '';
   return `<div class="pdp__screen">` +
     `<div class="pdg"><p class="pdp__kick"><span class="pdp__dot"></span>Gig · Sat, Nov 21</p><p class="pdp__title">Hudson Valley Wedding</p><p class="pdp__sub">Glenwood Manor · Rhinebeck, NY</p></div>` +
@@ -88,8 +88,8 @@ function leoHtml(s: PeopleState, copied: boolean) {
 }
 
 function ivoHtml(s: PeopleState, draft: string) {
-  const head = `<div class="pdv__head"><h3 class="pdv__h">Deputy gigs</h3><span class="pdv__help" aria-hidden="true">?</span></div>` +
-    `<p class="pdv__line">Bands that call you as a deputy: Velvet Static</p>`;
+  const head = `<div class="pdv__head"><h3 class="pdv__h">Sub gigs</h3><span class="pdv__help" aria-hidden="true">?</span></div>` +
+    `<p class="pdv__line">Bands that call you as a sub: Velvet Static</p>`;
   if (!s.req) return `<div class="pdp__screen pdp__screen--ivo">${head}<p class="pdv__empty">No requests right now. When a band asks you to play, it shows up here and you get a notification.</p></div>`;
   const rows: [string, string][] = [['Date', 'Saturday, November 21'], ['Load-in', '3:00 PM'], ['Soundcheck', '4:30 PM'], ['Show', '8:30 PM'], ['Venue', 'Glenwood Manor'], ['City', 'Rhinebeck, NY']];
   if (addressShown(s)) rows.push(['Address', '14 Orchard Rd']);
@@ -242,13 +242,13 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
     if (act === 'find') {
       s = find(s); render();
       if (!reduce) gsap.fromTo(leo.querySelector('.pds--dep'), { yPercent: 100 }, { yPercent: 0, duration: 0.55, ease: 'power3.out' });
-      msg = 'Deputies who play keys come first. Ivo M. is on BandWith, so Leo can ask him in the app.';
+      msg = 'Subs who play keys come first. Ivo M. is on BandWith, so Leo can ask him in the app.';
       leo.querySelector<HTMLElement>('[data-k="close"]')?.focus({ preventScroll: true });
     } else if (act === 'close') {
       s = close(s); render();
       leo.querySelector<HTMLElement>(open(s) ? '[data-k="asked"]' : '[data-k="find"]')?.focus({ preventScroll: true });
       if (open(s)) reveal(leo, '.pda');
-      if (open(s)) msg = 'Closed. Under Deputies asked, the lineup keeps Ivo’s answer for Lena P.’s place.';
+      if (open(s)) msg = 'Closed. Under Subs asked, the lineup keeps Ivo’s answer for Lena P.’s place.';
     } else if (act === 'ask') {
       const recap = s.req === 'available';
       const before = s.sent;
@@ -279,7 +279,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
         reveal(ivo, '.is-addr');
         if (dd && !reduce) gsap.fromTo(dd, { backgroundColor: 'rgba(213,251,70,.55)' }, { backgroundColor: 'rgba(213,251,70,0)', duration: 1.6, delay: 0.3 });
       } else if (a === 'maybe') msg = 'Leo gets “Ivo M. will confirm later”. The street address stays hidden until a yes.';
-      else msg = 'Leo gets “Ivo M. can’t make it” and can ask the next deputy. Ivo can change his answer until the gig.';
+      else msg = 'Leo gets “Ivo M. can’t make it” and can ask the next sub. Ivo can change his answer until the gig.';
       if (!s.sheet) reveal(leo, '.pda');
       else later(() => reveal(leo, '.pdd__st'), 0);
     } else if (act === 'change') {
@@ -301,7 +301,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       later(() => { copied = false; render(); }, 2000);
       msg = 'In the app this copies Ivo’s reply link. The link is the key: anyone who has it can answer.';
     } else if (act === 'msg') {
-      msg = `${b.textContent?.trim()} opens on Leo’s phone with the gig details and a reply link. The deputy answers on a web page in one tap, no account needed. Here, try Ask in the app.`;
+      msg = `${b.textContent?.trim()} opens on Leo’s phone with the gig details and a reply link. The sub answers on a web page in one tap, no account needed. Here, try Ask in the app.`;
     } else if (act === 'ext') msg = EXT[b.dataset.k ?? ''] ?? '';
     if (note) note.textContent = msg;
   });

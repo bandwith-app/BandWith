@@ -221,6 +221,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   ]);
   if (m.error) return fail(m.error);
   if (ev.error) return fail(ev.error);
+  // Admins edit the fees from here: blank fees would save as $0 on every upcoming night.
+  if (opts.admin && f.error) return fail(f.error);
   const rows = (ev.data || []) as any[];
   const ids = rows.map((r) => r.id as string);
   const [lu, dep, money] = await Promise.all([

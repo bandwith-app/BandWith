@@ -53,3 +53,27 @@ describe('the closed reply page says why', () => {
     }
   });
 });
+
+// Audit 12-15 D-13 + D-18 (migration 253): the first yes is booked, the others
+// read "Already covered"; US English says "sub", never "deputy".
+describe('the first yes is booked (253)', () => {
+  it('a covered request says "Already covered, thanks."', () => {
+    expect(closedCopy({ ...base, status: 'cancelled', covered: true }, S)).toEqual([S.coveredTitle, S.coveredBody]);
+    expect(S.coveredTitle).toBe('Already covered, thanks.');
+  });
+  it('withdrawn by the band (not covered) still says the request is closed', () => {
+    expect(closedCopy({ ...base, status: 'cancelled', covered: false }, S)).toEqual([S.closedTitle, S.closedBody]);
+  });
+  it('the booked sub reads "You\'re booked."; the question says the first yes gets the gig', () => {
+    expect(S.yesTitle).toBe("You're booked.");
+    expect(S.firstYes).toBe('The first sub to say yes gets the gig.');
+  });
+  it('every language has the new lines', () => {
+    for (const d of Object.values(DEPUTY_STRINGS)) {
+      for (const k of ['coveredTitle', 'coveredBody', 'firstYes', 'setlistTitle', 'setNumber'] as const) expect(d[k], k).toBeTruthy();
+    }
+  });
+  it('US English says "sub", never "deputy"', () => {
+    for (const v of Object.values(DEPUTY_STRINGS.en)) expect(v.toLowerCase()).not.toMatch(/deput/);
+  });
+});

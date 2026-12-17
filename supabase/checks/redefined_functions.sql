@@ -37,7 +37,8 @@
 -- re-creates 217's two send guards with the band's lock), 182 → 233 and
 -- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer), 240 → 241 → 243 → 244 (241
 -- re-creates 240's bw_billing_apply and calls its bw_billing_sku_for_price; 243 re-creates
--- 241's, 244 re-creates 243's and 241's bw_billing_reconcile).
+-- 241's, 244 re-creates 243's and 241's bw_billing_reconcile), 233 → 253 (253 re-creates
+-- 233's bw_deputy_request_reply with the first yes booked, keeping 233's lines).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -45,6 +46,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
+  -- (233 → 253, soft: 233's lock-then-read lines stay, so the marker is 253's own).
+  ('bw_deputy_request_reply', '253', '084, 233', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
   -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
   -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).
   -- 178 → 233 hard (its policy calls 178's bw_event_quote_hidden); 182 → 233 and 210 → 233 soft.

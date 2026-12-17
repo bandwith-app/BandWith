@@ -231,7 +231,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const tapUnavailable = mode === 'tap' && trackFailed;
   const tabs = trackUrl ? (
     <SegmentedTabs<Mode>
-      label={t('Sync lines')}
+      label={t('Lyrics timing')}
       value={mode}
       onChange={setMode}
       tabs={[
@@ -421,13 +421,13 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         <FoldSplit
           zIndex={200}
           variant="stage"
-          displayLabel={t('Sync lines')}
-          deckLabel={t('Sync lines')}
+          displayLabel={t('Lyrics timing')}
+          deckLabel={t('Lyrics timing')}
           display={
             <div className="bw-fold-pad flex flex-col gap-4 py-5 text-white">
               <div className="flex flex-col gap-1">
                 {songTitle && <p className="bw-label-sm text-white/70">{songTitle}</p>}
-                <p className="bw-h1">{t('Sync lines')}</p>
+                <p className="bw-h1">{t('Lyrics timing')}</p>
               </div>
               {failed}
               {tapping ? lines : barsIntro}
@@ -439,14 +439,14 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
               ref={deckRef}
               role="dialog"
               aria-modal="true"
-              aria-label={t('Sync lines')}
+              aria-label={t('Lyrics timing')}
               tabIndex={-1}
               data-sync-lines-sheet
               className="dark absolute inset-0 flex flex-col bg-sheet text-white outline-none"
               style={{ paddingBottom: 'var(--safe-bottom, 0px)' }}
             >
               <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3 bw-status-clear">
-                <span className="bw-label-sm">{t('Sync lines')}</span>
+                <span className="bw-label-sm">{t('Lyrics timing')}</span>
                 <IconButton label={t('Close')} icon={<X />} size="sm" variant="sheet" onClick={close} />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3 flex flex-col gap-4" tabIndex={0}>
@@ -474,7 +474,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   return (
     <>
       {player}
-      <BwSheet open onClose={close} overline={songTitle} title={t('Sync lines')} zIndex={165} footer={footer}>
+      <BwSheet open onClose={close} overline={songTitle} title={t('Lyrics timing')} zIndex={165} footer={footer}>
         <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
           {!(tapping && short) && tabs}
           {tapping && short ? (

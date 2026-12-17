@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins lead.', 'Members play.'] },
-    lead: 'Live is for the band’s own gigs and rehearsals. Deputies get the gig’s times and their part, not the band’s setlists.',
+    lead: 'Live is for the band’s own gigs and rehearsals. Subs get the gig’s times and their part, not the band’s setlists.',
     rows: [
       { what: 'Opens Live on a gig or a rehearsal', admin: 'As leader', member: 'As follower', deputy: false },
       { what: 'Moves the current song for everyone', admin: true, member: 'As stage manager', deputy: false },

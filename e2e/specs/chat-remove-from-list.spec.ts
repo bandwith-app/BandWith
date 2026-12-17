@@ -52,3 +52,38 @@ test('@smoke a chat leaves my list without erasing; my own message can be delete
   await expect(composer(app)).toBeHidden();
   await app.check('chat removed from my list');
 });
+
+// Codex audit 12-17 #4: a reply kept the deleted message's words in its quote.
+test('@smoke a message deleted for everyone also leaves the replies that quote it', async ({ app }) => {
+  await openChatTab(app);
+  await chatItem(app, 'Velvet Static').click();
+  await expect(composer(app)).toBeVisible();
+
+  const text = 'Load-in code is 4471';
+  await composer(app).fill(text);
+  await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
+  const bubble = app.page.getByText(text).first();
+  await expect(bubble).toBeVisible();
+  const more = app.page.getByRole('button', { name: app.t('Message options: {text}', { text }) });
+  await expect(more).toHaveCount(1, { timeout: 15_000 });
+
+  // Reply to it: the reply quotes it.
+  await bubble.hover().catch(() => {});
+  await more.click({ force: true });
+  await app.page.getByRole('button', { name: app.t('Reply'), exact: true }).click();
+  await composer(app).fill('Thanks, noted');
+  await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
+  await expect(app.page.getByText('Thanks, noted').first()).toBeVisible();
+  await expect(app.page.getByText(text)).toHaveCount(2);
+
+  // Delete the original for everyone: gone from its bubble and from the quote.
+  await bubble.hover().catch(() => {});
+  await more.click({ force: true });
+  await app.page.getByRole('button', { name: app.t('Delete for everyone') }).first().click();
+  const confirm = app.page.getByRole('alertdialog', { name: app.t('Delete this message for everyone?') });
+  await confirm.getByRole('button', { name: app.t('Delete for everyone') }).click();
+  await expect(app.page.getByText(text)).toHaveCount(0);
+  await expect(app.page.getByText(app.t('Message deleted'))).toHaveCount(2);
+  await shot(app, 'audit4-deleted-quote');
+  await app.check('quote of a deleted message');
+});

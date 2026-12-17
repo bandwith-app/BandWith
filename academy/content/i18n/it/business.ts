@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo.",
+            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo. Il **Compenso lordo** di un’opzione non può essere sotto gli extra del preventivo (viaggio, produzione e voci aggiunte), che ogni opzione include: la scheda indica **Almeno** quell’importo, e il preventivo non si salva finché non lo alzi.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -909,7 +909,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Vede ogni musicista da pagare su ogni gig, registra ogni pagamento e vede chi l’ha confermato." },
             { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in Tocca a te nella Home, con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il tuo compenso** e il pagamento, con **Ricevuto** da toccare quando i soldi sono arrivati. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
-            { role: "deputy", text: "Come un membro: solo il proprio compenso per il gig in cui sostituisce." },
+            { role: "deputy", text: "Vede solo il compenso offerto nella sua richiesta. Gli admin vedono il sostituto prenotato sotto **SOSTITUTI · {count}** in Compensi e pagamenti, con quel compenso tolto dalla cassa della band. In BandWith i sostituti non vengono segnati come pagati: pagali fuori dall’app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Su un tablet lo spazio di lavoro del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },
@@ -941,7 +941,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Cosa vedono i membri dei soldi",
-      summary: "Membri e sostituti vedono il proprio compenso e se è stato pagato. Nient’altro dei soldi della band.",
+      summary: "I membri vedono il proprio compenso e se è stato pagato; i sostituti vedono il compenso offerto. Nient’altro dei soldi della band.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["privacy", "compensi", "chi vede cosa", "compenso del membro", "riservato"],

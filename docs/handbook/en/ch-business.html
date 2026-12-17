@@ -371,7 +371,7 @@
   <h2>Contracts and riders</h2>
 
   <h3 id="art-contracts-and-docs" data-roles="admin">Contracts &amp; docs</h3>
-  <p>This is where the band keeps its performance agreements and technical riders. On Home, tap <b class="ui">Contracts</b> under <b class="ui">Quick Actions</b>, or open your account hub and tap <b class="ui">Contracts &amp; docs</b>.</p>
+  <p>This is where the band keeps its performance agreements and technical riders. On Home, tap <b class="ui">Contracts &amp; docs</b> under <b class="ui">Band tools</b>, or open your account hub and tap <b class="ui">Contracts &amp; docs</b>.</p>
   <figure class="shot" data-shot="contracts-list" data-device="phone"><figcaption>Contracts &amp; docs: search, tabs, totals and the documents.</figcaption></figure>
   <ul>
     <li><b class="ui">Search documents</b> by title, client or event.</li>
@@ -464,8 +464,8 @@
     <tbody>
       <tr><td><b class="ui">REVENUE</b> (admins)</td><td>This year's fees of confirmed and completed gigs. Tap it to open <b class="ui">Money flow</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>Quote events still to come. Tap it to open Quotes.</td></tr>
-      <tr><td><b class="ui">UPCOMING PAY</b> (members)</td><td>Your own fees for confirmed gigs coming up.</td></tr>
-      <tr><td><b class="ui">TOTAL EARNED</b> (members)</td><td>Your own fees for gigs already played.</td></tr>
+      <tr><td><b class="ui">PAY COMING UP</b> (members)</td><td>Your own fees for confirmed gigs coming up. Tap it to open <b class="ui">My money</b>.</td></tr>
+      <tr><td><b class="ui">PLAYED · {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Money flow</b> is the band ledger: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> and <b class="ui">Expenses</b> for this year, and <b class="ui">Recent activity</b>, the income and expenses you recorded. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds one (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
@@ -491,9 +491,9 @@
     <li>On Home, under <b class="ui">Your turn</b>, tap <b class="ui">Payouts due</b> (or its <b class="ui">Pay</b> button); or open the gig and tap <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>The <b class="ui">Fee &amp; payouts</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount, and each musician with their fee and <b class="ui">PAID</b> or <b class="ui">PENDING</b>.</li>
     <li>Tap the round toggle next to a musician to mark them paid: a sheet asks how and when (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>). Tap it again to undo.</li>
-    <li>Or tap <b class="ui">MARK ALL AS PAID</b>. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.</li>
+    <li>Or tap <b class="ui">Mark all as sent</b>. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.</li>
   </ol>
-  <p>Analytics has the same list with <b class="ui">MARK ALL AS PAID</b> per gig (see <a data-ref="analytics">Analytics</a>). A paid musician leaves the list at once.</p>
+  <p>Analytics has the same list with <b class="ui">Mark all as sent</b> per gig (see <a data-ref="analytics">Analytics</a>). A paid musician leaves the list at once.</p>
   <div class="roles">
     <div data-role="admin">Sees every musician owed on every gig and marks them paid.</div>
     <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your assigned fee</b> and <b class="ui">PAID</b> or <b class="ui">PENDING</b>. <b class="ui">My money</b> lists every gig and payout of the year (<a data-ref="my-money">My money</a>). Members can't change fees or payouts.</div>
@@ -513,9 +513,9 @@
   <aside class="note tip">Kilometres or miles is a personal setting, not a band one: Settings &gt; <b class="ui">Distance</b>. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">What members see of money</h3>
-  <aside class="note privacy">Members and deputies see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app.</aside>
+  <aside class="note privacy">Members and subs see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app.</aside>
   <table class="grid">
-    <thead><tr><th>Topic</th><th>Admin</th><th>Member or deputy</th></tr></thead>
+    <thead><tr><th>Topic</th><th>Admin</th><th>Member or sub</th></tr></thead>
     <tbody>
       <tr><td>Quotes</td><td>Everything</td><td>Nothing; members only get a card asking them to keep the date free: day, time and place, no fee</td></tr>
       <tr><td>Gig fee</td><td><b class="ui">Band fee</b>, every musician's fee, band fund, deposit</td><td><b class="ui">Your fee</b> only</td></tr>
@@ -524,7 +524,7 @@
       <tr><td>Money overview and exports</td><td>Booked, collected, net, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
       <tr><td>Contracts and riders</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
-      <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (their own)</td></tr>
+      <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
       <tr><td>Analytics</td><td>The whole band</td><td>No entry point</td></tr>
       <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off tasks on their events</td></tr>
     </tbody>
@@ -534,11 +534,12 @@
   <h3 id="art-my-money" data-roles="member,admin">My money: your gigs, fees and statement</h3>
   <p><b class="ui">My money</b> is each member’s own account with the band: every gig with their fee, and whether it was paid. Every member has it, admins included.</p>
   <ol class="steps">
-    <li>On Home, <b class="ui">Quick Actions</b> → <b class="ui">Members</b>, then your own name.</li>
-    <li>Under <b class="ui">Paid · {year}</b>, tap <b class="ui">My money</b>.</li>
+    <li>On Home, tap <b class="ui">PAY COMING UP</b> or <b class="ui">PLAYED · {year}</b>.</li>
+    <li>Or tap your avatar, then <b class="ui">My money</b>.</li>
+    <li>Or, under <b class="ui">Your turn</b>, tap <b class="ui">Open</b> on <b class="ui">You're owed {amount}</b>: My money opens on that gig.</li>
   </ol>
   <ul>
-    <li><b class="ui">GIGS PLAYED · {year}</b> is the total of your fees for the gigs already played that year; <b class="ui">PAID</b>, <b class="ui">DUE</b> and <b class="ui">COMING UP</b> are what you received, what the band still owes you and the gigs still to come.</li>
+    <li><b class="ui">GIGS PLAYED · {year}</b> is the total of your fees for the gigs already played that year; <b class="ui">PAID</b>, <b class="ui">OWED</b> and <b class="ui">COMING UP</b> are what you received, what the band still owes you and the gigs still to come.</li>
     <li>Each gig shows its date and your fee; a paid one says how and when, such as Paid · Zelle · Nov 14, with the note the admin wrote. The two chips at the top switch between this year and last year.</li>
     <li><b class="ui">Download statement</b> makes the PDF for the year on screen. <b class="ui">Another period</b> → <b class="ui">Custom</b>, with <b class="ui">From</b> and <b class="ui">To</b>, then <b class="ui">Download PDF</b>, for other dates.</li>
     <li>The statement lists the payouts the band recorded in BandWith; it is not a tax form.</li>
@@ -551,7 +552,7 @@
   <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>My money for the year: paid, due, coming up and every gig with your fee.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
-  <p>On Home, under <b class="ui">Quick Actions</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
+  <p>On Home, under <b class="ui">Band tools</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
   <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: the money overview, the event totals and the revenue change.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
@@ -563,7 +564,7 @@
       <tr><td><b class="ui">Clients who owe</b></td><td>Who still owes the band, late ones first, with <b class="ui">Ask for the balance</b> or <b class="ui">Send a reminder</b>; a tap on the row opens the final balance sheet.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Each gig’s fee minus its musicians and its expenses.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>This year's booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.</td></tr>
-      <tr><td><b class="ui">Payouts due</b></td><td>One card per gig that is over and still owes musicians: who is owed what, the total and <b class="ui">MARK ALL AS PAID</b>.</td></tr>
+      <tr><td><b class="ui">Payouts due</b></td><td>One card per gig that is over and still owes musicians: who is owed what, the total and <b class="ui">Mark all as sent</b>.</td></tr>
       <tr><td><b class="ui">Musicians · year totals</b></td><td>Each musician’s gigs, total, paid and still to pay.</td></tr>
       <tr><td><b class="ui">Exports &amp; year-end</b></td><td>CSV files by payment date and the year’s totals per musician (see <a data-ref="exports-and-year-end">Exports and the year-end pack</a>).</td></tr>
       <tr><td><b class="ui">Members</b></td><td>Per-member stats for the year (see <a data-ref="member-stats">Member stats</a>).</td></tr>
@@ -618,8 +619,8 @@
   </table>
   <ul>
     <li>Every file has amounts with two decimals, a currency column and a total row, and opens cleanly in Excel, Numbers or Google Sheets.</li>
-    <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. Each deputy has the fees agreed for the year’s gigs: deputies are not marked paid in BandWith, and the line says so.</li>
-    <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and deputy, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. The threshold BandWith uses is written under the list.</li>
+    <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. Each sub has the fees agreed for the year’s gigs: subs are not marked paid in BandWith, and the line says so.</li>
+    <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and sub, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. The threshold BandWith uses is written under the list.</li>
     <li>BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address. A band counts as a US band by the country it invoices from, or by its currency when no country is set; other bands get the totals only.</li>
   </ul>
   <aside class="note tip">These marks are reminders for the band’s own bookkeeping. BandWith files nothing and gives no tax advice: check with an accountant.</aside>
@@ -650,7 +651,7 @@
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">To-do lists</h3>
   <p>A to-do list is a template: a named set of tasks, each due a number of days before or after the event. Using a list on a gig, rehearsal or quote copies its tasks onto that event, with real due dates; from then on the tasks are ticked off on the event itself. They work as reusable checklists for gigs, weddings, rehearsals or festivals.</p>
-  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Quick Actions</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. The header reads <b class="ui">Workflows &amp; checklists</b>.</p>
+  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. The header reads <b class="ui">Workflows &amp; checklists</b>.</p>
   <ul>
     <li><b class="ui">Search to-do lists</b> by name or description.</li>
     <li>One card per list with its category tag (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), the number of tasks and the description. Starter lists carry <b class="ui">Default</b>.</li>
@@ -722,8 +723,8 @@
     <dd>Yes. Pick IT under <b class="ui">Client language</b> on the share screen. It is remembered for that client on this device.</dd>
     <dt>Why does REVENUE on Home differ from Revenue in Money flow?</dt>
     <dd><b class="ui">REVENUE</b> on Home adds up this year's confirmed gig fees; Money flow adds up the income transactions you recorded.</dd>
-    <dt>How do I pay a deputy or a member?</dt>
-    <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Fee &amp; payouts</b> sheet or with <b class="ui">MARK ALL AS PAID</b>.</dd>
+    <dt>How do I pay a sub or a member?</dt>
+    <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Fee &amp; payouts</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
     <dt>Can a member change their own fee?</dt>
     <dd>No. Only admins change fees and payouts.</dd>
     <dt>Why can't I revert a rehearsal to a quote?</dt>

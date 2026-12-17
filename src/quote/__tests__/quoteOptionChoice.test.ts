@@ -197,6 +197,30 @@ describe('the client chooses an option, and that is the acceptance (point 8)', (
 
 const PAGE = import.meta.glob('../../../quote.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
+// Codex audit 12-17 (01 #13): choosing an option clears the accepted PDF (245);
+// the final email says the page can save it as a PDF, so it can, while the PDF is on its way.
+describe('the final quote with no PDF yet', () => {
+  it('offers Save as PDF next to "on its way"', async () => {
+    const accepted = base({
+      status: 'accepted',
+      accepted_name: 'Emma Carter',
+      accepted_at: '2026-12-17T15:00:00Z',
+      pdf_url: null,
+      quote: { ...base().quote, options: undefined, chosenOption: { id: 'opt-2', label: 'Six-piece', detail: null, of: 2 } } as QuoteLinkView['quote'],
+    });
+    answers.bw_quote_link_view = () => accepted;
+    answers.bw_quote_link_seen = () => accepted;
+    await openPage();
+    expect(app().textContent).toContain(S.pdfPending);
+    const save = button(S.savePdf);
+    expect(save).toBeTruthy();
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    save.click();
+    expect(print).toHaveBeenCalled();
+  });
+});
+
 describe('the page keeps clear of the screen edges (Duo closed: the status column on the right)', () => {
   it('pads the sides by the safe area too', () => {
     const body = /body \{[^}]*\}/.exec(Object.values(PAGE)[0])?.[0] ?? '';

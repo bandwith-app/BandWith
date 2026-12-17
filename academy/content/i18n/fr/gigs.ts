@@ -843,7 +843,7 @@ const gigs: AreaText = {
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
             "Sous **3. Fiche technique et scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
-            "Touche **Enregistrer**.",
+            "Touche **Enregistrer les modifications**.",
           ],
         },
         { type: "note", tone: "tip", text: "Changer d’unités ne déplace rien : le plan garde ses dimensions, seuls changent les nombres que tu lis et que tu saisis. Un nombre entier de pieds reste entier après l’enregistrement." },
@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe → Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
       ],
     },
     {
@@ -1525,7 +1525,7 @@ const gigs: AreaText = {
           title: "Répondre",
           items: [
             "Dans **Tu seras là ?**, le remplaçant répond oui, pas encore sûr ou non, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien formule ses boutons un peu autrement que l’app (par exemple « Oui, je suis disponible »).",
-            "L’état indique ensuite **Tu as dit oui**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
+            "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**.",
             "Un concert supprimé affiche **Concert annulé** ; une demande retirée, **Demande retirée** ; un concert terminé, **Date passée**.",
           ],

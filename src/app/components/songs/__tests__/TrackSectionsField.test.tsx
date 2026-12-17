@@ -33,7 +33,7 @@ afterEach(cleanup);
 
 const field = (over: Partial<React.ComponentProps<typeof TrackSectionsField>> = {}) =>
   render(<TrackSectionsField bandId="band-1" isAdmin songId="song-1" songTitle="Hudson Line" audio={AUDIO} pendingAudio={false} lyrics={LYRICS} chart={null} timeSignature={null} {...over} />);
-const row = () => screen.getByRole('button', { name: /Sections on this track/ });
+const row = () => screen.getByRole('button', { name: /Song parts on the recording/ });
 
 // Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4).
 describe('Song form › Sections on this track (D4)', () => {
@@ -57,12 +57,12 @@ describe('Song form › Sections on this track (D4)', () => {
   it('live v2 off, a member, a new song, no stored track, or one section only: no row', () => {
     flags.v2 = false;
     const { unmount } = field();
-    expect(screen.queryByRole('button', { name: /Sections on this track/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Song parts on the recording/ })).toBeNull();
     unmount();
     flags.v2 = true;
     for (const over of [{ isAdmin: false }, { songId: undefined }, { audio: 'https://example.com/song.mp3' }, { audio: undefined }, { lyrics: 'Just one line' }]) {
       const r = field(over);
-      expect(screen.queryByRole('button', { name: /Sections on this track/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Song parts on the recording/ })).toBeNull();
       r.unmount();
     }
   });
@@ -71,7 +71,7 @@ describe('Song form › Sections on this track (D4)', () => {
     svc.load.mockResolvedValue({ value: null, error: { message: 'column songs.track_arrangement does not exist' } });
     field();
     await waitFor(() => expect(svc.load).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Sections on this track/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Song parts on the recording/ })).toBeNull());
   });
 
   it('a new track picked in this edit: save the song first', async () => {
@@ -85,7 +85,7 @@ describe('Song form › Sections on this track (D4)', () => {
     field({ onSaved });
     await waitFor(() => expect(row()).toBeEnabled());
     fireEvent.click(row());
-    const sheet = await screen.findByRole('dialog', { name: /Sections on this track/ });
+    const sheet = await screen.findByRole('dialog', { name: /Song parts on the recording/ });
     const list = within(sheet).getByRole('list', { name: 'Order' });
     fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
     fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
@@ -101,7 +101,7 @@ describe('Song form › Sections on this track (D4)', () => {
     field();
     await waitFor(() => expect(row()).toHaveTextContent('Chorus · Chorus'));
     fireEvent.click(row());
-    const sheet = await screen.findByRole('dialog', { name: /Sections on this track/ });
+    const sheet = await screen.findByRole('dialog', { name: /Song parts on the recording/ });
     fireEvent.click(within(sheet).getByRole('button', { name: 'As written' }));
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', value: null }));

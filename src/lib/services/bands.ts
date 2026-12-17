@@ -269,6 +269,7 @@ export const createBand = async (bandData: {
   logo_url?: string;
   genre?: string;
   website?: string;
+  home_base_address?: string;
 }): Promise<{ data: Band | null; error: Error | null }> => {
   try {
     if (!bandData.name?.trim()) throw new Error('Band name is required');
@@ -288,6 +289,7 @@ export const createBand = async (bandData: {
       logo_url: bandData.logo_url || null,
       genre: bandData.genre?.trim() || null,
       website: bandData.website?.trim() || null,
+      home_base_address: bandData.home_base_address?.trim() || null,
       slug,
       created_by: user.id,
     };

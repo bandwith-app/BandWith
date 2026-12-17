@@ -88,6 +88,10 @@ export interface YourTurnInput {
     vote_by?: string | null;
     total_members_count?: number | null;
     options?: Array<{ has_voted?: boolean; votes?: Array<{ user_id?: string }> | null }> | null;
+    /** The viewer answered "None of these work" (102). */
+    declined_all?: boolean;
+    /** Who answered "None of these work" (102). */
+    unavailable?: Array<{ user_id?: string }> | null;
   }>;
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
@@ -227,12 +231,16 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     if (p.status === 'polling') {
       const voters = new Set<string>();
       for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
+      // "None of these work" is an answer too (102; Codex audit 12-17 #10).
+      const answered = new Set(voters);
+      for (const u of p.unavailable ?? []) if (u.user_id) answered.add(u.user_id);
       const invited = p.invited_user_ids?.length || p.total_members_count || 0;
-      const voted = (p.options ?? []).some((o) => o.has_voted);
+      const voted = (p.options ?? []).some((o) => o.has_voted) || !!p.declined_all;
       if (voted || (input.canVote && !input.canVote(p))) {
+        // Lock in needs a vote for a date.
         if (isAdmin && voters.size > 0) {
           const closes = day(p.vote_deadline || p.vote_by);
-          items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: voters.size, invited, sortKey: closes || '9999' });
+          items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
         }
         continue;
       }
@@ -241,7 +249,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         id: `vote-${p.id}`,
         pollId: p.id,
         title: p.title || '',
-        voted: voters.size,
+        voted: answered.size,
         invited,
         closesAt: p.vote_deadline || p.vote_by || null,
         sortKey: day(p.vote_deadline || p.vote_by) || '9999',

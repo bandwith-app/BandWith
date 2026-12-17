@@ -122,7 +122,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -917,7 +917,7 @@ const business: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig, records each payment and sees who confirmed it.' },
             { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
-            { role: 'deputy', text: 'Like a member: only their own fee for the gig they cover.' },
+            { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Fee & payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
           ],
         },
         { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
@@ -949,16 +949,16 @@ const business: AreaModule = {
     {
       id: 'what-members-see-of-money',
       title: 'What members see of money',
-      summary: "Members and deputies see their own fee and whether it was paid. Nothing else about the band's money.",
+      summary: "Members see their own fee and whether it was paid; subs see the fee offered to them. Nothing else about the band's money.",
       roles: ['admin', 'member', 'deputy'],
       kind: 'reference',
       keywords: ['privacy', 'fees', 'who sees what', 'member fee', 'confidential'],
       related: ['my-money', 'payouts-due', 'money-on-home', 'money-overview', 'exports-and-year-end', 'analytics', 'contracts-and-docs'],
       body: [
-        { type: 'note', tone: 'privacy', text: "Members and deputies see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app." },
+        { type: 'note', tone: 'privacy', text: "Members and subs see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app." },
         {
           type: 'table',
-          head: ['Topic', 'Admin', 'Member or deputy'],
+          head: ['Topic', 'Admin', 'Member or sub'],
           rows: [
             ['Quotes', 'Everything', 'Nothing. Members only get a card asking them to keep the date free: day, time and place, no fee'],
             ['Gig fee', '**Band fee**, every musician\'s fee, band fund, deposit', '**Your fee** only'],
@@ -1175,14 +1175,14 @@ const business: AreaModule = {
           items: [
             'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not confirmed**.',
             'Paid in the year goes by payment date: a gig of last year paid in January counts this year.',
-            'Each deputy: the fees agreed for the year’s gigs. Deputies are not marked paid in BandWith, and the line says so.',
+            'Each sub: the fees agreed for the year’s gigs. Subs are not marked paid in BandWith, and the line says so.',
           ],
         },
         {
           type: 'steps',
           title: 'US bands: W-9 on file and the 1099-NEC check',
           items: [
-            'In the year-end list, turn on **W-9 on file** next to a musician or a deputy once you have their W-9 in your own files.',
+            'In the year-end list, turn on **W-9 on file** next to a musician or a sub once you have their W-9 in your own files.',
             'Anyone at or over the 1099-NEC threshold for the year gets a **1099-NEC** tag, and **W-9 missing** while the switch is off.',
             'The threshold BandWith uses is written under the list, with the year it applies to.',
           ],
@@ -1364,7 +1364,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does REVENUE on Home differ from Revenue in Money flow?', a: 'REVENUE on Home adds up this year\'s confirmed gig fees. Money flow adds up the income transactions you recorded.', roles: ['admin'] },
-    { q: 'How do I pay a deputy or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or Mark all as sent) and say how and when: the member confirms with Received. Deputies are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
+    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
@@ -1389,7 +1389,7 @@ const business: AreaModule = {
     { term: 'Money flow', definition: 'The band ledger of recorded income and expenses.', see: 'money-on-home' },
     { term: 'Money overview', definition: 'The year’s booked, collected, to collect, musicians, expenses and net in Analytics. Admins only.', see: 'money-overview' },
     { term: 'Invoice number', definition: 'The number a final balance gets when it is first sent, from the band’s own series for the year.', see: 'invoice-and-receipt' },
-    { term: 'Year-end pack', definition: 'The year’s totals per musician and deputy, on screen and as a CSV file, with the W-9 reminder for US bands.', see: 'exports-and-year-end' },
+    { term: 'Year-end pack', definition: 'The year’s totals per musician and sub, on screen and as a CSV file, with the W-9 reminder for US bands.', see: 'exports-and-year-end' },
     { term: 'To-do list', definition: 'A reusable checklist whose tasks are copied onto an event with due dates relative to the event date.', see: 'todo-and-task-templates' },
     { term: 'Due offset', definition: 'When a template task is due, in days before or after the event.', see: 'create-a-todo-list' },
   ],

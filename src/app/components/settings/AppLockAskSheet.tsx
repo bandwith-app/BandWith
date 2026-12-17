@@ -7,6 +7,7 @@ import { RailCover } from '@/lib/railActions';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { useFocusTrap } from '@/lib/focusTrap';
 
 /**
  * UX audit 12-15, E-12: the one-time question after the first sign-in on a
@@ -32,6 +33,9 @@ export const AppLockAskSheet: React.FC<{
   const Icon = kind === 'faceId' ? ScanFace : kind === 'passcode' ? Lock : Fingerprint;
   const drag = useSheetDrag(onDismiss);
   useSystemBack(open, onDismiss);
+  // A modal question: the keyboard stays in it (Codex audit 12-17, 05 #6).
+  const sheetRef = React.useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, open);
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -49,6 +53,8 @@ export const AppLockAskSheet: React.FC<{
           />
           <motion.div
             key="app-lock-ask-sheet"
+            ref={sheetRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="app-lock-ask-title"
