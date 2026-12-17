@@ -1705,7 +1705,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Owner, 12-06: 30 days with no "Received", an admin may close the payout. Asked first: it is then on record as closed by an admin.
   const askClosePayout = async (userId: string) => {
     const m = activeMembers.find((x) => x.userId === userId);
-    if (!m) return;
+    if (!m || !event.eventId) return;
+    // The musician may have said "I haven't received this" since the sheet
+    // opened: read the flags again, and a flagged payout is never closed
+    // (Codex audit 12-17 02 #5; the server check waits for the owner).
+    // A read that fails changes nothing: the ask below, as before.
+    const fresh = await getPayoutNotes([event.eventId]);
+    const flag = fresh.data.find((n) => n.userId === userId && n.flaggedAt);
+    if (flag) {
+      setPayoutFlags((prev) => ({ ...prev, [userId]: flag }));
+      return;
+    }
     const ok = await confirm({
       title: t('Close this payout?'),
       body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {

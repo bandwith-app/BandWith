@@ -6482,6 +6482,8 @@ const dict: Dictionary = {
   "to": "a",
   "A song has one chart: {names} was not added.": "Un brano ha un solo spartito: {names} non è stato aggiunto.",
   "A song has one recording: {names} was not added.": "Un brano ha una sola registrazione: {names} non è stata aggiunta.",
+  "At least {amount}: every option includes the extras on this quote.": "Almeno {amount}: ogni opzione include gli extra di questo preventivo.",
+  "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "L’opzione {letter} è sotto gli extra di questo preventivo ({amount}). Alza il compenso per salvare.",
 };
 
 export default dict;

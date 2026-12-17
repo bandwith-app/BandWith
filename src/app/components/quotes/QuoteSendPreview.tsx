@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Send, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -8,7 +8,9 @@ import { generateQuotePdf } from '@/lib/services/quotePdf';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { madeWithMark } from '@/lib/planText';
 import { useAlive } from '@/lib/useAlive';
-import { useT, type Locale } from '@/lib/i18n';
+import { useT, dateName, type Locale } from '@/lib/i18n';
+import { currencySymbol } from '@/lib/currency';
+import { formatMoneyExact } from '@/lib/services/quoteMath';
 
 export interface QuoteSendPreviewProps {
   open: boolean;
@@ -26,6 +28,8 @@ export interface QuoteSendPreviewProps {
   /** Save, then pick a channel (WhatsApp, text, email, link, PDF). */
   onShare: () => void;
   busy?: boolean;
+  /** Something still changes the amounts (a route's travel fee being priced): wait, then draw (audit 12-17 02 #8). */
+  pending?: boolean;
 }
 
 /**
@@ -44,6 +48,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   onSend,
   onShare,
   busy,
+  pending = false,
 }) => {
   const t = useT();
   const alive = useAlive();
@@ -52,9 +57,22 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   const [attempt, setAttempt] = useState(0);
   const email = (quote.clientEmail || '').trim();
 
-  // Drawn once per opening (and on Try again): the quote can't change while the sheet covers it.
+  // Drawn when it opens, on Try again, and again whenever the quote itself
+  // changes under the sheet (a travel fee landing): the preview is always the
+  // PDF the client gets (audit 12-17 02 #8). Nothing is drawn while pending.
+  // The save stamps (now, on every render of the wizard) are not content.
+  const quoteKey = useMemo(() => {
+    const { createdAt: _c, updatedAt: _u, ...content } = quote;
+    return JSON.stringify(content);
+  }, [quote]);
+  const summaryId = useId();
   useEffect(() => {
     if (!open || !settings) return;
+    if (pending) {
+      setPages(null);
+      setFailed(false);
+      return;
+    }
     setPages(null);
     setFailed(false);
     void (async () => {
@@ -68,7 +86,14 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, settings, attempt]);
+  }, [open, settings, attempt, pending, quoteKey]);
+
+  // What the pages say, as text: page images alone give a screen reader only
+  // their number (audit 12-17 05 #7).
+  const sym = currencySymbol(quote.currency);
+  const amount = (n: unknown) => formatMoneyExact(Number(n) || 0, sym);
+  const options = (quote.quoteOptions || []).filter((o) => o && (o.label || o.name));
+  const validUntil = quote.validUntil ? dateName(new Date(`${String(quote.validUntil).slice(0, 10)}T12:00:00`), { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 
   return (
     <BwSheet
@@ -113,10 +138,34 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
             </PillButton>
           </div>
         )}
+        {pages && (
+          <div id={summaryId} className="sr-only" data-testid="quote-preview-summary">
+            <p>{[quote.clientName, quote.eventName].filter(Boolean).join(' · ')}</p>
+            {options.length > 1 ? (
+              <ul>
+                {options.map((o) => (
+                  <li key={o.id}>
+                    {o.label || o.name}: {amount(o.totalWithVat)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              quote.total != null && <p>{t('Total')}: {amount(quote.total)}</p>
+            )}
+            {!!Number(quote.depositAmount) && options.length <= 1 && (
+              <p>
+                {t('Deposit')}: {amount(quote.depositAmount)}
+              </p>
+            )}
+            {validUntil && <p>{t('Valid until {date}', { date: validUntil })}</p>}
+            {quote.paymentTermsText && <p>{quote.paymentTermsText}</p>}
+          </div>
+        )}
         {pages?.map((src, i) => (
           <figure key={i} className="m-0 flex flex-col gap-1.5">
             <img
               src={src}
+              aria-describedby={summaryId}
               alt={t('Page {page} of {count}', { page: i + 1, count: pages.length })}
               className="w-full h-auto rounded-[8px] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.12)]"
             />

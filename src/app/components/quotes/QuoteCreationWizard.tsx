@@ -88,7 +88,8 @@ import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from 
 import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
 import { MiniNumber } from './MiniNumber';
 import { NumberPickButton } from '@/app/components/ui/NumberPicker';
-import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison } from './QuoteOptionsComparison';
+import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison, optionLetter } from './QuoteOptionsComparison';
+import { firstOptionBelowExtras, optionExtrasFloor } from '@/lib/quoteOptionFloor';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -1817,7 +1818,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // its own, so editing saves at once.
   const [pendingCreate, setPendingCreate] = useState<{ share: boolean; send: boolean; bandId: string } | null>(null);
   // Why the quote couldn't be saved: offline (no list), or a list that is taking too long.
-  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route'>(false);
+  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route' | 'option'>(false);
+  // Codex audit 12-17 (02 #7): no option below the extras every option includes.
+  const optionExtras = optionExtrasFloor({ subtotal: totals.subtotal, lineupBase: lineupBaseAmount });
+  const optionBelowExtras = includeProposalSummary ? firstOptionBelowExtras(quoteOptions, optionExtras) : -1;
   // A new quote waits for the band's list; an edit only when a distance waits to be priced.
   const waitsForPricing = (!isEditing || travelPending !== null || venuePending !== null) && !pricingLoaded;
   const pricingUnavailable = waitsForPricing && pricingOffline;
@@ -1829,6 +1833,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const travelBusy = travelPending !== null || venuePending !== null || isCalculatingDistance;
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    if (optionBelowExtras >= 0) {
+      setPricingMissing('option');
+      return;
+    }
     // A later press can only hold a waiting save back (Send → draft), never push it on.
     if (pendingCreate) {
       setPendingCreate(p => (p ? { ...p, share: p.share && sendImmediately, send: p.send && sendToClient } : p));
@@ -1931,7 +1939,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [pricingMissing]);
   const pricingMissingNotice = (
     <FormError>
-      {pricingMissing === 'route'
+      {pricingMissing === 'option'
+        ? t('Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.', {
+            letter: optionLetter(Math.max(0, optionBelowExtras)),
+            amount: formatQuoteMoney(optionExtras, currencySymbol, intlLocale()),
+          })
+        : pricingMissing === 'route'
         ? t("The venue's distance is taking a while, so travel isn't priced yet. Enter the distance or try again.")
         : pricingMissing === 'slow'
         ? t("Your band's price list is taking a while, so this quote can't be saved yet. Try again in a moment.")
@@ -3127,6 +3140,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             onRemove={removePackageOption}
             onAdd={addPackageOption}
             addDisabled={!pricingLoaded}
+            minGrossFee={optionExtras}
           />
         )}
       </div>
@@ -3805,6 +3819,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       settings={waitsForPricing ? null : pricingSettings}
       lang={docLang}
       busy={busy}
+      pending={travelBusy}
       onSend={() => {
         setSendPreviewOpen(false);
         handleCreate(true, true);

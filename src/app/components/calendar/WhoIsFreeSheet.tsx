@@ -13,7 +13,8 @@ import { EventMark } from '@/app/components/bw';
 import { t, dateName } from '@/lib/i18n';
 import { personFirstName, personInitials } from '@/lib/personName';
 import { listBusyDays, type BusyDay } from '@/lib/services/busyDays';
-import { shiftWeek, weekDays, whoIsFreeGrid, type FreeCell, type GridEvent } from '@/lib/whoIsFree';
+import { useBandFreeDays } from '@/lib/bandAvailability';
+import { freeTotals, shiftWeek, weekDays, whoIsFreeGrid, type FreeCell, type GridEvent } from '@/lib/whoIsFree';
 import { cn } from '@/app/components/ui/utils';
 
 export interface WhoIsFreeMember {
@@ -40,7 +41,8 @@ export interface WhoIsFreeSheetProps {
 const day = (ymd: string) => new Date(`${ymd}T12:00:00`);
 
 const cellLabel: Record<FreeCell, () => string> = {
-  free: () => t('Free'),
+  // The free day, not the price ("Libero", not "Gratis"; audit 12-17 05 #9).
+  free: () => t('Free|day'),
   busy: () => t('Busy'),
   gig: () => t('Gig'),
   rehearsal: () => t('Rehearsal'),
@@ -82,6 +84,11 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
     };
   }, [open, days, memberIds]);
   const grid = useMemo(() => whoIsFreeGrid({ bandId, memberIds, days, busy, events }), [bandId, memberIds, days, busy, events]);
+  // The totals count every calendar (other bands, personal gigs): the server's
+  // counts, never per person (audit 12-17 02 #12). The grid's own count is the
+  // fallback while they load or offline.
+  const serverFree = useBandFreeDays({ bandId, from: days[0], to: days[6], enabled: open });
+  const totals = useMemo(() => freeTotals(days, grid.free, members.length, serverFree), [days, grid.free, members.length, serverFree]);
   // You first, then by first name.
   const order = useMemo(
     () =>
@@ -155,10 +162,10 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free')}</th>
-                {grid.free.map((n, i) => (
+                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free|day')}</th>
+                {totals.map((n, i) => (
                   <td key={days[i]} className="pt-2 text-center bw-label-sm" data-testid="who-is-free-count">
-                    {n}/{members.length}
+                    {n.free}/{n.total}
                   </td>
                 ))}
               </tr>
@@ -169,7 +176,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
         <div className="flex items-center gap-4 flex-wrap">
           <span className="flex items-center gap-2">
             <Cell kind="free" />
-            <span className="bw-label-sm text-sheet-foreground/70">{t('Free')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('Free|day')}</span>
           </span>
           <span className="flex items-center gap-2">
             <Cell kind="busy" />

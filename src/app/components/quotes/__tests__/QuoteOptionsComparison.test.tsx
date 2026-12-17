@@ -103,3 +103,18 @@ describe('QuoteOptionsComparison', () => {
     expect(screen.getByRole('button', { name: 'Add option B' })).toBeEnabled();
   });
 });
+
+// Codex audit 12-17 (02 #7): an option below the quote's extras can't be accepted as shown.
+describe('QuoteOptionsComparison: an option below the extras', () => {
+  it('says so under that option’s fee, and only there', () => {
+    renderIt([opt('a', 'Quartet', 4, 2000), opt('b', 'Duo', 2, 300)], { minGrossFee: 500 });
+    const field = screen.getByRole('spinbutton', { name: 'Gross fee for option B' });
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert')).toHaveTextContent('At least $500: every option includes the extras on this quote.');
+    expect(screen.getByRole('spinbutton', { name: 'Gross fee for option A' }).getAttribute('aria-invalid')).not.toBe('true');
+  });
+  it('no extras: nothing to say', () => {
+    renderIt([opt('a', 'Duo', 2, 300)]);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
