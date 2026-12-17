@@ -220,7 +220,7 @@ const music: AreaText = {
           type: "table",
           head: ["Option", "Ce qu’elle fait", "Qui"],
           rows: [
-            ["**Suggérer une modification**", "Envoie une correction ou une note à l’admin. Le même bouton se trouve à côté des pastilles.", "Membres"],
+            ["**Suggérer une modification**", "Envoie à l’admin une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note. Le même bouton se trouve à côté des pastilles.", "Membres"],
             ["**Marquer comme prêt**", "Passe le statut à Prêt.", "Admins, quand le morceau n’est pas Prêt"],
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
@@ -1011,14 +1011,14 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "La fiche le dit : « Un admin voit ta suggestion et l’ajoute aux morceaux du groupe. » Pour un morceau déjà dans la bibliothèque, envoie des paroles ou des accords avec [[suggest-a-change-to-a-song]].",
+          text: "La fiche le dit : « Un admin voit ta suggestion et l’ajoute aux morceaux du groupe. » Pour un morceau déjà dans la bibliothèque, envoie des paroles, des accords ou une nouvelle tonalité avec [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Suggérer une modification d’un morceau",
-      summary: "Envoie à l’admin une correction des paroles ou des accords, ou une note pour tout le groupe.",
+      summary: "Envoie à l’admin une correction des paroles ou des accords, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note pour tout le groupe.",
       roles: ["member"],
       kind: "task",
       keywords: ["correction", "corriger les paroles", "corriger les accords", "note pour le groupe", "proposer une modification"],
@@ -1028,7 +1028,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** à côté de ses pastilles (c’est aussi dans **Options** (•••)).",
-            "Choisis **Paroles ou accords** ou **Note pour le groupe**.",
+            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**.",
+            "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
             "Ajoute un **Message pour l’admin (facultatif)** si ça peut aider.",
             "Pour une note, écris-la dans **Note pour tout le groupe**.",
@@ -1118,7 +1119,7 @@ const music: AreaText = {
           items: [
             "Le membre reçoit un push avec le résultat et ton motif.",
             "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle.",
-            "Une note pour le groupe est ajoutée aux notes du morceau.",
+            "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
           ],

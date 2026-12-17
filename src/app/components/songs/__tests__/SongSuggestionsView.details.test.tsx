@@ -1,0 +1,65 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+
+// Song editor (12-15, hub option A): a member's key / tempo / length
+// suggestion is shown as values, applied in Song info, and never appended to
+// the band notes. Made-up song (New York).
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }), useOptionalBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+const m = vi.hoisted(() => ({ review: vi.fn(async () => ({ error: null })), save: vi.fn() }));
+vi.mock('@/lib/services/songSuggestions', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/songSuggestions')>()),
+  reviewSongSuggestion: m.review,
+}));
+vi.mock('@/lib/songEdit', async (orig) => ({ ...(await orig<typeof import('@/lib/songEdit')>()), saveSongEdit: m.save }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songs')>()), getBandGenres: vi.fn(async () => []) }));
+
+import { SuggestionDetail } from '../SongSuggestionsView';
+import { encodeDetailsMessage } from '@/lib/songDetailsSuggestion';
+import type { SongSuggestion } from '@/lib/songSuggestions';
+import type { Song } from '@/lib/services/songs';
+
+const song = { id: 's1', band_id: 'b1', title: 'Queensboro', key: 'Bb', bpm: 92, duration_seconds: 214, notes: 'Capo 2', status: 'ready' } as unknown as Song;
+const suggestion = {
+  id: 'g1', band_id: 'b1', song_id: 's1', song_title: 'Queensboro', kind: 'note',
+  proposed: { note: 'Key: Bb to C\nBPM: 92 to 96' },
+  original: { notes: 'Capo 2' }, message: encodeDetailsMessage({ key: 'C', bpm: 96 }, 'Since the spring'), status: 'pending', reason: null, applied: null,
+  created_by: 'u2', created_at: '2026-12-10T15:00:00Z', reviewed_by: null, reviewed_at: null, author: { full_name: 'Dana' },
+} as unknown as SongSuggestion;
+
+afterEach(() => {
+  cleanup();
+  m.review.mockClear();
+  m.save.mockReset();
+});
+
+describe('a key / tempo / length suggestion, for the admin', () => {
+  it('shows the values, applies them in Song info and keeps the band notes as they are', async () => {
+    m.save.mockResolvedValue({ saved: { ...song, key: 'C', bpm: 96 } });
+    const onDone = vi.fn();
+    render(<SuggestionDetail s={suggestion} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={onDone} />);
+    const rows = screen.getByRole('list', { name: 'Key, tempo or length' });
+    expect(rows.textContent).toContain('Bb');
+    expect(rows.textContent).toContain('C');
+    expect(rows.textContent).toContain('96');
+    expect(screen.getByText('Since the spring')).toBeTruthy();
+    // Not a note: no plain Accept that would add it to the band notes, no notes diff.
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    expect(screen.queryByText(/bw:details/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply in Song info' }));
+    const sheet = await screen.findByTestId('song-info-sheet');
+    expect((within(sheet).getByRole('textbox', { name: 'BPM' }) as HTMLInputElement).value).toBe('96');
+    expect((within(sheet).getByLabelText('Key') as HTMLSelectElement).value).toBe('C');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(m.review).toHaveBeenCalled());
+    expect(m.save.mock.calls[0][1]).toMatchObject({ key: 'C', bpm: '96' });
+    expect(m.review).toHaveBeenCalledWith(suggestion, 'accept', expect.objectContaining({ applied: { notes: 'Capo 2' }, edited: true }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it('Reject stays', () => {
+    render(<SuggestionDetail s={suggestion} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+  });
+});
