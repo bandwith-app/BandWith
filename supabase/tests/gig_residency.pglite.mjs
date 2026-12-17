@@ -203,7 +203,9 @@ let notes = (await db.query(`SELECT user_id, type, title, body, data FROM notifi
 ok(notes.length === 2 && notes.every((n) => n.type === 'event_invite' && n.data.residency === true && n.data.series_id === SID),
   `one residency invite per musician, not per night (${notes.length})`);
 const martaInvite = notes.find((n) => n.user_id === MARTA);
-ok(martaInvite && Number(martaInvite.data.member_fee) === 250 && !JSON.stringify(martaInvite).includes('1200') && !JSON.stringify(martaInvite).includes('200.00'),
+// Read without the ids: random uuids can hold "1200" (CI flake on #692, 12-17).
+const martaText = martaInvite && JSON.stringify({ ...martaInvite, user_id: null, data: { ...martaInvite.data, series_id: null, event_id: null, event_ids: null } });
+ok(martaInvite && Number(martaInvite.data.member_fee) === 250 && !martaText.includes('1200') && !martaText.includes('200.00'),
   `Marta's invite carries her own fee only (${martaInvite?.body})`);
 ok(martaInvite && /serate fisse/i.test(martaInvite.title), `Marta's invite is in Italian (${martaInvite?.title})`);
 const leoInvite = notes.find((n) => n.user_id === LEO);
