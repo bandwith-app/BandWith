@@ -73,4 +73,4 @@
 257 #641 fix/live-polish d0e52694
 258 #671 ux-gigs/date-change-reask 2305c5c4
 252 #634 fix/chat-remove-from-list 86bc112e
-262 #000 fix/payout-notice-lang 00000000
+262 #691 fix/payout-notice-lang 316bc4ba
