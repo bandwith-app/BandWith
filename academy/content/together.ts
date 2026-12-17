@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -237,7 +237,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with ↻ and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with ↻ (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
+          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
         },
         {
           type: 'table',

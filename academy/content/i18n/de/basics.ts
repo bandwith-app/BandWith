@@ -215,20 +215,33 @@ const basics: AreaText = {
       keywords: ["Einrichtung", "neue Band", "erste Band", "Einrichtungsassistent", "Band-Avatar", "Onboarding"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Nachdem du ein Konto erstellt und **Meine Band verwalten** gewählt hast, richtet ein kurzer Assistent deine Band ein. Die obere Leiste zeigt bei jedem Schritt **Schritt … von …** und einen Zurück-Button." },
+        {
+          type: "p",
+          text: "Nachdem du ein Konto erstellt und **Meine Band verwalten** gewählt hast, richtet ein kurzer Assistent deine Band ein. Die obere Leiste zeigt bei jedem Schritt **Schritt … von …** und einen Zurück-Button.",
+        },
         {
           type: "steps",
           items: [
             "Gib bei **Bandname** den **Bandname** ein (mindestens 2 Zeichen). Tippe auf das runde Foto, um einen **Band-Avatar** hinzuzufügen, oder lass es weg. Die Vorschaukarte zeigt, wie Mitglieder und Kunden die Band sehen. Tippe auf **Weiter**: Die Band wird jetzt erstellt.",
             "Bei **Erzähl uns von dir** steht schon der Name aus der Registrierung (mit **Ändern** passt du ihn an). Tippe unter **Dein Instrument** mindestens ein Instrument an. Mit **Andere…** tippst du eines ein, das nicht in der Liste steht. Die Karte **Du bist Admin der Band** bestätigt, dass du die volle Kontrolle hast. Tippe auf **Weiter**.",
             "Gib bei **Lade deine Mitmusiker ein** eine **E-Mail-Adresse** ein und tippe auf den Hinzufügen-Button. Ergänze unter **Einladungsdetails** einen **Name (optional)**, das **Instrument** und den **Zugriff**: **Mitglied** (sieht Gigs, Proben und Songs und nur die eigene Gage) oder **Admin** (bearbeitet alles, sieht Kunden und Geld). Tippe auf **Zur Liste hinzufügen**. Wiederhole das für alle und tippe dann auf den Senden-Button, der sie zählt (**3 Einladungen senden**), oder auf **Überspringen**. Eine eingetippte, noch nicht hinzugefügte E-Mail geht mit. Jede Person bekommt eine E-Mail mit einem Link zum Beitreten.",
-            "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben, oder auf **Import**, um eine CSV- oder TXT-Datei zu laden. Tippe auf **Weiter** oder **Überspringen**.",
+            "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben (Titel, Interpret, Tonart, BPM und Länge), oder auf **Import**, um eine CSV- oder TXT-Datei zu laden, eine Liste einzufügen oder Songs aus iReal Pro zu holen. Tippe auf **Weiter** oder **Überspringen**.",
             "Prüfe bei **Bereit zum Rocken.** die Zahl der Mitglieder und Songs. Bist du das einzige Mitglied, ist **Lade deine Mitmusiker ein** der Hauptbutton: Gib eine E-Mail ein und tippe auf **Einladung senden**, dann auf **Link teilen**, um die Einladung auch im Chat zu schicken. Tippe auf **Zur Startseite**, wenn du fertig bist. Bis sie beitreten, stehen die Eingeladenen unter **Bandmitglieder** als Eingeladen.",
           ],
         },
-        { type: "note", tone: "tip", text: "Jeder Schritt wird sofort gespeichert: Die Einladungen gehen raus, wenn du **Lade deine Mitmusiker ein** verlässt, die Songs, wenn du **Repertoire anlegen** verlässt. Schließt sich die App oder lädt die Seite mittendrin neu, öffnet sie wieder den Schritt, bei dem du warst, mit der schon erstellten Band." },
-        { type: "p", text: "Der Band-Avatar wird zu deinem Band-Logo: Er erscheint auf der Bandkarte, im Band-Wechsler und auf Angebots-PDFs. Du kannst ihn später ändern ([[band-logo-and-details]])." },
-        { type: "p", text: "Wenn du zum ersten Mal als Admin hereinkommst, öffnet sich die Willkommenstour ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Jeder Schritt wird sofort gespeichert: Die Einladungen gehen raus, wenn du **Lade deine Mitmusiker ein** verlässt, die Songs, wenn du **Repertoire anlegen** verlässt. Schließt sich die App oder lädt die Seite mittendrin neu, öffnet sie wieder den Schritt, bei dem du warst, mit der schon erstellten Band.",
+        },
+        {
+          type: "p",
+          text: "Der Band-Avatar wird zu deinem Band-Logo: Er erscheint auf der Bandkarte, im Band-Wechsler und auf Angebots-PDFs. Du kannst ihn später ändern ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "Wenn du zum ersten Mal als Admin hereinkommst, öffnet sich die Willkommenstour ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -369,7 +382,7 @@ const basics: AreaText = {
             "Schau in deinen Spam-Ordner.",
             "Tippe auf **Andere E-Mail probieren** und nutze eine andere Adresse.",
             "Bitte deinen Band-Admin, die Einladung erneut zu senden.",
-            "Oder tippe auf **Oder gründe deine eigene Band →**.",
+            "Oder tippe auf **Oder gründe deine eigene Band**.",
           ],
         },
         { type: "p", text: "**Zu viele Versuche. Warte eine Minute und versuch es dann noch mal.** bedeutet, dass die Suche in kurzer Zeit zu oft genutzt wurde." },

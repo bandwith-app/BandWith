@@ -215,20 +215,33 @@ const basics: AreaText = {
       keywords: ["primeiros passos", "nova banda", "primeira banda", "assistente de configuração", "avatar da banda", "criar banda"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Depois de criar a conta e escolher **Gerenciar minha banda**, um assistente rápido configura sua banda. A barra de cima mostra **Etapa … de …** e um botão de voltar em cada etapa." },
+        {
+          type: "p",
+          text: "Depois de criar a conta e escolher **Gerenciar minha banda**, um assistente rápido configura sua banda. A barra de cima mostra **Etapa … de …** e um botão de voltar em cada etapa.",
+        },
         {
           type: "steps",
           items: [
             "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
             "Em **Fale sobre você**, o nome que você deu no cadastro já aparece (toque em **Trocar** para editar). Toque em pelo menos um instrumento em **Seu instrumento**. Toque em **Outro…** para digitar um que não está na lista. O cartão **Você é o admin da banda** confirma que você tem controle total. Toque em **Continuar**.",
             "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, o **Instrumento** e o **Acesso**: **Membro** (vê shows, ensaios e músicas, e apenas o próprio cachê) ou **Admin** (edita tudo, vê clientes e dinheiro). Toque em **Adicionar à lista**. Repita para todo mundo e toque no botão de enviar, que conta os convites (**Enviar 3 convites**), ou em **Pular por agora**. Um e-mail digitado e ainda não adicionado também vai. Cada pessoa recebe um e-mail com um link para entrar.",
-            "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas ou em **Importar** para carregar um arquivo CSV ou TXT. Toque em **Continuar** ou em **Pular por agora**.",
+            "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas (título, artista, tom, BPM e duração) ou em **Importar** para carregar um arquivo CSV ou TXT, colar uma lista ou trazer músicas do iReal Pro. Toque em **Continuar** ou em **Pular por agora**.",
             "Em **Prontos para tocar.**, confira quantos membros e músicas foram adicionados. Se você é o único membro, o botão principal é **Convide seus colegas de banda**: digite um e-mail e toque em **Enviar convite**, depois em **Compartilhar link** para mandar o convite também por chat. Toque em **Ir para o Início** quando terminar. Até entrarem, as pessoas convidadas aparecem como Convidados em **Membros da banda**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Cada etapa é salva na hora: os convites são enviados quando você sai de **Convide seus colegas de banda**, e as músicas quando sai de **Monte o repertório**. Se o app fechar ou a página recarregar no meio, ele reabre na etapa em que você estava, com a banda já criada." },
-        { type: "p", text: "O avatar da banda vira o logo da banda: ele aparece no cartão da banda, no seletor de bandas e nos PDFs de orçamento. Você pode trocá-lo depois ([[band-logo-and-details]])." },
-        { type: "p", text: "Na primeira vez que você entra como admin, o tour de boas-vindas abre ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Cada etapa é salva na hora: os convites são enviados quando você sai de **Convide seus colegas de banda**, e as músicas quando sai de **Monte o repertório**. Se o app fechar ou a página recarregar no meio, ele reabre na etapa em que você estava, com a banda já criada.",
+        },
+        {
+          type: "p",
+          text: "O avatar da banda vira o logo da banda: ele aparece no cartão da banda, no seletor de bandas e nos PDFs de orçamento. Você pode trocá-lo depois ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "Na primeira vez que você entra como admin, o tour de boas-vindas abre ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -369,7 +382,7 @@ const basics: AreaText = {
             "Olhe a pasta de spam.",
             "Toque em **Tentar outro e-mail** e use outro endereço.",
             "Peça ao admin da banda para reenviar o convite.",
-            "Ou toque em **Ou crie sua própria banda →**.",
+            "Ou toque em **Ou crie sua própria banda**.",
           ],
         },
         { type: "p", text: "**Tentativas demais. Espere um minuto e tente de novo.** significa que a busca foi usada muitas vezes em pouco tempo." },

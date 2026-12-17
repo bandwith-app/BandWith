@@ -215,20 +215,33 @@ const basics: AreaText = {
       keywords: ["accueil", "nouveau groupe", "premier groupe", "assistant de configuration", "avatar du groupe", "onboarding"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Après avoir créé un compte et choisi **Gérer mon groupe**, un court assistant configure ton groupe. La barre du haut affiche **Étape N sur M** et un bouton retour à chaque étape." },
+        {
+          type: "p",
+          text: "Après avoir créé un compte et choisi **Gérer mon groupe**, un court assistant configure ton groupe. La barre du haut affiche **Étape N sur M** et un bouton retour à chaque étape.",
+        },
         {
           type: "steps",
           items: [
             "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
             "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
-            "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens, ou **Importer** pour charger un fichier CSV ou TXT. Touche **Continuer**, ou **Passer pour l’instant**.",
+            "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**.",
             "Sur **Prêts à jouer.**, vérifie le nombre de membres et de morceaux. Si tu es le seul membre, le bouton principal est **Invite les membres de ton groupe** : saisis un e-mail et touche **Envoyer l’invitation**, puis **Partager le lien** pour envoyer l’invitation aussi dans une discussion. Touche **Aller à l’accueil** quand tu as fini. Tant qu’ils n’ont pas rejoint le groupe, les personnes invitées apparaissent comme Invités dans **Membres du groupe**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Chaque étape s’enregistre au fur et à mesure : les invitations partent quand tu quittes **Invite les membres de ton groupe**, les morceaux quand tu quittes **Crée ton répertoire**. Si l’app se ferme ou si la page se recharge en cours de route, elle rouvre l’étape où tu étais, avec le groupe déjà créé." },
-        { type: "p", text: "L’avatar du groupe devient le logo du groupe : il apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. Tu peux le changer plus tard ([[band-logo-and-details]])." },
-        { type: "p", text: "La première fois que tu entres en tant qu’admin, la visite de bienvenue s’ouvre ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Chaque étape s’enregistre au fur et à mesure : les invitations partent quand tu quittes **Invite les membres de ton groupe**, les morceaux quand tu quittes **Crée ton répertoire**. Si l’app se ferme ou si la page se recharge en cours de route, elle rouvre l’étape où tu étais, avec le groupe déjà créé.",
+        },
+        {
+          type: "p",
+          text: "L’avatar du groupe devient le logo du groupe : il apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. Tu peux le changer plus tard ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "La première fois que tu entres en tant qu’admin, la visite de bienvenue s’ouvre ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -369,7 +382,7 @@ const basics: AreaText = {
             "Regarde dans tes spams.",
             "Touche **Essayer un autre e-mail** et utilise une autre adresse.",
             "Demande à l’admin de ton groupe de renvoyer l’invitation.",
-            "Ou touche **Ou crée ton propre groupe →**.",
+            "Ou touche **Ou crée ton propre groupe**.",
           ],
         },
         { type: "p", text: "**Trop de tentatives. Attends une minute et réessaie.** signifie que la recherche a été utilisée trop souvent en peu de temps." },

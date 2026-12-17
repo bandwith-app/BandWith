@@ -191,7 +191,7 @@ export const ArrowDown = dotIcon('ArrowDown', GLYPHS.arrowDown);
 export const ArrowUp = dotIcon('ArrowUp', GLYPHS.arrowUp);
 export const ArrowDownLeft = dotIcon('ArrowDownLeft', { d: 'M16 18.5H5.5V8M18.5 5.5L9.5 14.5' });
 
-export const ChevronDown = dotIcon('ChevronDown', { d: 'M6 9L12 15L18 9' });
+export const ChevronDown = dotIcon('ChevronDown', GLYPHS.chevronDown);
 export const ChevronUp = dotIcon('ChevronUp', { d: 'M6 15L12 9L18 15' });
 export const ChevronLeft = dotIcon('ChevronLeft', { d: 'M15 6L9 12L15 18' });
 export const ChevronRight = dotIcon('ChevronRight', { d: 'M9 6L15 12L9 18' });
@@ -667,8 +667,6 @@ export const ListChecks = dotIcon('ListChecks', {
   d: `M3 6L5 8L8.5 4.5M3 12L5 14L8.5 10.5${dot(5.5, 18)}M12 6.5H21M12 12.5H21M12 18H21`,
 });
 export const Filter = dotIcon('Filter', { d: 'M3.5 6H20.5M7 12H17M10.5 18H13.5' });
-export const ArrowLeftRight = dotIcon('ArrowLeftRight', {
-  d: 'M4 8H19M16 5L19 8L16 11M20 16H5M8 13L5 16L8 19',
-});
+export const ArrowLeftRight = dotIcon('ArrowLeftRight', GLYPHS.arrowLeftRight);
 /** Poll results: three answers, the leading one marked. */
 export const Poll = dotIcon('Poll', { d: `M3.5 6H15.5M3.5 12H10M3.5 18H13${dot(20, 6)}` });
