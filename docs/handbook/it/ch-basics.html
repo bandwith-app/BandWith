@@ -83,7 +83,7 @@
   <div class="devnote" data-devices="android">Usa l'impronta (o l'iride, se il telefono la supporta); il pulsante si chiama <b class="ui">Use Fingerprint</b>.</div>
 
   <h3 id="art-app-lock" data-roles="admin,member,deputy">Blocco app</h3>
-  <p>Il blocco app protegge le band se qualcuno prende in mano il telefono sbloccato. È attivo per impostazione predefinita su iPhone, iPad e Android e interviene solo quando l'app riparte dopo essere stata chiusa (anche dal sistema); il ritorno dallo sfondo non lo attiva. La schermata <b class="ui">Locked</b> chiede lo sblocco appena sparisce la schermata di avvio, con tre possibilità:</p>
+  <p>Il blocco app protegge le band se qualcuno prende in mano il telefono sbloccato. Nelle app per telefono e tablet è spento finché l'utente non lo accetta: dopo il primo accesso su un telefono, un pannello chiede <b class="ui">Lock BandWith with Face ID?</b> (o impronta), con <b class="ui">Not now</b> e <b class="ui">Turn on</b>. Una volta attivo, interviene solo quando l'app riparte dopo essere stata chiusa (anche dal sistema); il ritorno dallo sfondo non lo attiva. Chi aveva già attivato il blocco prima di questa domanda lo mantiene. La schermata <b class="ui">Locked</b> chiede lo sblocco appena sparisce la schermata di avvio, con tre possibilità:</p>
   <ul>
     <li><b class="ui">Unlock with Face ID</b> (o impronta, o <b class="ui">device passcode</b>): il codice del telefono è la riserva offerta dal sistema.</li>
     <li><b class="ui">Use password</b>: si inserisce la <b class="ui">Password</b> dell'account BandWith e si tocca <b class="ui">Unlock</b>. Solo per account con password (non solo Google o Apple). Senza internet apre solo il controllo del telefono: se non ha codice, impronta o volto, si attiva un blocco schermo nelle sue impostazioni e si torna nell’app.</li>
@@ -151,7 +151,7 @@
   <table class="grid">
     <thead><tr><th></th><th>Solo schedule</th><th>In una band</th></tr></thead>
     <tbody>
-      <tr><td>Home</td><td>I gig personali, senza azioni rapide di band</td><td>Schede della band, Your turn, azioni rapide</td></tr>
+      <tr><td>Home</td><td>I gig personali, senza strumenti della band</td><td>Schede della band, Your turn, strumenti della band</td></tr>
       <tr><td>Menu Create</td><td><b class="ui">Add personal gig</b></td><td>Admin: <b class="ui">New gig</b>, <b class="ui">New rehearsal</b>, <b class="ui">New quote</b>, <b class="ui">Log personal gig</b>. Membro: <b class="ui">Add personal gig</b>, <b class="ui">Propose rehearsal</b></td></tr>
       <tr><td>Menu</td><td><b class="ui">My calendar</b> con l'etichetta <b class="ui">Solo schedule</b></td><td>La band, i suoi membri e le sue risorse</td></tr>
       <tr><td>Scheda Chat</td><td>Solo se hai ancora una chat (non c'è una band con cui chattare)</td><td>Chat di band e chat private</td></tr>
@@ -270,7 +270,7 @@
       <tr><td><b class="ui">Coming up</b></td><td>Fino a 3 eventi successivi; i gig mostrano il compenso della band</td><td>Fino a 3 eventi successivi; i gig mostrano il proprio compenso</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Gig, prove e preventivi non completati (<a data-ref="drafts">Bozze</a>)</td><td>Non presente</td></tr>
       <tr><td>Schede con i numeri (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (solo i propri compensi)</td></tr>
-      <tr><td><b class="ui">Quick Actions</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b></td></tr>
+      <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b></td></tr>
     </tbody>
   </table>
   <p><b class="ui">Your turn</b> ha una riga per ogni cosa in attesa. Un tocco in qualsiasi punto di una riga fa ciò che dice il suo pulsante:</p>
@@ -302,7 +302,7 @@
     <li>Il giorno dell'evento la scheda indica <b class="ui">Today</b> e il suo pulsante grande è <b class="ui">Live</b>, che apre l'evento in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>Una riga in <b class="ui">Coming up</b> apre quell'evento.</li>
     <li><b class="ui">CONFIRMED GIGS</b> e <b class="ui">UPCOMING REHEARSALS</b> aprono il calendario filtrato su quel tipo. <b class="ui">ACTIVE QUOTES</b> e <b class="ui">REVENUE</b> (admin) aprono le schede preventivi e finanze.</li>
-    <li>La freccia accanto a <b class="ui">Quick Actions</b> apre tutte le risorse della band.</li>
+    <li>La freccia accanto a <b class="ui">Band tools</b> apre tutte le risorse della band.</li>
   </ul>
   <aside class="note privacy">In Home i membri non vedono mai i compensi altrui, i totali dei preventivi né gli incassi della band: le loro schede economiche contano solo i propri compensi.</aside>
   <p>Se non ci sono date in vista, sotto <b class="ui">Next up</b> gli admin vedono <b class="ui">No upcoming dates</b> con <b class="ui">New gig</b> e <b class="ui">Date on hold</b>; i membri vedono <b class="ui">No new dates yet</b>.</p>
@@ -320,7 +320,7 @@
     <li><b class="ui">Deputy gigs</b>: solo se qualche band chiede all'utente di suonare come sostituto (<a data-ref="deputy-gigs">Gig da sostituto</a>).</li>
     <li>La band attiva: nome, numero di musicisti e ruolo (<b class="ui">Band admin</b> o <b class="ui">Band member</b>). Gli admin vedono <b class="ui">Edit</b> e <b class="ui">Band settings</b>; <b class="ui">Members</b> apre la formazione.</li>
     <li><b class="ui">Your bands</b>, con <b class="ui">Switch</b> su ogni altra band, e <b class="ui">New band</b>.</li>
-    <li><b class="ui">Band assets &amp; workflows</b>: <b class="ui">Repertoire</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">Contracts &amp; docs</b> (solo admin) e <b class="ui">To-do lists</b>, ciascuno con un conteggio e una riga di stato come <b class="ui">3 learning</b> o <b class="ui">All in order</b>.</li>
+    <li><b class="ui">Band tools</b>: <b class="ui">Repertoire</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">Contracts &amp; docs</b> (solo admin) e <b class="ui">To-do lists</b>, ciascuno con un conteggio e una riga di stato come <b class="ui">3 learning</b> o <b class="ui">All in order</b>.</li>
     <li><b class="ui">Pricing, fees &amp; services</b> (solo admin): logo, conto bancario, compensi dei musicisti e servizi per i preventivi.</li>
     <li><b class="ui">App settings</b>: il tema <b class="ui">Appearance</b> (<b class="ui">Light</b>, <b class="ui">Dark</b>, <b class="ui">System</b>) e un unico interruttore <b class="ui">Notifications</b> per push ed email insieme.</li>
     <li><b class="ui">Settings &amp; account</b>: tutte le impostazioni (<a data-ref="settings-overview">Tutte le impostazioni</a>).</li>
