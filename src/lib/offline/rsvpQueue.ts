@@ -22,6 +22,8 @@ export interface RsvpMeta {
   bandId?: string;
   eventType?: QueuedRsvp['eventType'];
   date?: string;
+  /** The start time the answer is for (null: none set): with the date, checked before a queued answer is sent. */
+  startTime?: string | null;
   previousStatus?: string;
 }
 

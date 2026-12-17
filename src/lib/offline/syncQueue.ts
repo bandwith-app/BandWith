@@ -55,6 +55,8 @@ export interface QueuedRsvp {
   bandId?: string;
   eventType?: 'gig' | 'rehearsal' | 'quote';
   date?: string;
+  /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17. */
+  startTime?: string | null;
   /** The answer before this one, to show again if the server refuses. */
   previousStatus?: string;
 }
@@ -428,7 +430,17 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (mutation.type === 'rsvp') {
-    const { membershipId, status } = (mutation.payload || {}) as QueuedRsvp;
+    const { membershipId, status, eventId, date, startTime } = (mutation.payload || {}) as QueuedRsvp;
+    // The answer was for a day and a time: if the admin has moved the event since, it is not sent
+    // (it would confirm the new date without the member: Codex audit 12-17). They are asked again.
+    if (eventId && date) {
+      const when = await eventsService.getEventWhen(eventId);
+      if (when.error) return { ok: false, error: when.error, refused: !isTransientSyncError(when.error) };
+      if (!when.data) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
+      const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
+      const moved = when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
+      if (moved) return { ok: false, error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }), refused: true };
+    }
     const { data, error } = await eventsService.respondToEventInvite(membershipId, status);
     if (!error && data) return { ok: true };
     // No row came back: the member is no longer on the event (or it was deleted).

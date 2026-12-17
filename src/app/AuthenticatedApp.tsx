@@ -611,7 +611,10 @@ export default function AuthenticatedApp() {
     if (refusedRsvp && dropped.length === 1) {
       const p = refusedRsvp.mutation.payload as QueuedRsvp;
       setSaveToast({
-        message: p.status === 'confirmed'
+        // The admin moved the date while this answer waited (Codex audit 12-17): it was for the old one.
+        message: refusedRsvp.error === 'BW_RSVP_DATE_MOVED'
+          ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: p.title || t('This event') })
+          : p.status === 'confirmed'
           ? t("Your yes to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') })
           : t("Your answer to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') }),
         type: 'error',
@@ -3935,7 +3938,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "confirmed",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
@@ -4025,7 +4028,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
