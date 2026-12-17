@@ -24,12 +24,12 @@
   :root[data-bw-rail] .bw-welcome .bw-welcome-text {
     gap: 8px;
   }
-  /* The headline scales with the height (about 42 on the closed Duo). Its
+  /* The headline scales with the height (about 46 on the closed Duo). Its
      measure scales with it, so it breaks where it always did (YOUR MUSIC, /
      YOUR / SCHEDULE, / YOUR WAY.) and stops well before the closed Duo's
      clock / camera block (top right, from x 382; 174 tall on the simulator). */
   :root[data-bw-rail] .bw-welcome .bw-welcome-title {
-    font-size: clamp(34px, 6.2dvh, 56px);
+    font-size: clamp(34px, 6.8dvh, 56px);
     max-width: 7.5em;
   }
   :root[data-bw-rail] .bw-welcome .bw-welcome-lede {
