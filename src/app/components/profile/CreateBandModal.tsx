@@ -114,7 +114,9 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="bw-pane-detail fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
+      // Laptop pose: header on the Display, fields and Create band on the Deck (`.bw-fold-form`),
+      // so the city field never rests across the fold.
+      className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
       {/* Header (Figma: Band / Create band — Kicker + Outline close) */}
       <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
