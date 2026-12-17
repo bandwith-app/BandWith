@@ -275,3 +275,35 @@ describe('Live: the Regia (stage manager mode)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go' }));
   });
 });
+
+// Codex audit 12-17 (03 #1): the stage manager's Play on standby moves the band, so it takes the
+// lead: asked first while someone leads (the same question as Take the lead), at once when nobody does.
+describe('Live: the Regia on standby asks for the lead', () => {
+  it('someone leads: Take the lead? opens; Take the lead takes it; Cancel drops the Play', () => {
+    const takeLead = vi.fn();
+    const cancelLeadAsk = vi.fn();
+    const { unmount } = renderStage(
+      regia({ on: true, leadAsk: 1, cancelLeadAsk }),
+      live({ canTakeLead: true, takeLead, leaderHere: true, leaderName: 'Maya' }),
+    );
+    const body = screen.getByText('Maya leads now. They will be told, and the band follows you from this song.');
+    const sheet = body.closest('[role="dialog"]') as HTMLElement;
+    // (The sheet's own close and its Cancel button: both drop it.)
+    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    expect(cancelLeadAsk).toHaveBeenCalledTimes(1);
+    expect(takeLead).not.toHaveBeenCalled();
+    unmount();
+    renderStage(regia({ on: true, leadAsk: 1, cancelLeadAsk }), live({ canTakeLead: true, takeLead, leaderHere: true, leaderName: 'Maya' }));
+    const sheet2 = screen.getByText(/Maya leads now/).closest('[role="dialog"]') as HTMLElement;
+    fireEvent.click(within(sheet2).getByRole('button', { name: 'Take the lead' }));
+    expect(takeLead).toHaveBeenCalledTimes(1);
+  });
+
+  it('nobody leads: the lead is taken once, no question', () => {
+    const takeLead = vi.fn();
+    const { rerender } = renderStage(regia({ on: true, leadAsk: 0, cancelLeadAsk: vi.fn() }), live({ canTakeLead: true, takeLead, leaderHere: false, leaderSeen: false }));
+    rerender(<StageMode title="Festa" dateLabel="Sat 21 Nov" steps={[]} songs={songs} bandId="b1" live={live({ canTakeLead: true, takeLead, leaderHere: false, leaderSeen: false })} regia={regia({ on: true, leadAsk: 0, cancelLeadAsk: vi.fn() })} onClose={vi.fn()} />);
+    expect(takeLead).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/leads now\. They will be told/)).toBeNull();
+  });
+});
