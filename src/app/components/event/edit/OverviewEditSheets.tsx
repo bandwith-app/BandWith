@@ -42,6 +42,9 @@ import {
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
+import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
+import { defaultSeriesEnd } from '@/lib/seriesEnds';
+import { rehearsalCadence } from '@/app/components/event/format';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
 
 /**
@@ -293,7 +296,33 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       {kind === 'rehearsal' && (
         <div className="flex flex-col gap-2">
           <Label>{t('Recurrence')}</Label>
-          <Segmented label={t('Recurrence')} value={v.recurrence} options={repeat} onChange={(r) => set({ recurrence: r })} size="sm" />
+          <Segmented
+            label={t('Recurrence')}
+            value={v.recurrence}
+            options={repeat}
+            // A one-time rehearsal made a series ends after 3 months, as a new one does.
+            onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date) } : {}) })}
+            size="sm"
+          />
+          {v.recurrence !== 'once' && !!v.date && (() => {
+            const cadence = { frequency: v.recurrence === 'biweekly' ? 'weekly' : v.recurrence, interval: v.recurrence === 'biweekly' ? 2 : 1 };
+            // Cancelled dates are left out of the summary's count.
+            const counted = { ...cadence, skip_dates: (event as { recurrence_rule?: { skip_dates?: string[] } | null }).recurrence_rule?.skip_dates ?? [] };
+            return (
+              <div className="pt-2">
+                <SeriesEndsField
+                  idPrefix="ovw-ends"
+                  startYmd={String(event.seriesDate || v.date).slice(0, 10)}
+                  cadence={counted}
+                  value={v.seriesEnd}
+                  onChange={(end) => set({ seriesEnd: end })}
+                  cadenceLabel={rehearsalCadence(true, cadence, v.date)}
+                  countLabel={(count) => t('{count} rehearsals', { count })}
+                  accentColor={accent}
+                />
+              </div>
+            );
+          })()}
         </div>
       )}
       <div className="flex flex-col gap-2">

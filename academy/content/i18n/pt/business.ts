@@ -36,6 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
         { type: "p", text: "O **Total estimado** na parte de baixo se atualiza enquanto você digita, em todas as etapas. Toque numa barra de etapa no alto, ou em **Formação** e **Local** no cartão de resumo, para voltar. Não dá para ir à etapa 3 antes de definir um tipo de evento e uma data." },
+        { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm uma pequena seta para baixo que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
         { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
         {
@@ -336,7 +337,7 @@ const business: AreaText = {
             "Toque em **Prévia e envio**, confira o PDF e toque em **Enviar ao cliente**. O orçamento é salvo, a tela de compartilhamento abre e o e-mail sai sozinho quando o link e o PDF ficam prontos.",
           ],
         },
-        { type: "p", text: "A tela de compartilhamento confirma com “E-mail enviado para {email}”. Se o BandWith não conseguir enviar, o seu app de e-mail abre com a mesma mensagem e o link: “Seu app de e-mail abriu com a mensagem e o link.” O orçamento fica marcado como **Enviado** de qualquer forma." },
+        { type: "p", text: "Assim que o e-mail sai, a tela de compartilhamento mostra uma grande marca de confirmação e “Orçamento enviado para {name}” com os outros canais em **Compartilhe também de outro jeito**. Se o BandWith não conseguir enviar, o seu app de e-mail abre com a mesma mensagem e o link: “Seu app de e-mail abriu com a mensagem e o link.” O orçamento fica marcado como **Enviado** de qualquer forma." },
         { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Sem e-mail do cliente, **Enviar ao cliente** salva o orçamento e abre a tela de compartilhamento, onde os outros canais continuam disponíveis." },
       ],
     },

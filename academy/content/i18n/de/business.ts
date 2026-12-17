@@ -36,6 +36,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
+        { type: "note", tone: "tip", text: "Zahlenfelder (Gäste, Sets, Minuten pro Set, Entfernung, Rabatt, Steuersatz und Musiker jeder Option) haben einen kleinen Pfeil nach unten, der eine Liste gängiger Werte öffnet. Du kannst trotzdem jede Zahl eintippen." },
         { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
@@ -336,7 +337,7 @@ const business: AreaText = {
             "Tippe auf **Vorschau & senden**, prüf das PDF und tippe dann auf **An Kunden senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Das Teilen-Fenster bestätigt mit „E-Mail an {email} gesendet“. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Teilen-Fenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
         { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },

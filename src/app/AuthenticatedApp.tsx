@@ -125,6 +125,8 @@ import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { pendingRsvps, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
+import { withSkippedDate } from "@/lib/recurrenceSkips";
+import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
@@ -298,6 +300,9 @@ const eventToEventItem = (event: Event): EventItem => {
     clientCompany: event.client_company || undefined,
     venueCoordinates: event.venue_coordinates || undefined,
     indoorOutdoor: event.indoor_outdoor || undefined,
+    // 247: the wizard's Estimated guests and Performance duration.
+    guests: event.estimated_guests ?? undefined,
+    performanceMinutes: event.performance_minutes ?? undefined,
     _isPendingSync: event._isPendingSync,
   };
 };
@@ -3406,6 +3411,53 @@ export default function AuthenticatedApp() {
     refetchDashboard?.();
   };
 
+  // A repeating rehearsal's "Upcoming dates" (owner request Dec 15): open
+  // another date of the series on the same page.
+  const handleOpenSeriesDate = (date: string) => {
+    if (!selectedEvent?.eventId) return;
+    // One id per date, as the Calendar's and Home's dates (uuidToNumericId).
+    void openEventCard({ ...selectedEvent, id: uuidToNumericId(`${selectedEvent.eventId}-occ-${date}`), date, seriesDate: undefined });
+  };
+  // …and cancel one date alone: the page stays on the series, Undo in the toast.
+  const handleCancelSeriesDate = async (date: string) => {
+    const seriesId = selectedEvent?.eventId;
+    if (!seriesId || !selectedEvent) return;
+    haptic.delete();
+    const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
+    if (error) {
+      setSaveToast({ message: error.message, type: 'error' });
+      return;
+    }
+    setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
+      ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
+      : prev);
+    setSaveToast({
+      message: t('Rehearsal date cancelled'),
+      type: 'success',
+      action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
+    });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
+  // Home's "This series ends … · Extend" (owner request Dec 15): 3 more
+  // months past its last date, the same kind of end.
+  const handleExtendSeries = async (eventId: string) => {
+    const series = eventsRef.current.find((e) => e.eventId === eventId && e.is_recurring && e.recurrence_rule);
+    const start = series?.date;
+    if (!series || !start) return;
+    const rule = withSeriesEnd(series.recurrence_rule, extendedSeriesEnd(start, series.recurrence_rule), start);
+    const { error } = await updateEvent(eventId, { recurrence_rule: rule } as any);
+    if (error) {
+      setSaveToast({ message: t('The series could not be extended. Try again.'), type: 'error' });
+      return;
+    }
+    haptic.confirm();
+    setSaveToast({ message: t('Series extended to {date}', { date: dateName(new Date(`${String(rule.until).slice(0, 10)}T12:00:00`), { month: 'short', day: 'numeric' }) }), type: 'success' });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
     haptic.delete();
@@ -4042,6 +4094,14 @@ export default function AuthenticatedApp() {
             : {}),
         ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
         ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
+        // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
+        ...(!isRehearsalWizard
+          ? {
+              estimated_guests: Number(data.details?.guests) > 0 ? Math.round(Number(data.details.guests)) : null,
+              performance_minutes:
+                data.details?.duration != null && Number(data.details.duration) >= 0 ? Math.round(Number(data.details.duration)) : null,
+            }
+          : {}),
         is_recurring: isRehearsalWizard
           ? Boolean(data.recurrence && data.recurrence !== 'once')
           : Boolean(data.is_recurring || (data.recurrence && data.recurrence !== 'once')),
@@ -4064,6 +4124,15 @@ export default function AuthenticatedApp() {
         : undefined;
       if (seriesStart === null) delete eventData.event_date;
       else if (seriesStart !== undefined) eventData.event_date = seriesStart;
+      // "Ends: never / on a date / after N times" (owner request Dec 15),
+      // counted from the series' first date.
+      if (isRehearsalWizard && !moveOnly && eventData.recurrence_rule && data.seriesEnd) {
+        const seriesFirst = String(eventData.event_date || editingEventData?.seriesDate || editingEventData?.date || date).slice(0, 10);
+        const ruled = withSeriesEnd(eventData.recurrence_rule, data.seriesEnd, seriesFirst);
+        // A new series stores no empty end keys (null only tells an edit to take one out).
+        if (!data._editingEventId) for (const k of ['until', 'count'] as const) if (ruled[k] == null) delete ruled[k];
+        eventData.recurrence_rule = ruled;
+      }
 
       // "Only this date" (Claude #297 round 4): the date leaves the series as
       // a one-off in one transaction (bw_move_rehearsal_date: every column,
@@ -4820,7 +4889,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {
@@ -5216,6 +5285,11 @@ export default function AuthenticatedApp() {
           <AnimatePresence key="nested-presence-1">
             {isCreateEventOpen && (!!editingEventData || createEventType !== "quote") && (
               <CreateEventModal
+                onResidencyCreated={(c) => {
+                  showAppToast(t('{n} nights created. The lineup gets one invite.', { n: c.nights }), 'success');
+                  refetchEvents();
+                  if (refetchDashboard) refetchDashboard();
+                }}
                 initialType={createEventType as any}
                 initialDate={createEventInitialDate || undefined}
                 layoutId={`create-button-${createEventType}`}
@@ -5580,6 +5654,8 @@ export default function AuthenticatedApp() {
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
+            onOpenSeriesDate={handleOpenSeriesDate}
+            onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}
             onChat={handleEventChat}
             onConfirmQuote={(ev) => inItemBand(ev.band_id, "confirm this quote", () => handleConfirmQuote(ev))}
             onRevertQuote={(ev) => inItemBand(ev.band_id, "change this quote", () => handleRevertQuote(ev))}

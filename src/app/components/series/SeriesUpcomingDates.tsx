@@ -1,0 +1,121 @@
+/**
+ * The dates of a repeating event, on its page (owner request Dec 15): the
+ * Calendar shows the series once, so its page lists what is coming. The next
+ * 8, then Show more. Each date opens on its own; managers can move or cancel
+ * one date alone, or edit the whole series.
+ *
+ * Kind-agnostic, like SeriesCard: rehearsals now, resident gigs later.
+ */
+import React, { useState } from 'react';
+import { Calendar, ChevronRight, MoreHorizontal, Pencil, Trash2 } from '@/app/components/icons';
+import { t } from '@/lib/i18n';
+import { ActionSheet } from '@/app/components/bw/Sheets';
+import { seriesDayLabel } from './SeriesCard';
+import { cn } from '@/app/components/ui/utils';
+
+const PAGE = 8;
+
+export interface SeriesUpcomingDatesProps {
+  /** The series' dates from today on (YYYY-MM-DD), soonest first. */
+  dates: string[];
+  /** The date this page is open on, marked in the list. */
+  currentDate?: string;
+  /** "7 PM–10 PM". */
+  timeLabel?: string;
+  /** Who manages the series: move / cancel a date, edit the whole series. */
+  canManage: boolean;
+  onOpenDate: (date: string) => void;
+  onMoveDate?: (date: string) => void;
+  onCancelDate?: (date: string) => void;
+  onEditSeries?: () => void;
+  className?: string;
+}
+
+export const SeriesUpcomingDates: React.FC<SeriesUpcomingDatesProps> = ({
+  dates,
+  currentDate,
+  timeLabel,
+  canManage,
+  onOpenDate,
+  onMoveDate,
+  onCancelDate,
+  onEditSeries,
+  className,
+}) => {
+  const [shown, setShown] = useState(PAGE);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  if (!dates.length) return null;
+  const list = dates.slice(0, shown);
+  return (
+    <section data-testid="series-upcoming-dates" className={cn('flex flex-col gap-3', className)} aria-labelledby="series-upcoming-title">
+      <h2 id="series-upcoming-title" className="bw-label-sm">{t('UPCOMING DATES')}</h2>
+      <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
+        {list.map((day) => {
+          const label = seriesDayLabel(day);
+          const here = day === currentDate;
+          return (
+            <li key={day} className="flex items-center gap-1 min-h-12">
+              <button
+                type="button"
+                className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer"
+                aria-current={here ? 'date' : undefined}
+                aria-label={here ? t('{date}, open now', { date: label }) : t('Open {date}', { date: label })}
+                onClick={() => !here && onOpenDate(day)}
+              >
+                <span className={cn('bw-body-sm whitespace-nowrap', here && 'font-semibold')}>{label}</span>
+                {timeLabel && <span className="bw-label-xs text-muted-foreground truncate">{timeLabel}</span>}
+                {here ? (
+                  <span className="ml-auto bw-label-xs text-muted-foreground whitespace-nowrap">{t('OPEN NOW')}</span>
+                ) : (
+                  <ChevronRight className="ml-auto w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                )}
+              </button>
+              {canManage && (onMoveDate || onCancelDate) && (
+                <button
+                  type="button"
+                  className="relative w-10 h-10 mr-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-muted after:absolute after:-inset-1 after:content-['']"
+                  aria-label={t('Options for {date}', { date: label })}
+                  onClick={() => setMenuFor(day)}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        {dates.length > shown ? (
+          <button type="button" className="bw-label-sm underline underline-offset-4 cursor-pointer min-h-11" onClick={() => setShown((n) => n + PAGE)}>
+            {t('SHOW MORE')}
+          </button>
+        ) : (
+          <span />
+        )}
+        {canManage && onEditSeries && (
+          <button type="button" className="bw-label-sm inline-flex items-center gap-1.5 underline underline-offset-4 cursor-pointer min-h-11" onClick={onEditSeries}>
+            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+            {t('EDIT THE WHOLE SERIES')}
+          </button>
+        )}
+      </div>
+      <ActionSheet
+        open={!!menuFor}
+        onClose={() => setMenuFor(null)}
+        overline={menuFor ? seriesDayLabel(menuFor) : undefined}
+        title={t('Only this date')}
+        zIndex={120}
+        actions={[
+          ...(onMoveDate
+            ? [{ key: 'move', label: t('Move this date'), icon: <Calendar />, onSelect: () => { const d = menuFor; setMenuFor(null); if (d) onMoveDate(d); } }]
+            : []),
+          ...(onCancelDate
+            ? [{ key: 'cancel', label: t('Cancel this date'), icon: <Trash2 />, danger: true, onSelect: () => { const d = menuFor; setMenuFor(null); if (d) onCancelDate(d); } }]
+            : []),
+        ]}
+      >
+        <p className="bw-body-md text-sheet-foreground/80 mb-4">{t('The other dates stay as they are.')}</p>
+      </ActionSheet>
+    </section>
+  );
+};

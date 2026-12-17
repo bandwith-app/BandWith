@@ -357,8 +357,8 @@ const gigs: AreaModule = {
           items: [
             'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
-            '**Estimated guests**: use the minus and plus buttons (steps of 10) or the chips 50, 100, 150, 200 and **300+**.',
-            '**Performance duration**: from 15 minutes to 6 hours.',
+            '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
+            '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
           ],
         },
         {
@@ -1421,6 +1421,59 @@ const gigs: AreaModule = {
         { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band, and the gig’s creator, get a notification that you dropped out and a replacement is needed.' },
         { type: 'note', tone: 'warning', text: 'You can’t undo a drop out yourself. To play after all, ask an admin to add you to the lineup again.' },
         { type: 'p', text: '**Drop out of this gig** shows in **Options** once your own answer has loaded. On a weak connection you see **Could not load your answer. Check your connection.**' },
+      ],
+    },
+    {
+      id: 'gig-residency',
+      title: 'Set up a residency',
+      summary: 'Same venue every week: every night at once, one invite for the lineup, one card in the calendar.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['residency', 'weekly gig', 'every friday', 'recurring gig', 'house band', 'regular gig', 'repeat gig'],
+      related: ['create-a-gig', 'gig-lineup-and-fees', 'find-a-deputy', 'fee-and-payouts-on-a-gig'],
+      body: [
+        { type: 'p', text: 'A residency is a run of gigs at the same venue on the same days, for example every Friday and Saturday at the Blue Note from December 19 to March 28. Every night is a real gig with its own lineup, setlist and payment, so you can change one night without touching the others.' },
+        {
+          type: 'steps',
+          title: 'Create a residency (admins)',
+          items: [
+            'Start a new gig ([[create-a-gig]]) and pick **Residency** at the top of the first step (**One night** is a single gig).',
+            'Search the **Venue**, pick the days (for example Friday and Saturday) and set the start and end time.',
+            'The first night starts today; change **From** if needed. Then pick when it ends: **A last date** or **A number of nights**.',
+            'The lineup starts as the band’s usual one, the same as a new gig’s; tick who plays and check each musician’s fee per night. Admins can also set what the venue pays per night.',
+            'Check the summary, for example “29 nights · every Fri & Sat · Dec 19 – Mar 27 · Blue Note”, and tap the button that creates every night.',
+          ],
+        },
+        { type: 'note', tone: 'warning', text: 'Creating a residency needs an internet connection. Offline, the form keeps what you typed: try again once you’re back online.' },
+        {
+          type: 'list',
+          title: 'What the band sees',
+          items: [
+            'Each musician on the lineup gets one invite for all the nights, with their own fee only.',
+            "They answer once: **I'm in for all nights**, or **Some nights I can't** to tick the nights they can’t make. On those nights admins see how to find a sub, as for any gig ([[find-a-deputy]]).",
+            'The calendar list shows the residency as one card: “Residency”, its days (Fri & Sat) with the repeat icon, the next night and the two after it. Home lists only its next night. A night that needs attention (someone out, no sub yet) shows on its own. Every night carries the repeat icon in the calendar.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Change the residency (admins)',
+          items: [
+            'Tap the residency’s card in the calendar list, or **Part of a residency: see every night** on any of its nights.',
+            '**Edit all upcoming nights** changes the time, the lineup or the fees. Before saving, it says how many nights change and how many you edited on their own keep their own values.',
+            '**Cancel** next to a night calls off that night only. **End early** cancels the nights after the last one played and keeps the past ones. **Extend** adds nights with the same days, time and lineup.',
+            'Each musician concerned gets one notice for the change, not one per night.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Money (admins only)',
+          items: [
+            'The residency page shows, per month, what the venue pays and how many nights are paid.',
+            'Tap **Mark paid** on a night, or mark the whole month paid: it covers the played nights not paid yet.',
+            'From two weeks before the last night, Your turn on Home asks whether to extend it.',
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'Members see only their own fee and the logistics. What the venue pays and who was paid stay with the admins.' },
       ],
     },
     {
