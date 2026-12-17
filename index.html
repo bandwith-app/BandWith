@@ -69,8 +69,8 @@
       /* Launch splash "Hidden in the meter" (owner approved 12-17): the mark drawn
          in code, no video. Native only: the static iOS/Android launch screen hides,
          then this overlay plays on top of the app, which keeps booting underneath.
-         FULL 2.2 s on the first launch on a device, SHORT 1.1 s after, a still mark
-         with reduced motion (src/lib/__tests__/launchSplash.test.ts). */
+         FULL 2.2 s on the first launch on a device, SHORT 1.1 s after (the mark
+         alone, no field), a still mark with reduced motion (src/lib/__tests__/launchSplash.test.ts). */
       #bw-splash {
         position: fixed; inset: 0; z-index: 99999;
         background: #050505; overflow: hidden;
@@ -87,6 +87,12 @@
         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
       }
       #bw-splash #bw-stage svg { display: block; width: 24vmin; height: 24vmin; overflow: visible; }
+      /* Light falls off toward the edges, so the meter never shows a hard border. */
+      #bw-splash #bw-stage::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse 72% 62% at 50% 50%,
+          rgba(5,5,5,0) 32%, rgba(5,5,5,.5) 66%, rgba(5,5,5,.92) 92%, #050505 100%);
+      }
     </style>
   </head>
   <body>
@@ -115,9 +121,10 @@
     </div>
     <div id="root"></div>
     <script>
-      // "Hidden in the meter" (splash-codex/v3, owner approved 12-17). 96 BPM: the
-      // centre rises, two crests cross a grid made of the mark's own cells, an echo
-      // returns, the mark locks and fades to #050505.
+      // "Hidden in the meter" (splash-codex/v4, owner approved 12-17). 96 BPM. FULL:
+      // the centre rises, two crests cross a grid made of the mark's own cells, an
+      // echo returns, the mark locks and fades to #050505. SHORT: the mark alone
+      // plays one beat of the meter (no field).
       // window.__bwSplashGone + 'bw:splash-gone': the app waits for them before
       // anything native shows over the page (the Face ID / fingerprint prompt,
       // src/lib/splash.ts). finish() is the only place that sets them.
@@ -256,42 +263,66 @@
           camera(zoom);
           var unit = Math.min(window.innerWidth, window.innerHeight) * 0.24 * zoom / 286;
           var extent = function (px) { return Math.ceil((px / (2 * unit) + 44) / 99) - 1; };
-          var cols = short ? 3 : extent(window.innerWidth);
-          var rows = short ? 3 : extent(window.innerHeight);
+          var cols = extent(window.innerWidth);
+          var rows = extent(window.innerHeight);
+          var x, y;
 
-          // A pair of columns shares a clock. Batch the unlit bed into a single
-          // path per pair. Only cells reached by the crest need a lime pass.
-          for (var x = 0; x <= cols; x++) {
-            var d = x / cols;
-            var peak = short ? 3 - Math.round(2 * d * d) : (rows > 4 ? 4 : 3) - (x === cols ? 1 : 0);
-            var bed = '';
-            var lights = [];
-            for (var y = -rows; y <= rows; y++) {
+          // The unlit bed opens in rings around the mark and closes from the edge
+          // inward, so it reads as light spreading, never as a column or a box.
+          // One path per ring (a pair of columns shares each cell's ring).
+          var rings = [];
+          for (x = 0; x <= cols; x++) {
+            for (y = -rows; y <= rows; y++) {
               if (x <= 1 && y <= 1 && y >= (x ? -1 : 0)) continue;
-              var pair = cell(x, y) + (x ? cell(-x, y) : '');
-              bed += pair;
-              if (y >= -peak && y <= 1) lights.push([pair, y]);
-            }
-            var dark = path(field, bed, '#1F1F1F');
-            if (short) pulse(dark, 175 + 120 * d, 145, 674 - 44 * d, 116);
-            else pulse(dark, 385 + 350 * d, 240, 1675 - 180 * d, 200);
-
-            for (var i = 0; i < lights.length; i++) {
-              var lit = path(field, lights[i][0]);
-              var row = lights[i][1];
-              var steps = peak + row;
-              if (short) {
-                var top = 405 + 110 * d;
-                light(lit, top - 33 * steps, 120, top + 12 + 28 * steps, 145);
-              } else {
-                var crestTop = crest + 0.75 * beat * d;
-                var fall = row < 0 ? crestTop + 20 + (72 - 18 * d) * steps : 1460 + 65 * row - 40 * d;
-                // The lower centre cell leads the echo and stays on under its tip.
-                var answer = x <= 1 && row >= -2 ? echo + (x - 2 - row) * beat / 8 : 0;
-                light(lit, crestTop - 75 * steps, 140, fall, 220, answer);
-              }
+              var r = Math.round(Math.hypot(x, (y + 0.5) * 0.8));
+              rings[r] = (rings[r] || '') + cell(x, y) + (x ? cell(-x, y) : '');
             }
           }
+          var reach = rings.length - 1 || 1;
+          for (var ring = 0; ring < rings.length; ring++) {
+            if (!rings[ring]) continue;
+            var k = ring / reach;
+            pulse(path(field, rings[ring], '#1F1F1F'), 300 + 420 * k, 260, 1700 - 260 * k, 230);
+          }
+
+          // Only cells reached by the crest need a lime pass.
+          for (x = 0; x <= cols; x++) {
+            var d = x / cols;
+            var peak = (rows > 4 ? 4 : 3) - (x === cols ? 1 : 0);
+            for (y = -peak; y <= 1; y++) {
+              if (x <= 1 && y <= 1 && y >= (x ? -1 : 0)) continue;
+              var lit = path(field, cell(x, y) + (x ? cell(-x, y) : ''));
+              var steps = peak + y;
+              var top = crest + 0.75 * beat * d;
+              var fall = y < 0 ? top + 20 + (72 - 18 * d) * steps : 1460 + 65 * y - 40 * d;
+              // The lower centre cell leads the echo and stays on under its tip.
+              var answer = x <= 1 && y >= -2 ? echo + (x - 2 - y) * beat / 8 : 0;
+              light(lit, top - 75 * steps, 140, fall, 220, answer);
+            }
+          }
+        }
+
+        // Later launches: the mark itself plays one bar of the meter. The centre
+        // reaches its peak in the empty slot above the tall bar, the shoulders
+        // duck, and everything settles back into the logo. No field, no camera.
+        function signature() {
+          var hit = 130, rise = 210, hold = 70, fall = 380;
+          pulse(path(field, cell(0, -1)), hit, rise, hit + rise + hold, fall);
+          [0, 4].forEach(function (i) {
+            pulse(blocks[i], hit, rise, hit + rise + hold, fall, -0.62, 1);
+          });
+          [1, 5].forEach(function (i) {
+            pulse(blocks[i], hit + 40, rise, hit + rise + hold, fall - 40, -0.18, 1);
+          });
+          var previous;
+          tracks.push(function (t) {
+            var s = 1 + 0.045 * ease((t - hit) / (rise + 60)) *
+              ease((hit + rise + hold + fall + 80 - t) / (fall + 80));
+            if (s === previous) return;
+            previous = s;
+            if (s === 1) art.removeAttribute('transform');
+            else art.setAttribute('transform', 'translate(143 143) scale(' + s + ') translate(-143 -143)');
+          });
         }
 
         function draw(t) {
@@ -307,7 +338,9 @@
           clear(field);
           gap.setAttribute('opacity', 0);
           duration = reduced ? 475 : short ? 1100 : 2200;
-          if (!reduced) {
+          if (reduced) { /* the still mark */ }
+          else if (short) signature();
+          else {
             breathe();
             unfold();
           }
