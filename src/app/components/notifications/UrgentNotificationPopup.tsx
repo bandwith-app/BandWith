@@ -61,7 +61,7 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
     : isRehearsalProposal
     ? t('New proposal needs poll setup')
     : data.venue
-    ? `${data.venue}${data.event_date ? ` • ${data.event_date}` : ''}`
+    ? `${data.venue}${data.event_date ? ` · ${data.event_date}` : ''}`
     : t('Urgent response needed');
 
   // A modal alert dialog, above any open sheet: focus moves in, Tab stays in

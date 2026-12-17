@@ -69,5 +69,6 @@
 247 #623 ux-gigs/guests-duration 08e535a3
 248 #644 feat/rehearsal-busy-days c7d056ef
 250 #615 feat/residency-data 067301d0
+254 #637 fix/home-money-member-pay 25629a33
 257 #641 fix/live-polish d0e52694
 252 #634 fix/chat-remove-from-list 86bc112e

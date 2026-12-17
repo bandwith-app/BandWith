@@ -1,6 +1,6 @@
 /**
- * Icons inside guide text: :x: :check: :refresh: :play: draw the app's own icon
- * (never a unicode glyph like ✕ ✓ ↻ ▶, which iOS turns into emoji). Plain data
+ * Icons inside guide text: :x: :check: :refresh: :play: :move: :down: draw the
+ * app's own icon (never a unicode glyph like ✕ ✓ ↻ ▶ ⇄ ▾, which iOS turns into emoji). Plain data
  * and markup strings, shared by the guide (./inline) and the static pages
  * (academy/seo/render.ts).
  */
@@ -12,6 +12,8 @@ export const INLINE_ICONS: Record<string, { glyph: GlyphName; label: string }> =
   check: { glyph: 'check', label: 'Accept' },
   refresh: { glyph: 'rotateCw', label: 'Refresh' },
   play: { glyph: 'play', label: 'Play' },
+  move: { glyph: 'arrowLeftRight', label: 'Move to another set' },
+  down: { glyph: 'chevronDown', label: 'Show controls' },
 };
 
 /** One token, for splitting text (no capture group: callers add theirs). */

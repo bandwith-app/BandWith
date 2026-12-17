@@ -369,7 +369,7 @@ const basics: AreaText = {
             "Schau in deinen Spam-Ordner.",
             "Tippe auf **Andere E-Mail probieren** und nutze eine andere Adresse.",
             "Bitte deinen Band-Admin, die Einladung erneut zu senden.",
-            "Oder tippe auf **Oder gründe deine eigene Band →**.",
+            "Oder tippe auf **Oder gründe deine eigene Band**.",
           ],
         },
         { type: "p", text: "**Zu viele Versuche. Warte eine Minute und versuch es dann noch mal.** bedeutet, dass die Suche in kurzer Zeit zu oft genutzt wurde." },

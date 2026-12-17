@@ -5,7 +5,7 @@ import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
 import { statementRange, statementStatus, statementTotals, type StatementPeriod, type StatementRow } from '@/lib/payouts';
-import { getMemberStatement } from '@/lib/services/payouts';
+import { getMemberStatement, type PayoutNote } from '@/lib/services/payouts';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { usePayoutWords } from './payoutWords';
 
@@ -23,43 +23,92 @@ export const StatementGigList: React.FC<{
   onConfirm?: (eventId: string) => void;
   /** The gig whose confirmation is being saved. */
   confirming?: string | null;
-}> = ({ rows, today, formatMoney, onConfirm, confirming }) => {
+  /** Who sent each payout and the member's flag (254), by gig. */
+  notes?: Record<string, PayoutNote | undefined>;
+  /** The member's own statement: "I haven't received this" on a payout sent or owed (254). */
+  onFlag?: (eventId: string) => void;
+  /** The gig whose flag is being saved. */
+  flagging?: string | null;
+  /** A gig to show first (Home's "You're owed" / "sent to you"): marked and scrolled to. */
+  focusEventId?: string | null;
+}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId }) => {
   const t = useT();
   const words = usePayoutWords();
-  const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
+  // One word per step (D-7): Coming up › Owed › Sent › Paid.
+  const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
+  const focusRef = React.useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [focusEventId, rows]);
+  /** "Sent by Mike · Zelle · Dec 6": who sent it, while the member has not confirmed (D-9). */
+  const movedLine = (r: StatementRow, status: string) => {
+    const sender = notes?.[r.eventId]?.paidByName?.trim().split(/\s+/)[0];
+    if (status !== 'sent' || !sender) return words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt });
+    const on = r.paidOn || (r.paidAt ? r.paidAt.slice(0, 10) : null);
+    return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
+  };
   return (
     <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
         const moved = status === 'paid' || status === 'sent';
+        const focused = !!focusEventId && r.eventId === focusEventId;
+        const flaggedAt = notes?.[r.eventId]?.flaggedAt ?? null;
+        const canFlag = !!onFlag && (status === 'sent' || status === 'due');
         return (
-          <li key={r.eventId} className="flex flex-col gap-2 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12 justify-center" data-status={status}>
+          <li
+            key={r.eventId}
+            ref={focused ? focusRef : undefined}
+            className={`flex flex-col gap-2 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12 justify-center${focused ? ' ring-2 ring-accent' : ''}`}
+            data-status={status}
+            data-focused={focused || undefined}
+          >
             <span className="flex items-center justify-between gap-3">
               <span className="min-w-0 flex flex-col">
                 <span className="bw-label-sm truncate">{r.title}</span>
                 <span className="bw-body-sm text-muted-foreground truncate">
-                  {[words.day(r.date), moved ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt }) : statusWord[status]].join(' · ')}
+                  {[words.day(r.date), moved ? movedLine(r, status) : statusWord[status]].join(' · ')}
                 </span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
                 {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
+                {canFlag && flaggedAt && (
+                  <span className="bw-body-sm text-warning break-words" data-testid="payout-flagged">
+                    {t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
+                  </span>
+                )}
               </span>
               <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
             </span>
-            {status === 'sent' && onConfirm && (
+            {((status === 'sent' && onConfirm) || (canFlag && !flaggedAt)) && (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
-                <PillButton
-                  size="sm"
-                  variant="primary"
-                  fullWidth={false}
-                  loading={confirming === r.eventId}
-                  disabled={!!confirming}
-                  aria-label={t('Received: {title}', { title: r.title })}
-                  onClick={() => onConfirm(r.eventId)}
-                >
-                  {t('Received')}
-                </PillButton>
-                <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
+                {status === 'sent' && onConfirm && (
+                  <>
+                    <PillButton
+                      size="sm"
+                      variant="primary"
+                      fullWidth={false}
+                      loading={confirming === r.eventId}
+                      disabled={!!confirming}
+                      aria-label={t('Received: {title}', { title: r.title })}
+                      onClick={() => onConfirm(r.eventId)}
+                    >
+                      {t('Received')}
+                    </PillButton>
+                    {!canFlag && <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>}
+                  </>
+                )}
+                {canFlag && !flaggedAt && (
+                  <button
+                    type="button"
+                    onClick={() => onFlag!(r.eventId)}
+                    disabled={!!flagging}
+                    aria-label={t('I haven’t received this: {title}', { title: r.title })}
+                    className="min-h-11 px-1 bw-label-sm underline underline-offset-4 cursor-pointer disabled:opacity-50"
+                  >
+                    {flagging === r.eventId ? t('Sending…') : t('I haven’t received this')}
+                  </button>
+                )}
               </span>
             )}
           </li>
