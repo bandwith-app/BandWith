@@ -9,7 +9,7 @@
  * for a screen that is gone.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -23,7 +23,11 @@ const fetchOpenBandNotes = vi.fn(
       else resolveOpen = resolve;
     }),
 );
+// The hidden-notes read fails at once, unless a test holds it to fail when it says.
+let failHidden: (() => void) | null = null;
+let holdHidden = false;
 const fetchMyHiddenNotes = vi.fn(async (): Promise<string[] | null> => {
+  if (holdHidden) await new Promise<void>((resolve) => (failHidden = resolve));
   throw new TypeError('supabase.rpc is not a function');
 });
 vi.mock('@/lib/services/rehearsalNotes', () => ({
@@ -49,6 +53,8 @@ beforeEach(() => {
   localStorage.clear();
   unhandled.length = 0;
   openMode = 'wait';
+  holdHidden = false;
+  failHidden = null;
   fetchOpenBandNotes.mockClear();
   openBandNotesFromPacks.mockClear();
   proc.on('unhandledRejection', onUnhandled);
@@ -59,6 +65,21 @@ afterEach(() => {
 });
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
+// One timer turn: React's scheduler runs its tasks (a render, then its passive effects) on
+// timers here, like RTL's waitFor, which ends on a setTimeout(0).
+const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/**
+ * The hook's result, to compare with after unmount: taken once what is already on its way has
+ * landed. A render React made outside act (the failed hidden read's) may be committed with its
+ * passive effects, renderHook's `result.current = …` among them, still waiting for the
+ * scheduler's next task; unmount() would run them, and the result would change although nothing
+ * was set after unmount (CI run 49968249731).
+ */
+const snapshot = async <T,>(result: { current: T }) => {
+  await act(() => settle());
+  return result.current;
+};
 
 describe('useBandNotes after the screen is gone (A7)', () => {
   it('a read that fails is no signal, not an unhandled error', async () => {
@@ -87,7 +108,7 @@ describe('useBandNotes after the screen is gone (A7)', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { result, unmount } = renderHook(() => useBandNotes('band-late-rows', 'u1'));
     await waitFor(() => expect(fetchOpenBandNotes).toHaveBeenCalledOnce());
-    const before = result.current;
+    const before = await snapshot(result);
     unmount();
     // As when the test environment is gone: any setState reads window.event
     // (React's update priority) and throws, as in that run.
@@ -109,5 +130,34 @@ describe('useBandNotes after the screen is gone (A7)', () => {
     expect(unhandled).toEqual([]);
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
+  });
+  // CI run 49968249731 (#671): the hidden-notes read (it fails here) re-renders on its own,
+  // outside act. React commits that render in one scheduler task and runs its passive effects
+  // (renderHook's `result.current = …`) in the next: a snapshot taken between the two is the
+  // old result, and unmount() then flushes the pending effect, so `result.current` changes
+  // although nothing was set after unmount. Here that moment is forced.
+  it('the snapshot before unmount is the settled one, even when the hidden read lands just before it', async () => {
+    holdHidden = true;
+    let renders = 0;
+    const { result, unmount } = renderHook(() => {
+      renders += 1;
+      return useBandNotes('band-late-hidden', 'u1');
+    });
+    await waitFor(() => expect(fetchOpenBandNotes).toHaveBeenCalledOnce());
+    const rendered = renders;
+    // A slow runner: the render takes longer than the scheduler's 5 ms slice, so after the
+    // commit it yields and leaves the passive effects for its next task.
+    const realNow = performance.now.bind(performance);
+    let skew = 0;
+    const slow = vi.spyOn(performance, 'now').mockImplementation(() => realNow() + (skew += 10));
+    failHidden?.(); // the hidden read fails now: its re-render is scheduled outside act
+    for (let i = 0; i < 20 && renders === rendered; i++) await tick();
+    slow.mockRestore();
+    expect(renders).toBeGreaterThan(rendered); // committed; is its passive effect still waiting?
+    const before = await snapshot(result);
+    unmount();
+    resolveOpen([{ id: 'n1', bandId: 'band-late-hidden' } as unknown as RehearsalNote]);
+    await settle();
+    expect(result.current).toBe(before);
   });
 });
