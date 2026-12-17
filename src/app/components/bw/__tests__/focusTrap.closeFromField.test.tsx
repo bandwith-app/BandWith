@@ -129,7 +129,7 @@ describe('closing a layer from its own text field', () => {
     const opener = screen.getByRole('button', { name: 'Create band' });
     opener.focus();
     rerender(<Page open />);
-    const modal = await screen.findByRole('dialog', { name: 'Create' });
+    const modal = await screen.findByRole('dialog', { name: 'New band' });
     await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
     (modal.querySelector('input') as HTMLInputElement).focus();
     rerender(<Page open={false} />);

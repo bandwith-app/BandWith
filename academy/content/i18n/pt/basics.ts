@@ -432,9 +432,10 @@ const basics: AreaText = {
           title: "Criar outra banda",
           items: [
             "Abra **Trocar banda** e toque em **Nova banda**, ou no menu toque em **Nova banda** (“Toca em outro projeto?”).",
-            "Digite o **Nome da banda**, escolha um **Gênero** e, se quiser, adicione uma **Descrição** e um **Site (opcional)**.",
-            "Confira a linha abaixo do nome: o gênero, **1 membro** e o plano com que a banda começa, **Free**.",
+            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu.",
+            "Confira a linha abaixo do nome: a cidade, **1 membro** e o plano com que a banda começa, **Free**.",
             "Toque em **Criar banda**. Você é o admin da nova banda e o app passa para ela.",
+            "Se sua conta já tem tantas bandas Free quanto o plano permite, no lugar do formulário abre **Sem espaço para outra banda Free**.",
           ],
         },
         { type: "p", text: "Tudo o que você vê pertence à banda em que você está: a tela Início, as setlists, os membros e os recursos. O calendário pode mostrar todas as suas bandas ao mesmo tempo com o filtro de bandas ([[filter-the-calendar]])." },
