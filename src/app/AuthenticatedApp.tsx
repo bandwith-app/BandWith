@@ -140,7 +140,7 @@ import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
-import { getActiveSymbol } from '@/lib/currency';
+import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetStatusCounts } from '@/lib/assetStatus';
@@ -186,7 +186,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig } from "@/lib/services/quotes";
 import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -3665,26 +3665,12 @@ export default function AuthenticatedApp() {
     if (!ev?.eventId) return;
 
     try {
-      const nextEventType = (ev.eventType && ev.eventType !== 'quote' && ev.eventType !== 'rehearsal') ? ev.eventType : 'gig';
-      const { error: eventErr } = await supabase
-        .from('events')
-        .update({
-          status: 'confirmed',
-          event_type: nextEventType,
-        })
-        .eq('id', ev.eventId);
-
-      if (eventErr) throw eventErr;
-
-      // Update linked quote if present
-      await supabase
-        .from('quotes')
-        .update({
-          status: 'accepted',
-          responded_at: new Date().toISOString(),
-          response_type: 'accepted',
-        })
-        .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
+      // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
+      const { eventType: nextEventType } = await confirmQuoteEventAsGig({
+        eventId: ev.eventId,
+        quoteId: ev.quoteId,
+        eventType: ev.eventType,
+      });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -4703,9 +4689,11 @@ export default function AuthenticatedApp() {
   // member's own pay in this band this year; the band's money without the
   // admin's personal gigs (those get their own line).
   const homeToday = todayLocal();
+  // Codex delta 12-17 (M1): a gig in another currency than the band's stays out of the totals.
+  const { code: homeCurrency } = useCurrency();
   const computedMemberStats = useMemo(() => {
     if (!user?.id) return null;
-    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday });
+    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday, currency: homeCurrency });
     return {
       totalEarned: s.played,
       confirmedFee: s.comingUp,
@@ -4713,11 +4701,12 @@ export default function AuthenticatedApp() {
       revenueChange: 0,
       confirmedCount: s.comingUpCount,
       year: s.year,
+      otherPay: s.otherPay,
     };
-  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday]);
+  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday, homeCurrency]);
   const bandMoney = useMemo(
-    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday }),
-    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday],
+    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday, currency: homeCurrency }),
+    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday, homeCurrency],
   );
 
   const computedDashboardData = useMemo(() => {
@@ -4846,6 +4835,7 @@ export default function AuthenticatedApp() {
         confirmedEvents: bandMoney.confirmedGigs,
         totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
         personalRevenue: bandMoney.personalRevenue,
+        otherRevenue: bandMoney.otherRevenue,
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },

@@ -4,7 +4,7 @@
  * extras). An option's fee is never below the extras.
  */
 import { describe, expect, it } from 'vitest';
-import { optionExtrasFloor, firstOptionBelowExtras } from '@/lib/quoteOptionFloor';
+import { optionExtrasFloor, firstOptionBelowExtras, firstUnpricedOption } from '@/lib/quoteOptionFloor';
 
 describe('quote option floor', () => {
   it('the extras are the subtotal above the lineup fee', () => {
@@ -18,7 +18,16 @@ describe('quote option floor', () => {
     expect(firstOptionBelowExtras(opts, 0)).toBe(-1);
     expect(firstOptionBelowExtras([{ grossFee: 500 }], 500)).toBe(-1);
   });
-  it('an option left at 0 is not a price (the server keeps the quote as it is)', () => {
+  it('an option left at 0 is not below the extras: it has no price (firstUnpricedOption)', () => {
     expect(firstOptionBelowExtras([{ grossFee: 0 }], 500)).toBe(-1);
+  });
+  // Codex delta 12-17 (B1): an option with no price is never saved or sent.
+  it('finds the first option with no price: 0, empty or not a number', () => {
+    expect(firstUnpricedOption([{ grossFee: 3600 }, { grossFee: 0 }])).toBe(1);
+    expect(firstUnpricedOption([{ grossFee: 3600 }, { grossFee: null }])).toBe(1);
+    expect(firstUnpricedOption([{ grossFee: Number.NaN }])).toBe(0);
+    expect(firstUnpricedOption([{ grossFee: 0.001 }])).toBe(0);
+    expect(firstUnpricedOption([{ grossFee: 3600 }, { grossFee: 4200 }])).toBe(-1);
+    expect(firstUnpricedOption([])).toBe(-1);
   });
 });

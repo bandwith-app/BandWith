@@ -12,11 +12,17 @@
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node payout_notices_untranslated.pglite.mjs <repo> [262-file]
 //   node payout_notices_untranslated.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//
+// Then 264's trigger (Codex delta 12-17 M2): a residency summary (250's
+// bw_series_notify: server 'true', series_summary 'true', already in the
+// reader's language) keeps its words; the rest as 262. With /dev/null as the
+// 264 file (fourth argument) that check fails.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/262_payout_notices_untranslated.sql`;
+const F264 = process.argv[4] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const migration = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function's definition as its migration writes it ($$ or $function$ bodies). */
 const fnFrom = (file, name) => {
@@ -180,6 +186,27 @@ await db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, 
   ('${MARTA}', '${BAND}', 'payment_received', 'The client paid', 'x', '{"server": true, "event_id": "${WEDDING}"}')`);
 const lineup = (await notes(MARTA)).find((n) => n.type === 'payment_received');
 ok(lineup?.title === 'Pago recibido', `the lineup's payment is still translated: "${lineup?.title}"`);
+
+// ── 264 (M2): a residency summary keeps its own words ──
+{
+  const src = readFileSync(F264, 'utf8');
+  const at = src.indexOf('DROP TRIGGER IF EXISTS bw_notifications_server_text');
+  if (at >= 0) await db.exec(src.slice(at, src.indexOf('EXECUTE FUNCTION public.bw_trg_server_notification_text();', at) + 58));
+  const series = (type, title) => db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data) VALUES
+    ('${MARTA}', '${BAND}', '${type}', '${title}', 'Del 8 ene. al 12 feb.', '{"server": "true", "series_summary": "true", "series_id": "s-1"}')`);
+  await series('fee_changed', 'Tu caché para 6 noches: 150 $');
+  await series('event_cancelled', 'La residencia termina antes: 3 noches canceladas');
+  const rows = (await notes(MARTA)).filter((n) => n.data?.series_summary === 'true');
+  ok(rows.length === 2 && rows.some((n) => n.title === 'Tu caché para 6 noches: 150 $') && rows.some((n) => n.title === 'La residencia termina antes: 3 noches canceladas')
+     && rows.every((n) => n.body === 'Del 8 ene. al 12 feb.'),
+    `264: residency summaries keep their words (${rows.map((n) => `"${n.title}" / "${n.body}"`).join(', ')})`);
+  await db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data) VALUES
+    ('${MARTA}', '${BAND}', 'fee_changed', 'Your fee changed', 'x', '{"server": true, "event_id": "${WEDDING}", "new_fee": 300, "old_fee": 250}')`);
+  const fee2 = (await notes(MARTA)).find((n) => n.data?.new_fee === 300);
+  ok(fee2?.title === 'Tu caché ha cambiado', `264: a one-gig fee change is still translated: "${fee2?.title}"`);
+  const trig = (await db.query(`SELECT pg_get_triggerdef(tg.oid) AS d FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'`)).rows;
+  ok(trig.length === 1 && /payout_received/.test(trig[0].d), '264: one trigger, 262\'s payout kinds still left out');
+}
 
 console.log(fails ? `${fails} FAIL` : 'ALL OK');
 process.exit(fails ? 1 : 0);

@@ -5752,6 +5752,7 @@ const dict: Dictionary = {
   "Your band’s checklists show here once an admin adds them.": "Las listas de la banda aparecen aquí cuando un admin las añade.",
   "PLAYED · {year}": "TOCADO · {year}",
   "Your personal gigs this year: {amount}. Not in revenue.": "Tus conciertos personales este año: {amount}. No están en los ingresos.",
+  "Not in the totals above, in other currencies: {amounts}.": "No incluido en los totales de arriba, en otras monedas: {amounts}.",
   "Owed": "Pendiente",
   "OWED": "PENDIENTE",
   "Owed|payout": "Pendiente",
@@ -6576,6 +6577,7 @@ const dict: Dictionary = {
   "Analyze audio": "Analizar audio",
   "At least {amount}: every option includes the extras on this quote.": "Al menos {amount}: cada opción incluye los extras de este presupuesto.",
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "La opción {letter} está por debajo de los extras de este presupuesto ({amount}). Sube su tarifa para guardar.",
+  "Option {letter} has no price. Enter its fee to save.": "La opción {letter} no tiene precio. Escribe su tarifa para guardar.",
 };
 
 export default dict;

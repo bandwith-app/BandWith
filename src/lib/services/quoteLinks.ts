@@ -335,7 +335,10 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     };
   };
   const offered = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
-    .filter((o) => o && Number.isFinite(Number(o.totalWithVat)))
+    // Codex delta 12-17 (B1): an option with no price (an emptied fee reads 0)
+    // is not offered: accepting it would record 0 for the client while the
+    // quote keeps its own total (the server refuses it too, 264).
+    .filter((o) => o && Number.isFinite(Number(o.totalWithVat)) && Math.round(n(o.grossFee) * 100) > 0)
     .slice(0, 6);
   // Choosable only when every option has its own id (two with one id would be one choice).
   const ids = offered.map((o) => String(o.id || '').trim());

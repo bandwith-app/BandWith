@@ -33,6 +33,14 @@
 //      quote's total and currency, and only then.
 // With /dev/null as a fourth argument (after the 245 file) 261 is not loaded
 // and section 8 fails.
+//
+// Then 264 (Codex delta 12-17 B1, B2), its two respond functions on top:
+//   9. an option with no price (0, or no grossFee) can't be accepted (BWQ02,
+//      nothing written); an option priced with tax while the quote is now
+//      VAT exempt, or with a deposit while the quote has none, answers
+//      "stale" and writes nothing; an option priced as the quote is now is
+//      accepted, and the quote records the total the page showed.
+// With /dev/null as a fifth argument 264 is not loaded and section 9 fails.
 import { PGlite } from '@electric-sql/pglite';
 import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
 import { readFileSync } from 'node:fs';
@@ -40,10 +48,11 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const UNDER = process.argv[3] ?? `${REPO}/supabase/migrations/245_quote_client_option_choice.sql`;
 const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
+const F264 = process.argv[5] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const mig = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** Every definition of one function in 261 (its file redefines functions of four areas; here the quote ones). */
-const from261 = (name) => {
-  const src = readFileSync(F261, 'utf8');
+const from261 = (name, file = F261) => {
+  const src = readFileSync(file, 'utf8');
   const out = [];
   for (let i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`); i >= 0; i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`, i + 1)) {
     out.push(src.slice(i, src.indexOf('\n$$;', i) + 4));
@@ -417,6 +426,50 @@ async function sentQuote({ choosable = true } = {}) {
     await db.exec(`UPDATE events SET fee = 5000 WHERE id = '${E}'`);
     await asAdmin(() => q(`SELECT public.bw_quote_confirm_gig($1) v`, [Q]));
     ok(Number((await event(E)).fee) === 5000, '8 (#2): a gig already confirmed keeps the fee the band set since');
+  }
+
+  // ---------------------------------------------------------------- 9. 264: a price, and the quote's tax and deposit
+  await db.exec(from261('bw_quote_link_respond', F264));
+  {
+    const fns = (await q(`SELECT p.oid::regprocedure::text AS sig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon
+                            FROM pg_proc p WHERE p.proname = 'bw_quote_link_respond'`)).rows;
+    ok(fns.length === 2 && fns.every((f) => f.anon), `9: still two respond functions, both for anon (${fns.map((f) => f.sig).join('; ')})`);
+  }
+  // B1: option B cleared to 0 (the editor turned an empty price into 0), or with no price at all.
+  for (const [what, zero] of [['at 0', { grossFee: 0, totalWithVat: 0 }], ['with no price', { grossFee: undefined, totalWithVat: 0 }]]) {
+    const ZERO = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-zero', discountPercent: 0, ...zero }];
+    const { Q, T, version } = await held({ stored: ZERO, page: ZERO.map((o) => ({ ...o, grossFee: o.grossFee ?? 0 })), src: true });
+    const res = await accept(T, version, 'opt-zero');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(res.code === 'BWQ02', `9 (B1): an option ${what} is refused with BWQ02 (${res.code || res.e || `accepted, quote at ${r.total}`})`);
+    ok(l.status === 'sent' && l.version === version && !l.accepted_snapshot && r.status !== 'accepted' && Number(r.total) === 3960,
+      `9 (B1): nothing written (${l.status}, v${l.version}, quote ${r.status}, ${r.total})`);
+    const fine = await accept(T, version, 'opt-1');
+    ok(!fine.e && (await link(Q)).status === 'accepted', `9 (B1): the priced option of that quote is still accepted (${fine.e || 'ok'})`);
+  }
+  // B2: option B priced with 10% tax and a 30% deposit; the quote is now VAT exempt, or has no deposit.
+  for (const [what, set] of [['VAT exempt', 'vat_exempt = true'], ['reverse charge', 'reverse_charge = true'], ['without a deposit', 'deposit_required = false']]) {
+    const { Q, T, version } = await held({ src: true });
+    await db.exec(`UPDATE quotes SET ${set} WHERE id = '${Q}'`);
+    const before = await quoteRow(Q);
+    const res = await accept(T, version, 'opt-2');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true, `9 (B2): an option priced before the quote went ${what}: "stale" (${res.e || `${res.r?.rows[0]?.v?.status}, quote ${r.total} vs page 4158`})`);
+    ok(l.status === 'sent' && l.version === version && r.status !== 'accepted' && Number(r.total) === Number(before.total),
+      `9 (B2): nothing written (${l.status}, v${l.version}, quote ${r.status}, ${r.total})`);
+  }
+  {
+    // Priced as the quote is now (exempt: no tax on the option): accepted at the page's total.
+    const EXEMPT = [OPTIONS[0], { ...OPTIONS[1], vatRate: 0, totalWithVat: 3780 }];
+    const { Q, T, version } = await held({ stored: EXEMPT, page: EXEMPT, src: true });
+    await db.exec(`UPDATE quotes SET vat_exempt = true WHERE id = '${Q}'`);
+    const res = await accept(T, version, 'opt-2');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(l.accepted_snapshot?.total) === 3780 && Number(r.total) === 3780,
+      `9 (B2): an option priced as the quote is now is accepted, the quote at the page's total (${res.e || res.r?.rows[0]?.v?.status}, page ${l.accepted_snapshot?.total}, quote ${r.total})`);
   }
 }
 

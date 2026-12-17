@@ -77,3 +77,42 @@ describe('memberPayStats (member tiles)', () => {
     expect(s.comingUp).toBe(250);
   });
 });
+
+// Codex delta 12-17 (M1): a USD band with a gig in euros. $1,000 + €1,000 is
+// never "$2,000": the euros stay apart, per currency.
+describe('a band gig in another currency', () => {
+  const mixed: MoneyEvent[] = [
+    { id: 'hoboken', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-10-03', fee: 1000, currency: 'USD' },
+    { id: 'lisbon', band_id: BAND, status: 'completed', event_type: 'gig', event_date: '2026-11-07', fee: 1000, currency: 'EUR' },
+    { id: 'london', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-12-31', fee: 500, currency: 'gbp' },
+    { id: 'no-currency', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-09-01', fee: 200 },
+    // A personal gig: its currency column can be the old EUR default, so it counts as before.
+    { id: 'solo', band_id: null, created_by: ME, status: 'confirmed', event_type: 'gig', event_date: '2026-08-01', fee: 300, currency: 'EUR' },
+  ];
+
+  it('REVENUE adds only the band’s currency; the others are kept per currency', () => {
+    const s = bandMoneyStats(mixed, { bandId: BAND, userId: ME, today: TODAY, currency: 'USD' });
+    expect(s.revenue).toBe(1200);
+    expect(s.otherRevenue).toEqual({ EUR: 1000, GBP: 500 });
+    expect(s.confirmedGigs).toBe(1);
+    expect(s.personalRevenue).toBe(300);
+  });
+
+  it('the member’s own pay: the same split', () => {
+    const lineups = {
+      hoboken: [{ userId: ME, status: 'confirmed', fee: 250 }],
+      lisbon: [{ userId: ME, status: 'confirmed', fee: 200 }],
+      london: [{ userId: ME, status: 'confirmed', fee: 150 }],
+    };
+    const s = memberPayStats(mixed, lineups, { bandId: BAND, userId: ME, today: TODAY, currency: 'USD' });
+    expect(s.played).toBe(250);
+    expect(s.comingUp).toBe(0);
+    expect(s.otherPay).toEqual({ EUR: 200, GBP: 150 });
+  });
+
+  it('with no band currency known, everything counts as before', () => {
+    const s = bandMoneyStats(mixed, { bandId: BAND, userId: ME, today: TODAY });
+    expect(s.revenue).toBe(2700);
+    expect(s.otherRevenue).toEqual({});
+  });
+});

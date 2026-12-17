@@ -43,6 +43,14 @@ const quote: Partial<Quote> = {
 };
 
 describe('options the client can choose (point 8)', () => {
+  // Codex delta 12-17 (B1): an option with no price is never offered.
+  it('an option with no price (0, or none) is left out of the page', () => {
+    const zero = { ...opt('opt-3', '8pc Lineup', 8, 0, 0) };
+    const none = { ...opt('opt-4', '9pc Lineup', 9, 0, 0), grossFee: undefined as unknown as number };
+    const snap = buildClientQuoteSnapshot({ ...quote, quoteOptions: [...quote.quoteOptions!, zero, none] }, 'en', {});
+    expect(snap.options?.map((o) => o.id)).toEqual(['opt-1', 'opt-2']);
+  });
+
   it('each option carries its id and what accepting it means', () => {
     const snap = buildClientQuoteSnapshot(quote, 'en', {});
     expect(snap.options?.map((o) => o.id)).toEqual(['opt-1', 'opt-2']);

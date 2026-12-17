@@ -1,0 +1,595 @@
+-- ============================================================================
+-- 264 · Codex delta review 12-17: quotes, money and privacy (B1, B2, H4, H5,
+-- H6, M1, M2). Function bodies, two read policies, one index and one
+-- trigger's WHEN; no table, column, grant or row changes.
+--
+--   · B1  bw_quote_link_respond (261): an option with no price (0 or none)
+--         can't be accepted ('BWQ02', nothing written). The client's record
+--         said 0 while the quote kept its own total.
+--   · B2  bw_quote_link_respond (261): an option priced with tax or a deposit
+--         the quote no longer has (VAT exempt / reverse charge / deposit off
+--         turned on after it) answers "stale", as a page behind the stored
+--         option: 183's totals trigger follows the quote's switches, so the
+--         band would record other terms than the page shows.
+--   · H4  bw_event_booked_subs (253): the lineup branch needs an active member
+--         of the gig's band (231 keeps the lineup rows of who left).
+--   · H5  notifications_select_own (073): the admins' private notices
+--         (data.kind payout_flagged, payout_received, join_request: another
+--         member's payout and note, an applicant's email) are read only by a
+--         current admin of their band. Rows stay; a handover, a demotion or
+--         leaving the band hides them.
+--   · M1  bw_trg_payout_sent, bw_trg_payout_received, bw_flag_payout (254):
+--         a payout notice is in its gig's currency (events.currency), the
+--         band's only when the gig has none (new bw_payout_note_money).
+--   · H6  bw_band_files_member_select on storage.objects (255): a member
+--         reads a band-files object only while its band_files row exists (a
+--         deleted file whose storage removal failed stays unreadable); the
+--         band's admins still read every object of their band (upload, delete
+--         … returning, orphan clean-up). New index band_files (ref).
+--   · M2  trigger bw_notifications_server_text (262): a residency summary
+--         (250, data.series_summary = 'true') is already in the reader's
+--         language and skips the generic translator.
+--
+-- Hard order: 253, 254, 255, 261 and 262 before this one (the guard raises
+-- without them); applied after it, their files would put the old bodies,
+-- and 262 the old WHEN, back (redefined_functions.sql shows it).
+-- ============================================================================
+
+BEGIN;
+
+DO $$
+BEGIN
+  IF to_regprocedure('public.bw_quote_link_respond(text,text,text,text,integer,text)') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_quote_link_respond'
+                      AND strpos(pg_get_functiondef(p.oid), '{src,grossFee}') > 0)
+     OR to_regprocedure('public.bw_event_booked_subs(uuid)') IS NULL
+     OR to_regprocedure('public.bw_flag_payout(uuid,text)') IS NULL
+     OR to_regprocedure('public.bw_payout_note_amount(numeric,uuid)') IS NULL
+     OR to_regclass('public.band_files') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select'
+                      AND pl.polrelid = to_regclass('storage.objects'))
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'
+                      AND tg.tgrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0) THEN
+    RAISE EXCEPTION '264 needs 253, 254, 255, 261 and 262 first';
+  END IF;
+END $$;
+
+-- 1. B1, B2 -----------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_quote_link_respond(
+  p_token text,
+  p_action text,
+  p_name text,
+  p_reason text,
+  p_version int,
+  p_option text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+-- 261: the six-argument respond checks the stored option.
+-- 264: a choosable option needs its price, and the quote's tax and deposit as they are now.
+DECLARE
+  v_link public.quote_links;
+  v_action text := lower(btrim(coalesce(p_action, '')));
+  v_name text := nullif(left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 120), '');
+  v_reason text := nullif(left(btrim(coalesce(p_reason, '')), 1000), '');
+  v_option text := nullif(left(btrim(coalesce(p_option, '')), 80), '');
+  v_view jsonb;
+  v_title text;
+  v_client text;
+  v_gone boolean;
+  v_opt jsonb;
+  v_final jsonb;
+  v_total_label text;
+  v_qopt jsonb;
+  v_gross numeric;
+BEGIN
+  IF v_action NOT IN ('accept', 'decline') THEN
+    RAISE EXCEPTION 'Action must be accept or decline' USING ERRCODE = '22023';
+  END IF;
+  -- 183: an acceptance is given on one version, the one the client saw.
+  IF v_action = 'accept' AND p_version IS NULL THEN
+    RAISE EXCEPTION 'The version shown is needed to accept' USING ERRCODE = '22023';
+  END IF;
+  -- 187: the link row locked, then the checks: a revoke or a new link
+  -- that commits while this waits is seen here, and nothing is written.
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  -- 183: the quote first, then the link (the order of a save of the quote: no deadlock).
+  PERFORM public.bw_quote_lock_for_token(p_token);
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.token = p_token FOR UPDATE;
+  IF v_link.id IS NULL OR v_link.revoked_at IS NOT NULL OR v_link.snapshot IS NULL THEN RETURN NULL; END IF;
+  v_view := public.bw_quote_link_view(p_token);
+  IF v_view IS NULL THEN RETURN NULL; END IF;
+  IF v_link.status = 'accepted' THEN RETURN v_view; END IF;
+  -- The same decline again (a second tap, a reload) records and tells nothing.
+  IF v_action = 'decline' AND v_link.status = 'declined'
+     AND coalesce(v_link.decline_reason, '') = coalesce(v_reason, '') THEN
+    RETURN v_view;
+  END IF;
+  IF p_version IS NOT NULL AND p_version <> v_link.version THEN
+    RETURN v_view || jsonb_build_object('stale', true);
+  END IF;
+  v_title := v_link.snapshot ->> 'title';
+  SELECT q.client_name INTO v_client FROM public.quotes q WHERE q.id = v_link.quote_id;
+
+  IF v_action = 'accept' THEN
+    -- 187 round 12: the event row locked (quote -> link -> event), then the
+    -- check in a statement of its own (see 187 for the whole reasoning).
+    PERFORM 1 FROM public.events e
+      WHERE e.id = public.bw_quote_gig_id(v_link.quote_id)
+        FOR NO KEY UPDATE;
+    SELECT public.bw_quote_date_unavailable(v_link.quote_id, v_link.event_removed_at, v_link.version_at) INTO v_gone;
+    IF v_gone THEN
+      RAISE EXCEPTION 'This date is no longer available' USING ERRCODE = 'BWQ01';
+    END IF;
+    IF v_name IS NULL OR length(v_name) < 2 THEN
+      RAISE EXCEPTION 'Type your name to accept' USING ERRCODE = '22023';
+    END IF;
+    IF (v_view ->> 'expired')::boolean THEN RETURN v_view; END IF;
+
+    -- 245: options to choose from: the acceptance is one of them.
+    IF public.bw_quote_snapshot_choosable(v_link.snapshot) THEN
+      SELECT o INTO v_opt
+        FROM jsonb_array_elements(v_link.snapshot -> 'options') o
+       WHERE o ->> 'id' = v_option
+       LIMIT 1;
+      IF v_opt IS NULL THEN
+        RAISE EXCEPTION 'Choose one of the options to accept' USING ERRCODE = 'BWQ02';
+      END IF;
+      -- 261: the stored option (Codex audit 12-17 02 #3, #7). Gone from the
+      -- quote: no option to accept.
+      SELECT o INTO v_qopt
+        FROM public.quotes q,
+             jsonb_array_elements(CASE WHEN jsonb_typeof(q.options) = 'array' THEN q.options ELSE '[]'::jsonb END) o
+       WHERE q.id = v_link.quote_id AND o ->> 'id' = v_opt ->> 'id'
+       LIMIT 1;
+      IF v_qopt IS NULL THEN
+        RAISE EXCEPTION 'Choose one of the options to accept' USING ERRCODE = 'BWQ02';
+      END IF;
+      -- #3: the page's option was made from other numbers than the stored
+      -- one (the band saved, the page's new version is not in yet): the
+      -- client accepts only the price they see, so the page is behind.
+      -- A page published before 261 carries no 'src' and is accepted as before.
+      IF jsonb_typeof(v_opt -> 'src') = 'object' AND (
+           round(public.bw_quote_num(v_opt #>> '{src,grossFee}'), 2) <> round(public.bw_quote_num(v_qopt ->> 'grossFee'), 2)
+        OR public.bw_quote_num(v_opt #>> '{src,discountPercent}') <> public.bw_quote_num(v_qopt ->> 'discountPercent')
+        OR public.bw_quote_num(v_opt #>> '{src,vatRate}') <> public.bw_quote_num(v_qopt ->> 'vatRate')
+        OR public.bw_quote_num(v_opt #>> '{src,depositPercentage}') <> public.bw_quote_num(v_qopt ->> 'depositPercentage')) THEN
+        RETURN v_view || jsonb_build_object('stale', true);
+      END IF;
+      -- 264 (Codex delta 12-17 B2): the option was priced with the tax and
+      -- deposit of an earlier moment (VAT exempt / reverse charge / no deposit
+      -- turned on after it). 183's totals trigger follows the quote's switches,
+      -- so the band would record other terms than the page shows: the page is
+      -- behind, as above. Checked on the stored option and on the page's choice.
+      IF EXISTS (
+           SELECT 1 FROM public.quotes q
+            WHERE q.id = v_link.quote_id
+              AND (((coalesce(q.vat_exempt, false) OR coalesce(q.reverse_charge, false))
+                    AND (public.bw_quote_num(v_qopt ->> 'vatRate') > 0
+                         OR public.bw_quote_num(v_opt #>> '{choice,vat}') > 0))
+                OR (NOT coalesce(q.deposit_required, true)
+                    AND (public.bw_quote_num(v_qopt ->> 'depositPercentage') > 0
+                         OR public.bw_quote_num(v_opt #>> '{choice,deposit,amount}') > 0)))) THEN
+        RETURN v_view || jsonb_build_object('stale', true);
+      END IF;
+      -- #7: every option includes the quote's extras (travel, production,
+      -- added items). A fee below them has no total to accept it at (the
+      -- lineup fee would go below zero), so it can't be chosen.
+      -- 264 (Codex delta 12-17 B1): and an option with no price (0, or none)
+      -- has nothing to accept: the client's record would say 0 while the
+      -- quote kept its own total. Refused before anything is written.
+      v_gross := round(public.bw_quote_num(v_qopt ->> 'grossFee'), 2);
+      IF v_gross <= 0 OR EXISTS (
+           SELECT 1 FROM public.quotes q
+            WHERE q.id = v_link.quote_id
+              AND v_gross < round(coalesce(q.subtotal, 0) - coalesce(q.base_fee, 0), 2)) THEN
+        RAISE EXCEPTION 'Choose one of the options to accept' USING ERRCODE = 'BWQ02';
+      END IF;
+    END IF;
+
+    IF v_opt IS NULL THEN
+      -- One offer: accepted as before (187).
+      UPDATE public.quote_links l
+         SET status = 'accepted', responded_at = now(), accepted_name = v_name,
+             accepted_version = l.version, accepted_snapshot = l.snapshot,
+             accepted_pdf_url = CASE WHEN l.pdf_version = l.version THEN l.pdf_url END,
+             decline_reason = NULL, updated_at = now()
+       WHERE l.id = v_link.id;
+      INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version)
+      VALUES (v_link.quote_id, v_link.band_id, 'accepted', v_name, v_link.version);
+      UPDATE public.quotes q
+         SET status = 'accepted', accepted_at = now(), responded_at = now(), response_type = 'accepted',
+             rejection_reason = NULL, updated_at = now()
+       WHERE q.id = v_link.quote_id;
+      PERFORM public.bw_quote_notify(v_link.quote_id, 'quote_accepted',
+        coalesce(v_client, 'The client') || ' accepted the quote',
+        coalesce(v_title, 'Quote') || coalesce(' · ' || (v_link.snapshot ->> 'totalLabel'), ''),
+        jsonb_build_object('kind', 'accepted', 'eventTitle', v_title, 'ref', v_link.snapshot ->> 'ref',
+                           'accepted_name', v_name, 'total', v_link.snapshot ->> 'totalLabel'));
+    ELSE
+      -- The final version: the summary with the chosen option as its content.
+      v_final := (v_link.snapshot - 'options')
+        || coalesce((SELECT jsonb_object_agg(e.k, e.v)
+                       FROM jsonb_each(v_opt -> 'choice') AS e(k, v)
+                      WHERE e.k IN ('items', 'subtotal', 'discount', 'discountNote', 'net', 'vatLabel', 'vat',
+                                    'total', 'totalLabel', 'deposit', 'lineup', 'sets')), '{}'::jsonb)
+        || jsonb_build_object(
+             'chosenOption', jsonb_build_object('id', v_opt ->> 'id', 'label', v_opt ->> 'label', 'detail', v_opt -> 'detail',
+                                                'of', jsonb_array_length(v_link.snapshot -> 'options')),
+             'contentKey', coalesce(v_link.snapshot ->> 'contentKey', '') || '/' || (v_opt ->> 'id'));
+      v_total_label := coalesce(v_final ->> 'totalLabel', '');
+      UPDATE public.quote_links l
+         SET status = 'accepted', responded_at = now(), accepted_name = v_name,
+             version = l.version + 1, snapshot = v_final,
+             accepted_version = l.version + 1, accepted_snapshot = v_final,
+             accepted_pdf_url = NULL,
+             decline_reason = NULL, updated_at = now()
+       WHERE l.id = v_link.id;
+      INSERT INTO public.quote_link_versions (quote_id, band_id, version, snapshot, pdf_url)
+      VALUES (v_link.quote_id, v_link.band_id, v_link.version + 1, v_final, NULL)
+      ON CONFLICT ON CONSTRAINT quote_link_versions_pkey DO UPDATE SET snapshot = EXCLUDED.snapshot, pdf_url = NULL;
+      INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version)
+      VALUES (v_link.quote_id, v_link.band_id, 'accepted', v_name, v_link.version + 1);
+
+      -- The quote takes the option as its main content (the band's stored
+      -- option, not the page's numbers). 183's totals trigger computes the
+      -- rest from the stored parts: the lineup fee moves by the difference,
+      -- so the subtotal is the option's all-in fee.
+      SELECT o INTO v_qopt
+        FROM public.quotes q,
+             jsonb_array_elements(CASE WHEN jsonb_typeof(q.options) = 'array' THEN q.options ELSE '[]'::jsonb END) o
+       WHERE q.id = v_link.quote_id AND o ->> 'id' = v_opt ->> 'id'
+       LIMIT 1;
+      v_gross := CASE WHEN v_qopt IS NOT NULL THEN round(public.bw_quote_num(v_qopt ->> 'grossFee'), 2) END;
+      UPDATE public.quotes q
+         SET status = 'accepted', accepted_at = now(), responded_at = now(), response_type = 'accepted',
+             rejection_reason = NULL, updated_at = now(),
+             base_fee = CASE WHEN v_gross > 0
+                             THEN greatest(0, round(coalesce(q.base_fee, 0) + v_gross - coalesce(q.subtotal, 0), 2))
+                             ELSE q.base_fee END,
+             discount_type = CASE WHEN v_gross > 0
+                                  THEN CASE WHEN public.bw_quote_num(v_qopt ->> 'discountPercent') > 0 THEN 'percentage' ELSE 'none' END
+                                  ELSE q.discount_type END,
+             discount_value = CASE WHEN v_gross > 0
+                                   THEN least(100, greatest(0, public.bw_quote_num(v_qopt ->> 'discountPercent')))
+                                   ELSE q.discount_value END,
+             vat_rate = CASE WHEN v_gross > 0 AND v_qopt ? 'vatRate'
+                                  AND NOT coalesce(q.vat_exempt, false) AND NOT coalesce(q.reverse_charge, false)
+                             THEN greatest(0, public.bw_quote_num(v_qopt ->> 'vatRate'))
+                             ELSE q.vat_rate END,
+             deposit_percentage = CASE WHEN v_gross > 0 AND v_qopt ? 'depositPercentage'
+                                            AND coalesce(q.deposit_required, true)
+                                       THEN least(100, greatest(0, round(public.bw_quote_num(v_qopt ->> 'depositPercentage'))))::int
+                                       ELSE q.deposit_percentage END,
+             presentation = coalesce(CASE WHEN jsonb_typeof(q.presentation) = 'object' THEN q.presentation END, '{}'::jsonb)
+                            || jsonb_build_object('acceptedOptionId', v_opt ->> 'id', 'includeProposalSummary', false)
+       WHERE q.id = v_link.quote_id;
+
+      PERFORM public.bw_quote_notify(v_link.quote_id, 'quote_accepted',
+        coalesce(v_client, 'The client') || ' chose ' || coalesce(nullif(v_opt ->> 'label', ''), 'an option')
+          || coalesce(' · ' || nullif(v_total_label, ''), '') || ' — accepted',
+        coalesce(v_title, 'Quote') || coalesce(' · ' || nullif(v_total_label, ''), ''),
+        -- 'total' carries the option too: 099 rewrites the title in the
+        -- reader's language and keeps the total in the body.
+        jsonb_build_object('kind', 'accepted', 'eventTitle', v_title, 'ref', v_final ->> 'ref',
+                           'accepted_name', v_name,
+                           'total', concat_ws(' · ', nullif(v_opt ->> 'label', ''), nullif(v_total_label, '')),
+                           'option', v_opt ->> 'label', 'option_id', v_opt ->> 'id'));
+      -- The final quote to the client, once this commits (pg_net sends after commit).
+      IF to_regprocedure('public.bw_dispatch_email(text,jsonb)') IS NOT NULL THEN
+        PERFORM public.bw_dispatch_email('quote_final',
+          jsonb_build_object('linkId', v_link.id, 'version', v_link.version + 1));
+      END IF;
+    END IF;
+  ELSE
+    UPDATE public.quote_links l
+       SET status = 'declined', responded_at = now(), decline_reason = v_reason, updated_at = now()
+     WHERE l.id = v_link.id;
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version)
+    VALUES (v_link.quote_id, v_link.band_id, 'declined', v_reason, v_link.version);
+    UPDATE public.quotes q
+       SET status = 'declined', responded_at = now(), response_type = 'declined',
+           rejection_reason = v_reason, updated_at = now()
+     WHERE q.id = v_link.quote_id;
+    PERFORM public.bw_quote_notify(v_link.quote_id, 'quote_declined',
+      coalesce(v_client, 'The client') || ' declined the quote',
+      coalesce(v_title, 'Quote') || coalesce(' · "' || left(v_reason, 140) || '"', ''),
+      jsonb_build_object('kind', 'declined', 'eventTitle', v_title, 'ref', v_link.snapshot ->> 'ref',
+                         'reason', left(v_reason, 140)));
+  END IF;
+  RETURN public.bw_quote_link_view(p_token);
+END;
+$$;
+
+-- 187's five-argument respond, kept: the same call with no option chosen.
+CREATE OR REPLACE FUNCTION public.bw_quote_link_respond(
+  p_token text,
+  p_action text,
+  p_name text DEFAULT NULL,
+  p_reason text DEFAULT NULL,
+  p_version int DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- 261: the six-argument respond checks the stored option.
+  -- 264: a choosable option needs its price, and the quote's tax and deposit as they are now.
+  RETURN public.bw_quote_link_respond(p_token => p_token, p_action => p_action, p_name => p_name,
+                                      p_reason => p_reason, p_version => p_version, p_option => NULL::text);
+END;
+$$;
+
+-- 2. H4 ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_event_booked_subs(p_event_id uuid)
+RETURNS TABLE (request_id uuid, deputy_name text, role text, instrument text, replaces_user_id uuid)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_band uuid;
+BEGIN
+  SELECT e.band_id INTO v_band FROM public.events e WHERE e.id = p_event_id;
+  IF v_band IS NULL THEN RETURN; END IF;
+  -- The band's admins, and the gig's own lineup (not a member left out of it).
+  -- 264 (Codex delta 12-17 H4): a lineup row counts only while its person is
+  -- an active member of the band (231 keeps the rows of who left).
+  IF NOT (public.bw_is_band_admin(v_band, auth.uid())
+          OR (public.bw_is_band_member(v_band, auth.uid())
+              AND EXISTS (SELECT 1 FROM public.event_members em WHERE em.event_id = p_event_id AND em.user_id = auth.uid()))) THEN
+    RETURN;
+  END IF;
+  IF public.bw_event_deputy_hidden(p_event_id) THEN RETURN; END IF;
+  RETURN QUERY
+    SELECT r.id, r.deputy_name, r.role, nullif(btrim(coalesce(d.instrument, '')), ''), r.replaces_user_id
+      FROM public.deputy_requests r
+      LEFT JOIN public.band_deputies d ON d.id = r.deputy_id
+     WHERE r.event_id = p_event_id AND r.status = 'available' AND r.deputy_id IS NOT NULL
+     ORDER BY r.responded_at NULLS LAST, r.created_at;
+END;
+$$;
+
+-- 3. H5 ---------------------------------------------------------------------
+-- 073's read policy, plus: the admins' private notices only while the reader
+-- is an admin of that band. Everything else as before (own rows).
+DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
+CREATE POLICY "notifications_select_own" ON public.notifications
+  AS PERMISSIVE FOR SELECT TO public
+  USING (user_id = auth.uid()
+         AND (coalesce(data ->> 'kind', '') NOT IN ('payout_flagged', 'payout_received', 'join_request')
+              OR (band_id IS NOT NULL AND public.bw_is_band_admin(band_id, auth.uid()))));
+
+-- 4. M1 ---------------------------------------------------------------------
+-- "$200", "€150", "200 CHF": the gig's currency; the band's (254's
+-- bw_payout_note_amount) when the gig has none.
+CREATE OR REPLACE FUNCTION public.bw_payout_note_money(p_amount numeric, p_band_id uuid, p_event_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  c text;
+  n text;
+BEGIN
+  SELECT upper(btrim(e.currency::text)) INTO c FROM public.events e WHERE e.id = p_event_id;
+  IF c IS NULL OR c !~ '^[A-Z]{3}$' THEN
+    RETURN public.bw_payout_note_amount(p_amount, p_band_id);
+  END IF;
+  n := CASE WHEN coalesce(p_amount, 0) = trunc(coalesce(p_amount, 0)) THEN to_char(coalesce(p_amount, 0), 'FM999G999G990')
+            ELSE to_char(p_amount, 'FM999G999G990D00') END;
+  RETURN CASE c WHEN 'USD' THEN '$' || n WHEN 'CAD' THEN '$' || n WHEN 'AUD' THEN '$' || n
+                WHEN 'EUR' THEN '€' || n WHEN 'GBP' THEN '£' || n ELSE n || ' ' || c END;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_payout_note_money(numeric, uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- 254's three payout notices, each with the gig's currency (the rest as 254).
+CREATE OR REPLACE FUNCTION public.bw_trg_payout_sent()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_band uuid;
+  v_title text;
+  v_lang text;
+  v_method text;
+BEGIN
+  IF OLD.paid_at IS NULL AND NEW.paid_at IS NOT NULL THEN
+    INSERT INTO payout_notes AS n (event_id, user_id, paid_by, flagged_at, flag_note, flag_notified_at)
+    VALUES (NEW.event_id, NEW.user_id, v_actor, NULL, NULL, NULL)
+    ON CONFLICT (event_id, user_id) DO UPDATE
+      SET paid_by = EXCLUDED.paid_by, flagged_at = NULL, flag_note = NULL, flag_notified_at = NULL;
+
+    SELECT e.band_id, nullif(btrim(e.title::text), '') INTO v_band, v_title FROM events e WHERE e.id = NEW.event_id;
+    IF v_band IS NOT NULL AND (v_actor IS NULL OR v_actor <> NEW.user_id) THEN
+      v_lang := public.bw_payout_note_lang(NEW.user_id);
+      v_method := CASE NEW.paid_method
+        WHEN 'zelle' THEN 'Zelle' WHEN 'venmo' THEN 'Venmo' WHEN 'cashapp' THEN 'Cash App' WHEN 'paypal' THEN 'PayPal'
+        WHEN 'interac' THEN 'Interac' WHEN 'bizum' THEN 'Bizum' WHEN 'satispay' THEN 'Satispay' WHEN 'revolut' THEN 'Revolut'
+        WHEN 'wise' THEN 'Wise' WHEN 'payid' THEN 'PayID' WHEN 'upi' THEN 'UPI' ELSE NULL END;
+      INSERT INTO notifications (user_id, band_id, type, title, body, data, read)
+      VALUES (
+        NEW.user_id, v_band, 'fee_changed',
+        left(public.bw_payout_note_text('sent.title', v_lang, jsonb_build_object(
+          'name', CASE WHEN v_actor IS NULL THEN public.bw_payout_note_text('someone', v_lang)
+                       ELSE public.bw_payout_note_name(v_actor, v_lang, 'someone') END,
+          'amount', public.bw_payout_note_money(NEW.fee, v_band, NEW.event_id))), 255),
+        public.bw_payout_note_text('sent.body', v_lang, jsonb_build_object(
+          'gig', coalesce(v_title, ''),
+          'method', CASE WHEN v_method IS NULL THEN '' WHEN v_title IS NULL THEN v_method ELSE ' · ' || v_method END)),
+        jsonb_build_object('server', true, 'kind', 'payout_sent', 'event_id', NEW.event_id, 'band_id', v_band,
+                           'channel_id', 'bandwith_finance', 'tag', 'payout-' || NEW.event_id),
+        false);
+    END IF;
+  ELSIF NEW.paid_at IS NULL AND OLD.paid_at IS NOT NULL THEN
+    UPDATE payout_notes n SET paid_by = NULL WHERE n.event_id = NEW.event_id AND n.user_id = NEW.user_id;
+  END IF;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  -- Never block the payout itself.
+  RAISE WARNING 'bw_trg_payout_sent: %', SQLERRM;
+  RETURN NULL;
+END;
+$$;
+
+-- "Received" by the member: the flag goes; the admin who sent it is told, quietly.
+CREATE OR REPLACE FUNCTION public.bw_trg_payout_received()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_by uuid;
+  v_band uuid;
+  v_title text;
+  v_fee numeric;
+  v_lang text;
+BEGIN
+  IF NEW.confirmed_by IS NULL OR NEW.confirmed_by <> NEW.user_id THEN
+    RETURN NULL;
+  END IF;
+  UPDATE payout_notes n SET flagged_at = NULL, flag_note = NULL, flag_notified_at = NULL
+   WHERE n.event_id = NEW.event_id AND n.user_id = NEW.user_id
+  RETURNING n.paid_by INTO v_by;
+  IF v_by IS NULL OR v_by = NEW.user_id THEN
+    RETURN NULL;
+  END IF;
+  SELECT e.band_id, nullif(btrim(e.title::text), '') INTO v_band, v_title FROM events e WHERE e.id = NEW.event_id;
+  IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band, v_by) THEN
+    RETURN NULL;
+  END IF;
+  v_fee := coalesce(NEW.amount, (SELECT em.fee FROM event_members em WHERE em.event_id = NEW.event_id AND em.user_id = NEW.user_id));
+  v_lang := public.bw_payout_note_lang(v_by);
+  INSERT INTO notifications (user_id, band_id, type, title, body, data, read)
+  VALUES (
+    v_by, v_band, 'payment_received',
+    left(public.bw_payout_note_text('received.title', v_lang, jsonb_build_object(
+      'name', public.bw_payout_note_name(NEW.user_id, v_lang, 'member'),
+      'amount', public.bw_payout_note_money(v_fee, v_band, NEW.event_id))), 255),
+    coalesce(v_title, ''),
+    jsonb_build_object('server', true, 'kind', 'payout_received', 'event_id', NEW.event_id, 'user_id', NEW.user_id,
+                       'band_id', v_band, 'channel_id', 'bandwith_finance'),
+    false);
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_payout_received: %', SQLERRM;
+  RETURN NULL;
+END;
+$$;
+
+-- "I haven't received this": the member's own payout of a gig already played.
+CREATE OR REPLACE FUNCTION public.bw_flag_payout(p_event_id uuid, p_note text DEFAULT NULL)
+RETURNS timestamptz
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_me uuid := auth.uid();
+  v_fee numeric;
+  v_band uuid;
+  v_date date;
+  v_title text;
+  v_note text := nullif(left(btrim(coalesce(p_note, '')), 200), '');
+  v_last timestamptz;
+  v_at timestamptz := now();
+BEGIN
+  IF v_me IS NULL THEN
+    RAISE EXCEPTION 'Sign in to ask about a payout' USING ERRCODE = '42501';
+  END IF;
+  SELECT em.fee, e.band_id, e.event_date, nullif(btrim(e.title::text), '')
+    INTO v_fee, v_band, v_date, v_title
+    FROM event_members em JOIN events e ON e.id = em.event_id
+   WHERE em.event_id = p_event_id AND em.user_id = v_me
+     AND lower(coalesce(em.status::text, '')) = 'confirmed'
+     AND coalesce(em.fee, 0) > 0
+     AND e.band_id IS NOT NULL
+     AND lower(coalesce(e.status::text, '')) IN ('confirmed', 'completed');
+  IF NOT FOUND OR NOT public.bw_is_band_member(v_band, v_me) THEN
+    RAISE EXCEPTION 'No payout of yours on this gig' USING ERRCODE = 'P0002';
+  END IF;
+  -- Played (the day after, as everywhere: the band's day can be behind UTC).
+  IF v_date IS NULL OR v_date > (now() AT TIME ZONE 'utc')::date THEN
+    RAISE EXCEPTION 'The gig has not been played yet' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM payout_receipts r WHERE r.event_id = p_event_id AND r.user_id = v_me) THEN
+    RAISE EXCEPTION 'This payout is already closed' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT n.flag_notified_at INTO v_last FROM payout_notes n WHERE n.event_id = p_event_id AND n.user_id = v_me;
+  INSERT INTO payout_notes AS n (event_id, user_id, flagged_at, flag_note)
+  VALUES (p_event_id, v_me, v_at, v_note)
+  ON CONFLICT (event_id, user_id) DO UPDATE SET flagged_at = EXCLUDED.flagged_at, flag_note = coalesce(EXCLUDED.flag_note, n.flag_note);
+
+  -- The band's admins, at most once a day for the same payout.
+  IF v_last IS NULL OR v_last < v_at - interval '20 hours' THEN
+    INSERT INTO notifications (user_id, band_id, type, title, body, data, read)
+    SELECT bm.user_id, v_band, 'payment_due',
+           left(public.bw_payout_note_text('flag.title', l.lang, jsonb_build_object(
+             'name', public.bw_payout_note_name(v_me, l.lang, 'member'),
+             'amount', public.bw_payout_note_money(v_fee, v_band, p_event_id))), 255),
+           public.bw_payout_note_text('flag.body', l.lang, jsonb_build_object(
+             'gig', concat_ws(' · ', v_title, to_char(v_date, 'YYYY-MM-DD')),
+             'note', CASE WHEN v_note IS NULL THEN '' ELSE ' “' || v_note || '”' END)),
+           jsonb_build_object('server', true, 'kind', 'payout_flagged', 'event_id', p_event_id, 'user_id', v_me,
+                              'band_id', v_band, 'channel_id', 'bandwith_finance', 'tag', 'payout-flag-' || p_event_id || '-' || v_me),
+           false
+      FROM (SELECT DISTINCT bm0.user_id FROM band_members bm0
+             WHERE bm0.band_id = v_band AND bm0.role::text = 'admin'
+               AND coalesce(bm0.is_active, true) AND bm0.user_id IS NOT NULL AND bm0.user_id <> v_me) bm
+      CROSS JOIN LATERAL (SELECT public.bw_payout_note_lang(bm.user_id) AS lang) l;
+    UPDATE payout_notes n SET flag_notified_at = v_at WHERE n.event_id = p_event_id AND n.user_id = v_me;
+  END IF;
+  RETURN v_at;
+END;
+$$;
+
+-- 5. M2 ---------------------------------------------------------------------
+-- 262's trigger, plus: a residency summary (250's bw_series_notify) keeps
+-- its own words.
+DROP TRIGGER IF EXISTS bw_notifications_server_text ON public.notifications;
+CREATE TRIGGER bw_notifications_server_text
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN ((NEW.type IN ('event_cancelled', 'event_confirmed', 'event_update', 'member_joined', 'member_left',
+                      'fee_changed', 'payment_received', 'setlist_updated')
+         AND NEW.data ->> 'server' = 'true'
+         -- 262: 254's payout notices are written in the recipient's language already.
+         AND coalesce(NEW.data ->> 'kind', '') NOT IN ('payout_sent', 'payout_received')
+         -- 264: so is a residency's summary (250).
+         AND coalesce(NEW.data ->> 'series_summary', '') <> 'true')
+        OR NEW.type = 'invite_received')
+  EXECUTE FUNCTION public.bw_trg_server_notification_text();
+
+-- 6. H6 ---------------------------------------------------------------------
+-- 255's read policy on the bucket, plus: a member reads an object only while
+-- its row is there (ref = sb://band-files/<band id>/<file>, the object's name
+-- after the prefix). The band's admins read every object of their band.
+CREATE INDEX IF NOT EXISTS band_files_ref_idx ON public.band_files (ref);
+DROP POLICY IF EXISTS bw_band_files_member_select ON storage.objects;
+CREATE POLICY bw_band_files_member_select ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'band-files'
+    AND (storage.foldername(name))[1] = ANY (public.bw_my_band_ids())
+    AND (public.bw_is_band_admin(((storage.foldername(name))[1])::uuid)
+         OR EXISTS (SELECT 1 FROM public.band_files f WHERE f.ref = 'sb://band-files/' || storage.objects.name))
+  );
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;

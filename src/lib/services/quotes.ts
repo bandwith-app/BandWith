@@ -949,6 +949,48 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
   return run;
 };
 
+/**
+ * "Confirm as Gig" on a quote's date in the calendar (Event Detail). Codex
+ * delta 12-17 (H8): a quote the client accepted goes through the shared step
+ * first (bw_quote_confirm_gig, 168 / 261), so the gig takes the accepted total
+ * and currency (an option the client chose changed them); a direct status
+ * update would confirm it at the old fee, and the step only acts on a date
+ * still tentative. A date with no accepted quote is confirmed as before and
+ * its quote marked accepted. Returns the gig's event type.
+ */
+export const confirmQuoteEventAsGig = async (ev: {
+  eventId: string;
+  quoteId?: string | null;
+  eventType?: string | null;
+}): Promise<{ eventType: string }> => {
+  const nextEventType = ev.eventType && ev.eventType !== 'quote' && ev.eventType !== 'rehearsal' ? ev.eventType : 'gig';
+  const { data: linked, error: linkedErr } = await supabase
+    .from('quotes')
+    .select('id, status')
+    .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}${ev.quoteId ? `,id.eq.${ev.quoteId}` : ''}`);
+  if (linkedErr) throw linkedErr;
+  const accepted = ((linked || []) as Array<{ id: string; status?: string | null }>).find(
+    (q) => String(q.status || '').toLowerCase() === 'accepted',
+  );
+  if (accepted) {
+    const { error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: accepted.id });
+    if (error) throw error;
+  }
+  const { error: eventErr } = await supabase
+    .from('events')
+    .update({ status: 'confirmed', event_type: nextEventType })
+    .eq('id', ev.eventId);
+  if (eventErr) throw eventErr;
+  if (!accepted) {
+    // Update linked quote if present
+    await supabase
+      .from('quotes')
+      .update({ status: 'accepted', responded_at: new Date().toISOString(), response_type: 'accepted' })
+      .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
+  }
+  return { eventType: nextEventType };
+};
+
 export type DepositMethod = 'transfer' | 'cash' | 'other';
 
 export interface QuoteDepositResult {

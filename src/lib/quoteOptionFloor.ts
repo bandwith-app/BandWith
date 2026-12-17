@@ -21,3 +21,16 @@ export function firstOptionBelowExtras(options: readonly { grossFee: number }[],
     return fee > 0 && cents(fee) < cents(extras);
   });
 }
+
+/**
+ * Codex delta 12-17 (B1): the index of the first option with no price (0, empty
+ * or not a number), or -1. A client who accepted it would hold a $0 record
+ * while the band's quote kept its own total, so it is never saved or sent
+ * (the server refuses it too, 264).
+ */
+export function firstUnpricedOption(options: readonly { grossFee?: number | null }[]): number {
+  return options.findIndex((o) => {
+    const fee = Number(o.grossFee);
+    return !Number.isFinite(fee) || cents(fee) <= 0;
+  });
+}

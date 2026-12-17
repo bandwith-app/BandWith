@@ -104,6 +104,10 @@
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
 -- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
+-- 264 (Codex delta 12-17, B1 B2 H4 H5 M1 M2: a line of each body it re-creates, 261's respond,
+-- 253's booked subs, 254's three payout notices, and its new bw_payout_note_money; the read policy
+-- of notifications, 255's read policy on the band-files bucket and 262's trigger, read with
+-- pg_get_expr / pg_get_triggerdef),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -292,6 +296,12 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
+  ('264', 'bw_quote_link_respond', '264: a choosable option needs its price, and the quote''s tax and deposit as they are now.'),
+  ('264', 'bw_event_booked_subs', 'OR (public.bw_is_band_member(v_band, auth.uid())'),
+  ('264', 'bw_trg_payout_sent', 'public.bw_payout_note_money(NEW.fee, v_band, NEW.event_id)'),
+  ('264', 'bw_trg_payout_received', 'public.bw_payout_note_money(v_fee, v_band, NEW.event_id)'),
+  ('264', 'bw_flag_payout', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
+  ('264', 'bw_payout_note_money', 'RETURN public.bw_payout_note_amount(p_amount, p_band_id);'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -370,7 +380,8 @@ source(m, pr) AS (VALUES
   ('262', '#691'),
   ('259', '#682'),
   ('260', '#684'),
-  ('261', '#683')
+  ('261', '#683'),
+  ('264', '#000')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -712,7 +723,16 @@ FROM (VALUES
   ('261', EXISTS (SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos(src, 'BW223') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_band_currency' AND tg.tgrelid = to_regclass('public.events')),
-          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events')
+          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events'),
+  -- 264 (Codex delta 12-17): five bodies (markers above), the admins' notices for current admins only, residency summaries untranslated.
+  ('264', EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'notifications_select_own' AND pl.polrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'join_request') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'series_summary') > 0)
+          AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select' AND pl.polrelid = to_regclass('storage.objects')
+                      AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'band_files') > 0)
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_note_money'),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
