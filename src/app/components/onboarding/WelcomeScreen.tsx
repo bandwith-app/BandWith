@@ -92,10 +92,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   return (
     <div
       // `bw-welcome*`: the column of a computer window (onboarding-desktop.css)
-      // and what steps aside on a short screen (welcome-short.css).
+      // and the arrangement on the iPhone Duo (welcome-short.css).
       className="bw-welcome min-h-[100dvh] bg-accent text-accent-foreground flex flex-col relative"
       style={{ paddingTop: 'var(--safe-top)' }}
-      data-sub={deputyBand ? '' : undefined}
     >
       <div
         className="bw-welcome-body flex-1 flex flex-col gap-6 px-4 pt-4"
