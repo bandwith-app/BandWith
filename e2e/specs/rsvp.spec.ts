@@ -140,9 +140,10 @@ test.describe('the answer is in reach without scrolling', () => {
     // The suite closes the urgent pop-up as the app opens: let it wait instead.
     await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
     await app.page.reload();
-    const urgent = app.page.getByRole('alertdialog').filter({ hasText: app.t('Urgent') });
+    // UX audit B-15: "Urgent" only within 7 days; the pop-up always has Answer.
+    const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
     await expect(urgent).toBeVisible({ timeout: 20_000 });
-    await urgent.getByRole('button', { name: app.t('CONFIRM'), exact: true }).click();
+    await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();
     const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: SEED.wedding }))) });
     await expect(sheet).toBeVisible();
     await app.settle();

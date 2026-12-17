@@ -879,7 +879,7 @@ const business: AreaText = {
             "Tocca **Aggiungi entrata** o **Aggiungi spesa**.",
           ],
         },
-        { type: "p", text: "I totali e **Attività recenti** si aggiornano subito. Ogni entrata che aggiungi manda agli admin della band una notifica “Pagamento ricevuto”." },
+        { type: "p", text: "I totali e **Attività recenti** si aggiornano subito. Ogni entrata che aggiungi manda agli admin della band una notifica “Pagamento ricevuto”. I musicisti di quel gig vedono “Il cliente ha pagato” il gig, con **Apri il gig**: il loro compenso lo salda comunque l’admin." },
       ],
     },
     {
