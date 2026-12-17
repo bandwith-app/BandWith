@@ -229,6 +229,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setStandbyState(on);
   }, []);
   const leads = isLeader && !standby;
+  /** "Leads now", for handlers set up once (presence): an admin on standby may lead but doesn't. */
+  const leadsRef = useRef(leads);
+  leadsRef.current = leads;
+  /** Says this phone's presence again (who leads now), while it is on the channel. */
+  const retrackRef = useRef<(() => void) | null>(null);
   const canEdit = leads && (canEditOpt ?? true);
   /** First names on the channel by client id (presence and the leader's beat, C-4). */
   const [names, setNames] = useState<Readonly<Record<string, string>>>({});
@@ -895,6 +900,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     if (!live || !eventId) return;
     /** This channel joined (SUBSCRIBED); unasked sends wait for it. */
     let joined = false;
+    // Presence says who leads now (Codex audit 12-17, 03 #5): an admin on standby may lead but
+    // doesn't, and said "lead" all the same; with the leader gone the members kept following.
+    // Said again whenever it changes (below). (Released apps still read "lead" from presence.)
+    const trackLead = () => {
+      void channelRef.current?.track({ lead: leadsRef.current, ...(myNameRef.current ? { name: myNameRef.current } : {}) }).catch(() => {});
+    };
     const channel = supabase.channel(stageTopic(eventId), {
       config: { private: true, broadcast: { self: false }, presence: { key: clientId } },
     });
@@ -1048,6 +1059,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         const joined = msg?.key;
         if (joined) presenceGoneRef.current.delete(joined);
         if (joined && msg?.newPresences?.some((p) => p?.lead === true)) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
+        // It says it no longer leads (went to standby, its lead taken): not a leader here.
+        else if (joined && msg?.newPresences?.length) setRtLeaders((s) => (s.has(joined) ? new Set([...s].filter((k) => k !== joined)) : s));
         // (A reopened leader's next state is taken by receive: a leader not heard before.)
         // The click's or the playhead's leader (re)joined while this phone has no measure of its
         // clock (its clock channel late, say): ping now, not at the next, backed-off, retry.
@@ -1060,15 +1073,16 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           }
         }
         // A running click of ours reaches late arrivals too.
-        if (clickRef.current?.from === clientId && clickRef.current.on && isLeader) {
+        // Only the phone that leads now: a standby admin's own click stays theirs (Codex audit 12-17, 03 #3).
+        if (clickRef.current?.from === clientId && clickRef.current.on && leadsRef.current) {
           void channel.send({ type: 'broadcast', event: CLICK_EVENT, payload: clickWire(clickRef.current) });
         }
         // …and the playhead (Follow the tempo), so a late phone lands on the right bar.
-        if (isLeader && playheadRef.current?.from === clientId && playheadRef.current.on) {
+        if (leadsRef.current && playheadRef.current?.from === clientId && playheadRef.current.on) {
           void channel.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: playheadRef.current });
         }
         // …and a count-in still running: the late phone joins on the right beat.
-        if (isLeader && countInRef.current?.from === clientId && countInRef.current.on) {
+        if (leadsRef.current && countInRef.current?.from === clientId && countInRef.current.on) {
           void channel.send({ type: 'broadcast', event: COUNTIN_EVENT, payload: countInRef.current });
         }
         // So does the rehearsal session (timer) the leader runs.
@@ -1106,11 +1120,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           refusedRef.current.clear();
           releaseRef.current();
         }
-        if (status === 'SUBSCRIBED') {
-          // (Released apps still read "lead" from presence; this app no longer trusts it.)
-          void channel.track({ lead: isLeader, ...(myNameRef.current ? { name: myNameRef.current } : {}) }).catch(() => {});
-        }
+        if (status === 'SUBSCRIBED') trackLead();
       });
+    retrackRef.current = () => {
+      if (joined) trackLead();
+    };
     // Once it has led: "still leading", so members hold Bluetooth states back.
     // Only while joined: off it, supabase-js would post the beat over HTTP.
     const beat = setInterval(() => {
@@ -1139,6 +1153,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       }
       clearInterval(beat);
       clearTimeout(quietTimer.current);
+      retrackRef.current = null;
       channelRef.current = null;
       liveLeadRef.current.clear();
       refusedRef.current.clear();
@@ -1152,6 +1167,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       void supabase.removeChannel(clock);
     };
   }, [live, eventId, clientId, isLeader, receive, receiveClick, receivePlayhead, receiveCountIn, syncWith, rememberName]);
+
+  // Standby, the lead taken or given up: presence says so at once.
+  useEffect(() => {
+    retrackRef.current?.();
+  }, [leads]);
 
   /** The rows after a song added on stage, while `current` (the songs loaded) doesn't have its row yet. */
   const baseRows = useCallback((current: readonly { id?: string }[]): StoredRow[] | null => {
@@ -1678,6 +1698,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * Take the lead (C-3): this admin's phone leads from now on, from the song
    * the band is on; the leader before it goes to standby when the state lands.
    */
+  const takeoverRef = useRef(false);
   const takeLead = useCallback(() => {
     if (!isLeader) return;
     setStandby(false);
@@ -1685,7 +1706,17 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setPeekState(FOLLOWING);
     peekFromRef.current = undefined;
     send({ songId: songId ?? ordered[index]?.id ?? null, order });
+    takeoverRef.current = true;
   }, [isLeader, setStandby, setPeekState, send, songId, ordered, index, order]);
+  // The takeover over Bluetooth too (Codex audit 12-17, 03 #2): `send` above ran with this render's
+  // Bluetooth, a follower's, which serves nothing. Once this phone leads, its state goes out there
+  // (before Bluetooth is up as leader it waits and is served first, instead of "leading nothing").
+  useEffect(() => {
+    if (!leads || !takeoverRef.current) return;
+    takeoverRef.current = false;
+    const own = lastRef.current;
+    if (own && own.from === clientId) blePublish(own);
+  }, [leads, blePublish, clientId]);
 
   // Named once the name is in (presence or the new leader's beat), the same object until then.
   const leadTakenName = leadTaken ? names[leadTaken.by] ?? null : null;

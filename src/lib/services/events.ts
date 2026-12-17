@@ -681,6 +681,29 @@ export const inviteToEvent = async (
   }
 };
 
+/**
+ * The event's day and start time as they are now (coalesce(event_date, date), start_time), for an
+ * answer given offline: a yes for Friday must not confirm a gig moved to Saturday since (Codex
+ * audit 12-17; 258 asks everyone again for a new date). `data` is null when the event is gone.
+ */
+export const getEventWhen = async (
+  eventId: string
+): Promise<{ data: { date: string | null; startTime: string | null } | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('event_date, date, start_time')
+      .eq('id', eventId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return { data: null, error: null };
+    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null };
+    return { data: { date: row.event_date || row.date || null, startTime: row.start_time ?? null }, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
 export const respondToEventInvite = async (
   eventMemberId: string,
   status: 'confirmed' | 'declined' | 'maybe'

@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["inscription", "s’inscrire", "nouveau compte", "créer un compte", "commencer", "accueil"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **J’ai un code d’invitation** (un groupe t’a invité à le rejoindre)." },
-        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et J’ai un code d’invitation." },
+        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **Rejoindre mon groupe (invitation ou e-mail)** (un groupe t’a invité à le rejoindre)." },
+        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et Rejoindre mon groupe (invitation ou e-mail)." },
         {
           type: "steps",
           items: [
@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Pas d’e-mail ? Regarde dans tes spams, puis touche **Envoyer un nouveau code**. Le bouton devient **Nouveau code envoyé** et le code précédent ne fonctionne plus.",
           ],
         },
+        { type: "p", text: "Tu as fermé l’app avant de saisir le code ? Connecte-toi avec ton e-mail et ton mot de passe comme d’habitude : l’app te demande le code là, et **Envoyer un nouveau code** fonctionne tout de suite." },
         { type: "note", tone: "tip", text: "L’e-mail contient aussi un lien qui confirme ton adresse. Ouvre-le sur l’appareil où tu t’es inscrit : un lien ouvert sur un autre appareil ne peut pas y terminer l’inscription." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Touche **Continuer avec Google** ou **Continuer avec Apple** si c’est ainsi que tu t’es inscrit.",
             "Sinon, saisis ton **E-mail** et ton **Mot de passe**. Touche le bouton en forme d’œil pour **Afficher le mot de passe** pendant la saisie.",
             "Touche **Se connecter**.",
-            "Si l’app demande **Activer Face ID ?** (ou l’empreinte), touche **Activer Face ID** pour te connecter plus vite la prochaine fois, ou **Pas maintenant** (voir [[quick-sign-in]]).",
+            "Une fois connecté, l’app peut demander **Activer Face ID ?** (ou l’empreinte) : touche **Activer Face ID** pour te connecter plus vite la prochaine fois, ou **Pas maintenant** (voir [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Si la connexion rapide est activée sur cet appareil, un grand bouton **Utiliser Face ID** (ou empreinte) se trouve sous **Se connecter** : touche-le au lieu de saisir ton mot de passe." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quand la connexion ne marche pas",
           items: [
             "**Saisis ton e-mail et ton mot de passe** : l’un des deux champs est vide.",
-            "Mauvais mot de passe : touche **Mot de passe oublié ?** sous le champ du mot de passe (voir [[forgot-password]]).",
+            "**E-mail ou mot de passe incorrect.** : vérifie les deux. Tu t’es inscrit avec Google ou Apple ? Ce compte n’a pas de mot de passe : utilise **Continuer avec Google** ou **Continuer avec Apple**. Ou touche **Mot de passe oublié ?** sous le champ du mot de passe (voir [[forgot-password]]).",
+            "E-mail pas encore confirmé : l’app affiche **Consulte tes e-mails** et demande le code à 6 chiffres que nous t’avons envoyé. Saisis-le, ou touche **Envoyer un nouveau code** (voir [[confirm-your-email]]).",
             "Une connexion Google ou Apple annulée, ou un lien e-mail expiré, indique ce qui n’a pas marché : dans l’app sur l’écran de connexion, sur le web sur un écran à part avec **Retour à la connexion**. Réessaie.",
             "**Impossible de charger tes groupes** : tu es connecté, mais l’app n’a pas pu charger tes groupes (pas de connexion, erreur serveur, app pas à jour). Tes groupes ne risquent rien. Touche **Réessayer**, ou mets BandWith à jour.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Sur l’écran de connexion, touche **Mot de passe oublié ?**.",
-            "Sur **Réinitialiser le mot de passe**, saisis l’**E-mail** de ton inscription et touche **Envoyer le lien**.",
-            "Ouvre l’e-mail et touche le lien. Il reste valable une heure.",
+            "Sur **Réinitialiser le mot de passe**, vérifie l’**E-mail** (celui saisi sur l’écran de connexion est déjà là) et touche **Envoyer le lien**.",
+            "Ouvre l’e-mail sur le même téléphone, la même tablette ou le même ordinateur et touche le lien. Il reste valable une heure.",
             "L’app s’ouvre sur **Choisis un nouveau mot de passe**. Saisis un **Nouveau mot de passe** d’au moins 8 caractères, puis le même dans **Confirme le mot de passe**.",
             "Touche **Enregistrer**. Sur **Mot de passe mis à jour**, touche **Continuer**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "empreinte digitale", "biométrie", "connexion rapide"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "La connexion rapide est proposée sur l’écran de connexion quand tu te connectes avec ton e-mail et ton mot de passe. Elle garde un jeton de connexion dans le stockage sécurisé du téléphone (Trousseau ou Keystore), jamais ton mot de passe." },
+        { type: "p", text: "La connexion rapide est proposée juste après ta connexion avec ton e-mail et ton mot de passe, jamais avant que le mot de passe soit vérifié. Elle garde un jeton de connexion dans le stockage sécurisé du téléphone (Trousseau ou Keystore), jamais ton mot de passe." },
         {
           type: "steps",
           items: [
             "Sur l’écran de connexion, saisis ton e-mail et ton mot de passe, puis touche **Se connecter**.",
-            "Quand **Connexion plus rapide** demande **Activer Face ID ?** (ou **Activer l’empreinte ?**), touche **Activer Face ID**.",
+            "Une fois connecté, **Connexion plus rapide** demande **Activer Face ID ?** (ou **Activer l’empreinte ?**) : touche **Activer Face ID**.",
             "La prochaine fois, touche **Utiliser Face ID** sur l’écran de connexion.",
           ],
         },
@@ -341,7 +343,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **J’ai un code d’invitation**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Attends **Vérification du code…**. L’invitation affiche **Tu es invité**, le groupe, ses membres et ses concerts de l’année, ainsi que qui t’a invité et avec quel rôle.",
             "Touche **Accepter et continuer**. Pour refuser, touche **Refuser l’invitation**.",
             "Sur **Rejoindre**, inscris-toi avec Google, Apple ou ton e-mail et un mot de passe. Si l’adresse a déjà un compte, saisis son mot de passe : l’app te connecte.",
@@ -349,10 +351,10 @@ const basics: AreaText = {
             "Sur **Tu rejoins**, touche **Rejoindre** suivi du nom du groupe. L’app s’ouvre sur le groupe.",
           ],
         },
-        { type: "note", tone: "tip", text: "Utilise l’adresse à laquelle l’invitation a été envoyée. Une invitation destinée à une autre adresse ne peut pas être acceptée depuis ton compte." },
+        { type: "note", tone: "tip", text: "Utilise l’adresse à laquelle l’invitation a été envoyée. Connecté avec une autre adresse (le Hide My Email d’Apple, par exemple) ? Depuis le lien d’invitation, demande à rejoindre avec l’adresse que tu utilises : les admins du groupe reçoivent une **Demande pour rejoindre**, tu vois **En attente de l’accord d’un admin**, et tu es dedans dès que l’un d’eux touche **Accepter**. Ou déconnecte-toi et utilise l’adresse invitée." },
         { type: "p", text: "Inscrit sans le lien ? Sur **Qu’est-ce qui t’amène ?**, choisis **Rejoindre mon groupe** et touche **Continuer**. Colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**. Pas encore d’invitation : touche **Demander au leader** pour lui envoyer ton e-mail, puis **Vérifier à nouveau** une fois qu’il t’a invité." },
         { type: "note", tone: "tip", text: "Tu es dans le groupe dès que ton compte est prêt. Si tu fermes l’app avant le dernier écran, le groupe est déjà là quand tu la rouvres." },
-        { type: "p", text: "Si l’adhésion échoue (invitation expirée, autre e-mail), l’app reste sur le dernier écran et explique pourquoi. Le bouton devient **Réessayer**." },
+        { type: "p", text: "Si l’adhésion échoue (invitation expirée, pas de connexion), l’app reste sur le dernier écran et explique pourquoi. Le bouton devient **Réessayer**." },
         { type: "p", text: "Les admins peuvent partager un code d’invitation au lieu d’un e-mail : sur **Membres du groupe**, l’invitation affiche **Copier le code** et **Partager**. La personne installe BandWith, s’inscrit et colle le code." },
       ],
     },
@@ -368,7 +370,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran d’accueil, touche **J’ai un code d’invitation**, puis **Pas de code ? Chercher par e-mail**.",
+            "Sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**.",
             "Sur **Trouve ton invitation**, saisis l’**E-mail** auquel l’invitation a été envoyée et touche **Trouver l’invitation**.",
             "Si l’app affiche **Invitation trouvée**, touche **Créer un compte**, ou **J’ai déjà un compte** pour te connecter. Utilise cette même adresse.",
             "Une fois connecté, la carte d’invitation sur **Qu’est-ce qui t’amène ?** (ou sur l’accueil) montre le groupe : touche **Rejoindre** ([[accept-a-band-invite]]).",
@@ -543,7 +545,7 @@ const basics: AreaText = {
           head: ["Ligne", "Qui la voit", "Son bouton"],
           rows: [
             ["**Devis accepté – crée le concert**", "Les admins, quand un client accepte un devis, jusqu’à ce que le concert soit créé", "**Créer le concert** ouvre le devis"],
-            ["**Date confirmée**", "Les membres, quand un client accepte un devis : le jour, l’heure et le lieu", "**Compris** retire la ligne, sur tous tes appareils"],
+            ["**Date confirmée**", "Les membres, quand un client accepte un devis : le groupe, le jour, l’heure et le lieu", "**Compris** retire la ligne, sur tous tes appareils"],
             ["**Tu en es ?**", "Les musiciens prévus qui n’ont pas encore répondu", "**Répondre** ouvre le concert ou la répétition"],
             ["**Concert possible**", "Les musiciens à qui on a demandé de garder une date libre et qui n’ont pas répondu", "**Répondre** ouvre la carte avec **Je suis libre** et **Je ne peux pas**"],
             ["**Paiements à faire**", "Admins, une fois que le client a tout payé", "**Payer** ouvre le cachet et les paiements du concert"],
@@ -1400,8 +1402,8 @@ const basics: AreaText = {
     { q: "Je me suis inscrit mais je n’arrive pas à me connecter.", a: "Un nouveau compte peut devoir confirmer son adresse d’abord. Sur **Consulte tes e-mails**, saisis le code à 6 chiffres reçu par e-mail ; ou ouvre le lien de cet e-mail sur l’appareil où tu as créé le compte, puis connecte-toi. Voir [[confirm-your-email]]." },
     { q: "Face ID (ou l’empreinte) ne marche plus.", a: "Connecte-toi une fois avec ton mot de passe pour réactiver la connexion rapide. Cela arrive après un changement de mot de passe ou quand la connexion enregistrée expire. Voir [[quick-sign-in]]." },
     { q: "Pourquoi l’app demande-t-elle Face ID à chaque démarrage ?", a: "C’est le verrouillage de l’app. Dans les apps pour téléphone et tablette, il se déclenche quand l’app démarre après avoir été fermée. Désactive-le dans **Réglages et compte › Confidentialité et compte › Verrouillage de l’app**. Voir [[app-lock]]." },
-    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **J’ai un code d’invitation** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
-    { q: "Je n’ai pas de code d’invitation.", a: "Touche **J’ai un code d’invitation**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
+    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **Rejoindre mon groupe (invitation ou e-mail)** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
+    { q: "Je n’ai pas de code d’invitation.", a: "Touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
     { q: "Mon invitation est introuvable, ou elle a expiré.", a: "Regarde dans tes spams et vérifie l’adresse saisie. Si elle n’y est toujours pas, demande à l’admin de ton groupe de la renvoyer." },
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },

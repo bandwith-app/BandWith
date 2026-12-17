@@ -21,7 +21,7 @@ import JoinerEmailLookup from './JoinerEmailLookup';
 import JoinerNoInvites from './JoinerNoInvites';
 import JoinMyBand from './JoinMyBand';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
-import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError } from '@/lib/services/invitations';
+import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError, requestJoinWithInvite, joinRequestStatus } from '@/lib/services/invitations';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
 import { DuoAuthLayout } from './DuoAuthLayout';
 import { brandPlan, flowScreen } from './onboardingSteps';
@@ -51,6 +51,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     startOnboarding,
     goToStep,
     completeOnboarding,
+    finishApprovedJoin,
     acceptInviteCode,
     loadInviteData,
     inviteData,
@@ -62,7 +63,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     discardOnboardingBand,
   } = useOnboarding();
 
-  const { isAuthenticated, user, authError } = useAuth();
+  const { isAuthenticated, user, authError, signOut } = useAuth();
 
   // From an invite: join the band as soon as the account exists. The profile
   // and welcome screens still follow, but closing the app before them no
@@ -102,6 +103,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [lookupEmail, setLookupEmail] = useState('');
   // Where "Forgot password?" goes back to.
   const [forgotFrom, setForgotFrom] = useState<'sign-in' | 'flow'>('sign-in');
+  const [forgotEmail, setForgotEmail] = useState('');
   // "Go to dashboard" (creator / solo): one run at a time, and say if it failed.
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
@@ -112,6 +114,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [inviteCodeLoading, setInviteCodeLoading] = useState(false);
   const [inviteCodeError, setInviteCodeError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+  // UX audit E-14: the invite is for another address than the one signed in.
+  const [joinMismatch, setJoinMismatch] = useState<{ invited: string; current: string } | null>(null);
+  // E-14 + 256: this account asked the band's admins to let it in.
+  const [joinRequest, setJoinRequest] = useState<{ id: string; status: 'pending' | 'declined' | 'expired' } | null>(null);
+  const [askingJoin, setAskingJoin] = useState(false);
+  const [checkingJoin, setCheckingJoin] = useState(false);
   const [joining, setJoining] = useState(false);
   // "Join my band" from "What brings you here?" (signed in, no invite link).
   const [joinMyBand, setJoinMyBand] = useState(false);
@@ -229,6 +237,69 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     handleBackToWelcome();
   }, [declining, isAuthenticated, linkToken, handleBackToWelcome]);
 
+  const askToJoin = useCallback(async () => {
+    if (!linkToken || askingJoin) return;
+    setAskingJoin(true);
+    setJoinError(null);
+    try {
+      const r = await requestJoinWithInvite(linkToken);
+      if (r.status === 'member') {
+        await finishApprovedJoin();
+        onComplete();
+        return;
+      }
+      if (r.requestId) setJoinRequest({ id: r.requestId, status: 'pending' });
+    } catch (e) {
+      setJoinError(e instanceof Error && e.name === 'InviteError' ? e.message : t('We couldn’t send your request. Try again.'));
+    } finally {
+      setAskingJoin(false);
+    }
+  }, [linkToken, askingJoin, finishApprovedJoin, onComplete]);
+
+  const checkJoinRequest = useCallback(async (quiet = false) => {
+    if (!joinRequest || joinRequest.status !== 'pending') return;
+    if (!quiet) setCheckingJoin(true);
+    try {
+      const status = await joinRequestStatus(joinRequest.id);
+      if (status === 'approved') {
+        await finishApprovedJoin();
+        onComplete();
+        return;
+      }
+      if (status === 'declined' || status === 'expired' || status === 'cancelled') {
+        setJoinRequest({ id: joinRequest.id, status: status === 'declined' ? 'declined' : 'expired' });
+        setJoinError(status === 'declined'
+          ? t('The band didn’t approve joining with this email. Sign out and use the invited one, or ask an admin to invite this one.')
+          : t('This invite has expired. Ask your band admin for a new one.'));
+      }
+    } finally {
+      if (!quiet) setCheckingJoin(false);
+    }
+  }, [joinRequest, finishApprovedJoin, onComplete]);
+
+  // While waiting on this screen with the app in front: look again every
+  // 20 s, every 60 s after 5 minutes; coming back to the app looks at once.
+  // Stops on approve, decline or expiry (status no longer pending).
+  useEffect(() => {
+    if (joinRequest?.status !== 'pending') return;
+    const started = Date.now();
+    let timer: number | undefined;
+    const schedule = () => {
+      const wait = Date.now() - started > 5 * 60_000 ? 60_000 : 20_000;
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') void checkJoinRequest(true);
+        schedule();
+      }, wait);
+    };
+    schedule();
+    const onVisible = () => { if (document.visibilityState === 'visible') void checkJoinRequest(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [joinRequest?.status, checkJoinRequest]);
+
   const handleComplete = useCallback(async () => {
     // A second tap while the first is still saving would create the band twice.
     if (completingRef.current) return;
@@ -237,12 +308,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       // Joining can fail (expired invite, different email): stay here and say why.
       setJoining(true);
       setJoinError(null);
+      setJoinMismatch(null);
       try {
         await completeOnboarding();
       } catch (e) {
         completingRef.current = false;
         setJoining(false);
         const invitedEmail = inviteData?.email || lookupEmail;
+        if (e instanceof InviteError && e.code === 'invite_email_mismatch' && invitedEmail && user?.email) {
+          setJoinMismatch({ invited: invitedEmail, current: user.email });
+        }
         setJoinError(
           e instanceof InviteError && e.code === 'invite_email_mismatch'
             ? inviteErrorMessage(e.code, invitedEmail || undefined)
@@ -269,7 +344,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       return;
     }
     onComplete();
-  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail]);
+  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email]);
 
   // Welcome screen: validate a pasted invite code or link, then show the invite.
   const handleInviteCodeSubmit = useCallback(
@@ -519,6 +594,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     return duo(
       <ForgotPasswordScreen
         onBack={() => setScreenMode(forgotFrom)}
+        initialEmail={forgotEmail}
       />
     );
   }
@@ -530,8 +606,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         onSuccess={() => {
           // Auth state change will be handled by the useEffect above
         }}
-        onForgotPassword={() => {
+        onForgotPassword={(typed) => {
           setForgotFrom('sign-in');
+          setForgotEmail(typed ?? '');
           setScreenMode('forgot-password');
         }}
         onCreateAccount={() => {
@@ -813,8 +890,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             onBack={() => goToStep(0)}
             onComplete={() => goToStep(2)}
             prefilledEmail={inviteData?.email || lookupEmail}
-            onForgotPassword={() => {
+            onForgotPassword={(typed) => {
               setForgotFrom('flow');
+              setForgotEmail(typed || inviteData?.email || lookupEmail || '');
               setScreenMode('forgot-password');
             }}
             onSignIn={() => setScreenMode('sign-in')}
@@ -841,6 +919,21 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           onComplete={handleComplete}
           joining={joining}
           error={joinError}
+          mismatch={joinMismatch}
+          onAskToJoin={linkToken ? () => void askToJoin() : undefined}
+          asking={askingJoin}
+          request={joinRequest?.status ?? null}
+          onCheckAgain={() => void checkJoinRequest()}
+          checking={checkingJoin}
+          onSwitchAccount={async () => {
+            // Signed out, the joiner flow shows Create account / Sign in again
+            // with the invited address filled in.
+            await signOut();
+            setJoinMismatch(null);
+            setJoinRequest(null);
+            setJoinError(null);
+            goToStep(1);
+          }}
         />
       );
     };

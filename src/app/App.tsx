@@ -29,6 +29,7 @@ import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
 import { lazyScreen } from "./components/ui/lazyLayer";
 
 const AuthenticatedApp = lazyScreen(() => import("./AuthenticatedApp"));
+const QuickSignInOffer = lazyScreen(() => import("./components/onboarding/QuickSignInOffer"));
 const SetNewPasswordScreen = lazyScreen(
   () => import("./components/onboarding/SetNewPasswordScreen")
 );
@@ -438,6 +439,8 @@ export default function App() {
   return (
     <Suspense fallback={<BlackScreen />}>
       <AuthenticatedApp />
+      {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
+      <QuickSignInOffer />
       {/* An invite link opened while signed in (onboarding is not shown). */}
       {inviteToken && (
         <InviteLinkNotice

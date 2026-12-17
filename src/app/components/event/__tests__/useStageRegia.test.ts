@@ -183,6 +183,55 @@ describe('useStageRegia (stage manager mode)', () => {
     );
   });
 
+  // Codex audit 12-17 (03 #1): the stage manager on standby (an admin leads) kept the Regia's
+  // Play: song B's file went to the mixer while the band stayed on song A (the select was only a
+  // peek on that phone). Playing moves the band, so it needs the lead: asked first, played once led.
+  it('on standby, Play asks for the lead first, plays nothing, and plays once this phone leads', async () => {
+    const { result, select, players, rerender } = setup({ leads: false });
+    act(() => result.current.turnOn());
+    await act(async () => {
+      await result.current.play(1);
+    });
+    expect(select).not.toHaveBeenCalled();
+    expect(players[0]?.loaded ?? []).toEqual([]);
+    expect(result.current.leadAsk).toBe(1);
+    // Cancel: nothing waits.
+    act(() => result.current.cancelLeadAsk());
+    expect(result.current.leadAsk).toBeNull();
+    // Play again, the lead taken: song 2 plays and the band moves to it.
+    await act(async () => {
+      await result.current.play(1);
+    });
+    expect(result.current.leadAsk).toBe(1);
+    await act(async () => {
+      rerender({ leads: true });
+    });
+    await waitFor(() => expect(select).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(players[0].loaded).toEqual(['local:sb://song-files/b/audio/2.mp3']));
+    expect(result.current.leadAsk).toBeNull();
+  });
+
+  it('on standby, play/pause asks too; pausing a file already playing never does', async () => {
+    const { result, select, rerender } = setup();
+    act(() => result.current.turnOn());
+    await act(async () => {
+      await result.current.play(0);
+    });
+    expect(result.current.status).toBe('playing');
+    rerender({ leads: false });
+    await act(async () => {
+      await result.current.toggle();
+    });
+    expect(result.current.status).toBe('paused');
+    expect(result.current.leadAsk).toBeNull();
+    select.mockClear();
+    await act(async () => {
+      await result.current.toggle();
+    });
+    expect(result.current.status).toBe('paused');
+    expect(result.current.leadAsk).toBe(0);
+  });
+
   it('a late arrival gets where the song is right now', async () => {
     const { result, bridge: br, players } = setup();
     act(() => result.current.turnOn());
