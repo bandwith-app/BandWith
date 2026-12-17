@@ -24,7 +24,9 @@ for (const role of ['admin', 'member'] as const) {
       await checkWholeScreen(app, `Calendar (${role})`);
     });
 
-    test('@smoke Mark all as read clears the Unread count and the red dots', async ({ app }) => {
+    // UX audit B-16: Mark all read clears everything except what still needs
+    // an answer (unanswered invites and polls stay unread, pinned on top).
+    test('@smoke Mark all as read clears the red dots but keeps what needs an answer', async ({ app }) => {
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).filter({ visible: true }).first().click();
       await expect(app.page.getByRole('heading', { name: app.t('Inbox'), exact: true })).toBeVisible();
       await app.settle();
@@ -33,14 +35,19 @@ for (const role of ['admin', 'member'] as const) {
       const dots = app.page.getByLabel(app.t('Unread'), { exact: true }).filter({ visible: true });
       await expect(unreadFilter).toHaveAccessibleName(new RegExp(`^${app.t('Unread')}\\s*[1-9]`));
       await expect(dots.first()).toBeVisible();
+      const before = await dots.count();
       await markAll.click();
       await expect(markAll).toBeHidden();
-      await expect(dots).toHaveCount(0);
-      await expect(unreadFilter).toHaveAccessibleName(new RegExp(`^${app.t('Unread')}\\s*0?$`));
+      // What is left unread is exactly the "Needs your answer" group.
+      await expect(app.page.getByText(app.t('Needs your answer'), { exact: true }).first()).toBeVisible();
+      await expect.poll(() => dots.count()).toBeLessThan(before);
+      const left = await dots.count();
+      await expect(unreadFilter).toHaveAccessibleName(new RegExp(`^${app.t('Unread')}\\s*${left}$`));
       await app.check('inbox after Mark all as read');
-      // Nothing comes back with the next refresh of the list either.
+      // Nothing else comes back with the next refresh of the list either.
       await unreadFilter.click();
-      await expect(app.page.getByRole('heading', { name: app.t('All caught up'), exact: true })).toBeVisible();
+      await expect(dots).toHaveCount(left);
+      await expect(app.page.getByText(app.t('Other notifications'), { exact: true })).toHaveCount(0);
     });
 
     test('the notifications inbox lists the alerts and opens one', async ({ app }) => {

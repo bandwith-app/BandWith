@@ -54,4 +54,13 @@ describe('createEvent payload', () => {
     await createEvent({ band_id: 'b1', title: 'Club night', currency: '' });
     expect(inserts[1]).not.toHaveProperty('currency');
   });
+
+  // 258: "Only this date" without 195 (rehearsalSkip's fallback, the demo)
+  // made a copy that didn't name its series, so it was a stray one-off.
+  it('sends the series a one-date copy belongs to', async () => {
+    await createEvent({ band_id: 'b1', title: 'Weekly rehearsal', event_type: 'rehearsal', parent_event_id: 'series-1' });
+    expect(inserts[0]).toMatchObject({ band_id: 'b1', parent_event_id: 'series-1' });
+    await createEvent({ band_id: 'b1', title: 'Club night' });
+    expect(inserts[1]).not.toHaveProperty('parent_event_id');
+  });
 });

@@ -21,6 +21,7 @@ import {
   legacyContentFilter,
   mentionsAmong,
   pushAllowed,
+  notMuted,
   resolveChatId,
   senderDisplayName,
   storedAnnouncement,
@@ -921,12 +922,27 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // UX audit B-10: a muted chat keeps its inbox row but no device rings (a
+    // mention still does). Like push off: no device, so the claim settles as
+    // "nothing to deliver" below. A failed lookup rings as before.
+    let mutedIds: string[] = [];
+    if (chatPush && requestChat.chatId && !silent) {
+      const { data: mutedRows, error: mutedError } = await supabase
+        .from('chat_participants')
+        .select('user_id')
+        .eq('chat_id', requestChat.chatId)
+        .eq('muted', true)
+        .in('user_id', ringIds);
+      if (mutedError) console.warn('Muted lookup failed (ringing everyone):', mutedError.message);
+      else mutedIds = (mutedRows || []).map((r: { user_id: string }) => String(r.user_id));
+    }
+
     const { data: tokens, error: tokenError } = await supabase
       .from('push_tokens')
       .select('*')
       // Devices ring only for people who left push on (02 #6); the in-app
       // notification above is kept either way. Silent refreshes aren't alerts.
-      .in('user_id', silent ? ringIds : pushAllowed(ringIds, peopleRows))
+      .in('user_id', silent ? ringIds : notMuted(pushAllowed(ringIds, peopleRows), mutedIds, typeFor))
       .eq('is_active', true);
 
     if (tokenError) {

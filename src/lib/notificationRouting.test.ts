@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { notificationBandId, notificationTarget, notificationTargetLabel } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel } from './notificationRouting';
+
+describe('money notices (UX audit B-12, B-17, W-11)', () => {
+  it('"Your fee changed" opens its gig, with "Open gig"', () => {
+    const t = notificationTarget('fee_changed', { event_id: 'ev-1', new_fee: 250, old_fee: 200 });
+    expect(t).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTargetLabel(t!)).toBe('Open gig');
+  });
+
+  it("the lineup's payment notice opens the gig, the admins' copy opens finance", () => {
+    const member = notificationTarget('payment_received', { event_id: 'ev-1' });
+    expect(member).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTargetLabel(member!)).toBe('Open gig');
+    expect(notificationTarget('payment_received', { event_id: 'ev-1', transaction_id: 'tx', amount: 900, currency: 'USD' })).toEqual({ screen: 'finance' });
+    expect(isLineupPaymentNotice('payment_received', { event_id: 'ev-1' })).toBe(true);
+  });
+
+  it('quotes and the admins\' payment copy are admin-only; the lineup copy and fees are not', () => {
+    expect(isAdminOnlyNotice('quote_accepted', { quote_id: 'q' })).toBe(true);
+    expect(isAdminOnlyNotice('payment_received', { transaction_id: 'tx', amount: 1 })).toBe(true);
+    expect(isAdminOnlyNotice('payment_received', { event_id: 'ev-1' })).toBe(false);
+    expect(isAdminOnlyNotice('fee_changed', { event_id: 'ev-1' })).toBe(false);
+    expect(isAdminOnlyNotice('event_invite', { event_id: 'ev-1' })).toBe(false);
+  });
+});
 
 describe('notificationTarget', () => {
   it('opens the event of a confirmed rehearsal', () => {
