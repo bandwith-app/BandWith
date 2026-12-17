@@ -543,7 +543,7 @@ const basics: AreaText = {
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
           rows: [
             ["**Angebot angenommen – Gig erstellen**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig erstellt ist", "**Gig erstellen** öffnet das Angebot"],
-            ["**Termin bestätigt**", "Mitglieder, wenn ein Kunde ein Angebot annimmt: Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
+            ["**Termin bestätigt**", "Mitglieder, wenn ein Kunde ein Angebot annimmt: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
             ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Bezahlen** öffnet Gage und Auszahlungen des Gigs"],

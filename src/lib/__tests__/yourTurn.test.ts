@@ -185,3 +185,23 @@ describe('yourTurn', () => {
     });
   });
 });
+
+describe('"None of these work" is an answer (Codex audit 12-17 #10)', () => {
+  const poll = {
+    id: 'p',
+    title: 'Next rehearsal',
+    status: 'polling',
+    invited_user_ids: [ME, 'u2', 'u3'],
+    options: [{ has_voted: false, votes: [{ user_id: 'u2' }] }],
+    declined_all: true,
+    unavailable: [{ user_id: ME }],
+  };
+  it('an admin who said none work is offered Lock in, not asked to vote', () => {
+    const items = yourTurn(base({ polls: [poll] }));
+    expect(items.some((i) => i.kind === 'vote')).toBe(false);
+    expect(items.find((i) => i.kind === 'lock')).toMatchObject({ pollId: 'p', voted: 2, invited: 3 });
+  });
+  it('a member who said none work has nothing left to do', () => {
+    expect(yourTurn(base({ isAdmin: false, polls: [poll] }))).toEqual([]);
+  });
+});
