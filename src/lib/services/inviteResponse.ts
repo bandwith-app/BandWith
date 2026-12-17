@@ -3,6 +3,7 @@ import { t } from '@/lib/i18n';
 import { respondToEventInvite } from './events';
 import { answerResidency } from './residency';
 import { residencyErrorText } from '@/lib/residency';
+import { forgetWaitingAnswers } from '@/lib/offline/rsvpQueue';
 
 /** The answer was not saved; the message is translated and safe to show. */
 export class InviteResponseError extends Error {}
@@ -29,10 +30,13 @@ export const respondToOwnInvite = async (
   if (error) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
   if (!membership) throw new InviteResponseError(t('You are no longer on this event, so there is nothing to answer.'));
   const previous = membership.status ? String(membership.status) : null;
-  if (membership.status === status) return { changed: false, previous };
-  const { data, error: saveError } = await respondToEventInvite(membership.id, status);
-  if (saveError || !data) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
-  return { changed: true, previous };
+  if (membership.status !== status) {
+    const { data, error: saveError } = await respondToEventInvite(membership.id, status);
+    if (saveError || !data) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
+  }
+  // This answer is the server's now: an older one waiting on this phone must not follow it (M5).
+  await forgetWaitingAnswers(eventId, membership.id);
+  return { changed: membership.status !== status, previous };
 };
 
 /**

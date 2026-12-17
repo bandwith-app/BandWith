@@ -693,17 +693,24 @@ export const inviteToEvent = async (
  */
 export const getEventWhen = async (
   eventId: string
-): Promise<{ data: { date: string | null; startTime: string | null } | null; error: Error | null }> => {
+): Promise<{
+  data: { date: string | null; startTime: string | null; isRecurring?: boolean; recurrenceRule?: unknown } | null;
+  error: Error | null;
+}> => {
   try {
     const { data, error } = await supabase
       .from('events')
-      .select('event_date, date, start_time')
+      .select('event_date, date, start_time, is_recurring, recurrence_rule')
       .eq('id', eventId)
       .maybeSingle();
     if (error) throw error;
     if (!data) return { data: null, error: null };
-    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null };
-    return { data: { date: row.event_date || row.date || null, startTime: row.start_time ?? null }, error: null };
+    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null; is_recurring?: boolean | null; recurrence_rule?: unknown };
+    // The repeat, for an answer given on a later date of a repeating rehearsal (M4).
+    return {
+      data: { date: row.event_date || row.date || null, startTime: row.start_time ?? null, isRecurring: !!row.is_recurring, recurrenceRule: row.recurrence_rule ?? null },
+      error: null,
+    };
   } catch (error: any) {
     return { data: null, error };
   }

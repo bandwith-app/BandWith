@@ -21,6 +21,7 @@ import { findCalendarEvent, findEventConflicts } from '@/lib/eventConflicts';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeToShow } from '@/lib/inviteFee';
+import { inviteWhen, type InviteWhen } from '@/lib/inviteWhen';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -33,15 +34,18 @@ export type RsvpStatus = 'confirmed' | 'maybe' | 'declined';
 
 export interface EventRSVPSheetProps {
   notification: Notification;
-  /** GOING. The optional note is also saved by the sheet itself (event_members.notes). */
-  onAccept: (note?: string) => Promise<void>;
+  /**
+   * GOING. The optional note is also saved by the sheet itself (event_members.notes).
+   * `shown`: the day and time the sheet showed, the ones the answer is for (H12).
+   */
+  onAccept: (note?: string, shown?: InviteWhen) => Promise<void>;
   /** CAN'T MAKE IT. */
-  onDecline: (note?: string) => Promise<void>;
+  onDecline: (note?: string, shown?: InviteWhen) => Promise<void>;
   /**
    * Optional single handler for both answers (GOING / CAN'T MAKE IT). When
    * given it is used instead of onAccept / onDecline. Maybe is no longer offered.
    */
-  onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
+  onRespond?: (status: RsvpStatus, note?: string, shown?: InviteWhen) => Promise<void>;
   onClose: () => void;
   calendarEvents?: any[];
   currentUserId?: string;
@@ -98,11 +102,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     (data.event_type as string) ||
     (matchedStatus === 'REHEARSAL' ? 'rehearsal' : matchedStatus === 'QUOTE' || matchedStatus === 'QUOTED' ? 'quote' : 'gig');
   const eventTitle = (data.event_title as string) || matchedEvent?.title || notification.title;
-  // An invite whose notification and calendar entry lack the details (the
-  // gig isn't in this member's calendar yet): read them from the event
-  // itself, public columns only (no fee or client), instead of "TBD".
+  // An invite whose gig isn't in this member's calendar yet: read it from the event itself,
+  // public columns only (no fee or client), instead of "TBD", and for the day and time as they
+  // are now, not the notification's copy (H12).
   const [fetched, setFetched] = useState<{ date?: string; time?: string; venue?: string; address?: string } | null>(null);
-  const needsFetch = !!eventId && !matchedEvent && !(data.event_date && data.venue);
+  const needsFetch = !!eventId && !matchedEvent;
   useEffect(() => {
     if (!needsFetch || !eventId) return;
     let alive = true;
@@ -130,8 +134,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     };
   }, [needsFetch, eventId]);
 
-  const eventDate = (data.event_date as string) || matchedEvent?.date || fetched?.date;
-  const eventTime = (data.event_time as string) || matchedEvent?.time || fetched?.time;
+  // One version of the day and time, shown and answered for (H12): the live event before the
+  // notification's copy, which keeps the date it was sent with after the gig moves.
+  const when = inviteWhen(data, matchedEvent, fetched);
+  const eventDate = when.date;
+  const eventTime = when.time;
   const venue = (data.venue as string) || matchedEvent?.location || fetched?.venue;
   const venueAddress = (data.venue_address as string) || matchedEvent?.venueAddress || fetched?.address;
 
@@ -148,7 +155,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   const loadInTime = matchedEvent?.loadInTime as string | undefined;
   const soundcheckTime = matchedEvent?.soundcheckTime as string | undefined;
-  const showTime = matchedEvent?.time as string | undefined;
+  const showTime = matchedEvent && eventTime ? eventTime : undefined;
 
   // Calendar conflict: another active event on the same date.
   const conflictEvent = useMemo<any>(
@@ -211,9 +218,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           return;
         }
       }
-      if (onRespond) await onRespond(choice, trimmed || undefined);
-      else if (choice === 'confirmed') await onAccept(trimmed || undefined);
-      else await onDecline(trimmed || undefined);
+      if (onRespond) await onRespond(choice, trimmed || undefined, when);
+      else if (choice === 'confirmed') await onAccept(trimmed || undefined, when);
+      else await onDecline(trimmed || undefined, when);
     } catch (err: any) {
       console.error('RSVP action error:', err);
       setError(err?.message || t('Could not send your RSVP. Please try again.'));

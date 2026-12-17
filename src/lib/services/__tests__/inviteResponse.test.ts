@@ -8,12 +8,15 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: () => chain } };
 });
 vi.mock('../events', () => ({ respondToEventInvite: (...a: unknown[]) => respond(...a) }));
+const forget = vi.fn();
+vi.mock('@/lib/offline/rsvpQueue', () => ({ forgetWaitingAnswers: (...a: unknown[]) => forget(...a) }));
 
 import { respondToOwnInvite, InviteResponseError, inviteSettled } from '../inviteResponse';
 
 beforeEach(() => {
   lookup.mockReset().mockResolvedValue({ data: { id: 'em-1', status: 'invited' }, error: null });
   respond.mockReset().mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
+  forget.mockReset().mockResolvedValue(undefined);
 });
 
 describe('respondToOwnInvite', () => {
@@ -43,6 +46,23 @@ describe('respondToOwnInvite', () => {
   it('fails when the user is no longer on the event', async () => {
     lookup.mockResolvedValue({ data: null, error: null });
     await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).rejects.toBeInstanceOf(InviteResponseError);
+  });
+
+  // Codex delta 12-17 M5: an answer saved from the inbox is the server's now; an older one
+  // still waiting on the phone for signal must not follow and overwrite it.
+  it('clears the answers waiting on this phone for that invite once saved, or already the answer', async () => {
+    await respondToOwnInvite('ev-1', 'u1', 'confirmed');
+    expect(forget).toHaveBeenCalledWith('ev-1', 'em-1');
+    forget.mockClear();
+    lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
+    await respondToOwnInvite('ev-1', 'u1', 'confirmed');
+    expect(forget).toHaveBeenCalledWith('ev-1', 'em-1');
+  });
+
+  it('keeps them when nothing was saved', async () => {
+    respond.mockResolvedValue({ data: null, error: new Error('permission denied') });
+    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).rejects.toBeInstanceOf(InviteResponseError);
+    expect(forget).not.toHaveBeenCalled();
   });
 
   it('fails when the update saved nothing', async () => {

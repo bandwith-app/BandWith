@@ -127,7 +127,8 @@ import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
-import { pendingRsvps, queueOwnInviteAnswer, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { pendingRsvps, queueOwnInviteAnswer, sendOrQueueRsvp, unhideUnsentDeclines, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { answerDay, inviteWhen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
@@ -630,6 +631,8 @@ export default function AuthenticatedApp() {
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
   }, (dropped) => {
+    // Declines given offline that were never sent: their events show again (M6), the whole batch.
+    setOptimisticallyHiddenEventIds((prev) => unhideUnsentDeclines(prev, dropped));
     // An invite answer the server would not take (removed from the event,
     // event deleted): name the event, the old answer shows again (C-14).
     const refusedRsvp = dropped.find((d) => d.reason === 'refused' && d.mutation.type === 'rsvp');
@@ -3928,7 +3931,7 @@ export default function AuthenticatedApp() {
         if (r.previousStatus === "declined") return;
         // UX audit B-13: "dropped out" only after a Going; an invite never accepted is a calm decline.
         await (declineNotice(r.previousStatus) === "dropout" ? notifyMemberDroppedOut : notifyMemberDeclined)(
-          r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id
+          r.bandId || realBand?.id || "", r.eventId, r.title || "", r.occurrence || r.date || "", memberName, user.id
         );
       }
     } catch (pushErr) {
@@ -3942,11 +3945,12 @@ export default function AuthenticatedApp() {
    * this phone by event and sent on reconnect, as the sheet says (its row is found then). False
    * when online: the caller sends it now. Throws (the sheet shows why) when it couldn't be kept.
    */
-  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined'): Promise<boolean> => {
+  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen): Promise<boolean> => {
     if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
     const eventId = n.data?.event_id as string;
     const ev = eventsRef.current.find((e) => e.eventId === eventId);
     const previousStatus = (eventMembersMap[eventId] || []).find((m) => m.userId === user?.id)?.status;
+    const at = shown ?? inviteWhen(n.data, ev);
     const outcome = await queueOwnInviteAnswer({
       status,
       meta: {
@@ -3954,8 +3958,9 @@ export default function AuthenticatedApp() {
         title: (n.data?.event_title as string) || ev?.title,
         bandId: n.band_id || ev?.band_id || undefined,
         eventType: ev ? eventTypeOf(ev) : ((n.data?.event_type as QueuedRsvp['eventType']) || 'gig'),
-        date: ev?.date || (n.data?.event_date as string) || undefined,
-        startTime: ev ? (ev.timeSet ? ev.time : null) : undefined,
+        // The day and time the sheet showed, checked as they are before it is sent (H12).
+        date: at.date,
+        startTime: at.time,
         previousStatus,
       },
     });
@@ -4008,7 +4013,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "confirmed",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), ...answerDay(ev), startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
@@ -4098,7 +4103,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), ...answerDay(ev), startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
@@ -5775,9 +5780,9 @@ export default function AuthenticatedApp() {
             calendarEvents={events}
             currentUserId={user?.id}
             initialStatus={rsvpPreset}
-            onAccept={async () => {
+            onAccept={async (_note, shown) => {
               const eventId = rsvpNotification.data?.event_id as string;
-              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed')) return;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed', shown)) return;
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
                 // and the admins are not told about an answer that isn't there.
@@ -5815,9 +5820,9 @@ export default function AuthenticatedApp() {
               if (quoteCheck) setSaveToast({ message: t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig."), type: 'success' });
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
-            onDecline={async (note) => {
+            onDecline={async (note, shown) => {
               const eventId = rsvpNotification.data?.event_id as string;
-              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined')) return;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined', shown)) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
                 // A residency: out for the invite's nights in one answer (250), which tells the admins itself.

@@ -196,6 +196,109 @@ describe('an inbox answer given offline (no membership row on the phone)', () =>
   });
 });
 
+// Codex delta 12-17 M4: a weekly rehearsal from Dec 2, answered offline on its Dec 23 date. The
+// answer carried Dec 23 and was checked against the series' first date: "moved", never sent.
+describe('a later date of a repeating rehearsal answered offline', () => {
+  const weekly = { frequency: 'weekly', interval: 1 };
+  const onDec23 = { ...meta, eventType: 'rehearsal' as const, date: '2026-12-02', occurrence: '2026-12-23', startTime: '19:00' };
+  const yes = () => r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: onDec23 });
+
+  it('Event Detail keeps the series start as the day checked, and the date answered on', async () => {
+    const { answerDay } = await import('@/lib/inviteWhen');
+    const day = answerDay({ date: '2026-12-23', seriesDate: '2026-12-02' });
+    expect(day).toEqual({ date: '2026-12-02', occurrence: '2026-12-23' });
+    expect(answerDay({ date: '2026-12-02' })).toEqual({ date: '2026-12-02' });
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: { ...meta, ...day, startTime: '19:00' } });
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-02', startTime: '19:00:00', isRecurring: true, recurrenceRule: weekly }, error: null });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm1', status: 'confirmed' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(mocks.respondToEventInvite).toHaveBeenCalledWith('m1', 'confirmed');
+  });
+
+  it('nothing moved: sent', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-02', startTime: '19:00:00', isRecurring: true, recurrenceRule: weekly }, error: null });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm1', status: 'confirmed' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).toHaveBeenCalledWith('m1', 'confirmed');
+    expect(res.droppedMutations).toHaveLength(0);
+  });
+
+  it('that date was deleted on its own: not sent, dropped as moved', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-02', startTime: '19:00:00', isRecurring: true, recurrenceRule: { ...weekly, skip_dates: ['2026-12-23'] } }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ reason: 'refused', error: 'BW_RSVP_DATE_MOVED' })]);
+  });
+
+  it('the series moved to another day: not sent', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-03', startTime: '19:00:00', isRecurring: true, recurrenceRule: weekly }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ error: 'BW_RSVP_DATE_MOVED' })]);
+  });
+
+  it('the repeat now ends before that date: not sent', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-02', startTime: '19:00:00', isRecurring: true, recurrenceRule: { ...weekly, until: '2026-12-16' } }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ error: 'BW_RSVP_DATE_MOVED' })]);
+  });
+});
+
+// Codex delta 12-17 M5: Event Detail kept its answer by membership row, the inbox by event, so a
+// no from Event Detail and a later yes from the inbox both went out; an answer saved online
+// could also be overwritten later by an older one still waiting.
+describe('one waiting answer per invite', () => {
+  it('Event Detail then inbox, offline: only the latest is kept', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'declined', online: false, meta });
+    await r.queueOwnInviteAnswer({ status: 'confirmed', meta });
+    const pending = await r.pendingRsvps();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toEqual(expect.objectContaining({ eventId: 'ev1', status: 'confirmed', membershipId: '' }));
+  });
+
+  it('inbox then Event Detail, offline: only the latest is kept', async () => {
+    await r.queueOwnInviteAnswer({ status: 'confirmed', meta });
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'declined', online: false, meta });
+    const pending = await r.pendingRsvps();
+    expect(pending.map((p) => [p.membershipId, p.status])).toEqual([['m1', 'declined']]);
+  });
+
+  it('an answer saved online clears the older ones waiting for that invite (not other events)', async () => {
+    await r.queueOwnInviteAnswer({ status: 'declined', meta });
+    await r.queueOwnInviteAnswer({ status: 'declined', meta: { ...meta, eventId: 'ev2' } });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm1', status: 'confirmed' }, error: null });
+    const out = await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: true, meta });
+    expect(out.kind).toBe('sent');
+    expect((await r.pendingRsvps()).map((p) => p.eventId)).toEqual(['ev2']);
+  });
+});
+
+// Codex delta 12-17 M6: a decline given offline hides the event at once. Dropped on replay
+// (date moved), it was never sent, yet the event stayed hidden from the calendar and search.
+describe('unhideUnsentDeclines', () => {
+  const drop = (eventId: string, status: 'confirmed' | 'declined', type: 'rsvp' | 'update_event' = 'rsvp') => ({
+    mutation: { id: `x-${eventId}`, type, timestamp: 0, retryCount: 0, payload: { membershipId: '', status, eventId } },
+    error: 'BW_RSVP_DATE_MOVED',
+    reason: 'refused' as const,
+  });
+
+  it('shows again every event whose decline was dropped, in a batch of several', () => {
+    const out = r.unhideUnsentDeclines(['ev1', 'ev2', 'ev3'], [drop('ev1', 'declined'), drop('ev3', 'declined'), drop('ev2', 'declined', 'update_event')]);
+    expect(out).toEqual(['ev2']);
+  });
+
+  it('a dropped yes changes nothing', () => {
+    const hidden = ['ev1'];
+    expect(r.unhideUnsentDeclines(hidden, [drop('ev1', 'confirmed')])).toBe(hidden);
+  });
+});
+
 describe('withWaitingAnswers', () => {
   it('shows the waiting answer on the user\'s own row only', () => {
     const map = { ev1: [{ userId: 'u1', status: 'pending' }, { userId: 'u2', status: 'pending' }] };

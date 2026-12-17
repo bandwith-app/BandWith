@@ -1,0 +1,57 @@
+/**
+ * Codex delta 12-17 H12: an invite sent for Friday 8 PM, the gig moved to Saturday 9 PM. The sheet
+ * showed the notification's Friday and the answer kept offline was checked for Saturday: a yes
+ * for Friday could confirm Saturday. The sheet shows the live event and hands that same day and
+ * time to the handler, which keeps them with the answer.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventRSVPSheet } from '../EventRSVPSheet';
+import { formatDayShort, formatTime12 } from '@/app/components/event/format';
+import type { Notification } from '@/lib/services/notifications';
+
+afterEach(cleanup);
+
+const invite = {
+  id: 'n1',
+  user_id: 'u1',
+  type: 'event_invite',
+  title: 'Gig invitation',
+  data: { event_id: 'e1', event_title: 'Rooftop Session', venue: 'Brooklyn Bowl', event_date: '2026-12-18', event_time: '20:00', event_type: 'gig' },
+  read: false,
+  created_at: '2026-12-10T10:00:00Z',
+} as unknown as Notification;
+
+const moved = [{ id: 1, eventId: 'e1', title: 'Rooftop Session', status: 'CONFIRMED', date: '2026-12-19', time: '21:00', timeSet: true, band_id: 'b1' }];
+
+describe('EventRSVPSheet: the day and time answered for', () => {
+  it('shows the moved date and time, not the notification copy', () => {
+    render(<EventRSVPSheet notification={invite} calendarEvents={moved} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByText(formatDayShort('2026-12-19')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(formatDayShort('2026-12-18'))).toBeNull();
+    expect(screen.getAllByText(formatTime12('21:00')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(formatTime12('20:00'))).toBeNull();
+  });
+
+  it('hands the shown day and time to the answer', async () => {
+    const onAccept = vi.fn(async () => {});
+    const onDecline = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={invite} calendarEvents={moved} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00' }));
+  });
+});

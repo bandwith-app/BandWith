@@ -1,6 +1,6 @@
 import { respondToEventInvite } from '@/lib/services/events';
 import { isOfflineError } from './networkErrors';
-import { enqueueMutation, getPendingMutations, isTransientSyncError, type QueuedRsvp } from './syncQueue';
+import { enqueueMutation, getPendingMutations, isTransientSyncError, removeMutation, type DroppedMutation, type QueuedRsvp } from './syncQueue';
 
 /**
  * The user's own answer to an event invite, with or without signal (C-14,
@@ -24,6 +24,8 @@ export interface RsvpMeta {
   date?: string;
   /** The start time the answer is for (null: none set): with the date, checked before a queued answer is sent. */
   startTime?: string | null;
+  /** A later date of a repeating rehearsal the answer was given on (`date` is then the series' first date, M4). */
+  occurrence?: string;
   previousStatus?: string;
 }
 
@@ -50,7 +52,10 @@ export const sendOrQueueRsvp = async ({
 }): Promise<RsvpOutcome> => {
   if (!online) return queue(membershipId, status, meta);
   const { data, error } = await respondToEventInvite(membershipId, status);
-  if (!error && data) return { kind: 'sent', data };
+  if (!error && data) {
+    await forgetWaitingAnswers(meta.eventId, membershipId);
+    return { kind: 'sent', data };
+  }
   if (error && (isOfflineError(error) || isTransientSyncError(error))) return queue(membershipId, status, meta);
   return { kind: 'refused', error: error || new Error('BW_RSVP_REFUSED') };
 };
@@ -61,6 +66,37 @@ export const sendOrQueueRsvp = async ({
  */
 export const queueOwnInviteAnswer = ({ status, meta }: { status: QueuedRsvp['status']; meta: RsvpMeta }): Promise<RsvpOutcome> =>
   queue('', status, meta);
+
+/**
+ * An answer saved online supersedes the ones still waiting on this phone for the same invite
+ * (M5): sent later, an older one would overwrite it. Best effort: never throws.
+ */
+export const forgetWaitingAnswers = async (eventId: string | undefined, membershipId?: string): Promise<void> => {
+  if (!eventId && !membershipId) return;
+  try {
+    const waiting = (await getPendingMutations()).filter(
+      (m) => m.type === 'rsvp' && ((!!eventId && m.payload?.eventId === eventId) || (!!membershipId && m.payload?.membershipId === membershipId)),
+    );
+    for (const m of waiting) await removeMutation(m.id);
+  } catch (err) {
+    console.warn('[rsvpQueue] could not clear the answers waiting for', eventId, err);
+  }
+};
+
+/**
+ * The hidden events with the declines that were dropped on replay shown again (M6): a decline
+ * given offline hides the event at once; dropped (date moved, refused, too many tries) it was
+ * never sent, so the event is the member's again. Every dropped decline of the batch.
+ */
+export const unhideUnsentDeclines = (hidden: string[], dropped: DroppedMutation[]): string[] => {
+  const unsent = new Set(
+    dropped
+      .filter((d) => d.mutation.type === 'rsvp' && (d.mutation.payload as QueuedRsvp | undefined)?.status === 'declined')
+      .map((d) => (d.mutation.payload as QueuedRsvp).eventId)
+      .filter(Boolean),
+  );
+  return unsent.size === 0 ? hidden : hidden.filter((id) => !unsent.has(id));
+};
 
 /** Invite answers waiting on this phone for signal, oldest first. */
 export const pendingRsvps = async (): Promise<QueuedRsvp[]> =>

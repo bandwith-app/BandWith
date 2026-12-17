@@ -9,6 +9,7 @@ import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAIT
 import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
+import { occursOn } from '@/lib/recurrenceSkips';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
 export const OFFLINE_QUEUE_PREFIX = 'bw:offline_queue:';
@@ -57,6 +58,11 @@ export interface QueuedRsvp {
   date?: string;
   /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17. */
   startTime?: string | null;
+  /**
+   * A later date of a repeating rehearsal the answer was given on (M4): `date` is then the
+   * series' first date, as the server keeps it, and this date must still be on.
+   */
+  occurrence?: string;
   /** The answer before this one, to show again if the server refuses. */
   previousStatus?: string;
 }
@@ -304,9 +310,9 @@ export const enqueueMutation = async (
     const key = getOfflineQueueKey(userId);
     let current = (await readQueue(key)) || [];
     // A second answer to the same invite replaces the first: only the
-    // latest is sent (C-14).
-    // An answer from the inbox has no membership row yet (found when sent): it is the event's.
-    const rsvpKey = (p: any) => (p?.membershipId ? `m:${p.membershipId}` : `e:${p?.eventId}`);
+    // latest is sent (C-14). By event (the queue is the account's), from Event Detail and the
+    // inbox alike (M5: Event Detail's was kept by row, the inbox's by event, and both went out).
+    const rsvpKey = (p: any) => (p?.eventId ? `e:${p.eventId}` : `m:${p?.membershipId}`);
     if (type === 'rsvp') current = current.filter((m) => !(m.type === 'rsvp' && rsvpKey(m.payload) === rsvpKey(payload)));
     current.push(newMutation);
     // Nothing stored (storage full, write aborted): the caller must not say
@@ -432,7 +438,7 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (mutation.type === 'rsvp') {
-    const { membershipId, status, eventId, date, startTime } = (mutation.payload || {}) as QueuedRsvp;
+    const { membershipId, status, eventId, date, startTime, occurrence } = (mutation.payload || {}) as QueuedRsvp;
     // The answer was for a day and a time: if the admin has moved the event since, it is not sent
     // (it would confirm the new date without the member: Codex audit 12-17). They are asked again.
     if (eventId && date) {
@@ -440,7 +446,9 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (when.error) return { ok: false, error: when.error, refused: !isTransientSyncError(when.error) };
       if (!when.data) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
       const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
-      const moved = when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
+      // A later date of a repeating rehearsal (M4): the series' first date is checked, and that date must still be on.
+      const gone = !!occurrence && !occursOn({ date: when.data.date, is_recurring: when.data.isRecurring, recurrence_rule: when.data.recurrenceRule }, occurrence);
+      const moved = gone || when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
       if (moved) return { ok: false, error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }), refused: true };
     }
     // An answer given offline from the inbox: its row is found now (Codex audit 12-17, 04 #8).
