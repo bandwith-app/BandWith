@@ -95,6 +95,9 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, skippedDates } from '@/lib/recurrenceSkips';
+import { seriesUpcomingDates } from '@/lib/series';
+import { clockRange } from '@/lib/clock';
+import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePackSongs } from '@/lib/livePackStore';
@@ -152,6 +155,7 @@ import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditShee
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
+import { durationLabel } from '@/lib/gigDuration';
 
 interface EventDetailProps {
   event: EventData;
@@ -182,6 +186,12 @@ interface EventDetailProps {
    * date's banner and the series' "Deleted dates", Claude #297 r5 minor 5).
    */
   onRestoreDate?: (date: string) => Promise<void> | void;
+  /**
+   * A repeating rehearsal's "Upcoming dates" (owner request Dec 15): open
+   * another date of the series, or cancel one date alone (admins).
+   */
+  onOpenSeriesDate?: (date: string) => void;
+  onCancelSeriesDate?: (date: string) => Promise<void> | void;
   onChat?: () => void;
   onConfirmQuote?: (event: EventData) => Promise<void> | void;
   onRevertQuote?: (event: EventData) => Promise<void> | void;
@@ -391,6 +401,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onEdit: onEditProp,
   onDelete,
   onRestoreDate,
+  onOpenSeriesDate,
+  onCancelSeriesDate,
   onChat,
   onConfirmQuote,
   onRevertQuote,
@@ -788,6 +800,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // it), the row follows the page too.
   const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
   const jumpRestTimer = React.useRef<number | undefined>(undefined);
+  // A lock the rest check let go while the page was short of the target. A slow phone
+  // can pause a smooth scroll for longer than the check (no frame, no scroll event):
+  // if the page then carries on toward the target, the chip takes the lock back
+  // (12-16: RIDER & STAGE tapped, the page stopped on it and SETLIST was lit).
+  const jumpRestedRef = React.useRef<{ key: JumpKey; target: number; gap: number; at: number } | null>(null);
   useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
   const handleScrollRef = React.useRef<() => void>(() => {});
   // Checks the lock once the page has rested (armed by every scroll on the jump's way, 400 ms;
@@ -797,8 +814,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     window.clearTimeout(jumpRestTimer.current);
     jumpRestTimer.current = window.setTimeout(() => {
       if (!lock || jumpLockRef.current !== lock) return;
-      if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
+      const gap = Math.abs(scroller.scrollTop - lock.target);
+      if (gap <= 2) return;
       jumpLockRef.current = null;
+      jumpRestedRef.current = { key: lock.key, target: lock.target, gap, at: Date.now() };
       handleScrollRef.current();
     }, wait);
   }, []);
@@ -820,6 +839,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           return;
         }
         jumpLockRef.current = null;
+      }
+      // Still heading for the target a moment after the rest check gave up: take the lock back.
+      const rested = jumpLockRef.current ? null : jumpRestedRef.current;
+      if (rested) {
+        const gap = Math.abs(scroller.scrollTop - rested.target);
+        const stillThere = rested.key === 'overview' || !!jumpRefs.current[rested.key];
+        if (stillThere && gap < rested.gap - 2 && Date.now() - rested.at < 2000) {
+          jumpRestedRef.current = null;
+          jumpLockRef.current = { key: rested.key, target: rested.target, gap };
+          setJumpAt(rested.key);
+          armJumpRest(scroller);
+          return;
+        }
+        if (gap > rested.gap + 2 || Date.now() - rested.at >= 2000) jumpRestedRef.current = null;
       }
       // The section on screen: the last one whose top is above a line 40% down the
       // visible area (not just under the bar: with Rider & stage's short card going
@@ -865,6 +898,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Where the scroll will really stop: a late section can't come up past the page's end.
     const target = Math.min(Math.max(0, top), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
     jumpLockRef.current = { key, target, gap: Math.abs(scroller.scrollTop - target) };
+    jumpRestedRef.current = null;
     setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
     // A jump cancelled before its first scroll event can't hold the chip either.
@@ -1272,6 +1306,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // "Restore" in progress on a deleted date (Claude #297 r5 minor 5).
   const [restoringDate, setRestoringDate] = useState<string | null>(null);
+  // "Move this date" from Upcoming dates: open that date, then its date & times.
+  const [moveDatePending, setMoveDatePending] = useState<string | null>(null);
+  useEffect(() => {
+    if (moveDatePending && occurrenceDate(event.date) === moveDatePending) {
+      setMoveDatePending(null);
+      openEdit('event');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moveDatePending, event.date]);
   // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
   const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
   const [expenseOpen, setExpenseOpen] = useState(false);
@@ -1419,6 +1462,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const deletedDates =
     isRehearsal && !!event.is_recurring && isAdmin && !!onRestoreDate
       ? Array.from(skippedDates(event.recurrence_rule)).filter((d) => d >= todayYmd && d !== occurrenceDate(event.date)).sort()
+      : [];
+  // The series' dates from today on, for its "Upcoming dates" (owner request Dec 15).
+  const upcomingSeriesDates =
+    isRehearsal && !!event.is_recurring && !!onOpenSeriesDate
+      ? seriesUpcomingDates({ id: event.id, date: event.seriesDate || event.date, is_recurring: true, recurrence_rule: event.recurrence_rule }, todayYmd)
       : [];
   const restoreDate = async (day: string) => {
     if (!onRestoreDate || restoringDate) return;
@@ -1841,6 +1889,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (clientName) notesRows.push({ label: t('Client'), value: clientName });
     if (clientPhone) notesRows.push({ label: t('Phone'), value: clientPhone });
     if (event.dressCode) notesRows.push({ label: t('Dress code'), value: event.dressCode });
+    // 247: logistics every member may read (no money).
+    if (event.guests) notesRows.push({ label: t('Guests'), value: t('{count} PAX', { count: event.guests }) });
+    if (event.performanceMinutes != null) notesRows.push({ label: t('Performance'), value: durationLabel(event.performanceMinutes, t) });
   }
   const showNotesSection = !isRehearsal && !isQuote;
 
@@ -2882,6 +2933,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
+              {/* ─── UPCOMING DATES (repeating rehearsal, owner request Dec 15) ─── */}
+              {upcomingSeriesDates.length > 0 && onOpenSeriesDate && (
+                <SeriesUpcomingDates
+                  className={spanAll}
+                  dates={upcomingSeriesDates}
+                  currentDate={occurrenceDate(event.date) ?? undefined}
+                  timeLabel={clockRange(event.time, event.endTime)}
+                  canManage={canEditOverview}
+                  onOpenDate={onOpenSeriesDate}
+                  onMoveDate={(day) => {
+                    if (day === occurrenceDate(event.date)) return void openEdit('event');
+                    setMoveDatePending(day);
+                    onOpenSeriesDate(day);
+                  }}
+                  onCancelDate={onCancelSeriesDate}
+                  onEditSeries={() => openEdit('event')}
+                />
+              )}
+
               {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
               {deletedDates.length > 0 && (
                 <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanAll)} aria-labelledby="ed-deleted-dates-title">
@@ -3297,7 +3367,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
                 {/* Client & event metadata: only what was entered */}
                 {!isPersonalGig &&
-                  (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.indoorOutdoor) && (
+                  (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.performanceMinutes != null || event.indoorOutdoor) && (
                     <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
                       {clientName && <KeyValueRow label={t('Client')} value={clientName} muted />}
                       {clientPhone && (
@@ -3327,6 +3397,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         <KeyValueRow label={t('Setting')} value={settingShown} muted />
                       )}
                       {event.guests ? <KeyValueRow label={t('Guests')} value={t('{count} PAX', { count: event.guests })} muted /> : null}
+                      {event.performanceMinutes != null ? (
+                        <KeyValueRow label={t('Performance')} value={durationLabel(event.performanceMinutes, t)} muted />
+                      ) : null}
                     </div>
                   )}
 

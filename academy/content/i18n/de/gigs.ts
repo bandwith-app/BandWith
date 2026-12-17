@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der Assistent **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
-            "**Geschätzte Gäste**: Nutze die Minus- und Plus-Buttons (in Zehnerschritten) oder die Chips 50, 100, 150, 200 und **300+**.",
-            "**Spieldauer**: von 15 Minuten bis 6 Stunden.",
+            "**Geschätzte Gäste**: Tippe eine Zahl ein oder tippe auf 50, 100, 150, 200 oder 300. Jeder Musiker sieht sie beim Gig unter **NOTIZEN**.",
+            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
           ],
         },
         {
@@ -1407,6 +1407,59 @@ const gigs: AreaText = {
         { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
+      ],
+    },
+    {
+      id: "gig-residency",
+      title: "Eine Residency anlegen",
+      summary: "Jede Woche dieselbe Location: alle Abende auf einmal, eine Einladung fürs Line-up, eine Karte im Kalender.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["Residency", "jeden Freitag", "wöchentlicher Gig", "wiederkehrender Gig", "Hausband", "feste Location"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Eine Residency ist eine Reihe von Gigs in derselben Location an denselben Tagen, zum Beispiel jeden Freitag und Samstag im Blue Note vom 19. Dezember bis 28. März. Jeder Abend ist ein echter Gig mit eigenem Line-up, eigener Setlist und eigener Bezahlung: Du kannst einen Abend ändern, ohne die anderen anzufassen." },
+        {
+          type: "steps",
+          title: "Eine Residency anlegen (Admins)",
+          items: [
+            "Beginne einen neuen Gig ([[create-a-gig]]) und wähl oben im ersten Schritt **Residency** (**Ein Abend** ist ein einzelner Gig).",
+            "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
+            "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
+            "Das Line-up startet mit dem üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
+            "Prüf die Zusammenfassung, zum Beispiel „29 Abende · jeden Fr. und Sa. · 19. Dez. – 27. März · Blue Note“, und tippe auf den Button, der alle Abende anlegt.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Zum Anlegen einer Residency brauchst du eine Internetverbindung. Offline bleibt im Formular alles Eingegebene erhalten: versuch es wieder, sobald du online bist." },
+        {
+          type: "list",
+          title: "Was die Band sieht",
+          items: [
+            "Alle im Line-up bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
+            "Sie antworten einmal: **An allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
+            "Die Kalenderliste zeigt die Residency als eine einzige Karte: „Residency“, ihre Tage (Fr. und Sa.) mit dem Wiederholungs-Symbol, den nächsten Abend und die zwei danach. Die Startseite zeigt nur ihren nächsten Abend. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Die Residency ändern (Admins)",
+          items: [
+            "Tippe in der Kalenderliste auf die Karte der Residency oder auf **Teil einer Residency: alle Abende ansehen** an einem ihrer Abende.",
+            "**Alle kommenden Abende bearbeiten** ändert Uhrzeit, Line-up oder Gagen. Vor dem Speichern steht dort, wie viele Abende sich ändern und wie viele einzeln bearbeitete ihre eigenen Werte behalten.",
+            "**Absagen** neben einem Abend sagt nur diesen ab. **Vorzeitig beenden** sagt die Abende nach dem letzten gespielten ab und behält die vergangenen. **Verlängern** fügt Abende mit denselben Tagen, derselben Uhrzeit und demselben Line-up hinzu.",
+            "Alle Betroffenen bekommen eine Nachricht zur Änderung, nicht eine pro Abend.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Geld (nur Admins)",
+          items: [
+            "Die Seite der Residency zeigt Monat für Monat, was die Location zahlt und wie viele Abende bezahlt sind.",
+            "Tippe bei einem Abend auf **Als bezahlt markieren** oder markier den ganzen Monat als bezahlt: Das gilt für gespielte, noch nicht bezahlte Abende.",
+            "Ab zwei Wochen vor dem letzten Abend fragt „Du bist dran“ auf der Startseite, ob du verlängern willst.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Mitglieder sehen nur die eigene Gage und die Logistik. Was die Location zahlt und wer bezahlt wurde, bleibt bei den Admins." },
       ],
     },
     {

@@ -1,3 +1,4 @@
+import type { SeriesEnd } from '@/lib/seriesEnds';
 export type RehearsalType = 'full_band' | 'vocals' | 'rhythm' | 'acoustic' | 'custom';
 export type RecurrenceType = 'once' | 'weekly' | 'biweekly' | 'monthly' | 'custom';
 export type VenueType = 'free' | 'paid';
@@ -106,6 +107,8 @@ export interface RehearsalState {
   
   // Recurrence
   recurrence: RecurrenceType;
+  /** When a series ends (owner request Dec 15); unset on a new one = 3 months from its date. */
+  seriesEnd?: SeriesEnd;
   // Legacy fields kept for compatibility during migration if needed, but primary is recurrence above
   recurrenceType?: 'one_time' | 'recurring';
   recurrenceFrequency?: 'weekly' | 'biweekly' | 'monthly' | 'custom';

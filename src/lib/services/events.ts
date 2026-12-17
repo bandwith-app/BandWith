@@ -3,7 +3,7 @@ import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMem
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { todayLocal, toLocalDateString } from '../dates';
 import { t } from '@/lib/i18n';
-import { mergeRecurrenceRule, sameCadence } from '../recurrenceSkips';
+import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
 // Types
 export type EventType = 'gig' | 'rehearsal' | 'wedding' | 'corporate' | 'private' | 'festival' | 'other';
@@ -31,6 +31,9 @@ export interface Event {
   venue_country?: string;
   venue_coordinates?: { lat: number; lng: number };
   indoor_outdoor?: 'indoor' | 'outdoor' | 'hybrid';
+  /** 247: expected audience; how long the band plays (minutes). */
+  estimated_guests?: number | null;
+  performance_minutes?: number | null;
   
   // Financials
   fee?: number;
@@ -334,6 +337,8 @@ export const createEvent = async (
       description: eventData.description || null,
       notes: eventData.notes || null,
       indoor_outdoor: eventData.indoor_outdoor || null,
+      estimated_guests: eventData.estimated_guests ?? null,
+      performance_minutes: eventData.performance_minutes ?? null,
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
       setlist_id: eventData.setlist_id || null,
@@ -411,7 +416,7 @@ export const updateEvent = async (
       const storedRule = (stored as any)?.recurrence_rule;
       // Same repeat as stored (a rename, a time change): the rule is not
       // written, so it can never undo a date deleted meanwhile (Codex #297 round 3).
-      if (sameCadence(storedRule, nextRule)) delete (sanitizedUpdates as any).recurrence_rule;
+      if (sameCadence(storedRule, nextRule) && sameEnd(storedRule, nextRule)) delete (sanitizedUpdates as any).recurrence_rule;
       else (sanitizedUpdates as any).recurrence_rule = mergeRecurrenceRule(storedRule, nextRule);
     }
 

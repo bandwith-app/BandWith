@@ -58,6 +58,8 @@ const CHECKED = [
   'live-v2-up-next',
   'live-v2-sync-lines',
   'payouts-due',
+  // 250 (12-15): residencies, every label checked against the app.
+  'gig-residency',
 ];
 
 /**
