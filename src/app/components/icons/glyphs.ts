@@ -27,6 +27,8 @@ export const GLYPHS = {
   arrowDown: { d: 'M12 4V15M18.5 13.5L12 20L5.5 13.5' },
   arrowUp: { d: 'M12 20V9M5.5 10.5L12 4L18.5 10.5' },
   rotateCw: { d: ROTATE },
+  chevronDown: { d: 'M6 9L12 15L18 9' },
+  arrowLeftRight: { d: 'M4 8H19M16 5L19 8L16 11M20 16H5M8 13L5 16L8 19' },
   play: { fill: 'M8 5.5v13l10.5-6.5z', d: 'M8 5.5v13l10.5-6.5z' },
   pencil: { d: dot(6.5, 17.5, 19.5, 4.5), bold: 'M10 14L16 8' },
   phone: {

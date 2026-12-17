@@ -370,7 +370,7 @@ const music: AreaModule = {
           title: "The top folds away while you read",
           items: [
             "Scroll the song down and the top of the reader (the title, the view tabs, the key and **My notes**) folds into one line that keeps the title, the text size buttons and X, so the words get the room.",
-            "Scroll back up, reach the top of the song, or tap the title or ▾ (**Show controls**) to bring everything back.",
+            "Scroll back up, reach the top of the song, or tap the title or :down: (**Show controls**) to bring everything back.",
           ],
         },
         {
@@ -1150,7 +1150,7 @@ const music: AreaModule = {
             "The new setlist opens, with the song picker on top.",
             "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, tap **Add songs**.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
-            "To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.",
+            "To move a song, long-press it and drag it within its set. To move it to another set, tap :move: on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",
             "Tap **Save setlist**.",
           ],
@@ -1202,7 +1202,7 @@ const music: AreaModule = {
           type: "list",
           items: [
             "Sets work the same in the Repertoire, the gig form and the gig overview: each set is a block with its own **Add songs to Set …**, and **New set** under the last one makes the next set.",
-            "To move a song to another set, tap ⇄ on its row and pick the set, or **New set** to give it a set of its own at the end. Adding it from another set's **Add songs to Set …** moves it too: songs in another set show **In Set …**, and once ticked **Moves from Set …**.",
+            "To move a song to another set, tap :move: on its row and pick the set, or **New set** to give it a set of its own at the end. Adding it from another set's **Add songs to Set …** moves it too: songs in another set show **In Set …**, and once ticked **Moves from Set …**.",
             "A set's ••• button moves it up or down or removes it. Sets are numbered in order; a set with no songs is not saved.",
             "Every setlist in the Repertoire is a saved setlist. A gig offers them under **Start from a saved setlist** (**Replace with a saved setlist** once the gig has songs): first the ones made in the Repertoire, then **From other gigs**.",
             "When you load a saved setlist into a gig, the gig gets its own copy, named after the gig (for example “Rooftop Session setlist”). Changing the gig's setlist later doesn't change the one you loaded from.",
@@ -1263,7 +1263,7 @@ const music: AreaModule = {
           items: [
             "Open an upcoming gig. The **SETLIST** section of the overview previews it: the song count by the title and the first songs (with sets, each set's name, its count and its first songs).",
             "Tap **EDIT** next to **SETLIST**. The setlist opens in a sheet.",
-            "To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows. To move it to another set, tap ⇄ on its row and pick the set.",
+            "To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows. To move it to another set, tap :move: on its row and pick the set.",
             "To remove a song, tap its X (**Remove song**).",
             "To add songs, tap **Add songs** under the set (**Add songs to Set …** when there are several). Tick the songs, then tap **Add … songs**. Songs already in that set show **In set**; songs in another set show **In Set …** and move here when ticked.",
             "For another set, tap **New set** under the last one. A set's ••• button has **Move set up**, **Move set down** and **Remove set**.",

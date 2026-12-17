@@ -605,7 +605,7 @@ const business: AreaText = {
           type: "steps",
           title: "Modifier",
           items: [
-            "Ouvre le devis et touche **Modifier** (ou **Options** → **Modifier** sur son événement du calendrier).",
+            "Ouvre le devis et touche **Modifier** (ou **Options** › **Modifier** sur son événement du calendrier).",
             "Ouvre les sections voulues : **Client et occasion**, **Date et salle**, **Line-up et sets en plus**, **Tarifs, logistique et facturation**, **Options de la proposition et conditions**.",
             "Touche **Enregistrer**, ou **Enregistrer et partager** pour l’envoyer tout de suite.",
           ],

@@ -454,7 +454,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Ce que change chaque partie",
           items: [
-            "**Titre, date et horaires** (**Options** → **Modifier le titre, la date et les horaires**, ou une tuile d’horaire) : titre, type d’événement, date, heure de début et de fin, arrivée et balance.",
+            "**Titre, date et horaires** (**Options** › **Modifier le titre, la date et les horaires**, ou une tuile d’horaire) : titre, type d’événement, date, heure de début et de fin, arrivée et balance.",
             "**Salle & adresse** (le crayon à côté de la salle, ou la salle quand elle indique **À déf.**) : nom de la salle, adresse, ville et **Cadre**.",
             "**Line-up** (**MODIFIER** à côté de **LINE-UP**, ou **AJOUTER UN MUSICIEN**) : un **Line-up type** ou qui joue, et leurs cachets. Le crayon de la carte du cachet (**Modifier le cachet**) : les cachets, **Cachet à définir** et le supplément du groupe.",
             "**TÂCHES** et **CLIENT & NOTES** : **MODIFIER** pour ajouter, renommer ou supprimer des tâches (ou **Charger une liste de tâches**), et pour changer le client et les **Notes pour le groupe**.",

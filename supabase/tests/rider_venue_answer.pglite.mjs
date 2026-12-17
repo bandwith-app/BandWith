@@ -80,6 +80,15 @@ INSERT INTO public.event_stage (event_id, band_id) VALUES ('${GIG}', '${BAND}'),
 INSERT INTO public.event_stage (event_id, band_id, venue_agreed) VALUES ('${GIG_HAND}', '${BAND}', true);
 `);
 
+// The test's clock. PGlite's now() reads Date.now, in whole milliseconds: on a
+// fast runner two answers can land in the same one, share a created_at, and
+// "the latest answer" (created_at, then a random id) becomes a coin toss.
+// `frozen` holds it still, as the fastest runner would; every answer moves it
+// 10 ms on (`ahead`), so no two answers ever share a millisecond.
+const realNow = Date.now.bind(Date);
+const clock = { frozen: null, ahead: 0 };
+Date.now = () => (clock.frozen ?? realNow()) + clock.ahead;
+
 const sql = readFileSync(MIG, 'utf8');
 const ran = await db.exec(sql).then(() => null, (e) => e.message);
 ok(!ran, `runs${ran ? `: ${ran}` : ''}`);
@@ -99,6 +108,7 @@ const notes = () => one(`SELECT count(*)::int AS v FROM public.notifications`);
 const ANSWER = `SELECT public.bw_rider_answer($1, $2, $3, $4, $5, $6) AS v`;
 /** The venue (anon) answers; returns the reply, or { error }. */
 const answer = async (token, a, name = 'Jane Doyle', role = 'Production manager', note = null, version = null) => {
+  clock.ahead += 10;
   try { return (await as(null, ANSWER, [token, a, name, role, note, version])).rows[0].v; } catch (e) { return { error: e }; }
 };
 
@@ -196,7 +206,9 @@ ok((await answer(TOKEN_YDAY, 'ok'))?.answer?.answer === 'ok', 'the day after a l
 
 // ── Rate limit: 6 an hour, 20 a day per rider ──
 let last = null;
+clock.frozen = realNow(); // all six in the same millisecond
 for (let i = 0; i < 6; i++) last = await answer(TOKEN2, i % 2 ? 'ok' : 'changes', 'Sam Ortiz', 'Sound engineer', `Round ${i}`);
+clock.frozen = null;
 ok(last?.answer?.note === 'Round 5' && (await rows(RIDER2)) === 6, 'six answers in an hour go through');
 const seventh = await answer(TOKEN2, 'changes', 'Sam Ortiz', 'Sound engineer', 'Round 6');
 ok(seventh?.error?.code === '54000' && (await rows(RIDER2)) === 6, 'the seventh is refused (54000)');

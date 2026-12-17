@@ -35,10 +35,22 @@ describe('deputy requests', () => {
     expect(deputyRequestText({ ...gig, link: null })).toContain('Let us know as soon as you can');
   });
 
+  it('labels the gig lines in words, never with emoji (plain-text WhatsApp / SMS)', () => {
+    for (const text of [deputyRequestText(gig), deputyRecapText(gig), deputyUpdateText(gig)]) {
+      expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+    }
+    const recap = deputyRecapText(gig);
+    expect(recap).toContain('Date: Sat 14 Nov 2026 · 22:00');
+    expect(recap).toContain('Load-in: 18:00');
+    expect(recap).toContain('Where: Villa Clara, Via Prova 1, Como');
+    expect(recap).toContain('Part: Bass');
+    expect(recap).toContain('Fee: €150');
+  });
+
   it('writes the recap and the update with load-in and link', () => {
     const recap = deputyRecapText(gig);
     expect(recap).toContain("you're confirmed for \"Wedding Rossi\"");
-    expect(recap).toContain('Load-in 18:00');
+    expect(recap).toContain('Load-in: 18:00');
     expect(recap).toContain('Via Prova 1');
     const update = deputyUpdateText(gig);
     expect(update).toContain('has changed');

@@ -369,7 +369,7 @@ const basics: AreaText = {
             "Controlla la cartella spam.",
             "Tocca **Prova un’altra email** e usa un altro indirizzo.",
             "Chiedi all’admin della band di inviarti di nuovo l’invito.",
-            "Oppure tocca **Oppure crea la tua band →**.",
+            "Oppure tocca **Oppure crea la tua band**.",
           ],
         },
         { type: "p", text: "**Troppi tentativi. Aspetta un minuto e riprova.** significa che la ricerca è stata usata troppe volte in poco tempo." },
