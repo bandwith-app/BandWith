@@ -102,7 +102,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Los resultados de búsqueda muestran los emails parcialmente ocultos (por ejemplo gi•••@…) salvo que escribas la dirección exacta. Las personas que ya están en la banda no aparecen." },
         { type: "shot", id: "people-invite", caption: "La hoja Invitar miembro con la búsqueda, los resultados y la elección de rol." },
-        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. La persona tiene que iniciar sesión con esa dirección para unirse." },
+        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. Quien la abre con otra dirección solo puede pedir unirse: cada admin de la banda recibe una tarjeta de **Solicitud para unirse** con esa dirección y toca **Aprobar** o **Rechazar**. Si la rechazan, la invitación sigue abierta para la dirección invitada." },
       ],
     },
     {
@@ -137,7 +137,7 @@ const people: AreaText = {
           type: "list",
           title: "Si no funciona",
           items: [
-            "«Esta invitación se envió a otro email» significa que has iniciado sesión con otra dirección. Cierra sesión y usa la invitada.",
+            "«Esta invitación se envió a otro email» significa que has iniciado sesión con otra dirección. Pide unirte con la dirección que usas: verás **Esperando la aprobación de un admin** hasta que un admin responda, y **Volver a comprobar** lo mira al instante. O cierra sesión y usa la dirección invitada.",
             "«Esta invitación ha caducado» o «ya no es válida»: pide a un admin que te vuelva a invitar.",
             "«Eso no parece un código de invitación»: pega el código completo o el enlace entero.",
           ],

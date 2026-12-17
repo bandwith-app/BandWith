@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["registrazione", "registrarsi", "nuovo account", "iniziare", "benvenuto", "iscriversi"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "La schermata di benvenuto è la prima cosa che vedi. Offre tre strade: **Inizia** (un nuovo account), **Accedi** (un account che hai già) e **Ho un codice invito** (una band ti ha invitato)." },
-        { type: "shot", id: "basics-welcome", caption: "La schermata di benvenuto: Inizia, Accedi e Ho un codice invito." },
+        { type: "p", text: "La schermata di benvenuto è la prima cosa che vedi. Offre tre strade: **Inizia** (un nuovo account), **Accedi** (un account che hai già) e **Entra nella mia band (invito o email)** (una band ti ha invitato)." },
+        { type: "shot", id: "basics-welcome", caption: "La schermata di benvenuto: Inizia, Accedi e Entra nella mia band (invito o email)." },
         {
           type: "steps",
           items: [
@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Nessuna email? Guarda nella cartella spam, poi tocca **Invia un nuovo codice**. Il pulsante diventa **Nuovo codice inviato** e il codice precedente smette di funzionare.",
           ],
         },
+        { type: "p", text: "Hai chiuso l’app prima di scrivere il codice? Accedi con email e password come al solito: l’app ti chiede il codice lì, e **Invia un nuovo codice** funziona subito." },
         { type: "note", tone: "tip", text: "L’email contiene anche un link che conferma l’indirizzo. Aprilo sul dispositivo con cui ti sei registrato: un link aperto su un altro dispositivo non può completare lì la registrazione." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Tocca **Continua con Google** o **Continua con Apple** se ti sei registrato così.",
             "Altrimenti scrivi **Email** e **Password**. Tocca l’icona dell’occhio per **Mostra password** mentre scrivi.",
             "Tocca **Accedi**.",
-            "Se l’app chiede **Attivare Face ID?** (o l’impronta), tocca **Attiva Face ID** per accedere più in fretta la prossima volta, oppure **Non ora** (vedi [[quick-sign-in]]).",
+            "Una volta dentro, l’app può chiedere **Attivare Face ID?** (o l’impronta): tocca **Attiva Face ID** per accedere più in fretta la prossima volta, oppure **Non ora** (vedi [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Se su questo dispositivo l’accesso rapido è attivo, sotto **Accedi** trovi un grande pulsante **Usa Face ID** (o impronta): toccalo invece di scrivere la password." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quando l’accesso non funziona",
           items: [
             "**Inserisci email e password**: uno dei due campi è vuoto.",
-            "Password sbagliata: tocca **Password dimenticata?** sotto il campo della password (vedi [[forgot-password]]).",
+            "**Email o password errata.**: controlla entrambe. Ti sei registrato con Google o Apple? Quell’account non ha una password: usa **Continua con Google** o **Continua con Apple**. Oppure tocca **Password dimenticata?** sotto il campo della password (vedi [[forgot-password]]).",
+            "Email non ancora confermata: l’app mostra **Controlla la tua email** e chiede il codice di 6 cifre che ti abbiamo mandato. Scrivilo, oppure tocca **Invia un nuovo codice** (vedi [[confirm-your-email]]).",
             "Un accesso con Google o Apple annullato, o un link email scaduto, dice cosa è andato storto: nell’app nella schermata di accesso, sul web in una schermata apposita con **Torna all’accesso**. Riprova.",
             "**Impossibile caricare le tue band**: hai fatto l’accesso, ma l’app non è riuscita a caricare le tue band (niente connessione, errore del server, app non aggiornata). Le tue band sono al sicuro. Tocca **Riprova** oppure aggiorna BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Nella schermata di accesso, tocca **Password dimenticata?**.",
-            "In **Reimposta password**, scrivi l’**Email** con cui ti sei registrato e tocca **Invia link**.",
-            "Apri l’email e tocca il link. Vale per un’ora.",
+            "In **Reimposta password**, controlla l’**Email** (quella scritta nella schermata di accesso è già lì) e tocca **Invia link**.",
+            "Apri l’email sullo stesso telefono, tablet o computer e tocca il link. Vale per un’ora.",
             "L’app si apre su **Imposta una nuova password**. Scrivi una **Nuova password** di almeno 8 caratteri e ripetila in **Conferma nuova password**.",
             "Tocca **Salva nuova password**. In **Password aggiornata**, tocca **Continua**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "impronta digitale", "biometria", "accesso rapido"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "L’accesso rapido ti viene proposto nella schermata di accesso quando entri con email e password. Conserva un token di accesso nella memoria sicura del telefono (Portachiavi o Keystore), mai la tua password." },
+        { type: "p", text: "L’accesso rapido ti viene proposto subito dopo che hai effettuato l’accesso con email e password, mai prima che la password sia stata controllata. Conserva un token di accesso nella memoria sicura del telefono (Portachiavi o Keystore), mai la tua password." },
         {
           type: "steps",
           items: [
             "Nella schermata di accesso, scrivi email e password e tocca **Accedi**.",
-            "Quando **Accesso più rapido** chiede **Attivare Face ID?** (o **Attivare Impronta digitale?**), tocca **Attiva Face ID**.",
+            "Una volta dentro, **Accesso più rapido** chiede **Attivare Face ID?** (o **Attivare Impronta digitale?**): tocca **Attiva Face ID**.",
             "La volta successiva, tocca **Usa Face ID** nella schermata di accesso.",
           ],
         },
@@ -341,7 +343,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il link d’invito nell’email che ti ha mandato l’admin della band. Oppure, nella schermata di benvenuto, tocca **Ho un codice invito**, incollalo in **Codice o link d’invito** e tocca **Entra**.",
+            "Apri il link d’invito nell’email che ti ha mandato l’admin della band. Oppure, nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, incollalo in **Codice o link d’invito** e tocca **Entra**.",
             "Aspetta **Verifica del codice invito…**. L’invito mostra **Sei invitato**, la band, i suoi membri e i gig di quest’anno, e chi ti ha invitato e con quale ruolo.",
             "Tocca **Accetta e continua**. Per rifiutarlo, tocca **Rifiuta invito**.",
             "In **Entra nella band**, registrati con Google, Apple o con email e password. Se l’indirizzo ha già un account, scrivi la sua password: l’app ti fa accedere.",
@@ -349,10 +351,10 @@ const basics: AreaText = {
             "In **Stai entrando in**, tocca **Entra** seguito dal nome della band. L’app si apre sulla band.",
           ],
         },
-        { type: "note", tone: "tip", text: "Usa l’indirizzo a cui è stato inviato l’invito. Un invito per un altro indirizzo non si può accettare dal tuo account." },
+        { type: "note", tone: "tip", text: "Usa l’indirizzo a cui è stato inviato l’invito. Hai fatto l’accesso con un altro indirizzo (per esempio Hide My Email di Apple)? Dal link d’invito chiedi di entrare con l’indirizzo che usi: gli admin della band ricevono una **Richiesta di ingresso**, tu vedi **In attesa dell’approvazione di un admin**, e sei dentro appena uno di loro tocca **Approva**. Oppure esci e usa l’indirizzo invitato." },
         { type: "p", text: "Ti sei registrato senza il link? In **Cosa ti porta qui?** scegli **Entra nella mia band** e tocca **Continua**. Incolla il codice o il link in **Codice o link d’invito** e tocca **Entra nella band**. Nessun invito ancora: tocca **Chiedi al leader** per mandargli la tua email, poi **Controlla di nuovo** quando ti ha invitato." },
         { type: "note", tone: "tip", text: "Sei nella band appena l’account è pronto. Se chiudi l’app prima dell’ultima schermata, quando la riapri la band è già lì." },
-        { type: "p", text: "Se l’ingresso non riesce (invito scaduto, email diversa), l’app resta sull’ultima schermata e spiega il motivo. Il pulsante diventa **Riprova**." },
+        { type: "p", text: "Se l’ingresso non riesce (invito scaduto, nessuna connessione), l’app resta sull’ultima schermata e spiega il motivo. Il pulsante diventa **Riprova**." },
         { type: "p", text: "Gli admin possono condividere un codice invito al posto dell’email: in **Membri della band**, l’invito mostra **Copia codice** e **Condividi**. La persona installa BandWith, si registra e incolla il codice." },
       ],
     },
@@ -368,7 +370,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella schermata di benvenuto, tocca **Ho un codice invito**, poi **Niente codice? Trova l’invito via email**.",
+            "Nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, poi **Niente codice? Trova l’invito via email**.",
             "In **Trova il tuo invito**, scrivi l’**Email** a cui è arrivato l’invito e tocca **Trova invito**.",
             "Se l’app mostra **Invito trovato**, tocca **Crea account**, oppure **Ho già un account** per accedere. Usa lo stesso indirizzo.",
             "Una volta dentro, la scheda dell’invito in **Cosa ti porta qui?** (o nella Home) mostra la band: tocca **Entra nella band** ([[accept-a-band-invite]]).",
@@ -1400,8 +1402,8 @@ const basics: AreaText = {
     { q: "Mi sono registrato ma non riesco ad accedere.", a: "Un nuovo account può richiedere prima la conferma dell’indirizzo. In **Controlla la tua email** scrivi il codice di 6 cifre ricevuto per email; oppure apri il link di quell’email sul dispositivo con cui hai creato l’account, poi accedi. Vedi [[confirm-your-email]]." },
     { q: "Face ID (o l’impronta) non funziona più.", a: "Accedi una volta con la password per riattivare l’accesso rapido. Succede dopo un cambio di password o quando l’accesso salvato scade. Vedi [[quick-sign-in]]." },
     { q: "Perché l’app chiede Face ID a ogni avvio?", a: "È il blocco app. Nelle app per telefono e tablet lo chiede quando l’app si avvia dopo essere stata chiusa. Disattivalo in **Impostazioni e account › Privacy e account › Blocco app**. Vedi [[app-lock]]." },
-    { q: "Come entro nella mia band?", a: "Apri il link d’invito nell’email che ti ha mandato l’admin della band, oppure tocca **Ho un codice invito** nella schermata di benvenuto e incollalo. Vedi [[join-with-an-invite]]." },
-    { q: "Non ho un codice invito.", a: "Tocca **Ho un codice invito**, poi **Niente codice? Trova l’invito via email**. Poi crea il tuo account o accedi con l’indirizzo a cui è stato inviato l’invito: lo troverai lì. Vedi [[find-my-invite-by-email]]." },
+    { q: "Come entro nella mia band?", a: "Apri il link d’invito nell’email che ti ha mandato l’admin della band, oppure tocca **Entra nella mia band (invito o email)** nella schermata di benvenuto e incollalo. Vedi [[join-with-an-invite]]." },
+    { q: "Non ho un codice invito.", a: "Tocca **Entra nella mia band (invito o email)**, poi **Niente codice? Trova l’invito via email**. Poi crea il tuo account o accedi con l’indirizzo a cui è stato inviato l’invito: lo troverai lì. Vedi [[find-my-invite-by-email]]." },
     { q: "Il mio invito non si trova, oppure è scaduto.", a: "Controlla la cartella spam e l’indirizzo che hai scritto. Se ancora non c’è, chiedi all’admin della band di inviarlo di nuovo." },
     { q: "Ho aperto l’invito ma dice che è per un altro indirizzo.", a: "Hai fatto l’accesso con un altro account. Tocca **Esci**, poi riapri l’invito e accedi o registrati con l’indirizzo a cui è stato inviato. Vedi [[accept-a-band-invite]]." },
     { q: "Come passo da una band all’altra?", a: "Nella Home, tocca **Cambia band** sotto il nome della band e scegli la band. I membri che sono in una sola band non hanno il pulsante. Vedi [[several-bands]]." },

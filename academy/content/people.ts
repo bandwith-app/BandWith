@@ -109,7 +109,7 @@ const people: AreaModule = {
         },
         { type: 'note', tone: 'privacy', text: 'Search results show emails partly hidden (for example gi•••@…) unless you type the exact address. People already in the band don’t appear.' },
         { type: 'shot', id: 'people-invite', caption: 'The Invite member sheet with search, results and the role choice.' },
-        { type: 'note', tone: 'tip', text: 'The invite is tied to the email address. The person must sign in with that address to join.' },
+        { type: 'note', tone: 'tip', text: 'The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a **Join request** card with that address, and taps **Approve** or **Decline**. Declined, the invite stays open for the invited address.' },
       ],
     },
     {
@@ -144,7 +144,7 @@ const people: AreaModule = {
           type: 'list',
           title: 'If it doesn’t work',
           items: [
-            '“This invite was sent to a different email” means you are signed in with another address. Sign out and use the invited one.',
+            '“This invite was sent to a different email” means you are signed in with another address. Ask to join with the address you use: you see **Waiting for an admin to approve** until an admin answers, and **Check again** looks at once. Or sign out and use the invited address.',
             '“This invite has expired” or “isn’t valid any more”: ask an admin to invite you again.',
             '“That doesn’t look like an invite code”: paste the full code or the whole link.',
           ],

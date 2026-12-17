@@ -8,15 +8,18 @@ import { authErrorMessage } from '@/lib/authErrors';
 
 interface ForgotPasswordScreenProps {
   onBack: () => void;
+  /** E-15: the email already typed on Sign in, so nobody types it twice. */
+  initialEmail?: string;
 }
 
 export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   onBack,
+  initialEmail = '',
 }) => {
   const t = useT();
   const { resetPassword } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail.trim());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -71,6 +74,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             <Kicker overline={t('Link sent')} title={t('Check your email')} size="xl" />
             <p className="bw-auth-lede text-[18px] font-medium leading-[1.35] tracking-[-0.005em] text-muted-foreground max-w-[340px]">
               {sentBefore}<span className="text-foreground">{email}</span>{sentAfter}
+            </p>
+            {/* E-15: the link only finishes in the browser that asked for it. */}
+            <p className="bw-body-md text-muted-foreground max-w-[340px]">
+              {t('Open the link on this same phone, tablet or computer.')}
             </p>
             <div className="flex-1" />
             <PillButton variant="dark" onClick={onBack}>
