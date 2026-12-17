@@ -51,8 +51,12 @@ export interface ChartSection {
 
 export interface SongChart {
   v: 1;
-  /** Where the chart came from: an iReal Pro link, or a MusicXML file (`file` = its name). */
-  source: 'ireal' | 'musicxml';
+  /**
+   * Where the chart came from: an iReal Pro link, a MusicXML file (`file` =
+   * its name), or chords suggested from the musician's own recording and
+   * checked by them (src/lib/chordAnalyzer).
+   */
+  source: 'ireal' | 'musicxml' | 'audio-analysis';
   file?: string;
   title: string;
   composer?: string;
