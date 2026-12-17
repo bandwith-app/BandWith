@@ -70,6 +70,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage } from '@/app/components/songs/SongPage';
+import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
@@ -1452,11 +1453,29 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         ]}
       />
 
-      {/* Add Song Modal */}
-      {/* Rendered on <body>: inside this list-column hub a fixed layer is
-          clipped to the hub on iPadOS / the open Duo, so the trailing-pane
-          form was invisible (only the keyboard showed). */}
-      {selectedBand?.id && createPortal(
+      {/* Adding takes ten seconds: one short sheet, then the new song's page
+          (song editor redesign, 12-15). Members suggest with title, artist, link. */}
+      {selectedBand?.id && (
+        <AddSongSheet
+          open={showAddSong && !editingSong}
+          onClose={() => setShowAddSong(false)}
+          bandId={selectedBand.id}
+          isAdmin={isAdmin}
+          onSaved={(song) => {
+            setShowAddSong(false);
+            setViewMode('songs');
+            // In the list first, so its page opens with the song.
+            setSongs((prev) => (prev.some((x) => x.id === song.id) ? prev : [song, ...prev]));
+            setOpenSongId(song.id);
+            void fetchData();
+          }}
+        />
+      )}
+
+      {/* Editing a song (until its page's own sheets replace it). Rendered on
+          <body>: inside this list-column hub a fixed layer is clipped to the
+          hub on iPadOS / the open Duo. */}
+      {selectedBand?.id && editingSong && createPortal(
         <AddSongModal
           isOpen={showAddSong}
           onClose={() => {

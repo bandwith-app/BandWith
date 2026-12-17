@@ -17,7 +17,7 @@ export const respondToOwnInvite = async (
   eventId: string,
   userId: string,
   status: 'confirmed' | 'declined'
-): Promise<{ changed: boolean }> => {
+): Promise<{ changed: boolean; previous: string | null }> => {
   const { data: membership, error } = await supabase
     .from('event_members')
     .select('id, status')
@@ -26,10 +26,11 @@ export const respondToOwnInvite = async (
     .maybeSingle();
   if (error) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
   if (!membership) throw new InviteResponseError(t('You are no longer on this event, so there is nothing to answer.'));
-  if (membership.status === status) return { changed: false };
+  const previous = membership.status ? String(membership.status) : null;
+  if (membership.status === status) return { changed: false, previous };
   const { data, error: saveError } = await respondToEventInvite(membership.id, status);
   if (saveError || !data) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
-  return { changed: true };
+  return { changed: true, previous };
 };
 
 /** The user's answer on an event: 'confirmed', 'declined', … ; null when not on it, undefined when unknown (offline). */

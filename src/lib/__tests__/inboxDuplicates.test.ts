@@ -93,7 +93,8 @@ describe('inbox duplicates', () => {
     // One key, in one place: no inline copy of the old dedupe.
     expect(appSource).not.toMatch(/\$\{n\.type\}-\$\{n\.title\}-\$\{n\.body\}/);
     expect(appSource).toMatch(/const nonChatNotifs = collapseInbox\(/);
-    expect(appSource).toMatch(/return collapseInbox\(realNotifications\)/);
+    // The badge counts what the inbox shows (W-11: admin-only notices left out for members).
+    expect(appSource).toMatch(/return collapseInbox\(inboxNotifications\)/);
     // removeNotifications (Delete, Clear all, open actions, push actions) widens every id to its copies.
     expect(appSource).toMatch(/const removeNotifications = useCallback\(\(ids: string\[\]\) => \{\s*const unique = rowIds\(/);
     // Marking one item read marks its copies too.

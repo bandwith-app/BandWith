@@ -1,3 +1,4 @@
+import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
@@ -41,14 +42,14 @@ import {
 } from "@/app/hooks/useData";
 import {
   markAsRead as markNotificationAsRead,
-  markAllAsRead as markAllNotificationsAsRead,
   markIdsAsRead,
-  unreadInboxIds,
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
   notifyEventResponse,
   notifyMemberDroppedOut,
+  notifyMemberDeclined,
+  declineNotice,
 } from "@/lib/services/notifications";
 import {
   getUserEventMembership,
@@ -66,7 +67,8 @@ import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
-import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
+import { bandChatRows } from "@/lib/chatBandRows";
+import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -196,7 +198,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { navigateToNotificationTarget, notificationBandId, notificationTarget } from "@/lib/notificationRouting";
+import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -334,6 +336,12 @@ export default function AuthenticatedApp() {
 
   const { initialize: initializePush, isSupported: pushSupported } =
     usePushNotifications();
+
+  // UX audit W-10: product news starts off in Europe (opt-in), once per account.
+  useEffect(() => {
+    if (!user?.id) return;
+    void settleProductUpdatesDefault().catch(() => {});
+  }, [user?.id]);
 
   // Native plugin init — runs once when this component mounts (user is authenticated)
   useEffect(() => {
@@ -699,6 +707,8 @@ export default function AuthenticatedApp() {
   // while it is still due: not once answered, or closed for this run).
   const analyticsAsk = useAnalyticsAsk();
   const [rsvpNotification, setRsvpNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
+  // UX audit B-13: "Can't make it" in the inbox opens the sheet with it chosen (a note, then Send).
+  const [rsvpPreset, setRsvpPreset] = useState<'declined' | undefined>(undefined);
   const [pollNotification, setPollNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // Typing in a field, or choosing in an open picker: the urgent pop-up waits
   // (never takes the focus mid-word), and Back meanwhile leaves it alone.
@@ -727,6 +737,13 @@ export default function AuthenticatedApp() {
       setUrgentNotification(notif);
     },
   });
+
+  // UX audit W-11: money news for a band's admins leaves the inbox of someone
+  // no longer admin there (the rows stay on the server). Not while bands load.
+  const inboxNotifications = useMemo(
+    () => (bandsLoading || !realNotifications ? realNotifications : realNotifications.filter((n) => !isAdminOnlyNotice(n.type, n.data as Record<string, unknown>) || isAdminOfBand(notificationBandId(n)))),
+    [bandsLoading, realNotifications, isAdminOfBand],
+  );
 
   // Money news for admins (partner feedback 12-02, #1): a client accepted a
   // quote, another admin recorded a payment. Shown once on its own card
@@ -803,6 +820,15 @@ export default function AuthenticatedApp() {
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
+    // UX audit B-16: opening the sheet is not an answer. An invite stays
+    // unread (and keeps its pop-up on the next launch) until it is answered;
+    // the sheet marks it read then.
+    if (notif.type === 'event_invite' || notif.type === 'rehearsal_poll' || notif.type === 'rehearsal_proposal') {
+      setUrgentNotification(null);
+      if (notif.type === 'event_invite') setRsvpNotification(notif);
+      else setPollNotification(notif);
+      return;
+    }
     // 1. Immediately remove notification badge optimistically (zero delay)
     const targetEventId = notif.data?.event_id;
     const targetPollId = notif.data?.poll_id;
@@ -831,15 +857,8 @@ export default function AuthenticatedApp() {
       console.error('Failed to mark urgent notification read:', e);
     }
 
-    // 3. Dismiss the small pop up
+    // 3. Dismiss the small pop up (invites and polls opened their sheet above).
     setUrgentNotification(null);
-
-    // 4. Open the corresponding interactive sheet
-    if (notif.type === 'event_invite') {
-      setRsvpNotification(notif);
-    } else if (notif.type === 'rehearsal_poll' || notif.type === 'rehearsal_proposal') {
-      setPollNotification(notif);
-    }
   }, [realNotifications, refetchNotifications, setRealNotifications]);
   const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats } = useChats();
   // Back from the background: realtime missed while suspended is not replayed,
@@ -1565,8 +1584,8 @@ export default function AuthenticatedApp() {
   // Push navigation - deep link to the relevant screen
   const isAdminRef = useRef(isAdmin);
   isAdminRef.current = isAdmin;
-  // Set below, once removeNotifications exists.
-  const removeNotificationsRef = useRef<(ids: string[]) => void>(() => {});
+  // Set below, once markRowsRead exists.
+  const markRowsReadRef = useRef<(ids: string[]) => void>(() => {});
   const twoPaneRef = useRef(twoPane);
   twoPaneRef.current = twoPane;
   // A push or inbox target must not open beneath what is on screen (layers
@@ -1596,8 +1615,9 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
-      // An inbox row goes once its screen is open; it stays when the user cancels.
-      const done = () => { if (d.notificationId) removeNotificationsRef.current([d.notificationId]); };
+      // UX audit B-16: an inbox row is marked read once its screen is open
+      // (never deleted: Clear and swipe do that); unread when the user cancels.
+      const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
@@ -1718,9 +1738,9 @@ export default function AuthenticatedApp() {
   }, [realNotifications]);
 
   const notifications = useMemo(() => {
-    if (!realNotifications?.length) return [];
+    if (!inboxNotifications?.length) return [];
     // Identical rows show once; the one shown carries its copies (inboxDuplicates).
-    return collapseInbox(realNotifications)
+    return collapseInbox(inboxNotifications)
       .map((n) => {
         let uiType: "chat" | "event" | "finance" = "event";
         if (n.type.includes("quote") || n.type.includes("payment")) uiType = "finance";
@@ -1753,7 +1773,7 @@ export default function AuthenticatedApp() {
       };
     }) as NotificationItem[];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `locale` re-labels the relative times
-  }, [realNotifications, locale]);
+  }, [inboxNotifications, locale]);
 
   const setNotifications = setLocalNotifications;
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -2031,7 +2051,7 @@ export default function AuthenticatedApp() {
 
   // What the inbox shows now (the open snapshot too): each item with its hidden copies.
   const inboxShownRef = useRef<InboxRow[]>([]);
-  inboxShownRef.current = [...collapseInbox(realNotifications || []), ...selectedNotifications];
+  inboxShownRef.current = [...collapseInbox(inboxNotifications || []), ...selectedNotifications];
   /** Deletes notifications for good (list, badge and other devices), with the copies each one hides. */
   const removeNotifications = useCallback((ids: string[]) => {
     const unique = rowIds(inboxShownRef.current, ids);
@@ -2045,23 +2065,27 @@ export default function AuthenticatedApp() {
       refetchNotifications?.();
     });
   }, [refetchNotifications, setRealNotifications]);
-  removeNotificationsRef.current = removeNotifications;
+  /** Marks rows read (list, open snapshot, badge), with the copies each one hides. Nothing is deleted. */
+  const markRowsRead = useCallback((ids: string[]) => {
+    const unique = rowIds(inboxShownRef.current, ids);
+    if (unique.length === 0) return;
+    const set = new Set(unique);
+    setRealNotifications((list) => (list || []).map((n) => (set.has(n.id) && !n.read ? { ...n, read: true } : n)));
+    setSelectedNotifications((list) => (list.some((n) => set.has(n.id) && !n.read) ? list.map((n) => (set.has(n.id) ? { ...n, read: true } : n)) : list));
+    markIdsAsRead(unique).then(() => refetchNotifications?.());
+  }, [refetchNotifications, setRealNotifications]);
+  markRowsReadRef.current = markRowsRead;
 
   const handleOpenNotifications = useCallback(() => {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
-    const nonChatNotifs = collapseInbox(realNotifications || []);
+    const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
     setInboxOpen(true);
     setSelectedNotification(null);
-    // Only what the bell shows is marked read (07 #10): older unread items
-    // come with the list (withOlderUnread), never marked unseen.
-    const shown = unreadInboxIds(realNotifications || []);
-    if (shown.length > 0) {
-      markIdsAsRead(shown).then(() => {
-        refetchNotifications?.();
-      });
-    }
-  }, [realNotifications, refetchNotifications]);
+    // UX audit B-16: opening the bell marks nothing read. An item is read once
+    // its detail is opened or acted on; unanswered invites and polls stay
+    // unread (and pinned under "Needs your answer") until answered.
+  }, [inboxNotifications]);
 
   // Computed values
   const notificationGroups = useMemo(() => {
@@ -2139,8 +2163,10 @@ export default function AuthenticatedApp() {
         senderName = chat.last_message.sender.id !== user?.id ? personFirstName(chat.last_message.sender, t("Someone")) : t("You");
       }
 
-      let lastMessageDisplay = chat.last_message?.content || t("No messages yet");
-      if (senderName && chat.last_message?.content) lastMessageDisplay = `${senderName}: ${chat.last_message.content}`;
+      // A message deleted for everyone reads "Message deleted" (B-2), never its old text.
+      const lastText = chat.last_message?.deleted ? t("Message deleted") : chat.last_message?.content;
+      let lastMessageDisplay = lastText || t("No messages yet");
+      if (senderName && lastText) lastMessageDisplay = `${senderName}: ${lastText}`;
 
       // Event chats: the event's kind and day colour the tile (a rehearsal
       // showed as a gig; past events are desaturated, P6).
@@ -2203,8 +2229,15 @@ export default function AuthenticatedApp() {
   const convertedChatsRef = useRef(convertedChats);
   convertedChatsRef.current = convertedChats;
 
+  // B-1: every band's chat is in the list, even before anyone opened it.
+  // Only once the list has loaded (no row flashing in while it loads, none offline).
+  const bandRows = useMemo(
+    () => (chatsLoading || chatsError || isSolo ? [] : bandChatRows(realBands || [], realChats || [], t)),
+    [chatsLoading, chatsError, isSolo, realBands, realChats, locale],
+  );
+
   const filteredChats = useMemo(() => {
-    return convertedChats
+    return [...convertedChats, ...bandRows]
       .filter((c) => {
         const mt = chatFilter === "all" || c.type === chatFilter;
         const ms = !chatSearch.trim() || c.name.toLowerCase().includes(chatSearch.toLowerCase()) || c.lastMessage.toLowerCase().includes(chatSearch.toLowerCase()) || (c.subtitle?.toLowerCase().includes(chatSearch.toLowerCase()) ?? false);
@@ -2215,7 +2248,19 @@ export default function AuthenticatedApp() {
         if (a.unread === 0 && b.unread > 0) return 1;
         return (b.lastMessageAt?.getTime() || 0) - (a.lastMessageAt?.getTime() || 0);
       });
-  }, [convertedChats, chatFilter, chatSearch]);
+  }, [convertedChats, bandRows, chatFilter, chatSearch]);
+
+  /** A band chat row with no chat yet (B-1): open the band's chat, made on the way. */
+  const openBandChat = useCallback(async (c: ChatItem) => {
+    if (!c.openBandId) return;
+    const { data: chat, error } = await createChatService({ type: 'band', name: c.name, band_id: c.openBandId, participant_ids: [] });
+    if (error || !chat) {
+      setSaveToast({ message: chatErrorMessage(error, t('Could not open the band chat.')), type: 'error' });
+      return;
+    }
+    refetchChats?.();
+    setSelectedChat({ ...c, id: uuidToNumericId(chat.id), uuid: chat.id, openBandId: undefined, unread: 0 });
+  }, [refetchChats, t]);
 
   const chatUnreadCounts = useMemo(() => {
     const counts = { all: 0, direct: 0, band: 0, event: 0 };
@@ -3834,7 +3879,10 @@ export default function AuthenticatedApp() {
       } else {
         // Already out: the admins were told the first time.
         if (r.previousStatus === "declined") return;
-        await notifyMemberDroppedOut(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id);
+        // UX audit B-13: "dropped out" only after a Going; an invite never accepted is a calm decline.
+        await (declineNotice(r.previousStatus) === "dropout" ? notifyMemberDroppedOut : notifyMemberDeclined)(
+          r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id
+        );
       }
     } catch (pushErr) {
       // CORS / network failures must never interrupt the UI thread
@@ -4845,7 +4893,7 @@ export default function AuthenticatedApp() {
             />
           )}
           {activeTab === "Chat" && chatTabShown && (
-            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await deleteChatService(c.uuid); if (error) setSaveToast({ message: t('Could not delete the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
+            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
             <EventsView key="events" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string) => {
@@ -5379,24 +5427,24 @@ export default function AuthenticatedApp() {
             notifications={shownSelectedNotifications}
             calendarEvents={events}
             bandNames={(realBands?.length ?? 0) > 1 ? bandLookup : undefined}
-            // Opening the action a notification suggests (RSVP, poll, its
-            // screen) also removes it: it has done its job.
-            onOpenRSVP={(notif) => {
+            // UX audit B-16: opening the RSVP or vote sheet keeps the item
+            // (unread until answered); opening its screen marks it read.
+            // Only Clear and swipe delete.
+            onOpenRSVP={(notif, preset) => {
               setSelectedNotification(null);
               setSelectedNotifications([]); setInboxOpen(false);
-              removeNotifications([notif.id]);
+              setRsvpPreset(preset);
               setRsvpNotification(notif as any);
             }}
             onOpenPoll={(notif) => {
               setSelectedNotification(null);
               setSelectedNotifications([]); setInboxOpen(false);
-              removeNotifications([notif.id]);
               setPollNotification(notif as any);
             }}
             onNavigate={(notif) => {
               setSelectedNotification(null);
               setSelectedNotifications([]); setInboxOpen(false);
-              // Removed once its screen is open (not if the band switch is cancelled).
+              // Read once its screen is open (not if the band switch is cancelled).
               navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id);
             }}
             onClearAll={() => {
@@ -5418,10 +5466,13 @@ export default function AuthenticatedApp() {
               if (!id) { setSelectedNotification(null); setSelectedNotifications([]); setInboxOpen(false); }
             }}
             onMarkAllAsRead={() => {
-              // The open list is a snapshot: clear its unread dots and count too.
-              setSelectedNotifications((p) => p.map((n) => (n.read ? n : { ...n, read: true })));
-              setSelectedNotification((n) => (n && !n.read ? { ...n, read: true } : n));
-              markAllNotificationsAsRead().then(() => refetchNotifications?.());
+              // UX audit B-16: everything shown, except invites and polls that
+              // still need an answer (they stay unread and pinned).
+              const ids = inboxShownRef.current
+                .filter((n) => !n.read && !(n.type === 'event_invite' || n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal'))
+                .map((n) => n.id);
+              setSelectedNotification((n) => (n && !n.read && ids.includes(n.id) ? { ...n, read: true } : n));
+              markRowsRead(ids);
             }}
             onDelete={(id) => {
               // One notification, by id. No id: nothing (never "all of them"; Clear all is its own button).
@@ -5444,10 +5495,11 @@ export default function AuthenticatedApp() {
 
                     // Nothing saved: say so and stop (no admin notice, inbox stays).
                     // Same answer as before: nothing is sent again.
-                    const { changed } = await respondToOwnInvite(eventId, user.id, status);
+                    const { changed, previous } = await respondToOwnInvite(eventId, user.id, status);
 
                     if (changed && status === 'declined') {
-                      await notifyMemberDroppedOut(
+                      // UX audit B-13: "dropped out" only after a Going.
+                      await (declineNotice(previous) === 'dropout' ? notifyMemberDroppedOut : notifyMemberDeclined)(
                         notif?.band_id || "",
                         eventId,
                         eventTitle,
@@ -5633,6 +5685,7 @@ export default function AuthenticatedApp() {
             notification={rsvpNotification}
             calendarEvents={events}
             currentUserId={user?.id}
+            initialStatus={rsvpPreset}
             onAccept={async () => {
               const eventId = rsvpNotification.data?.event_id as string;
               if (eventId && user?.id) {
@@ -5656,7 +5709,7 @@ export default function AuthenticatedApp() {
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
                   await notifyEventResponse([creatorId], rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, "confirmed");
                 }
-                await markNotificationAsRead(rsvpNotification.id);
+                markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
                 refetchNotifications?.();
                 refetchEvents();
@@ -5669,11 +5722,11 @@ export default function AuthenticatedApp() {
               if (quoteCheck) setSaveToast({ message: t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig."), type: 'success' });
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
-            onDecline={async () => {
+            onDecline={async (note) => {
               const eventId = rsvpNotification.data?.event_id as string;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
-                const { changed } = await respondToOwnInvite(eventId, user.id, 'declined');
+                const { changed, previous } = await respondToOwnInvite(eventId, user.id, 'declined');
                 setOptimisticallyHiddenEventIds(prev => [...prev, eventId]);
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5686,15 +5739,12 @@ export default function AuthenticatedApp() {
                 const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                 const eventTitle = (rsvpNotification.data?.event_title as string) || "Event";
                 const eventDate = (rsvpNotification.data?.event_date as string) || undefined;
-                if (changed) await notifyMemberDroppedOut(
-                  rsvpNotification.band_id || "",
-                  eventId,
-                  eventTitle,
-                  eventDate,
-                  memberName,
-                  user.id
-                );
-                await markNotificationAsRead(rsvpNotification.id);
+                // UX audit B-13: a calm "can't make it" (with the note) unless they had said Going.
+                if (changed) {
+                  if (declineNotice(previous) === 'dropout') await notifyMemberDroppedOut(rsvpNotification.band_id || "", eventId, eventTitle, eventDate, memberName, user.id);
+                  else await notifyMemberDeclined(rsvpNotification.band_id || "", eventId, eventTitle, eventDate, memberName, user.id, note);
+                }
+                markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
                 refetchNotifications?.();
                 refetchEvents();
@@ -5707,7 +5757,7 @@ export default function AuthenticatedApp() {
               if (quoteCheck) setSaveToast({ message: t("Thanks, you're not available. The admins can see your answer."), type: 'success' });
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
-            onClose={() => setRsvpNotification(null)}
+            onClose={() => { setRsvpNotification(null); setRsvpPreset(undefined); }}
           />
         )}
       </AnimatePresence>
@@ -5721,6 +5771,8 @@ export default function AuthenticatedApp() {
             isAdmin={isAdmin}
             onClose={() => setPollNotification(null)}
             onPollUpdated={() => {
+              // Voted (or closed): the poll no longer needs an answer.
+              markRowsRead([pollNotification.id]);
               refetchRehearsalPolls?.();
               refetchEvents();
             }}
@@ -5761,6 +5813,8 @@ export default function AuthenticatedApp() {
           <UrgentNotificationPopup
             key={urgentNotification.id}
             notification={urgentNotification}
+            // UX audit B-15: which band asks, for people in more than one.
+            bandName={(realBands?.length ?? 0) > 1 ? bandLookup[notificationBandId(urgentNotification) || ''] : undefined}
             onOpen={() => handleOpenUrgentNotification(urgentNotification)}
             onDismiss={() => setUrgentNotification(null)}
           />
@@ -5774,7 +5828,7 @@ export default function AuthenticatedApp() {
             items={financePending}
             onOpen={(notif) => {
               settleFinanceAttention(financePending.map((n) => n.id));
-              // Removed from the inbox once its screen is open (not if the band switch is cancelled).
+              // Read once its screen is open (not if the band switch is cancelled).
               navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id);
             }}
             onLater={() => settleFinanceAttention(financePending.map((n) => n.id))}

@@ -32,8 +32,8 @@ describe('onboarding: Add custom song', () => {
   it('3 min 30 sec is saved as 3:30 (210 s), not 330 s', () => {
     openSheet();
     fireEvent.change(screen.getByPlaceholderText('Enter song title'), { target: { value: 'Brooklyn Nights' } });
-    fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '3' } });
-    fireEvent.change(screen.getByLabelText('Seconds'), { target: { value: '30' } });
+    // One box, typed on a phone keypad with no colon: "330" is 3:30.
+    fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '330' } });
     fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'Bb' } });
     const adds = screen.getAllByRole('button', { name: /add song/i });
     const add = adds[adds.length - 1];
@@ -44,7 +44,8 @@ describe('onboarding: Add custom song', () => {
   it('the key list has flats and sharps, major and minor', () => {
     openSheet();
     const key = screen.getByLabelText('Key');
-    for (const name of ['Bb major', 'Eb major', 'F# major', 'Ab major', 'C# minor', 'F# minor', 'Bb minor']) {
+    // Shown as written, both spellings of the black keys.
+    for (const name of ['Bb', 'A#', 'Eb', 'F#', 'Gb', 'Ab', 'C#m', 'F#m', 'Bbm']) {
       expect(within(key).getByRole('option', { name })).toBeTruthy();
     }
   });

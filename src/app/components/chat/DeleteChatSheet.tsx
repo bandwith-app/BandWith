@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Loader2, Trash2 } from '@/app/components/icons';
+import { EyeOff, Loader2, Trash2 } from '@/app/components/icons';
 import { RailCover } from '@/lib/railActions';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
@@ -23,7 +23,10 @@ export const DeleteChatSheet: React.FC<{
   confirmLabel?: string;
   /** The last attempt failed (offline): said in the sheet, which stays open. */
   error?: string;
-}> = ({ open, chatName, deleting, onCancel, onConfirm, title, body, confirmLabel, error }) => {
+  /** 'neutral': nothing is erased (Remove from my list), so no red button. */
+  tone?: 'danger' | 'neutral';
+  confirmIcon?: React.ReactNode;
+}> = ({ open, chatName, deleting, onCancel, onConfirm, title, body, confirmLabel, error, tone = 'danger', confirmIcon }) => {
   const t = useT();
   const drag = useSheetDrag(onCancel);
   // Android Back and Escape cancel, not close the chat beneath.
@@ -86,9 +89,13 @@ export const DeleteChatSheet: React.FC<{
                 type="button"
                 onClick={onConfirm}
                 disabled={deleting}
-                className="flex items-center justify-center gap-2 min-h-12 rounded-full bg-destructive-solid text-white bw-button-sm disabled:opacity-60"
+                className={
+                  tone === 'neutral'
+                    ? 'flex items-center justify-center gap-2 min-h-12 rounded-full bg-sheet-foreground text-sheet bw-button-sm disabled:opacity-60'
+                    : 'flex items-center justify-center gap-2 min-h-12 rounded-full bg-destructive-solid text-white bw-button-sm disabled:opacity-60'
+                }
               >
-                {deleting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Trash2 className="w-4 h-4" aria-hidden />}
+                {deleting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : confirmIcon ?? <Trash2 className="w-4 h-4" aria-hidden />}
                 {confirmLabel ?? t('Delete')}
               </button>
             </div>
@@ -97,5 +104,35 @@ export const DeleteChatSheet: React.FC<{
       )}
     </AnimatePresence>,
     document.body
+  );
+};
+
+/**
+ * "Remove from my list" (UX audit 12-15 · B-2): the chat leaves my list,
+ * everyone else keeps every message, and it comes back if someone writes.
+ * Nothing is erased, so the button is not red.
+ */
+export const RemoveChatSheet: React.FC<{
+  open: boolean;
+  chatName?: string;
+  removing?: boolean;
+  error?: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}> = ({ open, chatName, removing, error, onCancel, onConfirm }) => {
+  const t = useT();
+  return (
+    <DeleteChatSheet
+      open={open}
+      deleting={removing}
+      error={error}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+      tone="neutral"
+      confirmIcon={<EyeOff className="w-4 h-4" aria-hidden />}
+      title={chatName ? t('Remove {name} from your list?', { name: chatName }) : t('Remove this chat from your list?')}
+      body={t('Everyone else keeps every message. The chat comes back if someone writes, with the new messages only.')}
+      confirmLabel={t('Remove')}
+    />
   );
 };

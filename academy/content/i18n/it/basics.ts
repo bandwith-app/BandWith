@@ -217,20 +217,33 @@ const basics: AreaText = {
       keywords: ["configurazione iniziale", "nuova band", "prima band", "procedura guidata", "avatar della band"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Dopo aver creato l’account e scelto **Gestisci la band**, una breve procedura guidata configura la tua band. In alto vedi **Passo N di M** e, a ogni passaggio, un pulsante per tornare indietro." },
+        {
+          type: "p",
+          text: "Dopo aver creato l’account e scelto **Gestisci la band**, una breve procedura guidata configura la tua band. In alto vedi **Passo N di M** e, a ogni passaggio, un pulsante per tornare indietro.",
+        },
         {
           type: "steps",
           items: [
             "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
             "In **Parlaci di te** c’è già il nome che hai dato alla registrazione (tocca **Cambia** per modificarlo). Tocca almeno uno strumento sotto **Il tuo strumento**. Tocca **Altro…** per scriverne uno che non è in elenco. La scheda **Sei l’admin della band** conferma che hai il controllo completo. Tocca **Continua**.",
             "In **Invita i tuoi compagni di band**, scrivi un **Indirizzo email** e tocca il pulsante per aggiungerlo. In **Dettagli invito** aggiungi **Nome (facoltativo)**, lo **Strumento** e l’**Accesso**: **Membro** (vede gig, prove e brani, e solo il proprio compenso) o **Admin** (modifica tutto, vede clienti e soldi). Tocca **Aggiungi alla lista**. Ripeti per tutti, poi tocca il pulsante di invio, che li conta (**Invia 3 inviti**), oppure **Salta per ora**. Parte anche un’email scritta ma non ancora aggiunta. Ognuno riceve un’email con un link per entrare.",
-            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi, oppure **Importa** per caricare un file CSV o TXT. Tocca **Continua** oppure **Salta per ora**.",
+            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**.",
             "In **Pronti a suonare.**, controlla quanti membri e brani hai. Se sei l’unico membro, il pulsante principale è **Invita i tuoi compagni di band**: scrivi un’email e tocca **Invia invito**, poi **Condividi link** per mandare l’invito anche in chat. Tocca **Vai alla Home** quando hai finito. Finché non entrano, le persone invitate risultano tra gli Invitati in **Membri della band**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Ogni passo si salva man mano: gli inviti partono quando lasci **Invita i tuoi compagni di band**, i brani quando lasci **Crea il repertorio**. Se l’app si chiude o la pagina si ricarica a metà, riapre il passo dov’eri, con la band già creata." },
-        { type: "p", text: "L’avatar della band diventa il logo della band: compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. Puoi cambiarlo in seguito ([[band-logo-and-details]])." },
-        { type: "p", text: "La prima volta che entri come admin si apre il tour di benvenuto ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Ogni passo si salva man mano: gli inviti partono quando lasci **Invita i tuoi compagni di band**, i brani quando lasci **Crea il repertorio**. Se l’app si chiude o la pagina si ricarica a metà, riapre il passo dov’eri, con la band già creata.",
+        },
+        {
+          type: "p",
+          text: "L’avatar della band diventa il logo della band: compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. Puoi cambiarlo in seguito ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "La prima volta che entri come admin si apre il tour di benvenuto ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -688,13 +701,14 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tocca la campanella in alto a destra nella Home. Si aprono le notifiche (**In arrivo**, **Attività e aggiornamenti**).",
-            "Passa da **Tutto** a **Non lette**. Le notifiche non lette hanno un pallino rosso.",
-            "Tocca una notifica. Un invito a un gig apre prima la sua pagina di dettaglio; quasi tutte le altre aprono direttamente la loro schermata (una chat, un evento, un sondaggio, un preventivo).",
+            "Passa da **Tutto** a **Non lette**. Le notifiche non lette hanno un pallino rosso. Aprire la campanella non segna nulla come letto: una notifica è letta quando la apri.",
+            "Gli inviti ai gig e i sondaggi sulle prove a cui non hai ancora risposto restano in cima sotto **Da rispondere**, non letti finché non rispondi.",
+            "Tocca una notifica. Un invito a un gig apre prima la sua pagina di dettaglio; quasi tutte le altre aprono direttamente la loro schermata (una chat, un evento, un sondaggio, un preventivo). La notifica resta nella campanella, letta.",
             "Scorri una notifica verso sinistra e tocca **Elimina** per rimuoverla.",
-            "Tocca **Segna tutte lette** per segnare tutto come letto: i pallini rossi e il conteggio **Non lette** spariscono subito. Oppure tocca **Cancella** e poi **Svuota** per vuotare l’elenco.",
+            "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** e poi **Svuota** per vuotare l’elenco.",
           ],
         },
-        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, il tuo **Compenso assegnato** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Accetta evento** o **Rifiuta**, oppure **Aggiungi a Google Calendar**. I sondaggi sulle prove hanno **Vota le date**." },
+        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** o **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
         { type: "note", tone: "warning", text: "**Cancellare tutte le notifiche?** le toglie dal tuo elenco per sempre. Non si può annullare." },
         { type: "note", tone: "privacy", text: "Un invito a un gig mostra solo il tuo compenso e chi altro c’è in formazione, mai i loro compensi." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
@@ -728,7 +742,7 @@ const basics: AreaText = {
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
         { type: "p", text: "BandWith invia notifiche push per inviti ai gig, sondaggi, messaggi in chat, pagamenti, cambiamenti nella band e, quando finisce una prova, i brani da studiare. Toccando una push si apre la stessa schermata della notifica corrispondente. L’icona dell’app mostra un badge con il numero di non lette." },
-        { type: "p", text: "Le cose urgenti (un invito a un gig, un sondaggio o una proposta di prova) mostrano anche un avviso color lime in cima allo schermo, con l’etichetta **Urgente** e un pulsante: **CONFERMA**, **VOTA ORA** o **VEDI**. Tocca lo schermo oscurato o il pulsante di chiusura (**Chiudi avviso**) per toglierlo. L’avviso compare anche con le push disattivate." },
+        { type: "p", text: "Le cose urgenti (un invito a un gig, un sondaggio o una proposta di prova) mostrano anche un avviso color lime in cima allo schermo, con la band che chiede, la data e il locale, e un pulsante: **Rispondi**, **VOTA ORA** o **VEDI**. L’etichetta **Urgente** compare solo per un gig nei prossimi 7 giorni. Finché non rispondi, l’invito ricompare nell’avviso alla prossima apertura dell’app. Tocca lo schermo oscurato o il pulsante di chiusura (**Chiudi avviso**) per toglierlo. L’avviso compare anche con le push disattivate." },
         { type: "p", text: "Push ed email del server arrivano nella lingua dell’app ([[change-language]]). Gli inviti doppi allo stesso evento si sostituiscono a vicenda; messaggi in chat e avvisi restano tutti visibili." },
         { type: "p", text: "La prima volta il telefono ti chiede se BandWith può inviarti notifiche. Se hai detto di no, nelle impostazioni **Notifiche** compare **Notifiche disattivate su questo dispositivo** ([[notification-settings]]): toccala per aprire le impostazioni del telefono per BandWith e attivarle." },
         { type: "p", text: "Quando torni nell’app dopo un po’ in background, l’elenco chat, la campanella e il badge si aggiornano subito con quello che è arrivato nel frattempo." },
@@ -842,7 +856,7 @@ const basics: AreaText = {
             "Apri il menu, tocca **Impostazioni e account**, poi **Notifiche**.",
             "Attiva o disattiva **Notifiche push** (inviti ai gig, sondaggi, messaggi in chat).",
             "Attiva o disattiva **Notifiche email** (inviti e nuovi membri via email).",
-            "Attiva o disattiva **Novità del prodotto** (le novità di BandWith, qualche volta all’anno). Resta disattivata finché le notifiche email sono disattivate.",
+            "Attiva o disattiva **Novità del prodotto** (le novità di BandWith, qualche volta all’anno). Resta disattivata finché le notifiche email sono disattivate. In Europa parte disattivata: attivala se ti interessa.",
           ],
         },
         { type: "p", text: "La riga in alto riassume la situazione, per esempio **avvisi push ed email attivi** o **Tutti gli avvisi in pausa**. L’interruttore **Notifiche** del menu attiva o disattiva push ed email insieme." },

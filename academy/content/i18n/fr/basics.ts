@@ -217,20 +217,33 @@ const basics: AreaText = {
       keywords: ["accueil", "nouveau groupe", "premier groupe", "assistant de configuration", "avatar du groupe", "onboarding"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Après avoir créé un compte et choisi **Gérer mon groupe**, un court assistant configure ton groupe. La barre du haut affiche **Étape N sur M** et un bouton retour à chaque étape." },
+        {
+          type: "p",
+          text: "Après avoir créé un compte et choisi **Gérer mon groupe**, un court assistant configure ton groupe. La barre du haut affiche **Étape N sur M** et un bouton retour à chaque étape.",
+        },
         {
           type: "steps",
           items: [
             "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
             "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
-            "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens, ou **Importer** pour charger un fichier CSV ou TXT. Touche **Continuer**, ou **Passer pour l’instant**.",
+            "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**.",
             "Sur **Prêts à jouer.**, vérifie le nombre de membres et de morceaux. Si tu es le seul membre, le bouton principal est **Invite les membres de ton groupe** : saisis un e-mail et touche **Envoyer l’invitation**, puis **Partager le lien** pour envoyer l’invitation aussi dans une discussion. Touche **Aller à l’accueil** quand tu as fini. Tant qu’ils n’ont pas rejoint le groupe, les personnes invitées apparaissent comme Invités dans **Membres du groupe**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Chaque étape s’enregistre au fur et à mesure : les invitations partent quand tu quittes **Invite les membres de ton groupe**, les morceaux quand tu quittes **Crée ton répertoire**. Si l’app se ferme ou si la page se recharge en cours de route, elle rouvre l’étape où tu étais, avec le groupe déjà créé." },
-        { type: "p", text: "L’avatar du groupe devient le logo du groupe : il apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. Tu peux le changer plus tard ([[band-logo-and-details]])." },
-        { type: "p", text: "La première fois que tu entres en tant qu’admin, la visite de bienvenue s’ouvre ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Chaque étape s’enregistre au fur et à mesure : les invitations partent quand tu quittes **Invite les membres de ton groupe**, les morceaux quand tu quittes **Crée ton répertoire**. Si l’app se ferme ou si la page se recharge en cours de route, elle rouvre l’étape où tu étais, avec le groupe déjà créé.",
+        },
+        {
+          type: "p",
+          text: "L’avatar du groupe devient le logo du groupe : il apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. Tu peux le changer plus tard ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "La première fois que tu entres en tant qu’admin, la visite de bienvenue s’ouvre ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -688,13 +701,14 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Touche la cloche en haut à droite de l’accueil. Les alertes (**Alertes**, **Activité et nouveautés**) s’ouvrent.",
-            "Passe de **Tout** à **Non lues**. Les éléments non lus ont un point rouge.",
-            "Touche un élément. Une invitation de concert ouvre d’abord sa page de détail ; la plupart des autres ouvrent directement leur écran (un chat, un événement, un sondage, un devis).",
+            "Passe de **Tout** à **Non lues**. Les éléments non lus ont un point rouge. Ouvrir la cloche ne marque rien comme lu : un élément est lu quand tu l’ouvres.",
+            "Les invitations de concert et les sondages de répétition auxquels tu n’as pas encore répondu restent en haut sous **En attente de ta réponse**, non lus tant que tu n’as pas répondu.",
+            "Touche un élément. Une invitation de concert ouvre d’abord sa page de détail ; la plupart des autres ouvrent directement leur écran (un chat, un événement, un sondage, un devis). L’élément reste dans la cloche, lu.",
             "Fais glisser un élément vers la gauche et touche **Supprimer** pour l’enlever.",
-            "Touche **Tout marquer lu** pour tout marquer comme lu : les points rouges et le compteur **Non lues** disparaissent aussitôt. Ou touche **Effacer**, puis **Tout effacer**, pour vider la liste.",
+            "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer**, puis **Tout effacer**, pour vider la liste.",
           ],
         },
-        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Cachet attribué** et tout **Conflit d’agenda** avec ton calendrier. Touche **Accepter** ou **Refuser**, ou **Ajouter à Google Agenda**. Les sondages de répétition ont **Voter les dates**." },
+        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** ou **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer), ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
         { type: "note", tone: "warning", text: "**Effacer toutes les notifications ?** les retire définitivement de ta liste. C’est irréversible." },
         { type: "note", tone: "privacy", text: "Une invitation de concert montre seulement ton propre cachet et qui d’autre fait partie du line-up, jamais leurs cachets." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
@@ -728,7 +742,7 @@ const basics: AreaText = {
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
         { type: "p", text: "BandWith envoie des notifications push pour les invitations de concert, les sondages, les messages de chat, les paiements, les changements dans le groupe et, à la fin d’une répétition, les morceaux à travailler. Toucher une notification ouvre le même écran que l’alerte correspondante. L’icône de l’app affiche un badge avec le nombre de non lues." },
-        { type: "p", text: "Les éléments urgents (une invitation de concert, un sondage ou une proposition de répétition) affichent aussi une alerte vert citron en haut de l’écran, avec l’étiquette **Urgent** et un bouton : **CONFIRMER**, **VOTER** ou **VOIR**. Touche l’écran assombri ou le bouton de fermeture (**Fermer l’alerte**) pour la ranger. L’alerte s’affiche même quand le push est désactivé." },
+        { type: "p", text: "Les éléments urgents (une invitation de concert, un sondage ou une proposition de répétition) affichent aussi une alerte vert citron en haut de l’écran, avec le groupe qui demande, la date et la salle, et un bouton : **Répondre**, **VOTER** ou **VOIR**. L’étiquette **Urgent** n’apparaît que pour un concert dans les 7 jours. Tant que tu n’as pas répondu, l’invitation revient dans l’alerte à la prochaine ouverture de l’app. Touche l’écran assombri ou le bouton de fermeture (**Fermer l’alerte**) pour la ranger. L’alerte s’affiche même quand le push est désactivé." },
         { type: "p", text: "Les notifications push et les e-mails du serveur arrivent dans la langue de ton app ([[change-language]]). Les invitations en double pour le même événement se remplacent ; les messages de chat et les alertes restent chacun visibles." },
         { type: "p", text: "La première fois, ton téléphone demande si BandWith peut envoyer des notifications. Si tu as refusé, les réglages **Notifications** affichent **Les notifications sont désactivées sur cet appareil** ([[notification-settings]]) : touche-le pour ouvrir les réglages du téléphone pour BandWith et les activer." },
         { type: "p", text: "Quand tu reviens dans l’app après un moment en arrière-plan, la liste des chats, la cloche et la pastille se mettent à jour tout de suite avec ce qui est arrivé entre-temps." },
@@ -842,7 +856,7 @@ const basics: AreaText = {
             "Ouvre le menu, touche **Réglages et compte**, puis **Notifications**.",
             "Active ou désactive **Notifications push** (invitations de concert, sondages, messages de chat).",
             "Active ou désactive **Notifications par e-mail** (invitations et nouveaux membres par e-mail).",
-            "Active ou désactive **Nouveautés** (les nouveautés de BandWith, quelques fois par an). L’option est coupée tant que les notifications par e-mail le sont.",
+            "Active ou désactive **Nouveautés** (les nouveautés de BandWith, quelques fois par an). L’option est coupée tant que les notifications par e-mail le sont. En Europe, l’option est coupée au départ : active-la si elle t’intéresse.",
           ],
         },
         { type: "p", text: "La ligne du haut résume le tout, par exemple **alertes push et e-mail activées** ou **Toutes les alertes en pause**. L’interrupteur **Notifications** du menu active ou coupe le push et l’e-mail ensemble." },

@@ -22,8 +22,9 @@ describe('send-push wiring', () => {
     expect(sendPush).not.toMatch(/sendToAPNs\(deviceToken, title,/);
   });
 
-  it('rings only devices of people who left push on', () => {
-    expect(sendPush).toMatch(/\.in\('user_id', silent \? ringIds : pushAllowed\(ringIds, peopleRows\)\)/);
+  it('rings only devices of people who left push on and did not mute the chat (UX audit B-10)', () => {
+    expect(sendPush).toMatch(/\.in\('user_id', silent \? ringIds : notMuted\(pushAllowed\(ringIds, peopleRows\), mutedIds, typeFor\)\)/);
+    expect(sendPush).toMatch(/\.from\('chat_participants'\)\s*\.select\('user_id'\)\s*\.eq\('chat_id', requestChat\.chatId\)\s*\.eq\('muted', true\)/);
   });
 
   // Codex review #284.

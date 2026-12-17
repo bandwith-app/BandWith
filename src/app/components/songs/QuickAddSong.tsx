@@ -1,0 +1,421 @@
+import React from 'react';
+import { BookOpen, Check, FileMusic, Link as LinkIcon, Mic, Plus, Upload, X } from '@/app/components/icons';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/AuthContext';
+import { personName } from '@/lib/personName';
+import { userMessage } from '@/lib/userError';
+import type { Song } from '@/lib/services/songs';
+import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
+import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
+import { keyLabel, type SongChart } from '@/lib/ireal';
+import type { ImportedSong } from '@/lib/songImport';
+import type { CatalogSong } from '@/lib/songCatalog';
+import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
+import { CatalogSuggestions, useCatalogSearch } from './CatalogSuggestions';
+import { KeyField } from './KeyField';
+import { BpmField } from './BpmField';
+import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
+import { DurationField } from './DurationField';
+
+/*
+ * Adding a song takes ten seconds (song editor redesign, 12-15): one short
+ * form, the song prepared calmly on its own page afterwards.
+ *   title (built-in list suggestions) · artist · Key · BPM · Duration
+ *   two optional buttons: Add lyrics & chords (iReal Pro / forum, a file,
+ *   a paste) and Add a recording (a file or a link); a file picked before
+ *   the title names the song
+ *   admins: Ready or Learning
+ * A member's "Suggest a song" asks only the title, the artist and a link.
+ * The same form is the repertoire's Add song sheet and the song picker's
+ * "New song" (useQuickAddSong + QuickAddSongFields), saved by quickAddSong.
+ */
+
+export interface QuickAddOptions {
+  bandId: string;
+  isAdmin: boolean;
+  /** Called with the new song once it is saved. */
+  onSaved: (song: Song) => void;
+  /** A title to start from (the picker's search). */
+  initialTitle?: string;
+  /** Layers opened from the form (the import sheet) sit above this. */
+  zIndex?: number;
+}
+
+export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
+  const t = useT();
+  const { user, profile } = useAuth();
+  const [title, setTitle] = React.useState(initialTitle);
+  const [artist, setArtist] = React.useState('');
+  const [typedIn, setTypedIn] = React.useState<'title' | 'artist' | null>(null);
+  const [picked, setPicked] = React.useState<CatalogSong | null>(null);
+  const [key, setKey] = React.useState('');
+  const [bpm, setBpm] = React.useState('');
+  const [duration, setDuration] = React.useState<number | undefined>(undefined);
+  const [genre, setGenre] = React.useState<string | null>(null);
+  const [status, setStatus] = React.useState<'ready' | 'learning'>('ready');
+  const [lyrics, setLyrics] = React.useState('');
+  const [chart, setChart] = React.useState<SongChart | null>(null);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [recording, setRecording] = React.useState<File | null>(null);
+  const [chartFile, setChartFile] = React.useState<File | null>(null);
+  const [leftOut, setLeftOut] = React.useState('');
+  const [link, setLink] = React.useState('');
+  const [linkOpen, setLinkOpen] = React.useState(!isAdmin);
+  const [error, setError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [duplicateOf, setDuplicateOf] = React.useState<string | null>(null);
+  const savingRef = React.useRef(false);
+  const fileInput = React.useRef<HTMLInputElement>(null);
+
+  // Another title or artist: check for a duplicate again.
+  React.useEffect(() => setDuplicateOf(null), [title, artist]);
+
+  const catalogQuery = typedIn === 'artist' ? artist : typedIn === 'title' ? title : '';
+  const catalogMatches = useCatalogSearch(catalogQuery, !!typedIn);
+  const shownMatches = picked && picked.title === title && picked.artist === artist ? [] : catalogMatches;
+  const pickCatalogSong = (c: CatalogSong) => {
+    setTitle(c.title);
+    setArtist(c.artist);
+    if (!duration && c.duration_seconds) setDuration(c.duration_seconds);
+    if (!genre && c.genre) setGenre(c.genre);
+    setPicked(c);
+    setTypedIn(null);
+  };
+
+  // Imported chords and/or lyrics fill what the form doesn't have yet.
+  const handleImport = (song: ImportedSong) => {
+    if (song.chart) {
+      setChart(song.chart);
+      if (!key.trim() && song.chart.key) setKey(keyLabel(song.chart.key) || '');
+      if (!bpm && song.chart.bpm) setBpm(String(song.chart.bpm).slice(0, 3));
+      if (!title.trim() && song.chart.title) setTitle(song.chart.title);
+      if (!artist.trim() && song.chart.composer) setArtist(song.chart.composer);
+    }
+    if (song.lyrics) setLyrics(song.lyrics);
+    if (!title.trim() && song.title) setTitle(song.title);
+    if (!artist.trim() && song.artist) setArtist(song.artist);
+    if (!key.trim() && song.key) setKey(song.key.slice(0, 8));
+    if (!bpm && song.bpm) setBpm(String(song.bpm).slice(0, 3));
+  };
+
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = Array.from(e.target.files || []);
+    e.target.value = '';
+    // A song has one recording and one chart (audit D-22: a second chart in the
+    // same pick replaced the first, silently): the first of each is kept, and
+    // the sheet names the ones left out.
+    const took = { audio: false, chart: false };
+    const left: { audio: string[]; chart: string[] } = { audio: [], chart: [] };
+    for (const f of raw) {
+      const p = await prepareSongFile(f);
+      if (p.error !== null) {
+        setError(p.error);
+        continue;
+      }
+      setError(null);
+      const kind = classifySongFile(p.file) === 'audio' ? 'audio' : 'chart';
+      if (took[kind]) {
+        left[kind].push(p.file.name);
+        continue;
+      }
+      took[kind] = true;
+      if (kind === 'audio') setRecording(p.file);
+      else setChartFile(p.file);
+      // The Academy's promise: a file picked first names the song.
+      setTitle((prev) => (prev.trim() ? prev : titleFromFileName(p.file.name)));
+    }
+    setLeftOut(
+      [
+        left.chart.length ? t('A song has one chart: {names} was not added.', { names: left.chart.join(', ') }) : '',
+        left.audio.length ? t('A song has one recording: {names} was not added.', { names: left.audio.join(', ') }) : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+  };
+
+  const canSave = title.trim().length > 0 && !saving;
+  const dirty = !!(title.trim() || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
+
+  const save = async () => {
+    if (savingRef.current || !title.trim()) {
+      if (!title.trim()) setError(t('Song title is required'));
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    setError(null);
+    const res = await quickAddSong({
+      bandId,
+      isAdmin,
+      userId: user?.id,
+      byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
+      title,
+      artist,
+      ...(isAdmin ? { key, bpm, durationSeconds: duration, genre, status, lyrics, chordChart: chart, recording, chart: chartFile } : {}),
+      link,
+      catalog: picked ? { title: picked.title, artist: picked.artist } : null,
+      allowDuplicate: duplicateOf !== null,
+    });
+    savingRef.current = false;
+    setSaving(false);
+    if (res.duplicateOf) {
+      setDuplicateOf(res.duplicateOf);
+      return;
+    }
+    if (res.error || !res.song) {
+      setError(userMessage(res.error, isAdmin ? t('Could not add the song.') : t('Could not send the suggestion.')));
+      return;
+    }
+    onSaved(res.song);
+  };
+
+  const reset = (startTitle = initialTitle) => {
+    setTitle(startTitle);
+    setArtist('');
+    setTypedIn(null);
+    setPicked(null);
+    setKey('');
+    setBpm('');
+    setDuration(undefined);
+    setGenre(null);
+    setStatus('ready');
+    setLyrics('');
+    setChart(null);
+    setRecording(null);
+    setChartFile(null);
+    setLeftOut('');
+    setLink('');
+    setLinkOpen(!isAdmin);
+    setError(null);
+    setDuplicateOf(null);
+  };
+
+  const lyricsLines = lyrics.split('\n').filter((l) => l.trim()).length;
+  const importSummary = [
+    chart ? t('Chord chart') : null,
+    lyricsLines ? (lyricsLines === 1 ? t('1 line of lyrics') : t('{count} lines of lyrics', { count: lyricsLines })) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const fields = (
+    <div className="flex flex-col gap-4" data-quick-add>
+      <PillField
+        label={t('Song title *')}
+        value={title}
+        onChange={(e) => {
+          setTitle(e.target.value);
+          setTypedIn('title');
+        }}
+        placeholder={t('e.g. Superstition')}
+        enterKeyHint="next"
+        autoComplete="off"
+      />
+      {typedIn === 'title' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
+      <PillField
+        label={t('Original artist')}
+        value={artist}
+        onChange={(e) => {
+          setArtist(e.target.value);
+          setTypedIn('artist');
+        }}
+        placeholder={t('e.g. Stevie Wonder')}
+        autoComplete="off"
+      />
+      {typedIn === 'artist' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
+
+      {isAdmin && (
+        <div className="grid grid-cols-3 gap-2 items-start">
+          <KeyField label={t('Key')} value={key} onChange={setKey} />
+          <BpmField value={bpm} onChange={setBpm} />
+          <DurationField seconds={duration} onChange={setDuration} />
+        </div>
+      )}
+      {/* A recording picked for a song with no BPM: the one in it is proposed (live-ready songs §6). */}
+      {isAdmin && recording && (
+        <TempoKeyTools tapless bpm={bpm} onBpm={(v) => setBpm(v.slice(0, 3))} audioFile={recording} canTranspose={false} moved={0} onTranspose={() => {}} />
+      )}
+
+      {isAdmin && (
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
+          {/* Lyrics & chords */}
+          {lyrics || chart ? (
+            <AttachedRow
+              icon={<BookOpen className="w-5 h-5" />}
+              title={t('Lyrics & chords added')}
+              detail={importSummary}
+              onOpen={() => setImportOpen(true)}
+              removeLabel={t('Remove the lyrics & chords')}
+              onRemove={() => {
+                setLyrics('');
+                setChart(null);
+              }}
+            />
+          ) : (
+            <BigOption icon={<BookOpen className="w-5 h-5" />} label={t('Add lyrics & chords')} hint={t('iReal Pro, a file or a paste')} onClick={() => setImportOpen(true)} />
+          )}
+          {/* Recording */}
+          {recording ? (
+            <AttachedRow
+              icon={<Mic className="w-5 h-5" />}
+              title={recording.name}
+              detail={t('{size} MB · uploads when you save', { size: (recording.size / 1024 / 1024).toFixed(1) })}
+              removeLabel={t('Remove the recording')}
+              onRemove={() => setRecording(null)}
+            />
+          ) : (
+            <BigOption icon={<Mic className="w-5 h-5" />} label={t('Add a recording')} hint={t('A file or a link')} onClick={() => setLinkOpen((v) => !v)} pressed={linkOpen} />
+          )}
+        </div>
+      )}
+      {isAdmin && chartFile && (
+        <AttachedRow
+          icon={<FileMusic className="w-5 h-5" />}
+          title={chartFile.name}
+          detail={t('Chart · uploads when you save')}
+          removeLabel={t('Remove the chart')}
+          onRemove={() => setChartFile(null)}
+        />
+      )}
+      {leftOut && (
+        <p role="status" className="bw-body-sm text-muted-foreground">
+          {leftOut}
+        </p>
+      )}
+      {(linkOpen || link.trim()) && !recording && (
+        <div className="flex flex-col gap-2">
+          {isAdmin && (
+            <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Upload className="w-4 h-4" />} onClick={() => fileInput.current?.click()}>
+              {t('Choose a file')}
+            </PillButton>
+          )}
+          <PillField
+            type="url"
+            label={isAdmin ? t('Or paste a link') : t('Link (YouTube, Spotify or a recording)')}
+            icon={<LinkIcon className="w-5 h-5" />}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://"
+            autoComplete="off"
+          />
+        </div>
+      )}
+      <input ref={fileInput} type="file" multiple accept={songFileAccept()} onChange={handleFiles} className="hidden" aria-hidden tabIndex={-1} data-quick-add-file />
+
+      {isAdmin ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
+          <div className="flex flex-wrap gap-2">
+            <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')} icon={status === 'ready' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              {t('Ready')}
+            </Selector>
+            <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')} icon={status === 'learning' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              {t('Learning')}
+            </Selector>
+          </div>
+        </fieldset>
+      ) : (
+        <p className="bw-body-sm text-muted-foreground">{t('An admin sees your suggestion and adds it to the band’s songs.')}</p>
+      )}
+
+      {duplicateOf && (
+        <p className="bw-body-sm text-muted-foreground" role="status">
+          {t('“{title}” is already in your library. Save again to add a second copy.', { title: duplicateOf })}
+        </p>
+      )}
+      {error && <FormError>{error}</FormError>}
+      <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
+    </div>
+  );
+
+  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title };
+}
+
+const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-expanded={pressed}
+    className={cn(
+      'min-h-16 w-full flex items-center gap-3 px-4 py-3 rounded-[20px] border-[1.5px] border-dashed text-left active:scale-[0.98] transition-transform',
+      pressed ? 'border-foreground bg-card' : 'border-foreground/30',
+    )}
+  >
+    <span className="shrink-0 flex">{icon}</span>
+    <span className="flex flex-col min-w-0">
+      <span className="bw-label-md flex items-center gap-1">
+        <Plus className="w-3.5 h-3.5" aria-hidden />
+        {label}
+      </span>
+      <span className="bw-body-sm text-muted-foreground">{hint}</span>
+    </span>
+  </button>
+);
+
+const AttachedRow: React.FC<{ icon: React.ReactNode; title: string; detail: string; onRemove: () => void; removeLabel: string; onOpen?: () => void }> = ({
+  icon,
+  title,
+  detail,
+  onRemove,
+  removeLabel,
+  onOpen,
+}) => (
+  <div className="min-h-16 flex items-center gap-3 pl-4 pr-1 py-2 rounded-[20px] bg-card text-card-foreground">
+    <span className="shrink-0 flex">{icon}</span>
+    <button type="button" onClick={onOpen} disabled={!onOpen} className="flex flex-col min-w-0 flex-1 text-left disabled:cursor-default">
+      <span className="bw-label-md truncate">{title}</span>
+      <span className="bw-body-sm text-muted-foreground truncate">{detail}</span>
+    </button>
+    <IconButton label={removeLabel} icon={<X />} variant="ghost" size="sm" onClick={onRemove} />
+  </div>
+);
+
+/** The repertoire's "Add song" (admins) / "Suggest a song" (members) sheet. */
+export const AddSongSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  bandId: string;
+  isAdmin: boolean;
+  /** The new song, saved: the caller opens its page. */
+  onSaved: (song: Song) => void;
+  zIndex?: number;
+  /** A title to start from (the song picker's search). */
+  initialTitle?: string;
+}> = ({ open, onClose, bandId, isAdmin, onSaved, zIndex = 110, initialTitle = '' }) => {
+  const t = useT();
+  const form = useQuickAddSong({
+    bandId,
+    isAdmin,
+    zIndex,
+    onSaved,
+  });
+  // Each opening starts afresh, from the title given.
+  React.useEffect(() => {
+    if (open) form.reset(initialTitle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, [open]);
+  const close = () => {
+    if (form.saving) return;
+    onClose();
+  };
+  return (
+    <BwSheet
+      open={open}
+      onClose={close}
+      tone="light"
+      zIndex={zIndex}
+      title={isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
+      footer={
+        <PillButton onClick={() => void form.save()} disabled={!form.canSave} loading={form.saving} icon={<Check className="w-[18px] h-[18px]" />}>
+          {form.duplicateOf ? t('Add a second copy') : isAdmin ? t('Add song') : t('Suggest a song')}
+        </PillButton>
+      }
+    >
+      <div data-testid="add-song-sheet">{form.fields}</div>
+    </BwSheet>
+  );
+};

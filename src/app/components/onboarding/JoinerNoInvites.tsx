@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Mail, RefreshCw, Users } from '@/app/components/icons';
+import { ArrowRight, ArrowUpRight, Mail, RefreshCw, Users } from '@/app/components/icons';
 import { AuthScreen, BackButton, Kicker, PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 
@@ -77,8 +77,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
       top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
       footer={
         <>
-          {/* Own icon, not a "→" glyph (house rule; UX audit). */}
-          <PillButton variant="ghost" size="sm" onClick={onCreateBand} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+          <PillButton variant="ghost" size="sm" onClick={onCreateBand} trailingIcon={<ArrowRight />}>
             {t('Or create your own band')}
           </PillButton>
           <PillButton variant="dark" onClick={onBack}>
