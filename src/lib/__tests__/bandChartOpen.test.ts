@@ -10,7 +10,8 @@ vi.mock('../offline/networkState', () => ({ getIsNetworkOnline: () => st.online 
 vi.mock('../services/songFiles', () => ({
   openSongResource: async () => (st.onlineAsked++, st.opensOnline),
 }));
-vi.mock('../livePackStore', () => ({ bandChartFromPacks: async () => st.kept }));
+const keptAsked = vi.hoisted(() => [] as unknown[][]);
+vi.mock('../livePackStore', () => ({ bandChartFromPacks: async (...a: unknown[]) => (keptAsked.push(a), st.kept) }));
 vi.mock('../livePackFiles', () => ({ packFilesAvailable: () => st.native, openPackFile: async () => st.opensKept }));
 
 import { openBandChart } from '../bandChartOpen';
@@ -30,6 +31,14 @@ describe('Open chart (D-21)', () => {
     st.kept = { id: 'chart-song1', local: { path: 'p', directory: 'd' } };
     expect(await openBandChart('u1', song)).toBe('opened');
     expect(st.onlineAsked).toBe(0);
+  });
+
+  // Codex delta 12-17 H13: a chart replaced since the pack was saved is not the copy on the device.
+  it('offline: asks the pack for this chart (its stored file), not any chart of the song', async () => {
+    st.online = false;
+    keptAsked.length = 0;
+    await openBandChart('u1', song);
+    expect(keptAsked[0]).toEqual(['u1', 'song1', song.chart_url]);
   });
 
   it('offline and not on this device: says offline, not "try again"', async () => {

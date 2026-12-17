@@ -1203,7 +1203,8 @@ describe('the band chart in the pack (D-21)', () => {
     await refreshPack({ userId: me, event: gig(), withFiles: true });
     expect(asked.find((q) => q.table === 'setlist_songs')?.select).toContain('chart_url');
     let p = await readPack(me, 'b1', 'e1');
-    expect(p?.bandCharts?.song1).toMatchObject({ id: 'chart-song1', name: 'paper-boats.pdf', ref: chartRef });
+    expect(p?.bandCharts?.song1).toMatchObject({ name: 'paper-boats.pdf', ref: chartRef });
+    expect(p?.bandCharts?.song1?.id).toMatch(/^chart-song1-[0-9a-f]{8}$/);
     expect(p?.partial).toBe(true);
     files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
     window.dispatchEvent(new Event('online'));
@@ -1211,7 +1212,7 @@ describe('the band chart in the pack (D-21)', () => {
     p = await readPack(me, 'b1', 'e1');
     expect(p?.partial).toBeUndefined();
     expect(isPackReady(p)).toBe(true);
-    expect((await bandChartFromPacks(me, 'song1'))?.local?.path).toBe('live-pack/u1/chart-song1-paper-boats.pdf');
+    expect((await bandChartFromPacks(me, 'song1', chartRef))?.local?.path).toBe('live-pack/u1/chart-song1-paper-boats.pdf');
   });
 
   it('a chart over 5 MB stays online only: not downloaded, the pack is still ready, checked once', async () => {
@@ -1255,5 +1256,176 @@ describe('the band chart in the pack (D-21)', () => {
     await refreshPack({ userId: me, event: gig(), withFiles: true });
     await deletePack(me, 'b1', 'e1');
     expect(files.removed).toContain('live-pack/u1/chart-song1-paper-boats.pdf');
+  });
+});
+
+// Codex delta review 12-17.
+describe('H13: a replaced band chart never opens the old copy', () => {
+  const ref1 = 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-paper-boats.pdf';
+  const ref2 = 'sb://song-files/b1/chart/9a8b7c6d-1e2f-4a3b-8c4d-e5f6a7b8c9d0-paper-boats.pdf';
+  const withChart = (ref: string) => ({ ...row('ss1', 'song1', 'Paper Boats'), song: { ...row('ss1', 'song1', 'Paper Boats').song, chart_url: ref } });
+  const OLD = 'live-pack/u1/old-paper-boats.pdf';
+  const NEW = 'live-pack/u1/new-paper-boats.pdf';
+
+  it('the corrected chart comes down again; the old copy is not reused and goes', async () => {
+    files.available = true;
+    files.local = { path: OLD, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart(ref1)], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect((await readPack(me, 'b1', 'e1'))?.bandCharts?.song1?.local?.path).toBe(OLD);
+    // The admin replaces the chart (same file name, new stored file).
+    answers.setlist_songs = () => ({ data: [withChart(ref2)], error: null });
+    files.local = { path: NEW, directory: 'LIBRARY_NO_CLOUD' };
+    const downloads = files.downloads;
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.bandCharts?.song1?.ref).toBe(ref2);
+    expect(p?.bandCharts?.song1?.local?.path).toBe(NEW);
+    expect(files.downloads).toBe(downloads + 1);
+    expect(files.removed).toContain(OLD);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  it('a copy kept by an older app (id chart-<song>) of the same chart stays: not downloaded again, not removed', async () => {
+    files.available = true;
+    files.local = { path: OLD, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart(ref1)], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const k = packKey(me, 'b1', 'e1');
+    const stored = (await getOfflineItem<any>(k))!;
+    stored.bandCharts.song1.id = 'chart-song1';
+    await setOfflineItem(k, stored);
+    const downloads = files.downloads;
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const p = await readPack(me, 'b1', 'e1');
+    expect(files.downloads).toBe(downloads);
+    expect(p?.bandCharts?.song1?.local?.path).toBe(OLD);
+    expect(files.removed).not.toContain(OLD);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  it('offline "Open chart" takes only the copy of the chart asked for', async () => {
+    files.available = true;
+    files.local = { path: OLD, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart(ref1)], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect((await bandChartFromPacks(me, 'song1', ref1))?.local?.path).toBe(OLD);
+    expect(await bandChartFromPacks(me, 'song1', ref2)).toBeNull();
+    expect(await bandChartFromPacks(me, 'song1', null)).toBeNull();
+  });
+
+  it('a chart replaced while the pack is held: the songs-only save is not ready until the new one is here', async () => {
+    files.available = true;
+    files.local = { path: OLD, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart(ref1)], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    await savePackSongs({ userId: me, event: gig(), songs: [{ id: 'ss1', songId: 'song1', setNumber: 1, title: 'Paper Boats', chartRef: ref2 }] });
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
+  });
+});
+
+describe('H14: the setlist editor\'s rows never complete a pack', () => {
+  const full = { ...row('ss2', 'song2', 'Harbor Lights'), set_number: 1, position: 2 };
+  full.song = { ...full.song, lyrics: '# Verse\nlights on the water' };
+
+  it('a song added in the editor: the pack is ready only from the setlist read back, never from the draft rows', async () => {
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    await refreshPack({ userId: me, event: gig() });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    // The editor's rows (title and artist only), and the setlist can't be read back now.
+    const draft = [
+      { songId: 'song1', setNumber: 1, title: 'Paper Boats' },
+      { songId: 'song2', setNumber: 1, title: 'Harbor Lights' },
+    ];
+    answers.setlist_songs = () => ({ data: null, error: { message: 'no answer' } });
+    await packOpenedEvent({ userId: me, event: gig(), songs: draft, livePackOn: true, fullDue: false, allowFiles: true, optimistic: true });
+    let p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(status.reported[status.reported.length - 1].endsWith(':partial')).toBe(true);
+    // Read back: the full rows, ready.
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats'), full], error: null });
+    await packOpenedEvent({ userId: me, event: gig(), songs: draft, livePackOn: true, fullDue: false, allowFiles: true, optimistic: true });
+    p = await readPack(me, 'b1', 'e1');
+    expect(isPackReady(p)).toBe(true);
+    expect(p?.songs.find((s) => s.songId === 'song2')?.lyrics).toContain('lights on the water');
+  });
+
+  it('newer songs while a refresh runs: the older run is not ready, the newer one completes the pack', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    answers.song_personal_notes = () => gate.then(() => ({ data: [], error: null })) as never;
+    const older = [songs[0]];
+    const a = refreshPack({ userId: me, event: gig(), songs: older });
+    await new Promise((r) => setTimeout(r, 0));
+    const b = refreshPack({ userId: me, event: gig(), songs });
+    release();
+    const [pa, pb] = await Promise.all([a, b]);
+    // Both callers get the newer pack.
+    expect(pb?.songs).toHaveLength(2);
+    expect(pa).toEqual(pb);
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    // The older run saved its pack partial; only the newer content was ever reported ready.
+    expect(status.reported.some((r) => r.endsWith(':partial') && r !== `e1@${p!.version}:partial`)).toBe(true);
+    const ready = status.reported.filter((r) => !r.endsWith(':partial'));
+    expect(ready).toEqual([`e1@${p!.version}`]);
+  });
+
+  it('a setlist read back while an older read runs is read again, not joined', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    answers.setlist_songs = () => gate.then(() => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig() });
+    await new Promise((r) => setTimeout(r, 0));
+    // Saved meanwhile: the setlist now has two songs.
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats'), full], error: null });
+    const b = refreshPack({ userId: me, event: gig() });
+    release();
+    await Promise.all([a, b]);
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  it('the same refresh asked twice at once still runs once', async () => {
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    const a = refreshPack({ userId: me, event: gig(), songs });
+    const b = refreshPack({ userId: me, event: gig(), songs });
+    expect(b).toBe(a);
+    await a;
+  });
+});
+
+describe('M7: the 5 MB cap is for band charts only', () => {
+  const big = { id: 'f9', song_id: 'song1', name: 'arrangement.pdf', kind: 'chart', ref: 'sb://song-personal/u1/song1/chart/x-arrangement.pdf', size: 8 * 1024 * 1024 };
+
+  it('my own 8 MB chart is downloaded with the pack; not here, the pack is not ready', async () => {
+    files.available = true;
+    files.tooBig = true;
+    try {
+      answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+      answers.song_personal_files = () => ({ data: [big], error: null });
+      // The download fails: not ready, not skipped.
+      files.local = null;
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      let p = await readPack(me, 'b1', 'e1');
+      expect(files.downloads).toBe(1);
+      expect(p?.personal.song1.files[0].big).toBeUndefined();
+      expect(isPackReady(p)).toBe(false);
+      // It comes down: ready.
+      files.local = { path: 'live-pack/u1/f9-arrangement.pdf', directory: 'LIBRARY_NO_CLOUD' };
+      window.dispatchEvent(new Event('online'));
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      p = await readPack(me, 'b1', 'e1');
+      expect(p?.personal.song1.files[0].local?.path).toBe('live-pack/u1/f9-arrangement.pdf');
+      expect(isPackReady(p)).toBe(true);
+    } finally {
+      files.tooBig = false;
+    }
   });
 });

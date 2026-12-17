@@ -12,6 +12,7 @@ import {
   prefetchCandidates,
   upcomingOccurrences,
   songFromRow,
+  bandChartFile,
   type LivePackCandidate,
 } from '../livePack';
 
@@ -401,5 +402,18 @@ describe('songFromRow: the sections on the track (215)', () => {
 
   it('the live pack asks for songs.track_arrangement (dropped while a database lacks it)', () => {
     expect(EXTRA_SONG_COLUMNS.split(',').map((c) => c.trim())).toContain('track_arrangement');
+  });
+});
+
+// Codex delta 12-17 H13: a replaced chart is another file on the device (its own id and path).
+describe('bandChartFile identity', () => {
+  it('follows the stored file, not just the song', () => {
+    const a = bandChartFile('song1', 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-paper-boats.pdf');
+    const b = bandChartFile('song1', 'sb://song-files/b1/chart/9a8b7c6d-1e2f-4a3b-8c4d-e5f6a7b8c9d0-paper-boats.pdf');
+    expect(a.name).toBe('paper-boats.pdf');
+    expect(b.name).toBe('paper-boats.pdf');
+    expect(a.id).not.toBe(b.id);
+    expect(a.id.startsWith('chart-song1')).toBe(true);
+    expect(bandChartFile('song1', a.ref).id).toBe(a.id);
   });
 });
