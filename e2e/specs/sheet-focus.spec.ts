@@ -122,7 +122,7 @@ async function openCreateBand(app: App): Promise<Locator> {
   }
   await add.focus();
   await app.page.keyboard.press('Enter');
-  const create = app.page.getByRole('dialog', { name: app.t('Create') }).last();
+  const create = app.page.getByRole('dialog', { name: app.t('New band') }).last();
   await expect(create).toBeVisible();
   return create;
 }

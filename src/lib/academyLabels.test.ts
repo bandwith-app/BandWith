@@ -67,7 +67,7 @@ const CHECKED = [
  * Each one is checked by hand against the component named beside it.
  */
 const BUILT_IN_CODE = new Set([
-  'BPM', // AddSongModal: the field's label is the same in every language
+  'BPM', // BpmField: the field's label is the same in every language
   'CSV', // RiderStage: the input list's export button, the same in every language
   'Zelle', // statementPdf.ts payoutMethodLabels: brand names, the same in every language
   'Venmo',
