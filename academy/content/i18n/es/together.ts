@@ -67,13 +67,16 @@ const together: AreaText = {
       keywords: ["canciones a ensayar", "setlist del ensayo", "tareas", "pendientes", "preparar", "traer"],
       related: ["create-a-rehearsal", "edit-a-rehearsal", "the-rehearsal-page", "todo-and-task-templates"],
       body: [
-        { type: "p", text: "Las canciones y las tareas se añaden en el último paso del asistente (**REVISAR Y CONFIRMAR**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo." },
+        {
+          type: "p",
+          text: "Las canciones y las tareas se añaden en el último paso del asistente (**REVISAR Y CONFIRMAR**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo.",
+        },
         {
           type: "steps",
           title: "Canciones",
           items: [
             "En la tarjeta **Setlist**, toca **Añadir canciones** y elige canciones de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Escríbela**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -86,8 +89,15 @@ const together: AreaText = {
             "Quita una tarea con la X junto a ella en **Tareas de la banda**.",
           ],
         },
-        { type: "p", text: "En un ensayo programado, **EDITAR** junto a **TAREAS** abre **Tareas**, con **Añadir** y, mientras no haya ninguna, **Cargar una lista de tareas**, que añade todas las tareas de una plantilla de lista de tareas guardada. Consulta [[todo-and-task-templates]]." },
-        { type: "note", tone: "privacy", text: "Solo los admins eligen y cambian la setlist del ensayo. Los miembros pueden abrirla desde **CANCIONES A ENSAYAR**, pero no editarla." },
+        {
+          type: "p",
+          text: "En un ensayo programado, **EDITAR** junto a **TAREAS** abre **Tareas**, con **Añadir** y, mientras no haya ninguna, **Cargar una lista de tareas**, que añade todas las tareas de una plantilla de lista de tareas guardada. Consulta [[todo-and-task-templates]].",
+        },
+        {
+          type: "note",
+          tone: "privacy",
+          text: "Solo los admins eligen y cambian la setlist del ensayo. Los miembros pueden abrirla desde **CANCIONES A ENSAYAR**, pero no editarla.",
+        },
       ],
     },
     {
@@ -113,7 +123,9 @@ const together: AreaText = {
           type: "list",
           title: "A quién se avisa",
           items: [
-            "Una fecha, unos horarios o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
+            "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
+            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas.",
+            "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
         },
@@ -785,7 +797,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Ajustes** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones.",
+            "Desactiva todas las push en **Ajustes** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
           ],
         },
       ],

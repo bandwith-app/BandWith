@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Songs",
           items: [
             "Tippe in der Karte **Setlist** auf **Songs hinzufügen** und wähle Songs aus deinem Repertoire.",
-            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Selbst eintippen**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
+            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Neuer Song** öffnet dasselbe Fenster wie **Song hinzufügen**: **Songtitel \\***, **Originalinterpret**, Tonart, BPM und Länge) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
             "Um einen Song zu entfernen, tippe unter **Ausgewählte Songs** auf das X daneben.",
           ],
         },
@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Wer es erfährt",
           items: [
-            "Ein neues Datum, neue Zeiten oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
+            "Ein neues Datum oder ein neuer Beginn fragt erneut: Wer zugesagt hat, steht wieder auf „keine Antwort“ und bekommt „Probe verschoben“ mit der Frage. Wer abgesagt hat, erfährt nur den neuen Termin.",
+            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten.",
+            "Ein neues Ende oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
             "Mitglieder, die du zur Besetzung hinzufügst, bekommen die Einladung „Neue Probe“.",
           ],
         },
@@ -974,7 +976,7 @@ const together: AreaText = {
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
-            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten.",
+            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
           ],
         },
       ],

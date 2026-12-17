@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Morceaux",
           items: [
             "Dans la carte **Setlist**, touche **Ajouter morceaux** et choisis des morceaux de ton répertoire.",
-            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Tape-la** : **Titre du morceau \\*** et **Artiste**), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
+            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Nouveau morceau** ouvre la même fiche que **Ajouter le morceau** : **Titre du morceau \\***, **Artiste original**, tonalité, BPM et durée), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
             "Pour retirer un morceau, touche le X à côté sous **Morceaux choisis**.",
           ],
         },
@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Qui est prévenu",
           items: [
-            "Une nouvelle date, de nouveaux horaires ou un nouveau lieu envoient une notification « Répétition modifiée » et un push aux personnes de la répétition.",
+            "Une nouvelle date ou heure de début redemande : ceux qui avaient dit oui repassent à « sans réponse » et reçoivent « Répétition déplacée » avec la question. Ceux qui avaient refusé sont seulement prévenus de la nouvelle date.",
+            "Une répétition récurrente a une seule réponse par membre pour toute la série : déplacer la série (un autre jour ou une autre heure de début) redemande à tout le monde ; déplacer **Seulement cette date** redemande seulement pour cette date, et la série garde ses réponses.",
+            "Une nouvelle heure de fin ou un nouveau lieu envoient une notification « Répétition modifiée » et un push aux personnes de la répétition.",
             "Les membres que tu ajoutes à l’effectif reçoivent l’invitation « Nouvelle répétition ».",
           ],
         },
@@ -974,7 +976,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications.",
+            "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seuls **Supprimer** ou **Effacer** la retirent.",
           ],
         },
       ],

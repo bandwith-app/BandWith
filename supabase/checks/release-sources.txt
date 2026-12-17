@@ -71,4 +71,5 @@
 250 #615 feat/residency-data 067301d0
 254 #637 fix/home-money-member-pay 25629a33
 257 #641 fix/live-polish d0e52694
+258 #671 ux-gigs/date-change-reask 2305c5c4
 252 #634 fix/chat-remove-from-list 86bc112e

@@ -215,20 +215,33 @@ const basics: AreaText = {
       keywords: ["primeiros passos", "nova banda", "primeira banda", "assistente de configuração", "avatar da banda", "criar banda"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Depois de criar a conta e escolher **Gerenciar minha banda**, um assistente rápido configura sua banda. A barra de cima mostra **Etapa … de …** e um botão de voltar em cada etapa." },
+        {
+          type: "p",
+          text: "Depois de criar a conta e escolher **Gerenciar minha banda**, um assistente rápido configura sua banda. A barra de cima mostra **Etapa … de …** e um botão de voltar em cada etapa.",
+        },
         {
           type: "steps",
           items: [
             "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
             "Em **Fale sobre você**, o nome que você deu no cadastro já aparece (toque em **Trocar** para editar). Toque em pelo menos um instrumento em **Seu instrumento**. Toque em **Outro…** para digitar um que não está na lista. O cartão **Você é o admin da banda** confirma que você tem controle total. Toque em **Continuar**.",
             "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, o **Instrumento** e o **Acesso**: **Membro** (vê shows, ensaios e músicas, e apenas o próprio cachê) ou **Admin** (edita tudo, vê clientes e dinheiro). Toque em **Adicionar à lista**. Repita para todo mundo e toque no botão de enviar, que conta os convites (**Enviar 3 convites**), ou em **Pular por agora**. Um e-mail digitado e ainda não adicionado também vai. Cada pessoa recebe um e-mail com um link para entrar.",
-            "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas ou em **Importar** para carregar um arquivo CSV ou TXT. Toque em **Continuar** ou em **Pular por agora**.",
+            "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas (título, artista, tom, BPM e duração) ou em **Importar** para carregar um arquivo CSV ou TXT, colar uma lista ou trazer músicas do iReal Pro. Toque em **Continuar** ou em **Pular por agora**.",
             "Em **Prontos para tocar.**, confira quantos membros e músicas foram adicionados. Se você é o único membro, o botão principal é **Convide seus colegas de banda**: digite um e-mail e toque em **Enviar convite**, depois em **Compartilhar link** para mandar o convite também por chat. Toque em **Ir para o Início** quando terminar. Até entrarem, as pessoas convidadas aparecem como Convidados em **Membros da banda**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Cada etapa é salva na hora: os convites são enviados quando você sai de **Convide seus colegas de banda**, e as músicas quando sai de **Monte o repertório**. Se o app fechar ou a página recarregar no meio, ele reabre na etapa em que você estava, com a banda já criada." },
-        { type: "p", text: "O avatar da banda vira o logo da banda: ele aparece no cartão da banda, no seletor de bandas e nos PDFs de orçamento. Você pode trocá-lo depois ([[band-logo-and-details]])." },
-        { type: "p", text: "Na primeira vez que você entra como admin, o tour de boas-vindas abre ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Cada etapa é salva na hora: os convites são enviados quando você sai de **Convide seus colegas de banda**, e as músicas quando sai de **Monte o repertório**. Se o app fechar ou a página recarregar no meio, ele reabre na etapa em que você estava, com a banda já criada.",
+        },
+        {
+          type: "p",
+          text: "O avatar da banda vira o logo da banda: ele aparece no cartão da banda, no seletor de bandas e nos PDFs de orçamento. Você pode trocá-lo depois ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "Na primeira vez que você entra como admin, o tour de boas-vindas abre ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -686,13 +699,14 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Toque no sino no canto superior direito da tela Início. A caixa de avisos (**Avisos**, **Atividade e novidades**) abre.",
-            "Alterne entre **Tudo** e **Não lidas**. Os itens não lidos têm um ponto vermelho.",
-            "Toque num item. Um convite para show abre primeiro a página de detalhes; a maioria dos outros itens abre direto a tela correspondente (uma conversa, um evento, uma enquete, um orçamento).",
+            "Alterne entre **Tudo** e **Não lidas**. Os itens não lidos têm um ponto vermelho. Abrir o sino não marca nada como lido: um item é lido quando você o abre.",
+            "Os convites para show e as enquetes de ensaio que você ainda não respondeu ficam no topo, em **Aguardando sua resposta**, não lidos até você responder.",
+            "Toque num item. Um convite para show abre primeiro a página de detalhes; a maioria dos outros itens abre direto a tela correspondente (uma conversa, um evento, uma enquete, um orçamento). O item continua no sino, lido.",
             "Deslize um item para a esquerda e toque em **Excluir** para removê-lo.",
-            "Toque em **Marcar todas lidas** para marcar tudo como lido: os pontos vermelhos e a contagem de **Não lidas** somem na hora. Ou toque em **Limpar** e depois **Limpar tudo** para esvaziar a lista.",
+            "Toque em **Marcar todas lidas** para marcar tudo como lido, exceto o que ainda espera a sua resposta. Ou toque em **Limpar** e depois **Limpar tudo** para esvaziar a lista.",
           ],
         },
-        { type: "p", text: "A página de detalhes de um convite para show mostra **Detalhes do evento**: data, **Horários** (montagem, passagem de som, início), **Local**, o seu **Cachê atribuído** e qualquer **Conflito de agenda** com o seu calendário. Toque em **Aceitar evento** ou **Recusar**, ou em **Adicionar ao Google Agenda**. As enquetes de ensaio têm **Votar nas datas**." },
+        { type: "p", text: "A página de detalhes de um convite para show mostra **Detalhes do evento**: data, **Horários** (montagem, passagem de som, início), **Local**, **Seu cachê** e qualquer **Conflito de agenda** com o seu calendário. Toque em **Vou** ou **Não posso ir** (a folha de resposta abre com essa opção já escolhida, para você pôr uma nota antes de enviar), ou em **Adicionar ao calendário**. As enquetes de ensaio têm **Votar nas datas**." },
         { type: "note", tone: "warning", text: "**Limpar todas as notificações?** remove os avisos da sua lista de vez. Não dá para desfazer." },
         { type: "note", tone: "privacy", text: "Um convite para show mostra só o seu cachê e quem mais está na formação, nunca os cachês dos outros." },
         { type: "p", text: "Uma notificação de outra banda pergunta antes se você quer trocar de banda ([[several-bands]])." },
@@ -726,7 +740,7 @@ const basics: AreaText = {
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
         { type: "p", text: "O BandWith envia notificações push para convites de shows, enquetes, mensagens do chat, pagamentos, mudanças na banda e, quando um ensaio termina, as músicas para praticar. Tocar numa notificação push abre a mesma tela do item correspondente nos avisos. O ícone do app mostra um selo com o número de não lidas." },
-        { type: "p", text: "Itens urgentes (um convite para show, uma enquete ou proposta de ensaio) também mostram um alerta verde-limão no alto da tela, com a etiqueta **Urgente** e um botão: **CONFIRMAR**, **VOTAR AGORA** ou **VER**. Toque na tela escurecida ou no botão de fechar (**Fechar alerta**) para dispensá-lo. O alerta aparece mesmo com o push desativado." },
+        { type: "p", text: "Itens urgentes (um convite para show, uma enquete ou proposta de ensaio) também mostram um alerta verde-limão no alto da tela, com a banda que pede, a data e o local, e um botão: **Responder**, **VOTAR AGORA** ou **VER**. A etiqueta **Urgente** só aparece para um show nos próximos 7 dias. Até você responder, o convite volta no alerta na próxima vez que abrir o app. Toque na tela escurecida ou no botão de fechar (**Fechar alerta**) para dispensá-lo. O alerta aparece mesmo com o push desativado." },
         { type: "p", text: "As notificações push e os e-mails do servidor chegam no idioma do app ([[change-language]]). Convites repetidos para o mesmo evento substituem uns aos outros; mensagens do chat e alertas continuam visíveis, cada um." },
         { type: "p", text: "Na primeira vez, o celular pergunta se o BandWith pode enviar notificações. Se você disse não, nos ajustes de **Notificações** aparece **As notificações estão desativadas neste dispositivo** ([[notification-settings]]): toque para abrir as configurações do celular para o BandWith e ativá-las." },
         { type: "p", text: "Quando você volta ao app depois de um tempo em segundo plano, a lista de chats, o sino e o selo se atualizam na hora com o que chegou nesse meio-tempo." },
@@ -840,7 +854,7 @@ const basics: AreaText = {
             "Abra o menu, toque em **Ajustes e conta** e depois em **Notificações**.",
             "Ative ou desative **Notificações push** (convites para shows, enquetes, mensagens do chat).",
             "Ative ou desative **Notificações por e-mail** (convites e novos membros por e-mail).",
-            "Ative ou desative **Novidades do produto** (o que há de novo no BandWith, algumas vezes por ano). Fica desativado enquanto as notificações por e-mail estiverem desativadas.",
+            "Ative ou desative **Novidades do produto** (o que há de novo no BandWith, algumas vezes por ano). Fica desativado enquanto as notificações por e-mail estiverem desativadas. Na Europa começa desativado: ative se tiver interesse.",
           ],
         },
         { type: "p", text: "A linha no alto resume tudo, por exemplo **alertas push e por e-mail ativados** ou **Todos os alertas pausados**. O botão **Notificações** do próprio menu ativa ou desativa push e e-mail juntos." },

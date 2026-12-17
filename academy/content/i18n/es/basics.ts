@@ -214,20 +214,33 @@ const basics: AreaText = {
       keywords: ["bienvenida", "banda nueva", "primera banda", "asistente de configuración", "avatar de la banda", "onboarding"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Después de crear tu cuenta y elegir **Gestionar mi banda**, un asistente corto configura tu banda. La barra superior muestra **Paso N de M** y un botón para volver en cada paso." },
+        {
+          type: "p",
+          text: "Después de crear tu cuenta y elegir **Gestionar mi banda**, un asistente corto configura tu banda. La barra superior muestra **Paso N de M** y un botón para volver en cada paso.",
+        },
         {
           type: "steps",
           items: [
             "En **Nombre de la banda**, escribe el **Nombre de la banda** (al menos 2 caracteres). Toca la foto redonda para añadir un **Avatar de la banda**, o sáltatelo. La tarjeta de vista previa muestra cómo la verán los miembros y los clientes. Toca **Continuar**: la banda se crea en ese momento.",
             "En **Cuéntanos de ti** ya aparece el nombre que diste al registrarte (toca **Cambiar** para editarlo). Toca al menos un instrumento en **Tu instrumento**. Toca **Otro…** para escribir uno que no esté en la lista. La tarjeta **Eres el admin de la banda** confirma que tienes control total. Toca **Continuar**.",
             "En **Invita a tus compañeros de banda**, escribe un **Correo electrónico** y toca el botón de añadir. En **Detalles de la invitación**, añade un **Nombre (opcional)**, su **Instrumento** y su **Acceso**: **Miembro** (ve conciertos, ensayos y canciones, y solo su propio caché) o **Admin** (edita todo, ve clientes y dinero). Toca **Añadir a la lista**. Repite con cada persona y toca el botón de enviar, que las cuenta (**Enviar 3 invitaciones**), o **Omitir por ahora**. Un correo escrito pero aún no añadido también se envía. Cada persona recibe un correo con un enlace para unirse.",
-            "En **Crea tu repertorio**, toca canciones de **Canciones populares**, toca **+ Añadir** para escribir las tuyas o toca **Importar** para cargar un archivo CSV o TXT. Toca **Continuar**, o **Omitir por ahora**.",
+            "En **Crea tu repertorio**, toca canciones de **Canciones populares**, toca **+ Añadir** para escribir las tuyas (título, artista, tono, BPM y duración) o toca **Importar** para cargar un archivo CSV o TXT, pegar una lista o traer canciones de iReal Pro. Toca **Continuar**, o **Omitir por ahora**.",
             "En **Listos para tocar.**, comprueba cuántos miembros y canciones hay. Si eres el único miembro, el botón principal es **Invita a tus compañeros de banda**: escribe un correo y toca **Enviar invitación**, luego **Compartir enlace** para enviar la invitación también por chat. Toca **Ir a Inicio** cuando termines. Hasta que se unan, las personas invitadas aparecen como Invitados en **Miembros de la banda**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Cada paso se guarda sobre la marcha: las invitaciones se envían al salir de **Invita a tus compañeros de banda** y las canciones al salir de **Crea tu repertorio**. Si la app se cierra o la página se recarga a mitad, vuelve a abrirse en el paso donde estabas, con la banda ya creada." },
-        { type: "p", text: "El avatar de la banda pasa a ser su logo: aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. Puedes cambiarlo más tarde ([[band-logo-and-details]])." },
-        { type: "p", text: "La primera vez que entras como admin se abre el tour de bienvenida ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Cada paso se guarda sobre la marcha: las invitaciones se envían al salir de **Invita a tus compañeros de banda** y las canciones al salir de **Crea tu repertorio**. Si la app se cierra o la página se recarga a mitad, vuelve a abrirse en el paso donde estabas, con la banda ya creada.",
+        },
+        {
+          type: "p",
+          text: "El avatar de la banda pasa a ser su logo: aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. Puedes cambiarlo más tarde ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "La primera vez que entras como admin se abre el tour de bienvenida ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
@@ -683,13 +696,14 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Toca la campana arriba a la derecha en Inicio. Se abre el buzón (**Buzón**, **Actividad y novedades**).",
-            "Cambia entre **Todo** y **No leídas**. Las no leídas tienen un punto rojo.",
-            "Toca una notificación. Una invitación a un concierto abre primero su página de detalle; la mayoría de las demás abren directamente su pantalla (un chat, un evento, un sondeo, un presupuesto).",
+            "Cambia entre **Todo** y **No leídas**. Las no leídas tienen un punto rojo. Abrir la campana no marca nada como leído: una notificación se lee cuando la abres.",
+            "Las invitaciones a conciertos y los sondeos de ensayo que aún no has respondido se quedan arriba, en **Pendiente de respuesta**, sin leer hasta que respondas.",
+            "Toca una notificación. Una invitación a un concierto abre primero su página de detalle; la mayoría de las demás abren directamente su pantalla (un chat, un evento, un sondeo, un presupuesto). La notificación se queda en la campana, leída.",
             "Desliza una notificación hacia la izquierda y toca **Eliminar** para quitarla.",
-            "Toca **Marcar todas leídas** para marcarlo todo como leído: los puntos rojos y el contador de **No leídas** desaparecen al momento. O toca **Borrar** y luego **Borrar todo** para vaciar la lista.",
+            "Toca **Marcar todas leídas** para marcarlo todo como leído, salvo lo que aún espera tu respuesta. O toca **Borrar** y luego **Borrar todo** para vaciar la lista.",
           ],
         },
-        { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Caché asignado** y cualquier **Conflicto de agenda** con tu calendario. Toca **Aceptar evento** o **Rechazar**, o **Añadir a Google Calendar**. Los sondeos de ensayo tienen **Vota las fechas**." },
+        { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Tu caché** y cualquier **Conflicto de agenda** con tu calendario. Toca **Voy** o **No puedo ir** (se abre la hoja de respuesta con esa opción ya elegida, para añadir una nota antes de enviar), o **Añadir al calendario**. Los sondeos de ensayo tienen **Vota las fechas**." },
         { type: "note", tone: "warning", text: "**¿Borrar todas las notificaciones?** las quita de tu lista para siempre. No se puede deshacer." },
         { type: "note", tone: "privacy", text: "Una invitación a un concierto solo muestra tu propio caché y quién más está en la formación, nunca sus cachés." },
         { type: "p", text: "Una notificación de otra banda pregunta primero si quieres cambiar de banda ([[several-bands]])." },
@@ -723,7 +737,7 @@ const basics: AreaText = {
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
         { type: "p", text: "BandWith envía notificaciones push para invitaciones a conciertos, sondeos, mensajes del chat, pagos, cambios en la banda y, cuando termina un ensayo, las canciones que tienes que practicar. Al tocar una push se abre la misma pantalla que con la notificación del buzón. El icono de la app muestra un globo con el número de no leídas." },
-        { type: "p", text: "Lo urgente (una invitación a un concierto, un sondeo o una propuesta de ensayo) también muestra un aviso color lima arriba de la pantalla, con la etiqueta **Urgente** y un botón: **CONFIRMAR**, **VOTAR AHORA** o **VER**. Toca la pantalla oscurecida o el botón de cerrar (**Cerrar aviso**) para quitarlo. El aviso aparece aunque las push estén desactivadas." },
+        { type: "p", text: "Lo urgente (una invitación a un concierto, un sondeo o una propuesta de ensayo) también muestra un aviso color lima arriba de la pantalla, con la banda que lo pide, la fecha y la sala, y un botón: **Responder**, **VOTAR AHORA** o **VER**. La etiqueta **Urgente** solo aparece para un concierto en los próximos 7 días. Hasta que respondas, la invitación vuelve a salir en el aviso la próxima vez que abras la app. Toca la pantalla oscurecida o el botón de cerrar (**Cerrar aviso**) para quitarlo. El aviso aparece aunque las push estén desactivadas." },
         { type: "p", text: "Las push y los emails del servidor llegan en el idioma de tu app ([[change-language]]). Las invitaciones repetidas al mismo evento se sustituyen entre sí; los mensajes del chat y las alertas se quedan visibles cada uno." },
         { type: "p", text: "La primera vez, tu móvil pregunta si BandWith puede enviarte notificaciones. Si dijiste que no, en los ajustes de **Notificaciones** aparece **Las notificaciones están desactivadas en este dispositivo** ([[notification-settings]]): tócalo para abrir los ajustes del teléfono para BandWith y activarlas." },
         { type: "p", text: "Cuando vuelves a la app tras un rato en segundo plano, la lista de chats, la campana y el globo se ponen al día enseguida con lo que llegó mientras tanto." },
@@ -835,7 +849,7 @@ const basics: AreaText = {
             "Abre el menú, toca **Ajustes y cuenta** y luego **Notificaciones**.",
             "Activa o desactiva **Notificaciones push** (invitaciones a conciertos, sondeos, mensajes del chat).",
             "Activa o desactiva **Notificaciones por correo** (invitaciones y miembros nuevos por email).",
-            "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén.",
+            "Activa o desactiva **Novedades del producto** (lo nuevo de BandWith, unas pocas veces al año). Está desactivado mientras las notificaciones por correo lo estén. En Europa empieza desactivado: actívalo si te interesa.",
           ],
         },
         { type: "p", text: "La línea de arriba lo resume, por ejemplo **alertas push y por correo activadas** o **Todas las alertas en pausa**. El interruptor **Notificaciones** del propio menú activa o desactiva push y correo a la vez." },

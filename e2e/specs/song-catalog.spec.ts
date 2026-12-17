@@ -30,5 +30,15 @@ test.describe('Add song suggests songs from our list', () => {
     await expect(app.page.getByLabel(app.t('Original artist')).filter({ visible: true }).first()).toHaveValue('The Killers');
     await expect(app.page.getByTestId('catalog-suggestions').filter({ visible: true })).toHaveCount(0);
     await app.check('song form filled from the list');
+
+    // Song editor redesign (12-15): one short sheet; saving opens the new song's page.
+    const sheet = app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true });
+    await sheet.getByRole('button', { name: app.t('Learning'), exact: true }).click();
+    await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
+    await app.settle();
+    const songPage = app.page.getByTestId('song-page').filter({ visible: true });
+    await expect(songPage).toBeVisible();
+    await expect(songPage.getByRole('heading', { name: 'Mr. Brightside' })).toBeVisible();
+    await app.check('new song page after adding');
   });
 });

@@ -4,7 +4,7 @@
  */
 import { parseLocalDate } from '@/lib/dates';
 
-import { dateName, intlLocale, getLocale, t } from '@/lib/i18n';
+import { intlLocale, getLocale, t } from '@/lib/i18n';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "19:30:00" / "7:30" → "19:30" (24h). Empty string when there is no time. */
@@ -49,13 +49,14 @@ const validDate = (dateStr?: string | null): Date | null => {
   return isNaN(d.getTime()) ? null : d;
 };
 
-/** "2026-12-19" → "Sat 19 Dec" (Figma RSVP / conflict copy). */
+/**
+ * "2026-12-19" → "Sat, Dec 19" in US English, "sab 19 dic" in Italian (UX
+ * audit W-3: the day in the reader's own order, like Home).
+ */
 export const formatDayShort = (dateStr?: string | null): string => {
   const d = validDate(dateStr);
   if (!d) return '';
-  const weekday = dateName(d, { weekday: 'short' });
-  const month = dateName(d, { month: 'short' });
-  return `${weekday} ${d.getDate()} ${month}`;
+  return d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
 /** "2026-12-19" → "SATURDAY". */

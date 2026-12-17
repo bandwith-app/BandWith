@@ -874,7 +874,7 @@ const business: AreaText = {
             "Toca **Añadir ingreso** o **Añadir gasto**.",
           ],
         },
-        { type: "p", text: "Los totales y la **Actividad reciente** se actualizan al momento. Cada ingreso que añades envía a los admins de la banda una notificación de cobro recibido." },
+        { type: "p", text: "Los totales y la **Actividad reciente** se actualizan al momento. Cada ingreso que añades envía a los admins de la banda una notificación de cobro recibido. Los músicos de ese concierto ven «El cliente pagó» el concierto, con **Abrir el concierto**: su propio pago lo sigue saldando el admin." },
       ],
     },
     {

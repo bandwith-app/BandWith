@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../ResidencyForm', () => ({
-  ResidencyForm: ({ bandId, onCreated }: { bandId: string; onCreated: (c: unknown) => void }) => (
-    <button type="button" onClick={() => onCreated({ series_id: 's1', event_ids: ['a', 'b'], nights: 2, first: '2026-12-19', last: '2026-12-26' })}>
+  ResidencyForm: ({ bandId, onCreated }: { bandId: string; onCreated: (c: unknown, lineup: string[]) => void }) => (
+    <button type="button" onClick={() => onCreated({ series_id: 's1', event_ids: ['a', 'b'], nights: 2, first: '2026-12-19', last: '2026-12-26' }, ['u1'])}>
       Form for {bandId}
     </button>
   ),
@@ -25,7 +25,7 @@ describe('ResidencyEntry', () => {
     expect(layer.className).toContain('bw-deck-only');
     expect(screen.getByRole('dialog', { name: 'New residency' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Form for b1' }));
-    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1', nights: 2 }));
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1', nights: 2 }), ['u1']);
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
   });
 

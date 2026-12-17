@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Brani",
           items: [
             "Nella scheda **Scaletta**, tocca **Aggiungi brani** e scegli i brani dal tuo repertorio.",
-            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Scrivila tu**: **Titolo del brano \\*** e **Artista**), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca :check: a destra del campo per usarlo, oppure scrivi il tuo.",
+            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Nuovo brano** apre lo stesso foglio di **Aggiungi brano**: **Titolo del brano \\***, **Artista originale**, tonalità, BPM e durata), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca :check: a destra del campo per usarlo, oppure scrivi il tuo.",
             "Per togliere un brano, tocca la X accanto a lui sotto **Brani selezionati**.",
           ],
         },
@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Chi viene avvisato",
           items: [
-            "Una nuova data, nuovi orari o un nuovo luogo mandano a chi partecipa alla prova una notifica e una push “Prova aggiornata”.",
+            "Una nuova data o un nuovo orario di inizio chiedono di nuovo: chi aveva detto sì torna a «nessuna risposta» e riceve “Prova spostata” con la domanda. Chi aveva rifiutato riceve solo la nuova data.",
+            "Una prova che si ripete ha una sola risposta per membro per tutta la serie: spostare la serie (un altro giorno o orario di inizio) chiede di nuovo a tutti; spostare **Solo questa data** chiede di nuovo solo per quella data, e la serie mantiene le sue risposte.",
+            "Un nuovo orario di fine o un nuovo luogo mandano a chi partecipa alla prova una notifica e una push “Prova aggiornata”.",
             "I membri che aggiungi all’organico ricevono l’invito “Nuova prova”.",
           ],
         },
@@ -974,7 +976,7 @@ const together: AreaText = {
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
-            "Disattiva tutte le push in **Impostazioni** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche.",
+            "Disattiva tutte le push in **Impostazioni** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** o **Cancella** la rimuovono.",
           ],
         },
       ],

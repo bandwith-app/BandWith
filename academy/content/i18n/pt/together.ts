@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Músicas",
           items: [
             "No cartão **Setlist**, toque em **Adicionar músicas** e escolha músicas do seu repertório.",
-            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Digite você**: **Título da música \\*** e **Artista**) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
+            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
         },
@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Quem é avisado",
           items: [
-            "Uma nova data, novos horários ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
+            "Uma nova data ou horário de início pergunta de novo: quem disse sim volta a «sem resposta» e recebe “Ensaio remarcado” com a pergunta. Quem recusou só recebe a nova data.",
+            "Um ensaio que se repete tem uma só resposta por membro para toda a série: mover a série (outro dia ou horário de início) pergunta de novo a todos; mover **Só esta data** pergunta de novo só para essa data, e a série mantém as respostas.",
+            "Um novo horário de término ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
             "Os membros que você adiciona ao elenco recebem o convite “Novo ensaio”.",
           ],
         },
@@ -974,7 +976,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações.",
+            "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
           ],
         },
       ],

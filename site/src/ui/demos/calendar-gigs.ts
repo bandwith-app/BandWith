@@ -183,10 +183,10 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const a = s.answers[m.id] ?? 'pending';
     const fee = s.fees[m.id] || 0;
     const clash = BUSY[d]?.[m.id];
-    const feeRow = s.tbd ? `<p class="cgi__kv"><span>Fee</span><b>to be discussed</b></p>` : fee > 0 ? `<p class="cgi__kv"><span>Allocated fee</span><b class="cgi__fee">${usd(fee)}</b></p>` : '';
+    const feeRow = s.tbd ? `<p class="cgi__kv"><span>Fee</span><b>to be discussed</b></p>` : fee > 0 ? `<p class="cgi__kv"><span>Your fee</span><b class="cgi__fee">${usd(fee)}</b></p>` : '';
     const answer = a === 'pending'
-      ? `<div class="cgi__acts"><button type="button" class="cgi__b cgi__b--yes" data-k="a-${m.id}" data-act="accept" data-m="${m.id}">Accept event</button><button type="button" class="cgi__b" data-k="x-${m.id}" data-act="decline" data-m="${m.id}">Decline</button></div>`
-      : `<p class="cgi__done" data-a="${a}">${a === 'in' ? 'You’re confirmed' : 'You dropped out of this event.'}</p>`;
+      ? `<div class="cgi__acts"><button type="button" class="cgi__b cgi__b--yes" data-k="a-${m.id}" data-act="accept" data-m="${m.id}">Going</button><button type="button" class="cgi__b" data-k="x-${m.id}" data-act="decline" data-m="${m.id}">Can’t make it</button></div>`
+      : `<p class="cgi__done" data-a="${a}">${a === 'in' ? 'You’re confirmed' : 'Declined'}</p>`;
     return `<div class="cgi"><p class="cgi__tag"><span class="cgp__dot"></span>Gig invitation</p><p class="cgi__t">${TITLE}</p>` +
       `<p class="cgi__kv"><span>Date</span><b>${weekday(d)}, Nov ${d}</b></p><p class="cgi__kv"><span>Timings</span><b>Load-in 3:00 PM · Show 8:30 PM</b></p><p class="cgi__kv"><span>Venue</span><b>Glenwood Manor</b></p>${feeRow}` +
       `<p class="cgi__clash${clash ? ' is-on' : ''}">${clash ? `<b>Schedule conflict</b>${clash}` : 'No schedule conflicts in your calendar'}</p>${answer}</div>`;

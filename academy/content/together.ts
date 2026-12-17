@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -154,7 +154,9 @@ const together: AreaModule = {
           type: 'list',
           title: 'Who is told',
           items: [
-            'A new date, new times or a new place sends a "Rehearsal updated" notification and push to the people on the rehearsal.',
+            'A new date or start time asks again: everyone who said yes goes back to not answered and gets "Rehearsal moved" with the question. Who declined is only told the new date.',
+            'A repeating rehearsal has one answer per member for the whole series: moving the series (another day or start time) asks everyone again; moving **Only this date** asks again only for that date, and the series keeps its answers.',
+            'A new end time or a new place sends a "Rehearsal updated" notification and push to the people on the rehearsal.',
             'Members you add to the roster get the "New Rehearsal" invite.',
           ],
         },
@@ -981,7 +983,7 @@ const together: AreaModule = {
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification.',
+            'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],
