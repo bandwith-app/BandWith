@@ -137,7 +137,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Per aggiungere un brano serve solo il titolo. Tutto il resto ha il suo posto nella pagina del brano: **Info sul brano** (la matita accanto alle etichette), **Testo e accordi**, **Audio e file**, **Pronto per il Live** e **Note per la band**. Ogni foglio ha il suo **Salva**.",
+          text: "Per aggiungere un brano serve solo il titolo. Tutto il resto ha il suo posto nella pagina del brano: **Info sul brano** (la matita accanto alle etichette), **Testo e accordi**, **Audio e file**, **Prepara per il Live** e **Note per la band**. Ogni foglio ha il suo **Salva**.",
         },
         {
           type: "table",
@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Titolo del brano \\***", "**Aggiungi brano**, **Info sul brano**", "Il nome del brano. Obbligatorio."],
             ["**Artista originale**", "**Aggiungi brano**, **Info sul brano**", "Compare sotto il titolo ovunque e serve a trovare i doppioni."],
             ["**Tonalità**", "**Aggiungi brano**, **Info sul brano**", "Si sceglie dall’elenco: le 12 tonalità maggiori e le 12 minori, con bemolle e diesis (Bb, F#m…). Compare nell’elenco, sul palco e nel controllo di trasposizione del lettore."],
-            ["**BPM**", "**Aggiungi brano**, **Info sul brano**, **Pronto per il Live**", "Il tempo, fino a 3 cifre. Lo usa il click di Live. Tocca **Tap** a tempo con il brano per trovarlo, oppure prendilo dalla registrazione: vedi [[transpose-and-tempo]]."],
+            ["**BPM**", "**Aggiungi brano**, **Info sul brano**, **Prepara per il Live**", "Il tempo, fino a 3 cifre. Lo usa il click di Live. Tocca **Tap** a tempo con il brano per trovarlo, oppure prendilo dalla registrazione: vedi [[transpose-and-tempo]]."],
             ["**Durata**", "**Aggiungi brano**, **Info sul brano**", "Minuti e secondi, scritti come 3:30 o 330. Serve per i totali delle scalette."],
             ["**Genere**", "**Info sul brano**", "Etichette da scegliere tra i generi della band, oppure nuove, scritte nel campo sotto, come “Funk, Soul”. I generi filtrano la libreria quando prepari una scaletta."],
             ["**Stato**", "**Aggiungi brano**, **Info sul brano**", "**Pronto** o **In studio**. Il brano di un membro parte come **Proposto**."],
@@ -159,9 +159,9 @@ const music: AreaText = {
             ["**Spotify**", "**Audio e file**", "Un link alla traccia del brano su Spotify, come https://open.spotify.com/track/…."],
             ["**Link agli accordi**", "**Audio e file**", "Un link a una pagina di accordi (Ultimate Guitar, ecc.). Viene salvato nelle note del brano come “Chords: <link>”. Deve iniziare con https://."],
             ["**Note per la band**", "**Note per la band**", "Note che legge tutta la band: idee di arrangiamento, cambi di tonalità."],
-            ["**Tempo (metro)**", "**Pronto per il Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il conteggio. Se non ne scegli uno, vale quello della griglia accordi, altrimenti 4/4. Vedi [[song-live-settings]]."],
-            ["**Conteggio: i click prima di partire**", "**Pronto per il Live**", "**1 battuta** o **2 battute**, e il movimento su cui entra la band: **Prima nota sul tempo 1**, a meno che tu non lo sposti con − e +."],
-            ["**Suonato con una base**", "**Pronto per il Live**", "Il brano non ha conteggio sul palco: è la base a far partire la band."],
+            ["**Tempo (metro)**", "**Prepara per il Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il conteggio. Se non ne scegli uno, vale quello della griglia accordi, altrimenti 4/4. Vedi [[song-live-settings]]."],
+            ["**Conteggio: i click prima di partire**", "**Prepara per il Live**", "**1 battuta** o **2 battute**, e il movimento su cui entra la band: **Prima nota sul tempo 1**, a meno che tu non lo sposti con − e +."],
+            ["**Suonato con una base**", "**Prepara per il Live**", "La band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio."],
           ],
         },
         {
@@ -203,7 +203,7 @@ const music: AreaText = {
           rows: [
             ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Cambia la vista tra **Testo**, **Testo e accordi** e **Spartito** (la griglia accordi, se il brano ce l’ha); − e + accanto alla tonalità traspongono quello che vedi, solo sul tuo schermo. Gli admin hanno **Posiziona gli accordi**, che apre l’editor degli accordi (vedi [[chord-editor]]), e la matita **Modifica testo e accordi**. Se mancano ancora le parole, gli admin trovano **Aggiungi testo e accordi** e i membri **Suggerisci il testo**.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
             ["**Audio e file**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app. Sotto, una riga ciascuno per **Registrazione**, **Spartito / partitura** (con **Apri spartito**), **Video YouTube**, **Spotify** e **Link agli accordi**. Gli admin toccano una riga vuota, come **Aggiungi uno spartito**, o la matita **Modifica audio e file** per compilarle.", "Sempre. I membri vedono solo quello che il brano ha"],
-            ["**Pronto per il Live**", "Ciò che serve a Live per seguire il brano, in passi numerati: **Registrazione**, **Tempo** e **Metro e conteggio**, e con il nuovo Live anche **Cambi di tempo**, **Parti del brano nella registrazione** e **Tempi del testo**. I membri vedono lo stato di ogni passo e **Avvisa l’admin**. Vedi [[song-live-settings]].", "Sempre"],
+            ["**Prepara per il Live**", "Ciò che serve a Live per seguire il brano, in passi numerati: **Registrazione**, **Tempo** e **Metro e conteggio**, e con il nuovo Live anche **Cambi di tempo**, **Parti del brano nella registrazione** e **Tempi del testo**. I membri vedono lo stato di ogni passo e **Avvisa l’admin**. Vedi [[song-live-settings]].", "Sempre"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.” Gli admin le cambiano con la matita **Modifica le note della band**.", "Sempre"],
             ["**Solo per te**", "Segnata **Lo vedi solo tu**. **La mia tonalità** sposta gli accordi solo sul tuo schermo. Sotto, le tue note e i tuoi file sul brano (vedi [[my-notes-and-files]]).", "Sempre"],
           ],
@@ -258,7 +258,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, tocca il brano. Ogni parte della sua pagina ha la sua matita: **Modifica le info del brano** accanto alle etichette (titolo, artista, tonalità, BPM, durata, genere, stato), e **Modifica testo e accordi**, **Modifica audio e file** e **Modifica le note della band** nelle loro schede.",
             "Cambia quello che ti serve nel foglio e tocca **Salva**. Se lo chiudi con delle modifiche, chiede “Salvare le modifiche?”: **Salva modifiche**, **Scarta** o **Continua a modificare**.",
-            "Ciò che serve a Live (il tempo, il metro, il conteggio) si imposta nella scheda **Pronto per il Live**: vedi [[song-live-settings]].",
+            "Ciò che serve a Live (il tempo, il metro, il conteggio) si imposta nella scheda **Prepara per il Live**: vedi [[song-live-settings]].",
           ],
         },
         {
@@ -480,7 +480,7 @@ const music: AreaText = {
           type: "steps",
           title: "Trovare il BPM",
           items: [
-            "In **Aggiungi brano**, in **Info sul brano** o nel passo **Tempo** di **Pronto per il Live**, tocca **Tap** a tempo con il brano. Dopo due tocchi il BPM si compila; accanto al pulsante vedi quante volte hai toccato.",
+            "In **Aggiungi brano**, in **Info sul brano** o nel passo **Tempo** di **Prepara per il Live**, tocca **Tap** a tempo con il brano. Dopo due tocchi il BPM si compila; accanto al pulsante vedi quante volte hai toccato.",
             "Oppure tocca **BPM dalla registrazione**, se il brano ha una registrazione caricata. Il tempo viene calcolato sul tuo dispositivo. Nel passo **Tempo**, tocca **Salva il tempo** per tenerlo.",
             "Se il risultato è la metà o il doppio del tempo reale, tocca ÷2 o ×2.",
           ],
@@ -1656,7 +1656,7 @@ const music: AreaText = {
           items: [
             "Il click è solo visivo: non c’è suono. Non blocca i tocchi sullo schermo.",
             "I battiti per battuta vengono dal **Tempo (metro)** del brano, altrimenti dalla sua griglia accordi, altrimenti 4/4. In 6/8 e 12/8 lampeggia sui movimenti puntati. Per dare il conteggio alla band, vedi [[count-in]].",
-            "Un brano senza BPM non può avviare il click (**Nessun BPM per questo brano**). Aggiungi il BPM nella scheda **Pronto per il Live** del brano.",
+            "Un brano senza BPM non può avviare il click (**Nessun BPM per questo brano**). Aggiungi il BPM nella scheda **Prepara per il Live** del brano.",
             "Passando a un altro brano, il click del brano precedente si nasconde.",
             "Quando il leader chiude Live, il click della band si ferma su tutti i telefoni, via internet e via Bluetooth.",
             "I telefoni restano a tempo entro circa 20–40 ms: va bene per un conteggio iniziale e come riferimento di tempo, non come click in cuffia.",
@@ -1677,7 +1677,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la pagina del brano e tocca **Pronto per il Live**. I passi vanno in ordine, e ognuno ha bisogno di quello prima. Se il brano non ha ancora un BPM, impostalo in **Tempo** e tocca **Salva il tempo**.",
+            "Apri la pagina del brano e tocca **Prepara per il Live**. I passi vanno in ordine, e ognuno ha bisogno di quello prima. Se il brano non ha ancora un BPM, impostalo in **Tempo** e tocca **Salva il tempo**.",
             "In **Metro e conteggio**, scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "Sotto **Conteggio: i click prima di partire**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima battuta conta a metà tempo.",
             "La riga sotto dice dove entra la band. **Prima nota sul tempo 1** è il primo movimento della battuta. Se il brano parte prima, tocca − (**Un movimento prima**): in 4/4, **Prima nota sul tempo 4** è un movimento prima della battuta. Tocca + (**Un movimento dopo**) per tornare indietro.",
@@ -1701,7 +1701,7 @@ const music: AreaText = {
             { role: "member", text: "Vede il risultato in Live. Non può cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Pronto per il Live, il passo Metro e conteggio: il tempo (metro), il conteggio, il movimento su cui parte il brano e Suonato con una base." },
+        { type: "shot", id: "song-live-fields", caption: "Prepara per il Live, il passo Metro e conteggio: il tempo (metro), il conteggio, il movimento su cui parte il brano e Suonato con una base." },
       ],
     },
     {
@@ -1761,7 +1761,7 @@ const music: AreaText = {
           items: [
             "Un brano impostato come **Suonato con una base** ha il conteggio come tutti gli altri: **Play** c’è, e la base parte allineata alla battuta 1 della band.",
             "Mentre la regia suona l’audio dei brani, **Play** c’è comunque: il file della regia parte con la band, dopo il conteggio.",
-            "Un brano senza BPM non può avere il conteggio: il pulsante del leader dice **Guidi tu**. Aggiungi il BPM in **Tempo**, nella scheda **Pronto per il Live** del brano.",
+            "Un brano senza BPM non può avere il conteggio: il pulsante del leader dice **Guidi tu**. Aggiungi il BPM in **Tempo**, nella scheda **Prepara per il Live** del brano.",
           ],
         },
         {
@@ -2280,7 +2280,7 @@ const music: AreaText = {
     },
     {
       q: "Perché su un brano in Live non c’è il pulsante Play?",
-      a: "Play è il pulsante del leader: i membri vedono invece Stai seguendo. Per il leader, un brano senza BPM non può avere il conteggio, quindi il pulsante dice Guidi tu: aggiungi il BPM nella scheda Pronto per il Live del brano. I brani suonati con una base hanno il conteggio come gli altri.",
+      a: "Play è il pulsante del leader: i membri vedono invece Stai seguendo. Per il leader, un brano senza BPM non può avere il conteggio, quindi il pulsante dice Guidi tu: aggiungi il BPM nella scheda Prepara per il Live del brano. I brani suonati con una base hanno il conteggio come gli altri.",
     },
   ],
 

@@ -137,7 +137,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Zum Hinzufügen eines Songs braucht es nur den Titel. Alles andere hat seinen Platz auf der Seite des Songs: **Song-Infos** (der Stift neben den Chips), **Text & Akkorde**, **Audio & Dateien**, **Bereit für Live** und **Band-Notizen**. Jedes Fenster hat sein eigenes **Speichern**.",
+          text: "Zum Hinzufügen eines Songs braucht es nur den Titel. Alles andere hat seinen Platz auf der Seite des Songs: **Song-Infos** (der Stift neben den Chips), **Text & Akkorde**, **Audio & Dateien**, **Für Live vorbereiten** und **Band-Notizen**. Jedes Fenster hat sein eigenes **Speichern**.",
         },
         {
           type: "table",
@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Songtitel \\***", "**Song hinzufügen**, **Song-Infos**", "Der Name des Songs. Pflichtfeld."],
             ["**Originalinterpret**", "**Song hinzufügen**, **Song-Infos**", "Steht überall unter dem Titel und hilft, Duplikate zu erkennen."],
             ["**Tonart**", "**Song hinzufügen**, **Song-Infos**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
-            ["**BPM**", "**Song hinzufügen**, **Song-Infos**, **Bereit für Live**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es. Tippe im Takt des Songs auf **Tap**, um es zu finden, oder nimm es aus der Aufnahme: siehe [[transpose-and-tempo]]."],
+            ["**BPM**", "**Song hinzufügen**, **Song-Infos**, **Für Live vorbereiten**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es. Tippe im Takt des Songs auf **Tap**, um es zu finden, oder nimm es aus der Aufnahme: siehe [[transpose-and-tempo]]."],
             ["**Dauer**", "**Song hinzufügen**, **Song-Infos**", "Minuten und Sekunden, eingegeben als 3:30 oder 330. Wird für die Summen der Setlists verwendet."],
             ["**Genre**", "**Song-Infos**", "Tags aus den Genres der Band oder neue, die du ins Feld darunter tippst, etwa „Funk, Soul“. Genres filtern die Bibliothek, wenn du eine Setlist zusammenstellst."],
             ["**Status**", "**Song hinzufügen**, **Song-Infos**", "**Bereit** oder **Wird geübt**. Der Song eines Mitglieds beginnt als **Vorschlag**."],
@@ -159,9 +159,9 @@ const music: AreaText = {
             ["**Spotify**", "**Audio & Dateien**", "Ein Link zum Spotify-Track des Songs, etwa https://open.spotify.com/track/…."],
             ["**Link zu den Akkorden**", "**Audio & Dateien**", "Ein Link zu einer Akkordseite (Ultimate Guitar usw.). Er wird in den Notizen des Songs als „Chords: <link>“ gespeichert. Muss mit https:// beginnen."],
             ["**Band-Notizen**", "**Band-Notizen**", "Notizen, die die ganze Band liest: Arrangement-Ideen, Tonartwechsel."],
-            ["**Taktart**", "**Bereit für Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
-            ["**Einzählen: Klicks vor dem Start**", "**Bereit für Live**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Erster Ton auf Schlag 1**, außer du verschiebst ihn mit − und +."],
-            ["**Mit Playback gespielt**", "**Bereit für Live**", "Der Song wird auf der Bühne nicht eingezählt: Das Playback startet die Band."],
+            ["**Taktart**", "**Für Live vorbereiten**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
+            ["**Einzählen: Klicks vor dem Start**", "**Für Live vorbereiten**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Erster Ton auf Schlag 1**, außer du verschiebst ihn mit − und +."],
+            ["**Mit Playback gespielt**", "**Für Live vorbereiten**", "Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen genau auf Takt 1."],
           ],
         },
         {
@@ -203,7 +203,7 @@ const music: AreaText = {
           rows: [
             ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle die Ansicht zwischen **Songtext**, **Text & Akkorde** und **Noten** (das Akkordchart, wenn der Song eins hat); − und + neben der Tonart transponieren, was du siehst, nur auf deinem Bildschirm. Admins haben **Akkorde setzen**, das den Akkord-Editor öffnet (siehe [[chord-editor]]), und den Stift **Text & Akkorde bearbeiten**. Ohne Text bisher sehen Admins **Text und Akkorde hinzufügen** und Mitglieder **Text vorschlagen**.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
             ["**Audio & Dateien**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen** und öffnet außerhalb der App. Darunter je eine Zeile für **Aufnahme**, **Leadsheet / Noten** (mit **Chart öffnen**), **YouTube-Video**, **Spotify** und **Link zu den Akkorden**. Admins tippen auf eine leere Zeile, etwa **Noten hinzufügen**, oder auf den Stift **Audio & Dateien bearbeiten**, um sie zu füllen.", "Immer. Mitglieder sehen nur, was der Song hat"],
-            ["**Bereit für Live**", "Was Live braucht, um dem Song zu folgen, als nummerierte Schritte: **Aufnahme**, **Tempo** und **Taktart & Einzählen**, und mit dem neuen Live auch **Tempowechsel**, **Songteile auf der Aufnahme** und **Text-Timing**. Mitglieder sehen den Stand jedes Schritts und **Admin Bescheid sagen**. Siehe [[song-live-settings]].", "Immer"],
+            ["**Für Live vorbereiten**", "Was Live braucht, um dem Song zu folgen, als nummerierte Schritte: **Aufnahme**, **Tempo** und **Taktart & Einzählen**, und mit dem neuen Live auch **Tempowechsel**, **Songteile auf der Aufnahme** und **Text-Timing**. Mitglieder sehen den Stand jedes Schritts und **Admin Bescheid sagen**. Siehe [[song-live-settings]].", "Immer"],
             ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“ Admins ändern sie mit dem Stift **Band-Notizen bearbeiten**.", "Immer"],
             ["**Nur für dich**", "Markiert mit **Nur du siehst das**. **Meine Tonart** verschiebt die Akkorde nur auf deinem Bildschirm. Darunter deine eigenen Notizen und Dateien zum Song (siehe [[my-notes-and-files]]).", "Immer"],
           ],
@@ -258,7 +258,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire auf den Song. Jeder Teil seiner Seite hat seinen eigenen Stift: **Song-Infos bearbeiten** neben den Chips (Titel, Interpret, Tonart, BPM, Länge, Genre, Status) und **Text & Akkorde bearbeiten**, **Audio & Dateien bearbeiten** und **Band-Notizen bearbeiten** auf ihren Tabs.",
             "Ändere, was du brauchst, im Fenster und tippe auf **Speichern**. Schließt du es mit Änderungen, fragt es „Änderungen speichern?“: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**.",
-            "Was Live braucht (Tempo, Taktart, Einzählen), stellst du auf dem Tab **Bereit für Live** ein: siehe [[song-live-settings]].",
+            "Was Live braucht (Tempo, Taktart, Einzählen), stellst du auf dem Tab **Für Live vorbereiten** ein: siehe [[song-live-settings]].",
           ],
         },
         {
@@ -480,7 +480,7 @@ const music: AreaText = {
           type: "steps",
           title: "Das BPM finden",
           items: [
-            "Tippe in **Song hinzufügen**, in **Song-Infos** oder im Schritt **Tempo** von **Bereit für Live** im Takt des Songs auf **Tap**. Nach zwei Taps wird das BPM eingetragen; die Zahl der Taps steht neben dem Button.",
+            "Tippe in **Song hinzufügen**, in **Song-Infos** oder im Schritt **Tempo** von **Für Live vorbereiten** im Takt des Songs auf **Tap**. Nach zwei Taps wird das BPM eingetragen; die Zahl der Taps steht neben dem Button.",
             "Oder tippe auf **BPM aus der Aufnahme**, wenn der Song eine hochgeladene Aufnahme hat. Das Tempo wird auf deinem Gerät berechnet. Im Schritt **Tempo** tippst du auf **Tempo speichern**, um es zu behalten.",
             "Ist das Ergebnis halb oder doppelt so schnell wie das echte Tempo, tippe auf ÷2 oder ×2.",
           ],
@@ -1652,7 +1652,7 @@ const music: AreaText = {
           items: [
             "Der Klick ist nur visuell: Es gibt keinen Ton. Er blockiert keine Taps auf dem Bildschirm.",
             "Die Schläge pro Takt kommen aus der **Taktart** des Songs, sonst aus seinem Akkordchart, sonst 4/4. In 6/8 und 12/8 leuchtet er auf den punktierten Schlägen. Zum Einzählen der Band siehe [[count-in]].",
-            "Ein Song ohne BPM kann keinen Klick starten (**Kein BPM für diesen Song**). Trag das BPM auf dem Tab **Bereit für Live** des Songs ein.",
+            "Ein Song ohne BPM kann keinen Klick starten (**Kein BPM für diesen Song**). Trag das BPM auf dem Tab **Für Live vorbereiten** des Songs ein.",
             "Wechselst du zu einem anderen Song, wird der Klick des vorigen ausgeblendet.",
             "Schließt der Leader Live, stoppt der Klick der Band auf jedem Handy, über das Internet und per Bluetooth.",
             "Die Handys bleiben auf etwa 20–40 ms genau im Takt: richtig zum Einzählen und als Tempo-Referenz, nicht als In-Ear-Klick.",
@@ -1673,7 +1673,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Seite des Songs und tippe auf **Bereit für Live**. Die Schritte gehen der Reihe nach, jeder braucht den vorherigen. Hat der Song noch kein BPM, trag es unter **Tempo** ein und tippe auf **Tempo speichern**.",
+            "Öffne die Seite des Songs und tippe auf **Für Live vorbereiten**. Die Schritte gehen der Reihe nach, jeder braucht den vorherigen. Hat der Song noch kein BPM, trag es unter **Tempo** ein und tippe auf **Tempo speichern**.",
             "Wähle unter **Taktart & Einzählen** die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen: Klicks vor dem Start** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste Takt zählt im halben Tempo.",
             "Die Zeile darunter sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf − (**Einen Schlag früher**): Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt. Tippe auf + (**Einen Schlag später**), um zurückzugehen.",
@@ -1697,7 +1697,7 @@ const music: AreaText = {
             { role: "member", text: "Sieht das Ergebnis in Live. Kann es nicht ändern." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Bereit für Live, der Schritt Taktart & Einzählen: die Taktart, das Einzählen, der Schlag, auf dem der Song beginnt, und Mit Playback gespielt." },
+        { type: "shot", id: "song-live-fields", caption: "Für Live vorbereiten, der Schritt Taktart & Einzählen: die Taktart, das Einzählen, der Schlag, auf dem der Song beginnt, und Mit Playback gespielt." },
       ],
     },
     {
@@ -1757,7 +1757,7 @@ const music: AreaText = {
           items: [
             "Ein Song mit **Mit Playback gespielt** wird wie jeder andere eingezählt: **Play** ist da, und das Playback startet passend zu Takt 1 der Band.",
             "Während die Regie das Audio der Songs abspielt, ist **Play** weiterhin da: Die Datei der Regie startet mit der Band, nach dem Einzählen.",
-            "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste des Leaders zeigt **Du leitest**. Trag das BPM unter **Tempo** auf dem Tab **Bereit für Live** des Songs ein.",
+            "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste des Leaders zeigt **Du leitest**. Trag das BPM unter **Tempo** auf dem Tab **Für Live vorbereiten** des Songs ein.",
           ],
         },
         {
@@ -2250,7 +2250,7 @@ const music: AreaText = {
     },
     {
       q: "Warum hat ein Song in Live keinen Button Play?",
-      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM auf dem Tab Bereit für Live des Songs ein. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
+      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM auf dem Tab Für Live vorbereiten des Songs ein. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
     },
   ],
 

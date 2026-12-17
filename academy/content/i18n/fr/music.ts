@@ -137,7 +137,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Pour ajouter un morceau, seul le titre est demandé. Tout le reste a sa place sur la page du morceau : **Infos du morceau** (le crayon à côté des pastilles), **Paroles et accords**, **Audio et fichiers**, **Prêt pour le Live** et **Notes pour le groupe**. Chaque fiche a son propre bouton **Enregistrer**.",
+          text: "Pour ajouter un morceau, seul le titre est demandé. Tout le reste a sa place sur la page du morceau : **Infos du morceau** (le crayon à côté des pastilles), **Paroles et accords**, **Audio et fichiers**, **Préparer pour le Live** et **Notes pour le groupe**. Chaque fiche a son propre bouton **Enregistrer**.",
         },
         {
           type: "table",
@@ -146,7 +146,7 @@ const music: AreaText = {
             ["**Titre du morceau \\***", "**Ajouter le morceau**, **Infos du morceau**", "Le nom du morceau. Obligatoire."],
             ["**Artiste original**", "**Ajouter le morceau**, **Infos du morceau**", "Affiché partout sous le titre et utilisé pour repérer les doublons."],
             ["**Tonalité**", "**Ajouter le morceau**, **Infos du morceau**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
-            ["**BPM**", "**Ajouter le morceau**, **Infos du morceau**, **Prêt pour le Live**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise. Touche **Tap** en rythme avec le morceau pour le trouver, ou prends-le depuis l’enregistrement : voir [[transpose-and-tempo]]."],
+            ["**BPM**", "**Ajouter le morceau**, **Infos du morceau**, **Préparer pour le Live**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise. Touche **Tap** en rythme avec le morceau pour le trouver, ou prends-le depuis l’enregistrement : voir [[transpose-and-tempo]]."],
             ["**Durée**", "**Ajouter le morceau**, **Infos du morceau**", "Minutes et secondes, saisies sous la forme 3:30 ou 330. Sert aux totaux des setlists."],
             ["**Genre**", "**Infos du morceau**", "Des étiquettes à choisir parmi les genres du groupe, ou de nouvelles saisies dans le champ en dessous, comme « Funk, Soul ». Les genres filtrent la bibliothèque quand tu prépares une setlist."],
             ["**Statut**", "**Ajouter le morceau**, **Infos du morceau**", "**Prêt** ou **À l’étude**. Le morceau d’un membre commence en **Suggéré**."],
@@ -159,9 +159,9 @@ const music: AreaText = {
             ["**Spotify**", "**Audio et fichiers**", "Un lien vers le titre Spotify du morceau, comme https://open.spotify.com/track/…."],
             ["**Lien vers les accords**", "**Audio et fichiers**", "Un lien vers une page d’accords (Ultimate Guitar, etc.). Il est enregistré dans les notes du morceau sous la forme « Chords: <lien> ». Doit commencer par https://."],
             ["**Notes pour le groupe**", "**Notes pour le groupe**", "Les notes que tout le groupe lit : idées d’arrangement, changements de tonalité."],
-            ["**Mesure**", "**Prêt pour le Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
-            ["**Décompte : les clics avant de commencer**", "**Prêt pour le Live**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Première note sur le temps 1**, sauf si tu le déplaces avec − et +."],
-            ["**Joué avec une bande**", "**Prêt pour le Live**", "Le morceau n’a pas de décompte sur scène : la bande lance le groupe."],
+            ["**Mesure**", "**Préparer pour le Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
+            ["**Décompte : les clics avant de commencer**", "**Préparer pour le Live**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Première note sur le temps 1**, sauf si tu le déplaces avec − et +."],
+            ["**Joué avec une bande**", "**Préparer pour le Live**", "Le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte."],
           ],
         },
         {
@@ -203,7 +203,7 @@ const music: AreaText = {
           rows: [
             ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Change l’affichage entre **Paroles**, **Paroles et accords** et **Partition** (la grille d’accords, si le morceau en a une) ; − et + autour de la tonalité transposent ce que tu vois, sur ton écran seulement. Les admins ont **Placer les accords**, qui ouvre l’éditeur d’accords (voir [[chord-editor]]), et le crayon **Modifier paroles et accords**. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords** et les membres **Suggérer les paroles**.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
             ["**Audio et fichiers**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app. En dessous, une ligne pour **Enregistrement**, **Grille / partition** (avec **Ouvrir la grille**), **Vidéo YouTube**, **Spotify** et **Lien vers les accords**. Les admins touchent une ligne vide, comme **Ajouter une partition**, ou le crayon **Modifier audio et fichiers** pour les remplir.", "Toujours. Les membres ne voient que ce que le morceau a"],
-            ["**Prêt pour le Live**", "Ce dont Live a besoin pour suivre le morceau, en étapes numérotées : **Enregistrement**, **Tempo** et **Mesure et décompte**, et avec le nouveau Live aussi **Changements de tempo**, **Parties du morceau sur l’enregistrement** et **Synchro des paroles**. Les membres voient l’état de chaque étape et **Prévenir l’admin**. Voir [[song-live-settings]].", "Toujours"],
+            ["**Préparer pour le Live**", "Ce dont Live a besoin pour suivre le morceau, en étapes numérotées : **Enregistrement**, **Tempo** et **Mesure et décompte**, et avec le nouveau Live aussi **Changements de tempo**, **Parties du morceau sur l’enregistrement** et **Synchro des paroles**. Les membres voient l’état de chaque étape et **Prévenir l’admin**. Voir [[song-live-settings]].", "Toujours"],
             ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. » Les admins les modifient avec le crayon **Modifier les notes du groupe**.", "Toujours"],
             ["**Rien que pour vous**", "Marqué **Vous seul voyez ceci**. **Ma tonalité** déplace les accords sur ton écran seulement. En dessous, tes propres notes et fichiers sur le morceau (voir [[my-notes-and-files]]).", "Toujours"],
           ],
@@ -257,8 +257,8 @@ const music: AreaText = {
           title: "Modifier un morceau",
           items: [
             "Dans le Répertoire, touche le morceau. Chaque partie de sa page a son propre crayon : **Modifier les infos du morceau** à côté des pastilles (titre, artiste, tonalité, BPM, durée, genre, statut), et **Modifier paroles et accords**, **Modifier audio et fichiers** et **Modifier les notes du groupe** dans leurs onglets.",
-            "Change ce qu’il faut dans la fiche et touche **Enregistrer**. Si tu la fermes avec des modifications, elle demande « Enregistrer les modifications ? » : **Enregistrer**, **Abandonner** ou **Continuer à modifier**.",
-            "Ce dont Live a besoin (le tempo, la mesure, le décompte) se règle dans l’onglet **Prêt pour le Live** : voir [[song-live-settings]].",
+            "Change ce qu’il faut dans la fiche et touche **Enregistrer**. Si tu la fermes avec des modifications, elle demande « Enregistrer les modifications ? » : **Enregistrer les modifications**, **Abandonner** ou **Continuer à modifier**.",
+            "Ce dont Live a besoin (le tempo, la mesure, le décompte) se règle dans l’onglet **Préparer pour le Live** : voir [[song-live-settings]].",
           ],
         },
         {
@@ -480,7 +480,7 @@ const music: AreaText = {
           type: "steps",
           title: "Trouver le BPM",
           items: [
-            "Dans **Ajouter le morceau**, dans **Infos du morceau** ou à l’étape **Tempo** de **Prêt pour le Live**, touche **Tap** en rythme avec le morceau. Après deux tapes, le BPM se remplit ; le nombre de tapes s’affiche à côté du bouton.",
+            "Dans **Ajouter le morceau**, dans **Infos du morceau** ou à l’étape **Tempo** de **Préparer pour le Live**, touche **Tap** en rythme avec le morceau. Après deux tapes, le BPM se remplit ; le nombre de tapes s’affiche à côté du bouton.",
             "Ou touche **BPM depuis l’enregistrement**, quand le morceau a un enregistrement envoyé. Le tempo est calculé sur ton appareil. À l’étape **Tempo**, touche **Enregistrer le tempo** pour le garder.",
             "Si le résultat est la moitié ou le double du vrai tempo, touche ÷2 ou ×2.",
           ],
@@ -535,7 +535,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
+          text: "Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
         },
         {
           type: "roles",
@@ -1174,7 +1174,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**.",
+          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**.",
         },
         {
           type: "roles",
@@ -1652,7 +1652,7 @@ const music: AreaText = {
           items: [
             "Le clic est uniquement visuel : il n’y a pas de son. Il ne bloque pas les touchers à l’écran.",
             "Le nombre de temps par mesure vient de la **Mesure** du morceau, sinon de sa grille d’accords, sinon 4/4. En 6/8 et 12/8, il clignote sur les temps pointés. Pour décompter le groupe, voir [[count-in]].",
-            "Un morceau sans BPM ne peut pas lancer de clic (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’onglet **Prêt pour le Live** du morceau.",
+            "Un morceau sans BPM ne peut pas lancer de clic (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’onglet **Préparer pour le Live** du morceau.",
             "Passer à un autre morceau masque le clic du morceau précédent.",
             "Quand le leader ferme le Live, le clic du groupe s’arrête sur tous les téléphones, par internet et en Bluetooth.",
             "Les téléphones restent synchronisés à environ 20–40 ms près : parfait pour un décompte et une référence de tempo, pas pour un clic dans les oreillettes.",
@@ -1673,7 +1673,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la page du morceau et touche **Prêt pour le Live**. Les étapes se suivent dans l’ordre, chacune ayant besoin de la précédente. Si le morceau n’a pas encore de BPM, règle-le sous **Tempo** et touche **Enregistrer le tempo**.",
+            "Ouvre la page du morceau et touche **Préparer pour le Live**. Les étapes se suivent dans l’ordre, chacune ayant besoin de la précédente. Si le morceau n’a pas encore de BPM, règle-le sous **Tempo** et touche **Enregistrer le tempo**.",
             "Sous **Mesure et décompte**, choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Sous **Décompte : les clics avant de commencer**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première mesure compte à mi-tempo.",
             "La ligne en dessous indique où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche − (**Un temps plus tôt**) : en 4/4, **Première note sur le temps 4** est un temps avant la mesure. Touche + (**Un temps plus tard**) pour revenir.",
@@ -1697,7 +1697,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat dans le Live. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Prêt pour le Live, l’étape Mesure et décompte : la mesure, le décompte, le temps sur lequel le morceau commence et Joué avec une bande." },
+        { type: "shot", id: "song-live-fields", caption: "Préparer pour le Live, l’étape Mesure et décompte : la mesure, le décompte, le temps sur lequel le morceau commence et Joué avec une bande." },
       ],
     },
     {
@@ -1757,7 +1757,7 @@ const music: AreaText = {
           items: [
             "Un morceau réglé sur **Joué avec une bande** se décompte comme les autres : **Play** est là, et la bande démarre calée sur la mesure 1 du groupe.",
             "Pendant que la régie lit l’audio des morceaux, **Play** est toujours là : le fichier de la régie démarre avec le groupe, après le décompte.",
-            "Un morceau sans BPM ne peut pas être décompté : le bouton du leader indique **Tu mènes**. Ajoute le BPM sous **Tempo** dans l’onglet **Prêt pour le Live** du morceau.",
+            "Un morceau sans BPM ne peut pas être décompté : le bouton du leader indique **Tu mènes**. Ajoute le BPM sous **Tempo** dans l’onglet **Préparer pour le Live** du morceau.",
           ],
         },
         {
@@ -2276,7 +2276,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi n’y a-t-il pas de bouton Play sur un morceau dans le Live ?",
-      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’onglet Prêt pour le Live du morceau. Les morceaux joués avec une bande se décomptent comme les autres.",
+      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’onglet Préparer pour le Live du morceau. Les morceaux joués avec une bande se décomptent comme les autres.",
     },
   ],
 

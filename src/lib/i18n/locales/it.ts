@@ -6458,7 +6458,7 @@ const dict: Dictionary = {
   "From iReal Pro": "Da iReal Pro",
   "A song or a playlist, with its chords": "Un brano o una playlist, con gli accordi",
   "Audio & files": "Audio e file",
-  "Get ready for Live": "Pronto per il Live",
+  "Get ready for Live": "Prepara per il Live",
   "Just for you": "Solo per te",
   "Edit song info": "Modifica le info del brano",
   "Place chords": "Posiziona gli accordi",

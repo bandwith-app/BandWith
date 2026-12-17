@@ -397,7 +397,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Changements de tempo",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Prêt pour le Live**.",
+          "Dans le Répertoire, touche le morceau, puis **Préparer pour le Live**.",
           "À l’étape 4, touche **Changements de tempo**. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
         ],
       },
@@ -494,7 +494,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Les admins voient comment régler chaque vérification, et chaque correction ouvre son étape dans l’onglet **Prêt pour le Live** du morceau. Les membres ne voient que l’état, avec **Prévenir l’admin** pour lui envoyer ce qui manque. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
+        text: "Les admins voient comment régler chaque vérification, et chaque correction ouvre son étape dans l’onglet **Préparer pour le Live** du morceau. Les membres ne voient que l’état, avec **Prévenir l’admin** pour lui envoyer ce qui manque. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
       },
     ],
   },
@@ -515,7 +515,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Synchro des paroles",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Prêt pour le Live**.",
+          "Dans le Répertoire, touche le morceau, puis **Préparer pour le Live**.",
           "À l’étape 6, touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**.",
         ],
       },
@@ -567,7 +567,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marquer les parties du morceau",
         items: [
-          "Dans le Répertoire, touchez le morceau, puis **Prêt pour le Live**.",
+          "Dans le Répertoire, touchez le morceau, puis **Préparer pour le Live**.",
           "À l’étape 5, touchez **Parties du morceau sur l’enregistrement**. La ligne affiche **Comme écrit** ou les sections marquées.",
           "Sous **Ordre**, retirez avec × les sections que l’enregistrement saute et déplacez les autres avec les flèches dans l’ordre de l’enregistrement.",
           "Sous **Ajouter une section**, touchez le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
@@ -590,7 +590,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marque les parties du morceau dans l’onglet **Prêt pour le Live** du morceau." },
+          { role: "admin", text: "Marque les parties du morceau dans l’onglet **Préparer pour le Live** du morceau." },
           { role: "member", text: "Les suit dans Live. Voit si l’étape est faite, avec **Prévenir l’admin**." },
         ],
       },

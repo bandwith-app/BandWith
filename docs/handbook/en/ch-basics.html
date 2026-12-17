@@ -152,7 +152,7 @@
     <thead><tr><th></th><th>Solo schedule</th><th>In a band</th></tr></thead>
     <tbody>
       <tr><td>Home</td><td>Your personal gigs, no band tools</td><td>Band cards, Your turn, band tools</td></tr>
-      <tr><td>Create menu</td><td><b class="ui">Add personal gig</b></td><td>Admin: <b class="ui">New gig</b>, <b class="ui">New rehearsal</b>, <b class="ui">New quote</b>, <b class="ui">Log personal gig</b>. Member: <b class="ui">Add personal gig</b>, <b class="ui">Propose rehearsal</b></td></tr>
+      <tr><td>Create menu</td><td><b class="ui">Add personal gig</b></td><td>Admin: <b class="ui">New gig</b>, <b class="ui">New rehearsal</b>, <b class="ui">New quote</b>, <b class="ui">Add personal gig</b>. Member: <b class="ui">Add personal gig</b>, <b class="ui">Propose rehearsal</b></td></tr>
       <tr><td>Menu</td><td><b class="ui">My calendar</b> with the tag <b class="ui">Solo schedule</b></td><td>Your band, its members and assets</td></tr>
       <tr><td>Chat tab</td><td>Only while you still have a chat (there is no band to chat with)</td><td>Band and private chats</td></tr>
     </tbody>
@@ -209,7 +209,7 @@
   <p>You can also switch in the menu (the last tab): under <b class="ui">Your bands</b>, tap <b class="ui">Switch</b> on a band.</p>
   <p class="steps-title">Create another band</p>
   <ol class="steps">
-    <li>Open <b class="ui">Switch band</b> and tap <b class="ui">Create band</b>, or in the menu tap <b class="ui">New band</b> (<b class="ui">Playing in another act?</b>).</li>
+    <li>Open <b class="ui">Switch band</b> and tap <b class="ui">New band</b>, or in the menu tap <b class="ui">New band</b> (<b class="ui">Playing in another act?</b>).</li>
     <li>Type the <b class="ui">Band name</b>, pick a <b class="ui">Genre</b> and, if you like, add a <b class="ui">Description</b> and <b class="ui">Website (optional)</b>.</li>
     <li>Check the line under the name: the genre, <b class="ui">1 member</b> and the plan the band starts on, <b class="ui">Free</b>.</li>
     <li>Tap <b class="ui">Create</b>: you are the admin of the new band and the app switches to it.</li>
@@ -250,7 +250,7 @@
     </tbody>
   </table>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Create</b> offers <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> (schedule directly or poll availability), <b class="ui">New quote</b> and <b class="ui">Log personal gig</b>.</div>
+    <div data-role="admin"><b class="ui">Create</b> offers <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> (schedule directly or poll availability), <b class="ui">New quote</b> and <b class="ui">Add personal gig</b>.</div>
     <div data-role="member"><b class="ui">Create</b> offers <b class="ui">Add personal gig</b> and <b class="ui">Propose rehearsal</b> (suggest a date or topic to the band admin).</div>
   </div>
   <p>The header at the top of Home shows your role, the band name and <b class="ui">Switch band</b>; on the right are the bell (<b class="ui">Notifications</b>, with the unread count) and your photo or initials, which also opens the menu. The Calendar header has <b class="ui">Search events</b>; the Chat header has <b class="ui">New chat</b>.</p>
@@ -269,7 +269,7 @@
       <tr><td><b class="ui">Next up</b></td><td>The next gig or rehearsal: date, times, place and load-in. For a gig, also who is in and how ready the show is</td><td>The next gig or rehearsal: date, times, place and load-in, with your own fee and your call time</td></tr>
       <tr><td><b class="ui">Coming up</b></td><td>Up to 3 events after that; gigs show the band fee</td><td>Up to 3 events after that; gigs show your own fee</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Your unfinished gigs, rehearsals and quotes (<a data-ref="drafts">Drafts</a>)</td><td>Not shown</td></tr>
-      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (your own fees only)</td></tr>
+      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (your own fees only; both open <b class="ui">My money</b>)</td></tr>
       <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b></td></tr>
     </tbody>
   </table>
@@ -302,10 +302,10 @@
     <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>A row in <b class="ui">Coming up</b> opens that event.</li>
     <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind. <b class="ui">ACTIVE QUOTES</b> and <b class="ui">REVENUE</b> (admins) open the quotes and finance cards.</li>
-    <li>The arrow next to <b class="ui">Band tools</b> opens all band assets.</li>
+    <li>The arrow next to <b class="ui">Band tools</b> opens all band assets. Each tile has one line with its count, such as 19 songs · 1 learning.</li>
   </ul>
   <aside class="note privacy">Members never see other people’s fees, quote totals or the band’s revenue on Home: their money cards count only their own fees.</aside>
-  <p>No dates ahead? Under <b class="ui">Next up</b>, admins see <b class="ui">No upcoming dates</b> with <b class="ui">New gig</b> and <b class="ui">Date on hold</b>; members see <b class="ui">No new dates yet</b>.</p>
+  <p>No dates ahead? Under <b class="ui">Next up</b>, admins see <b class="ui">No upcoming dates</b> with <b class="ui">New gig</b> and <b class="ui">New quote</b> (members are asked to keep the date free while you wait for the client); members see <b class="ui">No new dates yet</b>.</p>
   <p>A new band with nothing planned shows its admin <b class="ui">Get started</b> with three steps: <b class="ui">Add your songs</b>, <b class="ui">Invite the band</b> and <b class="ui">Add your first date</b>; tap a step to do it. The steps leave once the band has songs and a second member, or a first date.</p>
   <div class="devnote" data-devices="tablet">When Home has the window to itself (an iPad in portrait, for example), it has two columns: <b class="ui">Your turn</b> and <b class="ui">Coming up</b> on the left, <b class="ui">Next up</b> and the number cards on the right, and <b class="ui">Your turn</b> shows every line. Beside an open event, Home keeps one column.</div>
   <div class="devnote" data-devices="duoBook,duoLand">With two pages, Home keeps one column on the left page; the right page shows the next event, or <b class="ui">Pick an event</b> until you open one. When the open display counts as one page, Home has the two columns.</div>

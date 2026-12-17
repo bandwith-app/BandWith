@@ -168,7 +168,7 @@ const music: AreaModule = {
             ["**Band notes**", "**Band notes**", "Notes the whole band reads: arrangement ideas, key changes."],
             ["**Time signature**", "**Get ready for Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]."],
             ["**Count-in: clicks before you start**", "**Get ready for Live**", "**1 bar** or **2 bars**, and the beat the band comes in on: **First note on beat 1** unless you move it with − and +."],
-            ["**Played with a backing track**", "**Get ready for Live**", "The song gets no count-in on stage: the track starts the band."],
+            ["**Played with a backing track**", "**Get ready for Live**", "The band follows the recording's order, and the track starts lined up with bar 1 after the count-in."],
           ],
         },
         {

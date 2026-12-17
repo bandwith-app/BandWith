@@ -161,7 +161,7 @@ const music: AreaText = {
             ["**Notas para a banda**", "**Notas para a banda**", "Notas que a banda toda lê: ideias de arranjo, mudanças de tom."],
             ["**Compasso**", "**Prepare para o Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]."],
             ["**Contagem: cliques antes de começar**", "**Prepare para o Live**", "**1 compasso** ou **2 compassos**, e o tempo em que a banda entra: **Primeira nota no tempo 1**, a não ser que você o mude com − e +."],
-            ["**Tocada com playback**", "**Prepare para o Live**", "A música não tem contagem no palco: o playback dá a entrada à banda."],
+            ["**Tocada com playback**", "**Prepare para o Live**", "A banda segue a ordem da gravação, e o playback começa alinhado com o compasso 1 depois da contagem."],
           ],
         },
         {

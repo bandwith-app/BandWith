@@ -397,7 +397,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Tempowechsel öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Bereit für Live**.",
+          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
           "Tippe in Schritt 4 auf **Tempowechsel**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
         ],
       },
@@ -494,7 +494,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins sehen, wie sie jede Prüfung beheben, und jede Lösung öffnet ihren Schritt auf dem Tab **Bereit für Live** des Songs. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
+        text: "Admins sehen, wie sie jede Prüfung beheben, und jede Lösung öffnet ihren Schritt auf dem Tab **Für Live vorbereiten** des Songs. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
       },
     ],
   },
@@ -515,7 +515,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Text-Timing öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Bereit für Live**.",
+          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
           "Tippe in Schritt 6 auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**.",
         ],
       },
@@ -567,7 +567,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Die Songteile markieren",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Bereit für Live**.",
+          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
           "Tippe in Schritt 5 auf **Songteile auf der Aufnahme**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
           "Nimm unter **Reihenfolge** mit × die Teile heraus, die die Aufnahme auslässt, und bring die anderen mit den Pfeilen in die Reihenfolge der Aufnahme.",
           "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende zu setzen, zum Beispiel einen Refrain, den die Aufnahme noch einmal spielt.",
@@ -590,7 +590,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Markiert die Songteile auf dem Tab **Bereit für Live** des Songs." },
+          { role: "admin", text: "Markiert die Songteile auf dem Tab **Für Live vorbereiten** des Songs." },
           { role: "member", text: "Folgt ihnen in Live. Sieht, ob der Schritt erledigt ist, mit **Admin Bescheid sagen**." },
         ],
       },
