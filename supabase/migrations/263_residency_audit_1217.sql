@@ -29,7 +29,7 @@
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- four new functions, one new trigger, and the default of events.currency
--- dropped (no row changed). Needs 216, 221, 250, 259, 260, 261: the guard
+-- dropped (no row changed). Needs 216, 221, 250, 260, 261: the guard
 -- raises without them. Safe to run more than once.
 -- ============================================================================
 
@@ -44,7 +44,7 @@ BEGIN
      OR to_regprocedure('public.bw_series_notify(uuid, uuid, text, text, text, jsonb, jsonb, uuid, boolean)') IS NULL
      OR to_regprocedure('public.bw_extend_gig_series(uuid, date, integer, uuid)') IS NULL
      OR to_regprocedure('public.bw_trg_event_band_currency()') IS NULL THEN
-    RAISE EXCEPTION '263 needs 216, 221, 250, 259, 260 and 261 first';
+    RAISE EXCEPTION '263 needs 216, 221, 250, 260 and 261 first';
   END IF;
 END
 $guard$;

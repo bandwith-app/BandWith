@@ -104,6 +104,8 @@
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
 -- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
+-- 263 (Codex delta 12-17: residencies; a line of each function it re-creates or adds, keeping 250's,
+-- 260's and 261's lines, and its trigger bw_event_series_band),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -292,6 +294,14 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
+  ('263', 'bw_series_notify', 'IF p_user IS NULL OR NOT public.bw_is_band_member(p_band, p_user) THEN'),
+  ('263', 'bw_update_gig_series', 'IF EXISTS (SELECT 1 FROM unnest(v_old_ids) u WHERE NOT u = ANY (v_new_ids) AND public.bw_series_member_settled(n.id, u)) THEN'),
+  ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
+  ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
+  ('263', 'bw_end_gig_series', 'v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));'),
+  ('263', 'bw_extend_gig_series', '(SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id)'),
+  ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
+  ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -370,7 +380,8 @@ source(m, pr) AS (VALUES
   ('262', '#691'),
   ('259', '#682'),
   ('260', '#684'),
-  ('261', '#683')
+  ('261', '#683'),
+  ('263', '#701')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -712,7 +723,14 @@ FROM (VALUES
   ('261', EXISTS (SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos(src, 'BW223') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_band_currency' AND tg.tgrelid = to_regclass('public.events')),
-          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events')
+          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events'),
+  -- 263 (Codex delta 12-17): residency bodies (the proof is their lines, markers above), the invite
+  -- answer, the series-band trigger, and events.currency without a default.
+  ('263', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_gig_series_invite')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_series_band' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
+                        AND c.column_name = 'currency' AND c.column_default IS NULL),
+          'function bw_answer_gig_series_invite, trigger bw_event_series_band on events, events.currency has no default')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

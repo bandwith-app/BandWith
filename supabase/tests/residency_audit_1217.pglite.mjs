@@ -287,7 +287,7 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   ok(g && g.a && !g.b && !g.c, `H10: signed-in users call the invite answer; anon can't; the shared body is private (${JSON.stringify(g ?? null)})`);
 }
 
-// Before 216/221/250/259/260/261 it must not run.
+// Before 216/221/250/260/261 it must not run.
 {
   const bare = new PGlite();
   const alone = await bare.exec(readFileSync(MIG, 'utf8')).then(() => 'ran', (e) => e.message);
