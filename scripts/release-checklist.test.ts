@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '254', '257', '258', '252'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '254', '257', '258', '252', '262'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -311,6 +311,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 258 (owner 12-16): a line of the trigger that asks the lineup again.
     expect(checkSql).toMatch(/\('258', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_trg_event_reask'\)/);
     expect(markers.some((k) => k.m === '258' && k.fn === 'bw_reask_lineup')).toBe(true);
+    // 262 (Codex audit 12-17, 01 #7): 254's payout notices skip the translator, read from the trigger's WHEN.
+    expect(checkSql).toMatch(/\('262', EXISTS \(SELECT 1 FROM pg_trigger tg WHERE tg\.tgname = 'bw_notifications_server_text'/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -415,8 +417,8 @@ const releaseOrder = () => {
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
-    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247']);
+    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef).
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

@@ -95,6 +95,8 @@
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
+-- 262 (Codex audit 12-17, 01 #7: no function, 090's trigger re-created with 254's payout kinds left out
+-- of the translator, read with pg_get_triggerdef),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -339,7 +341,8 @@ source(m, pr) AS (VALUES
   ('254', '#637'),
   ('257', '#641'),
   ('258', '#671'),
-  ('252', '#634')
+  ('252', '#634'),
+  ('262', '#000')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -643,7 +646,11 @@ FROM (VALUES
   -- 252 (UX audit B-2): an old build's "Delete chat" only takes the chat off the caller's list.
   ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
           AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
-          'bw_delete_chat_history sets cleared_at and deletes no message')
+          'bw_delete_chat_history sets cleared_at and deletes no message'),
+  -- 262 (Codex audit 12-17, 01 #7): 254's payout notices keep their own words.
+  ('262', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0),
+          'trigger bw_notifications_server_text leaves out payout_sent / payout_received')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
