@@ -203,8 +203,9 @@ export const uploadError = (error: { message?: string; statusCode?: unknown; sta
 /** Playable/openable URL for a stored file or an https link; null otherwise. */
 export const resolveSongFileUrl = async (ref?: string | null): Promise<string | null> => {
   if (!ref) return null;
-  // Band files, and a person's own files (109: bucket personal-files, owner only).
-  const stored = ref.match(/^sb:\/\/(song-files|personal-files)\/(.+)$/);
+  // Band song files, a person's own files (109: bucket personal-files, owner
+  // only) and the band's shared files (255: bucket band-files, members read).
+  const stored = ref.match(/^sb:\/\/(song-files|personal-files|band-files)\/(.+)$/);
   if (stored) {
     const { data, error } = await supabase.storage.from(stored[1]).createSignedUrl(stored[2], 60 * 60);
     return error ? null : data?.signedUrl ?? null;

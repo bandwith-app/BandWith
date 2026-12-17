@@ -29,8 +29,10 @@ import {
   Edit3,
   Upload,
   Trash2,
+  Folder,
   Bell,
 } from '@/app/components/icons';
+import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar, DotText } from '@/app/components/bw';
 import { HeaderAction, IconButton, Tag, ListRow } from '@/app/components/bw/Screen';
 import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
@@ -998,6 +1000,18 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 );
               })}
             </div>
+            {/* The band's shared files (audit 12-15 D-20): members view, admins upload. */}
+            {activeBandDetails?.id && (
+              <button
+                type="button"
+                onClick={() => openBandFiles(activeBandDetails.id)}
+                className={cn('p-4 rounded-[24px] flex items-center gap-3 min-h-11 text-left active:scale-[0.98] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', HUB_CARD)}
+              >
+                <Folder aria-hidden className="w-[22px] h-[22px] text-accent-ink shrink-0" />
+                <span className="bw-label-md text-foreground flex-1 min-w-0 truncate">{t('Band files')}</span>
+                <ArrowUpRight aria-hidden className="w-4 h-4 text-foreground shrink-0" />
+              </button>
+            )}
 
             {/* PRICING, FEES & SERVICES (Admin Only) */}
             {isAdmin && (

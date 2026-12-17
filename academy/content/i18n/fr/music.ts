@@ -2007,6 +2007,7 @@ const music: AreaText = {
             "Chaque concert et chaque répétition des 7 prochains jours auxquels tu participes et qui ont une setlist. Les concerts que tu as refusés sont laissés de côté.",
             "Pour chaque morceau : titre, artiste, tonalité, BPM, les paroles avec accords et parties vocales, la grille d’accords, et qui chante quoi.",
             "Tes propres notes et fichiers sur ces morceaux. Pas les notes des autres.",
+            "La grille PDF que le groupe a ajoutée à chaque morceau, pour que **Ouvrir la grille** marche sans réseau.",
             "Jamais les cachets, les contrats ni les devis.",
           ],
         },
@@ -2249,7 +2250,7 @@ const music: AreaText = {
     },
     {
       q: "Les setlists sur mon téléphone contiennent-elles les cachets ou les contrats ?",
-      a: "Non. Seulement les paroles, les accords, les structures, les parties vocales et tes propres notes et fichiers. Les cachets, les contrats, les devis et les notes des autres membres ne vont jamais sur ton téléphone.",
+      a: "Non. Seulement les paroles, les accords, les structures, les parties vocales, les grilles PDF du groupe et tes propres notes et fichiers. Les cachets, les contrats, les devis et les notes des autres membres ne vont jamais sur ton téléphone.",
     },
     {
       q: "Pourquoi certaines lignes des paroles sont-elles atténuées ?",

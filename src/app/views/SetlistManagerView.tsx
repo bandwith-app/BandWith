@@ -33,6 +33,7 @@ import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { CHART_OFFLINE_MISSING, openBandChart } from '@/lib/bandChartOpen';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import {
   getSongs, createSong, deleteSong, updateSong,
@@ -458,9 +459,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!opened) setNotice({ text: t('Could not open this song. Check its recording or links.'), error: true });
   };
 
+  // D-21: offline, the copy the gig's pack keeps; none here says offline, not "Try again".
   const handleOpenChart = async (song: Song) => {
-    const opened = await openSongResource(song.chart_url);
-    if (!opened) setNotice({ text: t('Could not open the chart. Try again.'), error: true });
+    const r = await openBandChart(user?.id, song);
+    if (r === 'offline-missing') setNotice({ text: t(CHART_OFFLINE_MISSING), error: true });
+    else if (r === 'failed') setNotice({ text: t('Could not open the chart. Try again.'), error: true });
   };
 
   const importInputRef = useRef<HTMLInputElement>(null);

@@ -616,6 +616,28 @@ const people: AreaText = {
       ],
     },
     {
+      id: "band-files",
+      title: "Archivos de la banda",
+      summary: "Una lista compartida para los documentos de la banda: hojas de carga, stage plots, el W-9, fotos de prensa. Los admins los suben, cada miembro los abre.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["archivos de la banda", "archivos compartidos", "documentos", "carga", "stage plot", "w-9", "fotos de prensa", "pdf", "subir", "descargar"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Abre tu perfil y toca **Archivos de la banda** entre los recursos de la banda. Toca un archivo para abrirlo: se descarga solo entonces, nunca solo porque la lista esté abierta." },
+        { type: "list", items: ["Los admins tocan **Añadir archivos** y eligen uno o más: un PDF, una imagen, una grabación, un archivo de texto o un documento de Word, de hasta 25 MB cada uno.", "Los admins pueden renombrar un archivo (el lápiz) o tocar **Eliminar**. Eliminarlo lo quita para toda la banda y no se puede deshacer.", "Sin conexión, la página muestra la última lista vista en este dispositivo; los archivos se abren y se suben de nuevo cuando vuelves a tener conexión."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Sube, renombra y elimina los archivos de la banda, y los abre." },
+            { role: "member", text: "Abre y descarga los archivos de la banda. No puede subirlos, renombrarlos ni eliminarlos." },
+            { role: "deputy", text: "Sin acceso: los sustitutos solo ven su concierto." },
+          ],
+        },
+      ],
+    },
+
+    {
       id: "gear-inventory",
       title: "Equipo e inventario",
       summary: "La lista de equipo de la banda con categorías, estado, ubicación y de quién es cada elemento.",
@@ -870,6 +892,7 @@ const people: AreaText = {
     { q: "¿Los miembros ven a los sustitutos?", a: "No. La lista de sustitutos y las solicitudes son solo para admins." },
     { q: "¿Dónde cambio el logo de la banda?", a: "Perfil y cuenta, tarjeta de la banda actual, Editar, Logo de la banda. También aparece en los PDF de tus presupuestos.", roles: ["admin"] },
     { q: "¿Dónde fijo el caché habitual de un miembro?", a: "En **Miembros de la banda**, toca la persona y luego **En la banda**: **Caché habitual** y **Guardar**. Se usa para los conciertos nuevos.", roles: ["admin"] },
+    { q: "¿Quién ve los archivos de la banda?", a: "Todos los miembros de la banda pueden abrirlos; solo los admins los suben, renombran o eliminan. Los sustitutos y otras bandas no ven nada. Consulta [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

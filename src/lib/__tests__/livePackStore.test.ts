@@ -74,11 +74,15 @@ const files = vi.hoisted(() => ({
   gone: new Set<string>(),
   /** Removing a file really takes it off the device (hasPackFile then says no). */
   removeIsReal: false,
+  /** The stored band chart is over 5 MB (its HEAD says so). */
+  tooBig: false,
+  sizeChecks: 0,
 }));
 vi.mock('../livePackFiles', async (orig) => ({
   ...(await orig<typeof import('../livePackFiles')>()),
   packFilesAvailable: () => files.available,
   downloadPackFile: async () => (files.downloads++, files.local),
+  packFileTooBig: async () => (files.sizeChecks++, files.tooBig),
   removePackFiles: async (fs: Array<{ local?: { path: string } }>) => {
     const paths = fs.filter((f) => f.local).map((f) => f.local!.path);
     files.removed.push(...paths);
@@ -108,6 +112,7 @@ import {
   packOpenedEvent,
   sweepGonePacks,
   occurrenceNotesFromPack,
+  bandChartFromPacks,
 } from '../livePackStore';
 import { isPackReady, unavailablePackFiles } from '../livePack';
 import { writeChoice } from '../livePackConsent';
@@ -1149,5 +1154,72 @@ describe('round 8 (review #273)', () => {
     // A row with only `date` still makes a pack.
     await savePackSongs({ userId: me, event: gig({ id: 'e3', event_date: undefined, date: inDays(2) }), songs });
     expect((await readPack(me, 'b1', 'e3'))?.event.event_date).toBe(inDays(2));
+  });
+});
+
+// Audit 12-15 D-21: "Open chart" failed in a basement: the band's chart PDF
+// wasn't in the pack. Now it comes down with my files (same yes, same store).
+describe('the band chart in the pack (D-21)', () => {
+  const chartRef = 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-paper-boats.pdf';
+  const withChart = () => ({ ...row('ss1', 'song1', 'Paper Boats'), song: { ...row('ss1', 'song1', 'Paper Boats').song, chart_url: chartRef } });
+
+  it('asks for chart_url and keeps the chart on the device; not ready without it', async () => {
+    files.available = true;
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(asked.find((q) => q.table === 'setlist_songs')?.select).toContain('chart_url');
+    let p = await readPack(me, 'b1', 'e1');
+    expect(p?.bandCharts?.song1).toMatchObject({ id: 'chart-song1', name: 'paper-boats.pdf', ref: chartRef });
+    expect(p?.partial).toBe(true);
+    files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    window.dispatchEvent(new Event('online'));
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    p = await readPack(me, 'b1', 'e1');
+    expect(p?.partial).toBeUndefined();
+    expect(isPackReady(p)).toBe(true);
+    expect((await bandChartFromPacks(me, 'song1'))?.local?.path).toBe('live-pack/u1/chart-song1-paper-boats.pdf');
+  });
+
+  it('a chart over 5 MB stays online only: not downloaded, the pack is still ready, checked once', async () => {
+    files.available = true;
+    files.tooBig = true;
+    files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    try {
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      const p = await readPack(me, 'b1', 'e1');
+      expect(files.downloads).toBe(0);
+      expect(p?.bandCharts?.song1).toMatchObject({ big: true });
+      expect(p?.bandCharts?.song1?.local).toBeUndefined();
+      expect(isPackReady(p)).toBe(true);
+      // The next refresh remembers it: no second HEAD, still no download.
+      const checks = files.sizeChecks;
+      window.dispatchEvent(new Event('online'));
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      expect(files.sizeChecks).toBe(checks);
+      expect(files.downloads).toBe(0);
+    } finally {
+      files.tooBig = false;
+    }
+  });
+
+  it('a chart link to another site is never downloaded', async () => {
+    files.available = true;
+    files.local = { path: 'x', directory: 'LIBRARY_NO_CLOUD' };
+    const r = withChart();
+    r.song.chart_url = 'https://drive.example.com/file/d/abc/view';
+    answers.setlist_songs = () => ({ data: [r], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect((await readPack(me, 'b1', 'e1'))?.bandCharts).toBeUndefined();
+    expect(files.downloads).toBe(0);
+  });
+
+  it('deleting the pack removes the chart file too', async () => {
+    files.available = true;
+    files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await deletePack(me, 'b1', 'e1');
+    expect(files.removed).toContain('live-pack/u1/chart-song1-paper-boats.pdf');
   });
 });
