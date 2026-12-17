@@ -96,7 +96,9 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
   if (error || !data) {
-    await supabase.storage.from(BAND_FILES_BUCKET).remove([path]).catch(() => undefined);
+    // Codex 12-17 H6: a removal that fails is tried once more, never ignored.
+    const left = (await removeStored(path)) && (await removeStored(path));
+    if (left) console.warn('band-files: upload not taken back out', path, left);
     return { file: null, error: error?.message ?? 'not saved' };
   }
   return { file: data as BandFile, error: null };
@@ -111,12 +113,30 @@ export async function renameBandFile(fileId: string, name: string): Promise<{ er
   return (data as unknown[] | null)?.length ? { error: null } : { error: 'not allowed' };
 }
 
-/** Admin: the row, then the stored file. */
+/** The stored file removed: null, or why not (Storage's error, or a failed request). */
+async function removeStored(path: string): Promise<string | null> {
+  try {
+    const { error } = await supabase.storage.from(BAND_FILES_BUCKET).remove([path]);
+    return error ? error.message || 'not removed' : null;
+  } catch (e) {
+    return e instanceof Error && e.message ? e.message : 'not removed';
+  }
+}
+
+/**
+ * Admin: the stored file, then the row (Codex 12-17 H6). A file Storage
+ * didn't remove keeps its row, so the delete reports the failure and can be
+ * tried again; a file already gone is no error, so a retry after a failed
+ * row delete finishes it.
+ */
 export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'>): Promise<{ error: string | null }> {
+  if (file.ref.startsWith(REF_PREFIX)) {
+    const left = await removeStored(file.ref.slice(REF_PREFIX.length));
+    if (left) return { error: left };
+  }
   const { data, error } = await supabase.from('band_files').delete().eq('id', file.id).select('id');
   if (error) return { error: error.message };
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
-  if (file.ref.startsWith(REF_PREFIX)) await supabase.storage.from(BAND_FILES_BUCKET).remove([file.ref.slice(REF_PREFIX.length)]).catch(() => undefined);
   return { error: null };
 }
 

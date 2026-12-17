@@ -82,6 +82,7 @@ const server = (opts: {
     'song-files': new Set(['solo/song/chart.pdf', 'gone/song/old.pdf']),
     'band-branding': new Set(),
     quotes: new Set(),
+    'band-files': new Set(['solo/f1-w-9.pdf', 'solo/f2-stage-plot.png', 'other/f3-rider.pdf']),
   };
   let deleted = false;
   const cache: Record<string, ReturnType<typeof storeOf>> = {};
@@ -148,6 +149,14 @@ describe('round 5: committed before any file goes', () => {
     const { s, stores } = server({ pending: ['gone'] });
     expect(await deletion.finishCommitted(s, 'u1')).toEqual({ kind: 'done' });
     expect([...stores['song-files'].files]).toEqual(['solo/song/chart.pdf']);
+  });
+
+  // Codex review 12-17 H7: the band's shared files (255) go with a band
+  // that goes with the account; another band's stay.
+  it('removes the band-files folder of a band that goes with the account', async () => {
+    const { s, stores } = server();
+    expect(await deletion.finishCommitted(s, 'u1', [])).toEqual({ kind: 'done' });
+    expect([...stores['band-files'].files]).toEqual(['other/f3-rider.pdf']);
   });
 
   it('runs the last step before Auth and the final scrub after it', async () => {
