@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Repertoire öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf die Kachel **Repertoire**.",
-            "Oder tippe oben auf deinen Avatar (**Profil und Konto öffnen**) und dann unter **Band-Ressourcen & Abläufe** auf **Repertoire**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf die Kachel **Repertoire**.",
+            "Oder tippe oben auf deinen Avatar (**Profil und Konto öffnen**) und dann unter **Band-Werkzeuge** auf **Repertoire**.",
           ],
         },
         {

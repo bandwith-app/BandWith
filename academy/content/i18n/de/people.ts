@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Mitglieder**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Mitglieder**.",
             "Oder tippe oben rechts auf deinen Avatar, um Profil und Konto zu öffnen, und dann in der Karte der aktuellen Band auf **Mitglieder**.",
           ],
         },
@@ -632,8 +632,8 @@ const people: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Equipment**.",
-            "Oder tippe auf deinen Avatar und dann unter **Band-Ressourcen & Abläufe** auf die Kachel **Equipment**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Equipment**.",
+            "Oder tippe auf deinen Avatar und dann unter **Band-Werkzeuge** auf die Kachel **Equipment**.",
           ],
         },
         {

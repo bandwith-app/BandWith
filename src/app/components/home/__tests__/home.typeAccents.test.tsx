@@ -75,9 +75,9 @@ describe('Next up card: the event type colour', () => {
     expect(screen.getByText('Rehearsal')).toBeTruthy();
   });
 
-  it('a personal gig is labelled as a solo gig', () => {
+  it('a personal gig is labelled Personal (A-12: one name everywhere)', () => {
     render(<NextUpCard event={{ ...event, event_type: 'gig' }} kind="personal" isAdmin={false} isToday={false} onOpen={vi.fn()} />);
-    expect(screen.getByText('Solo gig')).toBeTruthy();
+    expect(screen.getByText('Personal')).toBeTruthy();
   });
 });
 

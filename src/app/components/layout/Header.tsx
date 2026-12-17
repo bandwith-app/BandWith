@@ -108,9 +108,9 @@ export const Header: React.FC<HeaderProps> = ({
     return showPicture ? 180 : 0;
   })();
 
-  const isAdminRole = selectedBand.role === 'ADMIN' || profile?.role === 'admin';
   // No band: nothing to switch between (a band is created from Settings).
-  const canSwitchBands = !isSolo && (bands.length > 1 || isAdminRole);
+  // A-13: everyone in a band opens the sheet (it has Join with a code and New band).
+  const canSwitchBands = !isSolo && bands.length > 0;
 
   const expandedContentHeight = (activeTab === 'Chat' || activeTab === 'Events') ? 72 : 92;
   const collapsedContentHeight = 54;

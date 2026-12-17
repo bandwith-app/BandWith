@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Tout ce qui précède." },
-          { role: "member", text: "Le nom de la formule et « Votre groupe est en … L’admin du groupe s’occupe de la formule. » Ni jauges, ni prix, ni boutons." },
+          { role: "member", text: "Le nom de la formule et « Ton groupe est en … L’admin s’occupe de la formule : tu ne paies jamais pour le groupe. » Ni jauges, ni prix, ni boutons. Un membre qui paie pour le groupe lit « Payé par vous. » et a **Gérer l’abonnement**." },
         ],
       },
       { type: "p", text: "Avant le début des formules, les admins voient sur l’accueil une carte avec le jour où elles commencent. Touche-la pour ouvrir **Formule**, ou touche la croix pour la masquer." },
@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "La feuille a **Voir votre formule** et **Pas maintenant**, et **Essayez Pro gratuitement pendant … jours** quand le groupe peut essayer Pro." },
-          { role: "member", text: "La feuille dit « La formule du groupe n’a plus de place pour cela. Demandez à l’admin du groupe pour la formule. », avec **OK**." },
+          { role: "member", text: "La feuille nomme l’admin, par exemple « Alex Kim, l’admin, s’occupe de la formule. », avec un bouton pour lui écrire, et **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "La feuille ne s’ouvre jamais par-dessus le Live ou la régie. Un compteur qui se renouvelle chaque mois repart le premier jour du mois du groupe." },

@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "Aprirla",
           items: [
-            "Nella Home, sotto **Azioni rapide**, tocca **Membri**.",
+            "Nella Home, sotto **Strumenti della band**, tocca **Membri**.",
             "Oppure tocca il tuo avatar in alto a destra per aprire il menu Profilo e account, poi tocca **Membri** nella scheda della band attuale.",
           ],
         },
@@ -632,8 +632,8 @@ const people: AreaText = {
           type: "steps",
           title: "Aprirla",
           items: [
-            "Nella Home, sotto **Azioni rapide**, tocca **Strumenti**.",
-            "Oppure tocca il tuo avatar, poi il riquadro **Strumentazione** sotto **Risorse e flussi della band**.",
+            "Nella Home, sotto **Strumenti della band**, tocca **Strumentazione**.",
+            "Oppure tocca il tuo avatar, poi il riquadro **Strumentazione** sotto **Strumenti della band**.",
           ],
         },
         {

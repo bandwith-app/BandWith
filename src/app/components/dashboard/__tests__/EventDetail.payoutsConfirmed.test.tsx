@@ -104,21 +104,23 @@ afterEach(() => {
 
 const feeSheet = async () => {
   fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
-  await screen.findByText('MUSICIANS · 0 OF 2 PAID');
-  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText('MUSICIANS · 0 OF 2 PAID'));
+  // UX audit 12-15 D-5: with receipts on the header counts sent and confirmed apart.
+  const header = /^MUSICIANS · (\d SENT · 0 CONFIRMED OF 2|0 OF 2 PAID)$/;
+  await screen.findByText(header);
+  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(header));
   if (!found) throw new Error('No Fee & payouts sheet');
   return within(found);
 };
 
 describe('EventDetail: payouts paid and confirmed (221)', () => {
-  it('client not settled → the shares are locked: no "Pay", no "Mark all as paid"', async () => {
+  it('client not settled → the shares are locked: no "Pay", no "Mark all as sent"', async () => {
     mocks.members = lineup();
     mocks.prefs.mockResolvedValue({ data: {}, error: null });
     render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.getByTestId('shares-locked')).toBeTruthy();
     expect((sheet.getByRole('button', { name: 'Pay Sam Ortiz' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'MARK ALL AS PAID' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
     // Nor is paying them the next thing to do on the gig.
     expect(screen.queryByRole('button', { name: /^Mark paid/ })).toBeNull();
   });
@@ -129,7 +131,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     render(<EventDetail event={gig({ paymentStatus: 'paid' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
     fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
     const block = within(await screen.findByTestId('pay-block'));
     expect(mocks.prefs).toHaveBeenCalledWith('evt-a');
@@ -137,7 +139,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     expect(block.getByText('Rooftop wedding · Nov 28')).toBeTruthy();
     expect(block.getByRole('button', { name: 'Open and pay' })).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
     });
     expect(mocks.setPaid).toHaveBeenCalledWith('u-2', true, expect.objectContaining({ method: 'venmo' }));
   });
@@ -184,6 +186,6 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
     expect(sheet.getByRole('switch', { name: 'Sam Ortiz paid' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Mark all as paid' }).length).toBeGreaterThan(0);
   });
 });

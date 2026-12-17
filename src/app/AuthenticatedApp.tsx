@@ -2352,6 +2352,19 @@ export default function AuthenticatedApp() {
   }, [events, eventMembersMap, user?.id, realBand?.id, isAdminOfBand]);
 
   const currentRehearsal = upcomingRehearsals[rehearsalIndex] || upcomingRehearsals[0];
+  // UX audit 12-15 E-4: a member who hits a plan limit is told who the admin is and can message them.
+  const planLimitAdmin = useMemo(() => {
+    const a = (realBand?.members || []).find((m: any) => m.role === 'admin' && m.user_id && m.user_id !== user?.id && m.is_active !== false);
+    return a ? { userId: String(a.user_id), name: personName(a.profile) } : null;
+  }, [realBand?.members, user?.id]);
+  const messageBandAdmin = async (userId: string) => {
+    const { data, error } = await createChatService({ type: 'direct', participant_ids: [userId] });
+    if (error || !data) {
+      setSaveToast({ message: chatErrorMessage(error, t('Could not open the chat. Try again.')), type: 'error' });
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
+  };
   const memoizedBandMembers = useMemo(() => {
     if (!realBand?.members) return [];
     return realBand.members.map((m) => ({
@@ -4791,7 +4804,12 @@ export default function AuthenticatedApp() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent/50">
       <MapsChooserHost />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
-      <PlanLimitSheet bandId={realBand?.id ? String(realBand.id) : null} onOpenPlan={() => handleGridNav('Settings:plan')} />
+      <PlanLimitSheet
+        bandId={realBand?.id ? String(realBand.id) : null}
+        onOpenPlan={() => handleGridNav('Settings:plan')}
+        admin={planLimitAdmin}
+        onMessageAdmin={(userId) => void messageBandAdmin(userId)}
+      />
       <AppOfflineBanner
         userId={user?.id}
         isOnline={isOnline}
@@ -4883,6 +4901,7 @@ export default function AuthenticatedApp() {
             currentUserId={user?.id}
             userFeeMap={userFeeMap}
             onOpenAllAssets={isSolo ? undefined : openIdentity}
+            assetCounts={isSolo ? undefined : entityCounts}
             eventMembersMap={eventMembersMap}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}

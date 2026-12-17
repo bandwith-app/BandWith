@@ -23,8 +23,8 @@ const music: AreaText = {
           type: "steps",
           title: "Abre el Repertorio",
           items: [
-            "En Inicio, toca la casilla **Repertorio** en **Accesos rápidos**.",
-            "O toca tu avatar arriba (**Abrir perfil y cuenta**) y toca **Repertorio** en **Recursos y flujos de la banda**.",
+            "En Inicio, toca la casilla **Repertorio** en **Herramientas de la banda**.",
+            "O toca tu avatar arriba (**Abrir perfil y cuenta**) y toca **Repertorio** en **Herramientas de la banda**.",
           ],
         },
         {

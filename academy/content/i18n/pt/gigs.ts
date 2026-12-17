@@ -1196,11 +1196,11 @@ const gigs: AreaText = {
           title: "Pagar os músicos (admins)",
           items: [
             "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
-            "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor ainda devido e **MÚSICOS · {paid} DE {total} PAGOS**.",
+            "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor ainda devido e **MÚSICOS · {sent} ENVIADOS · {paid} CONFIRMADOS DE {total}**: “enviados” esperam o **Recebido** do músico, “confirmados” já têm.",
             "Até o cliente pagar o show por inteiro, o painel diz **PARTES BLOQUEADAS** e **Pagar** fica desativado: as partes dos músicos são liberadas quando o pagamento do cliente está completo.",
             "Toque em **Pagar** ao lado de um músico que ainda tem a receber. O painel pergunta como e quando ([[how-a-musician-was-paid]]).",
             "A linha passa a mostrar, por exemplo, Enviado · Zelle · 6 de dez., com **Ainda não confirmado** embaixo. Ela muda para Pago quando o músico toca em **Recebido**.",
-            "Ou toque em **MARCAR TODOS COMO PAGOS** para todos os músicos que confirmaram, têm cachê e ainda não foram pagos. O botão fica oculto enquanto as partes estão bloqueadas.",
+            "Ou toque em **Marcar todos como enviados** para todos os músicos que confirmaram, têm cachê e ainda não foram pagos. Não registra nenhuma forma de pagamento para eles: edite um pagamento para adicionar como você pagou. O botão fica oculto enquanto as partes estão bloqueadas.",
             "Toque no lápis (**Editar cachê**) para mudar os cachês, **Cachê a definir** ou o extra da banda.",
             "Toque em **Adicionar despesa** para um custo do show, como quilometragem ou um aluguel: ele sai do caixa da banda ([[gig-expenses-and-mileage]]).",
           ],
@@ -1220,7 +1220,7 @@ const gigs: AreaText = {
           title: "O que o cartão do cachê mostra",
           items: [
             "Admins: o **Cachê da banda**, **Pagamentos dos músicos ({count})**, as despesas, o **Caixa da banda** (o que fica com a banda, depois dos pagamentos e das despesas) e o **Sinal** com a parte dele e **pago**. Etiquetas: **SINAL PENDENTE** e **A combinar** (cachê a definir).",
-            "Membros: **Seu cachê** e **DETALHES DO PAGAMENTO**, que abre **Seu cachê definido** com o seu pagamento. Depois que um admin paga você, ele mostra como e quando, com um botão **Recebido**: toque nele quando o dinheiro chegar.",
+            "Membros: **Seu cachê** e **DETALHES DO PAGAMENTO**, que abre **Seu cachê** com o seu pagamento: **EM BREVE** antes do show, **A RECEBER** depois. Depois que um admin paga você, ele mostra como e quando, com um botão **Recebido**: toque nele quando o dinheiro chegar.",
           ],
         },
         {
@@ -1256,7 +1256,7 @@ const gigs: AreaText = {
             "Toque em **Adicionar despesa**.",
             "Escolha o tipo: **Quilometragem**, **Aluguel**, **Comissão**, **Estacionamento e pedágios**, **Comida**, **Equipamento** ou **Outro**.",
             "Em **Quilometragem**, digite as **Milhas** e confira o **Valor por milha** (**Quilômetros** e **Valor por km** fora dos EUA). Em **Comissão**, digite a porcentagem do cachê do show. Nos demais, digite o **Valor**.",
-            "Adicione uma **Nota (opcional)** e toque no botão com o valor, por exemplo Add $91.20.",
+            "Adicione uma **Descrição (opcional)** e toque no botão com o valor, por exemplo Add $91.20.",
           ],
         },
         {
@@ -1289,11 +1289,11 @@ const gigs: AreaText = {
           title: "Marcar um músico como pago (admins)",
           items: [
             "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
-            "Toque em **Pagar** ao lado de um músico. O painel **Marcar como pago** abre. Quando o músico já disse como quer receber, o painel mostra isso no alto, com **Abrir e pagar** ou **Copiar e pagar** para você pagar no seu próprio app.",
+            "Toque em **Pagar** ao lado de um músico. O painel **Marcar como enviado** abre. Quando o músico já disse como quer receber, o painel mostra isso no alto, com **Abrir e pagar** ou **Copiar e pagar** para você pagar no seu próprio app.",
             "Em **Como foi pago**, escolha **Zelle**, **Venmo**, **PayPal**, **Dinheiro**, **Cheque** ou **Transferência**. **Mais métodos** mostra os outros.",
             "Confira **Pago em**: começa em hoje. Escolha um dia anterior se você pagou antes. Um dia futuro não é aceito.",
             "Adicione uma **Nota (opcional)** de até 120 caracteres, por exemplo o número do cheque.",
-            "Toque em **Marcar como pago**.",
+            "Toque em **Marcar como enviado**. Ele passa a pago quando o músico toca em **Recebido**.",
           ],
         },
         {
@@ -1303,9 +1303,9 @@ const gigs: AreaText = {
             "A linha do músico mostra, por exemplo, Enviado · Zelle · 6 de dez., com a nota e **Ainda não confirmado** embaixo.",
             "O músico toca em **Recebido** quando o dinheiro chega. A linha passa a mostrar Pago · Zelle · 6 de dez.",
             "Toque nessa linha (**Editar o pagamento de {name}**) para abrir **Detalhes do pagamento** e corrigir a forma, a data ou a nota. Depois toque em **Salvar**.",
-            "**MARCAR TODOS COMO PAGOS** abre o mesmo painel uma vez só, para todos os músicos com algo a receber.",
-            "Depois de 30 dias sem resposta, a linha diz **Não confirmado há 30 dias** e você pode tocar em **Fechar**. Ele passa a contar como pago, com **Fechado por um admin, não confirmado**.",
-            "Toque no visto redondo de uma linha (**{name} pago**) para desfazer: a forma, a data e a nota são apagadas.",
+            "**Marcar todos como enviados** abre o mesmo painel uma vez só, para todos os músicos com algo a receber, sem as formas de pagamento: depois, edite um pagamento para adicionar como você pagou.",
+            "Depois de 30 dias sem resposta, a linha diz **Não confirmado há 30 dias** e você pode tocar em **Fechar**. Ele passa a contar como pago, com **Fechado por um admin, não confirmado**. Se o músico disse que o dinheiro não chegou, a linha mostra isso, com a data e a nota dele, e **Fechar** não aparece: resolva com ele e depois registre o pagamento de novo.",
+            "Para desfazer um pagamento, abra **Detalhes do pagamento** e toque em **Desfazer este pagamento**, depois confirme. A forma, a data, a nota e o **Recebido** do músico são apagados.",
           ],
         },
         {
@@ -1315,7 +1315,7 @@ const gigs: AreaText = {
             "No painel do cachê, toque em **Extratos dos músicos**. O painel **Extrato de pagamentos** abre.",
             "Escolha o músico.",
             "Em **Período**, escolha **Este ano**, **Ano passado** ou **Personalizado**. Com **Personalizado**, defina **De** e **Até**.",
-            "O painel mostra os totais **PAGO** e **A PAGAR**, **NÃO CONFIRMADO** quando um pagamento ainda espera o seu **Recebido**, e os shows do período.",
+            "O painel mostra os totais **PAGO** e **A RECEBER**, **NÃO CONFIRMADO** quando um pagamento ainda espera o seu **Recebido**, e os shows do período.",
             "Toque em **Baixar PDF** (**Compartilhar PDF** nos apps de celular e tablet).",
           ],
         },
@@ -1586,7 +1586,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Toque em **Criar** e escolha **Adicionar show pessoal** (membros) ou **Registrar show pessoal** (admins).",
+            "Toque em **Criar** e escolha **Adicionar show pessoal**.",
             "Preencha **Título do show ***, **Data ***, **Início *** e **Fim ***.",
             "Se quiser, adicione **Local / endereço (opcional)**, **Meu cachê pessoal (opcional)** e **Notas pessoais (opcional)**.",
             "Toque em **Criar show pessoal**.",

@@ -70,7 +70,11 @@ export const PayoutSheet: React.FC<{
   pay?: PayoutSheetPay | null;
   /** The payout closes when the musician confirms (221). */
   awaitsReceipt?: boolean;
-}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt }) => {
+  /** "Mark all": everyone at once, so no one method is recorded for all (UX audit 12-15 D-5). */
+  bulk?: boolean;
+  /** Payout details: take the payout back, asked first by the caller (D-6). */
+  onUndo?: () => void;
+}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt, bulk, onUndo }) => {
   const t = useT();
   const { methods } = usePayoutWords();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
@@ -129,8 +133,11 @@ export const PayoutSheet: React.FC<{
     } catch {
       /* private mode: nothing to remember */
     }
-    onConfirm({ method, paidOn, note: cleanPayoutNote(note) });
+    onConfirm({ method: bulk ? null : method, paidOn, note: cleanPayoutNote(note) });
   };
+
+  // D-5: with receipts on, marking it only sends it; "Paid" comes with the musician's "Received".
+  const markLabel = awaitsReceipt ? t('Mark as sent') : t('Mark as paid');
 
   return (
     <BwSheet
@@ -139,10 +146,10 @@ export const PayoutSheet: React.FC<{
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
       overline={t('Admin only')}
-      title={editing ? t('Payout details') : t('Mark as paid')}
+      title={editing ? t('Payout details') : markLabel}
       footer={
         <PillButton variant="primary" onClick={confirm} disabled={!dateOk} loading={saving}>
-          {editing ? t('Save') : t('Mark as paid')}
+          {editing ? t('Save') : markLabel}
         </PillButton>
       }
     >
@@ -215,6 +222,9 @@ export const PayoutSheet: React.FC<{
           </div>
         )}
 
+        {bulk ? (
+          <p className="bw-body-sm text-muted-foreground">{t('Each musician’s payout is recorded without a method: edit one to add how you paid it.')}</p>
+        ) : (
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground" id="payout-method-label">
             {t('How it was paid')}
@@ -232,6 +242,7 @@ export const PayoutSheet: React.FC<{
             )}
           </div>
         </div>
+        )}
 
         <PillField
           label={t('Paid on')}
@@ -255,6 +266,16 @@ export const PayoutSheet: React.FC<{
           {t('BandWith keeps the record; it does not send money.')}
           {awaitsReceipt && !editing ? ` ${t('It closes when they tap “Received”.')}` : ''}
         </p>
+        {editing && onUndo && (
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={saving}
+            className="self-start min-h-11 bw-label-sm text-destructive underline underline-offset-4 cursor-pointer disabled:opacity-60"
+          >
+            {t('Undo this payout')}
+          </button>
+        )}
         {error && <FormError>{error}</FormError>}
       </div>
     </BwSheet>

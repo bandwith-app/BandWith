@@ -134,7 +134,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(button.textContent).toMatch(/900(\.00)? to 2 musicians/);
     expect(spokenContent(button)).toBe('Mark paid');
     fireEvent.click(button);
-    await waitFor(() => expect(screen.queryByRole('button', { name: /MARK ALL AS PAID/ })).not.toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Mark all as (paid|sent)/ })).not.toBeNull());
   });
 
   // Privacy: members see only their own fee, never what the band owes others.

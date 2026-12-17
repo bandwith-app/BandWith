@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Tudo o que está acima." },
-          { role: "member", text: "O nome do plano e “Sua banda está no … O admin da banda cuida do plano.” Sem medidores, preços nem botões." },
+          { role: "member", text: "O nome do plano e “Sua banda está no … O admin cuida do plano: você nunca paga pela banda.” Sem medidores, preços nem botões. Um membro que paga pela banda lê “Pago por ti.” e tem **Gerenciar assinatura**." },
         ],
       },
       { type: "p", text: "Antes de os planos começarem, os admins veem na tela Início um cartão com o dia em que eles começam. Toque nele para abrir **Plano**, ou toque no X para escondê-lo." },
@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "O painel tem **Ver seu plano** e **Agora não**, e **Experimente o Pro grátis por … dias** quando a banda pode testar o Pro." },
-          { role: "member", text: "O painel diz “O plano da banda não tem espaço para isto. Pergunta ao admin da banda sobre o plano.”, com **OK**." },
+          { role: "member", text: "O painel mostra o nome do admin, por exemplo “Alex Kim, o admin, cuida do plano.”, com um botão para mandar uma mensagem, e **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "O painel nunca abre por cima do Live nem da Cabine. Uma contagem que se renova a cada mês recomeça no primeiro dia do mês da banda." },

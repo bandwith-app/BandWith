@@ -321,7 +321,10 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
               <p className="bw-body-sm text-muted-foreground max-w-xs">
                 {searchQuery
                   ? t('Try another name or description.')
-                  : t('Create reusable checklists for gigs, weddings, rehearsals or festival setups.')}
+                  : canEdit
+                    ? t('Create reusable checklists for gigs, weddings, rehearsals or festival setups.')
+                    : // A-10: a member can't create lists; say who does.
+                      t('Your band’s checklists show here once an admin adds them.')}
               </p>
             </div>
             {!searchQuery && canEdit && (
