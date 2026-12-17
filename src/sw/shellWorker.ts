@@ -45,7 +45,7 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
   /** A page of the app (index.html serves every route), not a file, another page or a static folder. */
   const isAppPage = (path: string) => {
     if (path === '/' || path === SHELL) return true;
-    for (const dir of ['/academy', '/splash', '/legal', '/brand', '/icons', '/images', '/badges']) {
+    for (const dir of ['/academy', '/legal', '/brand', '/icons', '/images', '/badges']) {
       if (path === dir || path.startsWith(`${dir}/`)) return false;
     }
     const last = path.slice(path.lastIndexOf('/') + 1);

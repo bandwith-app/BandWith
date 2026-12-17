@@ -204,7 +204,7 @@ describe('the web app shell worker', () => {
     net = offline;
     expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v1');
     // Static folders with their own index are not app pages.
-    expect(await w.request('/splash/', { mode: 'navigate' })).toBeNull();
+    expect(await w.request('/academy/', { mode: 'navigate' })).toBeNull();
   });
 
   it('a file the device cannot keep still reaches the page', async () => {
