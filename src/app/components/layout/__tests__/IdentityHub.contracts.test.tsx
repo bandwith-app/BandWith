@@ -1,6 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+
+const bandFiles = vi.hoisted(() => ({ opened: [] as Array<string | null | undefined> }));
+vi.mock('@/lib/bandFilesPage', () => ({ openBandFiles: (id?: string | null) => void bandFiles.opened.push(id) }));
 
 const bandState = vi.hoisted(() => ({ isAdmin: false }));
 
@@ -72,5 +75,18 @@ describe('IdentityHub band assets', () => {
   it('an admin still opens contracts and documents', () => {
     renderHub('ADMIN');
     expect(screen.getByRole('button', { name: /^contracts & docs: 3 files/i })).toBeTruthy();
+  });
+});
+
+// Audit 12-15 D-20: the band's shared files had no way in from the band's places.
+describe('IdentityHub band files', () => {
+  it('members and admins open the band files of the band in view', () => {
+    for (const role of ['MEMBER', 'ADMIN'] as const) {
+      bandFiles.opened.length = 0;
+      renderHub(role);
+      fireEvent.click(screen.getByRole('button', { name: 'Band files' }));
+      expect(bandFiles.opened).toEqual(['band-1']);
+      cleanup();
+    }
   });
 });

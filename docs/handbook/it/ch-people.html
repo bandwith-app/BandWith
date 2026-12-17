@@ -8,7 +8,7 @@
   <p><b class="ui">Band members</b> elenca tutte le persone della band selezionata. Il nome della band compare sopra il titolo.</p>
   <p class="steps-title">Come aprirla</p>
   <ol class="steps">
-    <li>Dalla Home, in <b class="ui">Quick Actions</b>, si tocca <b class="ui">Members</b>.</li>
+    <li>Dalla Home, in <b class="ui">Band tools</b>, si tocca <b class="ui">Members</b>.</li>
     <li>In alternativa si tocca l'avatar in alto a destra per aprire l'Account Hub e poi <b class="ui">Members</b> nella scheda della band corrente.</li>
   </ol>
   <p class="steps-title">Cosa contiene</p>
@@ -17,7 +17,7 @@
     <li>Una riga per persona: foto o iniziali, nome (il nome d'arte, se impostato), strumento e ruolo (<b class="ui">Admin</b> o <b class="ui">Member</b>).</li>
     <li>Toccando una riga si apre la pagina della persona (<a data-ref="member-detail">la pagina del membro</a>).</li>
     <li>Il pulsante <b class="ui">⋯</b> (<b class="ui">Actions for {name}</b>) su ogni riga apre un breve menu: <b class="ui">Email</b>; sulla propria riga <b class="ui">Leave band</b>; per gli admin, sulle righe degli altri, <b class="ui">Make admin</b> o <b class="ui">Make member</b> e <b class="ui">Remove from band</b>.</li>
-    <li>Solo gli admin vedono il pulsante <b class="ui">Invite member</b> (in alto a destra e in fondo) e, sotto l'elenco, la sezione <b class="ui">Deputies</b> (<a data-ref="deputies">i deputy</a>).</li>
+    <li>Solo gli admin vedono il pulsante <b class="ui">Invite member</b> (in alto a destra e in fondo) e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i deputy</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede tutti, invita persone, cambia i ruoli, rimuove membri e gestisce i deputy.</div>
@@ -25,7 +25,7 @@
   </div>
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members visto da un admin: contatori, formazione e pulsante Invite member.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
-  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Deputies</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Deputies</b> solo per gli admin) e <b class="ui">Invite member</b> in fondo. L'elenco sta accanto e la pagina di una persona si apre accanto all'elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin) e <b class="ui">Invite member</b> in fondo. L'elenco sta accanto e la pagina di una persona si apre accanto all'elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima la pagina della persona, poi Band members.</div>
   <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite first member</b>.</aside>
@@ -157,7 +157,7 @@
   </ol>
   <p>Un member che apre la propria riga vede <b class="ui">Your default fee in this band: {fee}</b>, se ne ha uno.</p>
   <p>Lo strumento principale personale si imposta nel profilo: avatar, <b class="ui">Edit</b> sulla scheda del profilo, campo <b class="ui">Primary instrument / role</b>. Compare sulla scheda dell'Account Hub.</p>
-  <p>Lo strumento accanto a ogni nome in <b class="ui">Band members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei deputy raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei deputy e in <b class="ui">Find a deputy</b>.</p>
+  <p>Lo strumento accanto a ogni nome in <b class="ui">Band members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei deputy raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei deputy e in <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">I compensi predefiniti seguono la regola sul denaro: gli admin li vedono tutti, un member solo il proprio.</aside>
 
   <h3 id="art-band-details" data-roles="admin">Nome, logo, città e bio della band</h3>
@@ -178,11 +178,11 @@
   <p>Un deputy è un musicista esterno alla band che suona quando un membro non può. La band tiene un elenco di deputy con strumento, contatti e compenso abituale. I deputy non hanno bisogno di un account BandWith.</p>
   <p class="steps-title">Come funziona</p>
   <ul>
-    <li>Un admin aggiunge i deputy in <b class="ui">Band members</b>, sezione <b class="ui">Deputies</b> (<a data-ref="add-a-deputy">aggiungere un deputy</a>).</li>
-    <li>Quando un membro rifiuta un gig, l'admin tocca <b class="ui">Find a deputy</b> nella formazione del gig e invia una richiesta via WhatsApp, SMS o email (<a data-ref="ask-a-deputy">chiedere a un deputy</a>).</li>
+    <li>Un admin aggiunge i deputy in <b class="ui">Band members</b>, sezione <b class="ui">Subs</b> (<a data-ref="add-a-deputy">aggiungere un deputy</a>).</li>
+    <li>Quando un membro rifiuta un gig, l'admin tocca <b class="ui">Find a sub</b> nella formazione del gig e invia una richiesta via WhatsApp, SMS o email (<a data-ref="ask-a-deputy">chiedere a un deputy</a>).</li>
     <li>Il messaggio contiene un link privato a una pagina di risposta, dove il deputy risponde con un tocco, senza account (<a data-ref="deputy-reply-page">la pagina di risposta</a>).</li>
     <li>Gli admin ricevono una notifica con la risposta.</li>
-    <li>Se il deputy apre BandWith da quel link e accede, il suo account viene collegato alla voce della band. Da quel momento la band può usare <b class="ui">Ask in the app</b> e il deputy risponde in <b class="ui">Deputy gigs</b> (<a data-ref="deputy-gigs">Deputy gigs</a>).</li>
+    <li>Se il deputy apre BandWith da quel link e accede, il suo account viene collegato alla voce della band. Da quel momento la band può usare <b class="ui">Ask in the app</b> e il deputy risponde in <b class="ui">Sub gigs</b> (<a data-ref="deputy-gigs">Deputy gigs</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Aggiunge, modifica ed elimina deputy; ne vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l'account di un deputy.</div>
@@ -190,22 +190,22 @@
     <div data-role="deputy">Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e spettacolo, locale e città, ruolo e compenso offerto. L'indirizzo stradale compare solo dopo che ha accettato.</div>
   </div>
   <aside class="note privacy">Un deputy non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la setlist, la chat o qualsiasi altro dato della band.</aside>
-  <aside class="note tip">Un deputy che accetta non viene aggiunto alla formazione del gig: gli admin lo seguono in <b class="ui">Deputies asked</b> nel pannello della formazione.</aside>
+  <aside class="note tip">Un deputy che accetta non viene aggiunto alla formazione del gig: gli admin lo seguono in <b class="ui">Subs asked</b> nel pannello della formazione.</aside>
 
   <h3 id="art-add-a-deputy" data-roles="admin">Aggiungere, modificare o eliminare un deputy</h3>
   <ol class="steps">
-    <li>In <b class="ui">Band members</b> l'admin scorre fino a <b class="ui">Deputies</b>.</li>
-    <li>Tocca <b class="ui">Add deputy</b> (il + accanto al titolo). In <b class="ui">Who covers what</b>, il + accanto a uno strumento con <b class="ui">No deputy yet</b> apre il modulo con quello strumento già compilato.</li>
+    <li>In <b class="ui">Band members</b> l'admin scorre fino a <b class="ui">Subs</b>.</li>
+    <li>Tocca <b class="ui">Add sub</b> (il + accanto al titolo). In <b class="ui">Who covers what</b>, il + accanto a uno strumento con <b class="ui">No sub yet</b> apre il modulo con quello strumento già compilato.</li>
     <li>Compila <b class="ui">Name</b> (obbligatorio), <b class="ui">Instrument</b>, <b class="ui">Phone (WhatsApp)</b>, <b class="ui">Email</b>, <b class="ui">Usual fee</b> e <b class="ui">Notes</b> (per esempio <b class="ui">Reads charts, has own gear</b>).</li>
-    <li>Tocca <b class="ui">Add deputy</b>.</li>
+    <li>Tocca <b class="ui">Add sub</b>.</li>
   </ol>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
     <li>Si tocca il deputy nell'elenco.</li>
     <li>Si modificano i campi e si tocca <b class="ui">Save</b>.</li>
-    <li>Per eliminarlo: <b class="ui">Delete deputy</b>, poi <b class="ui">Delete</b> nel pannello <b class="ui">Delete deputy?</b>.</li>
+    <li>Per eliminarlo: <b class="ui">Delete sub</b>, poi <b class="ui">Delete</b> nel pannello <b class="ui">Delete sub?</b>.</li>
   </ol>
-  <p><b class="ui">Who covers what</b> elenca ogni strumento suonato nella band, i membri che lo suonano e i relativi deputy. La riga in alto dice <b class="ui">Every instrument in the band has a deputy.</b> oppure quanti strumenti ne sono privi. Gli strumenti con gli stessi musicisti e gli stessi deputy stanno su una sola riga (per esempio <i>keys · vocals</i>), così ogni musicista compare una volta; il conteggio degli strumenti senza deputy conta comunque ogni strumento.</p>
+  <p><b class="ui">Who covers what</b> elenca ogni strumento suonato nella band, i membri che lo suonano e i relativi deputy. La riga in alto dice <b class="ui">Every instrument in the band has a sub.</b> oppure quanti strumenti ne sono privi. Gli strumenti con gli stessi musicisti e gli stessi deputy stanno su una sola riga (per esempio <i>keys · vocals</i>), così ogni musicista compare una volta; il conteggio degli strumenti senza deputy conta comunque ogni strumento.</p>
   <p>Un deputy con account BandWith ha il tag <b class="ui">On BandWith</b> e la sua scheda indica che risponde nell'app.</p>
   <aside class="note warning">Eliminare un deputy lo toglie dall'elenco della band. Le richieste passate conservano il suo nome e la sua risposta. Può essere aggiunto di nuovo in seguito.</aside>
   <aside class="note privacy">Solo gli admin vedono questo elenco (<b class="ui">Only admins see this list.</b>).</aside>
@@ -216,7 +216,7 @@
   <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a deputy per sostituire un membro che ha rifiutato: per ogni deputy, Ask in the app, WhatsApp, SMS ed Email.</figcaption></figure>
   <ol class="steps">
     <li>L'admin apre il gig e, nella sezione <b class="ui">LINEUP</b>, tocca l'elenco dei nomi (non <b class="ui">EDIT</b>) per aprire il pannello <b class="ui">Lineup</b>.</li>
-    <li>Accanto al membro che ha rifiutato tocca <b class="ui">Find a deputy</b>. Il pannello mostra <b class="ui">Replacing {name}</b> e i deputy della band, con in testa quelli che suonano lo stesso strumento.</li>
+    <li>Accanto al membro che ha rifiutato tocca <b class="ui">Find a sub</b>. Il pannello mostra <b class="ui">Replacing {name}</b> e i deputy della band, con in testa quelli che suonano lo stesso strumento.</li>
     <li>Per un deputy presente su BandWith tocca <b class="ui">Ask in the app</b>: il deputy riceve una notifica.</li>
     <li>Altrimenti tocca <b class="ui">WhatsApp</b>, <b class="ui">SMS</b> o <b class="ui">Email</b>: si apre l'app di messaggistica con i dettagli del gig e il link di risposta già inseriti, e il messaggio si invia dal telefono.</li>
     <li>Tornando in BandWith, la risposta compare sotto il nome del deputy: <b class="ui">Asked · no answer yet</b>, <b class="ui">Available</b>, <b class="ui">Will confirm later</b> o <b class="ui">Can't make it</b>, con l'eventuale nota.</li>
@@ -226,7 +226,7 @@
     <li>Dopo un sì, i pulsanti inviano il riepilogo (<b class="ui">Send recap</b>, <b class="ui">Recap in the app</b>) con l'indirizzo completo e il link al calendario.</li>
     <li>Se data, orari o locale cambiano dopo la risposta, il deputy viene segnalato con <b class="ui">The gig changed after their answer: send them the update.</b> e i pulsanti inviano l'aggiornamento (<b class="ui">Send update</b>, <b class="ui">Update in the app</b>).</li>
     <li><b class="ui">Copy link</b> copia il link di risposta. <b class="ui">Cancel request</b> ritira la richiesta; un deputy collegato riceve una notifica.</li>
-    <li>Il pannello della formazione elenca tutte le richieste aperte in <b class="ui">Deputies asked</b>.</li>
+    <li>Il pannello della formazione elenca tutte le richieste aperte in <b class="ui">Subs asked</b>.</li>
   </ul>
   <p class="steps-title">Contenuto della richiesta</p>
   <ul>
@@ -235,7 +235,7 @@
     <li>L'indirizzo stradale è incluso solo nel riepilogo e nell'aggiornamento, dopo un sì.</li>
   </ul>
   <aside class="note tip"><b class="ui">Already sent a moment ago.</b> indica un doppio tocco: la stessa richiesta in-app parte al massimo una volta ogni 2 minuti.</aside>
-  <aside class="note tip">Se la band non ha ancora deputy, il pannello propone <b class="ui">Add deputies</b>, che porta all'elenco.</aside>
+  <aside class="note tip">Se la band non ha ancora deputy, il pannello propone <b class="ui">Add subs</b>, che porta all'elenco.</aside>
 
   <h2>L'esperienza del deputy</h2>
 
@@ -243,7 +243,7 @@
   <p>Il link della richiesta apre una piccola pagina web nel browser del deputy, senza app né account. È mostrata nella lingua del deputy, se disponibile.</p>
   <p class="steps-title">Cosa vede il deputy</p>
   <ul>
-    <li><b class="ui">{band} is looking for a deputy for this gig.</b> con data, orari di carico, soundcheck e spettacolo, locale, città, ruolo e compenso offerto.</li>
+    <li><b class="ui">{band} is looking for a sub for this gig.</b> con data, orari di carico, soundcheck e spettacolo, locale, città, ruolo e compenso offerto.</li>
     <li>Tre risposte, <b class="ui">Yes, I'm available</b>, <b class="ui">Not sure yet, I'll confirm later</b>, <b class="ui">No, I can't</b>, e il campo <b class="ui">Message to the band (optional)</b>.</li>
     <li>Dopo un sì: l'indirizzo, <b class="ui">Open in Maps</b> e <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> o <b class="ui">Subscribe · updates by itself</b>).</li>
     <li><b class="ui">Change your answer</b> resta disponibile fino al gig.</li>
@@ -263,9 +263,9 @@
   <p>Il deputy collega il proprio account BandWith all'elenco deputy di una band partendo dal link di risposta.</p>
   <ol class="steps">
     <li>Il deputy apre il link ricevuto dalla band e tocca <b class="ui">Get BandWith</b>.</li>
-    <li>Nell'app crea un account o accede. La schermata di benvenuto dice <b class="ui">{band} calls you as a deputy.</b></li>
-    <li>Dopo <b class="ui">Linking your account to the band…</b> compare <b class="ui">You're on {band}'s deputy list</b>.</li>
-    <li>Tocca <b class="ui">OK</b>: le richieste di quella band sono elencate in <b class="ui">Deputy gigs</b>.</li>
+    <li>Nell'app crea un account o accede. La schermata di benvenuto dice <b class="ui">{band} calls you as a sub.</b></li>
+    <li>Dopo <b class="ui">Linking your account to the band…</b> compare <b class="ui">You're on {band}'s sub list</b>.</li>
+    <li>Tocca <b class="ui">OK</b>: le richieste di quella band sono elencate in <b class="ui">Sub gigs</b>.</li>
   </ol>
   <p class="steps-title">Altri messaggi</p>
   <ul>
@@ -280,8 +280,8 @@
   <p>Raccoglie tutte le richieste ricevute come deputy dalle varie band, con le risposte date, l'indirizzo dopo un sì e i link per il calendario.</p>
   <p class="steps-title">Dove si trova</p>
   <ul>
-    <li>Senza una band propria, <b class="ui">Deputy gigs</b> è la schermata Home. Il riquadro <b class="ui">Playing in a band too?</b> offre <b class="ui">Set up your band</b> e <b class="ui">Sign out</b>.</li>
-    <li>Con una band: avatar, poi <b class="ui">Deputy gigs</b> (<b class="ui">Requests from {count} bands</b>) in cima all'Account Hub.</li>
+    <li>Senza una band propria, <b class="ui">Sub gigs</b> è la schermata Home. Il riquadro <b class="ui">Playing in a band too?</b> offre <b class="ui">Set up your band</b> e <b class="ui">Sign out</b>.</li>
+    <li>Con una band: avatar, poi <b class="ui">Sub gigs</b> (<b class="ui">Requests from {count} bands</b>) in cima all'Account Hub.</li>
     <li>Toccando una notifica deputy si apre direttamente sulla richiesta.</li>
   </ul>
   <p class="steps-title">Ogni richiesta</p>
@@ -292,7 +292,7 @@
     <li>Se il gig è cambiato: <b class="ui">Something changed</b>, poi <b class="ui">Still OK</b> o <b class="ui">I can't anymore</b>.</li>
     <li>Dopo un sì: <b class="ui">Open in Maps</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> e <b class="ui">Subscribe to my gigs</b>.</li>
   </ul>
-  <p>Le richieste aperte stanno in testa, quelle chiuse in <b class="ui">Past and closed</b>. Vengono mostrate le richieste a partire da 30 giorni prima. La riga in alto elenca le <b class="ui">Bands that call you as a deputy</b>.</p>
+  <p>Le richieste aperte stanno in testa, quelle chiuse in <b class="ui">Past and closed</b>. Vengono mostrate le richieste a partire da 30 giorni prima. La riga in alto elenca le <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> aggiunge un feed calendario dei gig confermati con quella band: segue ogni modifica e segnala i gig annullati, così il calendario resta aggiornato senza aprire BandWith.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Deputy gigs: una richiesta di un'altra band in attesa di risposta.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">Quando è la schermata Home, la pagina del marchio BandWith occupa il primo schermo e i gig il secondo, come nell'accesso.</div>
@@ -301,13 +301,13 @@
   <h3 id="art-unlink-a-deputy" data-roles="admin">Scollegare l'account BandWith di un deputy</h3>
   <p>Serve quando il link è stato aperto dalla persona sbagliata o il deputy ha cambiato account.</p>
   <ol class="steps">
-    <li>In <b class="ui">Band members</b>, sezione <b class="ui">Deputies</b>, l'admin tocca il deputy con il tag <b class="ui">On BandWith</b>.</li>
+    <li>In <b class="ui">Band members</b>, sezione <b class="ui">Subs</b>, l'admin tocca il deputy con il tag <b class="ui">On BandWith</b>.</li>
     <li>Nel riquadro <b class="ui">On BandWith</b> tocca <b class="ui">Unlink account</b>.</li>
     <li>Nel pannello <b class="ui">Unlink BandWith account?</b> tocca <b class="ui">Unlink</b>.</li>
   </ol>
   <p class="steps-title">Cosa succede</p>
   <ul>
-    <li>Quell'account smette di ricevere richieste nell'app e non vede più i gig di questa band in <b class="ui">Deputy gigs</b>.</li>
+    <li>Quell'account smette di ricevere richieste nell'app e non vede più i gig di questa band in <b class="ui">Sub gigs</b>.</li>
     <li>Tutti i link già inviati al deputy vengono sostituiti: le vecchie pagine di risposta, i feed calendario e i link all'app smettono di funzionare.</li>
     <li>Le risposte già date restano invariate.</li>
     <li>La richiesta successiva va inviata via messaggio; aprendo il nuovo link dall'app si collega di nuovo l'account giusto.</li>
@@ -328,7 +328,7 @@
       <tr><td>L'admin annulla la richiesta</td><td>Deputy collegato</td><td><b class="ui">{band} no longer needs you</b></td></tr>
     </tbody>
   </table>
-  <p>Le notifiche degli admin aprono il gig; quelle del deputy aprono <b class="ui">Deputy gigs</b> sulla richiesta. Un deputy senza app non riceve nulla in automatico: l'aggiornamento va inviato da <b class="ui">Find a deputy</b>.</p>
+  <p>Le notifiche degli admin aprono il gig; quelle del deputy aprono <b class="ui">Sub gigs</b> sulla richiesta. Un deputy senza app non riceve nulla in automatico: l'aggiornamento va inviato da <b class="ui">Find a sub</b>.</p>
   <aside class="note tip">Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica raggiunge un deputy al massimo una volta ogni 2 minuti.</aside>
 
   <h2>Attrezzatura e kit</h2>
@@ -337,8 +337,8 @@
   <p>L'elenco dell'attrezzatura della band, con categorie, stato, posizione e proprietario di ogni oggetto.</p>
   <p class="steps-title">Come aprirlo</p>
   <ol class="steps">
-    <li>Admin: dalla Home, in <b class="ui">Quick Actions</b>, <b class="ui">Gear list</b>.</li>
-    <li>Tutti: avatar, poi il riquadro <b class="ui">Gear &amp; inventory</b> in <b class="ui">Band assets &amp; workflows</b>.</li>
+    <li>Admin: dalla Home, in <b class="ui">Band tools</b>, <b class="ui">Gear &amp; inventory</b>.</li>
+    <li>Tutti: avatar, poi il riquadro <b class="ui">Gear &amp; inventory</b> in <b class="ui">Band tools</b>.</li>
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
@@ -482,7 +482,7 @@
     <dt>La persona invitata dice che l'invito non funziona.</dt>
     <dd>Deve accedere con lo stesso indirizzo email a cui è stato inviato l'invito; se è scaduto, va invitata di nuovo.</dd>
     <dt>Un deputy ha bisogno dell'app?</dt>
-    <dd>No: il link della richiesta apre una pagina web dove risponde con un tocco. Con l'app riceve le notifiche e vede tutte le richieste in <b class="ui">Deputy gigs</b>.</dd>
+    <dd>No: il link della richiesta apre una pagina web dove risponde con un tocco. Con l'app riceve le notifiche e vede tutte le richieste in <b class="ui">Sub gigs</b>.</dd>
     <dt>Il link di un deputy è stato aperto dalla persona sbagliata: cosa fare?</dt>
     <dd>L'admin apre il deputy in <b class="ui">Band members</b>, tocca <b class="ui">Unlink account</b> e conferma. Tutti i vecchi link smettono di funzionare; la richiesta successiva va inviata via messaggio.</dd>
   </dl>

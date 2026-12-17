@@ -151,7 +151,9 @@ describe('useBandNotes after the screen is gone (A7)', () => {
     let skew = 0;
     const slow = vi.spyOn(performance, 'now').mockImplementation(() => realNow() + (skew += 10));
     failHidden?.(); // the hidden read fails now: its re-render is scheduled outside act
-    for (let i = 0; i < 20 && renders === rendered; i++) await tick();
+    // Until the render lands: ~36 timer turns with the whole folder running at once (12-17), so a
+    // wide bound; the loop ends as soon as it has.
+    for (let i = 0; i < 2000 && renders === rendered; i++) await tick();
     slow.mockRestore();
     expect(renders).toBeGreaterThan(rendered); // committed; is its passive effect still waiting?
     const before = await snapshot(result);

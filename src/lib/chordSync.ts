@@ -304,7 +304,7 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     }
     let from = 0;
     let last: string | null = null;
-    const events = chords.map((c) => {
+    const marked = chords.map((c) => {
       let tick = snapToBeat(sync, meters, start + c.frac * (end - start));
       const name = chordName(c.chord);
       const held = name === last;
@@ -320,8 +320,13 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
         end,
         key: `${l.section}:${l.line}:${c.k}`,
         box: `${l.section}:${boxOf.get(`${l.section}:${l.line}:${c.k}`) ?? 0}`,
+        held,
       };
     });
+    // A held chord sits where its word is (an estimate): never after the change that follows it,
+    // or the order below would push that change out to it (Codex audit 12-17, 03 #9).
+    for (let k = marked.length - 2; k >= 0; k--) if (marked[k].held) marked[k].tick = Math.min(marked[k].tick, marked[k + 1].tick);
+    const events = marked.map(({ held: _held, ...e }) => e);
     // In order inside the line; each until the next one.
     for (let k = 1; k < events.length; k++) events[k].tick = Math.max(events[k].tick, events[k - 1].tick);
     for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;

@@ -29,6 +29,7 @@ import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
 import { lazyScreen } from "./components/ui/lazyLayer";
 
 const AuthenticatedApp = lazyScreen(() => import("./AuthenticatedApp"));
+const QuickSignInOffer = lazyScreen(() => import("./components/onboarding/QuickSignInOffer"));
 const SetNewPasswordScreen = lazyScreen(
   () => import("./components/onboarding/SetNewPasswordScreen")
 );
@@ -41,7 +42,7 @@ const BandsLoadError = lazyScreen(() => import("./components/onboarding/BandsLoa
 const InviteLinkNotice = lazyScreen(() => import("./components/notifications/InviteLinkNotice"));
 
 // Remembers that this account has deputy gigs and no band, so the next
-// launch opens "Deputy gigs" straight away (checked again in the background).
+// launch opens "Sub gigs" straight away (checked again in the background).
 const deputyHomeKey = (userId: string) => `bw_deputy_home:${userId}`;
 const readDeputyHome = (userId?: string): boolean => {
   if (!userId) return false;
@@ -233,7 +234,7 @@ export default function App() {
   }, [isAuthenticated, authLoading, deputyClaim.pending]);
 
   // An account with no band of its own but with deputy gigs lands on
-  // "Deputy gigs" instead of the band set-up (it can still start one).
+  // "Sub gigs" instead of the band set-up (it can still start one).
   const isSolo = userMode === 'solo' || profile?.user_mode === 'solo';
   const [deputyHome, setDeputyHome] = useState<boolean>(() => readDeputyHome(user?.id));
   const [skipDeputyHome, setSkipDeputyHome] = useState(false);
@@ -438,6 +439,8 @@ export default function App() {
   return (
     <Suspense fallback={<BlackScreen />}>
       <AuthenticatedApp />
+      {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
+      <QuickSignInOffer />
       {/* An invite link opened while signed in (onboarding is not shown). */}
       {inviteToken && (
         <InviteLinkNotice

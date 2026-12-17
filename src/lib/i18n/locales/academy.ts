@@ -110,7 +110,7 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Sieh am Gig, wer geantwortet hat',
     pt: 'Veja quem respondeu no show',
   },
-  'Find a deputy when someone can’t make it': {
+  'Find a sub when someone can’t make it': {
     it: 'Trova un sostituto quando qualcuno non può',
     es: 'Busca un sustituto si alguien no puede',
     fr: 'Trouvez un remplaçant quand quelqu’un ne peut pas venir',
@@ -152,7 +152,7 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Nur Admins bearbeiten Setlists und Verträge',
     pt: 'Só os admins editam setlists e contratos',
   },
-  'Deputies see only the gigs they cover': {
+  'Subs see only the gigs they cover': {
     it: 'I sostituti vedono solo i gig che coprono',
     es: 'Los sustitutos solo ven los conciertos que cubren',
     fr: 'Les remplaçants ne voient que les concerts qu’ils assurent',
@@ -366,14 +366,14 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Deine Antwort geht nur an die Admins der Band',
     pt: 'A sua resposta só chega aos admins da banda',
   },
-  'All your deputy gigs': {
+  'All your sub gigs': {
     it: 'Tutte le tue sostituzioni',
     es: 'Todos tus conciertos como sustituto',
     fr: 'Tous vos remplacements',
     de: 'Alle deine Vertretungs-Gigs',
     pt: 'Todos os seus shows como substituto',
   },
-  'Deputy gigs lists every band you cover for. Add them to your calendar so you never double-book.': {
+  'Sub gigs lists every band you cover for. Add them to your calendar so you never double-book.': {
     it: 'Date da sostituto elenca tutte le band per cui suoni. Aggiungili al calendario per non prendere due impegni insieme.',
     es: 'Bolos como sustituto muestra todas las bandas que cubres. Añádelos a tu calendario para no solaparte.',
     fr: 'Dates de remplaçant liste tous les groupes pour lesquels vous jouez. Ajoutez-les à votre calendrier pour éviter les doublons.',

@@ -242,7 +242,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     const e = await onSave(map, !downbeatSet && remove ? null : downbeat);
     setSaving(false);
     if (e) {
-      setError(userMessage(e, t('Couldn’t save the tempo map. Try again.')));
+      setError(userMessage(e, t('Couldn’t save the tempo changes. Try again.')));
       return;
     }
     haptic.confirm();
@@ -273,7 +273,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         onClose();
       }}
       overline={songTitle}
-      title={t('Tempo map')}
+      title={t('Tempo changes')}
       zIndex={165}
       footer={
         // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
@@ -284,7 +284,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           </PillButton>
           {own && (
             <PillButton variant="ghost" disabled={saving} onClick={() => void save(true)}>
-              {t('Remove the tempo map')}
+              {t('Remove the tempo changes')}
             </PillButton>
           )}
         </div>

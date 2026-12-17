@@ -79,10 +79,12 @@ export type LiveSong = LiveSongExtras & {
   lyrics?: string;
   chart?: SongChart;
   audio?: string;
+  /** The band's chart PDF in storage (songs.chart_url, sb://song-files/…): kept in the pack with my files (D-21). */
+  chartRef?: string;
 };
 
 /** The song columns live mode reads today. */
-export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, updated_at';
+export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, chart_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
 export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement';
 
@@ -112,6 +114,9 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
     audio: str(song.audio_url),
     updatedAt: str(song.updated_at),
   };
+  // Only a file the band uploaded can be kept on the device; a link to another site opens online only.
+  const chartUrl = str(song.chart_url);
+  if (chartUrl && chartUrl.startsWith('sb://song-files/')) out.chartRef = chartUrl;
   const ts = str(song.time_signature);
   if (ts && /^\d{1,2}\/\d{1,2}$/.test(ts)) out.timeSignature = ts;
   const bars = count(song.count_in_bars, 8);
@@ -239,6 +244,11 @@ export interface LivePackFile {
    * such a file is not ready; the next refresh tries the file again.
    */
   unavailable?: boolean;
+  /**
+   * A band chart over PACK_CHART_MAX_BYTES (hub egress rule, 12-15): not
+   * downloaded by itself, opens online only, doesn't hold the pack back.
+   */
+  big?: boolean;
 }
 
 export interface LivePackPersonal {
@@ -256,6 +266,11 @@ export interface LivePack {
   songs: LiveSong[];
   /** song id → my notes and files (only mine: RLS user_id = auth.uid()). */
   personal: Record<string, LivePackPersonal>;
+  /**
+   * song id → the band's chart PDF, on the device like my files (same yes,
+   * same store; audit 12-15 D-21: "Open chart" failed in a basement).
+   */
+  bandCharts?: Record<string, LivePackFile>;
   /** Rehearsals: this occurrence's notes and the band's open notes on these songs. */
   bandNotes?: { date: string; occurrence: RehearsalNote[]; open: RehearsalNote[] };
   version: string;
@@ -270,6 +285,22 @@ export interface LivePack {
    */
   partial?: boolean;
 }
+
+/** Every file the pack keeps on the device: my files and the band's charts. */
+export const packFileList = (p: Pick<LivePack, 'personal' | 'bandCharts'> | null | undefined): LivePackFile[] => [
+  ...Object.values(p?.personal ?? {}).flatMap((x) => x.files),
+  ...Object.values(p?.bandCharts ?? {}),
+];
+
+/**
+ * The pack's copy of a song's band chart: id `chart-<song id>`, named after
+ * the stored file (`<band>/chart/<uuid>-<name>` → `<name>`).
+ */
+export const bandChartFile = (songId: string, ref: string): LivePackFile => {
+  const last = ref.split('/').pop() || '';
+  const name = last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '').replace(/^\d{10,}-/, '');
+  return { id: `chart-${songId}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
+};
 
 /** My files an older pack gave up on (round 7's dead links). */
 export const unavailablePackFiles = (p: LivePack | null | undefined): LivePackFile[] =>

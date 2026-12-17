@@ -46,6 +46,8 @@ export type InviteErrorCode =
   | 'invite_not_found'
   | 'invite_expired'
   | 'invite_email_mismatch'
+  | 'join_request_exists'
+  | 'not_band_admin'
   | 'not_authenticated'
   | 'invalid_code'
   | 'network'
@@ -68,6 +70,10 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       return t('This invite has expired. Ask your band admin for a new one.');
     case 'invite_email_mismatch':
       return t('This invite was sent to a different email. Sign in with {email} to join.', { email: email || t('that email') });
+    case 'join_request_exists':
+      return t('Someone else already asked to join with this invite. Ask your band admin for your own.');
+    case 'not_band_admin':
+      return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':
       return t('Sign in to join the band.');
     case 'server':
@@ -83,6 +89,8 @@ function toInviteError(error: { message?: string } | null | undefined): InviteEr
     'invite_not_found',
     'invite_expired',
     'invite_email_mismatch',
+    'join_request_exists',
+    'not_band_admin',
     'not_authenticated',
   ];
   const knownCode = known.find((c) => msg.includes(c));
@@ -156,6 +164,42 @@ export async function acceptInvitation(
   const { data, error } = await supabase.rpc('bw_accept_invitation', params);
   if (error) throw toInviteError(error);
   return data as string;
+}
+
+export type JoinRequestStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled' | 'member';
+
+/**
+ * UX audit E-14 (migration 256): an invite link opened while signed in with
+ * another email asks the band's admins instead of joining. Same email: use
+ * acceptInvitation. Throws InviteError.
+ */
+export async function requestJoinWithInvite(
+  token: string
+): Promise<{ status: JoinRequestStatus; requestId?: string; bandId?: string }> {
+  const { data, error } = await supabase.rpc('bw_request_join_with_invite', { p_token: token });
+  if (error) throw toInviteError(error);
+  const d = (data ?? {}) as { status?: JoinRequestStatus; request_id?: string; band_id?: string };
+  return { status: d.status ?? 'pending', requestId: d.request_id, bandId: d.band_id };
+}
+
+/** The requester's own request (readable by them and the band's admins only). */
+export async function joinRequestStatus(requestId: string): Promise<JoinRequestStatus | null> {
+  const { data, error } = await supabase
+    .from('band_join_requests')
+    .select('status, expires_at')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as { status: JoinRequestStatus; expires_at: string | null };
+  if (row.status === 'pending' && row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return 'expired';
+  return row.status;
+}
+
+/** An admin approves or declines (checked on the server). Throws InviteError. */
+export async function decideJoinRequest(requestId: string, approve: boolean): Promise<JoinRequestStatus> {
+  const { data, error } = await supabase.rpc('bw_decide_join_request', { p_request_id: requestId, p_approve: approve });
+  if (error) throw toInviteError(error);
+  return ((data ?? {}) as { status?: JoinRequestStatus }).status ?? (approve ? 'approved' : 'declined');
 }
 
 export async function declineInvitation(invitationId: string): Promise<void> {

@@ -57,7 +57,7 @@ const L: ExportLabels = {
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'Recorded before payment dates: gig date used',
   category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate on that date',
   paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Deputy', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed (not marked paid)',
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed (not marked paid)',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: '1099-NEC threshold for payments made in {year}: {amount}', notAdvice: 'A helper for your records, not tax advice.', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -188,7 +188,7 @@ describe('year-end pack', () => {
     expect(out[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed (not marked paid),Currency,W-9 on file,At or over the 1099-NEC threshold');
     expect(out).toContain('Leo M.,Musician,3,2000.00,300.00,,USD,Yes,Yes');
     expect(out).toContain('Marta C.,Musician,2,350.10,250.20,,USD,No,No');
-    expect(out).toContain('Dana Ruiz,Deputy,2,,,400.50,USD,No,No');
+    expect(out).toContain('Dana Ruiz,Sub,2,,,400.50,USD,No,No');
     expect(out).toContain('Total,,,2350.10,550.20,400.50,USD,,');
     expect(out).toContain('"1099-NEC threshold for payments made in 2026: $2,000.00"');
     expect(out).toContain('"A helper for your records, not tax advice."');

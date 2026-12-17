@@ -46,7 +46,7 @@ import {
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
-  notifyEventResponse,
+  notifyAdminsOfAnswer,
   notifyMemberDroppedOut,
   notifyMemberDeclined,
   declineNotice,
@@ -60,7 +60,8 @@ import {
   deletePersonalGig,
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
-import { respondToOwnInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
+import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
+import { residencyInviteAnswer } from "@/lib/residency";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -80,6 +81,7 @@ import { MiniPlayer } from "@/app/components/ui/MiniPlayer";
 import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
+import { BandFilesPage } from "@/app/components/band/BandFilesPage";
 import { useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
@@ -107,6 +109,7 @@ import { homeAutoDetail, homeCovered, nextAutoDetailEvent } from "@/lib/homeAuto
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt } from "@/app/components/notifications/PendingInvitesPrompt";
+import { JoinRequestsPrompt } from "@/app/components/notifications/JoinRequestsPrompt";
 import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
 import { HomeView } from "@/app/views/HomeView";
@@ -124,7 +127,7 @@ import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
-import { pendingRsvps, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { pendingRsvps, queueOwnInviteAnswer, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
@@ -134,6 +137,7 @@ import { newUuid } from "@/lib/uuid";
 import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol } from '@/lib/currency';
@@ -191,13 +195,15 @@ import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHold
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
+import { freeBandLimitHit } from "@/lib/newBandRoom";
+import { showPlanLimit } from "@/lib/planLimit";
 import { PersonalGigModal } from "@/app/components/modals/PersonalGigModal";
 import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalModal";
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget } from "@/lib/notificationRouting";
+import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget, unreadPollNotificationIds } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -337,9 +343,28 @@ export default function AuthenticatedApp() {
     usePushNotifications();
 
   // UX audit W-10: product news starts off in Europe (opt-in), once per account.
+  // Offline at start-up it tries again when the connection or the app comes
+  // back: the server reads a missing choice as yes (Codex audit 12-17 #7).
   useEffect(() => {
     if (!user?.id) return;
-    void settleProductUpdatesDefault().catch(() => {});
+    let done = false;
+    const settle = () => {
+      if (done) return;
+      void settleProductUpdatesDefault()
+        .then((r) => {
+          if (r === 'failed') return;
+          done = true;
+        })
+        .catch(() => {});
+    };
+    settle();
+    window.addEventListener('online', settle);
+    const offResume = onAppResume(settle);
+    return () => {
+      done = true;
+      window.removeEventListener('online', settle);
+      offResume();
+    };
   }, [user?.id]);
 
   // Native plugin init — runs once when this component mounts (user is authenticated)
@@ -611,7 +636,10 @@ export default function AuthenticatedApp() {
     if (refusedRsvp && dropped.length === 1) {
       const p = refusedRsvp.mutation.payload as QueuedRsvp;
       setSaveToast({
-        message: p.status === 'confirmed'
+        // The admin moved the date while this answer waited (Codex audit 12-17): it was for the old one.
+        message: refusedRsvp.error === 'BW_RSVP_DATE_MOVED'
+          ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: p.title || t('This event') })
+          : p.status === 'confirmed'
           ? t("Your yes to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') })
           : t("Your answer to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') }),
         type: 'error',
@@ -708,6 +736,10 @@ export default function AuthenticatedApp() {
   const [rsvpNotification, setRsvpNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // UX audit B-13: "Can't make it" in the inbox opens the sheet with it chosen (a note, then Send).
   const [rsvpPreset, setRsvpPreset] = useState<'declined' | undefined>(undefined);
+  // Codex audit 12-17 #12: the inbox's "Can't make it" choice is for that one invite.
+  useEffect(() => {
+    if (!rsvpNotification) setRsvpPreset(undefined);
+  }, [rsvpNotification]);
   const [pollNotification, setPollNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // Typing in a field, or choosing in an open picker: the urgent pop-up waits
   // (never takes the focus mid-word), and Back meanwhile leaves it alone.
@@ -2021,10 +2053,14 @@ export default function AuthenticatedApp() {
   }, [analyticsScreen]);
 
   // Creating a band: the server decides whether the account may run another
-  // Free band (paid plans 161, bands_as_admin); the modal shows the refusal.
+  // Free band (paid plans 161, bands_as_admin). When the plans the app knows
+  // already say no, the prompt comes first, not after the whole form (E-9).
   const handleRequestCreateBand = useCallback(() => {
-    setShowCreateBand(true);
-  }, []);
+    void freeBandLimitHit(realBands ?? []).then((hit) => {
+      if (hit) showPlanLimit(hit);
+      else setShowCreateBand(true);
+    });
+  }, [realBands]);
 
   const [entityCounts, setEntityCounts] = useState<{
     templates: number; documents: number; inventory: number; repertoire: number; status: AssetStatusCounts;
@@ -3786,7 +3822,10 @@ export default function AuthenticatedApp() {
       const { data: fetched } = await getUserEventMembership(event.eventId, user.id);
       // An answer given with no signal still waiting: it is the answer shown,
       // with a line saying it goes out on reconnect (C-14).
-      const waiting = fetched ? (await pendingRsvps().catch(() => [])).find((r) => r.membershipId === fetched.id) : undefined;
+      // (An answer from the inbox has no row id yet: it is the event's.)
+      const waiting = fetched
+        ? (await pendingRsvps().catch(() => [])).find((r) => r.membershipId === fetched.id || (!r.membershipId && r.eventId === event.eventId))
+        : undefined;
       const membership = waiting && fetched ? { ...fetched, status: waiting.status } : fetched;
       // If membership exists, use it; otherwise null (which hides accept/decline buttons).
       // Another event opened meanwhile: this answer is not for it.
@@ -3881,13 +3920,9 @@ export default function AuthenticatedApp() {
       if (r.status === "confirmed") {
         // Already going: the admins were told the first time.
         if (r.previousStatus === "confirmed") return;
-        const { data: members } = await getEventMembers(r.eventId);
-        const ev = eventsRef.current.find((e) => e.eventId === r.eventId);
-        const creator = members?.find((m) => m.role === "admin" || m.user_id === ev?.createdBy);
-        if (creator?.user_id) {
-          // The event's own band: the active one may be another band.
-          await notifyEventResponse([creator.user_id], r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, "confirmed");
-        }
+        // The event's own band (the active one may be another band); its admins, not a
+        // former admin who created it (Codex audit 12-17).
+        await notifyAdminsOfAnswer(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, user.id, "confirmed");
       } else {
         // Already out: the admins were told the first time.
         if (r.previousStatus === "declined") return;
@@ -3900,6 +3935,44 @@ export default function AuthenticatedApp() {
       // CORS / network failures must never interrupt the UI thread
       console.warn('[tellAdminsOfAnswer] notification failed:', pushErr);
     }
+  };
+
+  /**
+   * An answer from the inbox's invite sheet with no signal (Codex audit 12-17, 04 #8): kept on
+   * this phone by event and sent on reconnect, as the sheet says (its row is found then). False
+   * when online: the caller sends it now. Throws (the sheet shows why) when it couldn't be kept.
+   */
+  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined'): Promise<boolean> => {
+    if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
+    const eventId = n.data?.event_id as string;
+    const ev = eventsRef.current.find((e) => e.eventId === eventId);
+    const previousStatus = (eventMembersMap[eventId] || []).find((m) => m.userId === user?.id)?.status;
+    const outcome = await queueOwnInviteAnswer({
+      status,
+      meta: {
+        eventId,
+        title: (n.data?.event_title as string) || ev?.title,
+        bandId: n.band_id || ev?.band_id || undefined,
+        eventType: ev ? eventTypeOf(ev) : ((n.data?.event_type as QueuedRsvp['eventType']) || 'gig'),
+        date: ev?.date || (n.data?.event_date as string) || undefined,
+        startTime: ev ? (ev.timeSet ? ev.time : null) : undefined,
+        previousStatus,
+      },
+    });
+    if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
+    showOwnAnswer(eventId, status);
+    if (status === 'declined') setOptimisticallyHiddenEventIds((prev) => [...prev, eventId]);
+    else setOptimisticallyHiddenEventIds((prev) => prev.filter((id) => id !== eventId));
+    setRsvpNotification(null);
+    setRsvpPreset(undefined);
+    setSaveToast({
+      message: status === 'confirmed'
+        ? t("Saved on this phone. Your yes will be sent when you're back online.")
+        : t("Saved on this phone. Your answer will be sent when you're back online."),
+      type: 'info',
+      duration: 6000,
+    });
+    return true;
   };
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
@@ -3935,7 +4008,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "confirmed",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
@@ -4025,7 +4098,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
@@ -5261,6 +5334,13 @@ export default function AuthenticatedApp() {
                 .catch((e) => console.error('Error refreshing bands after joining:', e));
             }}
           />
+          <JoinRequestsPrompt
+            key="join-requests"
+            userId={user?.id}
+            hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
+            onToast={(message, type) => setSaveToast({ message, type })}
+            onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
+          />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"
               isOpen={showPersonalGigModal}
@@ -5519,10 +5599,8 @@ export default function AuthenticatedApp() {
                         user.id
                       );
                     } else if (changed) {
-                      const creatorId = notif?.data?.creator_id as string;
-                      if (creatorId && creatorId !== user.id) {
-                        await notifyEventResponse([creatorId], notif?.band_id || "", eventId, eventTitle, eventType, memberName, status);
-                      }
+                      // The band's admins, not only the creator (Codex audit 12-17).
+                      await notifyAdminsOfAnswer(notif?.band_id || "", eventId, eventTitle, eventType, memberName, user.id, "confirmed");
                     }
                     if (notificationId) await markNotificationAsRead(notificationId);
                     refetchNotifications?.();
@@ -5699,10 +5777,14 @@ export default function AuthenticatedApp() {
             initialStatus={rsvpPreset}
             onAccept={async () => {
               const eventId = rsvpNotification.data?.event_id as string;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed')) return;
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
                 // and the admins are not told about an answer that isn't there.
-                const { changed } = await respondToOwnInvite(eventId, user.id, 'confirmed');
+                // A residency is one answer for all its nights (250), which tells the admins itself.
+                const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed');
                 // Update eventMembersMap so the event card is immediately confirmed
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5713,12 +5795,12 @@ export default function AuthenticatedApp() {
                 });
                 setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
 
-                const creatorId = rsvpNotification.data?.creator_id as string;
-                // Only a new answer is told (a second GOING sends nothing).
-                if (changed && creatorId && creatorId !== user.id) {
+                // Only a new answer is told (a second GOING sends nothing), to the band's
+                // admins (Codex audit 12-17: was the creator only, a former admin after a handover).
+                if (changed) {
                   const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  await notifyEventResponse([creatorId], rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, "confirmed");
+                  await notifyAdminsOfAnswer(rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, user.id, "confirmed");
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
@@ -5735,10 +5817,14 @@ export default function AuthenticatedApp() {
             }}
             onDecline={async (note) => {
               const eventId = rsvpNotification.data?.event_id as string;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined')) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
-                const { changed, previous } = await respondToOwnInvite(eventId, user.id, 'declined');
-                setOptimisticallyHiddenEventIds(prev => [...prev, eventId]);
+                // A residency: out for the invite's nights in one answer (250), which tells the admins itself.
+                const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined');
+                setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
                   return {
@@ -5802,6 +5888,8 @@ export default function AuthenticatedApp() {
             isAdmin={isAdmin}
             onClose={() => setVotePollId(null)}
             onPollUpdated={() => {
+              // Voted from Home: the notification that asked for it is answered too (Codex audit 12-17 #9).
+              markRowsRead(unreadPollNotificationIds(realNotifications, votePollId));
               refetchRehearsalPolls?.();
               refetchEvents();
             }}
@@ -5852,6 +5940,8 @@ export default function AuthenticatedApp() {
       <LyricsViewer />
       <SongSuggestionsView />
       <ToPractisePage />
+      {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
+      <BandFilesPage />
       <SuggestSongChangeSheet />
       <ChordEditor />
       <PersonalLayerSheets />

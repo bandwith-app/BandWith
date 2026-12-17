@@ -541,7 +541,15 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   card.append(
     pdf
       ? h('div', { class: 'stack' }, h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, S.pdf, arrow()))
-      : h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, S.pdfPending),
+      : // The PDF of this version is on its way (a chosen option clears the
+        // accepted one, 245): the page itself can be saved as a PDF meanwhile,
+        // as the final email says (Codex audit 12-17 01 #13).
+        h(
+          'div',
+          { class: 'stack' },
+          h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, S.pdfPending),
+          h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, S.savePdf, arrow()),
+        ),
   );
   return card;
 }

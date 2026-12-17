@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Same rules.', 'Every screen.'] },
-    lead: 'Roles don’t change with the device: an admin is an admin on a phone, a tablet or the web. What changes is the hardware, and that is the same for everyone. The one gap: deputies can’t open Live anywhere.',
+    lead: 'Roles don’t change with the device: an admin is an admin on a phone, a tablet or the web. What changes is the hardware, and that is the same for everyone. The one gap: subs can’t open Live anywhere.',
     rows: [
       { what: 'Same bands, gigs and rights on every device', admin: true, member: true, deputy: true },
       { what: 'Shows what it last loaded when offline', admin: true, member: true, deputy: true },

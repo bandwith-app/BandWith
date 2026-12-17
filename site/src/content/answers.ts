@@ -16,18 +16,18 @@
 export type QA = { q: string; a: string; aLive?: string };
 
 export const DEFINITION =
-  'BandWith is a band-management app for working bands, their musicians and the deputies who cover for them. ' +
+  'BandWith is a band-management app for working bands, their musicians and the subs who cover for them. ' +
   'It keeps gigs, rehearsals, quotes, contracts, setlists, fees and chat in one shared place, shows each person only their part, ' +
   'and runs the show itself with Live. It works on phones, tablets, computers and the web.';
 
 export const HOME_ANSWERS: QA[] = [
   {
     q: 'Who is BandWith for?',
-    a: 'Working bands that play gigs: wedding, party, cover and original bands, with one or more admins who run the band. Members see the gigs they play and their own fee. Deputies, the musicians who cover for a member, get only the requests sent to them.',
+    a: 'Working bands that play gigs: wedding, party, cover and original bands, with one or more admins who run the band. Members see the gigs they play and their own fee. Subs, the musicians who cover for a member, get only the requests sent to them.',
   },
   {
     q: 'Is BandWith free?',
-    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, deputies and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month.',
+    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, subs and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month.',
   },
   {
     q: 'Which devices does BandWith run on?',
@@ -119,7 +119,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Who can message whom in the band chat?',
-      a: 'In BandWith, admins can message anyone in their bands. Members message the admins directly and talk to each other in the band chat or the gig chat. Deputies are in no chat.',
+      a: 'In BandWith, admins can message anyone in their bands. Members message the admins directly and talk to each other in the band chat or the gig chat. Subs are in no chat.',
     },
     {
       q: 'Does the gig chat show fees?',
@@ -186,12 +186,12 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   people: [
     {
-      q: 'How do I find a deputy when a member can’t play?',
-      a: 'When a member declines a gig, open the lineup in BandWith and tap Find a deputy. Deputies on the same instrument come first. Ask in the app, or by WhatsApp, SMS or email with a reply link.',
+      q: 'How do I find a sub when a member can’t play?',
+      a: 'When a member declines a gig, open the lineup in BandWith and tap Find a sub. Subs on the same instrument come first. Ask in the app, or by WhatsApp, SMS or email with a reply link.',
     },
     {
-      q: 'Does a deputy need to install the app?',
-      a: 'No. A deputy can answer Yes, Not sure yet or No on a web page with no account, or in Deputy gigs if they use BandWith. The street address reaches them only after a yes.',
+      q: 'Does a sub need to install the app?',
+      a: 'No. A sub can answer Yes, Not sure yet or No on a web page with no account, or in Sub gigs if they use BandWith. The street address reaches them only after a yes.',
     },
     {
       q: 'How do I invite musicians to the band?',
@@ -208,8 +208,8 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'A member sees the gig’s times, the venue and address, the lineup, the setlist and rider to read, and their own fee. Never the client, the band fee, quote totals or anyone else’s fee.',
     },
     {
-      q: 'What does a deputy see?',
-      a: 'A BandWith deputy sees only the request: date, times, venue, city, role and the fee offered. The street address arrives after they say yes. Nothing else of the band.',
+      q: 'What does a sub see?',
+      a: 'A BandWith sub sees only the request: date, times, venue, city, role and the fee offered. The street address arrives after they say yes. Nothing else of the band.',
     },
     {
       q: 'Can I export or delete my data?',

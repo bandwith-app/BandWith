@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Propuesta y condiciones",
           items: [
             "Abre **Propuesta con opciones y condiciones**.",
-            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto.",
+            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto. El **Caché bruto** de una opción no puede estar por debajo de los extras del presupuesto (viaje, producción y conceptos añadidos), que cada opción incluye: la tarjeta indica **Al menos** ese importe, y el presupuesto no se guarda hasta que lo subas.",
             "Escribe un **Subtítulo del presupuesto (opcional)**, que aparece bajo el título en el PDF.",
             "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo** o **PayPal**.",
             "Elige la **Política de cancelación**: **Flexible**, **Moderada** o **Estricta**.",
@@ -904,7 +904,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto, registra cada pago y ve quién lo ha confirmado." },
             { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en Te toca, en Inicio, con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché** y el pago, con **Recibido** para tocar cuando ha llegado el dinero. Los miembros no pueden cambiar cachés ni pagos. **Mi dinero** recoge cada concierto y cada pago del año ([[my-money]])." },
-            { role: "deputy", text: "Como un miembro: solo su propio caché del concierto que cubre." },
+            { role: "deputy", text: "Solo ve el caché ofrecido en su solicitud. Los admins ven al sustituto reservado en **SUSTITUTOS · {count}** en Caché y pagos, con ese caché descontado del fondo de la banda. En BandWith los sustitutos no se marcan como pagados: págales fuera de la app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "En una tablet, el espacio de trabajo del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },
@@ -936,7 +936,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Qué ven los miembros del dinero",
-      summary: "Los miembros y los sustitutos ven su propio caché y si se ha pagado. Nada más del dinero de la banda.",
+      summary: "Los miembros ven su propio caché y si se ha pagado; los sustitutos ven el caché que se les ofrece. Nada más del dinero de la banda.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["privacidad", "cachés", "quién ve qué", "caché del miembro", "confidencial"],

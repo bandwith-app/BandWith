@@ -254,7 +254,17 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
               // must reach the track, not fall through to the frame.
               className={cn('px-[2px]', !active && '[&_*]:pointer-events-none')}
             >
-              {renderMonth(o, active)}
+              {active ? (
+                renderMonth(o, active)
+              ) : (
+                // Off screen: no Tab stop and no screen reader for its days
+                // (audit 12-17, 05 #4). inert on the content, not the panel,
+                // so a press on the panel still reaches the track. React 18
+                // sets `inert` only as a string attribute.
+                <div aria-hidden {...({ inert: '' } as Record<string, unknown>)}>
+                  {renderMonth(o, active)}
+                </div>
+              )}
             </div>
           );
         })}

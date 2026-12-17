@@ -44,6 +44,26 @@ describe('app lock', () => {
     expect(m.appLockAskDue()).toBe(false);
   });
 
+  // Codex audit 12-17 #5: the cover was synced at module load (lock still off)
+  // and never again, so the first session after the upgrade showed the last
+  // screen in the app switcher.
+  it('keeping the old lock also turns the app-switcher cover on, in this run', async () => {
+    const post = vi.fn();
+    (window as unknown as { webkit?: unknown }).webkit = { messageHandlers: { bwPrivacyCover: { postMessage: post } } };
+    try {
+      const m = await import('../appLock');
+      expect(post).toHaveBeenLastCalledWith(false);
+      const changed = vi.fn();
+      window.addEventListener('bw:app-lock', changed);
+      m.adoptLegacyAppLock(true);
+      window.removeEventListener('bw:app-lock', changed);
+      expect(post).toHaveBeenLastCalledWith(true);
+      expect(changed).toHaveBeenCalled();
+    } finally {
+      delete (window as unknown as { webkit?: unknown }).webkit;
+    }
+  });
+
   it('after the first launch, a later signed-in launch is not taken for an old install', async () => {
     const m = await import('../appLock');
     m.adoptLegacyAppLock(false); // first launch, signed out

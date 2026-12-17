@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda → Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
       ],
     },
     {
@@ -1525,7 +1525,7 @@ const gigs: AreaText = {
           title: "Como responder",
           items: [
             "Em **Você pode ir?**, o substituto responde sim, ainda não sei ou não, com uma mensagem opcional para a banda. A página que abre pelo link usa nos botões palavras um pouco diferentes das do app (por exemplo, “Sim, estou disponível”).",
-            "O status passa a dizer **Você disse sim**, **Você vai confirmar depois** ou **Você disse que não pode**. **Mudar sua resposta** permite alterá-la.",
+            "O status passa a dizer **A vaga é sua**, **Você vai confirmar depois** ou **Você disse que não pode**. **Mudar sua resposta** permite alterá-la.",
             "Se a banda mudar depois a data, os horários ou o local, o pedido mostra **Algo mudou** com os valores antigos e novos e pergunta **Ainda posso**.",
             "Um show excluído mostra **Show cancelado**; um pedido retirado, **Pedido retirado**; um show que já acabou, **Show encerrado**.",
           ],

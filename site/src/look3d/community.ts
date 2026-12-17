@@ -52,7 +52,7 @@ const row = (a, b, c, d = '', cls = '') => `<li class="${cls}"><span class="c-ic
 function results(m) {
   const v = MODE[m].v, me = TW[v.t] && { la: TW[v.t][1], lo: TW[v.t][2], label: TW[v.t][0].split(',')[0], r: m === 2 ? 30 : 15 }, at = (k, label, dim) => ({ la: TW[k][1], lo: TW[k][2], label, dim });
   if (m === 0) {
-    if (v.t === 'BUF') return { h: 'We’re not in Buffalo yet', p: 'It will open around New York first, and the other areas one at a time. Your own list of deputies already works anywhere.', rows: '', foot: '<a class="c-lk" href="#opens">See how it opens</a>', areas: [], me: null };
+    if (v.t === 'BUF') return { h: 'We’re not in Buffalo yet', p: 'It will open around New York first, and the other areas one at a time. Your own list of subs already works anywhere.', rows: '', foot: '<a class="c-lk" href="#opens">See how it opens</a>', areas: [], me: null };
     const all = PPL.filter(p => p[0] === v.i).map(p => ({ p, d: dist(p[2], v.t) })).sort((a, b) => a.d - b.d), near = all.filter(a => a.d < 18.5), free = near.filter(a => a.p[3]?.[v.d] === '1'), un = near.filter(a => a.p[3] === null), far = all.find(a => a.d >= 18.5 && a.p[3]?.[v.d] === '1');
     const R = (a, dim) => row(ic(INS[v.i][2]), a.p[1], `${say(a.d)} away`, dim ? 'Hasn’t said' : FREE, dim ? 'dim' : '');
     const h = free.length ? `${s1(free.length, INS[v.i][0], plur(v.i))} ${free.length === 1 ? 'is' : 'are'} free` : un.length ? `${s1(un.length, INS[v.i][0], plur(v.i))} to ask` : `No ${INS[v.i][0]} nearby that day`;

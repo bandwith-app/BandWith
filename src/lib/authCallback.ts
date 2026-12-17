@@ -10,7 +10,7 @@ import { authErrorKind } from '@/lib/authErrors';
  * - `other_browser`: the code can only be exchanged where the flow started
  *   (PKCE code verifier), and this browser doesn't have it.
  * - `cancelled`: the person backed out of Google / Apple.
- * - `beta_full`: Google / Apple would create a new account, and every beta
+ * - `beta_full`: Google / Apple would create a new account, and every
  *   spot is taken (migration 128).
  */
 export type AuthCallbackProblem = 'link_expired' | 'other_browser' | 'cancelled' | 'beta_full' | 'network' | 'unknown';
@@ -51,7 +51,7 @@ export function callbackProblemText(problem: AuthCallbackProblem, recovery: bool
     return { title: t('Sign-in didn’t complete'), body: t('Check your connection and try again.') };
   }
   if (problem === 'beta_full') {
-    return { title: t('BandWith is full for now'), body: t('Join the waitlist on bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.') };
+    return { title: t('We can’t create new accounts right now'), body: t('Try again in a few hours, or write to ciao@bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.') };
   }
   if (recovery) {
     if (problem === 'other_browser') {

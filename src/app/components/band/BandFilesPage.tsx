@@ -1,0 +1,244 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { PillButton } from '@/app/components/bw';
+import { FormError, PillField } from '@/app/components/bw/Form';
+import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
+import { FileText, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
+import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { useT } from '@/lib/i18n';
+import { useSystemBack } from '@/lib/backStack';
+import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { useOptionalBand } from '@/lib/BandContext';
+import { useOnline } from '@/lib/offline/useOnline';
+import { closeBandFiles, useBandFilesPage } from '@/lib/bandFilesPage';
+import { openSongResource } from '@/lib/services/songFiles';
+import {
+  BAND_FILE_ACCEPT,
+  bandFileProblem,
+  deleteBandFile,
+  fileSizeLabel,
+  listBandFiles,
+  renameBandFile,
+  uploadBandFile,
+  type BandFile,
+} from '@/lib/services/bandFiles';
+
+/**
+ * The band's files (audit 12-15 D-20): the venue's load-in PDF, a stage plot,
+ * the W-9, press photos. Every member opens them; admins add, rename and
+ * delete. Subs never see this page's files (migration 255). The list stays
+ * readable offline (the last one seen); opening a file needs internet. A
+ * `bw-pane-detail` like To practice: full screen on a phone and the closed
+ * Duo, the trailing page on the open Duo and iPad.
+ */
+export const BandFilesPage: React.FC = () => {
+  const page = useBandFilesPage();
+  useSystemBack(!!page, () => {
+    closeBandFiles();
+    return true;
+  });
+  return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
+};
+
+export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand }) => {
+  const t = useT();
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const band = useOptionalBand();
+  const bandId = forBand ?? band?.selectedBand?.id ?? null;
+  const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? band?.selectedBand?.name;
+  const role = band?.bands?.find((b) => b.id === bandId)?.user_role ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.user_role : undefined);
+  const isAdmin = role === 'admin';
+  const online = useOnline();
+  const [files, setFiles] = useState<BandFile[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [cached, setCached] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [renaming, setRenaming] = useState<BandFile | null>(null);
+  const [newName, setNewName] = useState('');
+  const [deleting, setDeleting] = useState<BandFile | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    if (!bandId) return;
+    const r = await listBandFiles(bandId, userId);
+    setFiles(r.files);
+    setCached(!!r.error);
+    setLoaded(true);
+  }, [bandId, userId]);
+  useEffect(() => {
+    void load();
+  }, [load, online]);
+
+  // Above an event already open in the trailing pane (open Duo, iPad).
+  const probe = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    raiseAboveOpenPanes(probe.current);
+  }, []);
+
+  const pick = async (list: FileList | null) => {
+    if (!list?.length || !bandId || !userId) return;
+    setError(null);
+    setBusy(true);
+    for (const f of Array.from(list)) {
+      const problem = bandFileProblem(f, t);
+      if (problem) {
+        setError(`${f.name}: ${problem}`);
+        continue;
+      }
+      const r = await uploadBandFile(bandId, f, userId);
+      if (r.error || !r.file) setError(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
+      else setFiles((x) => [r.file!, ...x]);
+    }
+    setBusy(false);
+    if (input.current) input.current.value = '';
+  };
+
+  const open = async (f: BandFile) => {
+    setError(null);
+    if (!online) return;
+    if (!(await openSongResource(f.ref))) setError(t('{name} didn’t open. Check your connection and try again.', { name: f.name }));
+  };
+
+  const saveName = async () => {
+    if (!renaming) return;
+    setBusy(true);
+    const r = await renameBandFile(renaming.id, newName);
+    setBusy(false);
+    if (r.error) {
+      setError(t('The new name wasn’t saved. Check your connection and try again.'));
+      return;
+    }
+    setFiles((x) => x.map((f) => (f.id === renaming.id ? { ...f, name: newName.trim() } : f)));
+    setRenaming(null);
+  };
+
+  const remove = async () => {
+    if (!deleting) return;
+    setBusy(true);
+    const r = await deleteBandFile(deleting);
+    setBusy(false);
+    if (r.error) setError(t('{name} wasn’t deleted. Check your connection and try again.', { name: deleting.name }));
+    else setFiles((x) => x.filter((f) => f.id !== deleting.id));
+    setDeleting(null);
+  };
+
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-detail bw-fold-form fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+      role="dialog"
+      aria-label={t('Band files')}
+    >
+      <ScreenHeader pane onBack={closeBandFiles} overline={bandName} title={t('Band files')} titleSize="h1" actions={<AcademyHelpButton article="band-files" />} />
+      <div className="flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
+        <p className="bw-body-sm text-muted-foreground">
+          {isAdmin
+            ? t('Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.')
+            : t('Files your admins shared with the band.')}
+        </p>
+        {isAdmin && (
+          <div className="flex flex-col gap-2">
+            <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
+            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy} loading={busy && !renaming && !deleting}>
+              {t('Add files')}
+            </PillButton>
+          </div>
+        )}
+        {!online && <p className="bw-body-sm text-muted-foreground">{t('You’re offline. Files open and upload when you’re back online.')}</p>}
+        {cached && online && <p className="bw-body-sm text-muted-foreground">{t('Showing the last list on this phone.')}</p>}
+        {error && <FormError>{error}</FormError>}
+        {loaded && files.length === 0 && (
+          <Card className="items-center text-center py-10 gap-3">
+            <Folder className="w-9 h-9 text-muted-foreground" aria-hidden />
+            <p className="bw-body-md text-muted-foreground max-w-sm">
+              {isAdmin ? t('No files yet. Add the venue’s load-in sheet or your stage plot, and the band has it.') : t('No files yet. Your admins add them here.')}
+            </p>
+          </Card>
+        )}
+        {files.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {files.map((f) => (
+              <li key={f.id} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => void open(f)}
+                  disabled={!online}
+                  className="flex items-center gap-3 min-w-0 flex-1 min-h-11 text-left disabled:opacity-60"
+                  aria-label={t('Open {name}', { name: f.name })}
+                >
+                  <FileText className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="flex flex-col min-w-0">
+                    <span className="bw-body-md font-medium break-words line-clamp-2">{f.name}</span>
+                    <span className="bw-label-sm text-muted-foreground">{[fileSizeLabel(f.size), day(f.created_at)].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </button>
+                {isAdmin && (
+                  <span className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      className="w-11 h-11 inline-flex items-center justify-center rounded-full disabled:opacity-40"
+                      disabled={!online}
+                      aria-label={t('Rename {name}', { name: f.name })}
+                      onClick={() => {
+                        setNewName(f.name);
+                        setRenaming(f);
+                      }}
+                    >
+                      <Pencil className="w-5 h-5" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="w-11 h-11 inline-flex items-center justify-center rounded-full disabled:opacity-40"
+                      disabled={!online}
+                      aria-label={t('Delete {name}', { name: f.name })}
+                      onClick={() => setDeleting(f)}
+                    >
+                      <Trash2 className="w-5 h-5" aria-hidden />
+                    </button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <BwSheet
+        open={!!renaming}
+        onClose={() => setRenaming(null)}
+        title={t('Rename file')}
+        zIndex={180}
+        footer={
+          <PillButton variant="primary" onClick={() => void saveName()} disabled={!newName.trim() || busy} loading={busy}>
+            {t('Save')}
+          </PillButton>
+        }
+      >
+        <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} onChange={(e) => setNewName(e.target.value)} />
+      </BwSheet>
+      <ConfirmSheet
+        open={!!deleting}
+        title={t('Delete {name}?', { name: deleting?.name ?? '' })}
+        body={t('The band won’t see it any more. This can’t be undone.')}
+        confirmLabel={t('Delete')}
+        destructive
+        busy={busy}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeleting(null)}
+      />
+      <span ref={probe} hidden aria-hidden />
+    </motion.div>
+  );
+};
