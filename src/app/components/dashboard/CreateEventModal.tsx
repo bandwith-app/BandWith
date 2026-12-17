@@ -1963,7 +1963,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
         isAdmin
         onPreview={setResidencyPreview}
-        onCreated={(c) => {
+        onCreated={(c, lineup) => {
+          // Like a one-night gig: the next one starts from this lineup (member ids).
+          rememberGigLineup(
+            selectedBand.id,
+            lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
+          );
           onResidencyCreated?.(c);
           onClose();
         }}
