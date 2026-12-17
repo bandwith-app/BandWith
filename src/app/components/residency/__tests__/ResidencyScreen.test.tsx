@@ -184,6 +184,20 @@ describe('ResidencyScreen', () => {
     await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }));
   });
 
+  // Audit 12-17 #10: the server (250 bw_extend_gig_series) adds nights after
+  // the series' last night, cancelled ones included; the preview must too.
+  it('extending after a cancelled last night previews the nights the server adds, not the cancelled date', async () => {
+    const data = adminData();
+    data.nights = data.nights.map((n) => (n.id === 'n5' ? { ...n, status: 'cancelled' } : n));
+    svc.loadResidency.mockResolvedValue({ data, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    const card = await screen.findByTestId('residency-ends-soon');
+    fireEvent.click(within(card).getByRole('button', { name: 'Extend' }));
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '1' } });
+    // Not Jan 1 or Jan 2 (both are already nights, cancelled): Jan 8.
+    expect(screen.getByTestId('residency-extend-summary').textContent).toBe('1 night · every Fri & Sat · Jan 8 · Blue Note');
+  });
+
   it('a whole month can be marked paid at once, only its played nights not paid yet', async () => {
     svc.markNightsPaid.mockResolvedValue({ error: null });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-27" />);
