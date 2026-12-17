@@ -6509,6 +6509,8 @@ const dict: Dictionary = {
   "Discard this song?": "Diesen Song verwerfen?",
   "It isn’t added yet: what you typed and attached here goes away.": "Er ist noch nicht hinzugefügt: Was du hier eingegeben und angehängt hast, geht verloren.",
   "Give these lyrics a song title.": "Gib dem Song zu diesem Text einen Titel.",
+  "At least {amount}: every option includes the extras on this quote.": "Mindestens {amount}: Jede Option enthält die Extras dieses Angebots.",
+  "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "Option {letter} liegt unter den Extras dieses Angebots ({amount}). Erhöhe ihre Gage, um zu speichern.",
 };
 
 export default dict;

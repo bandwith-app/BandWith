@@ -62,3 +62,18 @@ describe('the final quote email (point 8)', () => {
     expect(fn).toMatch(/quoteEmailIdempotencyKey\(link\.id, `final-v\$\{version\}`\)/);
   });
 });
+
+// Codex audit 12-17 (01 #13): choosing an option clears the accepted PDF (245),
+// so the final email can't say a PDF is ready to download. It says the page
+// has the final quote and can save it as a PDF (the page's Save as PDF).
+describe('the final quote email: no PDF promised', () => {
+  it.each(['en', 'it', 'es', 'fr', 'de', 'pt'] as const)('%s', (lang) => {
+    const vars = quoteEmailVars({ ...input, lang });
+    const s = QUOTE_EMAIL_STRINGS[lang];
+    expect(vars.PdfText).not.toBe(s.pdfOnPage);
+    expect(vars.PdfText).toBe(s.pdfFinal);
+  });
+  it('a quote that is not final keeps its words', () => {
+    expect(quoteEmailVars({ ...input, kind: 'sent' as never }).PdfText).toBe(QUOTE_EMAIL_STRINGS.en.pdfOnPage);
+  });
+});

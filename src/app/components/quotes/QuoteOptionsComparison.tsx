@@ -8,6 +8,7 @@ import { getLocale, intlLocale, useT } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { MiniNumber } from './MiniNumber';
+import { firstOptionBelowExtras } from '@/lib/quoteOptionFloor';
 
 /** The PDF's comparison page has room for four columns. */
 export const MAX_QUOTE_OPTIONS = 4;
@@ -31,6 +32,11 @@ export interface QuoteOptionsComparisonProps {
   onAdd: () => void;
   /** The band's pricing has not landed yet: no new option can be priced. */
   addDisabled?: boolean;
+  /**
+   * The quote's extras (travel, production, added items): every option includes
+   * them, so no option's fee may be below (Codex audit 12-17 02 #7).
+   */
+  minGrossFee?: number;
 }
 
 /**
@@ -46,6 +52,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
   onRemove,
   onAdd,
   addDisabled,
+  minGrossFee = 0,
 }) => {
   const t = useT();
   const money = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale());
@@ -72,6 +79,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
       >
         {options.map((opt, idx) => {
           const letter = optionLetter(idx);
+          const belowExtras = firstOptionBelowExtras([opt], minGrossFee) === 0;
           const name = builtinText(opt.name || opt.label) ?? '';
           const caption = taxCaption(opt);
           const diff = difference(opt, idx);
@@ -159,8 +167,15 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                     label={t('Gross fee for option {letter}', { letter })}
                     prefix={currencySymbol}
                     value={opt.grossFee}
+                    aria-invalid={belowExtras ? true : undefined}
+                    aria-describedby={belowExtras ? `${opt.id}-below-extras` : undefined}
                     onChange={e => onUpdate(opt.id, { grossFee: Math.max(0, parseFloat(e.target.value) || 0) })}
                   />
+                  {belowExtras && (
+                    <span id={`${opt.id}-below-extras`} role="alert" className="bw-body-sm text-destructive">
+                      {t('At least {amount}: every option includes the extras on this quote.', { amount: money(minGrossFee) })}
+                    </span>
+                  )}
                 </label>
                 <label className="flex flex-col gap-1.5 min-w-0 col-span-2">
                   <span className="bw-label-xs text-muted-foreground">{t('Lineup / instrumentation')}</span>

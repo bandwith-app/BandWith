@@ -1,0 +1,98 @@
+/**
+ * Duo shot 12-17 (audit 02 #7): an option's page in the quote PDF listed the
+ * option's whole fee as MAIN BAND and the extras (production, added items) under
+ * it again, so its lines added up to more than its subtotal. An option's fee
+ * includes the extras (245 moves the lineup fee by the difference on accept):
+ * the band's line on its page is the fee less the extras.
+ */
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), storage: { from: vi.fn() } } }));
+
+import { generateQuotePdf } from '../quotePdf';
+import { DEFAULT_BAND_PRICING, type BandPricingSettings } from '../pricing';
+import type { Quote, QuotePackageOption } from '@/app/data/quotes';
+
+// jsdom has no canvas: a 2D context that records what is drawn.
+let drawn: { text: string; font: string; page: number }[] = [];
+let fills: string[] = [];
+let pages = 0;
+const fakeCtx = () => {
+  const page = ++pages;
+  const ctx: Record<string, unknown> = {
+    font: '10px sans-serif',
+    fillStyle: '#000000',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    measureText: (s: string) => ({ width: String(s).length * 10 }),
+    fillText: (s: string) => drawn.push({ text: String(s), font: String(ctx.font), page }),
+    fill: () => fills.push(String(ctx.fillStyle)),
+    fillRect: () => fills.push(String(ctx.fillStyle)),
+  };
+  return new Proxy(ctx, {
+    get: (o, k) => (k in o ? o[k as string] : () => undefined),
+    set: (o, k, v) => ((o[k as string] = v), true),
+  });
+};
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+let restore: () => void;
+beforeAll(() => {
+  const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
+  const was = { getContext: proto.getContext, toDataURL: proto.toDataURL };
+  proto.getContext = function () {
+    return fakeCtx();
+  };
+  proto.toDataURL = () => JPEG;
+  restore = () => Object.assign(proto, was);
+});
+afterAll(() => restore());
+beforeEach(() => {
+  drawn = [];
+  fills = [];
+  pages = 0;
+});
+
+const option = (id: string, name: string, musicians: number, grossFee: number): QuotePackageOption => ({
+  id, name, label: name, lineupLabel: `${musicians} Musicians`, musiciansCount: musicians,
+  instrumentsSummary: '', instrumentsDetail: '', grossFee, discountPercent: 0, discountAmount: 0,
+  netSubtotal: grossFee, vatRate: 0, vatAmount: 0, totalWithVat: grossFee, depositPercentage: 30,
+  depositAmount: Math.round(grossFee * 0.3),
+});
+// Lineup $6,800 + sound $1,200 + ceremony trio $900: extras $2,100.
+const quote: Partial<Quote> = {
+  quoteNumber: 'Q-2026-0042',
+  clientName: 'Ava Chen',
+  eventName: 'Chen–Ramirez Wedding',
+  eventDate: '2027-06-12',
+  createdAt: '2026-11-30T15:00:00Z',
+  currency: 'USD',
+  baseFee: 6800,
+  subtotal: 8900,
+  total: 8900,
+  vatExempt: true,
+  depositPercentage: 30,
+  productionTier: 'pro',
+  soundIncluded: false,
+  soundFee: 1200,
+  customItems: [{ name: 'Ceremony trio', description: 'Strings · 30 min', price: 900, quantity: 1 }] as Quote['customItems'],
+  includeProposalSummary: true,
+  quoteOptions: [option('a', '6pc Lineup', 6, 8900), option('b', '8pc Lineup', 8, 10000)],
+};
+const us: BandPricingSettings = { ...DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' };
+const onPage = (p: number) => drawn.filter((d) => d.page === p).map((d) => d.text);
+
+describe('the quote PDF, an option page', () => {
+  it('the band line is the option fee less the extras, so the lines add up to the subtotal', async () => {
+    await generateQuotePdf(quote, 'Hudson Brass Co.', us, 'en');
+    const b = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).includes('8pc Lineup') || onPage(p).some((t) => /8 Musicians/.test(t)));
+    expect(b).toBeDefined();
+    const page = onPage(b!);
+    // $10,000 all in: the band $7,900, sound $1,200, the trio $900.
+    expect(page).toContain('$7,900');
+    expect(page).toContain('$1,200');
+    expect(page).toContain('$900');
+    expect(page.filter((t) => t === '$10,000').length).toBeGreaterThan(0);
+    const a = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).some((t) => /6 Musicians/.test(t)));
+    expect(onPage(a!)).toContain('$6,800');
+  });
+});
