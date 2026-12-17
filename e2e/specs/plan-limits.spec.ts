@@ -69,6 +69,24 @@ test.describe('Limit prompt (admin)', () => {
     await app.check('Gear past an old limit row');
   });
 
+  // UX audit 12-15 E-9: the prompt comes before the New band form, not after filling it in.
+  test('@smoke New band at the Free band limit: the prompt first, no form', async ({ app }) => {
+    let freeAsAdmin = 0;
+    await app.editDb((db, { me }) => {
+      switchPlansOn(db);
+      const paid = new Set((db.band_plans ?? []).filter((r) => r.plan !== 'free').map((r) => r.band_id));
+      freeAsAdmin = (db.band_members ?? []).filter((m) => m.user_id === me && m.role === 'admin' && m.is_active !== false && !paid.has(m.band_id)).length;
+      db.plan_limits.push({ plan: 'free', key: 'bands_as_admin', value: freeAsAdmin });
+    });
+    expect(freeAsAdmin).toBeGreaterThan(0);
+    await openHub(app);
+    await app.page.getByRole('button', { name: app.t('New band'), exact: true }).filter({ visible: true }).first().click();
+    await expect(prompt(app)).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('No room for another Free band') })).toBeVisible();
+    await expect(app.page.getByRole('dialog', { name: app.t('New band') })).toHaveCount(0);
+    await app.check('Limit prompt before New band');
+  });
+
   test('a second Free band: the account wording with the real number, no way to a plan from here', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
     await refuse(app, 'bands_as_admin', 2, 2);

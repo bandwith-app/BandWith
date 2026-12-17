@@ -144,12 +144,12 @@ describe('Tempo map review screen (plan T4)', () => {
     sheet({ stored: { tempoMap: { ...saved, audio: audioKey('song-files/band-1/old-mix.mp3') }, firstDownbeatMs: 0 } });
     expect(screen.getByText('The saved map was made for another track. Make it again for this one.')).toBeTruthy();
     expect(changes()).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Remove the tempo map' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove the tempo changes' })).toBeNull();
   });
 
   it('Remove the tempo map: none saved, bar 1 kept', async () => {
     const { onSave } = sheet();
-    const remove = screen.getByRole('button', { name: 'Remove the tempo map' });
+    const remove = screen.getByRole('button', { name: 'Remove the tempo changes' });
     // On the black sheet: its ghost text takes the dark theme (it was black on black).
     expect(remove.closest('.dark')).not.toBeNull();
     fireEvent.click(remove);
@@ -159,7 +159,7 @@ describe('Tempo map review screen (plan T4)', () => {
   it('a save that fails says so and stays open', async () => {
     const { onClose } = sheet({ onSave: vi.fn(async () => new Error('denied')) });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByText(/Couldn’t save the tempo map|denied/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Couldn’t save the tempo changes|denied/)).toBeTruthy());
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -256,7 +256,7 @@ describe('Tempo map › bar 1 from the track (live-ready songs §6)', () => {
 
   it('removing the map never sets a bar 1 that wasn’t', async () => {
     const { onSave } = sheet({ stored: { tempoMap: saved, firstDownbeatMs: null } });
-    fireEvent.click(screen.getByRole('button', { name: 'Remove the tempo map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the tempo changes' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, null));
   });
 });

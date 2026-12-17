@@ -428,9 +428,10 @@ const basics: AreaModule = {
           title: "Create another band",
           items: [
             "Open **Switch band** and tap **New band**, or in the menu tap **New band** (\"Playing in another act?\").",
-            "Type the **Band name**, pick a **Genre**, and add a **Description** and **Website (optional)** if you like.",
-            "Check the line under the name: the genre, **1 member** and the plan the band starts on, **Free**.",
+            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu.",
+            "Check the line under the name: the city, **1 member** and the plan the band starts on, **Free**.",
             "Tap **Create band**. You are the admin of the new band and the app switches to it.",
+            "If your account already runs as many Free bands as the plan allows, **No room for another Free band** opens instead of the form.",
           ],
         },
         { type: "p", text: "Everything you see belongs to the band you are in: Home, the setlists, members and assets. The calendar can show all your bands at once with its band filter ([[filter-the-calendar]])." },

@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
-import { openRepertoire, openSong, songAction, songPage } from '../support/songs';
+import { openLiveSteps, openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
  * Sync lines (docs/plans/live-ready-songs.md §5, part 3): in the song form,
@@ -61,12 +61,10 @@ async function fitsScreen(app: App, el: Locator, what: string) {
   expect(box.x + box.width, `${what}: inside the screen`).toBeLessThanOrEqual(vp.width + 1);
 }
 
-/** Repertoire → the song's Options → Edit → step 2 (Details), where the live fields are. */
+/** Repertoire → the song's page → Get ready for Live, where Lyrics timing is (song editor, 12-15). */
 async function editDetails(app: App, title: string) {
   await openRepertoire(app);
-  await songAction(app, title, 'Edit');
-  await app.button('Next', { exact: true }).click();
-  await app.settle();
+  await openLiveSteps(app, title);
 }
 
 /** The screen's track has loaded far enough to be moved anywhere in it. */
@@ -91,7 +89,7 @@ async function seek(app: App, s: number) {
 }
 
 const syncRow = (app: App) => app.page.locator('[data-sync-lines-row]').filter({ visible: true });
-const syncSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Sync lines'))) }).filter({ visible: true });
+const syncSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Lyrics timing'))) }).filter({ visible: true });
 
 test('@smoke tap along with the track: every line tapped, saved on the song in ticks from bar 1', async ({ app }) => {
   await liveV2(app);
@@ -285,14 +283,20 @@ test('@smoke the words changed after a sync: Ready for Live asks for a new one',
   await app.settle();
   const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready for Live'))) }).filter({ visible: true });
   await expect(sheet).toContainText(app.t('Lines need a new sync: the words changed.'));
-  await expect(sheet).toContainText(app.t('Sync the lines again in the song’s form, under Sync lines.'));
+  await expect(sheet).toContainText(app.t('Time the lyrics again, under Lyrics timing.'));
   await app.check('Ready for Live: lines need a new sync');
+  // The fix opens its exact step: Lyrics timing, under Get ready for Live.
+  await sheet.getByRole('button', { name: app.t('Time the lyrics again, under Lyrics timing.') }).click();
+  await app.settle();
+  await expect(songPage(app).locator('[data-live-step="timing"][data-focused]')).toBeVisible();
+  await expect(syncRow(app)).toBeVisible();
+  await app.check('Get ready for Live: Lyrics timing in view');
 });
 
 test.describe('as a member', () => {
   test.use({ role: 'member' });
 
-  test('no Sync lines in the song form', async ({ app }) => {
+  test('no Lyrics timing tool on the song page', async ({ app }) => {
     await liveV2(app);
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');

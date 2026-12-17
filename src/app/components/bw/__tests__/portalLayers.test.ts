@@ -61,7 +61,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/SongPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
-  '/src/app/views/SetlistManagerView.tsx': { via: 'AddSongModal', file: '/src/app/components/rehearsal/AddSongModal.tsx' },
+  '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
   // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
@@ -105,7 +105,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/modals/NoBandRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
   '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',
-  '/src/app/components/rehearsal/AddSongModal.tsx': 'modal',
   // Laptop pose only: its Deck dialog reaches <body> through FoldSplit's portal.
   '/src/app/components/songs/SyncLinesSheet.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',

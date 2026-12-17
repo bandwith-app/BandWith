@@ -1,5 +1,5 @@
 /**
- * The song form (AddSongModal) → the row written to `songs`.
+ * The song's values (the song page's section sheets, src/lib/songEdit.ts) → the row written to `songs`.
  *
  * Creating: only what was filled in. Editing: only the fields that changed
  * since the song was opened, with emptied fields sent as null so they are

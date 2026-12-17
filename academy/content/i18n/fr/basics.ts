@@ -434,9 +434,10 @@ const basics: AreaText = {
           title: "Créer un autre groupe",
           items: [
             "Ouvre **Changer de groupe** et touche **Nouveau groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
-            "Saisis le **Nom du groupe**, choisis un **Genre**, et ajoute une **Description** et un **Site web (facultatif)** si tu veux.",
-            "Vérifie la ligne sous le nom : le genre, **1 membre** et la formule de départ du groupe, **Free**.",
+            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu.",
+            "Vérifie la ligne sous le nom : la ville, **1 membre** et la formule de départ du groupe, **Free**.",
             "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
+            "Si ton compte gère déjà autant de groupes Free que la formule le permet, **Plus de place pour un autre groupe Free** s’ouvre à la place du formulaire.",
           ],
         },
         { type: "p", text: "Tout ce que tu vois appartient au groupe où tu te trouves : l’accueil, les setlists, les membres et les ressources. Le calendrier peut afficher tous tes groupes à la fois grâce à son filtre de groupe ([[filter-the-calendar]])." },

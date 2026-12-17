@@ -84,7 +84,7 @@ export const LiveTempoFields: React.FC<{
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="bw-label-sm text-muted-foreground mb-2">{t('Count-in')}</legend>
+        <legend className="bw-label-sm text-muted-foreground mb-2">{t('Count-in: clicks before you start')}</legend>
         <div className="flex flex-wrap gap-2">
           {[1, 2].map((n) => (
             <Selector key={n} size="md" selected={value.countInBars === n} onClick={() => set({ countInBars: n })}>
@@ -98,7 +98,7 @@ export const LiveTempoFields: React.FC<{
             <Minus className="w-4 h-4" />
           </button>
           <span className="bw-body-sm flex-1" aria-live="polite">
-            {t('Starts on beat {n}', { n: startBeat })}
+            {t('First note on beat {n}', { n: startBeat })}
           </span>
           <button type="button" className={step} disabled={pickup <= 0} onClick={() => set({ pickupBeats: pickup - 1 })} aria-label={t('One beat later')}>
             <Plus className="w-4 h-4" />

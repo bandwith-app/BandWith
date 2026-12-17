@@ -6,7 +6,7 @@ import { FormError, PillButton, Selector, Tag } from '@/app/components/bw';
 import { Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
 import { AlertTriangle, BookOpen, Check, Edit3, Music2, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
+import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
@@ -658,12 +658,13 @@ const SuggestionDetail: React.FC<{
       </div>
 
       {s.kind === 'new_song' && song && (
-        <AddSongModal
-          isOpen={editSong}
+        // Edit the suggested song's info, then it joins the songs as edited
+        // (song editor, 12-15: the same Song info sheet as the song page).
+        <SongInfoSheet
+          open={editSong}
           onClose={() => setEditSong(false)}
-          bandId={song.band_id}
           song={song as unknown as Song}
-          onSongAdded={() => {
+          onSaved={() => {
             setEditSong(false);
             void run('edit');
           }}

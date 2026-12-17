@@ -192,6 +192,8 @@ import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHold
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
+import { freeBandLimitHit } from "@/lib/newBandRoom";
+import { showPlanLimit } from "@/lib/planLimit";
 import { PersonalGigModal } from "@/app/components/modals/PersonalGigModal";
 import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalModal";
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
@@ -2022,10 +2024,14 @@ export default function AuthenticatedApp() {
   }, [analyticsScreen]);
 
   // Creating a band: the server decides whether the account may run another
-  // Free band (paid plans 161, bands_as_admin); the modal shows the refusal.
+  // Free band (paid plans 161, bands_as_admin). When the plans the app knows
+  // already say no, the prompt comes first, not after the whole form (E-9).
   const handleRequestCreateBand = useCallback(() => {
-    setShowCreateBand(true);
-  }, []);
+    void freeBandLimitHit(realBands ?? []).then((hit) => {
+      if (hit) showPlanLimit(hit);
+      else setShowCreateBand(true);
+    });
+  }, [realBands]);
 
   const [entityCounts, setEntityCounts] = useState<{
     templates: number; documents: number; inventory: number; repertoire: number; status: AssetStatusCounts;
