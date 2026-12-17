@@ -21,6 +21,7 @@ import { quoteTaxLabel } from '@/lib/quoteTax';
 import { formatClock } from '@/lib/clockFormat';
 import { clientInstrument, clientInstruments, lineupName } from '@/lib/clientText';
 import { encodeQr } from '@/lib/qr';
+import { optionExtrasFloor } from '@/lib/quoteOptionFloor';
 
 export interface QuotePdfGenerationResult {
   pdfBlob: Blob;
@@ -232,7 +233,12 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const musiciansList = quote.musicians || [];
   const musiciansCount =
     named?.musiciansCount || (musiciansList.length > 0 ? musiciansList.length : settings.core_members_count || 6);
-  const mainBandFee = optionOverride?.grossFee ?? (quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0);
+  // An option's fee is all in: the extras listed under the band (production,
+  // added items, travel) are part of it, so the band's line is the rest (245
+  // does the same to the lineup fee when the client accepts it).
+  const mainBandFee = optionOverride
+    ? Math.max(0, (Number(optionOverride.grossFee) || 0) - optionExtrasFloor({ subtotal: Number(quote.subtotal) || 0, lineupBase: Number(quote.baseFee) || 0 }))
+    : quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
   const vatRate = optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
   const quoteTotals = totalsForQuote(
     {
