@@ -664,6 +664,33 @@ describe('quote: while a save waits, and across bands', () => {
     expect(onCreate.mock.calls[0][1]).toEqual({ share: true, send: true });
   }, 20_000);
 
+  // Audit 12-17 (02 #7), Duo shot: an option priced below the quote's extras
+  // was stopped at Save, but Preview & send still drew the client's PDF of it
+  // (a $300 total under $900 of lines). The preview stops at the same check.
+  it('an option below the extras: Preview & send says so and draws nothing, Save draft saves nothing', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, base_musician_rate: 300, custom_services: [bandService] };
+    pdf.calls = [];
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await land();
+    // A $400 add-on: every option's gross fee must be at least that.
+    fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
+    const cards = within(screen.getAllByRole('list', { name: 'Options side by side' })[0]).getAllByTestId('quote-option-card');
+    fireEvent.change(within(cards[0]).getByRole('spinbutton', { name: /Gross fee for option A/ }), { target: { value: '300' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview & send' })[0]);
+    expect((await screen.findAllByText(/Option A is below the extras on this quote/)).length).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('img', { name: /Page 1 of/ })).toBeNull();
+    expect(pdf.calls).toEqual([]);
+    expect(onCreate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onCreate).not.toHaveBeenCalled();
+  }, 20_000);
+
   it('editing a saved quote with a fee of 0 and no musicians doesn’t set it up from the list', async () => {
     pricing.settings = { country: 'US', currency: 'USD', core_members_count: 4, base_musician_rate: 300 };
     const onCreate = vi.fn();

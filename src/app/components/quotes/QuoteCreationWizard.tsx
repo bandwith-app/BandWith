@@ -3633,6 +3633,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [quoteSheet, setQuoteSheet] = useState<null | 'production' | 'billing'>(null);
   // Preview & send: the client's PDF, page by page, before the quote goes out.
   const [sendPreviewOpen, setSendPreviewOpen] = useState(false);
+  // An option below the extras can't be saved or sent (audit 12-17): the
+  // preview stops at the same check, so no PDF of it is drawn.
+  const openSendPreview = () => {
+    if (optionBelowExtras >= 0) {
+      setPricingMissing('option');
+      return;
+    }
+    setSendPreviewOpen(true);
+  };
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));
   const docLangPicked = useRef(false);
@@ -4203,7 +4212,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               icon={<Send className="w-5 h-5" />}
               loading={busy}
               disabled={!canSend}
-              onClick={() => setSendPreviewOpen(true)}
+              onClick={openSendPreview}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
             >
               {t('Preview & send')}
@@ -4330,7 +4339,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
         {t('Back')}
       </PillButton>
-      <PillButton className="min-w-0" icon={<Send className="w-[18px] h-[18px]" />} loading={busy} onClick={() => setSendPreviewOpen(true)}>
+      <PillButton className="min-w-0" icon={<Send className="w-[18px] h-[18px]" />} loading={busy} onClick={openSendPreview}>
         {t('Preview & send')}
       </PillButton>
     </div>
