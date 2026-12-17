@@ -65,7 +65,11 @@ vi.mock('@/lib/supabase', () => ({
 }));
 // Stable functions, like the real hook's.
 const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst: () => {}, clock: null };
-vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
+// Like the real hook: a phone's publish serves a state only while that render says it leads
+// (useStageBle's `publish`: `if (!isLeader) return`). What a leading phone served, in order.
+const bleServed: { songId: string | null | undefined; from: string }[] = [];
+const bleLeading = { ...bleStub, publish: (s: { songId?: string | null; from: string }) => bleServed.push({ songId: s.songId, from: s.from }) };
+vi.mock('../useStageBle', () => ({ useStageBle: (o: { isLeader: boolean }) => (o.isLeader ? bleLeading : bleStub) }));
 
 // Each phone's account name, read once when the phone opens Live (C-4).
 let nextName = 'Maya Chen';
@@ -93,6 +97,7 @@ const phone = (name: string, isLeader = true) => {
 
 beforeEach(() => {
   phones.length = 0;
+  bleServed.length = 0;
   for (const k of Object.keys(skew)) delete skew[k];
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
 });
@@ -134,6 +139,23 @@ describe('one Live leader at a time (C-3, C-4)', () => {
     expect(maya.result.current.index).toBe(2);
     act(() => vi.advanceTimersByTime(4_500));
     expect(member.result.current.leaderName).toBe('Sam');
+  });
+
+  // Codex audit 12-17 (03 #2): offline, a standby admin's Take the lead went out on the channel
+  // only. The Bluetooth send ran with the render before it (a follower's publish, which serves
+  // nothing), and the next start as leader served "leading nothing": phones in Bluetooth reach
+  // missed the takeover until the next song change.
+  it('Take the lead goes out over Bluetooth too, with the band\'s song', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    act(() => vi.advanceTimersByTime(6_000));
+    const before = bleServed.length;
+    act(() => sam.result.current.takeLead());
+    expect(sam.result.current.isLeader).toBe(true);
+    const served = bleServed.slice(before);
+    expect(served.map((x) => x.songId)).toContain('row-2');
   });
 
   it('a member never gets Take the lead', () => {

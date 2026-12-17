@@ -1678,6 +1678,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * Take the lead (C-3): this admin's phone leads from now on, from the song
    * the band is on; the leader before it goes to standby when the state lands.
    */
+  const takeoverRef = useRef(false);
   const takeLead = useCallback(() => {
     if (!isLeader) return;
     setStandby(false);
@@ -1685,7 +1686,17 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setPeekState(FOLLOWING);
     peekFromRef.current = undefined;
     send({ songId: songId ?? ordered[index]?.id ?? null, order });
+    takeoverRef.current = true;
   }, [isLeader, setStandby, setPeekState, send, songId, ordered, index, order]);
+  // The takeover over Bluetooth too (Codex audit 12-17, 03 #2): `send` above ran with this render's
+  // Bluetooth, a follower's, which serves nothing. Once this phone leads, its state goes out there
+  // (before Bluetooth is up as leader it waits and is served first, instead of "leading nothing").
+  useEffect(() => {
+    if (!leads || !takeoverRef.current) return;
+    takeoverRef.current = false;
+    const own = lastRef.current;
+    if (own && own.from === clientId) blePublish(own);
+  }, [leads, blePublish, clientId]);
 
   // Named once the name is in (presence or the new leader's beat), the same object until then.
   const leadTakenName = leadTaken ? names[leadTaken.by] ?? null : null;
