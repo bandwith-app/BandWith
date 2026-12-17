@@ -68,6 +68,8 @@ interface RowView {
   icon: React.ReactNode;
   title: string;
   meta: string;
+  /** The line wraps to two lines instead of being cut (a confirmed date: band, day, time and place are all read). */
+  wrapMeta?: boolean;
   tone: ContextTone;
   action: string;
   onAction: () => void;
@@ -91,6 +93,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         title: t('Date confirmed'),
         // The band first: the card can come from a band other than the one on screen (Codex audit 12-17 #11).
         meta: [item.bandName, holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        wrapMeta: true,
         tone: 'gig',
         action: t('Got it'),
         onAction: () => h.onAckDate?.(item.quoteId),
@@ -271,9 +274,9 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className={ROW_TITLE}>{row.title}</span>
         {row.meta && (
-          <span className="flex items-center gap-2 bw-label-sm text-muted-foreground min-w-0">
-            <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[row.tone])} />
-            <span className="truncate">{row.meta}</span>
+          <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center')}>
+            <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
+            <span className={row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
           </span>
         )}
       </span>

@@ -56,6 +56,14 @@ describe('Home: a quote accepted', () => {
     expect(screen.getByTestId('your-turn').textContent).toContain('The Hudson Horns');
   });
 
+  it('member: band, day, time and place are all read: the line wraps instead of cutting the day', () => {
+    render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={handlers()} />);
+    const line = screen.getByText(/The Hudson Horns/);
+    expect(line.className).toContain('line-clamp-2');
+    expect(line.className).not.toContain('truncate');
+    expect(line.textContent).toMatch(/Brooklyn Bowl, Brooklyn/);
+  });
+
   it('admin: Quote accepted – create the gig opens the quote', () => {
     const h = handlers();
     render(<YourTurnList items={[accepted]} isAdmin handlers={h} />);
