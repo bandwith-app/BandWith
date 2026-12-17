@@ -16,10 +16,25 @@ const chapters = (lang: 'en' | 'it') =>
     .filter((f) => f.endsWith('.html'))
     .map((f) => ({ file: `${lang}/${f}`, html: readFileSync(`docs/handbook/${lang}/${f}`, 'utf8') }));
 
-/** The text a reader sees: tags (and their attributes) removed. */
-const text = (html: string) => html.replace(/<[^>]*>/g, ' ');
+/** The text a reader sees: tags (and their attributes) removed, until none is left. */
+const stripTags = (html: string, by = '') => {
+  let out = html;
+  for (let prev = ''; prev !== out; ) {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, by);
+  }
+  return out;
+};
+const text = (html: string) => stripTags(html, ' ');
+/** Entities to characters; &amp; last, so nothing is unescaped twice. */
 const decode = (s: string) =>
-  s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&rsquo;/g, '’').replace(/\s+/g, ' ').trim();
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#39;|&rsquo;/g, '’')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 describe('handbook: subs, as the app and the Academy say since #643', () => {
   it('every English article heading is the Academy title', () => {
@@ -28,7 +43,7 @@ describe('handbook: subs, as the app and the Academy say since #643', () => {
     for (const { file, html } of chapters('en'))
       for (const m of html.matchAll(/<h[23] id="art-([^"]+)"[^>]*>([\s\S]*?)<\/h[23]>/g)) {
         const want = titles.get(m[1]);
-        if (want && decode(m[2].replace(/<[^>]*>/g, '')) !== want) wrong.push(`${file} ${m[1]}: "${decode(m[2])}" ≠ "${want}"`);
+        if (want && decode(stripTags(m[2])) !== want) wrong.push(`${file} ${m[1]}: "${decode(m[2])}" ≠ "${want}"`);
       }
     expect(wrong).toEqual([]);
   });
