@@ -54,7 +54,7 @@ test('@smoke a chat leaves my list without erasing; my own message can be delete
 });
 
 // Codex audit 12-17 #4: a reply kept the deleted message's words in its quote.
-test('a message deleted for everyone also leaves the replies that quote it', async ({ app }) => {
+test('@smoke a message deleted for everyone also leaves the replies that quote it', async ({ app }) => {
   await openChatTab(app);
   await chatItem(app, 'Velvet Static').click();
   await expect(composer(app)).toBeVisible();
@@ -70,7 +70,7 @@ test('a message deleted for everyone also leaves the replies that quote it', asy
   // Reply to it: the reply quotes it.
   await bubble.hover().catch(() => {});
   await more.click({ force: true });
-  await app.page.getByRole('button', { name: app.t('Reply') }).first().click();
+  await app.page.getByRole('button', { name: app.t('Reply'), exact: true }).click();
   await composer(app).fill('Thanks, noted');
   await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
   await expect(app.page.getByText('Thanks, noted').first()).toBeVisible();
