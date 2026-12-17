@@ -3741,6 +3741,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             bluetoothUnsigned: stageLive.bluetoothUnsigned,
             fixBluetooth: stageLive.fixBluetooth,
             onToggle: stageLive.setFollowing,
+            canTakeLead: stageLive.canTakeLead,
+            takeLead: stageLive.takeLead,
           }}
           onClose={() => setIsStageOpen(false)}
           exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
