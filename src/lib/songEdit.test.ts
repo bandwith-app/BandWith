@@ -9,8 +9,9 @@ const svc = vi.hoisted(() => ({
   saveLyrics: vi.fn(async (..._a: unknown[]): Promise<{ error: Error | null; conflict?: string | null }> => ({ error: null })),
   notify: vi.fn(async (..._a: unknown[]) => {}),
   remove: vi.fn(async (..._a: unknown[]) => {}),
+  saveChart: vi.fn(async (..._a: unknown[]): Promise<{ error: Error | null; stale?: true }> => ({ error: null })),
 }));
-vi.mock('@/lib/services/songs', () => ({ updateSong: svc.updateSong, saveSongLyricsIfUnchanged: svc.saveLyrics }));
+vi.mock('@/lib/services/songs', () => ({ updateSong: svc.updateSong, saveSongLyricsIfUnchanged: svc.saveLyrics, saveSongIfChartUnchanged: svc.saveChart }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: svc.notify }));
 vi.mock('@/lib/services/songFiles', () => ({ removeSongFiles: svc.remove, isStoredSongFile: (r?: string | null) => !!r && r.startsWith('song-files/') }));
 
@@ -25,6 +26,29 @@ beforeEach(() => {
   svc.saveLyrics.mockClear();
   svc.notify.mockClear();
   svc.remove.mockClear();
+  svc.saveChart.mockClear();
+});
+
+describe('saveSongEdit with chartBase (chord analyzer, 12-15)', () => {
+  const opened = { v: 1, source: 'ireal', title: 'September', sections: [] };
+  const found = { v: 1 as const, source: 'audio-analysis' as const, title: 'September', time: '4/4', sections: [{ label: null, bars: [{ chords: ['A', '/', '/', '/'] }] }] };
+  it('writes the chart only over the one the sheet opened with', async () => {
+    const res = await saveSongEdit(song({ chord_chart: opened } as Partial<Song>), { chordChart: { value: found }, key: 'A' }, { chartBase: opened });
+    expect(svc.saveChart).toHaveBeenCalledWith('s1', { chord_chart: found }, { chart: opened, lyrics: undefined });
+    expect(svc.updateSong).not.toHaveBeenCalled();
+    expect(svc.saveLyrics).not.toHaveBeenCalled();
+    expect(res.saved?.chord_chart).toEqual(found);
+  });
+  it('changed meanwhile: stale, nothing announced', async () => {
+    svc.saveChart.mockResolvedValueOnce({ error: null, stale: true });
+    const seen = vi.fn();
+    window.addEventListener('bw:song-saved', seen);
+    const res = await saveSongEdit(song({ chord_chart: opened } as Partial<Song>), { chordChart: { value: found } }, { chartBase: opened });
+    window.removeEventListener('bw:song-saved', seen);
+    expect(res).toEqual({ stale: true });
+    expect(svc.notify).not.toHaveBeenCalled();
+    expect(seen).not.toHaveBeenCalled();
+  });
 });
 
 describe('Chords link', () => {

@@ -33,7 +33,7 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: { id: 'user-1' } } }),
 }));
 
-import { createSetlist, replaceSetlistSongs, addSongToSetlist, saveSongLyricsIfUnchanged, setlistMatches } from '../songs';
+import { createSetlist, replaceSetlistSongs, addSongToSetlist, saveSongLyricsIfUnchanged, saveSongIfChartUnchanged, setlistMatches } from '../songs';
 import { supabase } from '@/lib/supabase';
 
 const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>;
@@ -261,6 +261,53 @@ describe('saveSongLyricsIfUnchanged, before 189 (round 2, Codex B2)', () => {
     };
     const res = await saveSongLyricsIfUnchanged('s1', '[C]Verse 1', 'Verse 1');
     expect(res).toEqual({ error: null });
+  });
+});
+
+// Chord analyzer (12-15): a chart is saved only over the chart the sheet
+// opened with. No version column for the chart: compare it, then write with
+// updated_at as read (update_songs_updated_at bumps it on every save), so a
+// bandmate's save in between matches no row.
+describe('saveSongIfChartUnchanged', () => {
+  const opened = { v: 1, source: 'ireal', title: 'Houston Street', sections: [{ label: 'A', bars: [{ chords: ['D-7'] }] }] };
+  const next = { v: 1 as const, source: 'audio-analysis' as const, title: 'Houston Street', time: '4/4', sections: [{ label: null, bars: [{ chords: ['C', '/', '/', '/'] }] }] };
+  // jsonb gives keys back in its own order: still the same chart.
+  const asStored = { sections: [{ bars: [{ chords: ['D-7'] }], label: 'A' }], source: 'ireal', title: 'Houston Street', v: 1 };
+
+  it('the same chart as opened: one write, on the version just read', async () => {
+    handler = (c) => {
+      if (c.op === 'select') return { data: { chord_chart: asStored, lyrics: 'Down on Houston', updated_at: '2026-12-15T21:00:00.123456+00:00' } };
+      if (c.op === 'update') return { data: [{ id: 's1' }] };
+      return {};
+    };
+    const res = await saveSongIfChartUnchanged('s1', { chord_chart: next }, { chart: opened });
+    expect(res).toEqual({ error: null });
+    const update = calls.find((c) => c.op === 'update');
+    expect(update?.payload).toEqual({ chord_chart: next });
+    expect(update?.filters).toContainEqual(['updated_at', '2026-12-15T21:00:00.123456+00:00']);
+  });
+
+  it('someone changed the chart (or the lyrics) since: nothing written, says so', async () => {
+    handler = (c) => (c.op === 'select' ? { data: { chord_chart: next, lyrics: 'x', updated_at: 't2' } } : { data: [{ id: 's1' }] });
+    expect(await saveSongIfChartUnchanged('s1', { chord_chart: next }, { chart: opened })).toEqual({ error: null, stale: true });
+    expect(calls.some((c) => c.op === 'update')).toBe(false);
+    calls.length = 0;
+    handler = (c) => (c.op === 'select' ? { data: { chord_chart: asStored, lyrics: 'New verse', updated_at: 't2' } } : { data: [{ id: 's1' }] });
+    expect(await saveSongIfChartUnchanged('s1', { chord_chart: next, lyrics: 'Mine' }, { chart: opened, lyrics: 'Down on Houston' })).toEqual({ error: null, stale: true });
+    expect(calls.some((c) => c.op === 'update')).toBe(false);
+  });
+
+  it('a save lands between the read and the write: no row matches → changed meanwhile, or no permission', async () => {
+    let reads = 0;
+    handler = (c) => {
+      if (c.op === 'select') return (reads++, { data: { chord_chart: reads === 1 ? asStored : next, lyrics: '', updated_at: reads === 1 ? 't1' : 't2' } });
+      return { data: [] };
+    };
+    expect(await saveSongIfChartUnchanged('s1', { chord_chart: next }, { chart: opened })).toEqual({ error: null, stale: true });
+    reads = 0;
+    handler = (c) => (c.op === 'select' ? { data: { chord_chart: asStored, lyrics: '', updated_at: 't1' } } : { data: [] });
+    const denied = await saveSongIfChartUnchanged('s1', { chord_chart: next }, { chart: opened });
+    expect(denied.error?.message).toMatch(/permission/);
   });
 });
 
