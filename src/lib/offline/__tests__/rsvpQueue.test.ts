@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
  */
 const mocks = vi.hoisted(() => ({
   respondToEventInvite: vi.fn(),
+  answerOwnInvite: vi.fn(),
   getEventWhen: vi.fn(),
   getUserEventMembership: vi.fn(),
   createEvent: vi.fn(),
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/services/events', () => ({
   respondToEventInvite: mocks.respondToEventInvite,
+  answerOwnInvite: mocks.answerOwnInvite,
   getEventWhen: mocks.getEventWhen,
   getUserEventMembership: mocks.getUserEventMembership,
   createEvent: mocks.createEvent,
@@ -44,6 +46,8 @@ beforeEach(async () => {
   localStorage.clear();
   vi.resetModules();
   Object.values(mocks).forEach((m) => m.mockReset());
+  // Before 265 is on the server (the cases below that don't set it): the check, then the write.
+  mocks.answerOwnInvite.mockResolvedValue({ data: null, error: { code: 'PGRST202' }, missing: true });
   setOnline(true);
   q = await import('../syncQueue');
   r = await import('../rsvpQueue');
@@ -296,6 +300,68 @@ describe('unhideUnsentDeclines', () => {
   it('a dropped yes changes nothing', () => {
     const hidden = ['ev1'];
     expect(r.unhideUnsentDeclines(hidden, [drop('ev1', 'confirmed')])).toBe(hidden);
+  });
+});
+
+// Codex delta 12-17 H12 / M5 (265): the server checks what the member saw and writes the answer in
+// one step, and an answer kept on the phone never overwrites one given after it.
+describe('with 265 on the server', () => {
+  const seen = { ...meta, date: '2099-06-12', startTime: '21:00', occurrence: undefined };
+  const rpc = (result: string, member: any = { id: 'm1', status: 'confirmed' }) =>
+    mocks.answerOwnInvite.mockResolvedValue({ data: { result, member, previous: 'pending' }, error: null });
+
+  it('replay sends what the member saw and when they answered', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    const [queued] = await q.getPendingMutations();
+    rpc('saved');
+    const res = await q.processSyncQueue();
+    expect(mocks.answerOwnInvite).toHaveBeenCalledWith('ev1', 'confirmed', {
+      day: '2099-06-12', start: '21:00', occurrence: undefined, answeredAt: new Date(queued.timestamp).toISOString(),
+    });
+    expect(mocks.getEventWhen).not.toHaveBeenCalled();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ eventId: 'ev1', status: 'confirmed' })]);
+  });
+
+  it('replay: moved since, nothing written, dropped as moved', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    rpc('moved');
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ reason: 'refused', error: 'BW_RSVP_DATE_MOVED' })]);
+  });
+
+  it('replay: a newer answer is there (stale), so this one leaves the queue quietly', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    rpc('stale', { id: 'm1', status: 'declined' });
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(res.rsvpsSent).toHaveLength(0);
+    expect(await r.pendingRsvps()).toHaveLength(0);
+  });
+
+  it('replay: no signal for the call, stays queued', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    mocks.answerOwnInvite.mockResolvedValue({ data: null, error: netError() });
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(await r.pendingRsvps()).toHaveLength(1);
+  });
+
+  it('online: the moved event comes back refused as moved, nothing queued', async () => {
+    rpc('moved');
+    const out = await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    expect(out.kind).toBe('refused');
+    expect((out as any).error.code).toBe('BW_RSVP_DATE_MOVED');
+    expect(mocks.answerOwnInvite).toHaveBeenCalledWith('ev1', 'confirmed', { day: '2099-06-12', start: '21:00', occurrence: undefined });
+    expect(await r.pendingRsvps()).toHaveLength(0);
+  });
+
+  it('online: saved returns the row; no signal keeps it on the phone', async () => {
+    rpc('saved');
+    expect(await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: true, meta: seen }))
+      .toEqual({ kind: 'sent', data: { id: 'm1', status: 'confirmed' } });
+    mocks.answerOwnInvite.mockResolvedValue({ data: null, error: netError() });
+    expect((await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'declined', online: true, meta: seen })).kind).toBe('queued');
   });
 });
 

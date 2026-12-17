@@ -3980,6 +3980,12 @@ export default function AuthenticatedApp() {
     return true;
   };
 
+  /** The event moved since the member opened it (265, H12): nothing was saved, they answer again. */
+  const rsvpMovedText = (outcome: { kind: string; error?: unknown }, title?: string): string | undefined =>
+    outcome.kind === 'refused' && (outcome.error as { code?: string } | undefined)?.code === 'BW_RSVP_DATE_MOVED'
+      ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: title || t('This event') })
+      : undefined;
+
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
     if (!eventId || !user?.id || !status) return;
@@ -4024,11 +4030,12 @@ export default function AuthenticatedApp() {
       // Nothing was saved: the old answer is shown again.
       showOwnAnswer(eventId, previousStatus);
       setSaveToast({
-        message: outcome.kind === 'refused'
+        message: rsvpMovedText(outcome, ev.title) ?? (outcome.kind === 'refused'
           ? t("Your yes wasn't saved: you may no longer be on this event.")
-          : t('Failed to accept. Please check your connection and try again.'),
+          : t('Failed to accept. Please check your connection and try again.')),
         type: 'error',
       });
+      if (rsvpMovedText(outcome, ev.title)) refetchEvents();
       return;
     }
     const updated = outcome.data;
@@ -4112,7 +4119,8 @@ export default function AuthenticatedApp() {
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventDecline] Failed to update membership:', outcome.error);
-      setSaveToast({ message: t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
+      setSaveToast({ message: rsvpMovedText(outcome, ev.title) ?? t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
+      if (rsvpMovedText(outcome, ev.title)) refetchEvents();
       // Rollback optimistic hide so the card re-appears on next render
       if (eventIdToHide) {
         setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventIdToHide));
@@ -5789,7 +5797,7 @@ export default function AuthenticatedApp() {
                 // A residency is one answer for all its nights (250), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
                 if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
-                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed');
+                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed', shown);
                 // Update eventMembersMap so the event card is immediately confirmed
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5828,7 +5836,7 @@ export default function AuthenticatedApp() {
                 // A residency: out for the invite's nights in one answer (250), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
                 if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
-                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined');
+                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined', shown);
                 setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];

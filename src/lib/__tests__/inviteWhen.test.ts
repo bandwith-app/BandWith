@@ -22,5 +22,7 @@ describe('inviteWhen', () => {
 
   it('nothing known about the time: undefined, so it is not checked', () => {
     expect(inviteWhen({ event_date: '2026-12-18' })).toEqual({ date: '2026-12-18', time: undefined });
+    // An invitation refreshed by 265 for an event with no start time says so (null): checked as none.
+    expect(inviteWhen({ event_date: '2026-12-18', event_time: null })).toEqual({ date: '2026-12-18', time: null });
   });
 });

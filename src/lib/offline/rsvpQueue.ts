@@ -1,4 +1,4 @@
-import { respondToEventInvite } from '@/lib/services/events';
+import { answerOwnInvite, respondToEventInvite } from '@/lib/services/events';
 import { isOfflineError } from './networkErrors';
 import { enqueueMutation, getPendingMutations, isTransientSyncError, removeMutation, type DroppedMutation, type QueuedRsvp } from './syncQueue';
 
@@ -51,6 +51,22 @@ export const sendOrQueueRsvp = async ({
   meta: RsvpMeta;
 }): Promise<RsvpOutcome> => {
   if (!online) return queue(membershipId, status, meta);
+  // 265: written only if the event is still what the member saw (H12), else they answer again.
+  if (meta.eventId) {
+    const r = await answerOwnInvite(meta.eventId, status, { day: meta.date, start: meta.startTime, occurrence: meta.occurrence });
+    if (!r.missing) {
+      if (r.error) {
+        if (isOfflineError(r.error) || isTransientSyncError(r.error)) return queue(membershipId, status, meta);
+        return { kind: 'refused', error: r.error };
+      }
+      if (r.data?.result === 'moved') return { kind: 'refused', error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }) };
+      if ((r.data?.result === 'saved' || r.data?.result === 'unchanged') && r.data.member) {
+        await forgetWaitingAnswers(meta.eventId, membershipId);
+        return { kind: 'sent', data: r.data.member };
+      }
+      return { kind: 'refused', error: new Error('BW_RSVP_REFUSED') };
+    }
+  }
   const { data, error } = await respondToEventInvite(membershipId, status);
   if (!error && data) {
     await forgetWaitingAnswers(meta.eventId, membershipId);

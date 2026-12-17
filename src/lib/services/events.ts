@@ -716,6 +716,56 @@ export const getEventWhen = async (
   }
 };
 
+/**
+ * What the member saw when answering (265, Codex delta 12-17 H12 / M4 / M5): the day (a repeating
+ * rehearsal's first date), the start time (null: none set; undefined: not known, not checked),
+ * the later date of a series answered on, and when an answer kept offline was given.
+ */
+export interface OwnAnswerWhen {
+  day?: string;
+  start?: string | null;
+  occurrence?: string;
+  answeredAt?: string;
+}
+
+export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'stale' | 'not_on_event';
+
+/** 265's RPC is not on this database yet: the caller answers the way it did before. */
+const isMissingRpc = (error: any): boolean =>
+  error?.code === 'PGRST202' || error?.code === '42883' || /could not find the function/i.test(String(error?.message || ''));
+
+/**
+ * The user's own answer, written by the server only if the event is still what they saw, and
+ * never over a newer answer (265's bw_answer_own_invite). `missing`: the RPC isn't there yet.
+ */
+export const answerOwnInvite = async (
+  eventId: string,
+  status: 'confirmed' | 'declined' | 'maybe',
+  when: OwnAnswerWhen = {},
+): Promise<{
+  data: { result: OwnAnswerResult; member?: EventMember; previous?: string | null } | null;
+  error: any;
+  missing?: boolean;
+}> => {
+  try {
+    const { data, error } = await supabase.rpc('bw_answer_own_invite', {
+      p_event: eventId,
+      p_status: status,
+      p_day: when.day ? when.day.slice(0, 10) : null,
+      p_start: when.start ?? null,
+      p_check_start: when.start !== undefined,
+      p_occurrence: when.occurrence ? when.occurrence.slice(0, 10) : null,
+      p_answered_at: when.answeredAt ?? null,
+    });
+    if (error) return { data: null, error, missing: isMissingRpc(error) };
+    const out = (data || {}) as { result?: OwnAnswerResult; member?: EventMember; previous?: string | null };
+    if (!out.result) return { data: null, error: new Error('BW_RSVP_REFUSED') };
+    return { data: { result: out.result, member: out.member, previous: out.previous ?? null }, error: null };
+  } catch (error: any) {
+    return { data: null, error, missing: isMissingRpc(error) };
+  }
+};
+
 export const respondToEventInvite = async (
   eventMemberId: string,
   status: 'confirmed' | 'declined' | 'maybe'

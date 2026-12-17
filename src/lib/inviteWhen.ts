@@ -22,7 +22,8 @@ export const inviteWhen = (
   if (live?.date) return { date: live.date, time: live.timeSet === false ? null : live.time || null };
   if (fetched?.date) return { date: fetched.date, time: fetched.time || null };
   const date = typeof data?.event_date === 'string' && data.event_date ? data.event_date : undefined;
-  const time = typeof data?.event_time === 'string' && data.event_time ? data.event_time : undefined;
+  // null: the event has no start time (265 refreshes an open invitation that way).
+  const time = typeof data?.event_time === 'string' && data.event_time ? data.event_time : data?.event_time === null ? null : undefined;
   return { date, time };
 };
 

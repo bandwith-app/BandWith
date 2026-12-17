@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { respondToEventInvite } from './events';
+import { answerOwnInvite, respondToEventInvite } from './events';
 import { answerResidency } from './residency';
 import { residencyErrorText } from '@/lib/residency';
 import { forgetWaitingAnswers } from '@/lib/offline/rsvpQueue';
@@ -19,8 +19,25 @@ export class InviteResponseError extends Error {}
 export const respondToOwnInvite = async (
   eventId: string,
   userId: string,
-  status: 'confirmed' | 'declined'
+  status: 'confirmed' | 'declined',
+  /** The day and time the sheet showed (H12): written only if the event is still on them. */
+  shown?: { date?: string; time?: string | null },
 ): Promise<{ changed: boolean; previous: string | null }> => {
+  // 265: checked and written in one step by the server.
+  const r = await answerOwnInvite(eventId, status, shown ? { day: shown.date, start: shown.time } : {});
+  if (!r.missing) {
+    if (r.error) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
+    const result = r.data?.result;
+    if (result === 'moved') {
+      throw new InviteResponseError(t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: t('This event') }));
+    }
+    if (result !== 'saved' && result !== 'unchanged') {
+      throw new InviteResponseError(t('You are no longer on this event, so there is nothing to answer.'));
+    }
+    // This answer is the server's now: an older one waiting on this phone must not follow it (M5).
+    await forgetWaitingAnswers(eventId, r.data?.member?.id);
+    return { changed: result === 'saved', previous: r.data?.previous ?? null };
+  }
   const { data: membership, error } = await supabase
     .from('event_members')
     .select('id, status')

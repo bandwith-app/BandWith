@@ -401,7 +401,7 @@ interface ExtrasLeft {
 }
 
 type ExecOutcome =
-  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft }
+  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean }
   | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft };
 
 /**
@@ -439,6 +439,24 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (mutation.type === 'rsvp') {
     const { membershipId, status, eventId, date, startTime, occurrence } = (mutation.payload || {}) as QueuedRsvp;
+    const movedError = () => Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' });
+    // 265: checked and written by the server in one step (H12), and never over an answer given
+    // after this one (M5: an online answer made while this one waited).
+    if (eventId) {
+      const r = await eventsService.answerOwnInvite(eventId, status, {
+        day: date, start: startTime, occurrence, answeredAt: new Date(mutation.timestamp || Date.now()).toISOString(),
+      });
+      if (!r.missing) {
+        if (r.error) return { ok: false, error: r.error, refused: !isTransientSyncError(r.error) };
+        const result = r.data?.result;
+        if (result === 'saved') return { ok: true };
+        // Already the answer, or a newer one is there: nothing to send, nobody to tell.
+        if (result === 'unchanged' || result === 'stale') return { ok: true, quiet: true };
+        if (result === 'moved') return { ok: false, error: movedError(), refused: true };
+        return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
+      }
+    }
+    // Before 265 is on the server: the check, then the write, as before.
     // The answer was for a day and a time: if the admin has moved the event since, it is not sent
     // (it would confirm the new date without the member: Codex audit 12-17). They are asked again.
     if (eventId && date) {
@@ -449,7 +467,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       // A later date of a repeating rehearsal (M4): the series' first date is checked, and that date must still be on.
       const gone = !!occurrence && !occursOn({ date: when.data.date, is_recurring: when.data.isRecurring, recurrence_rule: when.data.recurrenceRule }, occurrence);
       const moved = gone || when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
-      if (moved) return { ok: false, error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }), refused: true };
+      if (moved) return { ok: false, error: movedError(), refused: true };
     }
     // An answer given offline from the inbox: its row is found now (Codex audit 12-17, 04 #8).
     let rowId = membershipId;
@@ -754,7 +772,7 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        if (mutation.type === 'rsvp') result.rsvpsSent.push(mutation.payload as QueuedRsvp);
+        if (mutation.type === 'rsvp' && !outcome.quiet) result.rsvpsSent.push(mutation.payload as QueuedRsvp);
         if (mutation.type === 'create_event' && outcome.realId) {
           tempIdsOf(mutation).forEach((t) => tempIdMap.set(t, outcome.realId as string));
         }
