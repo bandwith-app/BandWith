@@ -133,6 +133,25 @@ describe('launch splash timing', () => {
     expect(document.getElementById('bw-splash')).toBeNull();
   });
 
+  // iPhone Duo simulator under load, 12-17: the first frame came ~400 ms after
+  // the script ran, and a cap counted from the script cut FULL before its fade.
+  it('plays the whole cut when the first frame comes late', () => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let first = true;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      if (!first) return raf(cb);
+      first = false;
+      return window.setTimeout(() => raf(cb), 800);
+    });
+    launch();
+    vi.advanceTimersByTime(800 + 2100);
+    expect(gone).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(400);
+    expect(gone).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5000);
+    expect(gone).toHaveBeenCalledTimes(1);
+  });
+
   it('Face ID waits for the splash (whenSplashGone)', async () => {
     launch();
     let unlocked = false;

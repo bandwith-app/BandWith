@@ -75,8 +75,9 @@
         position: fixed; inset: 0; z-index: 99999;
         background: #050505; overflow: hidden;
         /* Belt and braces: even if the script below never ran, the app is never
-           covered for good (the script's own cap is 2.5 s). */
-        animation: bw-splash-failsafe 0s linear 4s forwards;
+           covered for good (the script ends it by 2.5 s without frames, or
+           300 ms after the cut once it plays). */
+        animation: bw-splash-failsafe 0s linear 6s forwards;
       }
       #bw-splash[hidden] { display: none; }
       @keyframes bw-splash-failsafe { to { visibility: hidden; } }
@@ -315,7 +316,13 @@
         }
 
         function tick(now) {
-          if (start === null) start = now;
+          if (start === null) {
+            // The cut runs from its first frame: re-arm the cap from here, so a
+            // first frame that comes late (busy launch) never cuts the end short.
+            start = now;
+            window.clearTimeout(timer);
+            timer = window.setTimeout(finish, duration + 300);
+          }
           draw(Math.min(duration, now - start));
           if (time < duration) frame = window.requestAnimationFrame(tick);
           else finish();
@@ -325,7 +332,7 @@
         try { short = window.localStorage.getItem(SEEN) === '1'; } catch (e) { short = true; }
         overlay.setAttribute('data-cut', reduced ? 'still' : short ? 'short' : 'full');
         overlay.hidden = false;
-        // Stalled playback (no frames, hidden WebView) never holds the app back.
+        // No frames at all (stalled playback, hidden WebView): out after 2.5 s.
         timer = window.setTimeout(finish, 2500);
         window.addEventListener('resize', compose);
         try {
