@@ -17,12 +17,18 @@
 // 259 (audit 12-17, 01 #5): an extension's nights and invite only for who is
 // still in the band. With /dev/null as the 259 file those checks FAIL (250
 // alone copies the saved lineup as it is).
+//   node gig_residency.pglite.mjs <repo> [250-file] [259-file] [260-file]
+//
+// 260 (audit 12-17, 01 #4): a create or an extend sent twice with the same
+// request id is done once. With /dev/null as the 260 file those checks FAIL
+// (250 has no request id: the second call is refused, or doubles the nights).
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/250_gig_residency.sql`;
 const MIG259 = process.argv[4] ?? `${REPO}/supabase/migrations/259_band_today_former_members.sql`;
+const MIG260 = process.argv[5] ?? `${REPO}/supabase/migrations/260_gig_series_requests.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -367,6 +373,78 @@ try { await db.exec(readFileSync(MIG259, 'utf8')); ok(true, '259 runs'); } catch
   const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_series_add_nights(uuid, date[])', 'EXECUTE') a,
     has_function_privilege('authenticated', 'public.bw_series_invite(uuid, uuid[], boolean)', 'EXECUTE') b`)).rows[0];
   ok(g && !g.a && !g.b, '259: the two helpers are still not callable by clients');
+}
+
+// ── 260: a residency is created, or extended, once per request ─────────────
+try { await db.exec(readFileSync(MIG260, 'utf8')); ok(true, '260 runs'); } catch (e) { ok(false, `260 runs: ${e.message}`); }
+{
+  const [REQ_A, REQ_B, REQ_X, REQ_OTTO] = [9001, 9002, 9003, 9004].map(id);
+  const mondays = { title: 'Smalls Mondays', venue_name: 'Smalls', weekdays: [1], start_time: '20:00', start_date: '2027-05-03', count: 3, night_fee: 600, currency: 'USD' };
+  const duo = [{ user_id: ADA, role: 'Vocals', fee: 200 }, { user_id: MARTA, role: 'Keys', fee: 200 }];
+  const seriesCount = () => count(`SELECT count(*) n FROM gig_series`);
+  await db.query(`DELETE FROM notifications`);
+  const before = await seriesCount();
+
+  // The same create twice (the answer of the first was lost).
+  const a1 = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, duo, REQ_A]);
+  const a2 = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, duo, REQ_A]);
+  const made = a1.rows[0]?.r;
+  ok(!a1.error && made?.nights === 3, `260: a create with a request id (${a1.error ?? made?.nights})`);
+  ok(!a2.error && JSON.stringify(a2.rows[0]?.r) === JSON.stringify(made), `260: the same request again returns the same answer (${a2.error ?? 'ok'})`);
+  ok(await seriesCount() === before + 1, `260: …and makes one residency, not two (${await seriesCount() - before})`);
+  ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1`, [made?.series_id ?? id(0)]) === 3, '260: three nights, once');
+  ok(await count(`SELECT count(*) n FROM notifications WHERE type = 'event_invite'`) === 1, '260: one invite for the musician, not two');
+
+  // Another request: another residency. No request id (older builds): as before.
+  const b = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, duo, REQ_B]);
+  ok(!b.error && b.rows[0]?.r?.series_id && b.rows[0].r.series_id !== made?.series_id, `260: another request id makes another residency (${b.error ?? 'ok'})`);
+  const old = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, mondays, duo]);
+  ok(!old.error && old.rows[0]?.r?.nights === 3, `260: without a request id it works as before (${old.error ?? 'ok'})`);
+  ok(await seriesCount() === before + 3, '260: three residencies by now');
+
+  // The same extend twice.
+  const nights = (sid) => count(`SELECT count(*) n FROM events WHERE series_id = $1`, [sid]);
+  const x1 = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2, $2) AS r`, [made?.series_id, REQ_X]);
+  const x2 = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2, $2) AS r`, [made?.series_id, REQ_X]);
+  ok(!x1.error && x1.rows[0]?.r?.nights === 2 && !x2.error && JSON.stringify(x2.rows[0]?.r) === JSON.stringify(x1.rows[0]?.r),
+    `260: the same extend again returns the same answer (${x1.error ?? x2.error ?? 'ok'})`);
+  ok(await nights(made?.series_id ?? id(0)) === 5, `260: …and adds 2 nights, not 4 (${await nights(made?.series_id ?? id(0))})`);
+  const x3 = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 1) AS r`, [made?.series_id]);
+  ok(!x3.error && await nights(made?.series_id ?? id(0)) === 6, `260: an extend without a request id works as before (${x3.error ?? 'ok'})`);
+
+  // A request id is the caller's, for that band, series and call.
+  await db.query(`INSERT INTO band_members VALUES ($1, $2, 'admin', true)`, [BAND, OTTO]);
+  let bad = await as(OTTO, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, [], REQ_A]);
+  ok(/residency_request/.test(bad.error ?? '') && !bad.rows[0], `260: another admin's request id is refused, nothing of it returned (${bad.error ?? JSON.stringify(bad.rows[0])})`);
+  await db.query(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [BAND, OTTO]);
+  bad = await as(MARTA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, duo, REQ_A]);
+  ok(/residency_admins_only/.test(bad.error ?? ''), `260: a member with a done request id is still refused as a member (${bad.error ?? 'answered'})`);
+  bad = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2, $2) AS r`, [b.rows[0]?.r?.series_id, REQ_X]);
+  ok(/residency_request/.test(bad.error ?? ''), `260: an extend's request id is not valid for another series (${bad.error ?? 'answered'})`);
+  bad = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2, $2) AS r`, [made?.series_id, REQ_A]);
+  ok(/residency_request/.test(bad.error ?? ''), `260: a create's request id is not valid for an extend (${bad.error ?? 'answered'})`);
+  ok(await nights(made?.series_id ?? id(0)) === 6 && await seriesCount() === before + 3, '260: the refused calls changed nothing');
+  // A failed call stores nothing: the same id can be tried again.
+  const failed = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, { ...mondays, count: 500 }, duo, REQ_OTTO]);
+  const again = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3, $4) AS r`, [BAND, mondays, duo, REQ_OTTO]);
+  ok(!!failed.error && !again.error && again.rows[0]?.r?.nights === 3, `260: a refused call stores nothing; its id works on the next try (${again.error ?? 'ok'})`);
+
+  // One signature each; the table and the helper are the functions' only.
+  ok(await count(`SELECT count(*) n FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname IN ('bw_create_gig_series', 'bw_extend_gig_series')`) === 2,
+    '260: one signature each (the old ones are gone)');
+  const g = (await db.query(`SELECT
+      has_function_privilege('authenticated', 'public.bw_create_gig_series(uuid, jsonb, jsonb, uuid)', 'EXECUTE') a,
+      has_function_privilege('authenticated', 'public.bw_extend_gig_series(uuid, date, int, uuid)', 'EXECUTE') b,
+      has_function_privilege('anon', 'public.bw_create_gig_series(uuid, jsonb, jsonb, uuid)', 'EXECUTE') c,
+      has_function_privilege('anon', 'public.bw_extend_gig_series(uuid, date, int, uuid)', 'EXECUTE') d,
+      has_function_privilege('authenticated', 'public.bw_gig_series_request_done(uuid)', 'EXECUTE') e`).catch(() => ({ rows: [] }))).rows[0];
+  ok(g && g.a && g.b && !g.c && !g.d && !g.e, `260: signed-in users call the two RPCs; anon cannot; the helper is private (${JSON.stringify(g ?? null)})`);
+  r = await as(ADA, `SELECT request_id FROM gig_series_requests`);
+  ok(/permission denied/.test(r.error ?? ''), `260: an admin cannot read the requests table (${r.error ?? 'read'})`);
+  r = await as(ADA, `INSERT INTO gig_series_requests (request_id, user_id, result) VALUES ($1, $2, '{}')`, [id(9099), ADA]);
+  ok(!!r.error, `260: nor write a row into it (${r.error ?? 'written'})`);
+  try { await db.exec(readFileSync(MIG260, 'utf8')); ok(true, '260 runs twice'); } catch (e) { ok(false, `260 runs twice: ${e.message}`); }
+  ok(await count(`SELECT count(*) n FROM gig_series_requests`).catch(() => -1) === 4, '260: running it again keeps the requests done');
 }
 
 // ── Gigs and rehearsals outside a residency notify exactly as before ───────

@@ -19,6 +19,7 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createResidency, type CreatedResidency } from '@/lib/services/residency';
+import { useRequestId } from '@/lib/useRequestId';
 import { residencyDates, residencyErrorText, residencySummary } from '@/lib/residency';
 import { getIsNetworkOnline, isOfflineError } from '@/lib/offline/useNetworkStatus';
 import { currencySymbol } from '@/lib/currency';
@@ -107,6 +108,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   const [fees, setFees] = useState<Record<string, string>>(() => ({ ...(defaultFees || {}) }));
   const [nightFee, setNightFee] = useState('');
   const [saving, setSaving] = useState(false);
+  const requestId = useRequestId();
   const [error, setError] = useState<string | null>(null);
 
   const pattern = useMemo(
@@ -150,28 +152,27 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       const n = Number(String(v ?? '').replace(',', '.'));
       return Number.isFinite(n) && n > 0 ? n : null;
     };
-    const { data, error: err } = await createResidency(
-      bandId,
-      {
-        title: venue.trim(),
-        venue_name: venue.trim(),
-        venue_address: venueAddress,
-        venue_city: venueCity,
-        weekdays,
-        start_time: startTime || null,
-        end_time: endTime || null,
-        start_date: from,
-        end_date: untilMode === 'date' ? until : null,
-        count: untilMode === 'count' ? Number(count) : null,
-        night_fee: isAdmin ? amount(nightFee) : null,
-        currency: currency || 'USD',
-      },
-      selected.map((id) => ({
-        user_id: id,
-        role: members.find((m) => m.user_id === id)?.instrument ?? null,
-        fee: isAdmin ? amount(fees[id]) : null,
-      })),
-    );
+    const series = {
+      title: venue.trim(),
+      venue_name: venue.trim(),
+      venue_address: venueAddress,
+      venue_city: venueCity,
+      weekdays,
+      start_time: startTime || null,
+      end_time: endTime || null,
+      start_date: from,
+      end_date: untilMode === 'date' ? until : null,
+      count: untilMode === 'count' ? Number(count) : null,
+      night_fee: isAdmin ? amount(nightFee) : null,
+      currency: currency || 'USD',
+    };
+    const lineup = selected.map((id) => ({
+      user_id: id,
+      role: members.find((m) => m.user_id === id)?.instrument ?? null,
+      fee: isAdmin ? amount(fees[id]) : null,
+    }));
+    // 260: the same request on a retry (a lost answer), so the nights are made once.
+    const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup])));
     setSaving(false);
     if (err || !data) {
       setError(
