@@ -682,7 +682,7 @@ const business: AreaText = {
       keywords: ["contrats", "documents", "accord", "fiches techniques", "rider", "juridique"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Sur l’accueil, touche **Contrats** sous **Raccourcis**, ou ouvre ton profil et touche **Contrats & docs**." },
+        { type: "p", text: "Sur l’accueil, touche **Contrats & docs** sous **Outils du groupe**, ou ouvre ton profil et touche **Contrats & docs**." },
         { type: "shot", id: "contracts-list", caption: "Contrats et documents : recherche, onglets, totaux et documents." },
         {
           type: "list",
@@ -847,10 +847,10 @@ const business: AreaText = {
           type: "table",
           head: ["Sur l’accueil", "Ce que ça compte"],
           rows: [
-            ["**RECETTES** (admins)", "Les cachets de l’année des concerts confirmés et terminés. Touche-le pour ouvrir **Trésorerie**."],
+            ["**RECETTES** (admins)", "Les cachets de l’année des concerts confirmés et terminés du groupe. Tes concerts perso n’y sont pas : ils ont leur propre ligne sous les chiffres. Touche-le pour ouvrir **Trésorerie**."],
             ["**DEVIS EN COURS** (admins)", "Les événements de devis encore à venir. Touche-le pour ouvrir les devis."],
-            ["**CACHETS À VENIR** (membres)", "Tes propres cachets pour les concerts confirmés à venir."],
-            ["**TOTAL GAGNÉ** (membres)", "Tes propres cachets pour les concerts déjà joués."],
+            ["**PAIE À VENIR** (membres)", "Tes propres cachets pour les concerts confirmés à venir. Touche-le pour ouvrir **Mon argent**."],
+            ["**JOUÉ · {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
         { type: "p", text: "**Trésorerie**, c’est le registre du groupe : **Bénéfice net**, **Recettes** et **Dépenses** de l’année, et **Activité récente**, les recettes et dépenses que tu as enregistrées. Touche **+** (**Ajouter une opération**) pour en ajouter une, voir [[add-a-transaction]]." },
@@ -899,16 +899,16 @@ const business: AreaText = {
             "Sur l’accueil, dans À vous, touche **Paiements à faire** (ou son bouton **Payer**). Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
             "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet. Un musicien à qui un paiement est encore dû a un bouton **Payer**. Tant que le client n’a pas tout payé, la feuille indique **PARTS BLOQUÉES** et **Payer** est désactivé.",
             "Touche **Payer** à côté d’un musicien : un panneau demande comment et quand ([[how-a-musician-was-paid]]). La ligne indique alors « Envoyé » avec le mode et le jour, et **Pas encore confirmé**. Elle passe à « Payé » quand le musicien touche **Reçu**. Après 30 jours sans réponse, tu peux le **Clôturer** toi-même.",
-            "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela note le paiement pour les musiciens à qui il est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels. Le bouton est masqué tant que les parts sont bloquées.",
+            "Ou touche **Tout marquer comme envoyé**. Cela note le paiement pour les musiciens à qui il est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels. Le bouton est masqué tant que les parts sont bloquées.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "La feuille Cachet & paiements : le cachet du groupe, les paiements à faire et Payer pour chaque musicien encore à payer." },
-        { type: "p", text: "Les statistiques ont la même liste avec **TOUT MARQUER COMME PAYÉ** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation." },
+        { type: "p", text: "Les statistiques ont la même liste avec **Tout marquer comme envoyé** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert, note chaque paiement et voit qui l’a confirmé." },
-            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
+            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
             { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
           ],
         },
@@ -959,7 +959,7 @@ const business: AreaText = {
             ["Vue d’ensemble de l’argent et exports", "Réservé, encaissé, net, les clients qui doivent payer, les fichiers CSV et les totaux de fin d’année ([[money-overview]], [[exports-and-year-end]])", "Rien"],
             ["Contrats et fiches techniques", "Tout", "Rien"],
             ["Trésorerie", "Tout", "Rien"],
-            ["Chiffres de l’accueil", "**RECETTES**, **DEVIS EN COURS**", "**CACHETS À VENIR**, **TOTAL GAGNÉ** (les siens)"],
+            ["Chiffres de l’accueil", "**RECETTES**, **DEVIS EN COURS**", "**PAIE À VENIR**, **JOUÉ · {year}** (les siens)"],
             ["Statistiques", "Tout le groupe", "Pas d’accès"],
             ["Listes de tâches", "Créer et modifier", "Lire ; cocher les tâches de ses événements"],
           ],
@@ -981,9 +981,9 @@ const business: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Membres**.",
-            "Touche ton propre nom.",
-            "Sous **Payé · {year}**, touche **Mon argent**.",
+            "Sur l’accueil, touche **PAIE À VENIR** ou **JOUÉ · {year}**.",
+            "Ou touche ton avatar, puis **Mon argent**.",
+            "Ou, sous **À vous**, touche **Ouvrir** sur **On te doit {amount}** : Mon argent s’ouvre sur ce concert.",
           ],
         },
         {
@@ -991,8 +991,8 @@ const business: AreaText = {
           title: "Ce que tu vois",
           items: [
             "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
-            "**PAYÉ**, **À PAYER** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **NON CONFIRMÉ** s’affiche aussi tant qu’un paiement attend ta confirmation.",
-            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit comment et quand, par exemple Envoyé · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé.",
+            "**PAYÉ**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **NON CONFIRMÉ** s’affiche aussi tant qu’un paiement attend ta confirmation.",
+            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification.",
             "**COMMENT ON ME PAIE** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
             "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
@@ -1001,7 +1001,7 @@ const business: AreaText = {
           type: "steps",
           title: "Télécharger ton relevé",
           items: [
-            "Touche **Télécharger le relevé** pour l’année affichée.",
+            "Touche **Télécharger le relevé** (**Partager le relevé** dans les apps pour téléphone et tablette) pour l’année affichée.",
             "Pour d’autres dates, touche **Autre période**, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF**.",
             "Enregistre ou envoie le PDF comme d’habitude.",
           ],
@@ -1029,7 +1029,7 @@ const business: AreaText = {
       keywords: ["statistiques", "stats", "analyse", "chiffres", "recettes par type", "vue d’ensemble de l’argent", "entrées et sorties", "rapports"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Sur l’accueil, dans **Raccourcis**, touche **Statistiques**. L’écran s’appelle **Analyse des données**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
+        { type: "p", text: "Sur l’accueil, dans **Outils du groupe**, touche **Statistiques**. L’écran s’appelle **Analyse des données**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
         { type: "shot", id: "analytics", caption: "Analyse des données : la vue d’ensemble de l’argent, les totaux des événements et l’évolution des recettes." },
         {
           type: "table",
@@ -1037,12 +1037,12 @@ const business: AreaText = {
           rows: [
             ["**Vue d’ensemble de l’argent**", "Six tuiles pour l’année : **Réservé** (le même chiffre que **RECETTES** sur l’accueil), **Encaissé**, **À encaisser**, **Musiciens**, **Dépenses** et **Net**. Voir [[money-overview]]."],
             ["**Total événements**, **Confirmés**, **À venir**", "Combien d’événements le groupe a, combien sont confirmés, combien sont encore à venir."],
-            ["**Recettes vs période précédente**", "L’évolution des recettes en pourcentage, « -- » quand il n’y a rien à comparer."],
+            ["**Recettes vs période précédente**", "L’évolution des recettes en pourcentage, « -- » quand il n’y a rien à comparer. Les membres voient **Ta paie par rapport à la période précédente**, pour leur propre paie."],
             ["**Entrées et sorties**", "Les six derniers mois par date de paiement : les paiements des clients en entrée, les musiciens et les dépenses en sortie, avec les totaux de l’année en dessous. Touche un mois pour l’ouvrir dans le calendrier."],
             ["**Clients qui doivent payer**", "Qui doit encore de l’argent au groupe, les retardataires en premier, avec **Demander le solde** ou **Envoyer un rappel** ; toucher la ligne ouvre le panneau du solde final."],
             ["**Bénéfice par concert**", "Le cachet de chaque concert moins ses musiciens et ses dépenses."],
             ["**Revenus par type d'événement**", "Les concerts réservés de l’année regroupés par type (mariage, entreprise, soirée privée, festival, club, bar, concert, autre), du plus élevé au plus bas, avec le nombre de concerts, le montant et sa part. Les répétitions et les concerts perso ne sont pas comptés."],
-            ["**Paiements à faire**", "Une carte par concert terminé qui doit encore de l’argent à des musiciens : qui doit recevoir quoi, le total, et **TOUT MARQUER COMME PAYÉ**."],
+            ["**Paiements à faire**", "Une carte par concert terminé qui doit encore de l’argent à des musiciens : qui doit recevoir quoi, le total, et **Tout marquer comme envoyé**."],
             ["**Musiciens · totaux de l’année**", "Les concerts de chaque musicien, son total, le payé et ce qui reste à payer."],
             ["**Exports et fin d’année**", "Des fichiers CSV par date de paiement et les totaux de l’année par musicien, voir [[exports-and-year-end]]."],
             ["**Membres**", "Les statistiques de l’année par membre, voir [[member-stats]]."],
@@ -1068,7 +1068,7 @@ const business: AreaText = {
       keywords: ["vue d’ensemble de l’argent", "réservé", "encaissé", "à encaisser", "net", "bénéfice", "bénéfice par concert", "comptabilité de caisse", "entrées", "sorties", "clients qui doivent payer", "impayé", "retard de paiement", "totaux de l’année"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Sur l’accueil, sous **Raccourcis**, touche **Statistiques**. L’écran s’ouvre sur **Vue d’ensemble de l’argent**, pour l’année en cours. Elle est réservée aux admins, et chaque montant a deux décimales." },
+        { type: "p", text: "Sur l’accueil, sous **Outils du groupe**, touche **Statistiques**. L’écran s’ouvre sur **Vue d’ensemble de l’argent**, pour l’année en cours. Elle est réservée aux admins, et chaque montant a deux décimales." },
         {
           type: "table",
           head: ["Tuile", "Ce qu’elle compte"],
@@ -1143,7 +1143,7 @@ const business: AreaText = {
           type: "steps",
           title: "Télécharger les fichiers",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Statistiques**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Statistiques**.",
             "Sur la carte **Exports et fin d’année**, touche **Ouvrir les exports**.",
             "En haut du panneau, choisis cette année ou l’année dernière.",
             "Sous **CSV par date de paiement**, touche **Recette**, **Dépenses** ou **Paiements**.",
@@ -1208,7 +1208,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} pas encore payé » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
+        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} dû » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
         {
           type: "list",
           title: "Comment c’est compté",
@@ -1243,7 +1243,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Une liste de tâches est un modèle : un ensemble nommé de tâches, chacune à faire un certain nombre de jours avant ou après l’événement. Utiliser une liste sur un concert, une répétition ou un devis copie ses tâches sur cet événement, avec de vraies dates d’échéance. Les tâches de l’événement se cochent ensuite sur l’événement lui-même." },
-        { type: "p", text: "Ouvre **Tâches** depuis Accueil > **Raccourcis** > **Tâches**, ou depuis ton profil. L’en-tête indique « Routines et checklists »." },
+        { type: "p", text: "Ouvre **Tâches** depuis Accueil > **Outils du groupe** > **Tâches**, ou depuis ton profil. L’en-tête indique « Routines et checklists »." },
         {
           type: "list",
           items: [
@@ -1356,7 +1356,7 @@ const business: AreaText = {
     { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Après l’enregistrement, Envoyer la mise à jour s’ouvre : touche le bouton de l’e-mail pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi RECETTES sur l’accueil diffère-t-il de Recettes dans Trésorerie ?", a: "RECETTES sur l’accueil additionne les cachets des concerts confirmés de l’année. Trésorerie additionne les opérations de recette que tu as enregistrées.", roles: ["admin"] },
-    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Cachet & paiements du concert (ou TOUT MARQUER COMME PAYÉ) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
+    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Cachet & paiements du concert (ou Tout marquer comme envoyé) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
     { q: "La demande de solde numérotée est-elle une facture fiscale ?", a: "Non. C’est une demande de paiement numérotée pour ton client et tes archives, et un reçu une fois payée. Là où la loi demande une facture fiscale, émets-la comme tu le fais aujourd’hui.", roles: ["admin"] },
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },

@@ -132,7 +132,8 @@ export const AnalyticsPayoutsCard: React.FC<{
               icon={<Check className="w-4 h-4" />}
               onClick={() => void markAll(gig.eventId)}
             >
-              {t('MARK ALL AS PAID')}
+              {/* D-5: since 221 a payout is sent until the musician taps Received. */}
+              {t('Mark all as sent')}
             </PillButton>
             )}
           </motion.section>

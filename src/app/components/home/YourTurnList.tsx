@@ -170,14 +170,25 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Poll />,
         title: t('Pick a rehearsal date'),
+        // The poll's own title first: with two polls open (or on the Duo's Band desk) it says which.
         meta: [
-          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : item.title,
+          item.title,
+          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
           item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
         ]
           .filter(Boolean)
           .join(' · '),
         tone: 'rehearsal',
         action: t('Vote'),
+        onAction: () => h.onVote(item.pollId),
+      };
+    case 'lock':
+      return {
+        icon: <Poll />,
+        title: t('Lock in a rehearsal date'),
+        meta: [item.title, item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : ''].filter(Boolean).join(' · '),
+        tone: 'rehearsal',
+        action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),
       };
     case 'proposal':
@@ -310,7 +321,8 @@ export const YourTurnList: React.FC<{
   return (
     <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
       <HomeLabel id={headingId} turn>
-        {t('Your turn · {count}', { count: items.length })}
+        {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
+        {t('Your turn')} · {items.length}
       </HomeLabel>
       <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (

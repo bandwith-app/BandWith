@@ -33,6 +33,7 @@ vi.mock('@/lib/nativeFiles', () => ({ shareFile: (blob: Blob, name: string) => s
 
 import { MyMoneySheet } from '../MyMoneySheet';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { setActiveCurrency } from '@/lib/currency';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const rows = [
@@ -161,13 +162,16 @@ describe('My money: "Received" and how I get paid', () => {
 
   it('how I get paid: not set, then saved once with the handle cleaned', async () => {
     setMyPayoutPref.mockResolvedValue({ data: { method: 'venmo', handle: 'marta-c' }, error: null });
+    // A New York band: dollars, so Zelle and Venmo are in the short list (UX audit 12-15 D-8).
+    setActiveCurrency('USD');
     render(<MyMoneySheet {...props} />);
     const row = await screen.findByTestId('my-payout-pref');
     expect(getMyPayoutPref).toHaveBeenCalledWith('me');
     expect(row.textContent).toContain('Not set');
     fireEvent.click(within(row).getByRole('button', { name: 'Add' }));
     const methods = within(await screen.findByRole('group', { name: 'Preferred method' }));
-    // No method for a single country is left out, none is Russia-only.
+    // No method for a single country is left out, none is Russia-only: the rest sit behind More methods (D-8).
+    fireEvent.click(methods.getByRole('button', { name: 'More methods' }));
     for (const m of ['Zelle', 'Venmo', 'Cash App', 'PayPal', 'Interac', 'Bank transfer', 'Bizum', 'Satispay', 'Revolut', 'Wise', 'PayID', 'UPI', 'Cash', 'Check', 'Other']) {
       expect(methods.getByRole('button', { name: m })).toBeTruthy();
     }

@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Ouvrir le Répertoire",
           items: [
-            "Sur l’accueil, touche la tuile **Répertoire** sous **Raccourcis**.",
-            "Ou touche ton avatar en haut (**Ouvrir profil et compte**) puis **Répertoire** sous **Ressources et outils du groupe**.",
+            "Sur l’accueil, touche la tuile **Répertoire** sous **Outils du groupe**.",
+            "Ou touche ton avatar en haut (**Ouvrir profil et compte**) puis **Répertoire** sous **Outils du groupe**.",
           ],
         },
         {

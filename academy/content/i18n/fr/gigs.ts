@@ -1196,11 +1196,11 @@ const gigs: AreaText = {
           title: "Payer les musiciens (admins)",
           items: [
             "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
-            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **MUSICIENS · {paid} SUR {total} PAYÉS**.",
+            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **MUSICIENS · {sent} ENVOYÉS · {paid} CONFIRMÉS SUR {total}** : « envoyés » attendent le **Reçu** du musicien, « confirmés » l’ont déjà.",
             "Tant que le client n’a pas payé le concert en entier, la feuille indique **PARTS BLOQUÉES** et **Payer** est désactivé : les parts des musiciens se débloquent quand le paiement du client est complet.",
             "Touche **Payer** à côté d’un musicien à qui un paiement est encore dû. La feuille demande comment et quand ([[how-a-musician-was-paid]]).",
             "La ligne indique alors, par exemple, Envoyé · Zelle · 6 déc., avec **Pas encore confirmé** en dessous. Elle passe à Payé quand le musicien touche **Reçu**.",
-            "Ou touche **TOUT MARQUER COMME PAYÉ** pour tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés. Le bouton est masqué tant que les parts sont bloquées.",
+            "Ou touche **Tout marquer comme envoyé** pour tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés. Aucun mode de paiement n’est noté pour eux : modifie un paiement pour ajouter comment tu l’as payé. Le bouton est masqué tant que les parts sont bloquées.",
             "Touche le crayon (**Modifier le cachet**) pour changer les cachets, **Cachet à définir** ou le supplément du groupe.",
             "Touche **Ajouter une dépense** pour un coût du concert, comme le kilométrage ou une location : il est déduit de la caisse du groupe ([[gig-expenses-and-mileage]]).",
           ],
@@ -1220,7 +1220,7 @@ const gigs: AreaText = {
           title: "Ce que montre la carte du cachet",
           items: [
             "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
-            "Membres : **Ton cachet**, et **DÉTAILS DU PAIEMENT**, qui ouvre **Ton cachet attribué** avec ton paiement. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
+            "Membres : **Ton cachet**, et **DÉTAILS DU PAIEMENT**, qui ouvre **Ton cachet** avec ton paiement : **À VENIR** avant le concert, **DÛ** après. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
           ],
         },
         {
@@ -1256,7 +1256,7 @@ const gigs: AreaText = {
             "Touche **Ajouter une dépense**.",
             "Choisis le type : **Kilométrage**, **Location**, **Commission**, **Parking et péages**, **Repas**, **Matériel** ou **Autre**.",
             "Pour **Kilométrage**, saisis les **Miles** et vérifie le **Tarif par mile** (**Kilomètres** et **Tarif par km** hors des États-Unis). Pour **Commission**, saisis le pourcentage du cachet du concert. Pour le reste, saisis le **Montant**.",
-            "Ajoute une **Note (facultative)** et touche le bouton qui affiche le montant, par exemple Add $91.20.",
+            "Ajoute une **Description (facultative)** et touche le bouton qui affiche le montant, par exemple Add $91.20.",
           ],
         },
         {
@@ -1289,11 +1289,11 @@ const gigs: AreaText = {
           title: "Marquer un musicien comme payé (admins)",
           items: [
             "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
-            "Touche **Payer** à côté d’un musicien. Le panneau **Marquer comme payé** s’ouvre. Quand le musicien a indiqué comment il veut être payé, le panneau l’affiche en haut, avec **Ouvrir et payer** ou **Copier et payer** pour le payer dans ta propre app.",
+            "Touche **Payer** à côté d’un musicien. Le panneau **Marquer comme envoyé** s’ouvre. Quand le musicien a indiqué comment il veut être payé, le panneau l’affiche en haut, avec **Ouvrir et payer** ou **Copier et payer** pour le payer dans ta propre app.",
             "Sous **Mode de paiement**, choisis **Zelle**, **Venmo**, **PayPal**, **Espèces**, **Chèque** ou **Virement**. **Autres moyens** affiche les autres.",
             "Vérifie **Payé le** : la date part d’aujourd’hui. Choisis un jour antérieur si tu as payé avant. Un jour à venir n’est pas accepté.",
             "Ajoute une **Note (facultative)** de 120 caractères au plus, par exemple un numéro de chèque.",
-            "Touche **Marquer comme payé**.",
+            "Touche **Marquer comme envoyé**. Il passe à payé quand le musicien touche **Reçu**.",
           ],
         },
         {
@@ -1303,9 +1303,9 @@ const gigs: AreaText = {
             "La ligne du musicien indique, par exemple, Envoyé · Zelle · 6 déc., avec la note et **Pas encore confirmé** en dessous.",
             "Le musicien touche **Reçu** quand l’argent est arrivé. La ligne indique alors Payé · Zelle · 6 déc.",
             "Touche cette ligne (**Modifier le paiement de {name}**) pour ouvrir **Détails du paiement** et corriger le mode, la date ou la note. Puis touche **Enregistrer**.",
-            "**TOUT MARQUER COMME PAYÉ** ouvre le même panneau une seule fois, pour tous les musiciens à qui un paiement est dû.",
-            "Après 30 jours sans réponse, la ligne indique **Non confirmé depuis 30 jours** et tu peux toucher **Clôturer**. Le paiement compte alors comme payé, avec **Clôturé par un admin, non confirmé**.",
-            "Touche la coche ronde d’une ligne (**{name} payé**) pour annuler : le mode, la date et la note sont effacés.",
+            "**Tout marquer comme envoyé** ouvre le même panneau une seule fois, pour tous les musiciens à qui un paiement est dû, sans les modes de paiement : modifie ensuite un paiement pour ajouter comment tu l’as payé.",
+            "Après 30 jours sans réponse, la ligne indique **Non confirmé depuis 30 jours** et tu peux toucher **Clôturer**. Le paiement compte alors comme payé, avec **Clôturé par un admin, non confirmé**. Si le musicien a dit que l’argent n’est pas arrivé, la ligne l’indique, avec la date et sa note, et **Clôturer** n’apparaît pas : règle ça avec lui, puis enregistre à nouveau le paiement.",
+            "Pour annuler un paiement, ouvre **Détails du paiement** et touche **Annuler ce paiement**, puis confirme. Le mode, la date, la note et le **Reçu** du musicien sont effacés.",
           ],
         },
         {
@@ -1315,7 +1315,7 @@ const gigs: AreaText = {
             "Dans le panneau du cachet, touche **Relevés des musiciens**. Le panneau **Relevé de paiements** s’ouvre.",
             "Choisis le musicien.",
             "Sous **Période**, choisis **Cette année**, **L’année dernière** ou **Perso**. Avec **Perso**, règle **Du** et **Au**.",
-            "Le panneau montre les totaux **PAYÉ** et **À PAYER**, **NON CONFIRMÉ** quand un paiement attend encore son **Reçu**, et les concerts de la période.",
+            "Le panneau montre les totaux **PAYÉ** et **DÛ**, **NON CONFIRMÉ** quand un paiement attend encore son **Reçu**, et les concerts de la période.",
             "Touche **Télécharger le PDF** (**Partager le PDF** dans les apps pour téléphone et tablette).",
           ],
         },
@@ -1586,7 +1586,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Touche **Créer** et choisis **Ajouter un concert perso** (membres) ou **Noter un concert perso** (admins).",
+            "Touche **Créer** et choisis **Ajouter un concert perso**.",
             "Remplis **Titre du concert ***, **Date ***, **Début *** et **Fin ***.",
             "Ajoute si tu veux **Salle / lieu (facultatif)**, **Mon cachet perso (facultatif)** et **Notes perso (facultatif)**.",
             "Touche **Créer le concert**.",

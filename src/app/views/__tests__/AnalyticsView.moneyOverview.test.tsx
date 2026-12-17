@@ -186,6 +186,9 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(screen.queryByText('Exports & year-end')).toBeNull();
     expect(document.body.textContent).not.toContain('$7,300.50');
     expect(screen.queryByText('Clients who owe')).toBeNull();
+    // UX audit 12-15 D-12: a member's change is their own pay, not the band's revenue.
+    expect(screen.queryByText('Revenue vs previous period')).toBeNull();
+    expect(screen.getByText('Your pay vs previous period')).toBeTruthy();
   });
 
   it('a database before 212: the admin keeps the older cards', async () => {

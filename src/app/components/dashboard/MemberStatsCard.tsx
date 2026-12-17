@@ -162,7 +162,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       {(owed > 0 || s.sent > 0 || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
                           {s.sent > 0 && <Tag>{t('{amount} not confirmed', { amount: money(s.sent) })}</Tag>}
-                          {owed > 0 && <Tag>{t('{amount} not paid yet', { amount: money(owed) })}</Tag>}
+                          {owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}

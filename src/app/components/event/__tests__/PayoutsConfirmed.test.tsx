@@ -54,11 +54,11 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(onSetPaid).not.toHaveBeenCalled();
   });
 
-  it('a payout already sent stays correctable while the gig is locked', () => {
-    const onSetPaid = vi.fn();
-    render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent })]} onSetPaid={onSetPaid} onEditPayout={() => {}} />);
-    fireEvent.click(screen.getByRole('switch', { name: 'Marta C. paid' }));
-    expect(onSetPaid).toHaveBeenCalledWith('u1', false);
+  it('a payout already sent stays correctable while the gig is locked (D-6: from Payout details)', () => {
+    const onEditPayout = vi.fn();
+    render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent })]} onSetPaid={() => {}} onEditPayout={onEditPayout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the payout of Marta C.' }));
+    expect(onEditPayout).toHaveBeenCalledWith('u1');
   });
 
   it('sent and not confirmed reads "Sent" and says it waits; confirmed reads "Paid"', () => {
@@ -72,8 +72,8 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(screen.getByText('Sent · Zelle · Nov 28')).toBeTruthy();
     expect(screen.getAllByText('Not confirmed yet')).toHaveLength(1);
     expect(screen.getByText('Paid · Venmo · Nov 28')).toBeTruthy();
-    // Paid = confirmed: one of three.
-    expect(screen.getByText('MUSICIANS · 1 OF 3 PAID')).toBeTruthy();
+    // Paid = confirmed: one of three; sent is counted apart (D-5).
+    expect(screen.getByText('MUSICIANS · 1 SENT · 1 CONFIRMED OF 3')).toBeTruthy();
   });
 
   it('an admin paid by another admin confirms their own share from their row', () => {
@@ -112,6 +112,17 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
   });
 
+  // 254 + hub rule 12-15: the musician said it hasn't arrived: the admin sees it, and gets no Close.
+  it('a musician who said it hasn’t arrived: the admin sees it and cannot close the payout', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent })]} onSetPaid={() => {}} onCloseUnconfirmed={() => {}}
+        flags={{ u1: { flaggedAt: '2026-12-02T15:00:00Z', flagNote: 'Nothing on Zelle yet' } }} />,
+    );
+    expect(screen.getByTestId('payout-flag').textContent).toMatch(/^Says it hasn’t arrived · Dec 2 · Nothing on Zelle yet$/);
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+    expect(screen.queryByText('Not confirmed in 30 days')).toBeNull();
+  });
+
   it('after 30 days the admin can close it: that musician only', () => {
     const onClose = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent }), jonah]} onSetPaid={() => {}} onCloseUnconfirmed={onClose} />);
@@ -121,7 +132,7 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close the payout of Marta C.' }));
     expect(onClose).toHaveBeenCalledWith('u1');
     // Still open until the admin does: one of two is not "paid".
-    expect(screen.getByText('MUSICIANS · 0 OF 2 PAID')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 2 SENT · 0 CONFIRMED OF 2')).toBeTruthy();
   });
 
   it('their own share is never closed that way: they tap "Received"', () => {
@@ -140,7 +151,7 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
     // Who closed it is the record: on a narrow screen it wraps, it is never cut with "…".
     expect(screen.getByText('Closed by an admin, not confirmed').className).not.toMatch(/\btruncate\b/);
-    expect(screen.getByText('MUSICIANS · 1 OF 2 PAID')).toBeTruthy();
+    expect(screen.getByText(/· 1 CONFIRMED OF 2$/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
   });
 
@@ -264,7 +275,7 @@ describe('the payout sheet: pay with the member’s own method', () => {
     sheet(null, onConfirm);
     expect(screen.getByTestId('pay-block').textContent).toMatch(/has not said how they want to be paid/);
     fireEvent.click(screen.getByRole('button', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
     expect(onConfirm).toHaveBeenCalledWith({ method: 'cash', paidOn: '2026-12-07', note: null });
   });
 
