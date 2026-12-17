@@ -1,0 +1,72 @@
+/**
+ * UX audit 12-15 (D-3 / D-7 / D-9): in My money a member sees who sent a
+ * payout, one word for "not paid yet" (Owed), and can say a payout never
+ * arrived ("I haven't received this", migration 254), which tells the admins.
+ */
+import React from 'react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { StatementGigList } from '../StatementSheet';
+import type { StatementRow } from '@/lib/payouts';
+
+afterEach(cleanup);
+
+const row = (over: Partial<StatementRow>): StatementRow => ({
+  eventId: 'e1',
+  title: 'Hoboken wedding',
+  date: '2026-12-06',
+  venue: null,
+  fee: 200,
+  paidAt: null,
+  method: null,
+  paidOn: null,
+  note: null,
+  receivedAt: null,
+  ...over,
+});
+const money = (n: number) => `$${n}`;
+
+describe('StatementGigList · member pay', () => {
+  it('a sent payout names who sent it', () => {
+    render(
+      <StatementGigList
+        rows={[row({ paidAt: '2026-12-07T15:00:00Z', method: 'zelle', paidOn: '2026-12-07' })]}
+        today="2026-12-15"
+        formatMoney={money}
+        onConfirm={() => {}}
+        notes={{ e1: { eventId: 'e1', userId: 'u1', paidBy: 'mike', paidByName: 'Mike Rivera', flaggedAt: null, flagNote: null } }}
+      />,
+    );
+    expect(screen.getByText(/Sent by Mike · Zelle/)).toBeTruthy();
+  });
+
+  it('an owed payout reads "Owed" and can be flagged', () => {
+    const onFlag = vi.fn();
+    render(<StatementGigList rows={[row({ eventId: 'e2' })]} today="2026-12-15" formatMoney={money} onConfirm={() => {}} notes={{}} onFlag={onFlag} />);
+    expect(screen.getByText(/Owed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /I haven’t received this/ }));
+    expect(onFlag).toHaveBeenCalledWith('e2');
+  });
+
+  it('a flagged payout says the admins were told, and the button goes', () => {
+    render(
+      <StatementGigList
+        rows={[row({ paidAt: '2026-12-07T15:00:00Z' })]}
+        today="2026-12-15"
+        formatMoney={money}
+        onConfirm={() => {}}
+        notes={{ e1: { eventId: 'e1', userId: 'u1', paidBy: null, paidByName: null, flaggedAt: '2026-12-14T10:00:00Z', flagNote: null } }}
+        onFlag={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('payout-flagged')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /I haven’t received this/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Received/ })).toBeTruthy();
+  });
+
+  it('a gig ahead, or the admin statement, has no flag button', () => {
+    render(<StatementGigList rows={[row({ date: '2026-12-31' })]} today="2026-12-15" formatMoney={money} />);
+    expect(screen.queryByRole('button', { name: /I haven’t received this/ })).toBeNull();
+    expect(screen.getByText(/Coming up/)).toBeTruthy();
+  });
+});

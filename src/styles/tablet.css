@@ -29,6 +29,10 @@
    over the bar (a/21). */
 [data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
   bottom: var(--bw-nav-bottom) !important;
+  /* A layer that also says min-h-screen (the account hub) kept the window's
+     full height and ran on under the bar: its band details form opened with
+     Cancel / Save details under it (dock-clear, iPad portrait). */
+  min-height: 0 !important;
 }
 [data-bw-wide][data-bw-nav-dock="bottom"] .bw-pane-main {
   height: calc(100vh - var(--bw-nav-bottom)) !important;

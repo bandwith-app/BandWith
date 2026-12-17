@@ -19,7 +19,7 @@ import { Segmented } from '@/app/components/composer/Composer';
 
 export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated' | 'onPreview'> {
   /** Every night was created: close the wizard, refresh, say so. */
-  onCreated: (created: CreatedResidency) => void;
+  onCreated: (created: CreatedResidency, lineup: string[]) => void;
   /** The residency as typed, for the wizard's live preview; null once the form is closed. */
   onPreview?: (preview: ResidencyPreview | null) => void;
   className?: string;
@@ -83,9 +83,9 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
                     <ResidencyForm
                       {...form}
                       onPreview={(p) => previewRef.current?.(p)}
-                      onCreated={(c) => {
+                      onCreated={(c, lineup) => {
                         setOpen(false);
-                        onCreated(c);
+                        onCreated(c, lineup);
                       }}
                     />
                   </div>
