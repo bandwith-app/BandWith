@@ -278,3 +278,15 @@ export const markSendFailed = (
   prev.map((m) =>
     m.id === tempId ? { ...m, failed: true, queued: !!opts.queued, fail_reason: opts.reason || undefined } : m,
   );
+
+/**
+ * A message deleted for everyone: its bubble says "Message deleted" and every
+ * reply that quotes it drops the quoted words too (Codex audit 12-17 #4).
+ */
+export const markMessageErased = (prev: Message[], id: string): Message[] =>
+  prev.map((m) => {
+    const erased = m.id === id ? { ...m, deleted: true, content: '' } : m;
+    return erased.reply_to_id === id && erased.reply_to
+      ? { ...erased, reply_to: { ...erased.reply_to, deleted: true, content: '' } }
+      : erased;
+  });

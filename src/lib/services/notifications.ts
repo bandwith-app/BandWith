@@ -1113,7 +1113,10 @@ export const notifyMemberDeclined = async (
         if (a.user_id && a.user_id !== memberUserId) adminUserIds.add(a.user_id);
       });
     }
-    if (eventId) {
+    // The gig's creator only when the band is unknown: a creator who handed the
+    // admin role on is a member now, and 194 refuses the whole insert for one
+    // such recipient, so the real admins heard nothing (Codex audit 12-17 #6).
+    if (eventId && !bandId) {
       const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
       if (ev?.created_by && ev.created_by !== memberUserId) adminUserIds.add(ev.created_by);
     }
@@ -1177,8 +1180,9 @@ export const notifyMemberDroppedOut = async (
       });
     }
 
-    // 2. Fetch event creator
-    if (eventId) {
+    // 2. The event's creator, only when the band is unknown (a former admin
+    // is refused by 194 and sank the whole insert: Codex audit 12-17 #6).
+    if (eventId && !bandId) {
       const { data: ev } = await supabase
         .from('events')
         .select('created_by')
