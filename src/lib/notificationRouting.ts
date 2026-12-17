@@ -175,3 +175,30 @@ export function navigateToNotificationTarget(target: NotificationTarget | null, 
   };
   window.dispatchEvent(new CustomEvent('push-navigate', { detail }));
 }
+
+/**
+ * Codex audit 12-17 #9: a poll voted on from Home (Your turn) instead of from
+ * its notification. The unread notifications that asked for that vote, so
+ * they leave "Needs your answer" too.
+ */
+export function unreadPollNotificationIds(
+  rows: ReadonlyArray<{ id: string; type?: string | null; read?: boolean | null; data?: Record<string, unknown> | null }> | null | undefined,
+  pollId: string,
+): string[] {
+  return (rows ?? [])
+    .filter((n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal'))
+    .filter((n) => (str(n.data?.poll_id) || str(n.data?.pollId)) === pollId)
+    .map((n) => n.id);
+}
+
+/**
+ * Codex audit 12-17 (05 #5): a member's note on "can't make it". The app
+ * writes it as the body, but in the five other languages the server puts the
+ * translated line in its place (090), so the inbox adds it back.
+ */
+export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
+  const text = body ?? '';
+  const note = data?.response === 'declined' ? str(data?.note)?.trim() : undefined;
+  if (!note || text.includes(note)) return text;
+  return text ? `${text}\n“${note}”` : `“${note}”`;
+}

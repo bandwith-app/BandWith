@@ -134,6 +134,7 @@ import { newUuid } from "@/lib/uuid";
 import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol } from '@/lib/currency';
@@ -197,7 +198,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget } from "@/lib/notificationRouting";
+import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget, unreadPollNotificationIds } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -337,9 +338,28 @@ export default function AuthenticatedApp() {
     usePushNotifications();
 
   // UX audit W-10: product news starts off in Europe (opt-in), once per account.
+  // Offline at start-up it tries again when the connection or the app comes
+  // back: the server reads a missing choice as yes (Codex audit 12-17 #7).
   useEffect(() => {
     if (!user?.id) return;
-    void settleProductUpdatesDefault().catch(() => {});
+    let done = false;
+    const settle = () => {
+      if (done) return;
+      void settleProductUpdatesDefault()
+        .then((r) => {
+          if (r === 'failed') return;
+          done = true;
+        })
+        .catch(() => {});
+    };
+    settle();
+    window.addEventListener('online', settle);
+    const offResume = onAppResume(settle);
+    return () => {
+      done = true;
+      window.removeEventListener('online', settle);
+      offResume();
+    };
   }, [user?.id]);
 
   // Native plugin init — runs once when this component mounts (user is authenticated)
@@ -5802,6 +5822,8 @@ export default function AuthenticatedApp() {
             isAdmin={isAdmin}
             onClose={() => setVotePollId(null)}
             onPollUpdated={() => {
+              // Voted from Home: the notification that asked for it is answered too (Codex audit 12-17 #9).
+              markRowsRead(unreadPollNotificationIds(realNotifications, votePollId));
               refetchRehearsalPolls?.();
               refetchEvents();
             }}

@@ -89,7 +89,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Calendar />,
         title: t('Date confirmed'),
-        meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        // The band first: the card can come from a band other than the one on screen (Codex audit 12-17 #11).
+        meta: [item.bandName, holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
         tone: 'gig',
         action: t('Got it'),
         onAction: () => h.onAckDate?.(item.quoteId),

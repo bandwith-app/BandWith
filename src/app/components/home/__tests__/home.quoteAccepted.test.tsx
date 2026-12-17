@@ -49,6 +49,13 @@ describe('Home: a quote accepted', () => {
     expect(h.onAckDate).toHaveBeenCalledWith('q1');
   });
 
+  // Codex audit 12-17 #11: a card from another band than the one on screen
+  // said only day, time and place; the band says whose date it is.
+  it('member: the card names the band', () => {
+    render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByTestId('your-turn').textContent).toContain('The Hudson Horns');
+  });
+
   it('admin: Quote accepted – create the gig opens the quote', () => {
     const h = handlers();
     render(<YourTurnList items={[accepted]} isAdmin handlers={h} />);
