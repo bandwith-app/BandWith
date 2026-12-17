@@ -538,6 +538,7 @@ const basics: AreaText = {
             ["**Você tem {amount} a receber**", "Membros", "**Abrir** mostra o seu próprio pagamento"],
             ["**{amount} enviados para você**", "Membros que um admin já pagou", "**Confirmar** abre o seu pagamento, onde você toca em **Recebido**"],
             ["**Escolha a data do ensaio**", "Quem foi convidado para uma enquete e ainda não votou", "**Votar** abre a enquete"],
+            ["**Fixe a data do ensaio**", "Os admins, quando já há votos e não lhes resta nada para votar", "**Fixar** abre a enquete"],
             ["**Proposta de ensaio**", "Admins", "**Criar enquete** abre o criador de enquetes"],
             ["**{name} não respondeu**", "Admins, para os eventos da banda nos próximos 14 dias", "**Abrir** abre o evento"],
             ["**Orçamento: sem resposta**", "Admins, 3 dias depois de o orçamento ser enviado ou visto", "**Acompanhar** abre os orçamentos"],

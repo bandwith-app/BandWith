@@ -545,6 +545,7 @@ const basics: AreaModule = {
             ["**You're owed {amount}**", "Members", "**Open** shows your own payout"],
             ["**{amount} sent to you**", "Members an admin has paid", "**Confirm** opens your payout, where you tap **Received**"],
             ["**Pick a rehearsal date**", "Everyone invited to a poll who hasn't voted yet", "**Vote** opens the poll"],
+            ["**Lock in a rehearsal date**", "Admins, once votes are in and nothing is left for them to vote", "**Lock in** opens the poll"],
             ["**Rehearsal proposal**", "Admins", "**Build poll** opens the poll builder"],
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],
             ["**Quote: no reply**", "Admins, 3 days after a quote was sent or viewed", "**Follow up** opens the quotes"],

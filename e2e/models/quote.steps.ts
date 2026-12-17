@@ -136,8 +136,14 @@ export const quoteSteps = stepsFor(quote, {
     OPEN_DRAFT_QUOTE: async ({ app }) => {
       await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-2026-0012`) }).first().click();
       await app.settle();
-      await app.page.getByRole('button', { name: new RegExp(`Rachel Kim ${escapeRe(EVENT)}`) }).first().click();
-      await app.settle();
+      // Home's quote row opens the quote itself (UX audit 12-15 A-11); a list row still opens it from the list.
+      const sent = btn(app, 'Mark as sent');
+      const row = app.page.getByRole('button', { name: new RegExp(`Rachel Kim ${escapeRe(EVENT)}`) }).first();
+      await expect(sent.or(row).first()).toBeVisible();
+      if (!(await sent.isVisible())) {
+        await row.click();
+        await app.settle();
+      }
     },
     MARK_SENT: async ({ app }) => {
       await btn(app, 'Mark as sent').click();

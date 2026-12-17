@@ -538,6 +538,7 @@ const basics: AreaText = {
             ["**Dir stehen {amount} zu**", "Mitglieder", "**Öffnen** zeigt deine eigene Auszahlung"],
             ["**{amount} an dich gesendet**", "Mitglieder, die ein Admin bezahlt hat", "**Bestätigen** öffnet deine Auszahlung, dort tippst du auf **Erhalten**"],
             ["**Wähle einen Probentermin**", "Alle, die zu einer Umfrage eingeladen sind und noch nicht abgestimmt haben", "**Abstimmen** öffnet die Umfrage"],
+            ["**Lege den Probentermin fest**", "Admins, sobald Stimmen da sind und für sie nichts mehr abzustimmen ist", "**Festlegen** öffnet die Umfrage"],
             ["**Probenvorschlag**", "Admins", "**Zur Umfrage** öffnet den Umfrage-Editor"],
             ["**{name} hat nicht geantwortet**", "Admins, für Band-Termine in den nächsten 14 Tagen", "**Öffnen** öffnet den Termin"],
             ["**Angebot: keine Antwort**", "Admins, 3 Tage nachdem ein Angebot gesendet oder angesehen wurde", "**Nachfassen** öffnet die Angebote"],

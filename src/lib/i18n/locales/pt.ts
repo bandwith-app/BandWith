@@ -995,6 +995,7 @@ const dict: Dictionary = {
   "Nothing needs you right now": "Nada precisa de você agora",
   "Pay": "Pagar",
   "Pick a rehearsal date": "Escolha a data do ensaio",
+  "Lock in a rehearsal date": "Fixe a data do ensaio",
   "Quote: no reply": "Orçamento: sem resposta",
   "To practice: {title}": "Para praticar: {title}",
   "Vote": "Votar",

@@ -538,6 +538,7 @@ const basics: AreaText = {
             ["**Ti spettano {amount}**", "Membri", "**Apri** mostra il tuo pagamento"],
             ["**Ti hanno inviato {amount}**", "Membri pagati da un admin", "**Conferma** apre il tuo pagamento, dove tocchi **Ricevuto**"],
             ["**Scegli la data della prova**", "Chi è invitato a un sondaggio e non ha ancora votato", "**Vota** apre il sondaggio"],
+            ["**Fissa la data della prova**", "Gli admin, quando ci sono voti e non resta nulla da votare per loro", "**Conferma** apre il sondaggio"],
             ["**Proposta di prova**", "Admin", "**Crea sondaggio** apre la creazione del sondaggio"],
             ["**{name} non ha risposto**", "Admin, per gli eventi della band nei prossimi 14 giorni", "**Apri** apre l’evento"],
             ["**Preventivo: nessuna risposta**", "Admin, 3 giorni dopo l’invio o l’apertura di un preventivo", "**Sollecita** apre i preventivi"],
