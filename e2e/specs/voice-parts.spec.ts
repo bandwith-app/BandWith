@@ -3,7 +3,7 @@ import { openEvent } from '../support/flows';
 import { openHub } from '../support/hub';
 import { isLaptop, liveDialog, openLive, openWithFocusSongs, WEEKLY } from '../support/live';
 import { expectHelp } from '../support/academy';
-import { songAction } from '../support/songs';
+import { editSongSection, saveSongSection } from '../support/songs';
 
 /**
  * Voice parts (plan "live offline & tempo" §5): lines marked in the lyrics
@@ -129,7 +129,7 @@ test.describe('voice parts in Live mode', () => {
     expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv']);
   });
 
-  test('@smoke the song form shows the words without markers, and the parts stay on their lines', async ({ app }) => {
+  test('@smoke the Lyrics & chords sheet shows the words without markers, and the parts stay on their lines', async ({ app }) => {
     await app.open();
     await app.editDb((db) => {
       const rows = db as unknown as Record<string, Record<string, unknown>[]>;
@@ -138,34 +138,19 @@ test.describe('voice parts in Live mode', () => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    await songAction(app, 'Paper Boats', 'Edit');
-
-    // The form's steps: on to the lyrics, on the third and last one, each
-    // Next pressed once the step before it is on screen, as a user does.
-    // The form says "Step 3 of 3" (and swaps Next for Save song) at once, but
-    // a step's fields come only after the step before has left:
-    // - one look at the lyrics field in that moment said "not there yet", and
-    //   a third Next was waited for that the last step does not have (CI 11-23);
-    // - two Next in a row, the second while step 1 was still leaving, left the
-    //   form on step 2's fields under "Step 3 of 3" for good (CI 11-24,
-    //   duo-open). That one is the app's (see the PR): not what this test is about.
-    const form = app.page.getByRole('dialog', { name: app.t('Edit song') });
-    const next = form.getByRole('button', { name: app.t('Next'), exact: true });
-    const box = form.locator('label', { hasText: app.t('Lyrics · text, Markdown or JSON') }).locator('textarea');
-    await expect(form.getByText(app.t('Step {step} of {total}', { step: 1, total: 3 }))).toBeVisible();
-    await next.click();
-    await expect(form.getByRole('textbox', { name: app.t('BPM'), exact: true })).toBeVisible();
-    await next.click();
+    // Song editor (12-15): the lyrics are edited in the song page's Lyrics & chords sheet.
+    const form = await editSongSection(app, 'Paper Boats', 'lyrics');
+    const box = form.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
     await expect(box).toBeVisible();
     await expect(box).toHaveValue(/All the way home/);
     expect(await box.inputValue()).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
     await expect(app.page.getByText(app.t('{n} lines have a voice part. They stay on their lines when you edit the words.', { n: 4 }))).toBeVisible();
-    await app.check('song form, voice parts kept');
+    await app.check('Lyrics & chords sheet, voice parts kept');
 
     // Fix a word in the line everyone sings: it stays "all".
     await box.fill((await box.inputValue()).replace('All the way home', 'All the way back home'));
-    await app.page.getByRole('button', { name: app.t('Save song') }).filter({ visible: true }).last().click();
-    await app.settle();
+    await saveSongSection(app);
+    await expect.poll(async () => String((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics)).toContain('All the way back home');
     const db = await app.readDb();
     const lyrics = String((db as unknown as Record<string, Record<string, unknown>[]>).songs.find((s) => s.title === 'Paper Boats')!.lyrics);
     expect(lyrics).toContain('{all}All the way back home{/all}');

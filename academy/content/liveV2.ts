@@ -387,8 +387,8 @@ export const liveV2Articles: Article[] = [
   },
   {
     id: "live-v2-tempo-map",
-    title: "Make a tempo map for a backing track",
-    summary: "As admin, tell the app where a backing track changes tempo, from a click track or a MIDI file, so every screen follows the track bar by bar.",
+    title: "Mark the tempo changes of a backing track",
+    summary: "As admin, tell the app where bar 1 is and where a backing track changes tempo, from a click track or a MIDI file, so every screen follows the track bar by bar.",
     roles: ["admin"],
     kind: "task",
     keywords: ["tempo map", "tempo change", "backing track", "sequence", "click track", "click stem", "midi", "daw", "bar 1", "first downbeat", "ritardando"],
@@ -396,20 +396,20 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "A backing track whose tempo changes needs a tempo map: the list of the tempo changes in the file. With it the highlight, the chords, the click and the count-in follow the track bar by bar on every phone.",
+        text: "A backing track whose tempo changes needs its tempo changes marked: where the music starts, and every speed-up or slow-down in the file. With them the highlight, the chords, the click and the count-in follow the track bar by bar on every phone.",
       },
       {
         type: "steps",
-        title: "Open the tempo map",
+        title: "Open Tempo changes",
         items: [
-          "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
-          "Go to step 2, **Details · optional**, and tap **Tempo map** under the tempo tools. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
+          "In the Repertoire, tap the song, then tap **Get ready for Live**.",
+          "On step 4, tap **Tempo changes**. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "The row is there for a saved song with an uploaded recording. After you pick a new recording the row says “Save the song with its new track first.”",
+        text: "The step needs an uploaded recording: until the song has one, it says “Needs an uploaded recording (step 1).” Add it on step 1, **Recording**.",
       },
       {
         type: "steps",
@@ -419,7 +419,7 @@ export const liveV2Articles: Article[] = [
           "Or tap **From a MIDI file** and pick a standard MIDI file with the tempo track, exported from the same start.",
           "Check the picture of the track: the thin lines are the bars, the marked lines are the tempo changes and the white line is bar 1.",
           "Under **Bar 1 starts at**, move bar 1 earlier or later with − and +: the small ones by 10 ms, the big ones by 100 ms.",
-          "Tap **Listen with the click** to hear the track with a click on the map's beats. Tap **Stop** to end it.",
+          "Tap **Listen with the click** to hear the track with a click that follows its tempo changes. Tap **Stop** to end it.",
           "Tap **Save**.",
         ],
       },
@@ -430,17 +430,17 @@ export const liveV2Articles: Article[] = [
           "Under **Tempo changes**, each row has the second it starts at and its BPM. Change either one.",
           "**Add a tempo change** adds a row; with no row yet the button is **Add the first tempo**. × takes a row out.",
           "Each change must come after the one before, between 20 and 400 BPM.",
-          "**Remove the tempo map** deletes the saved map.",
+          "**Remove the tempo changes** deletes what is saved.",
         ],
       },
       {
         type: "list",
         title: "Good to know",
         items: [
-          "The map is made for one recording. Change the song's recording and the map is not used until you make it again.",
+          "The tempo changes are marked for one recording. Change the song's recording and they are not used until you mark them again.",
           "The count-in uses the tempo of bar 1.",
-          "A song with no map plays at one BPM. A section named with a tempo, for example “Bridge = 92”, plays at 92.",
-          "The map is not used for a song with its own order of sections (see [[live-v2-arrangement]]).",
+          "A song with no tempo changes plays at one BPM. A section named with a tempo, for example “Bridge = 92”, plays at 92.",
+          "The tempo changes are not used for a song with its own order of sections (see [[live-v2-arrangement]]).",
         ],
       },
       {
@@ -450,11 +450,11 @@ export const liveV2Articles: Article[] = [
           "When the song has no bar 1 yet, the app listens to the start of the recording on your device. If it hears a count-in (sticks or a click before the band), it says where the band comes in, for example “Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.” If the band starts after silence, it proposes the band's first hit.",
           "Tap **Use it** to move bar 1 there, then tap **Listen with the click** to check it, and **Save**. Nothing is saved until you do.",
           "“Check it by ear.” follows a guess to check: the band's first hit after silence, hits that are not at the song's tempo, or a song with no BPM yet.",
-          "Bar 1 can be saved without a tempo map: the row then says **Bar 1 at** and the time.",
-          "With the sections marked on a cut recording, the map is used (see [[live-v2-track-sections]]).",
+          "Bar 1 can be saved without any tempo change: the row then says **Bar 1 at** and the time.",
+          "With the song parts marked on a cut recording, the tempo changes are used (see [[live-v2-track-sections]]).",
         ],
       },
-      { type: "shot", id: "live-v2-bar1-found", caption: "The tempo map of a track with no bar 1 yet: where the band starts, and Use it." },
+      { type: "shot", id: "live-v2-bar1-found", caption: "Tempo changes on a track with no bar 1 yet: where the band starts, and Use it." },
       {
         type: "note",
         tone: "privacy",
@@ -473,17 +473,17 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list.",
+        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens its exact step.",
       },
       {
         type: "table",
         head: ["Check", "Ready when", "How an admin fixes it"],
         rows: [
-          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "Tap the tempo in the song's form."],
-          ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "Set where bar 1 is in the song's form, under **Tempo map**. The app can find it in the track."],
+          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **Tempo** step."],
+          ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Tempo changes.” opens **Tempo changes**. The app can find it in the track."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
-          ["**Lyric lines**", "Synced with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix.", "Sync the lines again in the song's form, under **Sync lines**."],
-          ["**Track length**", "The track is not much shorter than the lyrics, or the sections it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.", "Mark the sections the track plays in the song's form, under **Sections on this track**."],
+          ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after the timing, the lines need it again: that is a fix.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
+          ["**Track length**", "The track is not much shorter than the lyrics, or the song parts it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.", "“Mark the song parts this track plays, under Song parts on the recording.” opens **Song parts on the recording**."],
         ],
       },
       { type: "shot", id: "live-v2-ready-song", caption: "Ready for Live on a song whose track has no bar 1 yet: each check, and the fix an admin sees." },
@@ -499,13 +499,13 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins see how to fix each check, and **Edit the song** opens the song's form. Members see the status only: what each check found, with no fixes and no button. On a setlist they read “Your admins can fix these before the gig.”",
+        text: "Admins see how to fix each check, and each fix opens its step on the song's **Get ready for Live** tab. Members see the status only, with **Tell the admin** to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”",
       },
     ],
   },
   {
     id: "live-v2-sync-lines",
-    title: "Sync lines: tap where each line starts",
+    title: "Lyrics timing: tap where each line starts",
     summary: "As admin, tap along with the song's track, or give the bars each line lasts, so Live follows the lines where they're sung.",
     roles: ["admin"],
     kind: "task",
@@ -514,43 +514,43 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Live places the lines from the song's length until you sync them. Syncing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.",
+        text: "Live places the lines from the song's length until you time them. Timing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.",
       },
       {
         type: "steps",
-        title: "Open Sync lines",
-        items: ["In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.", "Go to step 2, **Details · optional**, and tap **Sync lines**, under **Tempo map**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
+        title: "Open Lyrics timing",
+        items: ["In the Repertoire, tap the song, then tap **Get ready for Live**.", "On step 6, tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
       },
       {
         type: "steps",
         title: "Tap along with the track",
         items: ["Tap **Play**. On the big button you see the next line to tap. On a dual-screen device folded like a laptop, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
       },
-      { type: "shot", id: "live-v2-sync-lines", caption: "Sync lines while the track plays: three lines tapped, the next one on the big button." },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Lyrics timing while the track plays: three lines tapped, the next one on the big button." },
       {
         type: "steps",
         title: "No track: bars per line",
-        items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved sync."],
+        items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved timing."],
       },
       {
         type: "note",
         tone: "tip",
-        text: "The sync counts from bar 1 and follows the tempo map, so set bar 1 under **Tempo map** first when the track has a count-in. A tempo change later keeps the sync. Words changed in the form are saved first: the row then says “Save the song with its new words first.”",
+        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing. The step needs the lyrics: without them it says “Needs the lyrics (Lyrics & chords).”",
       },
       {
         type: "note",
         tone: "tip",
-        text: "A recording cut to some sections (see [[live-v2-track-sections]]) can't be tapped along: use **Bars per line**. Lines tapped before its sections were marked need a new sync.",
+        text: "A recording cut to some sections (see [[live-v2-track-sections]]) can't be tapped along: use **Bars per line**. Lines tapped before its song parts were marked need timing again.",
       },
     ],
   },
   {
     id: "live-v2-track-sections",
-    title: "Mark the sections a cut recording plays",
-    summary: "As admin, when a song's recording is a short version or a piece of a medley, mark the sections it plays so Live follows them and the track still plays.",
+    title: "Mark the song parts a cut recording plays",
+    summary: "As admin, when a song's recording is a short version or a piece of a medley, mark the song parts it plays so Live follows them and the track still plays.",
     roles: ["admin"],
     kind: "task",
-    keywords: ["sections on this track", "cut version", "short version", "medley", "backing track", "track shorter", "as written"],
+    keywords: ["song parts on the recording", "sections on this track", "cut version", "short version", "medley", "backing track", "track shorter", "as written"],
     related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
     body: [
       {
@@ -559,26 +559,26 @@ export const liveV2Articles: Article[] = [
       },
       {
         type: "steps",
-        title: "Mark the sections",
+        title: "Mark the song parts",
         items: [
-          "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
-          "Go to step 2, **Details · optional**, and tap **Sections on this track**, under **Tempo map**. The row shows **As written** or the sections marked.",
+          "In the Repertoire, tap the song, then tap **Get ready for Live**.",
+          "On step 5, tap **Song parts on the recording**. The row shows **As written** or the sections marked.",
           "Under **Order**, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.",
           "Under **Add a section**, tap a section's name to add it at the end, for example a chorus the recording plays once more.",
           "Tap **Save**. It is saved on the song straight away.",
         ],
       },
-      { type: "shot", id: "live-v2-track-sections", caption: "Sections on this track: the order the recording plays, Add a section, As written and Save." },
+      { type: "shot", id: "live-v2-track-sections", caption: "Song parts on the recording: the order the recording plays, Add a section, As written and Save." },
       {
         type: "list",
         title: "Good to know",
         items: [
-          "The row is there for a saved song with an uploaded recording and at least two sections.",
+          "The row is there for a song with an uploaded recording and at least two sections.",
           "The sections are marked for one recording. Change the song's recording and they are not used (the row says **Marked on another track**) until you mark them again.",
           "**As written** clears them: the recording plays the song as written.",
-          "The tempo map and bar 1 belong to the recording, so they still apply.",
+          "The tempo changes and bar 1 belong to the recording, so they still apply.",
           "An order the band sets in Live, or **As written** there, wins over the recording's sections. Then the stage manager's device plays no file (see [[live-v2-arrangement]]).",
-          "A recording cut to some sections can't be tapped along in **Sync lines**: use **Bars per line**.",
+          "A recording cut to some sections can't be tapped along in **Lyrics timing**: use **Bars per line**.",
         ],
       },
       {
@@ -586,11 +586,11 @@ export const liveV2Articles: Article[] = [
         rows: [
           {
             role: "admin",
-            text: "Marks the sections in the song form.",
+            text: "Marks the song parts on the song's **Get ready for Live** tab.",
           },
           {
             role: "member",
-            text: "Follows them in Live. There is no **Sections on this track** row.",
+            text: "Follows them in Live. Sees whether the step is done, with **Tell the admin**.",
           },
         ],
       },

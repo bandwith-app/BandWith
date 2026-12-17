@@ -98,8 +98,8 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
 
   // The other tabs too.
   await page.evaluate((el) => el.scrollTo({ top: 0 }));
-  await page.getByRole('tab', { name: app.t('My notes'), exact: true }).click();
+  await page.getByRole('tab', { name: app.t('Just for you'), exact: true }).click();
   await app.settle();
-  expect(await onFold(app, fold), 'on the fold, My notes').toEqual([]);
-  await app.check('song page in Laptop pose, My notes');
+  expect(await onFold(app, fold), 'on the fold, Just for you').toEqual([]);
+  await app.check('song page in Laptop pose, Just for you');
 });

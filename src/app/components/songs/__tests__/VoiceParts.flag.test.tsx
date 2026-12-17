@@ -114,8 +114,8 @@ describe('voice_parts off', () => {
     expect(screen.getByRole('button', { name: 'Mark the voice parts' })).toBeInTheDocument();
   });
 
-  // Add Song (AddSongModal) uses the same hook: pasting "(ooh)" offers nothing while off.
-  it('Add Song: no "Mark the voice parts" offer for pasted lyrics', () => {
+  // The Lyrics & chords sheet uses the same hook: pasting "(ooh)" offers nothing while off.
+  it('Lyrics & chords sheet: no "Mark the voice parts" offer for pasted lyrics', () => {
     const pasted = '# Chorus\nHold the line\n(ooh, yeah)';
     const on = renderHook(() => useVoiceSuggestions(pasted, false));
     expect(on.result.current.length).toBeGreaterThan(0);
