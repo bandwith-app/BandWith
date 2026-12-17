@@ -67,7 +67,8 @@ import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
-import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
+import { bandChatRows } from "@/lib/chatBandRows";
+import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -2161,8 +2162,10 @@ export default function AuthenticatedApp() {
         senderName = chat.last_message.sender.id !== user?.id ? personFirstName(chat.last_message.sender, t("Someone")) : t("You");
       }
 
-      let lastMessageDisplay = chat.last_message?.content || t("No messages yet");
-      if (senderName && chat.last_message?.content) lastMessageDisplay = `${senderName}: ${chat.last_message.content}`;
+      // A message deleted for everyone reads "Message deleted" (B-2), never its old text.
+      const lastText = chat.last_message?.deleted ? t("Message deleted") : chat.last_message?.content;
+      let lastMessageDisplay = lastText || t("No messages yet");
+      if (senderName && lastText) lastMessageDisplay = `${senderName}: ${lastText}`;
 
       // Event chats: the event's kind and day colour the tile (a rehearsal
       // showed as a gig; past events are desaturated, P6).
@@ -2225,8 +2228,15 @@ export default function AuthenticatedApp() {
   const convertedChatsRef = useRef(convertedChats);
   convertedChatsRef.current = convertedChats;
 
+  // B-1: every band's chat is in the list, even before anyone opened it.
+  // Only once the list has loaded (no row flashing in while it loads, none offline).
+  const bandRows = useMemo(
+    () => (chatsLoading || chatsError || isSolo ? [] : bandChatRows(realBands || [], realChats || [], t)),
+    [chatsLoading, chatsError, isSolo, realBands, realChats, locale],
+  );
+
   const filteredChats = useMemo(() => {
-    return convertedChats
+    return [...convertedChats, ...bandRows]
       .filter((c) => {
         const mt = chatFilter === "all" || c.type === chatFilter;
         const ms = !chatSearch.trim() || c.name.toLowerCase().includes(chatSearch.toLowerCase()) || c.lastMessage.toLowerCase().includes(chatSearch.toLowerCase()) || (c.subtitle?.toLowerCase().includes(chatSearch.toLowerCase()) ?? false);
@@ -2237,7 +2247,19 @@ export default function AuthenticatedApp() {
         if (a.unread === 0 && b.unread > 0) return 1;
         return (b.lastMessageAt?.getTime() || 0) - (a.lastMessageAt?.getTime() || 0);
       });
-  }, [convertedChats, chatFilter, chatSearch]);
+  }, [convertedChats, bandRows, chatFilter, chatSearch]);
+
+  /** A band chat row with no chat yet (B-1): open the band's chat, made on the way. */
+  const openBandChat = useCallback(async (c: ChatItem) => {
+    if (!c.openBandId) return;
+    const { data: chat, error } = await createChatService({ type: 'band', name: c.name, band_id: c.openBandId, participant_ids: [] });
+    if (error || !chat) {
+      setSaveToast({ message: chatErrorMessage(error, t('Could not open the band chat.')), type: 'error' });
+      return;
+    }
+    refetchChats?.();
+    setSelectedChat({ ...c, id: uuidToNumericId(chat.id), uuid: chat.id, openBandId: undefined, unread: 0 });
+  }, [refetchChats, t]);
 
   const chatUnreadCounts = useMemo(() => {
     const counts = { all: 0, direct: 0, band: 0, event: 0 };
@@ -4870,7 +4892,7 @@ export default function AuthenticatedApp() {
             />
           )}
           {activeTab === "Chat" && chatTabShown && (
-            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await deleteChatService(c.uuid); if (error) setSaveToast({ message: t('Could not delete the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
+            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
             <EventsView key="events" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string) => {

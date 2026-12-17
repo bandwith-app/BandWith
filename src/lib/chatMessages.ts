@@ -250,7 +250,7 @@ export const newClientId = (): string => {
 };
 
 /** Saved on the server (not a bubble still sending or "Not sent"): only these can be replied to. */
-export const canReplyTo = (m: Message): boolean => !isTemp(m) && !m.failed;
+export const canReplyTo = (m: Message): boolean => !isTemp(m) && !m.failed && !m.deleted;
 
 /** The first words of a message (about 40 characters), for a button's accessible name. */
 export const firstWords = (content: string, max = 40): string => {

@@ -675,10 +675,11 @@ const together: AreaText = {
           items: [
             "Filtre com **TUDO**, **DIRETOS**, **BANDAS** ou **EVENTOS**. Cada filtro mostra o próprio número de não lidas.",
             "As conversas com mensagens não lidas vêm primeiro. Uma linha mostra o nome (“ · Banda” para a conversa da banda), o horário, a última mensagem e o número de não lidas ou os tiques da sua última mensagem.",
+            "Cada banda em que você está tem a conversa da banda na lista desde o início, mesmo antes de alguém escrever (“Diga olá à banda”): toque nela para abrir.",
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
             "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em **Limpar busca** para voltar.",
-            "Deslize uma conversa para a esquerda para excluí-la ([[delete-a-chat]]).",
+            "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
             "Comece uma nova conversa com o + (**Nova conversa**) no alto ([[start-a-chat]]).",
           ],
         },
@@ -710,7 +711,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Em **Chat**, toque no + (**Nova conversa**) no alto.",
-            "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**.",
+            "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
             "Busque e selecione uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
             "Toque no botão embaixo: **Enviar mensagem a …** ou **Abrir conversa …**.",
           ],
@@ -726,8 +727,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIRETOS** lista todos os membros das suas bandas. **EVENTO** lista todos os eventos das bandas que você administra." },
-            { role: "member", text: "**DIRETOS** lista só os **Admins** da banda (“Mensagens diretas são limitadas aos admins da banda.”). **EVENTO** lista só os eventos em que você está e que não recusou." },
+            { role: "admin", text: "**DIRETOS** lista todos os membros das suas bandas. **EVENTO** lista os eventos das bandas que você administra: primeiro os próximos (o mais próximo no topo), depois um botão que mostra os passados." },
+            { role: "member", text: "**DIRETOS** lista os **Admins** da banda: para falar com outro membro, escreva na conversa da banda (**Abrir a conversa da banda**). **EVENTO** lista só os eventos em que você está e que não recusou." },
           ],
         },
       ],
@@ -746,14 +747,14 @@ const together: AreaText = {
           title: "Enviar",
           items: [
             "Abra uma conversa e toque em **Escreva uma mensagem…** embaixo.",
-            "Digite a mensagem e toque em **Enviar mensagem** (ou aperte Enter num teclado).",
+            "Digite a mensagem e toque em **Enviar mensagem**. O campo cresce enquanto você escreve e mantém as quebras de linha, então um endereço ou um repertório colado fica como está. Num teclado, Enter envia e Shift+Enter começa uma nova linha; numa tela de toque, Enter começa uma nova linha.",
           ],
         },
         {
           type: "steps",
           title: "Responder a uma mensagem",
           items: [
-            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
+            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado (ao manter pressionada uma mensagem sua, abre-se um menu: toque em **Responder**). Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
             "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
@@ -762,7 +763,7 @@ const together: AreaText = {
           title: "Mencionar alguém",
           items: [
             "Digite @ e o começo de um nome.",
-            "Toque na pessoa nas sugestões (Enter escolhe a primeira). As menções aparecem em negrito.",
+            "Toque na pessoa nas sugestões (Enter escolhe a primeira). O nome aparece em negrito.",
           ],
         },
         {
@@ -771,9 +772,9 @@ const together: AreaText = {
           items: [
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
-            "As mensagens são só texto: não há anexos, reações, edição nem exclusão de mensagens isoladas.",
+            "As mensagens são texto: ainda não há anexos, reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
-            "Uma menção fica destacada para todos, mas não envia uma notificação extra: todos na conversa já são avisados de cada mensagem.",
+            "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],
         },
         {
@@ -899,39 +900,48 @@ const together: AreaText = {
           text: "Nas conversas da banda e dos eventos, os tiques só mudam quando todos receberam ou leram a mensagem. Quem entrou depois do envio não conta.",
         },
         {
+          type: "steps",
+          title: "Ver quem leu a sua mensagem",
+          items: [
+            "Numa conversa de banda ou de evento, mantenha pressionada uma mensagem sua (com mouse, passe o cursor sobre ela e clique no botão …).",
+            "O menu mostra **Informações da mensagem** com “Lida por {count} de {total}”. Toque nele.",
+            "A folha lista as pessoas em **Lida por**, **Entregue a** e **Ainda não entregue**.",
+          ],
+        },
+        {
           type: "p",
-          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”.",
+          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”: toque nele (ou em **Opções**, depois **Pessoas nesta conversa**) para ver todos na conversa, quem é admin e quem está online. Numa conversa de evento, cada pessoa também mostra a resposta ao gig.",
         },
       ],
     },
     {
       id: "delete-a-chat",
-      title: "Excluir uma conversa",
-      summary: "Tire uma conversa da sua lista e apague mensagens de vez.",
+      title: "Remover uma conversa da sua lista",
+      summary: "Organize sua lista de conversas sem mexer nas mensagens dos outros.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["excluir conversa", "limpar chat", "remover conversa", "apagar mensagens"],
+      keywords: ["excluir conversa", "limpar chat", "remover conversa", "ocultar conversa", "apagar mensagem", "apagar mensagens"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Na lista de conversas, deslize a conversa para a esquerda e toque no botão de excluir. Ou abra a conversa, toque em **Opções** (…) no canto superior direito e depois em **Excluir conversa**.",
-            "Confirme com **Excluir** ou toque em **Cancelar**.",
+            "Na lista de conversas, deslize a conversa para a esquerda e toque em **Remover**. Ou abra a conversa, toque em **Opções** (…) no canto superior direito e depois em **Remover da minha lista**.",
+            "Confirme com **Remover** ou toque em **Cancelar**.",
           ],
         },
         {
           type: "table",
-          head: ["Conversa", "O que é apagado"],
+          head: ["O que você faz", "O que acontece"],
           rows: [
-            ["Conversa direta", "Todas as mensagens, para vocês dois."],
-            ["Conversa da banda ou do evento", "Só as suas mensagens, para todos. Os outros ficam com o resto da conversa."],
+            ["Remover uma conversa da sua lista", "Só a sua lista muda. Todos os outros ficam com todas as mensagens, inclusive as suas."],
+            ["Apagar uma mensagem sua para todos", "Todos na conversa veem “Mensagem apagada” no lugar dela. Só é possível apagar as suas próprias mensagens ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "Não dá para desfazer. A conversa sai da sua lista até chegar uma nova mensagem; aí ela volta só com as mensagens novas.",
+          tone: "tip",
+          text: "Uma conversa removida volta quando alguém escreve, só com as mensagens novas. Apagar uma mensagem para todos não dá para desfazer.",
         },
       ],
     },
@@ -964,6 +974,7 @@ const together: AreaText = {
             "Tocar numa notificação de enquete abre a janela de votação; uma notificação de ensaio abre o ensaio; uma notificação de chat abre a conversa.",
             "Quando você abre o app com uma enquete ou proposta não lida, o BandWith a mostra uma vez num pequeno pop-up.",
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
+            "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
             "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
           ],
@@ -1008,11 +1019,11 @@ const together: AreaText = {
     },
     {
       q: "Posso editar ou excluir uma mensagem, ou enviar uma foto?",
-      a: "Não. As mensagens do chat são só texto. Você pode responder a uma mensagem ou excluir a conversa inteira.",
+      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Editar e enviar fotos não é possível: as mensagens do chat são só texto.",
     },
     {
-      q: "Se eu excluir a conversa da banda, a banda perde a conversa?",
-      a: "Não. Só as suas mensagens são apagadas. Numa conversa direta, todas as mensagens são apagadas para as duas pessoas.",
+      q: "Se eu remover uma conversa da minha lista, os outros perdem a conversa?",
+      a: "Não. Remover uma conversa só a tira da sua lista. Todos os outros ficam com todas as mensagens, inclusive as suas.",
     },
     {
       q: "O que acontece com as mensagens que envio sem conexão?",

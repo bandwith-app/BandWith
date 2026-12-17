@@ -682,10 +682,11 @@ const together: AreaModule = {
           items: [
             'Filter with **ALL**, **DIRECT**, **BANDS** or **EVENTS**. Each filter shows its own unread count.',
             'Chats with unread messages come first. A row shows the name (" · Band" for the band chat), the time, the last message, and either the unread count or the ticks of your own last message.',
+            'Each band you are in has its band chat in the list from the start, even before anyone writes ("Say hi to the band"): tap it to open it.',
             'If you are in two or more bands, a row also shows which band it belongs to.',
             'A green dot on a direct chat means that person is online.',
             'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap **Clear search** to go back.',
-            'Swipe a chat to the left to delete it ([[delete-a-chat]]).',
+            'Swipe a chat to the left and tap **Remove** to take it off your list. Everyone else keeps the conversation ([[delete-a-chat]]).',
             'Start a new chat with the + (**New chat**) at the top ([[start-a-chat]]).',
           ],
         },
@@ -717,7 +718,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'In **Chat**, tap the + (**New chat**) at the top.',
-            'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**.',
+            'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
             'Search and select a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
             'Tap the button at the bottom: **Message {name}** or **Open {name} chat**.',
           ],
@@ -733,8 +734,8 @@ const together: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**DIRECT** lists every member of your bands. **EVENT** lists every event of the bands you run.' },
-            { role: 'member', text: '**DIRECT** lists only the band **Admins** ("Direct messages are limited to band admins."). **EVENT** lists only the events you are on and did not decline.' },
+            { role: 'admin', text: '**DIRECT** lists every member of your bands. **EVENT** lists the events of the bands you run: upcoming ones first (the soonest on top), then a button that shows the past ones.' },
+            { role: 'member', text: '**DIRECT** lists the band **Admins**: to reach another member, write in the band chat (**Open band chat**). **EVENT** lists only the events you are on and did not decline.' },
           ],
         },
       ],
@@ -753,14 +754,14 @@ const together: AreaModule = {
           title: 'Send',
           items: [
             'Open a chat and tap **Write a message…** at the bottom.',
-            'Type your message and tap **Send message** (or press Enter on a keyboard).',
+            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a touch screen, Return starts a new line.',
           ],
         },
         {
           type: 'steps',
           title: 'Reply to one message',
           items: [
-            'On a phone or tablet, swipe the message to the right, or hold its bubble. With a mouse, hover over it and click **Reply to message**.',
+            'On a phone or tablet, swipe the message to the right, or hold its bubble (holding your own message opens a menu: tap **Reply**). With a mouse, hover over it and click **Reply to message**.',
             'The composer shows **Replying to {name}**. Type and send. Tap **Cancel reply** to stop.',
           ],
         },
@@ -769,7 +770,7 @@ const together: AreaModule = {
           title: 'Mention someone',
           items: [
             'Type @ and the start of a name.',
-            'Tap the person in the suggestions (Enter picks the first one). Mentions are shown in bold.',
+            'Tap the person in the suggestions (Enter picks the first one). The name is shown in bold.',
           ],
         },
         {
@@ -778,9 +779,9 @@ const together: AreaModule = {
           items: [
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
-            'Messages are plain text: there are no attachments, reactions, editing or deleting single messages.',
+            'Messages are text: there are no attachments, reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
             'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
-            'A mention is highlighted for everyone but does not send an extra notification: everyone in the chat is notified of each message anyway.',
+            'The person you mention gets a "{name} mentioned you" notification.',
           ],
         },
         {
@@ -906,39 +907,48 @@ const together: AreaModule = {
           text: 'In band and event chats the ticks change only when everyone has received or read the message. People who joined after it was sent do not count.',
         },
         {
+          type: 'steps',
+          title: 'See who read your message',
+          items: [
+            'In a band or event chat, hold your own message (with a mouse, hover over it and click the … button).',
+            'The menu shows **Message info** with "Read by {count} of {total}". Tap it.',
+            'The sheet lists who it was **Read by**, who it was **Delivered to**, and who it is **Not delivered yet**.',
+          ],
+        },
+        {
           type: 'p',
-          text: 'The header of a direct chat shows **Online** or **Offline**. Group chats show "{count} members · {count} online".',
+          text: 'The header of a direct chat shows **Online** or **Offline**. Group chats show "{count} members · {count} online": tap it (or **Options**, then **People in this chat**) to see everyone in the chat, who is an admin and who is online. In an event chat each person also shows their answer to the gig.',
         },
       ],
     },
     {
       id: 'delete-a-chat',
-      title: 'Delete a chat',
-      summary: 'Remove a chat from your list and erase messages for good.',
+      title: 'Remove a chat from your list',
+      summary: 'Tidy your chat list without touching anyone else\'s messages.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['delete conversation', 'clear chat', 'remove chat', 'erase messages'],
+      keywords: ['delete conversation', 'clear chat', 'remove chat', 'hide chat', 'delete message', 'erase messages'],
       related: ['the-chat-inbox'],
       body: [
         {
           type: 'steps',
           items: [
-            'In the chat list, swipe the chat to the left and tap the delete button. Or open the chat, tap **Options** (…) at the top right, then **Delete chat**.',
-            'Confirm with **Delete**, or tap **Cancel**.',
+            'In the chat list, swipe the chat to the left and tap **Remove**. Or open the chat, tap **Options** (…) at the top right, then **Remove from my list**.',
+            'Confirm with **Remove**, or tap **Cancel**.',
           ],
         },
         {
           type: 'table',
-          head: ['Chat', 'What is deleted'],
+          head: ['What you do', 'What happens'],
           rows: [
-            ['Direct chat', 'Every message, for both of you.'],
-            ['Band or event chat', 'Only your own messages, for everyone. The others keep the rest of the conversation.'],
+            ['Remove a chat from your list', 'Only your list changes. Everyone else keeps every message, yours included.'],
+            ['Delete one of your own messages for everyone', 'Everyone in the chat sees "Message deleted" in its place. Only your own messages can be deleted ([[send-and-reply-to-messages]]).'],
           ],
         },
         {
           type: 'note',
-          tone: 'warning',
-          text: 'This cannot be undone. The chat leaves your list until a new message arrives; then it comes back with only the new messages.',
+          tone: 'tip',
+          text: 'A removed chat comes back when someone writes, with only the new messages. Deleting a message for everyone cannot be undone.',
         },
       ],
     },
@@ -971,6 +981,7 @@ const together: AreaModule = {
             'Tapping a poll notification opens the vote sheet; a rehearsal notification opens the rehearsal; a chat notification opens the chat.',
             'When you open the app with an unread poll or proposal, BandWith shows it once in a small pop-up.',
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
+            'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
             'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
@@ -1015,11 +1026,11 @@ const together: AreaModule = {
     },
     {
       q: 'Can I edit or delete one message, or send a photo?',
-      a: 'No. Chat messages are text only. You can reply to a message or delete the whole chat.',
+      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. Editing and photos are not available: chat messages are text only.',
     },
     {
-      q: 'If I delete a band chat, does the band lose the conversation?',
-      a: 'No. Only your own messages are erased. In a direct chat, every message is erased for both people.',
+      q: 'If I remove a chat from my list, do the others lose the conversation?',
+      a: 'No. Removing a chat only takes it off your list. Everyone else keeps every message, yours included.',
     },
     {
       q: 'What happens to messages I send without a connection?',

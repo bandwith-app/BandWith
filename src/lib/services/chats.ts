@@ -155,6 +155,25 @@ export const receiptFor = (
   return 'sent';
 };
 
+/**
+ * UX audit B-6: who read one of my messages, who only got it, who not yet.
+ * Same marks as receiptFor; people who joined after it are left out.
+ */
+export const readersOf = <P extends Pick<ChatParticipant, 'last_read_at' | 'last_delivered_at' | 'joined_at'>>(
+  createdAt: string,
+  others: P[],
+): { read: P[]; delivered: P[]; waiting: P[] } => {
+  const t = new Date(createdAt).getTime();
+  const out = { read: [] as P[], delivered: [] as P[], waiting: [] as P[] };
+  for (const p of others) {
+    if (p.joined_at && new Date(p.joined_at).getTime() > t) continue;
+    if (atOrAfter(p.last_read_at, t)) out.read.push(p);
+    else if (atOrAfter(p.last_delivered_at, t)) out.delivered.push(p);
+    else out.waiting.push(p);
+  }
+  return out;
+};
+
 let lastDeliveredMark = 0;
 
 /** Tell senders that this device has received their messages (server time). */
@@ -1435,44 +1454,41 @@ export const getChatParticipants = async (
   }
 };
 
-export const deleteMessage = async (
-  messageId: string
-): Promise<{ error: Error | null }> => {
+/**
+ * UX audit B-10 (phase 1): "Mute this chat". Only my own row: no device rings
+ * for its messages (send-push reads chat_participants.muted), the bell still
+ * gets them, and a mention still rings.
+ */
+export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ error: Error | null }> => {
   try {
+    const { data: { user } } = await getSafeUser();
+    if (!user) throw new Error('Not signed in');
     const { error } = await supabase
-      .from('messages')
-      .update({
-        deleted: true,
-        deleted_at: new Date().toISOString(),
-      })
-      .eq('id', messageId);
-
+      .from('chat_participants')
+      .update({ muted })
+      .eq('chat_id', chatId)
+      .eq('user_id', user.id);
     if (error) throw error;
-
     return { error: null };
   } catch (error: any) {
     return { error };
   }
 };
 
-export const deleteChat = async (
+/**
+ * "Remove from my list" (UX audit 12-15 · B-2): only my own cut-off moves.
+ * The chat leaves my list and messages up to now no longer load for me;
+ * everyone else keeps every message. A new message brings the chat back
+ * with what was written after. Nothing is erased: erasing for everyone is
+ * one message at a time, my own only (deleteMessageForEveryone).
+ */
+export const removeChatFromList = async (
   chatId: string
 ): Promise<{ error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
 
-    // Erase the history from the database (migration 067): every message of
-    // a direct chat, only your own in a band/event chat. Until 067 is applied
-    // the RPC is missing and only the per-user clear below happens.
-    const { error: rpcError } = await supabase.rpc('bw_delete_chat_history', { p_chat_id: chatId });
-    if (rpcError && !/bw_delete_chat_history|schema cache|does not exist|PGRST202/i.test(rpcError.message || '')) {
-      throw rpcError;
-    }
-
-    // Clear for the current user: the chat leaves the list and messages up
-    // to now never load again (cleared_at is never reset). A new message
-    // brings the chat back with only what was written after.
     const { error: partError } = await supabase
       .from('chat_participants')
       .upsert(
@@ -1491,6 +1507,30 @@ export const deleteChat = async (
   }
 };
 
+/**
+ * Delete one of my own messages for everyone (B-2). The row stays, marked
+ * deleted with its text dropped: replies to it read "Message deleted", and
+ * 192's trigger takes its notification previews with it. Someone else's
+ * message is never touched (sender_id filter here, RLS on the server).
+ */
+export const deleteMessageForEveryone = async (
+  messageId: string
+): Promise<{ error: Error | null }> => {
+  try {
+    const { data: { user } } = await getSafeUser();
+    if (!user) throw new Error('Not authenticated');
+    const { error } = await supabase
+      .from('messages')
+      .update({ deleted: true, deleted_at: new Date().toISOString(), content: '' })
+      .eq('id', messageId)
+      .eq('sender_id', user.id);
+    if (error) throw error;
+    return { error: null };
+  } catch (error: any) {
+    return { error };
+  }
+};
+
 // ============================================
 // REALTIME SUBSCRIPTION
 // ============================================
@@ -1501,12 +1541,24 @@ export const subscribeToChat = (
   options?: {
     /** Every status the channel reports: 'SUBSCRIBED' once joined (again after a drop), others when down. */
     onStatus?: (status: string) => void;
+    /** A message in this chat was deleted for everyone (B-2): its id. */
+    onDeleted?: (messageId: string) => void;
   }
 ) => {
   console.log('[subscribeToChat] Subscribing to chat:', chatId);
   
-  const channel = supabase
-    .channel(`chat-${chatId}`)
+  let channel = supabase.channel(`chat-${chatId}`);
+  if (options?.onDeleted) {
+    const onDeleted = options.onDeleted;
+    channel = channel.on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}` },
+      (payload: { new?: { id?: string; deleted?: boolean } }) => {
+        if (payload.new?.deleted && payload.new.id) onDeleted(payload.new.id);
+      }
+    );
+  }
+  channel = channel
     .on(
       'postgres_changes',
       {
