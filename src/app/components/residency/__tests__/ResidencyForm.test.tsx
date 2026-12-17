@@ -68,6 +68,16 @@ describe('ResidencyForm', () => {
     ]);
   });
 
+  it('hands the created lineup back, so the band’s usual lineup learns from it', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, error: null });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={onCreated} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1' }), ['u-ada', 'u-marta']);
+  });
+
   it('tells the wizard what it will create, for the live preview', () => {
     const onPreview = vi.fn();
     render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} onPreview={onPreview} />);

@@ -46,12 +46,6 @@ const ALLOWED: { file: string | RegExp; line: RegExp; why: string }[] = [
   { file: 'src/lib/songListImport.ts', line: /const BULLET = /, why: 'parses bullets in pasted song lists' },
   { file: 'src/app/components/notifications/NotificationDetailModal.tsx', line: /\.replace\(/, why: 'strips a leading emoji from old notification titles' },
   { file: 'src/app/AuthenticatedApp.tsx', line: /\.replace\("💬 ", ""\)/, why: 'strips the emoji old chat pushes carry in their title' },
-  // TEMPORARY (12-15): the fix-comms session is rewriting this link; the sweep's last PR removes these two.
-  { file: 'src/app/components/onboarding/JoinerNoInvites.tsx', line: /t\('Or create your own band →'\)/, why: 'sign-up link, being replaced in flight' },
-  { file: /^src\/lib\/i18n\/locales\/\w+\.ts$/, line: /^\s*"Or create your own band →":/, why: 'its translations, being replaced in flight' },
-  // TEMPORARY (12-15): the quote-client-choice session is rewriting these two; the sweep's last PR removes them.
-  { file: 'src/quote.ts', line: /const arrow = \(\) => h\('span', \{ class: 'arrow'/, why: 'quote page ↗, being replaced in flight' },
-  { file: 'src/quote.ts', line: /state === 'done' \? h\('span', \{ 'aria-hidden': 'true' \}, ' ✓'\)/, why: 'quote step ✓, being replaced in flight' },
 ];
 
 const SKIP_FILE = /(__tests__|\.test\.|\.spec\.|\.d\.ts$)/;

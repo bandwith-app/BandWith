@@ -1,0 +1,108 @@
+/**
+ * Song editor redesign (12-15): one way to add a song, shared by the quick
+ * add sheet, the song picker and the repertoire. The picker used to skip the
+ * duplicate check, the catalogue source and the band notification.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const db = vi.hoisted(() => ({ existing: [] as Array<{ title: string; artist: string | null }> }));
+vi.mock('@/lib/supabase', () => {
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    or: () => chain,
+    ilike: async () => ({ data: db.existing, error: null }),
+  };
+  return { supabase: { from: () => chain } };
+});
+const svc = vi.hoisted(() => ({
+  createSong: vi.fn(async (row: Record<string, unknown>) => ({ data: { id: 'new', ...row }, error: null as Error | null })),
+  notifySongAdded: vi.fn(async () => ({ error: null })),
+  uploadSongFile: vi.fn(async (..._a: unknown[]) => ({ ref: 'song-files/b1/rec.mp3', kind: 'audio', error: null }) as { ref: string | null; kind: string | null; error: Error | null }),
+  removeSongFiles: vi.fn(async (..._a: unknown[]) => {}),
+}));
+vi.mock('@/lib/services/songs', () => ({ createSong: svc.createSong, NOT_ARCHIVED: 'x' }));
+vi.mock('@/lib/services/notifications', () => ({ notifySongAdded: svc.notifySongAdded }));
+vi.mock('@/lib/services/songFiles', () => ({
+  uploadSongFile: svc.uploadSongFile,
+  removeSongFiles: svc.removeSongFiles,
+  safeHttpsUrl: (u?: string | null) => (u && /^https:\/\//.test(u.trim()) ? u.trim() : undefined),
+}));
+
+import { quickAddSong, linkFields, type QuickAddInput } from '../quickAddSong';
+
+const base: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', byName: 'Ana', title: 'Hudson River Blues', artist: 'Velvet Static' };
+
+beforeEach(() => {
+  db.existing = [];
+  svc.createSong.mockClear();
+  svc.notifySongAdded.mockClear();
+  svc.uploadSongFile.mockClear();
+  svc.removeSongFiles.mockClear();
+});
+
+describe('quickAddSong', () => {
+  it('stops once at a song already in the library, and adds a copy when asked again', async () => {
+    db.existing = [{ title: 'Hudson River Blues', artist: 'Velvet Static' }];
+    const first = await quickAddSong(base);
+    expect(first.duplicateOf).toBe('Hudson River Blues');
+    expect(svc.createSong).not.toHaveBeenCalled();
+    const again = await quickAddSong({ ...base, allowDuplicate: true });
+    expect(again.song?.id).toBe('new');
+  });
+
+  it('an admin picks Ready or Learning; the band is told', async () => {
+    const { song } = await quickAddSong({ ...base, status: 'learning', key: 'Bb', bpm: '96', durationSeconds: 210 });
+    expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning', key: 'Bb', bpm: 96, duration_seconds: 210, source: 'manual', band_id: 'b1' }));
+    expect(song).toBeTruthy();
+    expect(svc.notifySongAdded).toHaveBeenCalledWith('b1', expect.objectContaining({ id: 'new', title: 'Hudson River Blues' }), expect.objectContaining({ suggested: false, byName: 'Ana' }));
+  });
+
+  it('a member suggests: status suggested, no band notice (the server tells the admins)', async () => {
+    await quickAddSong({ ...base, isAdmin: false, status: 'ready' });
+    expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ status: 'suggested' }));
+    expect(svc.notifySongAdded).not.toHaveBeenCalled();
+  });
+
+  it('a catalogue pick kept as picked is saved as catalog', async () => {
+    await quickAddSong({ ...base, title: 'Superstition', artist: 'Stevie Wonder', catalog: { title: 'Superstition', artist: 'Stevie Wonder' } });
+    expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ source: 'catalog' }));
+  });
+
+  it('uploads the recording, in the member’s own folder for a suggestion', async () => {
+    const file = new File(['x'], 'rec.mp3', { type: 'audio/mpeg' });
+    await quickAddSong({ ...base, isAdmin: false, recording: file });
+    expect(svc.uploadSongFile).toHaveBeenCalledWith('b1', file, { suggestedBy: 'u1' });
+    expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ audio_url: 'song-files/b1/rec.mp3' }));
+  });
+
+  it('removes the upload again when the song is not saved', async () => {
+    svc.createSong.mockResolvedValueOnce({ data: null as never, error: new Error('offline') });
+    const file = new File(['x'], 'rec.mp3', { type: 'audio/mpeg' });
+    const res = await quickAddSong({ ...base, recording: file });
+    expect(res.error).toBeTruthy();
+    expect(svc.removeSongFiles).toHaveBeenCalledWith(['song-files/b1/rec.mp3']);
+  });
+
+  it('keeps imported lyrics and chord chart', async () => {
+    await quickAddSong({ ...base, lyrics: '# Verse\n[C]Hello there\n\n\n', chordChart: { title: 'X', composer: '', key: 'C', bars: [] } as never });
+    const row = svc.createSong.mock.calls[0][0];
+    expect(row.lyrics).toMatch(/Hello there$/);
+    expect(row.chord_chart).toBeTruthy();
+  });
+
+  it('refuses a link that is not https', async () => {
+    const res = await quickAddSong({ ...base, link: 'http://example.com/a.mp3' });
+    expect(res.error).toBeTruthy();
+    expect(svc.createSong).not.toHaveBeenCalled();
+  });
+});
+
+describe('linkFields', () => {
+  it('sorts a link into Spotify, YouTube or a recording link', () => {
+    expect(linkFields('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC')).toEqual({ spotify_id: '4uLU6hMCjMI75M1A2tKUQC' });
+    expect(linkFields('https://youtu.be/abc')).toEqual({ youtube_url: 'https://youtu.be/abc' });
+    expect(linkFields('https://example.com/demo.mp3')).toEqual({ audio_url: 'https://example.com/demo.mp3' });
+    expect(linkFields('javascript:alert(1)')).toEqual({});
+  });
+});

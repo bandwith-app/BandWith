@@ -784,8 +784,14 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
             >
               <p className="bw-body-md text-muted-foreground">{stepInfo.subtitle}</p>
 
-              {/* Duration: minutes : seconds (numeric pads have no colon key) */}
-              <DurationField min={durMin} sec={durSec} onMin={setDurMin} onSec={setDurSec} />
+              {/* Duration: one field, 3:30 or 330 (the shared DurationField). */}
+              <DurationField
+                seconds={durMin || durSec ? (parseInt(durMin || '0', 10) || 0) * 60 + Math.min(59, parseInt(durSec || '0', 10) || 0) : undefined}
+                onChange={(s) => {
+                  setDurMin(s ? String(Math.floor(s / 60)) : '');
+                  setDurSec(s ? String(s % 60) : '');
+                }}
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <PillField label="BPM" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={bpm} onChange={(e) => setBpm(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="120" />

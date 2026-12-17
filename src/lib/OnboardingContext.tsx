@@ -1,3 +1,4 @@
+import type { SongChart } from '@/lib/ireal';
 import React, {
   createContext,
   useContext,
@@ -109,6 +110,9 @@ export interface OnboardingSong {
   genre?: string;
   /** 'catalog': picked from the built-in list (P5). */
   source?: 'manual' | 'spotify' | 'apple' | 'import' | 'catalog';
+  /** Imported from iReal Pro (song editor redesign, 12-15): kept on the song. */
+  chordChart?: SongChart;
+  lyrics?: string;
 }
 
 /** songs.source (199) for a song added during onboarding. */
@@ -552,6 +556,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
             key: song.key,
             genre: song.genre,
             source: onboardingSongSource(song.source),
+            ...(song.chordChart ? { chord_chart: song.chordChart } : {}),
+            ...(song.lyrics ? { lyrics: song.lyrics } : {}),
           },
         ]);
         if (error) {
@@ -848,6 +854,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           key: song.key,
           genre: song.genre,
           source: onboardingSongSource(song.source),
+          ...(song.chordChart ? { chord_chart: song.chordChart } : {}),
+          ...(song.lyrics ? { lyrics: song.lyrics } : {}),
         },
       ]);
     }
