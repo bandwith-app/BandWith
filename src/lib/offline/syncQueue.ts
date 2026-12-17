@@ -305,7 +305,9 @@ export const enqueueMutation = async (
     let current = (await readQueue(key)) || [];
     // A second answer to the same invite replaces the first: only the
     // latest is sent (C-14).
-    if (type === 'rsvp') current = current.filter((m) => !(m.type === 'rsvp' && m.payload?.membershipId === payload?.membershipId));
+    // An answer from the inbox has no membership row yet (found when sent): it is the event's.
+    const rsvpKey = (p: any) => (p?.membershipId ? `m:${p.membershipId}` : `e:${p?.eventId}`);
+    if (type === 'rsvp') current = current.filter((m) => !(m.type === 'rsvp' && rsvpKey(m.payload) === rsvpKey(payload)));
     current.push(newMutation);
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
@@ -441,7 +443,16 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       const moved = when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
       if (moved) return { ok: false, error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }), refused: true };
     }
-    const { data, error } = await eventsService.respondToEventInvite(membershipId, status);
+    // An answer given offline from the inbox: its row is found now (Codex audit 12-17, 04 #8).
+    let rowId = membershipId;
+    if (!rowId) {
+      if (!eventId || !owner) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
+      const row = await eventsService.getUserEventMembership(eventId, owner);
+      if (row.error) return { ok: false, error: row.error, refused: !isTransientSyncError(row.error) };
+      if (!row.data?.id) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
+      rowId = row.data.id;
+    }
+    const { data, error } = await eventsService.respondToEventInvite(rowId, status);
     if (!error && data) return { ok: true };
     // No row came back: the member is no longer on the event (or it was deleted).
     return { ok: false, error: error || new Error('BW_RSVP_REFUSED'), refused: !error || !isTransientSyncError(error) };

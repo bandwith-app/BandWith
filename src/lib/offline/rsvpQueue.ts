@@ -55,6 +55,13 @@ export const sendOrQueueRsvp = async ({
   return { kind: 'refused', error: error || new Error('BW_RSVP_REFUSED') };
 };
 
+/**
+ * The user's answer from the inbox with no signal (Codex audit 12-17, 04 #8): the phone has no
+ * membership row for it, so it is kept by event and its row is found when it is sent.
+ */
+export const queueOwnInviteAnswer = ({ status, meta }: { status: QueuedRsvp['status']; meta: RsvpMeta }): Promise<RsvpOutcome> =>
+  queue('', status, meta);
+
 /** Invite answers waiting on this phone for signal, oldest first. */
 export const pendingRsvps = async (): Promise<QueuedRsvp[]> =>
   (await getPendingMutations()).filter((m) => m.type === 'rsvp').map((m) => m.payload as QueuedRsvp);
