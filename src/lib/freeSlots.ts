@@ -45,6 +45,8 @@ export interface MemberCommitment {
   answer?: string | null;
   /** recurrence_rule.skip_dates: dates of a repeating rehearsal deleted on their own (#297). */
   skip_dates?: string[] | null;
+  /** A day the member marked busy (248): busy all day, and from its midnight for the night before (261). */
+  busy_day?: boolean;
 }
 
 const NOT_BUSY_EVENT = new Set(['cancelled', 'canceled', 'quote', 'quoted']);
@@ -81,7 +83,7 @@ const ymdAdd = (ymd: string, days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** Same rules as bw_band_free_slots (095). */
+/** Same rules as bw_band_free_slots (095, 248, 261). */
 export function freeSlotsFromRows(
   memberIds: string[],
   commitments: MemberCommitment[],
@@ -108,6 +110,14 @@ export function freeSlotsFromRows(
       if (s != null) e = e == null ? s + 180 : e <= s ? e + 1440 : e;
       return { user: c.user_id, day: c.event_date, s, e };
     });
+  // 261 (Codex audit 12-17 01 #12): a marked day is busy from its midnight, so
+  // a window of the day before that runs past midnight meets it (minutes
+  // 1440–2880 of the day before); the day before as a whole doesn't take it.
+  for (const c of commitments) {
+    if (!c.busy_day || !inBand.has(c.user_id)) continue;
+    const eve = ymdAdd(c.event_date, -1);
+    if (eve >= q.from && eve <= q.to) busyRows.push({ user: c.user_id, day: eve, s: 1440, e: 2880 });
+  }
 
   const out: FreeSlotRow[] = [];
   for (let day = q.from, i = 0; day <= q.to && i < 64; day = ymdAdd(day, 1), i++) {
@@ -118,7 +128,7 @@ export function freeSlotsFromRows(
     for (const [from, to] of slots) {
       const busy = new Set(
         dayBusy
-          .filter(b => from == null || to == null || b.s == null || (b.s < to && from < (b.e as number)))
+          .filter(b => (from == null || to == null ? b.s == null || b.s < 1440 : b.s == null || (b.s < to && from < (b.e as number))))
           .map(b => b.user),
       );
       out.push({ day, slotStart: from == null ? null : fromMinutes(from), free: total - busy.size, total });

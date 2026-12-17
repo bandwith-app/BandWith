@@ -45,6 +45,9 @@ export const isSharesLocked = (err: unknown): boolean => !!err && (err as { code
 /** The payout was sent less than 30 days ago: an admin cannot close it yet (221). */
 export const TOO_EARLY_TO_CLOSE = 'BW222';
 export const isTooEarlyToClose = (err: unknown): boolean => !!err && (err as { code?: string }).code === TOO_EARLY_TO_CLOSE;
+/** The musician flagged this payout as not arrived: it can't be closed as paid (261, Codex audit 12-17 02 #5). */
+export const PAYOUT_FLAGGED_MISSING = 'BW223';
+export const isPayoutFlaggedMissing = (err: unknown): boolean => !!err && (err as { code?: string }).code === PAYOUT_FLAGGED_MISSING;
 const coded = (error: { message?: string; code?: string }): Error => Object.assign(new Error(error.message || ''), { code: error.code });
 
 /** A payout row as the write functions return it. */

@@ -34,6 +34,7 @@ vi.mock('@/lib/services/payouts', () => ({
   closeUnconfirmedPayout: db.close,
   isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
   isTooEarlyToClose: (e: { code?: string } | null) => e?.code === 'BW222',
+  isPayoutFlaggedMissing: (e: { code?: string } | null) => e?.code === 'BW223',
 }));
 
 import { useEventMembers } from '../useEventMembers';
@@ -248,6 +249,22 @@ describe('useEventMembers: sent, received, locked (221)', () => {
     });
     expect(result.current.members![0].receivedAt).toBeNull();
     expect(result.current.markError).toMatch(/connection/);
+  });
+
+  // Codex audit 12-17 (02 #5), migration 261: the server refuses to close a
+  // payout the musician flagged as not arrived (BW223).
+  it('flagged as not arrived: the payout stays open and the reason is in words', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.close.mockResolvedValue({ data: null, error: Object.assign(new Error('The musician says this payout has not arrived'), { code: 'BW223' }) });
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.closeUnconfirmed('u-1');
+    });
+    expect(ok).toBe(false);
+    expect(result.current.members![0].receivedAt).toBeNull();
+    expect(result.current.markError).toBe('The musician says this payout hasn’t arrived. Send it again before you close it.');
   });
 
   it('a payout closed by an admin loads as closed by an admin', async () => {

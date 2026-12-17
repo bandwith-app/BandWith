@@ -9,12 +9,18 @@
 // notice is written and a Free admin can't hand over.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node member_pay_handover.pglite.mjs <repo> [254-file]
+//
+// Then 261's bw_close_unconfirmed_payout over 221's (Codex audit 12-17, 02 #5):
+// a payout the musician flagged as not arrived can't be closed as paid.
+// With /dev/null as a fourth argument (after the 254 file) 261 is not loaded
+// and that check fails.
 //   node member_pay_handover.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/254_member_pay_and_admin_handover.sql`;
+const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
 const migration = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function's definition as its migration writes it ($$ or $function$ bodies). */
 const fnFrom = (file, name) => {
@@ -202,6 +208,40 @@ ok(r.rows?.[0]?.flagged_at === null && r.rows[0].paid_by === MIKE, 'a payout mar
 await tryAs(MIKE, 'SELECT public.bw_unpay_member($1, $2)', [WEDDING, JONAH]);
 r = await tryAs(JONAH, 'SELECT * FROM public.bw_payout_notes($1)', [[WEDDING]]);
 ok(r.rows?.[0]?.paid_by === null, 'unmarked: the sender goes');
+
+// ── 261: a flagged payout can't be closed as paid ──
+{
+  await db.exec('RESET ROLE;');
+  await db.exec(fnFrom('221_payouts_confirmed.sql', 'bw_close_unconfirmed_payout'));
+  const src = readFileSync(F261, 'utf8');
+  const at = src.indexOf('CREATE OR REPLACE FUNCTION public.bw_close_unconfirmed_payout(');
+  if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n$$;', at) + 4));
+  await db.exec('GRANT EXECUTE ON FUNCTION public.bw_close_unconfirmed_payout(uuid, uuid) TO authenticated;');
+  const receipt = async () => (await db.query(`SELECT confirmed_by FROM public.payout_receipts WHERE event_id = $1 AND user_id = $2`, [WEDDING, JONAH])).rows;
+  // Mike sent Jonah's share 40 days ago; Jonah says it never arrived.
+  await tryAs(MIKE, 'SELECT public.bw_pay_member($1, $2)', [WEDDING, JONAH]);
+  await db.exec(`RESET ROLE; UPDATE public.event_members SET paid_at = now() - interval '40 days' WHERE event_id = '${WEDDING}' AND user_id = '${JONAH}';`);
+  await tryAs(JONAH, 'SELECT public.bw_flag_payout($1)', [WEDDING]);
+  r = await tryAs(MIKE, 'SELECT * FROM public.bw_close_unconfirmed_payout($1, $2)', [WEDDING, JONAH]);
+  await db.exec('RESET ROLE;');
+  ok(/has not arrived/.test(r.error ?? '') && (await receipt()).length === 0,
+    `261: a payout flagged as not arrived is not closed (${r.error ?? 'closed'}, receipts ${(await receipt()).length})`);
+  // A new payout clears the flag (254); 30 days on, it can be closed.
+  await tryAs(MIKE, 'SELECT public.bw_unpay_member($1, $2)', [WEDDING, JONAH]);
+  await tryAs(MIKE, 'SELECT public.bw_pay_member($1, $2)', [WEDDING, JONAH]);
+  await db.exec(`RESET ROLE; UPDATE public.event_members SET paid_at = now() - interval '40 days' WHERE event_id = '${WEDDING}' AND user_id = '${JONAH}';`);
+  r = await tryAs(MIKE, 'SELECT * FROM public.bw_close_unconfirmed_payout($1, $2)', [WEDDING, JONAH]);
+  await db.exec('RESET ROLE;');
+  const closed = await receipt();
+  ok(!r.error && closed.length === 1 && closed[0].confirmed_by === MIKE, `261: with no flag it closes as before (${r.error ?? 'ok'})`);
+  r = await tryAs(MARTA, 'SELECT * FROM public.bw_close_unconfirmed_payout($1, $2)', [WEDDING, JONAH]);
+  await db.exec('RESET ROLE;');
+  ok(!!r.error, '261: still admins only');
+  // Back as it was for the checks below.
+  await db.exec(`DELETE FROM public.payout_receipts WHERE event_id = '${WEDDING}' AND user_id = '${JONAH}';`);
+  await tryAs(MIKE, 'SELECT public.bw_unpay_member($1, $2)', [WEDDING, JONAH]);
+  await db.exec('RESET ROLE;');
+}
 
 // A client's own transaction, several statements (BEGIN … COMMIT), as that user.
 const txAs = async (user, sql) => {

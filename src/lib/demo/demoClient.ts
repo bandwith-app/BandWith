@@ -1851,7 +1851,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         })),
         ...table('demo_member_busy').map((b) => ({ ...b, user_id: String(b.user_id), event_date: String(b.event_date), answer: null })),
         // A day a member marked busy (248): busy all day.
-        ...table('member_busy_days').map((b) => ({ user_id: String(b.user_id), event_date: String(b.day), start_time: null, end_time: null, answer: null })),
+        ...table('member_busy_days').map((b) => ({ user_id: String(b.user_id), event_date: String(b.day), start_time: null, end_time: null, answer: null, busy_day: true })),
       ];
       data = freeSlotsFromRows(ids, commitments, {
         from: String(args.p_from ?? ''), to: String(args.p_to ?? ''), start: args.p_start ?? null, end: args.p_end ?? null,

@@ -22,6 +22,12 @@ export interface ClientQuoteOption {
    */
   id?: string;
   choice?: ClientQuoteChoice;
+  /**
+   * 261 (Codex audit 12-17 02 #3): the stored numbers (quotes.options) this
+   * option was made from. The server accepts the option only while they are
+   * still the stored ones; other numbers stored = this page is behind. Not shown.
+   */
+  src?: { grossFee: number; discountPercent: number; vatRate: number; depositPercentage?: number };
 }
 
 /** 245: one option as the quote it becomes once accepted (the server copies these keys onto the final version). */
