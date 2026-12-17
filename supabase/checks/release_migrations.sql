@@ -281,6 +281,8 @@ marker(m, f, txt) AS (VALUES
   ('259', 'bw_trg_event_reask', 'v_today date := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;'),
   ('259', 'bw_trg_stage_manager_notify', 'IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;'),
   ('259', 'bw_series_add_nights', 'WHERE m.series_id = p_series AND public.bw_is_band_member(s.band_id, m.user_id);'),
+  ('260', 'bw_create_gig_series', 'INSERT INTO gig_series_requests (request_id, user_id, result) VALUES (p_request_id, auth.uid(), v_done);'),
+  ('260', 'bw_extend_gig_series', 'IF (v_done ? ''first'') OR (v_done ->> ''series_id'') IS DISTINCT FROM s.id::text THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -357,7 +359,8 @@ source(m, pr) AS (VALUES
   ('252', '#634'),
   ('256', '#639'),
   ('262', '#691'),
-  ('259', '#682')
+  ('259', '#682'),
+  ('260', '#684')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -685,7 +688,15 @@ FROM (VALUES
   -- 259 (audit 12-17): the band's today in 257 / 258's triggers; a residency's nights only for who is still in the band.
   ('259', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_reask_moved' AND strpos(src, 'bw_band_time_zone(v_one.band_id)') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_invite' AND strpos(src, 'AND public.bw_is_band_member(s.band_id, gm.user_id) LOOP') > 0),
-          'bw_trg_event_reask, bw_trg_event_reask_moved, bw_trg_stage_manager_notify read the band''s today; bw_series_add_nights, bw_series_invite skip former members')
+          'bw_trg_event_reask, bw_trg_event_reask_moved, bw_trg_stage_manager_notify read the band''s today; bw_series_add_nights, bw_series_invite skip former members'),
+  -- 260 (audit 12-17): a residency is created, or extended, once per request id; the old signatures are gone.
+  ('260', to_regclass('public.gig_series_requests') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_gig_series_request_done')
+          AND (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+                AND p.proname IN ('bw_create_gig_series', 'bw_extend_gig_series')) = 2
+          AND (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+                AND p.proname IN ('bw_create_gig_series', 'bw_extend_gig_series') AND 'p_request_id' = ANY (p.proargnames)) = 2,
+          'table gig_series_requests, function bw_gig_series_request_done; bw_create_gig_series and bw_extend_gig_series take p_request_id, one signature each')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

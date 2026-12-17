@@ -41,6 +41,7 @@ import {
 } from '@/lib/services/residency';
 import { todayLocal } from '@/lib/dates';
 import { useSystemBack } from '@/lib/backStack';
+import { useRequestId } from '@/lib/useRequestId';
 
 export interface ResidencyScreenProps {
   seriesId: string;
@@ -274,8 +275,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           today={today}
           venue={s.venue_name}
           onClose={() => setSheet(null)}
-          onConfirm={async (until) => {
-            const r = await extendResidency(s.id, until);
+          onConfirm={async (until, requestId) => {
+            const r = await extendResidency(s.id, until, requestId);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
             onNotify?.(t('{n} nights added. The lineup gets one invite.', { n: r.data?.nights ?? 0 }));
@@ -504,9 +505,11 @@ const ExtendSheet: React.FC<{
   today: string;
   venue: string | null;
   onClose: () => void;
-  onConfirm: (until: { endDate?: string | null; count?: number | null }) => Promise<string | null>;
+  /** `requestId` (260): the same on a retry, so the nights are added once. */
+  onConfirm: (until: { endDate?: string | null; count?: number | null }, requestId: string) => Promise<string | null>;
 }> = ({ weekdays, lastNight, today, venue, onClose, onConfirm }) => {
   const t = useT();
+  const requestId = useRequestId();
   const [mode, setMode] = useState<'date' | 'count'>('count');
   const [until, setUntil] = useState('');
   const [count, setCount] = useState('8');
@@ -528,7 +531,7 @@ const ExtendSheet: React.FC<{
           {ext.error ? residencyErrorText(ext.error) : residencySummary(ext.dates, weekdays, venue)}
         </p>
         {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-        <PillButton loading={busy} disabled={!!ext.error} onClick={async () => { setBusy(true); setError(await onConfirm(target)); setBusy(false); }}>
+        <PillButton loading={busy} disabled={!!ext.error} onClick={async () => { setBusy(true); setError(await onConfirm(target, requestId(JSON.stringify(target)))); setBusy(false); }}>
           {ext.dates.length ? t('Add {n} nights', { n: ext.dates.length }) : t('Extend')}
         </PillButton>
       </div>
