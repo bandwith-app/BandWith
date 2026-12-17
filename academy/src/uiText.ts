@@ -82,6 +82,8 @@ const IT: Dict = {
   'On your device': 'Sul tuo dispositivo',
   // Icons inside guide text (./inlineIcons)
   Close: 'Chiudi',
+  'Move to another set': 'Sposta in un altro set',
+  'Show controls': 'Mostra i comandi',
   Accept: 'Accetta',
   Refresh: 'Aggiorna',
   Play: 'Riproduci',
@@ -161,6 +163,8 @@ const ES: Dict = {
   'On your device': 'En tu dispositivo',
   // Icons inside guide text (./inlineIcons)
   Close: 'Cerrar',
+  'Move to another set': 'Mover a otro set',
+  'Show controls': 'Mostrar controles',
   Accept: 'Aceptar',
   Refresh: 'Actualizar',
   Play: 'Reproducir',
@@ -240,6 +244,8 @@ const FR: Dict = {
   'On your device': 'Sur ton appareil',
   // Icons inside guide text (./inlineIcons)
   Close: 'Fermer',
+  'Move to another set': 'Déplacer vers un autre set',
+  'Show controls': 'Afficher les commandes',
   Accept: 'Accepter',
   Refresh: 'Actualiser',
   Play: 'Lire',
@@ -319,6 +325,8 @@ const DE: Dict = {
   'On your device': 'Auf deinem Gerät',
   // Icons inside guide text (./inlineIcons)
   Close: 'Schließen',
+  'Move to another set': 'In ein anderes Set verschieben',
+  'Show controls': 'Steuerung anzeigen',
   Accept: 'Übernehmen',
   Refresh: 'Aktualisieren',
   Play: 'Abspielen',
@@ -398,6 +406,8 @@ const PT: Dict = {
   'On your device': 'No seu dispositivo',
   // Icons inside guide text (./inlineIcons)
   Close: 'Fechar',
+  'Move to another set': 'Mover para outro set',
+  'Show controls': 'Mostrar controles',
   Accept: 'Aceitar',
   Refresh: 'Atualizar',
   Play: 'Reproduzir',

@@ -613,7 +613,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Edit',
           items: [
-            'Open the quote and tap **Edit quote** (or **Options** → **Edit quote** on its calendar event).',
+            'Open the quote and tap **Edit quote** (or **Options** › **Edit quote** on its calendar event).',
             'Open the sections you need: **Client & occasion**, **Date & venue**, **Lineup & extra sets**, **Pricing, logistics & billing**, **Proposal options & terms**.',
             'Tap **Save**, or **Save & share** to send it right away.',
           ],

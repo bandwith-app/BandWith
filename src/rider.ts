@@ -10,6 +10,7 @@ import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits'
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
+import { iconNode } from './app/components/icons/glyphs';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -176,7 +177,7 @@ function headerCard(v: View, st: StageData) {
           h('div', { class: 'mute' }, [info?.contactRole, info?.contactPhone].filter(Boolean).join(' · ')),
         ),
         info?.contactPhone
-          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, fill(S.call, { name: '' }).trim() || '☎')
+          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, iconNode('phone', { className: 'arrow', size: 18 }), fill(S.call, { name: '' }).trim() || null)
           : null,
       )
     : null;
@@ -367,7 +368,7 @@ function answerCard(v: View): HTMLElement | null {
           h(
             'div',
             { class: 'stack' },
-            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; draw(); } }, S.changeAnswer, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→')),
+            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; draw(); } }, S.changeAnswer, iconNode('arrowRight', { className: 'arrow' })),
             h('p', { class: 'note' }, S.changeUntil),
           ),
         );
@@ -387,7 +388,7 @@ function answerCard(v: View): HTMLElement | null {
           onclick: () => { choice = a; draw(); },
         },
         label,
-        h('span', { class: 'arrow', 'aria-hidden': 'true' }, a === 'ok' ? '✓' : '✎'),
+        iconNode(a === 'ok' ? 'check' : 'pencil', { className: 'arrow' }),
       );
     const changed = staleNotice ? S.riderStale : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
     card.append(
@@ -409,7 +410,7 @@ function answerCard(v: View): HTMLElement | null {
     const note = h('textarea', { maxlength: '1000', rows: '3' });
     note.value = draft.note;
     note.addEventListener('input', () => { draft.note = note.value; });
-    const send = h('button', { class: 'btn', type: 'submit', ...(busy ? { disabled: '' } : {}) }, busy ? S.sending : S.send, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'));
+    const send = h('button', { class: 'btn', type: 'submit', ...(busy ? { disabled: '' } : {}) }, busy ? S.sending : S.send, iconNode('arrowRight', { className: 'arrow' }));
     const submit = async (e: Event) => {
       e.preventDefault();
       if (busy || !choice) return;
@@ -464,7 +465,7 @@ function answerCard(v: View): HTMLElement | null {
           'div',
           { class: 'stack' },
           send,
-          h('button', { class: 'btn light', type: 'button', onclick: () => { choice = null; editing = !given; draw(); } }, S.cancel, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '×')),
+          h('button', { class: 'btn light', type: 'button', onclick: () => { choice = null; editing = !given; draw(); } }, S.cancel, iconNode('x', { className: 'arrow' })),
         ),
       ),
     );
@@ -478,7 +479,7 @@ function render(v: View | null, offline = false) {
   if (offline) {
     const card = simpleCard('BandWith', S.offlineTitle, S.offlineBody);
     card.append(
-      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↻'))),
+      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, iconNode('rotateCw', { className: 'arrow' }))),
     );
     app.append(card);
     return;
@@ -498,7 +499,7 @@ function render(v: View | null, offline = false) {
   if (answer) app.append(answer);
   const status = h('p', { class: 'note', role: 'status' });
   const button = (label: string, onclick: () => void, lime = false) =>
-    h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'));
+    h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, iconNode('arrowDown', { className: 'arrow' }));
   app.append(
     h(
       'div',
