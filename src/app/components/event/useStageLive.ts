@@ -229,6 +229,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setStandbyState(on);
   }, []);
   const leads = isLeader && !standby;
+  /** "Leads now", for handlers set up once (presence): an admin on standby may lead but doesn't. */
+  const leadsRef = useRef(leads);
+  leadsRef.current = leads;
   const canEdit = leads && (canEditOpt ?? true);
   /** First names on the channel by client id (presence and the leader's beat, C-4). */
   const [names, setNames] = useState<Readonly<Record<string, string>>>({});
@@ -1060,15 +1063,16 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           }
         }
         // A running click of ours reaches late arrivals too.
-        if (clickRef.current?.from === clientId && clickRef.current.on && isLeader) {
+        // Only the phone that leads now: a standby admin's own click stays theirs (Codex audit 12-17, 03 #3).
+        if (clickRef.current?.from === clientId && clickRef.current.on && leadsRef.current) {
           void channel.send({ type: 'broadcast', event: CLICK_EVENT, payload: clickWire(clickRef.current) });
         }
         // …and the playhead (Follow the tempo), so a late phone lands on the right bar.
-        if (isLeader && playheadRef.current?.from === clientId && playheadRef.current.on) {
+        if (leadsRef.current && playheadRef.current?.from === clientId && playheadRef.current.on) {
           void channel.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: playheadRef.current });
         }
         // …and a count-in still running: the late phone joins on the right beat.
-        if (isLeader && countInRef.current?.from === clientId && countInRef.current.on) {
+        if (leadsRef.current && countInRef.current?.from === clientId && countInRef.current.on) {
           void channel.send({ type: 'broadcast', event: COUNTIN_EVENT, payload: countInRef.current });
         }
         // So does the rehearsal session (timer) the leader runs.

@@ -158,6 +158,24 @@ describe('one Live leader at a time (C-3, C-4)', () => {
     expect(served.map((x) => x.songId)).toContain('row-2');
   });
 
+  // Codex audit 12-17 (03 #3): a standby admin's own beat light is theirs. When someone joined,
+  // the presence handler sent this phone's running click to everyone, checked on "may lead"
+  // (an admin) instead of "leads now": the band, the leader too, took a private click.
+  it("a standby admin's own click stays on their phone when someone joins", () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(sam.result.current.isLeader).toBe(false);
+    act(() => sam.result.current.click.setOn(true, { bpm: 92, beats: 4 }));
+    expect(sam.result.current.click.state?.on).toBe(true);
+    const member = phone('Lee Park', false);
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(member.result.current.click.state).toBeNull();
+    expect(maya.result.current.click.state).toBeNull();
+  });
+
   it('a member never gets Take the lead', () => {
     phone('Maya Chen');
     const member = phone('Lee Park', false);
