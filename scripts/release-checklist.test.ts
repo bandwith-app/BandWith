@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '257'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '257'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -182,6 +182,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('210', '233');
     before('178', '246');
     before('178', '248');
+    before('221', '254');
+    expect(checklist).toMatch(/\*\*221 → 254\*\*, \*\*hard\*\*/);
     expect(checklist).toMatch(/\*\*178 → 233\*\*, \*\*hard\*\*/);
     // 235 marks 198's partial column, and goes in with the builds that carry the apps' half.
     expect(checklist).toMatch(/\*\*198 → 235\*\*, \*\*hard\*\*[^\n]*goes in with the release/);
@@ -307,6 +309,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 253 (audit 12-15 D-13 D-16 D-17): the RPC and the column, and a line of the reply and of the extras reader.
     expect(checkSql).toMatch(/\('253', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_event_booked_subs'\)/);
     for (const fn of ['bw_deputy_request_reply', 'bw_deputy_request_extras']) expect(markers.some((k) => k.m === '253' && k.fn === fn)).toBe(true);
+    // 254 (UX audit 12-15, D-3 D-4 D-9 E-1): the hand-over RPC and the notes table, a line of the flag and of 161's admins guard.
+    expect(checkSql).toMatch(/\('254', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin'\)/);
+    for (const fn of ['bw_flag_payout', 'bw_trg_plan_admins']) expect(markers.some((k) => k.m === '254' && k.fn === fn)).toBe(true);
     // 257 (audit 12-15 C-5): a line of the stage manager trigger.
     expect(checkSql).toMatch(/\('257', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'\)/);
     expect(markers.some((k) => k.m === '257' && k.fn === 'bw_trg_stage_manager_notify')).toBe(true);

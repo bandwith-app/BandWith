@@ -463,7 +463,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'What each part changes',
           items: [
-            '**Title, date & times** (**Options** → **Edit title, date & times**, or a time tile): title, event type, date, start and end time, load-in and soundcheck.',
+            '**Title, date & times** (**Options** › **Edit title, date & times**, or a time tile): title, event type, date, start and end time, load-in and soundcheck.',
             '**Venue & location** (the pencil next to the venue, or the venue when it reads **TBD**): venue name, address, city and **Setting**.',
             '**Lineup** (**EDIT** next to **LINEUP**, or **ADD MUSICIAN**): a **Lineup preset** or who plays, and their fees. The pencil on the fee card (**Edit fee**): the fees, **Fee to be discussed (TBD)** and the extra band fee.',
             '**TASKS** and **CLIENT & NOTES**: **EDIT** to add, rename or delete to-dos (or **Load a to-do list**), and to change the client and **Notes for the band**.',

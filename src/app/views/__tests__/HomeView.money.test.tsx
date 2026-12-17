@@ -1,0 +1,103 @@
+/**
+ * UX audit 12-15 (D-1 / A-7 / D-9 / A-1): a member follows their own pay from
+ * Home in one tap, and the admin's REVENUE is the band's money only.
+ *
+ * Before: the member tiles UPCOMING PAY / TOTAL EARNED were plain divs (no
+ * tap), "You're owed $300 · Open" opened the gig's fee sheet, and nothing on
+ * Home said that the admin's REVENUE left out their personal gigs.
+ */
+import React from 'react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+
+const role = { isAdmin: false };
+vi.mock('@/lib/BandContext', async (orig) => ({
+  ...(await orig<typeof import('@/lib/BandContext')>()),
+  useBand: () => ({ isAdmin: role.isAdmin, selectedBand: { id: 'b1', name: 'Velvet Static' }, bands: [] }),
+  useOptionalBand: () => ({ isAdmin: role.isAdmin, selectedBand: { id: 'b1', name: 'Velvet Static' } }),
+}));
+vi.mock('@/app/hooks/useGigReadiness', () => ({ useGigReadiness: () => null }));
+vi.mock('@/app/components/duo', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/duo')>()),
+  BandDeskMode: () => null,
+}));
+// A member owed $300 for the Hoboken wedding.
+vi.mock('@/app/hooks/usePayoutsDue', () => ({
+  usePayoutsStatus: () => ({
+    due: [{ eventId: 'wedding', title: 'Hoboken wedding', date: '2026-12-06', total: 300, payouts: [{ userId: 'u1', fee: 300 }], locked: false }],
+    awaiting: [],
+  }),
+}));
+
+import { HomeView } from '../HomeView';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(() => {
+  cleanup();
+  role.isAdmin = false;
+});
+
+const renderHome = (props: Record<string, unknown>) =>
+  render(
+    <HomeView
+      selectedBand={{ id: 'b1', name: 'Velvet Static' } as any}
+      expandedCard={null as any}
+      setExpandedCard={() => {}}
+      upcomingRehearsals={[]}
+      currentRehearsal={null}
+      onRehearsalClick={() => {}}
+      isHidden={false}
+      currentUserId="u1"
+      eventMembersMap={{}}
+      onSelectEvent={() => {}}
+      {...(props as any)}
+    />,
+  );
+
+describe('Home money', () => {
+  it('member: both pay tiles open My money', () => {
+    const onOpenMyMoney = vi.fn();
+    renderHome({
+      isAdmin: false,
+      onOpenMyMoney,
+      dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 1200, confirmedFee: 300, pendingFee: 0, revenueChange: 0, confirmedCount: 1, year: 2026 } },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /PAY COMING UP/ }));
+    fireEvent.click(screen.getByRole('button', { name: /PLAYED · 2026/ }));
+    expect(onOpenMyMoney).toHaveBeenCalledTimes(2);
+  });
+
+  it("member: \"You're owed\" opens My money on that gig, not the gig's fee sheet", () => {
+    const onOpenMyMoney = vi.fn();
+    const onReviewPayouts = vi.fn();
+    renderHome({
+      isAdmin: false,
+      onOpenMyMoney,
+      onReviewPayouts,
+      dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: null },
+    });
+    const row = screen.getByText(/You're owed/).closest('li') ?? document.body;
+    fireEvent.click(Array.from(row.querySelectorAll('button')).find((b) => /Open/.test(b.textContent || ''))!);
+    expect(onOpenMyMoney).toHaveBeenCalledWith('wedding');
+    expect(onReviewPayouts).not.toHaveBeenCalled();
+  });
+
+  it('admin: personal gigs are shown apart from REVENUE', () => {
+    role.isAdmin = true;
+    renderHome({
+      isAdmin: true,
+      dashboardData: {
+        upcomingEvents: [],
+        recentQuotes: [],
+        eventStats: { totalEvents: 1, confirmedEvents: 1, totalRevenue: 2400, upcomingEvents: 1, personalRevenue: 400 },
+        quoteStats: { totalQuotes: 0, pendingQuotes: 0, acceptedQuotes: 0, totalPipeline: 0, acceptedRevenue: 0 },
+      },
+    });
+    expect(screen.getByTestId('home-personal-revenue').textContent).toMatch(/400\. Not in revenue/);
+  });
+});

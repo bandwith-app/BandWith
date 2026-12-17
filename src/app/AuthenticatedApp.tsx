@@ -132,6 +132,10 @@ import { newUuid } from "@/lib/uuid";
 import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
+import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
+import { getActiveSymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetStatusCounts } from '@/lib/assetStatus';
 
@@ -166,7 +170,6 @@ import {
   QuotesExpanded,
   ConfirmedExpanded,
   RehearsalExpanded,
-  FeeExpanded,
   ExpandedCardWrapper,
 } from "@/app/components/dashboard/expanded";
 
@@ -1508,6 +1511,9 @@ export default function AuthenticatedApp() {
     void navigateToEvent(eventDbId);
     window.setTimeout(() => setFeeOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
+  // "My money": the signed-in member's own pay in this band; a gig to show first.
+  const [myMoney, setMyMoney] = useState<{ eventId?: string } | null>(null);
+  const openMyMoney = useCallback((eventId?: string) => setMyMoney({ eventId }), []);
 
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
@@ -2124,7 +2130,7 @@ export default function AuthenticatedApp() {
       if (type === "direct") subtitle = bandName;
       else if (type === "event") {
         const ed = chat.event_id ? "Event" : "";
-        subtitle = bandName ? `${bandName}${ed ? " • " + ed : ""}` : ed;
+        subtitle = bandName ? `${bandName}${ed ? " · " + ed : ""}` : ed;
       }
 
       let senderName = "";
@@ -4386,7 +4392,7 @@ export default function AuthenticatedApp() {
             });
           }
         }
-        setSaveToast({ message: t('Saved offline • Will sync when connected'), type: 'info' });
+        setSaveToast({ message: t('Saved offline · Will sync when connected'), type: 'info' });
         setMembersRefreshKey(k => k + 1);
         refetchEvents().catch(() => {});
         if (refetchDashboard) refetchDashboard().catch(() => {});
@@ -4559,81 +4565,29 @@ export default function AuthenticatedApp() {
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
 
-  // Compute member & band dashboard stats from local masterEventsList + eventMembersMap to ensure
-  // they always match the event card data (same source of truth) and strictly count UPCOMING items
+  // Home's money tiles (lib/homeMoney, UX audit 12-15 A-1 · A-7 · D-2): the
+  // member's own pay in this band this year; the band's money without the
+  // admin's personal gigs (those get their own line).
+  const homeToday = todayLocal();
   const computedMemberStats = useMemo(() => {
     if (!user?.id) return null;
-
-    // Get today's local date
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-    let totalEarned = 0;
-    let confirmedFee = 0;
-    let pendingFee = 0;
-    let confirmedCount = 0;
-
-    // Use masterEventsList (same source as event cards) to ensure consistency
-    const eventsList = masterEventsList || [];
-    for (const event of eventsList) {
-      if (realBand?.id && event.band_id && event.band_id !== realBand.id) continue;
-      // Only include confirmed or completed events
-      const evStatus = (event.status || '').toLowerCase();
-      if (evStatus !== 'confirmed' && evStatus !== 'completed') continue;
-      // Skip events without date
-      if (!event.event_date) continue;
-      // Skip rehearsals
-      if (event.event_type === 'rehearsal') continue;
-
-      const normDate = event.event_date.includes('T') ? event.event_date.split('T')[0] : event.event_date;
-      const isUpcoming = normDate >= todayStr;
-
-      const members = eventMembersMap[event.id || ''] || [];
-      const myMembership = members.find((m: any) => m.userId === user.id);
-
-      let fee = 0;
-      let isConfirmed = false;
-      let isPending = false;
-
-      if (myMembership) {
-        if (myMembership.status === 'confirmed') {
-          fee = myMembership.fee || 0;
-          isConfirmed = true;
-        } else if (myMembership.status === 'pending') {
-          fee = myMembership.fee || 0;
-          isPending = true;
-        }
-      } else if (!event.band_id && event.created_by === user.id) {
-        // Instant optimistic/fallback sync for personal gig before eventMembersMap populates
-        fee = event.fee || 0;
-        isConfirmed = true;
-      }
-
-      if (isPending) {
-        pendingFee += fee;
-      } else if (isConfirmed) {
-        if (isUpcoming) {
-          confirmedFee += fee;
-          confirmedCount++;
-        } else {
-          totalEarned += fee;
-        }
-      }
-    }
-
+    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday });
     return {
-      totalEarned,
-      confirmedFee,
-      pendingFee,
+      totalEarned: s.played,
+      confirmedFee: s.comingUp,
+      pendingFee: s.pending,
       revenueChange: 0,
-      confirmedCount,
+      confirmedCount: s.comingUpCount,
+      year: s.year,
     };
-  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, realBand?.member_count]);
+  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday]);
+  const bandMoney = useMemo(
+    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday }),
+    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday],
+  );
 
   const computedDashboardData = useMemo(() => {
     const now = new Date();
-    const startOfYear = `${now.getFullYear()}-01-01`;
-    const endOfYear = `${now.getFullYear()}-12-31`;
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const bandEvents = (masterEventsList || []).filter(e => {
@@ -4649,20 +4603,7 @@ export default function AuthenticatedApp() {
 
     const getNormDate = (d?: string | null) => (!d ? '' : d.includes('T') ? d.split('T')[0] : d);
 
-    // Upcoming confirmed gigs (strictly future or today, excluding rehearsals)
-    const upcomingConfirmedGigs = bandEvents.filter(e => {
-      const s = (e.status || '').toLowerCase();
-      const d = getNormDate(e.event_date);
-      return (s === 'confirmed' || s === 'completed') && e.event_type !== 'rehearsal' && d >= todayStr;
-    });
-
-    // Year-to-date / full-year confirmed gig revenue
-    const yearConfirmedGigs = bandEvents.filter(e => {
-      const s = (e.status || '').toLowerCase();
-      const d = getNormDate(e.event_date);
-      return (s === 'confirmed' || s === 'completed') && e.event_type !== 'rehearsal' && d >= startOfYear && d <= endOfYear;
-    });
-    const totalRevenue = yearConfirmedGigs.reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
+    // Confirmed gigs and revenue: bandMoney (lib/homeMoney, no personal gigs).
 
     // Upcoming quotes (tentative/quoted events with date >= todayStr)
     const upcomingQuoteEvents = bandEvents.filter(e => {
@@ -4768,8 +4709,9 @@ export default function AuthenticatedApp() {
       ...dashboardData,
       eventStats: {
         totalEvents: bandEvents.length,
-        confirmedEvents: upcomingConfirmedGigs.length,
-        totalRevenue: bandEvents.length > 0 ? totalRevenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        confirmedEvents: bandMoney.confirmedGigs,
+        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        personalRevenue: bandMoney.personalRevenue,
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
@@ -4790,7 +4732,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, isAdmin, user?.id, eventMembersMap]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
@@ -4863,7 +4805,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {
@@ -4995,6 +4937,7 @@ export default function AuthenticatedApp() {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
           }}
           deputyBandCount={deputyBandCount}
+          onOpenMyMoney={isSolo ? undefined : () => { closeIdentity(); openMyMoney(); }}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
@@ -5036,9 +4979,22 @@ export default function AuthenticatedApp() {
               </div>
             </ExpandedCardWrapper>
           ) : null}
-          {expandedCard === "fee" && <FeeExpanded key="fee-expanded" onClose={() => setExpandedCard(null)} bandName={realBand?.name || selectedBand.name} memberFee={realBand?.members?.find((m) => m.user_id === user?.id)?.default_fee || 0} loading={false} events={myConfirmedEvents.map((e) => ({ id: e.id, title: e.title, date: e.event_date, fee: e.fee || 0, status: e.status as "confirmed" | "pending" | "completed", type: e.event_type as "gig" | "rehearsal" }))} />}
         </AnimatePresence>
       </div>
+      {/* "My money" (UX audit 12-15 D-1): the member's own pay, one tap from Home's tiles, Your turn and the menu. */}
+      {realBand?.id && user?.id && (
+        <MyMoneySheet
+          open={!!myMoney}
+          onClose={() => setMyMoney(null)}
+          bandId={realBand.id}
+          bandName={realBand.name}
+          userId={user.id}
+          name={personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member")}
+          today={todayLocal()}
+          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          focusEventId={myMoney?.eventId ?? null}
+        />
+      )}
 
       <BottomNavigation
         activeTab={activeTab}

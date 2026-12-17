@@ -20,6 +20,7 @@ import {
   CheckSquare,
   CurrencyIcon,
   Users,
+  Wallet,
   Mail,
   ChevronRight,
   Download,
@@ -90,6 +91,8 @@ export interface IdentityHubProps {
   /** Bands that have this account as a deputy (086): shows "Sub gigs". */
   deputyBandCount?: number;
   onOpenDeputyGigs?: () => void;
+  /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
+  onOpenMyMoney?: () => void;
 }
 
 /* Figma "Who you are": cards sit on bg/card in light and bg/sheet in dark. */
@@ -122,6 +125,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onOpenSettings,
   deputyBandCount = 0,
   onOpenDeputyGigs,
+  onOpenMyMoney,
   onBandUpdated,
 }) => {
   const { signOut: signOutOrThrow, user, profile } = useAuth();
@@ -595,6 +599,17 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           <div className="px-4 pt-5 pb-2 max-w-xl mx-auto w-full flex flex-col gap-4">
             {/* ═══ 1. PROFILE CARD ═══ */}
             {!laptop && profileCard}
+
+            {/* My money (D-1): your own pay in this band, one tap from the menu. */}
+            {!isSolo && onOpenMyMoney && (
+              <ListRow
+                className={cn('rounded-[24px] px-5', HUB_CARD)}
+                icon={<Wallet aria-hidden className="w-5 h-5" />}
+                title={t('My money')}
+                subtitle={t('Your pay, gig by gig')}
+                onClick={onOpenMyMoney}
+              />
+            )}
 
             {/* The band's plan, on the first level and set apart (owner 12-13): Settings → Plan.
                 A member's plan is one plain line further down (E-4). */}

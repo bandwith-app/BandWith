@@ -604,7 +604,7 @@ const business: AreaText = {
           type: "steps",
           title: "Editar",
           items: [
-            "Abre el presupuesto y toca **Editar** (o **Opciones** → **Editar** en su evento del calendario).",
+            "Abre el presupuesto y toca **Editar** (o **Opciones** › **Editar** en su evento del calendario).",
             "Abre las secciones que necesites: **Cliente y ocasión**, **Fecha y sala**, **Formación y sets extra**, **Precios, logística y facturación**, **Opciones de la propuesta y condiciones**.",
             "Toca **Guardar**, o **Guardar y compartir** para enviarlo al momento.",
           ],

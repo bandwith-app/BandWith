@@ -92,6 +92,9 @@
 -- and of its "all upcoming nights" RPC, and events.series_id),
 -- 253 (audit 12-15 D-13 D-16 D-17: the first sub to say yes is booked, the others
 -- "Already covered"; a line of its reply and of its extras reader, and the column),
+-- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
+-- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
+-- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
@@ -263,6 +266,8 @@ marker(m, f, txt) AS (VALUES
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
   ('253', 'bw_deputy_request_reply', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
   ('253', 'bw_deputy_request_extras', 'v_out := jsonb_build_object(''covered'', v_row.status = ''cancelled'' AND v_row.closed_reason = ''covered'');'),
+  ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
+  ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
@@ -333,6 +338,7 @@ source(m, pr) AS (VALUES
   ('248', '#644'),
   ('250', '#615'),
   ('253', '#643'),
+  ('254', '#637'),
   ('257', '#641')
 ),
 marked(m, ok, fns) AS (
@@ -625,6 +631,11 @@ FROM (VALUES
   ('253', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_booked_subs')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'closed_reason'),
           'function bw_event_booked_subs, column deputy_requests.closed_reason'),
+  -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
+  ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
+          'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks'),
   -- 257 (audit 12-15 C-5): the member named stage manager is told.
   ('257', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'),

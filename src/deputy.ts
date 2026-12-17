@@ -10,6 +10,7 @@ import { deputyCalendarUrl, googleCalendarUrl } from './lib/deputyCalendar';
 import { addressWithoutCity } from './lib/eventAddress';
 import { APP_URL as WEB_APP_URL } from './lib/appUrl';
 import { instrumentKeys } from './lib/instruments';
+import { iconNode } from './app/components/icons/glyphs';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, roleLabel, type DeputyStrings } from './deputy/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -85,7 +86,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗');
+const arrow = () => iconNode('arrowUpRight', { className: 'arrow' });
 
 // ---------------------------------------------------------------- formatting
 
@@ -192,7 +193,8 @@ function gigCard(v: View) {
       ? h(
           'a',
           { class: 'row-link', href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`, target: '_blank', rel: 'noopener' },
-          `${S.openMap} ↗`,
+          S.openMap,
+          iconNode('arrowUpRight', { className: 'inline-ico', size: 16 }),
         )
       : null,
   );
@@ -211,7 +213,7 @@ function changesCard(v: View) {
     const was = v.before[k];
     const old = k === 'date' ? longDate(was) : ['venue', 'city', 'address'].includes(k) ? was ?? '' : hhmm(was);
     dl.append(
-      h('dt', {}, k === 'end' ? `${label[k]} →` : label[k]),
+      h('dt', {}, label[k], k === 'end' ? iconNode('arrowRight', { className: 'inline-ico', size: 12 }) : null),
       h('dd', {}, old ? h('s', {}, old) : null, now[k] || S.removed),
     );
   }
