@@ -8,8 +8,8 @@
   <p>Il Repertoire è la libreria dei brani della band. Ogni brano appartiene alla band e ogni membro attivo può leggerli tutti. Le setlist si compongono a partire da questi brani.</p>
   <p class="steps-title">Aprire il Repertoire</p>
   <ol class="steps">
-    <li>Nella Home si tocca il riquadro <b class="ui">Repertoire</b> sotto <b class="ui">Quick Actions</b>.</li>
-    <li>In alternativa si tocca l'avatar in alto (<b class="ui">Open Identity and Account Hub</b>) e poi <b class="ui">Repertoire</b> sotto <b class="ui">Band assets &amp; workflows</b>.</li>
+    <li>Nella Home si tocca il riquadro <b class="ui">Repertoire</b> sotto <b class="ui">Band tools</b>.</li>
+    <li>In alternativa si tocca l'avatar in alto (<b class="ui">Open Identity and Account Hub</b>) e poi <b class="ui">Repertoire</b> sotto <b class="ui">Band tools</b>.</li>
   </ol>
   <p class="steps-title">Cosa contiene la schermata</p>
   <ul>
@@ -86,7 +86,7 @@
       <tr><td><b class="ui">Band notes</b></td><td><b class="ui">Band notes</b></td><td>Note che legge tutta la band: idee di arrangiamento, cambi di tonalità.</td></tr>
       <tr><td><b class="ui">Time signature</b></td><td><b class="ui">Get ready for Live</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il count-in. Se non è scelto, quello della griglia accordi, altrimenti 4/4 (vedi <a data-ref="song-live-settings">Preparare un brano per il count-in</a>).</td></tr>
       <tr><td><b class="ui">Count-in: clicks before you start</b></td><td><b class="ui">Get ready for Live</b></td><td><b class="ui">1 bar</b> o <b class="ui">2 bars</b>, e il movimento su cui entra la band: <b class="ui">First note on beat 1</b>, a meno che non lo si sposti con − e +.</td></tr>
-      <tr><td><b class="ui">Played with a backing track</b></td><td><b class="ui">Get ready for Live</b></td><td>Sul palco il brano non ha count-in: è la base a far partire la band.</td></tr>
+      <tr><td><b class="ui">Played with a backing track</b></td><td><b class="ui">Get ready for Live</b></td><td>La band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il count-in.</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Registrazioni e partiture caricate sono conservate in modo privato per la band: solo i membri della band possono aprirle.</aside>
@@ -887,7 +887,7 @@
     <li>In <b class="ui">Time signature &amp; count-in</b> si sceglie il <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.</li>
     <li>In <b class="ui">Count-in: clicks before you start</b> si sceglie <b class="ui">1 bar</b> o <b class="ui">2 bars</b>. Due battute servono ai brani lenti: la prima conta a metà tempo.</li>
     <li>La riga sotto dice dove entra la band. <b class="ui">First note on beat 1</b> è il primo movimento della battuta. Se il brano parte prima, si tocca − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> è un movimento prima della battuta. + (<b class="ui">One beat later</b>) torna indietro.</li>
-    <li>Se è una base a far partire la band, si attiva <b class="ui">Played with a backing track</b>: sul palco il brano non ha count-in.</li>
+    <li>Se il brano si suona con una base, si attiva <b class="ui">Played with a backing track</b>: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il count-in.</li>
     <li>Si tocca <b class="ui">Save</b> sotto il passo.</li>
   </ol>
   <ul>
@@ -927,7 +927,9 @@
     <li>La band conta alla rovescia (4 3 2 1, il predefinito) o in avanti (1 2 3 4). Lo sceglie il leader sotto <b class="ui">For the whole band</b> nelle opzioni del count-in, e ogni telefono della band conta così.</li>
     <li>Con <b class="ui">Follow the tempo</b> attivo, il brano inizia a scorrere dalla battuta 1, quando finisce il conto; un click già avviato prosegue a tempo. Il count-in non avvia mai il click da solo.</li>
     <li>Ogni telefono ha le sue opzioni: in Live le apre <b class="ui">Count-in</b>, sulla stessa riga di <b class="ui">Setlist</b>. <b class="ui">Vibrate on every beat</b> è più forte sul primo movimento della battuta. <b class="ui">Sound in headphones</b> vale <b class="ui">Off</b> o <b class="ui">Click</b>: il click suona solo in cuffia o negli in-ear, a meno che non sia attivo <b class="ui">Also through the phone’s speaker</b> (in un browser serve quell'interruttore per sentirlo).</li>
-    <li>Un brano con <b class="ui">Played with a backing track</b> non ha il pulsante <b class="ui">Count in</b>, e nemmeno un brano che la regia sta suonando. Il leader può comunque contare l'attacco: apre le opzioni del count-in e tocca <b class="ui">Count in anyway</b>. Un brano senza BPM non può avere il count-in.</li>
+    <li>Un brano con <b class="ui">Played with a backing track</b> ha il count-in come tutti gli altri: <b class="ui">Play</b> c’è, e la base parte allineata alla battuta 1 della band.</li>
+    <li>Mentre la regia suona l’audio dei brani, <b class="ui">Play</b> resta: il file della regia parte con la band, dopo il conteggio.</li>
+    <li>Un brano senza BPM non può avere il count-in: il pulsante del leader dice <b class="ui">Leading</b>. Il BPM si aggiunge in <b class="ui">Tempo</b> nella scheda <b class="ui">Get ready for Live</b> del brano.</li>
     <li>Un telefono che riceve il messaggio in ritardo entra nel conto sul movimento giusto. I telefoni restano allineati entro circa 20–40 ms. Un membro può chiudere il conto sul proprio schermo con <b class="ui">Hide on this phone</b>.</li>
     <li>Passare a un altro brano, o chiudere Live, ferma su tutti i telefoni un count-in ancora in corso.</li>
   </ul>

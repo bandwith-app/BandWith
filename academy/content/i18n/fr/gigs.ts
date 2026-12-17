@@ -843,7 +843,7 @@ const gigs: AreaText = {
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
             "Sous **3. Fiche technique et scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
-            "Touche **Enregistrer**.",
+            "Touche **Enregistrer les modifications**.",
           ],
         },
         { type: "note", tone: "tip", text: "Changer d’unités ne déplace rien : le plan garde ses dimensions, seuls changent les nombres que tu lis et que tu saisis. Un nombre entier de pieds reste entier après l’enregistrement." },

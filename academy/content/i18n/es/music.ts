@@ -156,7 +156,7 @@ const music: AreaText = {
             ["**Notas para la banda**", "**Notas para la banda**", "Notas que lee toda la banda: ideas de arreglo, cambios de tono."],
             ["**Compás**", "**Prepárala para el Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usan el clic y la cuenta de entrada. Si no eliges ninguno, se usa el del cuadro de acordes; si no, 4/4. Consulta [[song-live-settings]]."],
             ["**Cuenta: clics antes de empezar**", "**Prepárala para el Live**", "**1 compás** o **2 compases**, y el tiempo en el que entra la banda: **Primera nota en el tiempo 1**, salvo que lo muevas con − y +."],
-            ["**Se toca con pista de acompañamiento**", "**Prepárala para el Live**", "La canción no tiene cuenta de entrada en el escenario: la pista arranca a la banda."],
+            ["**Se toca con pista de acompañamiento**", "**Prepárala para el Live**", "La banda sigue el orden de la grabación, y la pista arranca alineada con el compás 1 después de la cuenta."],
           ],
         },
         {

@@ -799,7 +799,7 @@ const basics: AreaText = {
             "Sur ta carte de profil, touche **Modifier**. **Modifier le profil** s’ouvre.",
             "Touche **Importer une photo** pour changer ton image (JPG ou PNG, jusqu’à 8 Mo).",
             "Change ton **Nom complet**, ton **Numéro de téléphone**, ton **Instruments / rôles** et ta **Bio et parcours**.",
-            "Touche **Enregistrer**.",
+            "Touche **Enregistrer les modifications**.",
           ],
         },
         { type: "p", text: "Ton **E-mail** ne peut pas être changé ici : il est **Liée à votre connexion.**" },

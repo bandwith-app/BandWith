@@ -690,7 +690,7 @@ const people: AreaText = {
           type: "steps",
           title: "Modifier ou supprimer",
           items: [
-            "Touche l’élément (**Modifier …**), change-le et touche **Enregistrer**.",
+            "Touche l’élément (**Modifier …**), change-le et touche **Enregistrer les modifications**.",
             "Pour supprimer, touche **Supprimer l’élément** dans la feuille, ou **…** sur la ligne de l’élément, puis **Supprimer l’élément**.",
           ],
         },
@@ -752,7 +752,7 @@ const people: AreaText = {
           title: "Modifier ou supprimer",
           items: [
             "Touche le kit pour l’ouvrir, puis **Modifier**.",
-            "Change le nom, les notes ou les éléments et touche **Enregistrer**.",
+            "Change le nom, les notes ou les éléments et touche **Enregistrer les modifications**.",
             "Pour supprimer, touche **Supprimer le kit**, puis touche encore (**Touchez encore pour supprimer le kit**). Les éléments restent dans le stock.",
           ],
         },

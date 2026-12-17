@@ -397,7 +397,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire Cambi di tempo",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Pronto per il Live**.",
+          "Nel Repertorio, tocca il brano, poi **Prepara per il Live**.",
           "Al passo 4, tocca **Cambi di tempo**. La riga mostra cosa è salvato: **Nessuno**, **Un solo tempo per tutto il brano**, il numero di cambi di tempo, oppure **Fatta per un’altra base**.",
         ],
       },
@@ -494,7 +494,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Gli admin vedono come sistemare ogni controllo, e ogni soluzione apre il suo passo nella scheda **Pronto per il Live** del brano. I membri vedono solo lo stato, con **Avvisa l’admin** per dire all’admin cosa manca. Su una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
+        text: "Gli admin vedono come sistemare ogni controllo, e ogni soluzione apre il suo passo nella scheda **Prepara per il Live** del brano. I membri vedono solo lo stato, con **Avvisa l’admin** per dire all’admin cosa manca. Su una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
       },
     ],
   },
@@ -515,7 +515,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire Tempi del testo",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Pronto per il Live**.",
+          "Nel Repertorio, tocca il brano, poi **Prepara per il Live**.",
           "Al passo 6, tocca **Tempi del testo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia** oppure **Sincronizzate: battute per riga**.",
         ],
       },
@@ -567,7 +567,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Segna le parti del brano",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Pronto per il Live**.",
+          "Nel Repertorio, tocca il brano, poi **Prepara per il Live**.",
           "Al passo 5, tocca **Parti del brano nella registrazione**. La riga mostra **Come scritto** o le sezioni segnate.",
           "In **Ordine**, togli con × le sezioni che la registrazione salta e sposta le altre con le frecce nell’ordine della registrazione.",
           "In **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.",
@@ -590,7 +590,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Segna le parti del brano nella scheda **Pronto per il Live** del brano." },
+          { role: "admin", text: "Segna le parti del brano nella scheda **Prepara per il Live** del brano." },
           { role: "member", text: "Le segue in Live. Vede se il passo è fatto, con **Avvisa l’admin**." },
         ],
       },
