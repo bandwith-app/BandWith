@@ -30,7 +30,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, under **Quick Actions**, tap **Members**.',
+            'On Home, under **Band tools**, tap **Members**.',
             'Or tap your avatar at the top right to open the Account Hub, then tap **Members** in the current band card.',
           ],
         },
@@ -638,8 +638,8 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, under **Quick Actions**, tap **Gear list**.',
-            'Or tap your avatar, then the **Gear & inventory** tile under **Band assets & workflows**.',
+            'On Home, under **Band tools**, tap **Gear & inventory**.',
+            'Or tap your avatar, then the **Gear & inventory** tile under **Band tools**.',
           ],
         },
         {
@@ -902,13 +902,13 @@ const people: AreaModule = {
   shots: [
     {
       id: 'people-band-members',
-      how: 'Enter demo. On Home, scroll to Quick Actions and tap Members.',
+      how: 'Enter demo. On Home, scroll to Band tools and tap Members.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'people-invite',
-      how: 'Enter demo. Home › Quick Actions › Members › tap Invite member at the bottom. Type "ma" plus one more letter in the search field.',
+      how: 'Enter demo. Home → Band tools → Members → tap Invite member at the bottom. Type "ma" plus one more letter in the search field.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -920,7 +920,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-gear',
-      how: 'Enter demo. On Home, under Quick Actions, tap Gear list.',
+      how: 'Enter demo. On Home, under Band tools, tap Gear & inventory.',
       role: 'admin',
       viewport: 'tablet',
     },

@@ -25,6 +25,22 @@ export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
 export const PAYOUT_METHODS_207: readonly PayoutMethod[] = ['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'];
 export const PAYOUT_NOTE_MAX = 120;
 
+/**
+ * The methods shown first in "How I get paid", by the band's currency (UX
+ * audit 12-15 D-8); the others wait behind "More methods".
+ */
+export function payoutShortList(currency: string): PayoutMethod[] {
+  switch (currency) {
+    case 'EUR':
+      return ['bank', 'paypal', 'revolut', 'wise', 'bizum', 'satispay', 'cash'];
+    case 'GBP':
+    case 'CHF':
+      return ['bank', 'paypal', 'revolut', 'wise', 'cash'];
+    default:
+      return ['zelle', 'venmo', 'cashapp', 'paypal', 'cash', 'check', 'bank'];
+  }
+}
+
 export const asPayoutMethod = (v: unknown): PayoutMethod | null =>
   typeof v === 'string' && (PAYOUT_METHODS as readonly string[]).includes(v) ? (v as PayoutMethod) : null;
 

@@ -16,16 +16,11 @@ const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '$1400', 'Availability che
  * sheet its desk action item opens.
  */
 async function holdCard(app: App) {
-  if (test.info().project.name === 'duo-laptop') {
-    await app.page.getByRole('button', { name: new RegExp(app.t('Possible gig – keep the date free')) }).filter({ visible: true }).first().click();
-    const card = app.page.getByRole('dialog').getByTestId('date-hold-card');
-    await expect(card).toBeVisible();
-    return card;
-  }
-  // Part U: Home lists it in "Your turn"; Answer opens the hold card in a sheet.
+  // Part U: Home lists it in "Your turn"; Answer opens the hold card in a sheet. Duo Laptop: the
+  // Band desk shows the same list (UX audit 12-15 A-2), after Home's own in the page.
   const card = app.page.getByRole('dialog').getByTestId('date-hold-card');
   if (!(await card.isVisible())) {
-    await app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true }).last().click();
     await expect(card).toBeVisible();
   }
   return card;
@@ -57,14 +52,11 @@ test.describe('member: a possible gig is only a hold card', () => {
     await expect.poll(() => myAnswer(app)).toBe('busy');
     // Still there after a reload.
     await app.page.reload();
-    if (test.info().project.name === 'duo-laptop') {
-      await expect((await holdCard(app)).getByRole('button', { name: app.t("I can't") })).toHaveAttribute('aria-pressed', 'true');
-    } else {
-      // Part U: answered, it is no longer my turn (the Calendar keeps the card to change it).
-      await expect(app.page.getByTestId('your-turn').filter({ visible: true }).first()).toBeVisible();
-      await expect(app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true })).toHaveCount(0);
-      expect(await myAnswer(app)).toBe('busy');
-    }
+    // Part U: answered, it is no longer my turn (the Calendar keeps the card to change it). The
+    // Duo Laptop's Band desk shows the same list.
+    await expect(app.page.getByTestId('your-turn').filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true })).toHaveCount(0);
+    expect(await myAnswer(app)).toBe('busy');
   });
 
   test('@smoke the hold is in the calendar too: same neutral card, same answers', async ({ app }) => {

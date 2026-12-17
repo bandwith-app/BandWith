@@ -383,7 +383,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const changeCard = (
     <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
       <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-label-sm">{t('Revenue vs previous period')}</span>
+        <span className="bw-label-sm">{isAdmin ? t('Revenue vs previous period') : t('Your pay vs previous period')}</span>
         <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
       </div>
       <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />

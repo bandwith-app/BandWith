@@ -3,7 +3,8 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { PAYOUT_METHODS, type PayoutMethod } from '@/lib/payouts';
+import { PAYOUT_METHODS, payoutShortList, type PayoutMethod } from '@/lib/payouts';
+import { getActiveCurrency, useCurrency } from '@/lib/currency';
 import { PAYOUT_HANDLE_MAX, cleanHandle, needsHandle } from '@/lib/payLinks';
 import { setMyPayoutPref, type PayoutPref } from '@/lib/services/payouts';
 import { usePayoutWords } from '@/app/components/event/payoutWords';
@@ -22,7 +23,11 @@ export const PayoutPrefSheet: React.FC<{
   zIndex?: number;
 }> = ({ open, onClose, current, onSaved, zIndex = 130 }) => {
   const t = useT();
+  useCurrency();
   const { methods } = usePayoutWords();
+  // D-8: the band currency's methods first; the rest (and IBAN) behind More methods.
+  const currency = getActiveCurrency();
+  const [allMethods, setAllMethods] = useState(false);
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [handle, setHandle] = useState('');
   const [saving, setSaving] = useState<'save' | 'remove' | null>(null);
@@ -33,6 +38,7 @@ export const PayoutPrefSheet: React.FC<{
     setMethod(current?.method ?? null);
     setHandle(current?.handle ?? '');
     setError(null);
+    setAllMethods(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -47,7 +53,8 @@ export const PayoutPrefSheet: React.FC<{
       case 'wise':
         return t('Your {method} username', { method: methods[m] });
       case 'bank':
-        return t('IBAN or account details');
+        // Dollars and pounds have no IBAN; a handle is enough (no account numbers, see the hint).
+        return currency === 'EUR' || currency === 'CHF' ? t('IBAN or account details') : t('How to pay you');
       case 'upi':
         return t('UPI ID');
       case 'other':
@@ -57,6 +64,10 @@ export const PayoutPrefSheet: React.FC<{
     }
   };
 
+  const shortList = payoutShortList(currency);
+  const shownMethods = allMethods
+    ? PAYOUT_METHODS
+    : [...shortList, ...PAYOUT_METHODS.filter((m) => !shortList.includes(m) && (m === method || m === current?.method))];
   const wantsHandle = !!method && needsHandle(method);
   const cleaned = method && wantsHandle ? cleanHandle(method, handle) : '';
   const ready = !!method && (!wantsHandle || !!cleaned);
@@ -96,11 +107,16 @@ export const PayoutPrefSheet: React.FC<{
             {t('Preferred method')}
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="payout-pref-method">
-            {PAYOUT_METHODS.map((m) => (
+            {shownMethods.map((m) => (
               <Selector key={m} size="md" selected={method === m} onClick={() => setMethod(m)}>
                 {methods[m]}
               </Selector>
             ))}
+            {!allMethods && shownMethods.length < PAYOUT_METHODS.length && (
+              <Selector size="md" selected={false} onClick={() => setAllMethods(true)}>
+                {t('More methods')}
+              </Selector>
+            )}
           </div>
         </div>
 
@@ -113,7 +129,11 @@ export const PayoutPrefSheet: React.FC<{
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            hint={t('The admin who pays you sees this, with the amount ready to send.')}
+            hint={
+              method === 'bank' && currency !== 'EUR' && currency !== 'CHF'
+                ? t('We suggest Zelle instead. Don’t type full account numbers here: the admins of all your bands can see this.')
+                : t('The admin who pays you sees this, with the amount ready to send.')
+            }
           />
         )}
         {method && !wantsHandle && <p className="bw-body-sm text-muted-foreground">{t('Nothing else to add: you are paid in person.')}</p>}

@@ -24,7 +24,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Abrir',
           items: [
-            'Na tela Início, em **Atalhos**, toque em **Membros**.',
+            'Na tela Início, em **Ferramentas da banda**, toque em **Membros**.',
             'Ou toque no seu avatar no canto superior direito para abrir o perfil e conta e toque em **Membros** no cartão da banda atual.',
           ],
         },
@@ -632,8 +632,8 @@ const people: AreaText = {
           type: 'steps',
           title: 'Abrir',
           items: [
-            'Na tela Início, em **Atalhos**, toque em **Material**.',
-            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Recursos e fluxos da banda**.',
+            'Na tela Início, em **Ferramentas da banda**, toque em **Equipamento**.',
+            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Ferramentas da banda**.',
           ],
         },
         {

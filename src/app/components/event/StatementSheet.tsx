@@ -262,7 +262,7 @@ export const StatementSheet: React.FC<{
                 </div>
               )}
               <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
-                <span className="bw-label-xs text-muted-foreground">{t('DUE', { context: 'payout' })}</span>
+                <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
               </div>
             </div>

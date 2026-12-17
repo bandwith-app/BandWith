@@ -38,9 +38,20 @@ export async function toPollCards(app: App) {
 /** Can a user tap it here (on screen, not under another layer)? */
 export const reachable = (l: Locator) => l.first().click({ trial: true, timeout: 2500 }).then(() => true, () => false);
 
-/** A Home action item ("{title} · Rehearsal poll · vote on dates"), the Duo Laptop's way to a poll or proposal. */
+/**
+ * The Band desk's "Your turn" row for a poll or proposal (it names the poll), the Duo Laptop's way to
+ * it: its action button (Vote / Build poll). Since the UX audit 12-15 (A-2) the desk shows Home's list.
+ */
 export const actionItem = (app: App, title: string) =>
-  app.page.getByRole('button', { name: new RegExp(`^${escapeRe(title)} `) }).filter({ visible: true }).first();
+  app.page
+    .getByTestId('your-turn')
+    .filter({ visible: true })
+    // Laptop: Home's own list (top screen) is inert under the desk; the desk's comes last.
+    .last()
+    .locator('[data-turn]')
+    .filter({ hasText: title })
+    .locator('[data-card-primary]')
+    .first();
 
 /** Slot pad of the published poll: "MON 23 8 PM–10 PM …" (24-hour "20:00–22:00" outside English). */
 const pad = (app: App, day: string) => app.page.getByRole('button', { name: new RegExp(`^${day} (8 PM|20:00)`) }).first();
@@ -195,8 +206,9 @@ export const pollSteps = stepsFor(poll, {
       const item = actionItem(app, SEED.poll);
       const onDesk = await app.page.getByRole('region', { name: app.t('Band desk') }).isVisible();
       if (!onDesk) await toPollCards(app);
-      await expect(onDesk ? item : pollCard(app, SEED.poll)).toContainText(app.t('Not invited'));
-      if (onDesk) await expect(item.getByLabel(app.t('Needs attention'))).toHaveCount(0);
+      // Desk (Your turn, UX audit 12-15 A-2): nothing to vote, only to lock in.
+      if (onDesk) await expect(item).toHaveText(app.t('Lock in'));
+      else await expect(pollCard(app, SEED.poll)).toContainText(app.t('Not invited'));
       await app.check('poll the admin is not invited to');
     },
     lockedInWithoutAdmin: async ({ app }) => {

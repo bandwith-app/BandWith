@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Membres**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Membres**.",
             "Ou touche ton avatar en haut à droite pour ouvrir ton espace compte, puis **Membres** dans la carte du groupe actuel.",
           ],
         },
@@ -632,8 +632,8 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Matériel**.",
-            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Ressources et outils du groupe**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Matériel & stock**.",
+            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Outils du groupe**.",
           ],
         },
         {

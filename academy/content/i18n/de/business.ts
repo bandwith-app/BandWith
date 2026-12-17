@@ -682,7 +682,7 @@ const business: AreaText = {
       keywords: ["Verträge", "Dokumente", "Vereinbarung", "Rider", "rechtlich"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Schnellzugriff** auf **Verträge** oder öffne dein Konto und tippe auf **Verträge & Docs**." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Verträge & Docs** oder öffne dein Konto und tippe auf **Verträge & Docs**." },
         { type: "shot", id: "contracts-list", caption: "Verträge & Docs: Suche, Tabs, Summen und die Dokumente." },
         {
           type: "list",
@@ -847,10 +847,10 @@ const business: AreaText = {
           type: "table",
           head: ["Auf Start", "Was es zählt"],
           rows: [
-            ["**EINNAHMEN** (Admins)", "Die Gagen bestätigter und abgeschlossener Gigs in diesem Jahr. Tippe darauf, um **Cashflow** zu öffnen."],
+            ["**EINNAHMEN** (Admins)", "Die Gagen der bestätigten und abgeschlossenen Gigs der Band in diesem Jahr. Deine privaten Gigs sind nicht dabei: Sie bekommen eine eigene Zeile unter den Zahlen. Tippe darauf, um **Cashflow** zu öffnen."],
             ["**OFFENE ANGEBOTE** (Admins)", "Angebotstermine, die noch bevorstehen. Tippe darauf, um Angebote zu öffnen."],
-            ["**KOMMENDE GAGEN** (Mitglieder)", "Deine eigenen Gagen für anstehende bestätigte Gigs."],
-            ["**VERDIENT GESAMT** (Mitglieder)", "Deine eigenen Gagen für schon gespielte Gigs."],
+            ["**KOMMENDE GAGE** (Mitglieder)", "Deine eigenen Gagen für anstehende bestätigte Gigs. Tippe darauf, um **Mein Geld** zu öffnen."],
+            ["**GESPIELT · {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
         },
         { type: "p", text: "**Cashflow** ist das Kassenbuch der Band: **Nettogewinn**, **Einnahmen** und **Ausgaben** für dieses Jahr sowie **Letzte Aktivität**, die Einnahmen und Ausgaben, die du eingetragen hast. Tippe auf **+** (**Buchung hinzufügen**), um eine hinzuzufügen, siehe [[add-a-transaction]]." },
@@ -899,11 +899,11 @@ const business: AreaText = {
             "Tippe auf Start unter Du bist dran auf **Offene Auszahlungen** (oder auf den Button **Bezahlen**). Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
             "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit seiner Gage. Ein Musiker, dem noch etwas zusteht, hat einen Button **Bezahlen**. Solange der Kunde nicht alles bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus.",
             "Tippe neben einem Musiker auf **Bezahlen**: Ein Blatt fragt, wie und wann ([[how-a-musician-was-paid]]). In der Zeile steht dann „Gesendet“ mit Zahlungsart und Tag, dazu **Noch nicht bestätigt**. Daraus wird „Bezahlt“, wenn der Musiker auf **Erhalten** tippt. Nach 30 Tagen ohne Antwort kannst du selbst auf **Abschließen** tippen.",
-            "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das hält die Zahlung für die Musiker fest, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
+            "Oder tippe auf **Alle als gesendet markieren**. Das hält die Zahlung für die Musiker fest, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Das Blatt Gage & Auszahlungen: die Band-Gage, die offenen Auszahlungen und Bezahlen für jeden Musiker, der noch Geld bekommt." },
-        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **ALLE ALS BEZAHLT MARKIEREN** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt." },
+        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **Alle als gesendet markieren** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt." },
         {
           type: "roles",
           rows: [
@@ -959,7 +959,7 @@ const business: AreaText = {
             ["Geldübersicht und Exporte", "Gebucht, eingenommen, netto, Kunden mit offenen Beträgen, die CSV-Dateien und die Jahressummen ([[money-overview]], [[exports-and-year-end]])", "Nichts"],
             ["Verträge und Rider", "Alles", "Nichts"],
             ["Cashflow", "Alles", "Nichts"],
-            ["Kennzahlen auf Start", "**EINNAHMEN**, **OFFENE ANGEBOTE**", "**KOMMENDE GAGEN**, **VERDIENT GESAMT** (die eigenen)"],
+            ["Kennzahlen auf Start", "**EINNAHMEN**, **OFFENE ANGEBOTE**", "**KOMMENDE GAGE**, **GESPIELT · {year}** (die eigenen)"],
             ["Statistiken", "Die ganze Band", "Kein Zugang"],
             ["To-do-Listen", "Erstellen und bearbeiten", "Lesen; Aufgaben bei den eigenen Terminen abhaken"],
           ],
@@ -981,9 +981,9 @@ const business: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Mitglieder**.",
-            "Tippe auf deinen eigenen Namen.",
-            "Tippe unter **Bezahlt · {year}** auf **Mein Geld**.",
+            "Tippe auf Start auf **KOMMENDE GAGE** oder **GESPIELT · {year}**.",
+            "Oder tippe auf deinen Avatar und dann auf **Mein Geld**.",
+            "Oder tippe unter **Du bist dran** bei **Dir stehen {amount} zu** auf **Öffnen**: Mein Geld öffnet sich bei diesem Gig.",
           ],
         },
         {
@@ -992,7 +992,7 @@ const business: AreaText = {
           items: [
             "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
             "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NICHT BESTÄTIGT**, solange eine Zahlung auf deine Bestätigung wartet.",
-            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wie und wann, zum Beispiel Gesendet · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt.", "**SO WERDE ICH BEZAHLT**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
+            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Benachrichtigung.", "**SO WERDE ICH BEZAHLT**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
             "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
           ],
         },
@@ -1000,7 +1000,7 @@ const business: AreaText = {
           type: "steps",
           title: "Deine Abrechnung herunterladen",
           items: [
-            "Tippe auf **Abrechnung herunterladen** für das angezeigte Jahr.",
+            "Tippe auf **Abrechnung herunterladen** (**Abrechnung teilen** in den Apps für Handy und Tablet) für das angezeigte Jahr.",
             "Für andere Daten tippe auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen**.",
             "Sichere oder verschicke das PDF wie gewohnt.",
           ],
@@ -1028,7 +1028,7 @@ const business: AreaText = {
       keywords: ["Statistiken", "Analysen", "Auswertung", "Kennzahlen", "Umsatz nach Eventtyp", "Geldübersicht", "Einnahmen und Ausgaben", "Berichte"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Schnellzugriff** auf **Statistiken**. Der Bildschirm heißt **Daten im Blick**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm heißt **Daten im Blick**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
         { type: "shot", id: "analytics", caption: "Daten im Blick: die Geldübersicht, die Termin-Summen und die Veränderung der Einnahmen." },
         {
           type: "table",
@@ -1036,12 +1036,12 @@ const business: AreaText = {
           rows: [
             ["**Geldübersicht**", "Sechs Kacheln für das Jahr: **Gebucht** (dieselbe Zahl wie **EINNAHMEN** auf Start), **Eingenommen**, **Offen**, **Musiker**, **Ausgaben** und **Netto**. Siehe [[money-overview]]."],
             ["**Termine gesamt**, **Bestätigt**, **Demnächst**", "Wie viele Termine die Band hat, wie viele bestätigt sind und wie viele noch bevorstehen."],
-            ["**Einnahmen vs Vorperiode**", "Die prozentuale Veränderung der Einnahmen, „--“, wenn es nichts zu vergleichen gibt."],
+            ["**Einnahmen vs Vorperiode**", "Die prozentuale Veränderung der Einnahmen, „--“, wenn es nichts zu vergleichen gibt. Mitglieder sehen **Deine Gage im Vergleich zum Vorzeitraum** für ihre eigene Gage."],
             ["**Einnahmen und Ausgaben**", "Die letzten sechs Monate nach Zahlungsdatum: Kundenzahlungen rein, Musiker und Ausgaben raus, darunter die Summen des Jahres. Tippe auf einen Monat, um ihn im Kalender zu öffnen."],
             ["**Kunden mit offenen Beträgen**", "Wer der Band noch etwas schuldet, überfällige zuerst, mit **Restbetrag anfordern** oder **Erinnerung senden**; ein Tipp auf die Zeile öffnet das Blatt für den Restbetrag."],
             ["**Gewinn pro Gig**", "Die Gage jedes Gigs minus seine Musiker und seine Ausgaben."],
             ["**Umsatz nach Eventtyp**", "Die gebuchten Gigs dieses Jahres nach Typ gruppiert (Hochzeit, Firmenevent, Privatfeier, Festival, Club, Kneipe, Gig, Sonstiges), der höchste zuerst, mit Zahl der Gigs, Betrag und Anteil. Proben und private Gigs zählen nicht mit."],
-            ["**Offene Auszahlungen**", "Eine Karte pro Gig, der vorbei ist und Musikern noch etwas schuldet: wem wie viel zusteht, die Summe und **ALLE ALS BEZAHLT MARKIEREN**."],
+            ["**Offene Auszahlungen**", "Eine Karte pro Gig, der vorbei ist und Musikern noch etwas schuldet: wem wie viel zusteht, die Summe und **Alle als gesendet markieren**."],
             ["**Musiker · Jahressummen**", "Die Gigs jedes Musikers, Summe, bezahlt und noch offen."],
             ["**Exporte & Jahresabschluss**", "CSV-Dateien nach Zahlungsdatum und die Jahressummen pro Musiker, siehe [[exports-and-year-end]]."],
             ["**Mitglieder**", "Statistiken pro Mitglied für das Jahr, siehe [[member-stats]]."],
@@ -1067,7 +1067,7 @@ const business: AreaText = {
       keywords: ["geldübersicht", "gebucht", "eingenommen", "offen", "netto", "gewinn", "gewinn pro gig", "zahlungsdatum", "einnahmen", "ausgaben", "kunden mit offenen beträgen", "überfällig", "zahlungsverzug", "jahressummen"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Schnellzugriff** auf **Statistiken**. Der Bildschirm beginnt mit der **Geldübersicht** für das laufende Jahr. Sie ist nur für Admins, und jeder Betrag hat zwei Nachkommastellen." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm beginnt mit der **Geldübersicht** für das laufende Jahr. Sie ist nur für Admins, und jeder Betrag hat zwei Nachkommastellen." },
         {
           type: "table",
           head: ["Kachel", "Was sie zählt"],
@@ -1142,7 +1142,7 @@ const business: AreaText = {
           type: "steps",
           title: "Die Dateien herunterladen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Statistiken**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**.",
             "Tippe auf der Karte **Exporte & Jahresabschluss** auf **Exporte öffnen**.",
             "Wähle oben im Blatt dieses oder das letzte Jahr.",
             "Tippe unter **CSV nach Zahlungsdatum** auf **Einnahme**, **Ausgaben** oder **Auszahlungen**.",
@@ -1207,7 +1207,7 @@ const business: AreaText = {
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} noch nicht bezahlt“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
+        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} offen“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
         {
           type: "list",
           title: "Wie gezählt wird",
@@ -1242,7 +1242,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Eine To-do-Liste ist eine Vorlage: ein benannter Satz von Aufgaben, jede eine bestimmte Zahl von Tagen vor oder nach dem Termin fällig. Nutzt du eine Liste für einen Gig, eine Probe oder ein Angebot, werden ihre Aufgaben mit echten Fälligkeitsdaten in diesen Termin kopiert. Abgehakt werden sie dann direkt im Termin." },
-        { type: "p", text: "Öffne **To-dos** über Start > **Schnellzugriff** > **To-dos** oder über dein Konto. Die Kopfzeile lautet „Abläufe & Checklisten“." },
+        { type: "p", text: "Öffne **To-dos** über Start > **Band-Werkzeuge** > **To-dos** oder über dein Konto. Die Kopfzeile lautet „Abläufe & Checklisten“." },
         {
           type: "list",
           items: [
@@ -1355,7 +1355,7 @@ const business: AreaText = {
     { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Nach dem Speichern öffnet sich „Update senden“: Tippe auf den E-Mail-Button, um ihm Bescheid zu sagen.", roles: ["admin"] },
     { q: "Kann ich das Angebot auf Englisch schicken, während meine App auf Deutsch ist?", a: "Ja. Wähle im Teilen-Fenster unter „Sprache des Kunden“ EN. Das merkt sich das Gerät für diesen Kunden.", roles: ["admin"] },
     { q: "Warum unterscheidet sich EINNAHMEN auf Start von den Einnahmen im Cashflow?", a: "EINNAHMEN auf Start addiert die Gagen der bestätigten Gigs dieses Jahres. Der Cashflow addiert die Einnahmen-Buchungen, die du eingetragen hast.", roles: ["admin"] },
-    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Gage & Auszahlungen“ des Gigs auf „Bezahlen“ (oder auf ALLE ALS BEZAHLT MARKIEREN) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },
+    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Gage & Auszahlungen“ des Gigs auf „Bezahlen“ (oder auf Alle als gesendet markieren) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },
     { q: "Ist die nummerierte Zahlungsaufforderung eine steuerliche Rechnung?", a: "Nein. Sie ist eine nummerierte Zahlungsaufforderung für deinen Kunden und deine Unterlagen und nach der Zahlung eine Quittung. Wo das Gesetz eine steuerliche Rechnung verlangt, stell sie so aus wie bisher.", roles: ["admin"] },
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },

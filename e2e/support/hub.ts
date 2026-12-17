@@ -31,9 +31,12 @@ export async function openHub(app: App) {
   ).toBeVisible();
 }
 
-/** A hub row by the start of its accessible name ("Gear & inventory: 16 items…"). */
+/**
+ * A hub row by the start of its accessible name ("Gear & inventory: 16 items…"). Looked up inside
+ * the hub: Home's Band tools tiles carry the same names (UX audit 12-15), under the hub on phones.
+ */
 export const hubRow = (app: App, source: string): Locator =>
-  app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(source))}`, 'i') }).first();
+  app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`^${escapeRe(app.t(source))}`, 'i') }).first();
 
 /** Settings tab → hub → one of its pages. */
 export async function openHubPage(app: App, source: string) {

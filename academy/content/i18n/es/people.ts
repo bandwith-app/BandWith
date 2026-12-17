@@ -23,7 +23,7 @@ const people: AreaText = {
           type: "steps",
           title: "Ábrela",
           items: [
-            "En Inicio, en **Accesos rápidos**, toca **Miembros**.",
+            "En Inicio, en **Herramientas de la banda**, toca **Miembros**.",
             "O toca tu avatar arriba a la derecha para abrir tu perfil y cuenta, y luego toca **Miembros** en la tarjeta de la banda actual.",
           ],
         },
@@ -627,8 +627,8 @@ const people: AreaText = {
           type: "steps",
           title: "Ábrelo",
           items: [
-            "En Inicio, en **Accesos rápidos**, toca **Equipo**.",
-            "O toca tu avatar y luego la casilla **Equipo e inventario** en **Recursos y flujos de la banda**.",
+            "En Inicio, en **Herramientas de la banda**, toca **Equipo e inventario**.",
+            "O toca tu avatar y luego la casilla **Equipo e inventario** en **Herramientas de la banda**.",
           ],
         },
         {

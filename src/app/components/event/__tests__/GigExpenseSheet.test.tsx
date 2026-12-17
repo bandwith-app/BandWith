@@ -56,7 +56,8 @@ describe('Fee & payouts with expenses', () => {
       />,
     );
     expect(screen.getByText('Van rental')).toBeTruthy();
-    expect(screen.getByText('Travel')).toBeTruthy();
+    // UX audit 12-15 D-10: the chip's word, Mileage, on the row too.
+    expect(screen.getByText('Mileage')).toBeTruthy();
     expect(screen.getByText('Band fund · loss')).toBeTruthy();
     expect(screen.getByText('−$200.00')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add expense' })).toBeTruthy();
