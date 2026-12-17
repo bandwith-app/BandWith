@@ -14,18 +14,18 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { Capacitor } from '@capacitor/core';
-import { authErrorMessage } from '@/lib/authErrors';
-import { useCloseOnBack } from '@/lib/overlayBack';
-import { quickSignInDeclined, rememberQuickSignInDeclined } from '@/lib/quickSignInPrompt';
+import { authErrorMessage, authErrorKind } from '@/lib/authErrors';
+import { leaveQuickSignInOffer } from '@/lib/quickSignInOffer';
+import { ConfirmEmailCode } from './ConfirmEmailCode';
+import { quickSignInDeclined } from '@/lib/quickSignInPrompt';
 import { BackButton, FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
 import type { BiometricStatus } from '@/lib/services/biometric';
-import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 
 interface SignInScreenProps {
   onBack: () => void;
   onSuccess: () => void;
-  onForgotPassword: () => void;
+  onForgotPassword: (email?: string) => void;
   /** "New here? Create an account" */
   onCreateAccount?: () => void;
 }
@@ -37,7 +37,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   onCreateAccount,
 }) => {
   const t = useT();
-  const bioDrag = useSheetDrag(() => { void handleBiometricPromptDecision(false); });
   const { signIn, signInWithGoogle, signInWithApple, isAuthenticated, authError, clearAuthError } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -45,6 +44,10 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Wrong email or password: the hint for people who signed up with Google or Apple (E-16). */
+  const [oauthHint, setOauthHint] = useState(false);
+  /** The address is not confirmed yet: its 6-digit code is asked here (E-13). */
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
 
   // A sign-in that came back to the app and failed (expired link, Google /
   // Apple cancelled): say it here.
@@ -57,12 +60,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
 
   // Biometric state — module loaded lazily to avoid native plugin in entry chunk
   const [biometricStatus, setBiometricStatus] = useState<BiometricStatus | null>(null);
-  const [showBiometricPrompt, setShowBiometricPrompt] = useState(false);
-  const [pendingCredentials, setPendingCredentials] = useState<{ email: string; password: string } | null>(null);
-  // The quick sign-in answer for this screen: asked once, not again on each
-  // wrong-password retry.
-  const bioDecisionRef = useRef<boolean | null>(null);
-  useCloseOnBack(showBiometricPrompt, () => { void handleBiometricPromptDecision(false); });
   const biometricModuleRef = useRef<typeof import('@/lib/services/biometric') | null>(null);
   const mountedRef = useRef(true);
   const onSuccessRef = useRef(onSuccess);
@@ -147,46 +144,54 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
       onSuccess();
     } catch {
       if (!mountedRef.current) return;
-      setError(t('Biometric authentication failed'));
+      setError(t('{name} didn’t work. Try again or use your password.', { name: getBiometryDisplayName(biometricStatus?.biometryType) }));
       setLoading(false);
     }
   };
 
-  // ── Biometric save prompt: called BEFORE signIn() ──
-  const handleBiometricPromptDecision = async (save: boolean) => {
-    setShowBiometricPrompt(false);
-
-    if (!pendingCredentials) return;
-    bioDecisionRef.current = save;
-    if (!save) rememberQuickSignInDeclined(pendingCredentials.email);
-    await signInWithPassword(pendingCredentials.email, pendingCredentials.password, save);
+  /** A failed password sign-in, said the way the person can act on it. */
+  const showSignInError = (err: unknown, mail: string) => {
+    if (authErrorKind(err) === 'email_not_confirmed') {
+      // E-13: the email carries a code, not a link: ask for it here.
+      setConfirmEmail(mail.trim());
+      setError(null);
+      setOauthHint(false);
+      return;
+    }
+    setError(authErrorMessage(err));
+    setOauthHint(authErrorKind(err) === 'invalid_credentials');
   };
 
-  /** Password sign-in; `saveQuick` turns quick sign-in on once the password is proven right. */
-  const signInWithPassword = async (mail: string, pass: string, saveQuick: boolean) => {
+  /**
+   * Password sign-in. Quick sign-in is offered AFTER it worked (E-17): the
+   * signed-in app asks, from a note left here (QuickSignInOffer).
+   */
+  const signInWithPassword = async (mail: string, pass: string) => {
     setLoading(true);
     setError(null);
+    setOauthHint(false);
 
     try {
       const { error } = await signIn(mail, pass);
       if (!mountedRef.current) return;
       if (error) {
-        setError(authErrorMessage(error));
+        showSignInError(error, mail);
         setLoading(false);
         return;
       }
-      // Quick sign-in keeps the session's refresh token, never the password,
-      // and only once the password is proven right.
-      if (saveQuick && biometricModuleRef.current) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          await biometricModuleRef.current.saveSessionForBiometric(session, { allowWebTest: import.meta.env.DEV });
-        }
+      const typed = mail.trim().toLowerCase();
+      const bio = biometricStatus;
+      if (
+        bio?.isAvailable &&
+        !quickSignInDeclined(typed) &&
+        (!bio.hasCredentials || (bio.email && bio.email !== typed))
+      ) {
+        leaveQuickSignInOffer({ email: typed, replacing: bio.hasCredentials && bio.email ? bio.email : undefined });
       }
       onSuccess();
     } catch (err) {
       if (!mountedRef.current) return;
-      setError(authErrorMessage(err));
+      showSignInError(err, mail);
       setLoading(false);
     }
   };
@@ -217,7 +222,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
     if (error || Capacitor.isNativePlatform()) setLoading(false);
   };
 
-  /** Sign-in: show biometric save prompt BEFORE calling signIn() to avoid race conditions. */
   const handleSubmit = async (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -228,32 +232,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
     }
 
     setError(null);
-
-    // Check if we should show the "Enable Fingerprint?" prompt BEFORE signing in
-    let bioStatus = biometricStatus;
-    if (!bioStatus && biometricModuleRef.current) {
-      bioStatus = await biometricModuleRef.current.checkBiometricAvailability({ allowWebTest: import.meta.env.DEV });
-      if (mountedRef.current) setBiometricStatus(bioStatus);
-    }
-
-    // Offer quick sign-in when it is off, or ask before moving it from
-    // another account to this one (PR-42). Asked once on this screen (a
-    // wrong-password retry keeps the answer), and never again for an
-    // account that said "Not now" on this device.
-    const typedEmail = email.trim().toLowerCase();
-    if (
-      bioDecisionRef.current === null &&
-      !quickSignInDeclined(typedEmail) &&
-      bioStatus?.isAvailable &&
-      (!bioStatus.hasCredentials || (bioStatus.email && bioStatus.email !== typedEmail))
-    ) {
-      // Show prompt first — signIn() happens after user decides
-      setPendingCredentials({ email, password });
-      setShowBiometricPrompt(true);
-      return;
-    }
-
-    await signInWithPassword(email, password, bioDecisionRef.current === true);
+    await signInWithPassword(email, password);
   };
 
   const getBiometryDisplayName = (type?: string) => {
@@ -267,12 +246,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   };
 
   const canUseBiometric = !!(biometricStatus?.isAvailable && biometricStatus.hasCredentials);
-  const replacingAccount = !!(
-    biometricStatus?.hasCredentials &&
-    biometricStatus.email &&
-    pendingCredentials &&
-    biometricStatus.email !== pendingCredentials.email.trim().toLowerCase()
-  );
   const biometryName = getBiometryDisplayName(biometricStatus?.biometryType);
   const BiometryIcon = biometricStatus?.biometryType === 'faceId' ? ScanFace : Fingerprint;
 
@@ -280,6 +253,21 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   // use the full-screen form layout (`.bw-fold-form`): the title and the
   // Google / Apple buttons hold the Display, the email form starts on the
   // Deck, so no field lies across the fold. Elsewhere it looks the same.
+  // E-13: signed up but never typed the code: confirm here, then signed in.
+  if (confirmEmail) {
+    return (
+      <ConfirmEmailCode
+        email={confirmEmail}
+        codeSentEarlier
+        onBack={() => {
+          setConfirmEmail(null);
+          setLoading(false);
+        }}
+        onVerified={() => onSuccess()}
+      />
+    );
+  }
+
   const enter = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35 } };
   return (
     <div className="bw-auth-screen bw-fold-form min-h-[100dvh] bg-background text-foreground flex flex-col">
@@ -319,6 +307,11 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
           {error && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
               <FormError>{error}</FormError>
+              {oauthHint && (
+                <p className="bw-body-sm text-muted-foreground mt-2">
+                  {t('Signed up with Google or Apple? Use that button above. Or reset your password.')}
+                </p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -356,7 +349,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
         />
 
         <div className="flex items-center justify-end -mx-3">
-          <PillButton variant="ghost" size="sm" fullWidth={false} onClick={onForgotPassword} className="text-muted-foreground">
+          <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => onForgotPassword(email.trim())} className="text-muted-foreground">
             {t('Forgot password?')}
           </PillButton>
         </div>
@@ -395,57 +388,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
         )}
       </motion.form>
 
-      {/* Biometric save prompt — shown BEFORE signIn, avoids race conditions */}
-      <AnimatePresence>
-        {showBiometricPrompt && biometricStatus && (
-          <>
-            <motion.div
-              key="scrim"
-              className="fixed inset-0 z-40 bg-black/60"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => handleBiometricPromptDecision(false)}
-            />
-            <motion.div
-              key="sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="bio-title"
-              {...bioDrag.sheet}
-              onPointerDown={bioDrag.handle.onPointerDown}
-              className="touch-none fixed inset-x-0 bottom-0 z-50 bg-sheet text-sheet-foreground rounded-t-[24px] px-5 pt-2"
-              style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-            >
-              <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/40" aria-hidden />
-              <div className="w-16 h-16 rounded-[20px] bg-accent text-accent-foreground flex items-center justify-center mb-5">
-                <BiometryIcon className="w-8 h-8" strokeWidth={1.75} />
-              </div>
-              <p className="bw-label-sm text-white/70 mb-1">{t('Faster sign-in')}</p>
-              <h2 id="bio-title" className="bw-h2 text-[28px] mb-3">
-                {replacingAccount ? t('Use {name} for this account?', { name: biometryName }) : t('Enable {name}?', { name: biometryName })}
-              </h2>
-              <p className="text-[16px] leading-[1.4] text-white/70 mb-6 break-words">
-                {replacingAccount
-                  ? t('{name} now signs in {email}. Switch it to {newEmail}?', { name: biometryName, email: `${biometricStatus.email}`, newEmail: `${pendingCredentials?.email.trim().toLowerCase()}` })
-                  : t('Sign in faster next time using {name}.', { name: biometryName })}
-              </p>
-              <div className="flex flex-col gap-3">
-                <PillButton onClick={() => handleBiometricPromptDecision(true)}>
-                  {replacingAccount ? t('Switch {name}', { name: biometryName }) : t('Enable {name}', { name: biometryName })}
-                </PillButton>
-                <PillButton variant="ghost" size="md" className="text-white" onClick={() => handleBiometricPromptDecision(false)}>
-                  {t('Not now')}
-                </PillButton>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
       </div>
     </div>
   );

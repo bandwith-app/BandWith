@@ -24,7 +24,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Abrir',
           items: [
-            'Na tela Início, em **Atalhos**, toque em **Membros**.',
+            'Na tela Início, em **Ferramentas da banda**, toque em **Membros**.',
             'Ou toque no seu avatar no canto superior direito para abrir o perfil e conta e toque em **Membros** no cartão da banda atual.',
           ],
         },
@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: 'note', tone: 'privacy', text: 'Os resultados da busca mostram os e-mails parcialmente ocultos (por exemplo gi•••@…), a não ser que você digite o endereço exato. Quem já está na banda não aparece.' },
         { type: 'shot', id: 'people-invite', caption: 'A janela Convidar membro com a busca, os resultados e a escolha da função.' },
-        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. A pessoa precisa entrar com esse endereço para participar.' },
+        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado.' },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Se não funcionar',
           items: [
-            '“Este convite foi enviado para outro e-mail” quer dizer que você entrou com outro endereço. Saia e use o endereço convidado.',
+            '“Este convite foi enviado para outro e-mail” quer dizer que você entrou com outro endereço. Peça para entrar com o endereço que você usa: você vê **Aguardando a aprovação de um admin** até um admin responder, e **Verificar de novo** confere na hora. Ou saia da conta e use o endereço convidado.',
             '“Este convite expirou” ou “não é mais válido”: peça a um admin para convidar você de novo.',
             '“Isso não parece um código de convite”: cole o código completo ou o link inteiro.',
           ],
@@ -361,10 +361,10 @@ const people: AreaText = {
           rows: [
             { role: 'admin', text: 'Adiciona, edita e exclui substitutos; vê telefone, e-mail, cachê habitual e notas deles; envia, acompanha e cancela pedidos; desvincula a conta de um substituto.' },
             { role: 'member', text: 'Não vê a lista de substitutos nem os pedidos. Um membro que abre um link de substituto da própria banda vê “Você já está em {band}”.' },
-            { role: 'deputy', text: 'Vê só os próprios pedidos: nome da banda, título do show, data, horários de montagem, passagem de som e show, local e cidade, a função e o cachê oferecido. O endereço só aparece depois que ele diz sim.' },
+            { role: 'deputy', text: 'Vê só os próprios pedidos: nome da banda, título do show, data, horários de montagem, passagem de som e show, local e cidade, a função e o cachê oferecido. O endereço só aparece depois que ele diz sim. Depois de confirmado: a setlist daquele show.' },
           ],
         },
-        { type: 'note', tone: 'privacy', text: 'Um substituto nunca vê o cliente, o preço do show, os cachês dos outros músicos, a setlist, o chat nem mais nada da banda.' },
+        { type: 'note', tone: 'privacy', text: 'Um substituto nunca vê o cliente, o preço do show, os cachês dos outros músicos, o chat nem mais nada da banda. A única exceção: depois de confirmado, ele vê a setlist daquele show.' },
         { type: 'note', tone: 'tip', text: 'Um substituto que diz sim não é adicionado à formação do show. Os admins o acompanham em **Substitutos contatados**, na janela da formação.' },
       ],
     },
@@ -423,7 +423,7 @@ const people: AreaText = {
           type: 'steps',
           items: [
             'Abra o show e, na seção **FORMAÇÃO**, toque na lista de nomes (não em **EDITAR**) para abrir a janela **Formação**.',
-            'Ao lado do membro que recusou, toque em **Achar substituto**. A janela mostra “No lugar de {name}” e os substitutos da banda, primeiro os que tocam o mesmo instrumento.',
+            'Ao lado do membro que recusou, toque em **Achar substituto**. A janela mostra “No lugar de {name}” e os substitutos da banda, primeiro os que tocam o mesmo instrumento. Digite o **Cachê oferecido**, ou deixe vazio para oferecer a cada substituto o cachê habitual dele.',
             'Para um substituto que está no BandWith, toque em **Pedir no app**. Ele recebe uma notificação.',
             'Senão, toque em **WhatsApp**, **SMS** ou **E-mail**. O seu app de mensagens abre com os detalhes do show e o link de resposta preenchidos. Envie pelo seu celular.',
             'Volte ao BandWith. A resposta do substituto aparece embaixo do nome dele: **Pedido enviado · sem resposta ainda**, **Disponível**, **Confirma depois** ou **Não posso ir**, com a nota dele.',
@@ -433,6 +433,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Depois da resposta',
           items: [
+            'O primeiro substituto que disser sim fica com a vaga. Os outros chamados para a mesma vaga leem “Já está coberto, obrigado.” e aparecem aqui como **Coberto por outro substituto**.',
             'Depois de um sim, os botões enviam o resumo (**Enviar resumo**, **Resumo no app**) com o endereço completo e o link do calendário.',
             'Se você mudar a data, os horários ou o local depois da resposta, o substituto fica marcado com “O show mudou depois da resposta: envie a atualização.” Os botões enviam a atualização (**Enviar atualização**, **Atualização no app**).',
             '**Copiar link** copia o link de resposta. **Cancelar pedido** o retira; um substituto vinculado recebe uma notificação.',
@@ -444,7 +445,7 @@ const people: AreaText = {
           title: 'O que o pedido diz',
           items: [
             'Nome da banda, título do show, data e horário, local e cidade, a função e o cachê.',
-            'O cachê é o do membro substituído neste show, ou o cachê habitual do substituto quando não há um definido.',
+            'O cachê é o **Cachê oferecido** que você digitou, ou o cachê habitual do substituto quando você deixou vazio. O cachê do membro substituído nunca é enviado.',
             'O endereço só vai no resumo e na atualização, depois de um sim.',
           ],
         },
@@ -467,9 +468,9 @@ const people: AreaText = {
           type: 'list',
           title: 'O que o substituto vê',
           items: [
-            '“{band} procura um substituto para este show.” com a data, os horários de montagem, passagem de som e show, o local, a cidade, a função e o cachê oferecido.',
+            '“{band} procura um substituto para este show.” com a data, os horários de montagem, passagem de som e show, o local, a cidade, a função e o cachê oferecido, e “O show fica com o primeiro substituto que disser sim.”',
             'Três respostas: **Sim, estou disponível**, **Ainda não sei, confirmo depois**, **Não, não posso**, e **Mensagem para a banda (opcional)**.',
-            'Depois de um sim: o endereço, **Abrir no Mapas** e **Adicionar ao calendário** (**Calendário Apple · Outlook**, **Google Agenda** ou **Assinar · atualiza sozinho**).',
+            'Depois de um sim: “A vaga é sua.”, a setlist daquele show, o endereço, **Abrir no Mapas** e **Adicionar ao calendário** (**Calendário Apple · Outlook**, **Google Agenda** ou **Assinar · atualiza sozinho**).',
             '**Mudar resposta** fica disponível até o show.',
             'Se a banda mudar o show depois da resposta: **Algo mudou** com os valores antigos e novos, e **Continua OK** ou **Já não posso**.',
             '**Baixar o BandWith** abre o app e vincula a conta. Veja [[deputy-gigs]].',
@@ -541,7 +542,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Cada pedido',
           items: [
-            'O título do show e a banda, com um status: **Aguardando sua resposta**, **Você disse sim**, **Você vai confirmar depois**, **Você disse que não pode**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
+            'O título do show e a banda, com um status: **Aguardando sua resposta**, **A vaga é sua**, **Você vai confirmar depois**, **Você disse que não pode**, **Já está coberto**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
             'Para responder: **Sim**, **Ainda não sei** ou **Não, não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
@@ -654,8 +655,8 @@ const people: AreaText = {
           type: 'steps',
           title: 'Abrir',
           items: [
-            'Na tela Início, em **Atalhos**, toque em **Material**.',
-            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Recursos e fluxos da banda**.',
+            'Na tela Início, em **Ferramentas da banda**, toque em **Equipamento**.',
+            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Ferramentas da banda**.',
           ],
         },
         {
@@ -874,7 +875,7 @@ const people: AreaText = {
             ['Detalhes do show', 'Só dos shows para os quais foi chamado: nome da banda, título, data, horários de montagem, passagem de som e show, local e cidade. O endereço só depois de um sim'],
             ['Próprio cachê', 'O cachê oferecido em cada pedido'],
             ['Outros cachês, orçamentos, finanças, preços', 'Não'],
-            ['Formação, setlists, repertório, contratos, chat, equipamento', 'Não'],
+            ['Formação, outras setlists, repertório, contratos, chat, equipamento', 'Não. Depois de confirmado: a setlist daquele show'],
             ['Contatos dos membros', 'Não'],
             ['Dados de substituto', 'Os próprios pedidos e o nome que a banda salvou para ele'],
           ],

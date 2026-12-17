@@ -341,6 +341,8 @@ export const createEvent = async (
       performance_minutes: eventData.performance_minutes ?? null,
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
+      // "Only this date" without 195 (rehearsalSkip): the copy names its series.
+      ...(eventData.parent_event_id ? { parent_event_id: eventData.parent_event_id } : {}),
       setlist_id: eventData.setlist_id || null,
       capacity: (eventData as any).capacity || null,
       created_by: user.id,
@@ -674,6 +676,29 @@ export const inviteToEvent = async (
     if (error) throw error;
 
     return { data, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
+/**
+ * The event's day and start time as they are now (coalesce(event_date, date), start_time), for an
+ * answer given offline: a yes for Friday must not confirm a gig moved to Saturday since (Codex
+ * audit 12-17; 258 asks everyone again for a new date). `data` is null when the event is gone.
+ */
+export const getEventWhen = async (
+  eventId: string
+): Promise<{ data: { date: string | null; startTime: string | null } | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('event_date, date, start_time')
+      .eq('id', eventId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return { data: null, error: null };
+    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null };
+    return { data: { date: row.event_date || row.date || null, startTime: row.start_time ?? null }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

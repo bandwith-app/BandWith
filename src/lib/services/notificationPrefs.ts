@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { getSafeUser } from '@/lib/supabase';
+import { getSafeUser, isDemoMode } from '@/lib/supabase';
 
 /**
  * Server-side notification preferences (profiles.notification_preferences).
@@ -16,11 +16,32 @@ const LOCAL_KEY: Record<NotificationPrefKey, string> = {
   product_updates: 'bandwith_product_updates',
 };
 
+/**
+ * UX audit W-10: in Europe product news is opt-in (GDPR / ePrivacy), so it
+ * starts off there. Read from the device's time zone: no location asked.
+ */
+export const inEurope = (timeZone?: string): boolean => {
+  let tz = timeZone;
+  if (tz === undefined) {
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      tz = '';
+    }
+  }
+  return /^Europe\//.test(tz || '') || /^Atlantic\/(Canary|Madeira|Azores|Faroe|Reykjavik)$/.test(tz || '');
+};
+
+/** A preference never chosen: on, except product news in Europe. */
+export const defaultPref = (key: NotificationPrefKey, timeZone?: string): boolean =>
+  key === 'product_updates' ? !inEurope(timeZone) : true;
+
 export const readLocalPref = (key: NotificationPrefKey): boolean => {
   try {
-    return localStorage.getItem(LOCAL_KEY[key]) !== 'false';
+    const v = localStorage.getItem(LOCAL_KEY[key]);
+    return v === null ? defaultPref(key) : v !== 'false';
   } catch {
-    return true;
+    return defaultPref(key);
   }
 };
 
@@ -50,6 +71,25 @@ export const loadNotificationPrefs = async (): Promise<Partial<Record<Notificati
     }
   });
   return out;
+};
+
+/**
+ * UX audit W-10: product news never chosen, on a device in Europe: saved as
+ * off on the profile, so the server (065, 230) sends none until the person
+ * turns it on in Settings. Once per account; a choice already made stays.
+ */
+export const settleProductUpdatesDefault = async (timeZone?: string): Promise<'saved' | 'kept' | 'failed'> => {
+  // The demo profile gets no news, and a start-up write there would rewrite
+  // the demo's whole stored database (src/lib/demo/demoClient.ts persist).
+  if (isDemoMode) return 'kept';
+  if (!inEurope(timeZone)) return 'kept';
+  // 'failed' (offline, server error): the caller tries again later, since the
+  // server reads a missing choice as yes (Codex audit 12-17 #7).
+  const prefs = await loadNotificationPrefs();
+  if (!prefs) return 'failed';
+  if (prefs.product_updates !== undefined) return 'kept';
+  const { error } = await saveNotificationPrefs({ product_updates: false });
+  return error ? 'failed' : 'saved';
 };
 
 /**

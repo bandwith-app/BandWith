@@ -51,10 +51,19 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await app.settle();
   const sheet = readinessSheet(app);
   await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText(app.t('Tap the tempo in the song’s form.'));
-  await expect(sheet).toContainText(app.t('Set where bar 1 is in the song’s form, under Tempo map.'));
-  await expect(sheet.getByRole('button', { name: app.t('Edit the song') })).toBeVisible();
+  await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
+  await expect(sheet).toContainText(app.t('Set where bar 1 is, under Tempo changes.'));
   await app.check('Ready for Live: what to fix');
+  // Song editor (12-15): each fix opens its own step of Get ready for Live.
+  await sheet.getByRole('button', { name: app.t('Set the tempo: tap it or take it from the recording.') }).click();
+  await app.settle();
+  const step = songPage(app).locator('[data-live-step="tempo"][data-focused]');
+  await expect(step).toBeVisible();
+  await step.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('92');
+  await step.getByRole('button', { name: app.t('Save the tempo'), exact: true }).click();
+  await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.bpm).toBe(92);
+  await expect(songPage(app).getByTestId('live-readiness')).toContainText(app.t('1 thing to fix'));
+  await app.check('Get ready for Live: tempo saved');
 });
 
 test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those songs', async ({ app }) => {
@@ -81,7 +90,7 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   const sheet = readinessSheet(app);
   await expect(sheet).toBeVisible();
   await expect(sheet.locator('[data-check="tempo"]')).toHaveCount(3);
-  await expect(sheet).toContainText(app.t('Tap the tempo in the song’s form.'));
+  await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
   await app.check('Setlist: songs not ready for Live');
 });
 
@@ -113,8 +122,9 @@ test.describe('as a member', () => {
     await app.settle();
     const sheet = readinessSheet(app);
     await expect(sheet).toContainText(app.t('Not set: the track and the screen can be off by the count-in.'));
-    await expect(sheet).not.toContainText(app.t('Set where bar 1 is in the song’s form, under Tempo map.'));
-    await expect(sheet.getByRole('button', { name: app.t('Edit the song') })).toHaveCount(0);
+    await expect(sheet).not.toContainText(app.t('Set where bar 1 is, under Tempo changes.'));
+    // Members tell the admin instead.
+    await expect(sheet.getByRole('button', { name: app.t('Tell the admin') })).toBeVisible();
   });
 });
 

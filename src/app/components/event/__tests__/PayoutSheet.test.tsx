@@ -73,7 +73,7 @@ describe('the payout sheet', () => {
 describe('Fee & payouts: how and when', () => {
   const base = { feeLabel: 'Band fee', feeValue: '$3,600', bandFund: 0, bandFundPct: null, paidSupported: true, formatMoney: money };
 
-  it('a paid musician reads "Paid · Zelle · Nov 28"; an unpaid one stays pending', () => {
+  it('a paid musician reads "Paid · Zelle · Nov 28"; an unpaid one reads owed', () => {
     render(
       <FeePayoutsContent {...base} isAdmin members={[
         member({ paidAt: '2026-11-28T20:00:00Z', paidMethod: 'zelle', paidOn: '2026-11-28', paidNote: 'Sent after the gig' }),
@@ -82,7 +82,8 @@ describe('Fee & payouts: how and when', () => {
     );
     expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
     expect(screen.getByText('Sent after the gig')).toBeTruthy();
-    expect(screen.getAllByText('PENDING')).toHaveLength(1);
+    // UX audit 12-15 D-7: not paid yet after the gig reads OWED (PENDING is the RSVP word).
+    expect(screen.getAllByText('OWED')).toHaveLength(1);
   });
 
   it('ticking asks how and when; the paid line opens the same sheet to correct it', () => {

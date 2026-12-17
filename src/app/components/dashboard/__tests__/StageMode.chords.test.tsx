@@ -245,3 +245,38 @@ describe('Stage mode, live v2: simplified chords', () => {
     expect(document.querySelector('[data-cell="0:0"] [data-chord="3"][data-follow-chord]')).toBeNull();
   });
 });
+
+// #665 lights a line ~300 ms before its downbeat; the chord being played is still the last one
+// of the section before. On a song with chord rows, the row that pins (sticky, gate 3 N5/N6) must
+// be the lit line's own section's row, not the one scrolling away (stage-live N6, CI 12-16).
+describe('Stage mode, live v2: the pinned chord row follows the lit line (with the line lead)', () => {
+  const rows = '# Verse\n[Am] [F]\nHold the rail and sing it\nAll the way back home\n# Chorus\n[C] [G]\nRide on ride on\nAll night long';
+  const stage = (state: PlayheadState) => (
+    <StageMode
+      title="Friday at the Bowery"
+      dateLabel="Fri 27 Nov"
+      date="2026-11-27"
+      steps={[]}
+      songs={[{ id: 'r1', songId: 's1', title: 'Hudson Line', key: 'C', bpm: 120, lyrics: rows }]}
+      live={live(state, true)}
+      onClose={vi.fn()}
+    />
+  );
+
+  // One screen played on, as on stage: mounted once, then a new playhead every 100 ms
+  // (a fresh mount per moment took over 5 s on a CI runner: merge group 49963800332).
+  it('every moment: the pinned row sits in the lit line\'s section', () => {
+    const wrong: string[] = [];
+    const { rerender } = render(stage(playing(0)));
+    openSong();
+    for (let ms = 0; ms <= 12_000; ms += 100) {
+      rerender(stage(playing(ms)));
+      const line = document.querySelector('[data-line][data-follow-now]');
+      const pin = document.querySelector('[data-follow-pin]');
+      if (line && pin && line.closest('section') !== pin.closest('section')) {
+        wrong.push(`${ms} ms: line ${line.getAttribute('data-line')} pinned ${pin.querySelector('[data-line]')?.getAttribute('data-line') ?? pin.getAttribute('data-line')}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});

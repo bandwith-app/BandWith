@@ -122,7 +122,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -690,7 +690,7 @@ const business: AreaModule = {
       keywords: ['contracts', 'documents', 'agreement', 'riders', 'legal'],
       related: ['create-a-contract', 'send-a-contract', 'contract-riders', 'contract-statuses'],
       body: [
-        { type: 'p', text: 'On Home, tap **Contracts** under **Quick Actions**, or open your account hub and tap **Contracts & docs**.' },
+        { type: 'p', text: 'On Home, tap **Contracts & docs** under **Band tools**, or open your account hub and tap **Contracts & docs**.' },
         { type: 'shot', id: 'contracts-list', caption: 'Contracts & docs: search, tabs, totals and the documents.' },
         {
           type: 'list',
@@ -855,10 +855,10 @@ const business: AreaModule = {
           type: 'table',
           head: ['On Home', 'What it counts'],
           rows: [
-            ['**REVENUE** (admins)', "This year's fees of confirmed and completed gigs. Tap it to open **Money flow**."],
+            ['**REVENUE** (admins)', "This year's fees of the band's confirmed and completed gigs. Your own personal gigs are not in it: they get their own line under the numbers. Tap it to open **Money flow**."],
             ['**ACTIVE QUOTES** (admins)', 'Quote events still to come. Tap it to open Quotes.'],
-            ['**UPCOMING PAY** (members)', 'Your own fees for confirmed gigs coming up.'],
-            ['**TOTAL EARNED** (members)', 'Your own fees for gigs already played.'],
+            ['**PAY COMING UP** (members)', 'Your own fees for confirmed gigs coming up. Tap it to open **My money**.'],
+            ['**PLAYED · {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
         },
         { type: 'p', text: '**Money flow** is the band ledger: **Net profit**, **Revenue** and **Expenses** for this year, and **Recent activity**, the income and expenses you recorded. Tap **+** (**Add transaction**) to add one, see [[add-a-transaction]].' },
@@ -887,7 +887,7 @@ const business: AreaModule = {
             'Tap **Add income** or **Add expense**.',
           ],
         },
-        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins.' },
+        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins. Musicians on that gig see "The client paid for" the gig, with **Open gig**: their own payout is still settled by the admin.' },
       ],
     },
     {
@@ -907,17 +907,17 @@ const business: AreaModule = {
             'On Home, under Your turn, tap **Payouts due** (or its **Pay** button). You can also open the gig and tap **FEE & PAYOUTS**.',
             'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee. A musician still owed has a **Pay** button. While the client has not paid in full, the sheet says **SHARES LOCKED** and **Pay** is off.',
             'Tap **Pay** next to a musician: a sheet asks how and when ([[how-a-musician-was-paid]]). The row then reads “Sent” with the method and the day, and **Not confirmed yet**. It becomes “Paid” when the musician taps **Received**. After 30 days with no answer, you can **Close** it yourself.',
-            'Or tap **MARK ALL AS PAID**. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are. The button is hidden while the shares are locked.',
+            'Or tap **Mark all as sent**. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are. The button is hidden while the shares are locked.',
           ],
         },
         { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, the payouts due and a Pay button for each musician still owed.' },
-        { type: 'p', text: 'Analytics has the same list with **MARK ALL AS PAID** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm.' },
+        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm.' },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig, records each payment and sees who confirmed it.' },
-            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
-            { role: 'deputy', text: 'Like a member: only their own fee for the gig they cover.' },
+            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
+            { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Fee & payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
           ],
         },
         { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
@@ -949,16 +949,16 @@ const business: AreaModule = {
     {
       id: 'what-members-see-of-money',
       title: 'What members see of money',
-      summary: "Members and deputies see their own fee and whether it was paid. Nothing else about the band's money.",
+      summary: "Members see their own fee and whether it was paid; subs see the fee offered to them. Nothing else about the band's money.",
       roles: ['admin', 'member', 'deputy'],
       kind: 'reference',
       keywords: ['privacy', 'fees', 'who sees what', 'member fee', 'confidential'],
       related: ['my-money', 'payouts-due', 'money-on-home', 'money-overview', 'exports-and-year-end', 'analytics', 'contracts-and-docs'],
       body: [
-        { type: 'note', tone: 'privacy', text: "Members and deputies see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app." },
+        { type: 'note', tone: 'privacy', text: "Members and subs see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app." },
         {
           type: 'table',
-          head: ['Topic', 'Admin', 'Member or deputy'],
+          head: ['Topic', 'Admin', 'Member or sub'],
           rows: [
             ['Quotes', 'Everything', 'Nothing. Members only get a card asking them to keep the date free: day, time and place, no fee'],
             ['Gig fee', '**Band fee**, every musician\'s fee, band fund, deposit', '**Your fee** only'],
@@ -967,7 +967,7 @@ const business: AreaModule = {
             ['Money overview and exports', 'Booked, collected, net, clients who owe, the CSV files and the year-end totals ([[money-overview]], [[exports-and-year-end]])', 'Nothing'],
             ['Contracts and riders', 'Everything', 'Nothing'],
             ['Money flow', 'Everything', 'Nothing'],
-            ['Home metrics', '**REVENUE**, **ACTIVE QUOTES**', '**UPCOMING PAY**, **TOTAL EARNED** (their own)'],
+            ['Home metrics', '**REVENUE**, **ACTIVE QUOTES**', '**PAY COMING UP**, **PLAYED · {year}** (their own)'],
             ['Analytics', 'The whole band', 'No entry point'],
             ['To-do lists', 'Create and edit', 'Read; tick off tasks on their events'],
           ],
@@ -989,9 +989,9 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, under **Quick Actions**, tap **Members**.',
-            'Tap your own name.',
-            'Under **Paid · {year}**, tap **My money**.',
+            'On Home, tap **PAY COMING UP** or **PLAYED · {year}**.',
+            'Or tap your avatar, then **My money**.',
+            "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },
         {
@@ -999,8 +999,8 @@ const business: AreaModule = {
           title: 'What you see',
           items: [
             '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
-            '**PAID**, **DUE** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT CONFIRMED** shows too while a payment waits for your confirmation.',
-            'Each gig with its date and your fee. A payment the admin recorded says how and when, such as Sent · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid.',
+            '**PAID**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT CONFIRMED** shows too while a payment waits for your confirmation.',
+            'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification.',
             '**HOW I GET PAID**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
             'The two chips at the top switch between this year and last year.',
           ],
@@ -1009,7 +1009,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Download your statement',
           items: [
-            'Tap **Download statement** for the year on screen.',
+            'Tap **Download statement** (**Share statement** in the phone and tablet apps) for the year on screen.',
             'For other dates, tap **Another period**, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
             'Save or send the PDF the usual way.',
           ],
@@ -1037,7 +1037,7 @@ const business: AreaModule = {
       keywords: ['analytics', 'statistics', 'stats', 'insights', 'revenue by type', 'money overview', 'money in and out', 'reports'],
       related: ['money-overview', 'exports-and-year-end', 'money-on-home', 'payouts-due', 'member-stats'],
       body: [
-        { type: 'p', text: 'On Home, under **Quick Actions**, tap **Analytics**. The screen is called **Data insights**, with the band name and the year above it. It covers the current calendar year.' },
+        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen is called **Data insights**, with the band name and the year above it. It covers the current calendar year.' },
         { type: 'shot', id: 'analytics', caption: 'Data insights: the money overview, the event totals and the revenue change.' },
         {
           type: 'table',
@@ -1045,12 +1045,12 @@ const business: AreaModule = {
           rows: [
             ['**Money overview**', 'Six tiles for the year: **Booked** (the same number as **REVENUE** on Home), **Collected**, **To collect**, **Musicians**, **Expenses** and **Net**. See [[money-overview]].'],
             ['**Total events**, **Confirmed**, **Upcoming**', 'How many events the band has, how many are confirmed, how many are still to come.'],
-            ['**Revenue vs previous period**', 'The percentage change in revenue, "--" when there is nothing to compare.'],
+            ['**Revenue vs previous period**', 'The percentage change in revenue, "--" when there is nothing to compare. Members see **Your pay vs previous period**, for their own pay.'],
             ['**Money in and out**', 'The last six months by payment date: client payments in, musicians and expenses out, with the year’s totals below. Tap a month to open it in the calendar.'],
             ['**Clients who owe**', 'Who still owes the band, late ones first, with **Ask for the balance** or **Send a reminder**; a tap on the row opens the final balance sheet.'],
             ['**Profit per gig**', 'Each gig’s fee minus its musicians and its expenses.'],
             ['**Revenue by event type**', 'This year\'s booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.'],
-            ['**Payouts due**', 'One card per gig that is over and still owes musicians: who is owed what, the total, and **MARK ALL AS PAID**.'],
+            ['**Payouts due**', 'One card per gig that is over and still owes musicians: who is owed what, the total, and **Mark all as sent**.'],
             ['**Musicians · year totals**', 'Each musician’s gigs, total, paid and still to pay.'],
             ['**Exports & year-end**', 'CSV files by payment date and the year’s totals per musician, see [[exports-and-year-end]].'],
             ['**Members**', 'Per-member stats for the year, see [[member-stats]].'],
@@ -1076,7 +1076,7 @@ const business: AreaModule = {
       keywords: ['money overview', 'booked', 'collected', 'to collect', 'net', 'profit', 'profit per gig', 'cash basis', 'money in', 'money out', 'clients who owe', 'overdue', 'late payment', 'year totals'],
       related: ['analytics', 'exports-and-year-end', 'invoice-and-receipt', 'final-balance', 'gig-expenses-and-mileage', 'payouts-due', 'what-members-see-of-money'],
       body: [
-        { type: 'p', text: 'On Home, under **Quick Actions**, tap **Analytics**. The screen opens on **Money overview**, for the current year. It is for admins only, and every amount has two decimals.' },
+        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen opens on **Money overview**, for the current year. It is for admins only, and every amount has two decimals.' },
         {
           type: 'table',
           head: ['Tile', 'What it counts'],
@@ -1151,7 +1151,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Download the files',
           items: [
-            'On Home, under **Quick Actions**, tap **Analytics**.',
+            'On Home, under **Band tools**, tap **Analytics**.',
             'On the **Exports & year-end** card, tap **Open exports**.',
             'At the top of the sheet, pick this year or last year.',
             'Under **CSV by payment date**, tap **Income**, **Expenses** or **Payouts**.',
@@ -1175,14 +1175,14 @@ const business: AreaModule = {
           items: [
             'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not confirmed**.',
             'Paid in the year goes by payment date: a gig of last year paid in January counts this year.',
-            'Each deputy: the fees agreed for the year’s gigs. Deputies are not marked paid in BandWith, and the line says so.',
+            'Each sub: the fees agreed for the year’s gigs. Subs are not marked paid in BandWith, and the line says so.',
           ],
         },
         {
           type: 'steps',
           title: 'US bands: W-9 on file and the 1099-NEC check',
           items: [
-            'In the year-end list, turn on **W-9 on file** next to a musician or a deputy once you have their W-9 in your own files.',
+            'In the year-end list, turn on **W-9 on file** next to a musician or a sub once you have their W-9 in your own files.',
             'Anyone at or over the 1099-NEC threshold for the year gets a **1099-NEC** tag, and **W-9 missing** while the switch is off.',
             'The threshold BandWith uses is written under the list, with the year it applies to.',
           ],
@@ -1216,7 +1216,7 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} not paid yet" tag when the band still owes them, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
+        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} owed" tag when the band still owes them for gigs already played, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
         {
           type: 'list',
           title: 'How it counts',
@@ -1251,7 +1251,7 @@ const business: AreaModule = {
       related: ['create-a-todo-list', 'use-a-todo-list', 'event-tasks'],
       body: [
         { type: 'p', text: 'A to-do list is a template: a named set of tasks, each due a number of days before or after the event. Using a list on a gig, rehearsal or quote copies its tasks onto that event, with real due dates. The event\'s tasks are then ticked off on the event itself.' },
-        { type: 'p', text: 'Open **To-do lists** from Home > **Quick Actions** > **To-do lists**, or from your account hub. The header reads "Workflows & checklists".' },
+        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-do lists**, or from your account hub. The header reads "Workflows & checklists".' },
         {
           type: 'list',
           items: [
@@ -1364,7 +1364,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does REVENUE on Home differ from Revenue in Money flow?', a: 'REVENUE on Home adds up this year\'s confirmed gig fees. Money flow adds up the income transactions you recorded.', roles: ['admin'] },
-    { q: 'How do I pay a deputy or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or MARK ALL AS PAID) and say how and when: the member confirms with Received. Deputies are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
+    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
@@ -1389,7 +1389,7 @@ const business: AreaModule = {
     { term: 'Money flow', definition: 'The band ledger of recorded income and expenses.', see: 'money-on-home' },
     { term: 'Money overview', definition: 'The year’s booked, collected, to collect, musicians, expenses and net in Analytics. Admins only.', see: 'money-overview' },
     { term: 'Invoice number', definition: 'The number a final balance gets when it is first sent, from the band’s own series for the year.', see: 'invoice-and-receipt' },
-    { term: 'Year-end pack', definition: 'The year’s totals per musician and deputy, on screen and as a CSV file, with the W-9 reminder for US bands.', see: 'exports-and-year-end' },
+    { term: 'Year-end pack', definition: 'The year’s totals per musician and sub, on screen and as a CSV file, with the W-9 reminder for US bands.', see: 'exports-and-year-end' },
     { term: 'To-do list', definition: 'A reusable checklist whose tasks are copied onto an event with due dates relative to the event date.', see: 'todo-and-task-templates' },
     { term: 'Due offset', definition: 'When a template task is due, in days before or after the event.', see: 'create-a-todo-list' },
   ],
@@ -1421,7 +1421,7 @@ const business: AreaModule = {
     },
     {
       id: 'contracts-list',
-      how: 'Home > Quick Actions > Contracts. Capture the list with the All tab, the three totals and the three demo documents.',
+      how: 'Home > Band tools > Contracts & docs. Capture the list with the All tab, the three totals and the three demo documents.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1433,13 +1433,13 @@ const business: AreaModule = {
     },
     {
       id: 'analytics',
-      how: 'Home > Quick Actions > Analytics. Capture the totals, Revenue vs previous period and Money in and out.',
+      how: 'Home > Band tools > Analytics. Capture the totals, Revenue vs previous period and Money in and out.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'my-money',
-      how: 'Open the web demo. Under **Quick Actions**, tap **Members**, then Leo M. (you), then **My money**: one gig paid by Zelle, one due, three coming up.',
+      how: 'Open the web demo. Tap **PLAYED · {year}** (or the avatar, then **My money**): one gig paid by Zelle, one due, three coming up.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1451,13 +1451,13 @@ const business: AreaModule = {
     },
     {
       id: 'money-overview',
-      how: 'Home > Quick Actions > Analytics. Scroll to **Money in and out**: the six months by payment date and **Clients who owe**, with the late client first.',
+      how: 'Home > Band tools > Analytics. Scroll to **Money in and out**: the six months by payment date and **Clients who owe**, with the late client first.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'exports-year-end',
-      how: 'Home > Quick Actions > Analytics > **Open exports** on the **Exports & year-end** card, then turn on **W-9 on file** for Jonah R.: the three CSV files and the year-end totals.',
+      how: 'Home > Band tools > Analytics > **Open exports** on the **Exports & year-end** card, then turn on **W-9 on file** for Jonah R.: the three CSV files and the year-end totals.',
       role: 'admin',
       viewport: 'phone',
     },

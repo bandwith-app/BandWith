@@ -24,7 +24,7 @@ describe('information architecture', () => {
   it('three verbs in the order of a band’s week, then Built in, each with its promise and its pages', () => {
     expect(MENU.map((g) => [g.no, g.name, g.promise, g.slugs.map((s) => bySlug(s)!.name)])).toEqual([
       ['01', 'Book & get paid', 'From the first quote to the last payout.', ['Calendar & gigs', 'Quotes & contracts', 'Fees & payouts']],
-      ['02', 'Line up the band', 'One date, the right players, one conversation.', ['Rehearsals & polls', 'Members, deputies & gear', 'Band chat']],
+      ['02', 'Line up the band', 'One date, the right players, one conversation.', ['Rehearsals & polls', 'Members, subs & gear', 'Band chat']],
       ['03', 'Play the show', 'The same song on every phone, signal or not.', ['Songs & setlists', 'Live', 'Stage plot & rider']],
       ['Always', 'Built in', 'True on every page above.', ['Privacy by role', 'Every device']],
     ]);

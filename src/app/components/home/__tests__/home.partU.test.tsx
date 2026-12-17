@@ -74,6 +74,22 @@ describe('Your turn', () => {
     expect(h.onPractise).toHaveBeenCalledWith('song1');
   });
 
+  // The Duo's Band desk shows this list too (A-2): with two polls open, the row says which one.
+  it('a poll row names the poll, then the votes', () => {
+    render(<YourTurnList items={[items[1]]} isAdmin handlers={handlers()} />);
+    const row = screen.getByTestId('your-turn').querySelector('[data-turn="vote"]')!;
+    expect(row.textContent).toContain('Horns · 2 of 5 voted');
+  });
+
+  it('admin: a poll to lock in says so and opens the poll', () => {
+    const h = handlers();
+    render(<YourTurnList items={[{ kind: 'lock', id: 'l1', pollId: 'poll9', title: 'Horns', voted: 3, invited: 5, sortKey: 'b' }]} isAdmin handlers={h} />);
+    const lock = screen.getByRole('button', { name: 'Lock in: Lock in a rehearsal date' });
+    expect(screen.getByTestId('your-turn').textContent).toContain('Horns · 3 of 5 voted');
+    fireEvent.click(lock);
+    expect(h.onVote).toHaveBeenCalledWith('poll9');
+  });
+
   it('a member is told what they are owed, not "Payouts due"', () => {
     render(<YourTurnList items={[items[0]]} isAdmin={false} handlers={handlers()} />);
     expect(screen.queryByText('Payouts due')).toBeNull();
@@ -167,12 +183,12 @@ describe('Next up', () => {
     expect(within(card).queryByText(/Ready/)).toBeNull();
   });
 
-  it('no dates: the admin gets New gig (lime) and Date on hold; a member a calm line', () => {
+  it('no dates: the admin gets New gig (lime) and New quote (A-8: what it opens); a member a calm line', () => {
     const onNewGig = vi.fn();
     const { unmount } = render(<NextUpEmpty isAdmin onNewGig={onNewGig} onDateOnHold={vi.fn()} />);
     const newGig = screen.getByRole('button', { name: 'New gig' });
     expect(newGig.className).toMatch(/bg-accent/);
-    expect(screen.getByRole('button', { name: 'Date on hold' }).className).not.toMatch(/bg-accent/);
+    expect(screen.getByRole('button', { name: 'New quote' }).className).not.toMatch(/bg-accent/);
     fireEvent.click(newGig);
     expect(onNewGig).toHaveBeenCalled();
     unmount();

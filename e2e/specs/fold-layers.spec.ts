@@ -3,7 +3,7 @@ import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
-import { songAction } from '../support/songs';
+import { editSongSection } from '../support/songs';
 
 /**
  * Layers that must work on special layouts.
@@ -163,24 +163,20 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   });
 
   /**
-   * The song form (Edit song, Add song) scrolled its fields across the whole
-   * screen, so a scrolled field rested on the fold: Linux WebKit left Notes
-   * there (y 492–588) once Lyrics was filled, and the health check caught it
-   * while "Saved!" still showed (#298, voice-parts on CI). Like the other
-   * full-screen forms its header holds the Display and the fields scroll on
-   * the Deck: checked at every scroll position.
+   * The song form scrolled its fields across the whole screen, so a scrolled
+   * field rested on the fold (#298, voice-parts on CI). Its successor, the
+   * song page's Lyrics & chords sheet (song editor, 12-15), the longest of
+   * the section sheets, keeps its fields on the Deck: checked at every
+   * scroll position.
    */
-  test('@laptop the song form keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
+  test('@laptop the Lyrics & chords sheet keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
     const fold = duo!.foldBand!;
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    await songAction(app, 'Paper Boats', 'Edit');
-    const lyrics = app.page.locator('label', { hasText: app.t('Lyrics · text, Markdown or JSON') }).locator('textarea');
-    for (let step = 0; step < 3 && !(await lyrics.isVisible()); step++) {
-      await app.page.getByRole('button', { name: app.t('Next') }).filter({ visible: true }).last().click();
-      await app.settle();
-    }
+    const sheet = await editSongSection(app, 'Paper Boats', 'lyrics');
+    const lyrics = sheet.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+    await expect(lyrics).toBeVisible();
     // The form's scroller, moved a little at a time from top to bottom.
     const scrollTo = (top: number) =>
       lyrics.evaluate((el, top) => {
@@ -191,18 +187,18 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         return { top: sc.getBoundingClientRect().top, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
       }, top);
     const start = await scrollTo(0);
-    expect(start, 'the song form scrolls').not.toBeNull();
+    expect(start, 'the sheet scrolls').not.toBeNull();
     expect(start!.top, `the fields start on the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom);
     for (let top = 0; top <= start!.max + 40; top += 40) {
       await scrollTo(top);
-      await app.check(`song form, scrolled to ${top}`);
+      await app.check(`Lyrics & chords sheet, scrolled to ${top}`);
     }
   });
 
   test('@laptop Deputy gigs: the reply field is off the fold', async ({ app }) => {
     await leaveBand(app, true);
     await expect(app.page.getByRole('textbox').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
-    await app.check('Deputy gigs');
+    await app.check('Sub gigs');
   });
 
   test('@laptop onboarding: "What brings you here?" keeps its path cards off the fold', async ({ app }) => {
@@ -264,7 +260,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   });
 
   test('@laptop Deputy gigs over the app: the message stays clear of the pinned header', async ({ app, duo }) => {
-    await openHubPage(app, 'Deputy gigs');
+    await openHubPage(app, 'Sub gigs');
     const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
     await typeOnDeck(app, note, duo!.foldBand!, 418);
     await app.check('Deputy gigs (in the app) after typing');
@@ -292,17 +288,6 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await expect(fields.first()).toBeVisible();
     await typeOnDeck(app, fields.first(), duo!.foldBand!);
     await app.check('gig wizard after typing');
-  });
-
-  test('@laptop the song form: a field stays on the Deck while typing', async ({ app, duo }) => {
-    await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
-    await app.settle();
-    await songAction(app, 'Paper Boats', 'Edit');
-    const fields = app.page.locator('.bw-fold-form input[type="text"]:visible, .bw-fold-form input:not([type]):visible, .bw-fold-form textarea:visible');
-    await expect(fields.first()).toBeVisible();
-    await typeOnDeck(app, fields.first(), duo!.foldBand!);
-    await app.check('song form after typing');
   });
 
   /**
@@ -340,7 +325,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     }
 
     test('@laptop Deputy gigs over the app: the message rests on the Display', async ({ app, duo }) => {
-      await openHubPage(app, 'Deputy gigs');
+      await openHubPage(app, 'Sub gigs');
       const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
       await typeOnDisplay(app, note, duo!.foldBand!);
       await app.check('Deputy gigs (in the app) after typing, keyboard over the Deck');
@@ -378,6 +363,21 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);
       await app.check('Add equipment after typing, keyboard over the Deck');
+    });
+
+    // The song form was a full-screen form (fields on the Deck); its successor,
+    // the song page's Song info sheet (song editor, 12-15), is a sheet, and a
+    // sheet rises onto the Display while the keyboard is up (index.css).
+    test('@laptop the Song info sheet: its fields rest on the Display', async ({ app, duo }) => {
+      await openHub(app);
+      await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+      await app.settle();
+      const sheet = await editSongSection(app, 'Paper Boats', 'info');
+      const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
+      await expect(fields.first()).toBeVisible();
+      await typeOnDisplay(app, fields.first(), duo!.foldBand!);
+      await typeOnDisplay(app, fields.last(), duo!.foldBand!);
+      await app.check('Song info sheet after typing, keyboard over the Deck');
     });
 
     test('@laptop Members: the invite search rests on the Display', async ({ app, duo }) => {

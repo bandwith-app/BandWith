@@ -137,10 +137,10 @@ export const formatDisplayDate = (dateStr: string): string => {
   });
 
   if (dateStr === todayStr) {
-    return t('Today • {date}', { date: formatted });
+    return t('Today · {date}', { date: formatted });
   }
   if (dateStr === tomorrowStr) {
-    return t('Tomorrow • {date}', { date: formatted });
+    return t('Tomorrow · {date}', { date: formatted });
   }
   return formatted;
 };

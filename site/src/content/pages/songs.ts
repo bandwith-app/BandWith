@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins edit.', 'Everyone reads.'] },
-    lead: 'Every active member reads every song and setlist. Changes to the band’s songs go through the admins. Deputies aren’t band members: they get their gigs, not the Repertoire.',
+    lead: 'Every active member reads every song and setlist. Changes to the band’s songs go through the admins. Subs aren’t band members: they get their gigs, not the Repertoire.',
     rows: [
       { what: 'Reads every song, lyrics, chords and files', admin: true, member: true, deputy: false },
       { what: 'Adds songs, imports a song list', admin: 'As Ready', member: 'Suggests one at a time', deputy: false },

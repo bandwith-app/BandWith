@@ -39,6 +39,8 @@ export interface ChatItem {
   isLastMessageMine?: boolean;
   isLastMessageRead?: boolean;
   lastMessageStatus?: ReceiptStatus;
+  /** A band chat not in the list yet (B-1): tapping opens it, created on the way. */
+  openBandId?: string;
 }
 
 export const toTitleCase = (str?: string): string => {

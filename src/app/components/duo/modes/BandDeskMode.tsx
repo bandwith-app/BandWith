@@ -64,7 +64,18 @@ export interface DeskActionItem {
 export interface BandDeskModeProps {
   nextGig: DeskGig | null;
   isAdmin: boolean;
-  actionItems: DeskActionItem[];
+  /** Older desk list; ignored when `turn` is given. */
+  actionItems?: DeskActionItem[];
+  /**
+   * Home's own "Your turn" list (UX audit 12-15 A-2): the same rows and
+   * actions in every posture, so nothing (a "Received" to confirm, a "Got it")
+   * is lost when the phone is half folded.
+   */
+  turn?: React.ReactNode;
+  /** The Gig button opens a personal gig (members, solo): it says so (A-4). */
+  gigIsPersonal?: boolean;
+  /** The Rehearsal button proposes one to the admins (members): it says so (A-4). */
+  rehearsalIsProposal?: boolean;
   /** Data still loading: the poster says so instead of "no gigs". */
   loading?: boolean;
   /** Opens the event on the poster (the same as tapping it on Home). */
@@ -165,7 +176,10 @@ const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boo
 export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   nextGig,
   isAdmin,
-  actionItems,
+  actionItems = [],
+  turn,
+  gigIsPersonal,
+  rehearsalIsProposal,
   loading,
   onOpenGig,
   onCreateGig,
@@ -179,8 +193,12 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   const t = useT();
   const items = [...actionItems].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
   const creates: { label: string; aria: string; kind: EventKind | null; run?: () => void }[] = [
-    { label: t('Gig'), aria: t('New gig'), kind: 'gig' as const, run: onCreateGig },
-    { label: t('Rehearsal'), aria: t('New rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal },
+    gigIsPersonal
+      ? { label: t('Personal gig'), aria: t('Add personal gig'), kind: 'personal' as const, run: onCreateGig }
+      : { label: t('Gig'), aria: t('New gig'), kind: 'gig' as const, run: onCreateGig },
+    rehearsalIsProposal
+      ? { label: t('Propose'), aria: t('Propose rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal }
+      : { label: t('Rehearsal'), aria: t('New rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal },
     { label: t('Quote'), aria: t('New quote'), kind: 'quote' as const, run: onCreateQuote },
     { label: t('Task'), aria: t('New task'), kind: null, run: onCreateTask },
   ].filter((c) => !!c.run);
@@ -188,36 +206,40 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   const deck = (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 flex flex-col gap-4 px-4 pt-3 pb-3">
-        <section className="flex flex-col gap-2" aria-label={t('Action items')}>
-          <DeckHeading>{t('Action items')}</DeckHeading>
-          {items.length === 0 ? (
-            <ModeEmpty title={t('Nothing needs you')} detail={t('New requests and tasks land here.')} className="py-2" />
-          ) : (
-            <ul className="flex flex-col gap-1.5">
-              {items.map((it) => (
-                <li key={it.id}>
-                  <button
-                    type="button"
-                    disabled={!it.onSelect}
-                    onClick={() => {
-                      haptic.tap();
-                      it.onSelect?.();
-                    }}
-                    className="w-full min-h-14 flex items-center gap-3 rounded-[16px] bg-muted px-3 py-2 text-left cursor-pointer active:scale-[0.99] transition-transform disabled:cursor-default"
-                  >
-                    {it.kind ? <EventMark kind={it.kind} size={24} /> : <span className="w-6 h-6 rounded-[8px] bg-foreground/10 shrink-0" aria-hidden />}
-                    <span className="flex-1 min-w-0 flex flex-col">
-                      <span className="bw-body-md font-semibold truncate">{it.title}</span>
-                      {it.detail && <span className="bw-body-sm text-muted-foreground truncate">{it.detail}</span>}
-                    </span>
-                    {it.urgent && <span className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" aria-label={t('Needs attention')} />}
-                    {it.onSelect && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {turn !== undefined ? (
+          turn
+        ) : (
+          <section className="flex flex-col gap-2" aria-label={t('Action items')}>
+            <DeckHeading>{t('Action items')}</DeckHeading>
+            {items.length === 0 ? (
+              <ModeEmpty title={t('Nothing needs you right now')} className="py-2" />
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {items.map((it) => (
+                  <li key={it.id}>
+                    <button
+                      type="button"
+                      disabled={!it.onSelect}
+                      onClick={() => {
+                        haptic.tap();
+                        it.onSelect?.();
+                      }}
+                      className="w-full min-h-14 flex items-center gap-3 rounded-[16px] bg-muted px-3 py-2 text-left cursor-pointer active:scale-[0.99] transition-transform disabled:cursor-default"
+                    >
+                      {it.kind ? <EventMark kind={it.kind} size={24} /> : <span className="w-6 h-6 rounded-[8px] bg-foreground/10 shrink-0" aria-hidden />}
+                      <span className="flex-1 min-w-0 flex flex-col">
+                        <span className="bw-body-md font-semibold truncate">{it.title}</span>
+                        {it.detail && <span className="bw-body-sm text-muted-foreground truncate">{it.detail}</span>}
+                      </span>
+                      {it.urgent && <span className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" aria-label={t('Needs attention')} />}
+                      {it.onSelect && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         {creates.length > 0 && (
           <section className="flex flex-col gap-2" aria-label={t('Create')}>
             <DeckHeading>{t('Create')}</DeckHeading>

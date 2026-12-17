@@ -1,5 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { notificationBandId, notificationTarget, notificationTargetLabel } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
+
+describe('money notices (UX audit B-12, B-17, W-11)', () => {
+  it('"Your fee changed" opens its gig, with "Open gig"', () => {
+    const t = notificationTarget('fee_changed', { event_id: 'ev-1', new_fee: 250, old_fee: 200 });
+    expect(t).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTargetLabel(t!)).toBe('Open gig');
+  });
+
+  it("the lineup's payment notice opens the gig, the admins' copy opens finance", () => {
+    const member = notificationTarget('payment_received', { event_id: 'ev-1' });
+    expect(member).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTargetLabel(member!)).toBe('Open gig');
+    expect(notificationTarget('payment_received', { event_id: 'ev-1', transaction_id: 'tx', amount: 900, currency: 'USD' })).toEqual({ screen: 'finance' });
+    expect(isLineupPaymentNotice('payment_received', { event_id: 'ev-1' })).toBe(true);
+  });
+
+  it('quotes and the admins\' payment copy are admin-only; the lineup copy and fees are not', () => {
+    expect(isAdminOnlyNotice('quote_accepted', { quote_id: 'q' })).toBe(true);
+    expect(isAdminOnlyNotice('payment_received', { transaction_id: 'tx', amount: 1 })).toBe(true);
+    expect(isAdminOnlyNotice('payment_received', { event_id: 'ev-1' })).toBe(false);
+    expect(isAdminOnlyNotice('fee_changed', { event_id: 'ev-1' })).toBe(false);
+    expect(isAdminOnlyNotice('event_invite', { event_id: 'ev-1' })).toBe(false);
+  });
+});
+
+describe('a missing payout flagged by a musician (Codex audit 12-17 #1)', () => {
+  // 254: admins get payment_due with data.kind = payout_flagged, an event id and no amount.
+  const flagged = { server: true, kind: 'payout_flagged', event_id: 'ev-1', user_id: 'u-2', band_id: 'b-1' };
+  it('is not the lineup\'s "The client paid" notice', () => {
+    expect(isLineupPaymentNotice('payment_due', flagged)).toBe(false);
+  });
+  it('is admin-only, so a former admin no longer sees it', () => {
+    expect(isAdminOnlyNotice('payment_due', flagged)).toBe(true);
+  });
+  it("opens the gig, where the musician's payout is", () => {
+    expect(notificationTarget('payment_due', flagged)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+  });
+});
+
+describe("an admin's \"Marta received $200\" (254 payout_received, Codex audit 12-17 01 #6)", () => {
+  const received = { server: true, kind: 'payout_received', event_id: 'ev-1', user_id: 'u-2', band_id: 'b-1' };
+  it('is not the lineup\'s "The client paid" notice', () => {
+    expect(isLineupPaymentNotice('payment_received', received)).toBe(false);
+  });
+  it('is admin-only and opens the gig', () => {
+    expect(isAdminOnlyNotice('payment_received', received)).toBe(true);
+    expect(notificationTarget('payment_received', received)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+  });
+});
 
 describe('notificationTarget', () => {
   it('opens the event of a confirmed rehearsal', () => {
@@ -78,5 +127,44 @@ describe('a rehearsal date (Codex #297 B1)', () => {
       .toEqual({ screen: 'event', eventId: 'r1', date: '2099-12-08' });
     expect(notificationTarget('rehearsal_reminder', { eventId: 'r1', occurrenceDate: '2099-12-08' }))
       .toEqual({ screen: 'event', eventId: 'r1', date: '2099-12-08' });
+  });
+});
+
+describe('a poll answered from Home, not from its notification (Codex audit 12-17 #9)', () => {
+  const rows = [
+    { id: 'n1', type: 'rehearsal_poll', read: false, data: { poll_id: 'p-1' } },
+    { id: 'n2', type: 'rehearsal_poll', read: true, data: { poll_id: 'p-1' } },
+    { id: 'n3', type: 'rehearsal_poll', read: false, data: { poll_id: 'p-2' } },
+    { id: 'n4', type: 'chat_message', read: false, data: { poll_id: 'p-1' } },
+    { id: 'n5', type: 'rehearsal_proposal', read: false, data: { pollId: 'p-1' } },
+  ];
+  it('finds the unread notifications that asked for that vote', () => {
+    expect(unreadPollNotificationIds(rows, 'p-1')).toEqual(['n1', 'n5']);
+    expect(unreadPollNotificationIds(rows, 'p-9')).toEqual([]);
+    expect(unreadPollNotificationIds(undefined, 'p-1')).toEqual([]);
+  });
+  it('the Home vote sheet marks them read once voted', async () => {
+    const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
+    const sheet = src.slice(src.indexOf('{votePollId && !pollNotification && ('), src.indexOf('</AnimatePresence>', src.indexOf('{votePollId && !pollNotification && (')));
+    expect(sheet).toMatch(/markRowsRead\(unreadPollNotificationIds\(realNotifications, votePollId\)\)/);
+  });
+});
+
+describe("the musician's note on a can't-make-it notice (Codex audit 12-17, 05 #5)", () => {
+  const data = { response: 'declined', note: 'I can arrive after 9', event_id: 'e1' };
+  it('comes back when the server put the translated line in its place (090)', () => {
+    expect(withDeclineNote('Marco non può esserci a "Friday gig".', data)).toBe('Marco non può esserci a "Friday gig".\n“I can arrive after 9”');
+  });
+  it('is not said twice when the body already is the note (English)', () => {
+    expect(withDeclineNote('"I can arrive after 9"', data)).toBe('"I can arrive after 9"');
+  });
+  it('changes nothing without a note, or for other notices', () => {
+    expect(withDeclineNote('Marco can\'t make it.', { response: 'declined' })).toBe("Marco can't make it.");
+    expect(withDeclineNote('Hi', { note: 'x' })).toBe('Hi');
+    expect(withDeclineNote(undefined, data)).toBe('“I can arrive after 9”');
+  });
+  it('the inbox shows it', async () => {
+    const src = (await import('@/app/components/notifications/NotificationDetailModal.tsx?raw')).default;
+    expect(src).toMatch(/withDeclineNote\(n\.body, n\.data\)/);
   });
 });

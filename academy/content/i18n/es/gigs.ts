@@ -461,8 +461,9 @@ const gigs: AreaText = {
           type: "list",
           title: "Qué se le comunica a la banda",
           items: [
-            "Los músicos nuevos reciben una invitación, y a quien quitas de la formación se le avisa. Los que ya estaban mantienen su respuesta.",
-            "Una fecha, hora, hora de llegada o lugar nuevos envían a la formación un único aviso **Concierto actualizado** con lo que ha cambiado.",
+            "Los músicos nuevos reciben una invitación, y a quien quitas de la formación se le avisa. Los que ya estaban mantienen su respuesta, salvo que cambien la fecha o la hora de inicio.",
+            "Una fecha u hora de inicio nuevas vuelven a preguntar a la formación: quien dijo que sí o quizá vuelve a «sin respuesta» y recibe la pregunta otra vez, con la nueva fecha. Tú mantienes tu respuesta; quien rechazó solo recibe la nueva fecha. **Título, fecha y horarios** lo avisa antes de guardar.",
+            "Una hora de fin, hora de llegada o lugar nuevos envían a la formación un único aviso **Concierto actualizado** con lo que ha cambiado.",
             "Un caché cambiado solo avisa a ese músico.",
             "Los cambios en la setlist envían a la formación un único aviso con lo que se ha movido, añadido o quitado.",
           ],
@@ -1190,11 +1191,11 @@ const gigs: AreaText = {
           title: "Paga a los músicos (admins)",
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {paid} DE {total} PAGADOS**.",
+            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {sent} ENVIADOS · {paid} CONFIRMADOS DE {total}**: «enviados» esperan el **Recibido** del músico, «confirmados» ya lo tienen.",
             "Hasta que el cliente haya pagado todo el concierto, la hoja dice **PARTES BLOQUEADAS** y **Pagar** está desactivado: las partes de los músicos se desbloquean cuando el pago del cliente está completo.",
             "Toca **Pagar** junto a un músico al que aún se debe. La hoja pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "La fila dice entonces, por ejemplo, Enviado · Zelle · 6 dic, con **Aún sin confirmar** debajo. Pasa a Pagado cuando el músico toca **Recibido**.",
-            "O toca **MARCAR TODO COMO PAGADO** para todos los músicos que confirmaron, tienen caché y aún no están pagados. El botón se oculta mientras las partes están bloqueadas.",
+            "O toca **Marcar todos como enviados** para todos los músicos que confirmaron, tienen caché y aún no están pagados. No registra ningún método para ellos: edita un pago para añadir cómo lo pagaste. El botón se oculta mientras las partes están bloqueadas.",
             "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el extra de la banda.",
             "Toca **Añadir gasto** para un coste del concierto, como el kilometraje o un alquiler: sale del fondo de la banda ([[gig-expenses-and-mileage]]).",
           ],
@@ -1214,7 +1215,7 @@ const gigs: AreaText = {
           title: "Qué muestra la tarjeta del caché",
           items: [
             "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, los gastos, el **Fondo de la banda** (lo que se queda la banda, después de los pagos y los gastos) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
-            "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché asignado** con tu pago. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
+            "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché** con tu pago: **PRÓXIMAMENTE** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
           ],
         },
         {
@@ -1249,7 +1250,7 @@ const gigs: AreaText = {
             "Toca **Añadir gasto**.",
             "Elige el tipo: **Kilometraje**, **Alquiler**, **Comisión**, **Aparcamiento y peajes**, **Comida**, **Equipo** u **Otro**.",
             "Para **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** fuera de EE. UU.). Para **Comisión**, escribe el porcentaje del caché del concierto. Para el resto, escribe el **Importe**.",
-            "Añade una **Nota (opcional)** y toca el botón con el importe, por ejemplo Add $91.20.",
+            "Añade una **Descripción (opcional)** y toca el botón con el importe, por ejemplo Add $91.20.",
           ],
         },
         {
@@ -1282,11 +1283,11 @@ const gigs: AreaText = {
           title: "Marca a un músico como pagado (admins)",
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "Toca **Pagar** junto a un músico. Se abre el panel **Marcar como pagado**. Cuando el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
+            "Toca **Pagar** junto a un músico. Se abre el panel **Marcar como enviado**. Cuando el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
             "En **Cómo se pagó**, elige **Zelle**, **Venmo**, **PayPal**, **Efectivo**, **Cheque** o **Transferencia**. **Más métodos** muestra los demás.",
             "Revisa **Pagado el**: empieza en hoy. Elige un día anterior si pagaste antes. No se acepta un día posterior.",
             "Añade una **Nota (opcional)** de hasta 120 caracteres, por ejemplo el número del cheque.",
-            "Toca **Marcar como pagado**.",
+            "Toca **Marcar como enviado**. Pasa a pagado cuando el músico toca **Recibido**.",
           ],
         },
         {
@@ -1296,9 +1297,9 @@ const gigs: AreaText = {
             "La fila del músico dice, por ejemplo, Enviado · Zelle · 6 dic, con la nota y **Aún sin confirmar** debajo.",
             "El músico toca **Recibido** cuando ha llegado el dinero. La fila dice entonces Pagado · Zelle · 6 dic.",
             "Toca esa línea (**Editar el pago de {name}**) para abrir **Detalles del pago** y corregir el método, la fecha o la nota. Luego toca **Guardar**.",
-            "**MARCAR TODO COMO PAGADO** abre el mismo panel una sola vez, para todos los músicos a los que se debe.",
-            "Después de 30 días sin respuesta, la fila dice **Sin confirmar desde hace 30 días** y puedes tocar **Cerrar**. Entonces cuenta como pagado, con **Cerrado por un admin, sin confirmar**.",
-            "Toca la marca redonda de una fila (**{name} pagado**) para deshacer: el método, la fecha y la nota se borran.",
+            "**Marcar todos como enviados** abre el mismo panel una sola vez, para todos los músicos a los que se debe, sin los métodos: después, edita un pago para añadir cómo lo pagaste.",
+            "Después de 30 días sin respuesta, la fila dice **Sin confirmar desde hace 30 días** y puedes tocar **Cerrar**. Entonces cuenta como pagado, con **Cerrado por un admin, sin confirmar**. Si el músico dijo que el dinero no le ha llegado, la fila lo dice, con la fecha y su nota, y no aparece **Cerrar**: acláralo con él y luego registra el pago de nuevo.",
+            "Para deshacer un pago, abre **Detalles del pago** y toca **Deshacer este pago**; luego confirma. El método, la fecha, la nota y el **Recibido** del músico se borran.",
           ],
         },
         {
@@ -1357,9 +1358,9 @@ const gigs: AreaText = {
           title: "Desde el buzón",
           items: [
             "Abre la campana y toca la **Invitación a concierto**.",
-            "Revisa los **Detalles de la invitación**: fecha, **Horarios**, lugar y **Caché asignado** (tu propio caché).",
+            "Revisa los **Detalles de la invitación**: fecha, **Horarios**, lugar y **Tu caché**.",
             "Revisa el **Conflicto de agenda**, o **Sin conflictos en tu calendario**.",
-            "Toca **Aceptar evento** o **Rechazar**. **Añadir a Google Calendar** añade la fecha a tu calendario.",
+            "Toca **Voy** o **No puedo ir**: se abre la hoja de respuesta con tu opción ya elegida, para que añadas una nota antes de enviarla. **Añadir al calendario** añade la fecha a tu calendario.",
           ],
         },
         {
@@ -1377,7 +1378,7 @@ const gigs: AreaText = {
           title: "Qué pasa",
           items: [
             "Al aceptar aparece **¡Estás confirmado!** y se avisa a quien creó el concierto.",
-            "Al rechazar aparece **Te diste de baja de este evento.**, se avisa a todos los admins de la banda de que hace falta un sustituto y el concierto desaparece de tu calendario.",
+            "Al rechazar, el concierto desaparece de tu calendario. Si aún no lo habías aceptado, los admins reciben un aviso tranquilo **Rechazado** de que no puedes ir, con tu nota. Si habías dicho Voy, se les avisa de que te has retirado y de que hace falta un sustituto.",
           ],
         },
         { type: "note", tone: "privacy", text: "La invitación solo muestra tu propio caché, o «Por hablar». La lista de la formación muestra nombres, instrumentos y respuestas, nunca el caché de nadie." },
@@ -1488,7 +1489,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda → Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
       ],
     },
     {
@@ -1516,7 +1517,7 @@ const gigs: AreaText = {
           title: "Cómo responde",
           items: [
             "En **¿Puedes ir?**, el sustituto responde sí, aún no sé o no, con un mensaje opcional a la banda. La página que se abre desde el enlace nombra sus botones de forma algo distinta a la app (por ejemplo «Sí, estoy disponible»).",
-            "El estado pasa a **Dijiste que sí**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
+            "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**.",
             "Un concierto eliminado muestra **Concierto cancelado**; una petición retirada, **Solicitud retirada**; un concierto que ya ha pasado, **Actuación terminada**.",
           ],
@@ -1577,7 +1578,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Toca **Crear** y elige **Añadir concierto personal** (miembros) o **Registrar concierto personal** (admins).",
+            "Toca **Crear** y elige **Añadir concierto personal**.",
             "Rellena **Título del concierto ***, **Fecha ***, **Inicio *** y **Fin ***.",
             "Si quieres, añade **Sala / ubicación (opcional)**, **Mi caché personal (opcional)** y **Notas personales (opcional)**.",
             "Toca **Crear concierto**.",
@@ -1670,9 +1671,12 @@ const gigs: AreaText = {
             ["Se crea un concierto", "El admin que lo ha creado", "El concierto espera a que {count} miembros confirmen. Buzón."],
             ["Se añade un músico al editar", "Ese músico", "Una invitación a concierto. Push."],
             ["Un músico acepta", "Quien creó el concierto", "Ese músico ha confirmado el concierto."],
-            ["Un músico rechaza o se retira", "Todos los admins activos de la banda y quien creó el concierto", "Se ha retirado; hace falta un sustituto. Push."],
-            ["Cambian la fecha, los horarios, las horas de llegada o el lugar", "Todos los de la formación que no han rechazado", "«Concierto actualizado» con lo nuevo. Push."],
-            ["Cambia el caché de un músico", "Solo ese músico", "Su caché ha cambiado. Push."],
+            ["Un músico rechaza una invitación que nunca había aceptado", "Todos los admins activos de la banda y quien creó el concierto", "**Rechazado**: no puede ir, con la fecha y su nota."],
+            ["Un músico que había dicho Voy se retira", "Todos los admins activos de la banda y quien creó el concierto", "Se ha retirado; hace falta un sustituto. Push."],
+            ["Cambian la fecha o la hora de inicio", "Quien en la formación dijo que sí o quizá (no tú)", "«Nueva fecha»: ¿sigues disponible? Su respuesta vuelve a «sin respuesta». Push."],
+            ["Cambian la fecha o la hora de inicio", "Quien rechazó", "La nueva fecha, y que avise a la banda si ahora le va bien. Push."],
+            ["Cambian la hora de fin, de llegada o el lugar", "Todos los de la formación que no han rechazado", "«Concierto actualizado» con lo nuevo. Push."],
+            ["Cambia el caché de un músico", "Solo ese músico", "Su caché ha cambiado, con la etiqueta **Tu caché**; **Abrir el concierto** abre el concierto. Push."],
             ["Se guarda la setlist con cambios", "La formación del concierto", "Un resumen, como «2 canciones movidas, 1 añadida»."],
             ["Un presupuesto se confirma como concierto", "La formación", "«Concierto confirmado». Buzón."],
             ["Se elimina el concierto", "Todos los de la formación que no han rechazado y los sustitutos contactados", "«Concierto cancelado». Push."],
@@ -1747,7 +1751,7 @@ const gigs: AreaText = {
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },
     { q: "Un músico ha dicho que no. ¿Cómo lo sustituyo?", a: "Abre **FORMACIÓN**, toca **Buscar sustituto** junto a él y pregunta a uno de los sustitutos de la banda.", roles: ["admin"] },
-    { q: "¿Puedo añadir los conciertos de la banda al calendario del móvil?", a: "Abre el concierto, toca **Opciones** y **Añadir al calendario**. Desde una invitación a concierto también puedes tocar **Añadir a Google Calendar**. Los sustitutos también pueden usar **Suscribirme a mis bolos** para tener un calendario que se actualiza solo." },
+    { q: "¿Puedo añadir los conciertos de la banda al calendario del móvil?", a: "Abre el concierto, toca **Opciones** y **Añadir al calendario**. Desde una invitación a concierto también puedes tocar **Añadir al calendario**. Los sustitutos también pueden usar **Suscribirme a mis bolos** para tener un calendario que se actualiza solo." },
     { q: "¿Tengo que dibujar el plano de escenario otra vez en cada concierto?", a: "No. Prepara el rider de la banda una vez en **Ajustes de la banda**, en **Viaje y sonido**: cada concierto nuevo parte de una copia.", roles: ["admin"] },
     { q: "He cambiado el rider de la banda. ¿Ha cambiado también el rider que ya envié?", a: "No. Cada concierto guarda su propia copia. **ACTUALIZAR PRÓXIMOS CONCIERTOS** pregunta concierto por concierto, y un rider ya enviado pasa a ser una versión nueva para que la compartas otra vez.", roles: ["admin"] },
     { q: "¿Puedo editar el plano de escenario en el móvil?", a: "Sí, en todos los dispositivos: mantén pulsado un elemento para moverlo, o un sitio vacío para añadir uno ahí. El plano de un concierto pasado es de solo lectura.", roles: ["admin"] },

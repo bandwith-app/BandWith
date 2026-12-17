@@ -18,19 +18,20 @@ beforeEach(() => {
 
 describe('respondToOwnInvite', () => {
   it('saves the answer on the member row', async () => {
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).resolves.toEqual({ changed: true });
+    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).resolves.toEqual({ changed: true, previous: 'invited' });
     expect(respond).toHaveBeenCalledWith('em-1', 'confirmed');
   });
 
   it('writes nothing and reports no change when that was already the answer', async () => {
     lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).resolves.toEqual({ changed: false });
+    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).resolves.toEqual({ changed: false, previous: 'confirmed' });
     expect(respond).not.toHaveBeenCalled();
   });
 
-  it('changing the answer is a change', async () => {
+  // UX audit B-13: the previous answer decides "dropped out" vs "can't make it".
+  it('changing the answer is a change, and says what it was before', async () => {
     lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'declined')).resolves.toEqual({ changed: true });
+    await expect(respondToOwnInvite('ev-1', 'u1', 'declined')).resolves.toEqual({ changed: true, previous: 'confirmed' });
   });
 
   it('fails when the lookup fails (offline), without a raw server message', async () => {

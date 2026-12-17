@@ -5,7 +5,6 @@ import {
   X,
   Check,
   CheckCheck,
-  CalendarPlus,
   Calendar,
   CurrencyIcon,
   Bell,
@@ -20,8 +19,6 @@ import {
   Poll,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Capacitor } from '@capacitor/core';
-import { Browser } from '@capacitor/browser';
 import { durations, easings } from '@/styles/motion';
 import { parseLocalDate } from '@/lib/dates';
 import { HeaderAction, IconButton, NavBackButton, Card, Tag } from '@/app/components/bw/Screen';
@@ -32,7 +29,7 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
-import { notificationBandId, notificationTarget, notificationTargetLabel } from '@/lib/notificationRouting';
+import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
@@ -49,6 +46,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
 export interface NotificationCalendarEvent extends CalendarEventLike {
@@ -80,7 +78,8 @@ interface NotificationDetailModalProps {
   onMarkAllAsRead?: () => void;
   onDelete?: (id?: string) => void;
   onAction?: (action: string, notificationId?: string) => void;
-  onOpenRSVP?: (notification: NotificationData) => void;
+  /** preset: the answer already chosen in the sheet ("Can't make it" here). */
+  onOpenRSVP?: (notification: NotificationData, preset?: 'declined') => void;
   onOpenPoll?: (notification: NotificationData) => void;
   /**
    * Opens the screen the notification is about (event, chat, quotes…). When
@@ -151,7 +150,20 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
   const evType = String(data?.event_type || '').toLowerCase();
   // data.tag is an English label ("Gig Alert"): the label comes from the type, translated.
 
-  if (kind === 'member_dropped_out' || kind === 'event_declined' || data?.response === 'declined') {
+  // UX audit B-17: a fee change is about money, said as "Your fee".
+  if (kind === 'fee_changed') {
+    return { label: t('Your fee'), icon: CurrencyIcon, fill: 'bg-accent-quote text-accent-quote-foreground', onDark: false };
+  }
+  // UX audit B-12: the lineup's copy of a payment is about the gig, not their pay.
+  if (isLineupPaymentNotice(kind, data)) {
+    return { label: t('Gig'), icon: CurrencyIcon, fill: 'bg-accent-gig text-accent-gig-foreground', onDark: false };
+  }
+  // UX audit B-13: "can't make it" to an invite never accepted is calm;
+  // "Dropout alert" stays for someone who had said Going.
+  if (data?.response === 'declined' || kind === 'event_declined') {
+    return { label: t('Declined'), icon: X, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
+  }
+  if (kind === 'member_dropped_out') {
     return { label: t('Dropout alert'), icon: AlertTriangle, fill: 'bg-destructive-solid text-white', onDark: true };
   }
   if (kind === 'rehearsal_poll') {
@@ -202,30 +214,6 @@ const KV: React.FC<{ k: string; v: React.ReactNode }> = ({ k, v }) => (
   </div>
 );
 
-const addToCalendar = async (data: Record<string, unknown>) => {
-  try {
-    const title = (data.event_title as string) || 'Event';
-    const date = data.event_date as string;
-    const time = (data.event_time as string) || '20:00';
-    const venue = (data.venue as string) || '';
-
-    const startDate = new Date(`${date}T${time}`);
-    const endDate = new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
-    const formatGoogleDate = (d: Date) =>
-      d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-
-    const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${formatGoogleDate(startDate)}/${formatGoogleDate(endDate)}&location=${encodeURIComponent(venue)}&sf=true`;
-
-    if (Capacitor.isNativePlatform()) {
-      await Browser.open({ url: googleUrl });
-    } else {
-      window.open(googleUrl, '_blank');
-    }
-  } catch (error) {
-    console.error('Error adding to calendar:', error);
-  }
-};
-
 export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = ({
   isOpen,
   onClose,
@@ -257,7 +245,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // feature's items hidden), and an index would then point at another item or at nothing.
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [isAddingToCalendar, setIsAddingToCalendar] = useState(false);
 
   // When modal closes or when hub is opened (notification is null), always reset the open item and filter
   useEffect(() => {
@@ -274,6 +261,19 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   const allNotifications =
     notifications.length > 0 ? notifications : notification ? [notification] : [];
+  /**
+   * UX audit B-12: the lineup's "Payment received" read as "you got paid".
+   * Said as what happened, with the gig's name from the calendar.
+   */
+  const shownTitle = (n: NotificationData) => {
+    if (isLineupPaymentNotice(n.type, n.data)) {
+      const gig = findCalendarEvent(calendarEvents, String(n.data?.event_id ?? ''))?.title;
+      return gig ? t('The client paid for {gig}', { gig }) : t('The client paid for a gig');
+    }
+    return cleanNotificationTitle(n.title);
+  };
+  const shownBody = (n: NotificationData) =>
+    isLineupPaymentNotice(n.type, n.data) ? t('Your payout is still settled by the band admin.') : withDeclineNote(n.body, n.data);
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
   useEffect(() => {
@@ -305,6 +305,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const unreadCount = allNotifications.filter(n => !n.read).length;
 
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
+  // UX audit B-16: unanswered invites and polls stay unread until answered,
+  // pinned on top under "Needs your answer". "Mark all read" leaves them.
+  const needsAnswer = (n: NotificationData) => !n.read && (n.type === 'event_invite' || isPollNotif(n));
+  const pinned = displayedNotifications.filter(needsAnswer);
+  const others = displayedNotifications.filter((n) => !needsAnswer(n));
+  const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
   const firstDetail = displayedNotifications.find((n) => !(isPollNotif(n) && onOpenPoll));
   const autoIndex = split && viewingIndex === null && firstDetail ? allNotifications.indexOf(firstDetail) : null;
 
@@ -331,7 +337,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     if (!isOpen) markedReadRef.current.clear();
   }, [isOpen]);
   useEffect(() => {
-    if (isOpen && autoIndex === null && detailNotif && !detailNotif.read && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
+    // An invite is read once answered (the RSVP sheet or Accept / Decline marks it), not when looked at.
+    if (isOpen && autoIndex === null && detailNotif && !detailNotif.read && detailNotif.type !== 'event_invite' && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
       markedReadRef.current.add(detailNotif.id);
       onMarkAsRead(detailNotif.id);
     }
@@ -360,13 +367,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     if (target) onDelete?.(target);
   };
 
-  const handleAddToCalendar = async () => {
-    const notif = detailNotif;
-    if (!notif?.data) return;
-    setIsAddingToCalendar(true);
-    await addToCalendar(notif.data as Record<string, unknown>);
-    setIsAddingToCalendar(false);
-  };
 
 
   const isPollType = detailNotif?.type === 'rehearsal_poll' || detailNotif?.type === 'rehearsal_proposal';
@@ -425,10 +425,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           {t('Unread')}
                         </Selector>
                       </div>
-                      {((unreadCount > 0 && onMarkAllAsRead) || onClearAll) && (
+                      {((markableCount > 0 && onMarkAllAsRead) || onClearAll) && (
                         // Always at the trailing edge, on the filters' line or below it.
                         <div className="flex flex-wrap items-center justify-end gap-x-4 ml-auto">
-                          {unreadCount > 0 && onMarkAllAsRead && (
+                          {markableCount > 0 && onMarkAllAsRead && (
                             <PillButton
                               variant="ghost"
                               size="sm"
@@ -494,7 +494,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     </div>
                   ) : (
                     <ul className="flex flex-col gap-3">
-                      {displayedNotifications.map((notif) => {
+                      {[...pinned, ...others].map((notif, i) => {
+                        // Section titles: only when something needs an answer.
+                        const section =
+                          pinned.length === 0 ? null
+                            : i === 0 ? t('Needs your answer')
+                              : i === pinned.length && others.length > 0 ? t('Other notifications')
+                                : null;
                         const isRead = notif.read;
                         const meta = getNotificationMeta(notif.type, notif.data);
                         const IconComponent = meta.icon;
@@ -533,8 +539,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                   <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground truncate">{typeLine}</span>
                                   <span className="bw-label-xs text-muted-foreground shrink-0">{formatTime(notif.created_at)}</span>
                                 </span>
-                                <span className="bw-label-md text-foreground truncate">{cleanNotificationTitle(notif.title)}</span>
-                                {notif.body && <span className="bw-body-sm text-muted-foreground line-clamp-2">{notif.body}</span>}
+                                <span className="bw-label-md text-foreground truncate">{shownTitle(notif)}</span>
+                                {shownBody(notif) && <span className="bw-body-sm text-muted-foreground line-clamp-2">{shownBody(notif)}</span>}
                               </span>
                               {!isRead && (
                                 <span className="w-2 h-2 mt-1 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />
@@ -542,7 +548,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                             </button>
                         );
                         return (
-                          <li key={notif.id}>
+                          <li key={notif.id} className="flex flex-col gap-2">
+                            {section && <h3 className={cn('bw-label-sm text-muted-foreground', i > 0 && 'pt-3')}>{section}</h3>}
                             {onDelete ? (
                               <SwipeRow
                                 deleteLabel={t('Delete notification: {title}', { title: cleanNotificationTitle(notif.title) })}
@@ -609,8 +616,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           <span className="flex-1" />
                           <span className="bw-label-xs opacity-85">{formatTime(detailNotif.created_at)}</span>
                         </div>
-                        <h2 className="bw-display-lg [overflow-wrap:anywhere]">{cleanNotificationTitle(detailNotif.title)}</h2>
-                        {detailNotif.body && <p className="bw-body-md">{detailNotif.body}</p>}
+                        <h2 className="bw-display-lg [overflow-wrap:anywhere]">{shownTitle(detailNotif)}</h2>
+                        {shownBody(detailNotif) && <p className="bw-body-md">{shownBody(detailNotif)}</p>}
                       </div>
                     );
                   })()}
@@ -681,7 +688,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                               )}
                               {inviteFeeToShow(d) != null && (
                                 <KV
-                                  k={t('Allocated fee')}
+                                  k={t('Your fee')}
                                   v={`${currencySymbol(inviteFeeCurrency(d, detailNotif ? notificationBandId(detailNotif) : null, bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency))}${inviteFeeToShow(d)!.toLocaleString(intlLocale())}`}
                                 />
                               )}
@@ -717,16 +724,22 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                             </Card>
                           ))}
 
-                        {hasEventData && (
-                          <PillButton
-                            variant="outline"
-                            size="md"
-                            onClick={handleAddToCalendar}
-                            disabled={isAddingToCalendar}
-                            icon={<CalendarPlus className="w-[18px] h-[18px]" />}
-                          >
-                            {isAddingToCalendar ? t('Adding…') : t('Add to Google Calendar')}
-                          </PillButton>
+                        {/* UX audit B-18: the gig page's "Add to calendar" (.ics or Google),
+                            all-day when there is no time, never a made-up 8 PM. */}
+                        {hasEventData && eventId && (
+                          <AddToCalendar
+                            event={{
+                              eventId,
+                              title: eventTitle || cleanNotificationTitle(detailNotif.title),
+                              bandName: bandOf(detailNotif) || null,
+                              date: String(d.event_date).slice(0, 10),
+                              loadIn: loadIn || null,
+                              soundcheck: soundcheck || null,
+                              start: start || null,
+                              venue: venue || null,
+                              address: venueAddress || null,
+                            }}
+                          />
                         )}
                       </>
                     );
@@ -758,8 +771,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                 </div>
               ) : detailNotif?.type === 'event_invite' ? (
                 <div className="flex items-center gap-3">
-                  <PillButton variant="outline" className="flex-[0_0_36%]" onClick={() => handleAction('decline_event')}>
-                    {t('Decline')}
+                  {/* UX audit B-13: never one tap. The sheet opens with "Can't make it" chosen: a note, then Send. */}
+                  <PillButton
+                    variant="outline"
+                    className="flex-[0_0_40%]"
+                    onClick={() => (onOpenRSVP && detailNotif ? onOpenRSVP(detailNotif, 'declined') : handleAction('decline_event'))}
+                  >
+                    {t("Can't make it")}
                   </PillButton>
                   <PillButton
                     className="flex-1"
@@ -771,7 +789,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       else handleAction('accept_event');
                     }}
                   >
-                    {t('Accept event')}
+                    {t('Going')}
                   </PillButton>
                 </div>
               ) : isPollType ? (

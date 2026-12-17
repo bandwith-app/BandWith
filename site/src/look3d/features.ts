@@ -12,7 +12,7 @@ const PADS = {
   songs: [['Key', 'Eb'], ['Tempo', '104'], ['Length', '3:35'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Songs', '83'], ['Capo', '1'], ['Your key', 'F'], ['', '@note']],
   stage: [['Leo', 'Leads'], ['Sara', 'Follows'], ['Nico', 'Follows'], ['Now', 'Valerie', '~My Girl', '~Sir Duke'], ['Tempo', '100'], ['Tom', 'Follows'], ['Lena', 'Follows'], ['BAR', '1']],
   'stage-plot-rider': [['Inputs', '13'], ['Wedges', '4'], ['Power', '2'], ['Venue brings', 'PA', 'Mixer', 'Wedges', '~Drum riser'], ['Stage', '24 × 16'], ['Rider', 'v3'], ['Venue', 'Got it'], ['', '@grid']],
-  privacy: [['Admin', 'All of it'], ['Member', 'Own part'], ['Deputy', 'One gig'], ['Never sent', 'Others’', 'fees', '~Client', '~details'], ['Own fee', '$400'], ['Address', 'On a yes'], ['Export', 'Yours'], ['', '@lock']],
+  privacy: [['Admin', 'All of it'], ['Member', 'Own part'], ['Sub', 'One gig'], ['Never sent', 'Others’', 'fees', '~Client', '~details'], ['Own fee', '$400'], ['Address', 'On a yes'], ['Export', 'Yours'], ['', '@lock']],
   devices: [['Phone', '1 pane'], ['Tablet', '2 panes'], ['Browser', '2 panes'], ['No signal', 'Setlist', 'Lyrics', 'Times', '~Still there'], ['Dual', '2 pages'], ['Account', 'One'], ['Data', 'Same'], ['', '@phone']]
 };
 

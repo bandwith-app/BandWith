@@ -39,7 +39,11 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 const drafts = vi.hoisted(() => ({ save: vi.fn(), del: vi.fn() }));
-afterEach(cleanup);
+// A created residency remembers its lineup: each test starts with none.
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 vi.mock('@/lib/wizardDrafts', async (orig) => ({
   ...(await orig<typeof import('@/lib/wizardDrafts')>()),
   saveEventDraft: drafts.save,
@@ -47,9 +51,9 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 }));
 
 vi.mock('@/app/components/residency/ResidencyForm', () => ({
-  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated, onPreview }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown) => void; onPreview?: (p: unknown) => void }) => (
+  ResidencyForm: ({ bandId, members, defaultMemberIds, onCreated, onPreview }: { bandId: string; members: { user_id: string }[]; defaultMemberIds?: string[]; onCreated: (c: unknown, lineup: string[]) => void; onPreview?: (p: unknown) => void }) => (
     <>
-      <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' })}>
+      <button type="button" data-default-lineup={(defaultMemberIds ?? []).join(',')} onClick={() => onCreated({ series_id: 's1', event_ids: [], nights: 29, first: '2026-12-19', last: '2027-03-27' }, ['u-me', 'u-leo'])}>
         Residency form {bandId} {members.map((m) => m.user_id).join(',')}
       </button>
       <button type="button" onClick={() => onPreview?.({ venue: 'Blue Note', city: 'New York', datesLabel: '29 nights · every Fri & Sat · Dec 19 – Mar 27', startTime: '21:00', endTime: '23:30', memberIds: ['u-me', 'u-leo'] })}>
@@ -100,6 +104,19 @@ describe('gig wizard · residency entry', () => {
     fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
     // No last gig and no price list yet: the usual lineup is just you.
     expect(screen.getByRole('button', { name: /Residency form band-1/ })).toHaveAttribute('data-default-lineup', 'u-me');
+  });
+
+  it('the residency’s lineup becomes the band’s usual one: the next gig starts from it', () => {
+    band.isAdmin = true;
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={vi.fn()} />);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
+    // Stored as band member ids, like a one-night gig's lineup.
+    expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1') ?? 'null')).toEqual(['m1', 'm2']);
+    cleanup();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    expect(screen.getByRole('button', { name: /Residency form band-1/ })).toHaveAttribute('data-default-lineup', 'u-me,u-leo');
   });
 
   it('not when editing a gig, and not for members', () => {

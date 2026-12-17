@@ -50,7 +50,7 @@ export const plansArticles: Article[] = [
         items: [
           "Songs, setlists, Live and the stage manager.",
           "Setlists kept on the device for no signal.",
-          "Members and deputies.",
+          "Members and subs.",
           "Rehearsals, polls, chat, to-do lists and gear.",
           "Fees, payouts, the money overview, exports and the year-end documents.",
         ],
@@ -99,7 +99,7 @@ export const plansArticles: Article[] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Everything above." },
-          { role: "member", text: "The plan's name and “Your band is on … Your band admin looks after the plan.” No meters, prices or buttons." },
+          { role: "member", text: "The plan's name and “Your band is on … Your admin manages the plan; you never pay for the band.” No meters, prices or buttons. A member who pays for the band reads “Paid by you.” and gets **Manage subscription**." },
         ],
       },
       { type: "p", text: "The same card is the first row of **Settings & account**. Before the plans start, admins also see a card on Home with the day they start. Tap it to open the plan, or tap the cross to hide it." },
@@ -134,7 +134,7 @@ export const plansArticles: Article[] = [
         type: "roles",
         rows: [
           { role: "admin", text: "The sheet has **See your plan** and **Not now**, and **Try Pro free for … days** when the band can try Pro." },
-          { role: "member", text: "The sheet says “Your band’s plan has no room for this. Ask your band admin about the plan.”, with **OK**." },
+          { role: "member", text: "The sheet names the admin, for example “Alex Kim, the admin, looks after the plan.”, with a button to message them, and **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "The sheet never opens over Live or the stage manager. A count that renews each month starts again on the first day of the band's month." },

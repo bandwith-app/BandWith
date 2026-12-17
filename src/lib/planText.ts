@@ -44,8 +44,13 @@ export const longDate = (iso: string): string => dateName(new Date(iso), { day: 
 /** One line under the plan's name. */
 export function planLine(ent: Entitlements | null | undefined, now: Date): string {
   if (!ent) return t('Checking your band’s plan…');
+  // UX audit 12-15 E-3: who pays is told so even if no longer an admin (they manage it, see PlanSection).
+  if (!ent.isAdmin && ent.isPayer && ent.plan !== 'free') {
+    return ent.plan === 'bandleader' ? t('Covered by your Bandleader plan.') : t('Paid by you.');
+  }
+  // W-5: a member never pays for the band; "Free for now" read like a bill coming.
+  if (!ent.isAdmin) return t('Your band is on {plan}. Your admin manages the plan; you never pay for the band.', { plan: planName(ent) });
   if (!ent.enforced) return t('Free for now: every tool, as your role allows.');
-  if (!ent.isAdmin) return t('Your band is on {plan}. Your band admin looks after the plan.', { plan: planName(ent) });
   if (ent.plan === 'free') return t('Every tool, with limits on how many.');
   if (ent.source === 'trial' && ent.trialEndsAt) {
     const days = Math.max(1, Math.ceil((Date.parse(ent.trialEndsAt) - now.getTime()) / DAY_MS));

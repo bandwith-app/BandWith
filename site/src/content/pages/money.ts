@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins see it all.', 'You see yours.'] },
-    lead: 'Members see their own fee and whether it was paid; a deputy sees the fee offered. Never the band fee, other people’s fees, the client or the band’s finances. The database enforces it, not only the app.',
+    lead: 'Members see their own fee and whether it was paid; a sub sees the fee offered. Never the band fee, other people’s fees, the client or the band’s finances. The database enforces it, not only the app.',
     rows: [
       { what: 'Sets and changes fees', admin: true, member: false, deputy: false },
       { what: 'Sees a fee on the gig', admin: 'Everyone’s', member: 'Their own', deputy: 'Fee offered' },

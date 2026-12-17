@@ -23,11 +23,12 @@ for (const role of ['admin', 'member'] as const) {
     test(`@smoke ${role}: Home card → the song page → the tempo goes to the song`, async ({ app }) => {
       await openWithFocusSongs(app, undefined, LAST_WEEK);
       if (isLaptop()) {
-        // Duo Laptop: Home is the Band desk; the songs to practise are action items.
-        const desk = app.page.getByRole('region', { name: app.t('Action items') });
-        await expect(desk).toContainText(FOCUS[1]);
-        await expect(desk).toContainText(app.t('To practice'));
-        await desk.getByRole('button', { name: new RegExp(FOCUS[1]) }).first().click();
+        // Duo Laptop: Home is the Band desk, with Home's Your turn list (UX audit 12-15 A-2).
+        const desk = app.page.getByRole('region', { name: app.t('Band desk') }).getByTestId('your-turn');
+        const deskMore = desk.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+        if (await deskMore.isVisible()) await deskMore.click();
+        await expect(desk.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
+        await desk.getByRole('button', { name: `${app.t('Open')}: ${app.t('To practice: {title}', { title: FOCUS[1] })}` }).click();
         await app.settle();
         await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
         await app.check('Band desk → song page, From rehearsals');

@@ -67,13 +67,16 @@ const together: AreaText = {
       keywords: ["canciones a ensayar", "setlist del ensayo", "tareas", "pendientes", "preparar", "traer"],
       related: ["create-a-rehearsal", "edit-a-rehearsal", "the-rehearsal-page", "todo-and-task-templates"],
       body: [
-        { type: "p", text: "Las canciones y las tareas se añaden en el último paso del asistente (**REVISAR Y CONFIRMAR**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo." },
+        {
+          type: "p",
+          text: "Las canciones y las tareas se añaden en el último paso del asistente (**REVISAR Y CONFIRMAR**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo.",
+        },
         {
           type: "steps",
           title: "Canciones",
           items: [
             "En la tarjeta **Setlist**, toca **Añadir canciones** y elige canciones de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Escríbela**: **Título de la canción \\*** y **Artista**) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -86,8 +89,15 @@ const together: AreaText = {
             "Quita una tarea con la X junto a ella en **Tareas de la banda**.",
           ],
         },
-        { type: "p", text: "En un ensayo programado, **EDITAR** junto a **TAREAS** abre **Tareas**, con **Añadir** y, mientras no haya ninguna, **Cargar una lista de tareas**, que añade todas las tareas de una plantilla de lista de tareas guardada. Consulta [[todo-and-task-templates]]." },
-        { type: "note", tone: "privacy", text: "Solo los admins eligen y cambian la setlist del ensayo. Los miembros pueden abrirla desde **CANCIONES A ENSAYAR**, pero no editarla." },
+        {
+          type: "p",
+          text: "En un ensayo programado, **EDITAR** junto a **TAREAS** abre **Tareas**, con **Añadir** y, mientras no haya ninguna, **Cargar una lista de tareas**, que añade todas las tareas de una plantilla de lista de tareas guardada. Consulta [[todo-and-task-templates]].",
+        },
+        {
+          type: "note",
+          tone: "privacy",
+          text: "Solo los admins eligen y cambian la setlist del ensayo. Los miembros pueden abrirla desde **CANCIONES A ENSAYAR**, pero no editarla.",
+        },
       ],
     },
     {
@@ -113,7 +123,9 @@ const together: AreaText = {
           type: "list",
           title: "A quién se avisa",
           items: [
-            "Una fecha, unos horarios o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
+            "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
+            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas.",
+            "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
         },
@@ -535,10 +547,11 @@ const together: AreaText = {
           items: [
             "Filtra con **TODO**, **DIRECTOS**, **BANDAS** o **EVENTOS**. Cada filtro muestra su propio número de mensajes sin leer.",
             "Los chats con mensajes sin leer van primero. Una fila muestra el nombre (« · Banda» para el chat de la banda), la hora, el último mensaje y el número de no leídos o los ticks de tu último mensaje.",
+            "Cada banda en la que estás tiene su chat de la banda en la lista desde el principio, incluso antes de que alguien escriba («Saluda a la banda»): tócalo para abrirlo.",
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
             "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca **Borrar búsqueda** para volver.",
-            "Desliza un chat hacia la izquierda para eliminarlo ([[delete-a-chat]]).",
+            "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
             "Empieza un chat nuevo con el + (**Nuevo chat**) de arriba ([[start-a-chat]]).",
           ],
         },
@@ -566,7 +579,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "En **Chat**, toca el + (**Nuevo chat**) de arriba.",
-            "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**.",
+            "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
             "Busca y elige una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
             "Toca el botón de abajo: **Escribir a …** o **Abrir el chat de …**.",
           ],
@@ -576,8 +589,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIRECTOS** muestra a todos los miembros de tus bandas. **EVENTO** muestra todos los eventos de las bandas que gestionas." },
-            { role: "member", text: "**DIRECTOS** solo muestra a los **Admins** de la banda («Los mensajes directos se limitan a los admins de la banda.»). **EVENTO** solo muestra los eventos en los que estás y que no has rechazado." },
+            { role: "admin", text: "**DIRECTOS** muestra a todos los miembros de tus bandas. **EVENTO** muestra los eventos de las bandas que gestionas: primero los próximos (el más cercano arriba), luego un botón que muestra los pasados." },
+            { role: "member", text: "**DIRECTOS** muestra a los **Admins** de la banda: para escribir a otro miembro, escribe en el chat de la banda (**Abrir el chat de la banda**). **EVENTO** solo muestra los eventos en los que estás y que no has rechazado." },
           ],
         },
       ],
@@ -596,14 +609,14 @@ const together: AreaText = {
           title: "Envía",
           items: [
             "Abre un chat y toca **Escribe un mensaje…** abajo.",
-            "Escribe el mensaje y toca **Enviar mensaje** (o pulsa Intro en un teclado).",
+            "Escribe el mensaje y toca **Enviar mensaje**. El campo crece mientras escribes y conserva los saltos de línea, así que una dirección o un repertorio pegados quedan tal cual. En un teclado, Intro envía y Mayús+Intro empieza una línea nueva; en una pantalla táctil, Intro empieza una línea nueva.",
           ],
         },
         {
           type: "steps",
           title: "Responde a un mensaje",
           items: [
-            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
+            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja (al mantener pulsado un mensaje tuyo se abre un menú: toca **Responder**). Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
             "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
@@ -612,7 +625,7 @@ const together: AreaText = {
           title: "Menciona a alguien",
           items: [
             "Escribe @ y el principio de un nombre.",
-            "Toca la persona en las sugerencias (Intro elige la primera). Las menciones se muestran en negrita.",
+            "Toca la persona en las sugerencias (Intro elige la primera). El nombre se muestra en negrita.",
           ],
         },
         {
@@ -621,9 +634,9 @@ const together: AreaText = {
           items: [
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
-            "Los mensajes son texto sin formato: no hay adjuntos, reacciones, ni se pueden editar o borrar mensajes sueltos.",
+            "Los mensajes son texto: todavía no hay adjuntos, reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
-            "Una mención se resalta para todos, pero no envía una notificación extra: todos los del chat reciben un aviso de cada mensaje de todos modos.",
+            "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
         },
         {
@@ -718,34 +731,39 @@ const together: AreaText = {
           ],
         },
         { type: "p", text: "En los chats de banda y de evento, los ticks solo cambian cuando todos han recibido o leído el mensaje. No cuentan las personas que entraron después de enviarlo." },
-        { type: "p", text: "La cabecera de un chat directo muestra **En línea** o **Desconectado**. Los chats de grupo muestran «{count} miembros · {count} en línea»." },
+        { type: "steps", title: "Ver quién ha leído tu mensaje", items: ["En un chat de banda o de evento, mantén pulsado un mensaje tuyo (con el ratón, pasa el cursor por encima y haz clic en el botón …).", "El menú muestra **Información del mensaje** con «Leído por {count} de {total}». Tócalo.", "La hoja lista a las personas en **Leído por**, **Entregado a** y **Aún no entregado**."] },
+        { type: "p", text: "La cabecera de un chat directo muestra **En línea** o **Desconectado**. Los chats de grupo muestran «{count} miembros · {count} en línea»: tócala (o **Opciones**, luego **Personas en este chat**) para ver a todos en el chat, quién es admin y quién está en línea. En un chat de evento, cada persona también muestra su respuesta al concierto." },
       ],
     },
     {
       id: "delete-a-chat",
-      title: "Elimina un chat",
-      summary: "Quita un chat de tu lista y borra mensajes para siempre.",
+      title: "Quita un chat de tu lista",
+      summary: "Ordena tu lista de chats sin tocar los mensajes de los demás.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["eliminar conversación", "vaciar chat", "quitar chat", "borrar mensajes"],
+      keywords: ["eliminar conversación", "vaciar chat", "quitar chat", "ocultar chat", "borrar mensaje", "borrar mensajes"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "En la lista de chats, desliza el chat hacia la izquierda y toca el botón de eliminar. O abre el chat, toca **Opciones** (…) arriba a la derecha y luego **Eliminar chat**.",
-            "Confirma con **Eliminar**, o toca **Cancelar**.",
+            "En la lista de chats, desliza el chat hacia la izquierda y toca **Quitar**. O abre el chat, toca **Opciones** (…) arriba a la derecha y luego **Quitar de mi lista**.",
+            "Confirma con **Quitar**, o toca **Cancelar**.",
           ],
         },
         {
           type: "table",
-          head: ["Chat", "Qué se borra"],
+          head: ["Qué haces", "Qué pasa"],
           rows: [
-            ["Chat directo", "Todos los mensajes, para los dos."],
-            ["Chat de banda o de evento", "Solo tus propios mensajes, para todos. Los demás conservan el resto de la conversación."],
+            ["Quitar un chat de tu lista", "Solo cambia tu lista. Los demás conservan todos los mensajes, también los tuyos."],
+            ["Borrar un mensaje tuyo para todos", "Todos en el chat ven «Mensaje eliminado» en su lugar. Solo se pueden borrar tus propios mensajes ([[send-and-reply-to-messages]])."],
           ],
         },
-        { type: "note", tone: "warning", text: "No se puede deshacer. El chat sale de tu lista hasta que llega un mensaje nuevo; entonces vuelve solo con los mensajes nuevos." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Un chat quitado vuelve cuando alguien escribe, solo con los mensajes nuevos. Borrar un mensaje para todos no se puede deshacer.",
+        },
       ],
     },
     {
@@ -777,8 +795,9 @@ const together: AreaText = {
             "Al tocar la notificación de una encuesta se abre la hoja de votación; la de un ensayo abre el ensayo; la de un chat abre el chat.",
             "Cuando abres la app con una encuesta o una propuesta sin leer, BandWith te la muestra una vez en una pequeña ventana.",
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
+            "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Ajustes** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones.",
+            "Desactiva todas las push en **Ajustes** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
           ],
         },
       ],
@@ -821,11 +840,11 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "No. Los mensajes del chat son solo texto. Puedes responder a un mensaje o eliminar el chat entero.",
+      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Editar y enviar fotos no es posible: los mensajes del chat son solo texto.",
     },
     {
-      q: "Si elimino el chat de una banda, ¿la banda pierde la conversación?",
-      a: "No. Solo se borran tus propios mensajes. En un chat directo se borran todos los mensajes para las dos personas.",
+      q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",
+      a: "No. Quitar un chat solo lo saca de tu lista. Los demás conservan todos los mensajes, también los tuyos.",
     },
     {
       q: "¿Qué pasa con los mensajes que envío sin conexión?",

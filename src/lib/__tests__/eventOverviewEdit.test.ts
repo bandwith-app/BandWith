@@ -22,6 +22,7 @@ import {
   venueCardValues,
   type EditableEvent,
 } from '../eventOverviewEdit';
+import { seriesAllDates } from '../seriesEnds';
 
 const gig: EditableEvent = {
   title: 'Wedding at Villa Rosa',
@@ -216,5 +217,33 @@ describe('changedPatch / eventDataPatch', () => {
       eventDataPatch({ venue_name: 'Teatro', venue_city: null, start_time: '21:00', fee: 1200, payment_status: 'pending' }, gig),
     ).toEqual({ venueName: 'Teatro', venueCity: undefined, time: '21:00', timeSet: true, price: '1200', paymentStatus: 'pending', location: 'Teatro' });
     expect(eventDataPatch({ venue_name: null }, { ...gig, venueCity: 'Como' }).location).toBe('Como');
+  });
+});
+
+// Audit 12-17 #9: "after N times" is stored as a count AND its last date
+// (until). Moving the whole series kept the old Monday cutoff, so a series
+// of four Mondays moved to Tuesdays had three.
+describe('a counted rehearsal series moved to another day keeps its number of dates', () => {
+  const rule = { frequency: 'weekly', interval: 1, count: 3, until: '2027-01-25' };
+  const mondays: EditableEvent = { title: 'Rehearsal', date: '2027-01-04', time: '19:00:00', is_recurring: true, recurrence_rule: rule };
+
+  it('opened on its first date and moved a day forward: four Tuesdays', () => {
+    const v = { ...eventCardValues(mondays), date: '2027-01-05' };
+    const patch = eventCardPatch('rehearsal', v, { recurrence_rule: rule, date: '2027-01-04' });
+    expect(patch.event_date).toBe('2027-01-05');
+    expect(patch.recurrence_rule).toMatchObject({ count: 3, until: '2027-01-26' });
+    expect(seriesAllDates('2027-01-05', patch.recurrence_rule as never)).toEqual(['2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26']);
+  });
+
+  it('opened on a later date, the whole series moved: four Tuesdays', () => {
+    const v = { ...eventCardValues({ ...mondays, date: '2027-01-11' }), date: '2027-01-12' };
+    const patch = eventCardPatch('rehearsal', v, { recurrence_rule: rule, date: '2027-01-11', seriesDate: '2027-01-04' }, 'series');
+    expect(patch.event_date).toBe('2027-01-05');
+    expect(patch.recurrence_rule).toMatchObject({ count: 3, until: '2027-01-26' });
+  });
+
+  it('a title edit leaves the stored end alone', () => {
+    const patch = eventCardPatch('rehearsal', { ...eventCardValues(mondays), title: 'Rehearsal B' }, { recurrence_rule: rule, date: '2027-01-04' });
+    expect(patch.recurrence_rule).toEqual(rule);
   });
 });

@@ -27,6 +27,8 @@ interface Strings {
   pdfTitle: string;
   pdfAttached: string;
   pdfOnPage: string;
+  /** The final quote (245 clears the accepted PDF): the page has it, to save as a PDF (audit 12-17 01 #13). */
+  pdfFinal: string;
   noteTitle: string;
   noteText: string; // {band}
   depositNote: string; // {band} {deposit}
@@ -90,6 +92,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "The PDF",
     pdfAttached: "The quote is attached to this email as a PDF.",
     pdfOnPage: "You can download the PDF from the quote page.",
+    pdfFinal: "Your final quote is on the quote page, where you can save it as a PDF.",
     noteTitle: "About accepting",
     noteText: "Accepting on the page records your answer with your name and the time. It is not a signature: if a contract is needed, {band} sends it separately.",
     depositNote: "To confirm the date, {band} asks for a deposit of {deposit}. After you accept, the page shows how to pay it: bank details and payment reference.",
@@ -150,6 +153,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "Il PDF",
     pdfAttached: "Il preventivo è allegato a questa email in PDF.",
     pdfOnPage: "Potete scaricare il PDF dalla pagina del preventivo.",
+    pdfFinal: "Il preventivo finale è sulla pagina del preventivo, da cui potete salvarlo in PDF.",
     noteTitle: "Sull’accettazione",
     noteText: "Accettando sulla pagina registrate la vostra risposta con nome e orario. Non è una firma: se serve un contratto, {band} lo invia a parte.",
     depositNote: "Per confermare la data, {band} chiede un acconto di {deposit}. Dopo l’accettazione, la pagina mostra come pagarlo: coordinate bancarie e causale.",
@@ -210,6 +214,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "El PDF",
     pdfAttached: "El presupuesto va adjunto a este email en PDF.",
     pdfOnPage: "Puedes descargar el PDF desde la página del presupuesto.",
+    pdfFinal: "Tu presupuesto final está en la página del presupuesto, desde donde puedes guardarlo en PDF.",
     noteTitle: "Sobre la aceptación",
     noteText: "Al aceptar en la página queda registrada tu respuesta con tu nombre y la hora. No es una firma: si hace falta un contrato, {band} lo envía aparte.",
     depositNote: "Para confirmar la fecha, {band} pide un anticipo de {deposit}. Cuando aceptes, la página muestra cómo pagarlo: datos bancarios y concepto.",
@@ -270,6 +275,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "Le PDF",
     pdfAttached: "Le devis est joint à cet e-mail en PDF.",
     pdfOnPage: "Vous pouvez télécharger le PDF depuis la page du devis.",
+    pdfFinal: "Votre devis final est sur la page du devis, d’où vous pouvez l’enregistrer en PDF.",
     noteTitle: "À propos de l’acceptation",
     noteText: "Accepter sur la page enregistre votre réponse avec votre nom et l’heure. Ce n’est pas une signature : si un contrat est nécessaire, {band} vous l’envoie séparément.",
     depositNote: "Pour confirmer la date, {band} demande un acompte de {deposit}. Après votre acceptation, la page indique comment le régler : coordonnées bancaires et référence.",
@@ -330,6 +336,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "Das PDF",
     pdfAttached: "Das Angebot ist dieser E-Mail als PDF angehängt.",
     pdfOnPage: "Sie können das PDF auf der Angebotsseite herunterladen.",
+    pdfFinal: "Ihr endgültiges Angebot steht auf der Angebotsseite, dort können Sie es als PDF speichern.",
     noteTitle: "Zur Annahme",
     noteText: "Wenn Sie auf der Seite annehmen, wird Ihre Antwort mit Name und Uhrzeit erfasst. Das ist keine Unterschrift: Falls ein Vertrag nötig ist, sendet {band} ihn separat.",
     depositNote: "Um den Termin zu bestätigen, bittet {band} um eine Anzahlung von {deposit}. Nach der Annahme zeigt die Seite, wie Sie sie bezahlen: Bankverbindung und Verwendungszweck.",
@@ -390,6 +397,7 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     pdfTitle: "O PDF",
     pdfAttached: "O orçamento está anexado a este e-mail em PDF.",
     pdfOnPage: "Você pode baixar o PDF na página do orçamento.",
+    pdfFinal: "Seu orçamento final está na página do orçamento, de onde você pode salvá-lo em PDF.",
     noteTitle: "Sobre o aceite",
     noteText: "Ao aceitar na página, sua resposta fica registrada com seu nome e o horário. Não é uma assinatura: se for preciso um contrato, {band} envia separadamente.",
     depositNote: "Para confirmar a data, {band} pede um sinal de {deposit}. Depois que você aceitar, a página mostra como pagar: dados bancários e referência.",
@@ -492,7 +500,7 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
     TotalLabel: s.total,
     Total: i.total || "—",
     PdfTitle: s.pdfTitle,
-    PdfText: i.pdfAttached ? s.pdfAttached : s.pdfOnPage,
+    PdfText: i.pdfAttached ? s.pdfAttached : final ? s.pdfFinal : s.pdfOnPage,
     NoteTitle: s.noteTitle,
     // Before the answer, the client knows a deposit confirms the date and where to pay it (deposit tweaks).
     NoteText: final

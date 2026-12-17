@@ -10,10 +10,10 @@
  */
 import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -37,6 +37,8 @@ export type TurnItem =
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
+  /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
+  | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
@@ -86,6 +88,10 @@ export interface YourTurnInput {
     vote_by?: string | null;
     total_members_count?: number | null;
     options?: Array<{ has_voted?: boolean; votes?: Array<{ user_id?: string }> | null }> | null;
+    /** The viewer answered "None of these work" (102). */
+    declined_all?: boolean;
+    /** Who answered "None of these work" (102). */
+    unavailable?: Array<{ user_id?: string }> | null;
   }>;
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
@@ -219,21 +225,32 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     }
   }
 
-  // Rehearsal polls: vote where invited and not voted yet; proposals wait on admins.
+  // Rehearsal polls: vote where invited and not voted yet; then, for admins, lock in a date once
+  // votes are in (the Duo's Band desk shows this list: UX audit 12-15 A-2). Proposals wait on admins.
   for (const p of input.polls ?? []) {
     if (p.status === 'polling') {
-      const voted = (p.options ?? []).some((o) => o.has_voted);
-      if (voted) continue;
-      if (input.canVote && !input.canVote(p)) continue;
       const voters = new Set<string>();
       for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
+      // "None of these work" is an answer too (102; Codex audit 12-17 #10).
+      const answered = new Set(voters);
+      for (const u of p.unavailable ?? []) if (u.user_id) answered.add(u.user_id);
+      const invited = p.invited_user_ids?.length || p.total_members_count || 0;
+      const voted = (p.options ?? []).some((o) => o.has_voted) || !!p.declined_all;
+      if (voted || (input.canVote && !input.canVote(p))) {
+        // Lock in needs a vote for a date.
+        if (isAdmin && voters.size > 0) {
+          const closes = day(p.vote_deadline || p.vote_by);
+          items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
+        }
+        continue;
+      }
       items.push({
         kind: 'vote',
         id: `vote-${p.id}`,
         pollId: p.id,
         title: p.title || '',
-        voted: voters.size,
-        invited: p.invited_user_ids?.length || p.total_members_count || 0,
+        voted: answered.size,
+        invited,
         closesAt: p.vote_deadline || p.vote_by || null,
         sortKey: day(p.vote_deadline || p.vote_by) || '9999',
       });

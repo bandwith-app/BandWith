@@ -10,6 +10,7 @@ import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
+import type { SubFee } from '@/lib/services/deputies';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
 
@@ -47,6 +48,8 @@ export const FeePayoutsContent: React.FC<{
   settingPaid?: string | null;
   /** Members: their own paid status (null: not paid yet; undefined: unknown). */
   ownPaidAt?: string | null;
+  /** The gig is still ahead: not paid yet reads COMING UP, not OWED (D-7). */
+  gigAhead?: boolean;
   /** Members: how and when they were paid (their own row only). */
   ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin'> | null;
   /** The database has receipts (221): "Pay", "Sent" and "Received". */
@@ -64,6 +67,8 @@ export const FeePayoutsContent: React.FC<{
   closing?: string | null;
   /** The moment the 30 days are counted to (now; fixed in tests). */
   now?: Date;
+  /** Admins (254): musicians who said "I haven't received this", by user id. No Close while it stands. */
+  flags?: Record<string, { flaggedAt: string | null; flagNote?: string | null }>;
   /** Admins: correct the method, date or note of a musician already paid. */
   onEditPayout?: (userId: string) => void;
   /** Admins: statement PDFs of the musicians. */
@@ -77,6 +82,8 @@ export const FeePayoutsContent: React.FC<{
   feeNote?: string | null;
   /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
   expenses?: GigExpense[];
+  /** Admins (audit 12-15 D-15): the subs booked for the gig, paid out of the band fee. */
+  subs?: SubFee[];
   onAddExpense?: () => void;
   onDeleteExpense?: (id: string) => void;
   /** The expense being deleted. */
@@ -94,6 +101,7 @@ export const FeePayoutsContent: React.FC<{
   onSetPaid,
   settingPaid,
   ownPaidAt,
+  gigAhead,
   ownPayout,
   receiptsOn = false,
   locked = false,
@@ -103,6 +111,7 @@ export const FeePayoutsContent: React.FC<{
   onCloseUnconfirmed,
   closing,
   now,
+  flags,
   onEditPayout,
   onStatements,
   error,
@@ -110,6 +119,7 @@ export const FeePayoutsContent: React.FC<{
   feeAmount,
   feeNote,
   expenses = [],
+  subs = [],
   onAddExpense,
   onDeleteExpense,
   deletingExpense,
@@ -121,6 +131,8 @@ export const FeePayoutsContent: React.FC<{
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
   // Paid = confirmed by the musician (before 221: marked by the admin).
   const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
+  // D-5: sent and waiting for "Received" is counted apart from confirmed.
+  const sentCount = members.filter((m) => payoutState(m) === 'sent').length;
   const ownState = ownPayout ? payoutState(ownPayout) : null;
   const lockedNow = isAdmin && receiptsOn && locked;
   const at = now ?? new Date();
@@ -135,7 +147,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
         {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && (
-          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} />
+          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
         )}
       </div>
 
@@ -202,7 +214,9 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-2">
           {paidSupported && (
             <span className="bw-label-xs text-muted-foreground pt-1">
-              {t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: members.length })}
+              {receiptsOn
+                ? t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
+                : t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: members.length })}
             </span>
           )}
           {members.map((m, idx) => {
@@ -213,7 +227,10 @@ export const FeePayoutsContent: React.FC<{
             const payButton = receiptsOn && canToggle && !paid;
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
-            const canClose = receiptsOn && !ownSent && !!onCloseUnconfirmed && !!m.userId && canCloseUnconfirmed(m, at);
+            const flag = receiptsOn && state === 'sent' && m.userId ? flags?.[m.userId] : undefined;
+            const flaggedAt = flag?.flaggedAt ?? null;
+            // A musician who said it hasn't arrived is not closed as paid (the 30 days don't overrule them).
+            const canClose = receiptsOn && !ownSent && !flaggedAt && !!onCloseUnconfirmed && !!m.userId && canCloseUnconfirmed(m, at);
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
@@ -241,7 +258,13 @@ export const FeePayoutsContent: React.FC<{
                           <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
                         ))}
                       {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
-                      {receiptsOn && state === 'sent' && !ownSent && !canClose && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {flaggedAt && (
+                        <span className="bw-body-sm text-warning break-words" data-testid="payout-flag">
+                          {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
+                          {flag?.flagNote ? ` · ${flag.flagNote}` : ''}
+                        </span>
+                      )}
                       {receiptsOn && state === 'paid' && m.closedByAdmin && (
                         <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
                       )}
@@ -249,7 +272,7 @@ export const FeePayoutsContent: React.FC<{
                   </div>
                   <span className="flex items-center gap-2 shrink-0">
                     <span className="bw-label-md">{formatMoney(m.fee)}</span>
-                    {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} />}
+                    {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
                       <PillButton variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
                         {t('Received')}
@@ -270,7 +293,8 @@ export const FeePayoutsContent: React.FC<{
                         {t('Pay')}
                       </PillButton>
                     )}
-                    {canToggle && !payButton && (
+                    {/* D-6: a marked payout has no one-tap undo (it would wipe the musician's "Received"): its line opens Payout details. */}
+                    {canToggle && !payButton && !(paid && paidLine && onEditPayout) && (
                       <button
                         type="button"
                         role="switch"
@@ -328,6 +352,24 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      {isAdmin && subs.length > 0 && (
+        <div className="flex flex-col gap-2" data-testid="gig-subs">
+          <span className="bw-label-xs text-muted-foreground pt-1">
+            {t('SUBS · {count}', { count: subs.length })} · {formatMoney(subs.reduce((n, s) => n + s.fee, 0))}
+          </span>
+          {subs.map((s) => (
+            <div key={s.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-4 py-2 min-h-12">
+              <span className="min-w-0 flex flex-col">
+                <span className="bw-label-sm truncate">{s.name}</span>
+                <span className="bw-body-sm text-muted-foreground truncate">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
+              </span>
+              <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span>
+            </div>
+          ))}
+          <p className="bw-body-sm text-muted-foreground">{t('Pay subs outside the app. Their fee comes out of the band fund.')}</p>
+        </div>
+      )}
+
       {isAdmin && (expenses.length > 0 || onAddExpense) && (
         <div className="flex flex-col gap-2" data-testid="gig-expenses">
           {expenses.length > 0 && (
@@ -342,9 +384,7 @@ export const FeePayoutsContent: React.FC<{
                 <span className="bw-body-sm text-muted-foreground truncate">
                   {e.distance != null && e.distance_unit
                     ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
-                    : (e.category || '').toUpperCase() === 'TRAVEL'
-                      ? t('Travel')
-                      : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+                    : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
                 </span>
               </span>
               <span className="flex items-center gap-2 shrink-0">
@@ -378,7 +418,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0) && bandFund !== 0 && (
+      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && (
         <div
           className={cn(
             'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',

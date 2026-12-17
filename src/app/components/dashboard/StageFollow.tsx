@@ -1000,7 +1000,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       // what is already pinned atop the song's box, on the song's own colour (release gate 3, N5).
       // Between its chords (the pickup before line 1, the song's last held chord) the sung line's
       // section keeps its row pinned: the last chord row before the line.
-      const pinRow = row ?? (line ? rowBefore(line) : null);
+      // The lit line leads its downbeat (playhead.ts LINE_LEAD_MS) while the chord played is still the
+      // last one of the section before: the row that pins is then the lit line's own section's, not
+      // the one scrolling away (it would sit over the box's top edge: stage-live N6, CI 12-16).
+      const ownRow = row && (!line || row.closest('section') === line.closest('section')) ? row : null;
+      const pinRow = ownRow ?? (line ? rowBefore(line) : row);
       if (pinRow) {
         // The box that pins is the row's outermost wrapper that holds nothing else: sticky stays
         // inside its parent, and the section is the parent that holds the lines.

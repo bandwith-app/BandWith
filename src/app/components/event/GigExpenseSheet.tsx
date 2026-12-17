@@ -4,6 +4,7 @@ import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/
 import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
+import { getActiveSymbol } from '@/lib/currency';
 import {
   GIG_EXPENSE_CATEGORIES,
   expenseRow,
@@ -161,10 +162,17 @@ export const GigExpenseSheet: React.FC<{
             placeholder="10"
           />
         ) : (
-          <PillField label={t('Amount')} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+          <PillField
+            label={t('Amount')}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0"
+            icon={<span className="bw-body-lg text-muted-foreground w-5 text-center">{getActiveSymbol()}</span>}
+          />
         )}
 
-        <PillField label={t('Note (optional)')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={labels[category]} maxLength={120} />
+        <PillField label={t('Description (optional)')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={labels[category]} maxLength={120} />
 
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <span className="bw-label-sm text-muted-foreground">{t('Expense')}</span>

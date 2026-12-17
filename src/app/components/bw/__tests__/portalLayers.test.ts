@@ -30,6 +30,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/residency/ResidencyEntry.tsx': 'dialog',
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
+  '/src/app/components/onboarding/QuickSignInOffer.tsx': 'dialog',
   // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
   '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
@@ -62,7 +63,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/SongPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
-  '/src/app/views/SetlistManagerView.tsx': { via: 'AddSongModal', file: '/src/app/components/rehearsal/AddSongModal.tsx' },
+  '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
   // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
@@ -106,7 +107,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/modals/NoBandRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
   '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',
-  '/src/app/components/rehearsal/AddSongModal.tsx': 'modal',
   // Laptop pose only: its Deck dialog reaches <body> through FoldSplit's portal.
   '/src/app/components/songs/SyncLinesSheet.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
@@ -116,7 +116,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/components/onboarding/SignInScreen.tsx': 'modal',
   '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',
@@ -124,6 +123,7 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/gear/KitDetail.tsx': { pane: 'kit page: covers the gear hub on one page, beside the kit list on two' },
   '/src/app/components/notifications/UrgentNotificationPopup.tsx': 'modal',
   '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
+  '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
   '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
   '/src/app/components/quotes/QuoteClientLink.tsx': { inline: 'confirm card inside the quote detail' },
   '/src/app/components/rehearsal/RehearsalPollCard.tsx': { inline: 'withdraw confirm inside the poll card' },

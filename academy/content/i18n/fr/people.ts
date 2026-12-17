@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Membres**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Membres**.",
             "Ou touche ton avatar en haut à droite pour ouvrir ton espace compte, puis **Membres** dans la carte du groupe actuel.",
           ],
         },
@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les résultats de recherche masquent en partie les e-mails (par exemple gi•••@…), sauf si tu saisis l’adresse exacte. Les personnes déjà dans le groupe n’apparaissent pas." },
         { type: "shot", id: "people-invite", caption: "La feuille Inviter un membre avec la recherche, les résultats et le choix du rôle." },
-        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. La personne doit se connecter avec cette adresse pour rejoindre le groupe." },
+        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Si ça ne marche pas",
           items: [
-            "« Cette invitation a été envoyée à une autre adresse » veut dire que tu es connecté avec une autre adresse. Déconnecte-toi et utilise celle qui a été invitée.",
+            "« Cette invitation a été envoyée à une autre adresse » veut dire que tu es connecté avec une autre adresse. Demande à rejoindre avec l’adresse que tu utilises : tu vois **En attente de l’accord d’un admin** jusqu’à ce qu’un admin réponde, et **Vérifier à nouveau** regarde tout de suite. Ou déconnecte-toi et utilise l’adresse invitée.",
             "« Cette invitation a expiré » ou « n’est plus valable » : demande à un admin de t’inviter à nouveau.",
             "« Ça ne ressemble pas à un code d’invitation » : colle le code complet ou le lien entier.",
           ],
@@ -361,10 +361,10 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Ajoute, modifie et supprime les remplaçants ; voit leur téléphone, leur e-mail, leur cachet habituel et leurs notes ; envoie, suit et annule les demandes ; dissocie le compte d’un remplaçant." },
             { role: "member", text: "Ne voit ni la liste des remplaçants ni les demandes. Un membre qui ouvre un lien de remplaçant de son propre groupe voit « Tu fais déjà partie de {band} »." },
-            { role: "deputy", text: "Ne voit que ses propres demandes : nom du groupe, titre du concert, date, horaires d’installation, de balance et de concert, salle et ville, rôle et cachet proposé. L’adresse n’apparaît qu’après un oui." },
+            { role: "deputy", text: "Ne voit que ses propres demandes : nom du groupe, titre du concert, date, horaires d’installation, de balance et de concert, salle et ville, rôle et cachet proposé. L’adresse n’apparaît qu’après un oui. Une fois engagé : la setlist de ce concert." },
           ],
         },
-        { type: "note", tone: "privacy", text: "Un remplaçant ne voit jamais le client, le prix du concert, les cachets des autres musiciens, la setlist, le chat ni quoi que ce soit d’autre dans le groupe." },
+        { type: "note", tone: "privacy", text: "Un remplaçant ne voit jamais le client, le prix du concert, les cachets des autres musiciens, le chat ni quoi que ce soit d’autre dans le groupe. Seule exception : une fois engagé, il voit la setlist de ce concert." },
         { type: "note", tone: "tip", text: "Un remplaçant qui dit oui n’est pas ajouté au line-up du concert. Les admins le suivent sous **Remplaçants contactés** dans la feuille du line-up." },
       ],
     },
@@ -423,7 +423,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Ouvre le concert et, dans la section **LINE-UP**, touche la liste des noms (pas **MODIFIER**) pour ouvrir la feuille **Line-up**.",
-            "À côté du membre qui a refusé, touche **Trouver un remplaçant**. La feuille affiche « À la place de {name} » et les remplaçants du groupe, ceux qui jouent le même instrument en premier.",
+            "À côté du membre qui a refusé, touche **Trouver un remplaçant**. La feuille affiche « À la place de {name} » et les remplaçants du groupe, ceux qui jouent le même instrument en premier. Saisis le **Cachet proposé**, ou laisse-le vide pour proposer à chaque remplaçant son cachet habituel.",
             "Pour un remplaçant sur BandWith, touche **Demander dans l'app**. Il reçoit une notification.",
             "Sinon, touche **WhatsApp**, **SMS** ou **E-mail**. Ton app de messagerie s’ouvre avec les détails du concert et le lien de réponse déjà remplis. Envoie-le depuis ton téléphone.",
             "Reviens sur BandWith. La réponse du remplaçant apparaît sous son nom : **Demandé · pas encore de réponse**, **Dispo**, **Confirmera plus tard** ou **Je ne peux pas**, avec son message.",
@@ -433,6 +433,7 @@ const people: AreaText = {
           type: "list",
           title: "Après la réponse",
           items: [
+            "Le premier remplaçant qui dit oui est engagé. Les autres sollicités pour la même place lisent « C’est déjà couvert, merci. » et affichent ici **Couvert par un autre remplaçant**.",
             "Après un oui, les boutons envoient plutôt le récapitulatif (**Envoyer le récapitulatif**, **Récap dans l'app**) avec l’adresse complète et le lien d’agenda.",
             "Si tu changes la date, les horaires ou la salle après sa réponse, le remplaçant est signalé « La date a changé après sa réponse : envoie-lui la mise à jour. » Les boutons envoient la mise à jour (**Envoyer la mise à jour**, **Mise à jour dans l'app**).",
             "**Copier le lien** copie le lien de réponse. **Annuler la demande** la retire ; un remplaçant relié reçoit une notification.",
@@ -444,7 +445,7 @@ const people: AreaText = {
           title: "Ce que contient la demande",
           items: [
             "Le nom du groupe, le titre du concert, la date et l’heure, la salle et la ville, le rôle et le cachet.",
-            "Le cachet est celui du membre remplacé sur ce concert, ou le cachet habituel du remplaçant s’il n’y en a pas.",
+            "Le cachet est le **Cachet proposé** que tu as saisi, ou le cachet habituel du remplaçant si tu l’as laissé vide. Le cachet du membre remplacé n’est jamais envoyé.",
             "L’adresse ne figure que dans le récapitulatif et la mise à jour, après un oui.",
           ],
         },
@@ -467,9 +468,9 @@ const people: AreaText = {
           type: "list",
           title: "Ce que voit le remplaçant",
           items: [
-            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé.",
+            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « La date revient au premier remplaçant qui dit oui. »",
             "Trois réponses : **Oui, je suis disponible**, **Pas encore sûr, je confirme plus tard**, **Non, je ne peux pas**, et **Message au groupe (facultatif)**.",
-            "Après un oui : l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
+            "Après un oui : « La place est à toi. », la setlist de ce concert, l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
             "**Changer de réponse** reste disponible jusqu’au concert.",
             "Si le groupe modifie le concert après la réponse : **Quelque chose a changé** avec les anciennes et les nouvelles valeurs, et **Toujours OK** ou **Je ne peux plus**.",
             "**Télécharger BandWith** ouvre l’app et relie le compte. Voir [[deputy-gigs]].",
@@ -541,7 +542,7 @@ const people: AreaText = {
           type: "list",
           title: "Chaque demande",
           items: [
-            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **Tu as dit oui**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Demande retirée**, **Concert annulé** ou **Date passée**.",
+            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Date passée**.",
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **Oui**, **Pas encore sûr** ou **Non, je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
@@ -654,8 +655,8 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Raccourcis**, touche **Matériel**.",
-            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Ressources et outils du groupe**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Matériel & stock**.",
+            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Outils du groupe**.",
           ],
         },
         {
@@ -874,7 +875,7 @@ const people: AreaText = {
             ["Détails du concert", "Seulement pour les concerts qu’on lui a demandé de jouer : nom du groupe, titre, date, horaires d’installation, de balance et de concert, salle et ville. L’adresse seulement après un oui"],
             ["Son propre cachet", "Le cachet proposé dans chaque demande"],
             ["Autres cachets, devis, finances, tarifs", "Non"],
-            ["Line-up, setlists, répertoire, contrats, chat, matériel", "Non"],
+            ["Line-up, autres setlists, répertoire, contrats, chat, matériel", "Non. Une fois engagé : la setlist de ce concert"],
             ["Coordonnées des membres", "Non"],
             ["Infos de remplaçant", "Ses propres demandes et le nom que le groupe a enregistré pour lui"],
           ],

@@ -50,7 +50,7 @@ import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
-import { getEventPayoutPrefs, type PayoutPref } from '@/lib/services/payouts';
+import { getEventPayoutPrefs, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { sharesLocked, type PayoutDetails } from '@/lib/payouts';
@@ -71,8 +71,8 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { getActiveCurrency, getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
-import { AskDeputySheet, DEPUTY_STATUS_LABEL, deputyMessageMode } from '@/app/components/band/AskDeputySheet';
-import { coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
+import { AskDeputySheet, deputyMessageMode, deputyStatusLabel } from '@/app/components/band/AskDeputySheet';
+import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
@@ -446,7 +446,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useEffect(() => {
     if (activeSheet !== 'setlist') setSetlistViewOnly(false);
   }, [activeSheet]);
-  /** Member who declined, being replaced by a deputy ("Find a deputy"). */
+  /** Member who declined, being replaced by a deputy ("Find a sub"). */
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
@@ -913,11 +913,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const resolvedMembers: ResolvedMember[] = dbMembers || [];
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !isRehearsal && !isPersonalGig && !!event.band_id;
+  // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
+  const canSeeSubs = isAdmin && !isRehearsal && !isPersonalGig && !!event.band_id;
   const loadDeputyRequests = React.useCallback(async () => {
-    if (!canFindDeputy || !event.eventId) return;
+    if (!canSeeSubs || !event.eventId) return;
     const { data, error } = await listDeputyRequests(event.eventId);
     if (!error) setDeputyRequests(data);
-  }, [canFindDeputy, event.eventId]);
+  }, [canSeeSubs, event.eventId]);
   // Reload when the lineup opens: answers arrive from the reply page.
   useEffect(() => {
     if (activeSheet === 'lineup' || activeSheet === null) void loadDeputyRequests();
@@ -1049,6 +1051,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     skipped: stageLive.skipped,
     select: stageLive.select,
     jumpTo: stageLive.jumpTo,
+    // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
+    leads: stageLive.isLeader,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
@@ -1335,6 +1339,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
   }, [wantPrefs, payoutPrefs, event.eventId]);
   useEffect(() => setPayoutPrefs(null), [event.eventId]);
+  // 254: a musician's "I haven't received this": the admin sees it on the row, and no Close while it stands.
+  const [payoutFlags, setPayoutFlags] = useState<Record<string, PayoutNote>>({});
+  const wantFlags = isAdmin && !!receiptsSupported && !!event.eventId && !!event.band_id && !isPersonalGig;
+  const membersKey = (dbMembers ?? []).map((m) => `${m.userId}:${m.paidAt ?? ''}:${m.receivedAt ?? ''}`).join(',');
+  useEffect(() => {
+    setPayoutFlags({});
+    if (!wantFlags) return;
+    let cancelled = false;
+    void getPayoutNotes([event.eventId!]).then((res) => {
+      if (cancelled) return;
+      setPayoutFlags(Object.fromEntries(res.data.filter((n) => n.flaggedAt).map((n) => [n.userId, n])));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
@@ -1622,7 +1642,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
   const expenseTotal = gigExpenses.expenses.reduce((n, e) => n + e.amount, 0);
-  const bandFund = gigBandFund(bandFeeNum, payoutTotal, gigExpenses.expenses);
+  // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
+  const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
+  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), gigExpenses.expenses);
   const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
   const deleteExpense = async (id: string) => {
@@ -1656,9 +1678,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
   const owedNow = activeMembers.filter((m) => isOwedPayout(m));
   const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
+  // D-7: not paid yet reads COMING UP before the gig, OWED after it.
+  const gigAhead = !!event.date && String(event.date).slice(0, 10) > todayLocal();
+  // D-6: taking a payout back removes the musician's "Received" too, so it is asked first.
+  const askUndoPayout = async (userId: string) => {
+    const m = activeMembers.find((x) => x.userId === userId);
+    if (!m) return false;
+    const ok = await confirm({
+      title: t('Undo this payout?'),
+      body: t('Undo the {amount} payout to {name}? Their “Received” is removed too.', { amount: formatMoneyCents(Number(m.fee) || 0), name: m.name }),
+      confirmLabel: t('Undo payout'),
+      zIndex: 140,
+    });
+    if (!ok) return false;
+    return !!(await setPaid(userId, false));
+  };
   const askPaid = (userId: string, paid: boolean) => {
     if (paid && payoutDetailsSupported) setPayoutFor({ kind: 'one', userId });
-    else void setPaid(userId, paid);
+    else if (paid) void setPaid(userId, true);
+    else void askUndoPayout(userId);
   };
   const askMarkAll = () => {
     haptic.confirm();
@@ -1673,7 +1711,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Owner, 12-06: 30 days with no "Received", an admin may close the payout. Asked first: it is then on record as closed by an admin.
   const askClosePayout = async (userId: string) => {
     const m = activeMembers.find((x) => x.userId === userId);
-    if (!m) return;
+    if (!m || !event.eventId) return;
+    // The musician may have said "I haven't received this" since the sheet
+    // opened: read the flags again, and a flagged payout is never closed
+    // (Codex audit 12-17 02 #5; the server check waits for the owner).
+    // A read that fails changes nothing: the ask below, as before.
+    const fresh = await getPayoutNotes([event.eventId]);
+    const flag = fresh.data.find((n) => n.userId === userId && n.flaggedAt);
+    if (flag) {
+      setPayoutFlags((prev) => ({ ...prev, [userId]: flag }));
+      return;
+    }
     const ok = await confirm({
       title: t('Close this payout?'),
       body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {
@@ -1699,6 +1747,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         confirming: confirmingReceived,
         onCloseUnconfirmed: receiptsOn ? (userId: string) => void askClosePayout(userId) : undefined,
         closing: closingPayout,
+        flags: payoutFlags,
       }
     : {
         receiptsOn,
@@ -2383,8 +2432,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     feeLabel={t('Band fee')}
                     feeValue={feeShownValue}
                     members={activeMembers}
+                    gigAhead={gigAhead}
                     bandFund={bandFund}
                     bandFundPct={bandFundPct}
+                    subs={subsBooked}
                     paidSupported={paidSupported}
                     formatMoney={formatMoneyCents}
                     onEditFee={editFee}
@@ -2403,7 +2454,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
-                      {t('MARK ALL AS PAID')}
+                      {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
                     </PillButton>
                   )}
                   {canAskBalance && (
@@ -3193,7 +3244,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {t('MARK ALL AS PAID')}
+                {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
               </PillButton>
             ) : undefined
           }
@@ -3202,11 +3253,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
-                feeLabel={isAdmin ? t('Band fee') : t('Your assigned fee')}
+                feeLabel={isAdmin ? t('Band fee') : t('Your fee')}
                 feeValue={feeShownValue}
                 members={activeMembers}
+                gigAhead={gigAhead}
                 bandFund={bandFund}
                 bandFundPct={bandFundPct}
+                subs={isAdmin ? subsBooked : []}
                 paidSupported={paidSupported}
                 formatMoney={formatMoneyCents}
                 onEditFee={
@@ -3279,14 +3332,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         )}
                         {canFindDeputy && m.status === 'declined' && (
                           <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
-                            {t('Find a deputy', { context: 'button' })}
+                            {t('Find a sub', { context: 'button' })}
                           </PillButton>
                         )}
                       </div>
                     ))}
-                    {deputyRequests.some((r) => r.status !== 'cancelled') && (
+                    {canFindDeputy && deputyRequests.some((r) => r.status !== 'cancelled') && (
                       <div className="flex flex-col gap-2 pt-2">
-                        <span className="bw-label-xs text-muted-foreground uppercase">{t('Deputies asked')}</span>
+                        <span className="bw-label-xs text-muted-foreground uppercase">{t('Subs asked')}</span>
                         {deputyRequests
                           .filter((r) => r.status !== 'cancelled')
                           .map((r) => {
@@ -3310,7 +3363,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                           : null,
                                     ]
                                       .filter(Boolean)
-                                      .join(' · ') || t('Deputy')}
+                                      .join(' · ') || t('Sub')}
                                   </span>
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">
@@ -3322,7 +3375,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                         r.status === 'available' ? 'var(--success)' : r.status === 'unavailable' ? 'var(--destructive-solid)' : 'var(--warning)',
                                     }}
                                   />
-                                  {t(DEPUTY_STATUS_LABEL[r.status])}
+                                  {t(deputyStatusLabel(r))}
                                 </span>
                               </button>
                             );
@@ -3704,6 +3757,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             bluetoothUnsigned: stageLive.bluetoothUnsigned,
             fixBluetooth: stageLive.fixBluetooth,
             onToggle: stageLive.setFollowing,
+            canTakeLead: stageLive.canTakeLead,
+            takeLead: stageLive.takeLead,
           }}
           onClose={() => setIsStageOpen(false)}
           exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
@@ -3761,6 +3816,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               : null
           }
           onConfirm={(details) => void confirmPayout(details)}
+          bulk={payoutFor?.kind === 'all'}
+          onUndo={
+            payoutFor?.kind === 'edit'
+              ? () => {
+                  const userId = payoutFor.userId;
+                  void askUndoPayout(userId).then((done) => {
+                    if (done) setPayoutFor(null);
+                  });
+                }
+              : undefined
+          }
           saving={markingPaid || !!settingPaid}
           error={markError}
           awaitsReceipt={receiptsOn && !(payoutFor?.kind === 'one' && payoutFor.userId === currentUserId)}

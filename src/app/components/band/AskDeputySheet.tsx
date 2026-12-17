@@ -2,7 +2,7 @@ import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
@@ -52,6 +52,11 @@ export const DEPUTY_STATUS_LABEL: Record<DeputyRequestStatus, string> = {
   cancelled: 'Request cancelled',
 };
 
+/** The admin's label for a request: "Covered by another sub" when the first yes went to someone else (253). */
+export function deputyStatusLabel(r: Pick<DeputyRequest, 'status' | 'closed_reason'>): string {
+  return r.status === 'cancelled' && r.closed_reason === 'covered' ? 'Covered by another sub' : DEPUTY_STATUS_LABEL[r.status];
+}
+
 /** Which message fits: a request, the recap after a yes, or an update after a change. */
 export function deputyMessageMode(r: DeputyRequest | undefined): Mode {
   if (!r || r.status === 'cancelled') return 'request';
@@ -61,7 +66,7 @@ export function deputyMessageMode(r: DeputyRequest | undefined): Mode {
 }
 
 /**
- * "Find a deputy" for a member who declined a gig: the band's deputies, the
+ * "Find a sub" for a member who declined a gig: the band's deputies, the
  * same instrument first, each with WhatsApp / SMS / Email. The message
  * carries a reply link (/deputy.html, migration 084) where the deputy
  * answers without an account; the admins get a push. Each deputy shows
@@ -92,6 +97,14 @@ export const AskDeputySheet: React.FC<{
   const [copied, setCopied] = React.useState<string | null>(null);
   // "Ask in the app": what happened, per deputy.
   const [sentInApp, setSentInApp] = React.useState<Record<string, 'sent' | 'throttled' | 'closed'>>({});
+  // The fee offered for this gig (audit 12-15 D-14): the admin's choice, empty =
+  // each sub's usual fee. Never the replaced member's own fee (members see only theirs).
+  const [feeText, setFeeText] = React.useState('');
+  const offered = React.useMemo(() => {
+    const n = Number(feeText.replace(',', '.').replace(/[^\d.]/g, ''));
+    return feeText.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  }, [feeText]);
+  const feeFor = (d: Deputy) => offered ?? (d.default_fee && d.default_fee > 0 ? d.default_fee : null);
 
   const loadRequests = React.useCallback(async () => {
     const { data, error: e } = await listDeputyRequests(ctx.eventId);
@@ -132,7 +145,7 @@ export const AskDeputySheet: React.FC<{
     setError(null);
     const req = latest[d.id];
     const mode = deputyMessageMode(req);
-    const feeNumber = member?.fee && member.fee > 0 ? member.fee : d.default_fee;
+    const feeNumber = feeFor(d);
     // A browser blocks pop-ups opened after an await: open the tab now.
     const popup = !Capacitor.isNativePlatform() && via === 'whatsapp' ? window.open('', '_blank') : null;
     let token = req && req.status !== 'cancelled' ? req.token : null;
@@ -172,7 +185,7 @@ export const AskDeputySheet: React.FC<{
         ? t("{band}: you're confirmed for {event}", { band: ctx.bandName, event: ctx.eventTitle })
         : mode === 'update'
           ? t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
-          : t('{band}: deputy for {event}', { band: ctx.bandName, event: ctx.eventTitle });
+          : t('{band}: sub for {event}', { band: ctx.bandName, event: ctx.eventTitle });
     const url =
       via === 'whatsapp'
         ? whatsappUrl(d.phone || '', text)
@@ -202,7 +215,7 @@ export const AskDeputySheet: React.FC<{
           deputyId: d.id,
           replacesUserId: member?.userId ?? null,
           role,
-          fee: (member?.fee && member.fee > 0 ? member.fee : d.default_fee) ?? null,
+          fee: feeFor(d),
         });
         return e ? null : 'sent';
       }
@@ -263,16 +276,29 @@ export const AskDeputySheet: React.FC<{
       open={open}
       onClose={onClose}
       overline={member ? `${t('Replacing {name}', { name: member.name })}${role ? ` · ${role}` : ''}` : ctx.eventTitle}
-      title={t('Find a deputy')}
+      title={t('Find a sub')}
       zIndex={120}
     >
       <div className="@container flex flex-col gap-3">
         <p className="bw-body-sm text-sheet-foreground/80">
           {noLinks
             ? t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.', { event: ctx.eventTitle, date: ctx.dateLabel })
-            : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the deputy answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
-          {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Deputies on BandWith get it in the app.')}`}
+            : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the sub answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
+          {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Subs on BandWith get it in the app.')}`}
+          {` ${t('The first sub to say yes gets the gig: the others read "Already covered".')}`}
         </p>
+        {ranked.length > 0 && (
+          <PillField
+            tone="sheet"
+            label={t('Fee offered')}
+            inputMode="decimal"
+            autoComplete="off"
+            value={feeText}
+            onChange={(e) => setFeeText(e.target.value)}
+            placeholder={t("Each sub's usual fee")}
+            hint={t('Sent with new requests. Empty: each sub gets their usual fee.')}
+          />
+        )}
         {error && (
           <p role="alert" className="bw-body-sm text-destructive">
             {error}
@@ -283,20 +309,20 @@ export const AskDeputySheet: React.FC<{
             <Loader2 className="w-6 h-6 animate-spin text-sheet-foreground/70" />
           </div>
         ) : unavailable ? (
-          <p className="bw-body-sm text-sheet-foreground/80 py-4">{t('The deputies list will be available as soon as the server is updated.')}</p>
+          <p className="bw-body-sm text-sheet-foreground/80 py-4">{t('The subs list will be available as soon as the server is updated.')}</p>
         ) : failed ? (
-          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the deputies. Try again.')}</p>
+          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the subs. Try again.')}</p>
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
-            <p className="bw-body-sm text-sheet-foreground/80">{t('No deputies yet. Add them in Band members → Deputies.')}</p>
+            <p className="bw-body-sm text-sheet-foreground/80">{t('No subs yet. Add them in Band members, under Subs.')}</p>
             {onManage && (
               <PillButton variant="white" size="md" onClick={onManage}>
-                {t('Add deputies')}
+                {t('Add subs')}
               </PillButton>
             )}
           </div>
         ) : (
-          <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-2" aria-label={t('Deputies')}>
+          <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-2" aria-label={t('Subs')}>
             {ranked.map((d) => {
               const req = latest[d.id];
               const mode = deputyMessageMode(req);
@@ -312,7 +338,7 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">
                         {d.instrument?.trim() && <InstrumentIcon instrumentId={d.instrument} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                         <span className="truncate">
-                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Deputy')}
+                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
                         </span>
                       </span>
                     </span>
@@ -336,7 +362,7 @@ export const AskDeputySheet: React.FC<{
                             opacity: req.status === 'cancelled' ? 0.4 : 1,
                           }}
                         />
-                        {t(DEPUTY_STATUS_LABEL[req.status])}
+                        {t(deputyStatusLabel(req))}
                       </span>
                       {req.reply_note && <span className="bw-body-sm text-sheet-foreground/80">“{req.reply_note}”</span>}
                       {mode === 'update' && (

@@ -28,7 +28,7 @@ test.describe('sign-up link from the site, signed out', () => {
     await app.page.goto(SITE_LINK);
     await expect(createAccount(app)).toBeVisible();
     await expect(getStarted(app)).toHaveCount(0);
-    await expect(app.page.getByText(app.t('Your account first, then your band. About two minutes.'))).toBeVisible();
+    await expect(app.page.getByText(app.t('Your account first. Then start a band or join yours.'))).toBeVisible();
     // The flag is used up: only what the site added for itself stays.
     await expect.poll(() => new URL(app.page.url()).search).toBe('?src=site-nav');
     await app.check('Create account from the site link');
@@ -67,7 +67,7 @@ test.describe('sign-up link from the site, signed out', () => {
         expect(app.page.viewportSize()?.width).toBe(320);
         await app.page.goto(SITE_LINK);
         await expect(createAccount(app)).toBeVisible();
-        const line = app.page.getByText(app.t('Your account first, then your band. About two minutes.'));
+        const line = app.page.getByText(app.t('Your account first. Then start a band or join yours.'));
         await expect(line).toBeVisible();
         const lines = await line.evaluate((el) => {
           const cs = getComputedStyle(el);

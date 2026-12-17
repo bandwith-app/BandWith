@@ -50,7 +50,7 @@ describe('Create band above the docked band switcher', () => {
     const trigger = screen.getByRole('button', { name: 'Create band' });
     trigger.focus();
     fireEvent.click(trigger);
-    const modal = await screen.findByRole('dialog', { name: 'Create' });
+    const modal = await screen.findByRole('dialog', { name: 'New band' });
     expect(modal.getAttribute('aria-modal')).toBe('true');
     await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
     const buttons = Array.from(modal.querySelectorAll<HTMLElement>('button:not([disabled])'));
@@ -58,7 +58,7 @@ describe('Create band above the docked band switcher', () => {
     tab();
     expect(modal.contains(document.activeElement)).toBe(true);
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' }).find((b) => modal.contains(b))!);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Create' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New band' })).toBeNull());
     await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
   });
 });
@@ -84,7 +84,7 @@ describe('Create band on a phone (the switcher closes as it opens)', () => {
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Your bands' }).contains(document.activeElement)).toBe(true));
     trigger.focus();
     fireEvent.click(trigger);
-    const modal = await screen.findByRole('dialog', { name: 'Create' });
+    const modal = await screen.findByRole('dialog', { name: 'New band' });
     await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
     const buttons = Array.from(modal.querySelectorAll<HTMLElement>('button:not([disabled])'));
     buttons[buttons.length - 1].focus();

@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Tutto quello che c’è qui sopra." },
-          { role: "member", text: "Il nome del piano e “La tua band è su … Del piano si occupa l’admin della band.” Nessun indicatore, prezzo o pulsante." },
+          { role: "member", text: "Il nome del piano e “La tua band è su … Il piano lo gestisce l’admin: tu non paghi mai per la band.” Nessun indicatore, prezzo o pulsante. Un membro che paga per la band legge “Pagato da te.” e ha **Gestisci abbonamento**." },
         ],
       },
       { type: "p", text: "Prima che i piani partano, gli admin vedono nella Home un riquadro con il giorno in cui partono. Toccalo per aprire **Piano**, oppure tocca la X per nasconderlo." },
@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Il foglio ha **Vedi il tuo piano** e **Non ora**, e **Prova Pro gratis per … giorni** quando la band può provare Pro." },
-          { role: "member", text: "Il foglio dice “Il piano della band non ha spazio per questo. Chiedi all’admin della band del piano.”, con **OK**." },
+          { role: "member", text: "Il foglio indica l’admin, per esempio “Del piano si occupa Alex Kim, l’admin.”, con un pulsante per scrivergli, e **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "Il foglio non si apre mai sopra Live o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band." },

@@ -30,12 +30,14 @@ const mocks = vi.hoisted(() => ({
   confirmReceived: vi.fn(async () => true),
   closeUnconfirmed: vi.fn(async () => true),
   prefs: vi.fn(),
+  notes: vi.fn(async (_ids: string[]) => ({ data: [] as Record<string, unknown>[], error: null, supported: true })),
   receiptsSupported: true,
   members: [] as Record<string, unknown>[],
 }));
 vi.mock('@/lib/services/payouts', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/payouts')>()),
   getEventPayoutPrefs: mocks.prefs,
+  getPayoutNotes: (ids: string[]) => mocks.notes(ids),
 }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
@@ -100,25 +102,29 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   mocks.receiptsSupported = true;
+  mocks.notes.mockReset();
+  mocks.notes.mockImplementation(async () => ({ data: [], error: null, supported: true }));
 });
 
 const feeSheet = async () => {
   fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
-  await screen.findByText('MUSICIANS · 0 OF 2 PAID');
-  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText('MUSICIANS · 0 OF 2 PAID'));
+  // UX audit 12-15 D-5: with receipts on the header counts sent and confirmed apart.
+  const header = /^MUSICIANS · (\d SENT · 0 CONFIRMED OF 2|0 OF 2 PAID)$/;
+  await screen.findByText(header);
+  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(header));
   if (!found) throw new Error('No Fee & payouts sheet');
   return within(found);
 };
 
 describe('EventDetail: payouts paid and confirmed (221)', () => {
-  it('client not settled → the shares are locked: no "Pay", no "Mark all as paid"', async () => {
+  it('client not settled → the shares are locked: no "Pay", no "Mark all as sent"', async () => {
     mocks.members = lineup();
     mocks.prefs.mockResolvedValue({ data: {}, error: null });
     render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.getByTestId('shares-locked')).toBeTruthy();
     expect((sheet.getByRole('button', { name: 'Pay Sam Ortiz' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'MARK ALL AS PAID' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
     // Nor is paying them the next thing to do on the gig.
     expect(screen.queryByRole('button', { name: /^Mark paid/ })).toBeNull();
   });
@@ -129,7 +135,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     render(<EventDetail event={gig({ paymentStatus: 'paid' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
     fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
     const block = within(await screen.findByTestId('pay-block'));
     expect(mocks.prefs).toHaveBeenCalledWith('evt-a');
@@ -137,7 +143,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     expect(block.getByText('Rooftop wedding · Nov 28')).toBeTruthy();
     expect(block.getByRole('button', { name: 'Open and pay' })).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
     });
     expect(mocks.setPaid).toHaveBeenCalledWith('u-2', true, expect.objectContaining({ method: 'venmo' }));
   });
@@ -177,6 +183,26 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     expect(mocks.closeUnconfirmed).toHaveBeenCalledWith('u-2');
   });
 
+  // Codex audit 12-17 (02 #5): the musician flags it missing while the sheet is open.
+  it('a payout flagged missing after the sheet opened is not closed: the flag shows instead', async () => {
+    mocks.members = lineup({ paidAt: '2026-01-05T15:00:00Z', paidMethod: 'zelle', paidOn: '2026-01-05' });
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    render(<EventDetail event={gig({ paymentStatus: 'paid', date: '2026-01-03' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    const close = sheet.getByRole('button', { name: 'Close the payout of Sam Ortiz' });
+    mocks.notes.mockResolvedValue({
+      data: [{ eventId: 'evt-a', userId: 'u-2', paidBy: null, paidByName: null, flaggedAt: '2026-02-10T12:00:00Z', flagNote: 'Not in my Zelle' }],
+      error: null,
+      supported: true,
+    });
+    await act(async () => {
+      fireEvent.click(close);
+    });
+    expect(screen.queryByText('Close this payout?')).toBeNull();
+    expect(mocks.closeUnconfirmed).not.toHaveBeenCalled();
+    expect(sheet.queryByRole('button', { name: 'Close the payout of Sam Ortiz' })).toBeNull();
+  });
+
   it('a database before 221: nothing is locked and the tick is back', async () => {
     mocks.receiptsSupported = false;
     mocks.members = lineup().map(({ receivedAt: _r, ...m }) => m);
@@ -184,6 +210,6 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
     expect(sheet.getByRole('switch', { name: 'Sam Ortiz paid' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Mark all as paid' }).length).toBeGreaterThan(0);
   });
 });

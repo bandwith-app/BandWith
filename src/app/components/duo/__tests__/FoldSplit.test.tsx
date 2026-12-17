@@ -117,6 +117,32 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     expect(onOpen).toHaveBeenCalled();
   });
 
+  // UX audit 12-15 A-2 / A-3 / A-4: Home's own Your turn list on the desk, and
+  // create buttons named after what they open for the role.
+  it('BandDeskMode shows the Your turn list it gets, not its old action items', () => {
+    tabletop();
+    render(<BandDeskMode nextGig={null} isAdmin={false} actionItems={[{ id: 'a', title: 'Old row' }]} turn={<p>Your turn list</p>} />);
+    expect(screen.getByText('Your turn list')).toBeInTheDocument();
+    expect(screen.queryByText('Old row')).toBeNull();
+    expect(screen.queryByText('Action items')).toBeNull();
+  });
+
+  it('BandDeskMode: a member reads Personal gig and Propose, an admin New gig and New rehearsal', () => {
+    tabletop();
+    const onGig = vi.fn();
+    const onReh = vi.fn();
+    render(<BandDeskMode nextGig={null} isAdmin={false} gigIsPersonal rehearsalIsProposal turn={null} onCreateGig={onGig} onCreateRehearsal={onReh} />);
+    screen.getByLabelText('Add personal gig').click();
+    screen.getByLabelText('Propose rehearsal').click();
+    expect(onGig).toHaveBeenCalled();
+    expect(onReh).toHaveBeenCalled();
+    expect(screen.queryByLabelText('New gig')).toBeNull();
+    cleanup();
+    render(<BandDeskMode nextGig={null} isAdmin turn={null} onCreateGig={() => {}} onCreateRehearsal={() => {}} />);
+    expect(screen.getByLabelText('New gig')).toBeInTheDocument();
+    expect(screen.getByLabelText('New rehearsal')).toBeInTheDocument();
+  });
+
   it('PlannerMode', () => {
     tabletop();
     render(

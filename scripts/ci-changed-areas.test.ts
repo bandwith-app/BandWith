@@ -44,12 +44,14 @@ describe('ci.yml E2E layout', () => {
 
   // 12-06: with 8 shards the slowest one (the open Duo profiles, ~19 s a test)
   // ran 36-39 minutes of its 40 and was cancelled with every test green (#478).
-  // 12 shards keep the slowest around 25 minutes. The total is written once,
-  // in the matrix: the flag and the job name read it from the strategy.
-  it('splits the app specs over 12 shards, counted in one place', () => {
+  // 12 shards kept the slowest around 25 minutes; by 12-17 it was back at 29-31,
+  // and every merge-queue entry waited on it. 20 shards bring it near 19.
+  // The total is written once, in the matrix: the flag and the job name read
+  // it from the strategy.
+  it('splits the app specs over 20 shards, counted in one place', () => {
     const list = /shard: \[([\d, ]+)\]/.exec(job('e2e'));
     const shards = (list ? list[1] : '').split(',').map((n) => Number(n.trim()));
-    expect(shards).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(shards).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(job('e2e')).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
     expect(job('e2e')).toMatch(/name: E2E \(\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}\)/);
     // No total left written by hand beside the matrix.

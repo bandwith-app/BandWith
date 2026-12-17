@@ -2,7 +2,7 @@ import { t } from '../i18n/runtime';
 import { FIELDS, ROLES, WHO, hiddenWhy, type Role } from '../content/roles';
 
 /** Read out on a redacted row (whole sentences, so the page's dictionary has them). */
-const NOT_SENT: Record<Role, string> = { admin: 'Not sent to admins', member: 'Not sent to members', deputy: 'Not sent to deputies' };
+const NOT_SENT: Record<Role, string> = { admin: 'Not sent to admins', member: 'Not sent to members', deputy: 'Not sent to subs' };
 
 /**
  * "Same gig, three views": one gig card, a switch for Admin / Member /

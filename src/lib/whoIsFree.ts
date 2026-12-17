@@ -4,7 +4,8 @@
  * Per person it shows only what the band already shares: the days a member
  * marked busy themselves (member_busy_days, 248) and the band's own dates
  * they are on. Other bands' events and personal calendars never show per
- * person: they stay inside the free counts (bw_band_free_slots), as before.
+ * person: they stay inside the free counts (bw_band_free_slots), as before,
+ * and freeTotals() takes the totals from there.
  */
 import type { BusyDay } from '@/lib/services/busyDays';
 
@@ -77,4 +78,23 @@ export function whoIsFreeGrid(input: {
   }));
   const free = input.days.map((_, i) => rows.filter((r) => r.cells[i] === 'free').length);
   return { rows, free };
+}
+
+/**
+ * The free total per day. The server's count (bw_band_free_slots) knows every
+ * calendar, so it wins; the grid only sees busy days and the band's own dates
+ * and is the fallback while the counts load, offline, or for a day the server
+ * did not return. Never more free than the grid shows.
+ */
+export function freeTotals(
+  days: string[],
+  gridFree: number[],
+  members: number,
+  server: ReadonlyMap<string, { free: number; total: number }> | null,
+): { free: number; total: number }[] {
+  return days.map((day, i) => {
+    const s = server?.get(day);
+    if (!s) return { free: gridFree[i] ?? 0, total: members };
+    return { free: Math.min(s.free, gridFree[i] ?? s.free), total: s.total };
+  });
 }

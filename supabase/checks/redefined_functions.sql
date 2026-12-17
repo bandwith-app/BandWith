@@ -28,7 +28,7 @@
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
--- 187 → 245.
+-- 187 → 245, 175 → 252.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -37,7 +37,8 @@
 -- re-creates 217's two send guards with the band's lock), 182 → 233 and
 -- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer), 240 → 241 → 243 → 244 (241
 -- re-creates 240's bw_billing_apply and calls its bw_billing_sku_for_price; 243 re-creates
--- 241's, 244 re-creates 243's and 241's bw_billing_reconcile).
+-- 241's, 244 re-creates 243's and 241's bw_billing_reconcile), 233 → 253 (253 re-creates
+-- 233's bw_deputy_request_reply with the first yes booked, keeping 233's lines).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -45,6 +46,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
+  -- (233 → 253, soft: 233's lock-then-read lines stay, so the marker is 253's own).
+  ('bw_deputy_request_reply', '253', '084, 233', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
   -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
   -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).
   -- 178 → 233 hard (its policy calls 178's bw_event_quote_hidden); 182 → 233 and 210 → 233 soft.
@@ -114,6 +118,8 @@ FROM (VALUES
   ('bw_chat_scope_ok', '175', '178', 'bw:175-r4'),
   ('bw_chat_scope_ok', '175', '178', 'bw_is_event_participant'),
   ('get_user_chats', '178', '175', 'AND NOT (c.id = ANY ((SELECT public.bw_hidden_quote_chat_ids())::uuid[]));'),
+  -- 252 re-creates 175's (175 → 252, hard: its guard raises without 175's bw_chat_scope_ok_for).
+  ('bw_delete_chat_history', '252', '175', '252: remove from my list only'),
   ('bw_mark_chat_read', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),

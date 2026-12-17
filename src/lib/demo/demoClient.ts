@@ -647,6 +647,11 @@ class DemoQuery implements PromiseLike<Result> {
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
+          // 258's trigger: a new day or start time asks the lineup again.
+          if (this.name === 'events') {
+            reaskLineup(before, r);
+            reaskMovedDate(before, r);
+          }
         }
         persist();
         return this.shape(rows);
@@ -909,6 +914,61 @@ function copyBandStage(ev: Row) {
       venue_provides: b.venue_provides ?? [], venue_agreed: false, updated_by: demoUid(), created_at: now, updated_at: now,
     }),
   );
+}
+
+// ------------------------------------------------ a new date asks again (258) --
+
+const reaskDay = (e: Row) => String(e.event_date ?? e.date ?? '');
+const reaskStart = (e: Row) => String(e.start_time ?? e.time ?? '').slice(0, 5);
+const reaskLeftAlone = (ev: Row) => {
+  const status = String(ev.status ?? '').toLowerCase();
+  return !ev.band_id || ['draft', 'cancelled', 'canceled', 'completed', 'quote', 'quoted', 'tentative'].includes(status) || (!!ev.quote_id && status !== 'confirmed');
+};
+
+/**
+ * As 258's trigger: a band event's new day or start time puts the yes / maybe
+ * answers of its band members back to pending (not the editor's; declined
+ * stays). Quotes, drafts, cancelled / completed and past events are left alone;
+ * a repeating rehearsal (one answer per member for the series) is asked again
+ * however long ago it started.
+ */
+function reaskLineup(before: Row, ev: Row) {
+  if (reaskDay(before) === reaskDay(ev) && reaskStart(before) === reaskStart(ev)) return;
+  if (reaskLeftAlone(ev)) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (!ev.is_recurring && reaskDay(ev) && reaskDay(ev) < today) return;
+  resetLineupAnswers(ev);
+}
+
+/**
+ * As 258's "Only this date" trigger: the series skips a date right after its
+ * one-off copy was made (rehearsalSkip's step-by-step move): the copy's
+ * lineup is asked again when its day or start differs from the date it
+ * replaces. A date deleted (no fresh copy): nothing.
+ */
+function reaskMovedDate(before: Row, series: Row) {
+  const skips = (e: Row): string[] => (Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : []);
+  const added = skips(series).filter((d) => !skips(before).includes(d)).sort();
+  if (!added.length) return;
+  const fresh = Date.now() - 60_000;
+  const copy = table('events')
+    .filter((e) => e.parent_event_id === series.id && (!e.created_at || Date.parse(String(e.created_at)) >= fresh))
+    .pop();
+  if (!copy || reaskLeftAlone(copy)) return;
+  if (reaskDay(copy) === added[0] && reaskStart(copy) === reaskStart(series)) return;
+  resetLineupAnswers(copy);
+}
+
+function resetLineupAnswers(ev: Row) {
+  const inBand = new Set(table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false).map((m) => m.user_id));
+  for (const m of table('event_members')) {
+    if (m.event_id !== ev.id || m.user_id === demoUid() || !inBand.has(m.user_id)) continue;
+    if (!['confirmed', 'accepted', 'available', 'maybe', 'tentative'].includes(String(m.status ?? '').toLowerCase())) continue;
+    const old = { ...m };
+    m.status = 'pending';
+    m.responded_at = null;
+    emitChange({ table: 'event_members', eventType: 'UPDATE', new: clone(m), old });
+  }
 }
 
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */
@@ -2418,7 +2478,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         const now = new Date().toISOString();
         r = {
           id: uuid(), band_id: ev?.band_id, event_id: args.p_event_id, deputy_id: args.p_deputy_id,
-          deputy_name: dep?.name || 'Deputy', replaces_user_id: args.p_replaces_user_id ?? null,
+          deputy_name: dep?.name || 'Sub', replaces_user_id: args.p_replaces_user_id ?? null,
           role: args.p_role ?? null, fee_offered: args.p_fee ?? null, currency: ev?.currency ?? null,
           token: (uuid() + uuid()).replace(/-/g, ''), status: 'pending', reply_note: null,
           responded_at: null, answer_snapshot: null, created_at: now, updated_at: now,

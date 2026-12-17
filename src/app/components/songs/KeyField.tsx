@@ -3,12 +3,18 @@ import { ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { parseKey } from '@/lib/transpose';
+import { SONG_KEY_ROOTS, writtenKey } from '@/lib/songFields';
 
 /*
- * A song's key, picked from the 24 keys a band plays in (UX review 12-15):
- * the onboarding offered C to B with no flats or sharps (no Bb, Eb, F#…), and
- * the song form took free text ("C maj", "b flat"), so keys came in every
- * spelling. One picker for both, with the spellings bands use on charts.
+ * A song's key (UX review 12-15, then the song editor redesign): the one
+ * picker of the song info sheet, the quick add, the onboarding and a member's
+ * suggested change. The 12 roots × major / minor, the black keys in both
+ * spellings ("A#" and "Bb"), shown as written: a band that writes A# keeps
+ * A#. A key stored another way ("C maj") shows as its entry; a key the list
+ * doesn't have ("C7", "Dorian") stays as it is.
+ *
+ * canonicalKey and SONG_KEYS give one spelling per key (charts' usual
+ * names), for imports that bring keys in every spelling.
  */
 
 /** Major keys by pitch class, as written on charts (flats except F#). */
@@ -37,24 +43,22 @@ export interface KeyFieldProps {
   onChange: (key: string) => void;
   id?: string;
   className?: string;
+  hideLabel?: boolean;
   /** The onboarding sheet: the select on its dark surface. */
   tone?: 'default' | 'sheet';
 }
 
-/** Label in micro caps above a 52pt pill select (the PillField look). */
-export const KeyField: React.FC<KeyFieldProps> = ({ label, value, onChange, id, className, tone = 'default' }) => {
+export const KeyField: React.FC<KeyFieldProps> = ({ label, value, onChange, id, className, hideLabel, tone = 'default' }) => {
   const t = useT();
   const autoId = React.useId();
   const fieldId = id ?? autoId;
-  const canonical = canonicalKey(value);
-  // A key saved in another spelling than the list ("C7", "Dorian") stays as it is.
-  const custom = value.trim() && !canonical ? value.trim() : null;
-  const shown = canonical ?? custom ?? '';
+  const written = writtenKey(value);
+  const custom = value.trim() && !written ? value.trim() : null;
+  const shown = written ?? custom ?? '';
   const sheet = tone === 'sheet';
-  const name = (k: string) => (k.endsWith('m') ? t('{note} minor', { note: k.slice(0, -1) }) : t('{note} major', { note: k }));
   return (
-    <div className={cn('flex flex-col gap-2 w-full', className)}>
-      <label htmlFor={fieldId} className={cn('bw-label-sm', sheet ? 'text-white/70' : 'text-muted-foreground')}>
+    <div className={cn('flex flex-col gap-2 w-full min-w-0', className)}>
+      <label htmlFor={fieldId} className={cn('bw-label-sm', sheet ? 'text-white/70' : 'text-muted-foreground', hideLabel && 'sr-only')}>
         {label}
       </label>
       <div className="relative">
@@ -62,32 +66,35 @@ export const KeyField: React.FC<KeyFieldProps> = ({ label, value, onChange, id, 
           id={fieldId}
           value={shown}
           onChange={(e) => onChange(e.target.value)}
+          data-key-picker
           className={cn(
-            'w-full h-[52px] pl-4 pr-10 rounded-full border text-[18px] font-medium outline-none appearance-none',
+            // normal-case: "Bb" and "Dm" never read as "BB" and "DM".
+            'w-full h-[52px] pl-4 pr-9 rounded-full border text-[18px] font-medium outline-none appearance-none normal-case',
             sheet
               ? 'bg-white/10 border-white/20 text-white focus:border-2 focus:border-white'
               : 'bg-field border-border text-foreground focus:border-2 focus:border-foreground',
+            !shown && (sheet ? 'text-white/40' : 'text-muted-foreground'),
           )}
         >
-          <option value="">{t('Select key')}</option>
+          <option value="">{t('Key')}</option>
           {custom && <option value={custom}>{custom}</option>}
           <optgroup label={t('Major')}>
-            {MAJORS.map((k) => (
+            {SONG_KEY_ROOTS.map((k) => (
               <option key={k} value={k}>
-                {name(k)}
+                {k}
               </option>
             ))}
           </optgroup>
           <optgroup label={t('Minor')}>
-            {MINORS.map((k) => (
-              <option key={k} value={k}>
-                {name(k)}
+            {SONG_KEY_ROOTS.map((k) => (
+              <option key={`${k}m`} value={`${k}m`}>
+                {`${k}m`}
               </option>
             ))}
           </optgroup>
         </select>
         <ChevronDown
-          className={cn('pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5', sheet ? 'text-white/70' : 'text-muted-foreground')}
+          className={cn('pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5', sheet ? 'text-white/70' : 'text-muted-foreground')}
           aria-hidden
         />
       </div>
