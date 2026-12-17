@@ -1,7 +1,7 @@
 /**
  * One card for a repeating event (owner request Dec 15): a weekly rehearsal
  * with no end showed 24 identical cards. The series is one card: its cadence
- * ("↻ EVERY TUESDAY · 8 PM–10 PM · Studio X"), the next date big and the two
+ * (repeat icon, "EVERY TUESDAY · 8 PM–10 PM · Studio X"), the next date big and the two
  * after it small. A date moved or cancelled has its own card
  * (SeriesExceptionCard), so it is never lost in the series.
  *
