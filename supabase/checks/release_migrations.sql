@@ -278,6 +278,9 @@ marker(m, f, txt) AS (VALUES
   ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
   ('256', 'bw_decide_join_request', 'IF NOT public.bw_is_band_admin(v_req.band_id, v_uid) THEN'),
   ('256', 'bw_trg_decline_notification_title', ' ne pourra pas venir'),
+  ('259', 'bw_trg_event_reask', 'v_today date := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;'),
+  ('259', 'bw_trg_stage_manager_notify', 'IF v_date IS NOT NULL AND v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;'),
+  ('259', 'bw_series_add_nights', 'WHERE m.series_id = p_series AND public.bw_is_band_member(s.band_id, m.user_id);'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -353,7 +356,8 @@ source(m, pr) AS (VALUES
   ('258', '#671'),
   ('252', '#634'),
   ('256', '#639'),
-  ('262', '#691')
+  ('262', '#691'),
+  ('259', '#682')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -656,11 +660,13 @@ FROM (VALUES
           'function bw_trg_touch_band_file, table band_files'),
   -- 257 (audit 12-15 C-5): the member named stage manager is told.
   ('257', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify')
-          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'),
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_notify' AND tg.tgrelid = to_regclass('public.events')),
           'function bw_trg_stage_manager_notify (trigger bw_stage_manager_notify on events)'),
   -- 258 (owner 12-16): a new date or start time asks the lineup again.
   ('258', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_reask')
-          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_reask_text'),
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_reask_text')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_00_reask' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_00_reask_moved' AND tg.tgrelid = to_regclass('public.events')),
           'functions bw_trg_event_reask (triggers bw_event_00_reask, bw_event_00_reask_moved on events), bw_reask_lineup, bw_reask_text'),
   -- 252 (UX audit B-2): an old build's "Delete chat" only takes the chat off the caller's list.
   ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
@@ -675,7 +681,11 @@ FROM (VALUES
   -- 262 (Codex audit 12-17, 01 #7): 254's payout notices keep their own words.
   ('262', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
                       AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0),
-          'trigger bw_notifications_server_text leaves out payout_sent / payout_received')
+          'trigger bw_notifications_server_text leaves out payout_sent / payout_received'),
+  -- 259 (audit 12-17): the band's today in 257 / 258's triggers; a residency's nights only for who is still in the band.
+  ('259', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_reask_moved' AND strpos(src, 'bw_band_time_zone(v_one.band_id)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_series_invite' AND strpos(src, 'AND public.bw_is_band_member(s.band_id, gm.user_id) LOOP') > 0),
+          'bw_trg_event_reask, bw_trg_event_reask_moved, bw_trg_stage_manager_notify read the band''s today; bw_series_add_nights, bw_series_invite skip former members')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

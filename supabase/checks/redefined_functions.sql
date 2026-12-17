@@ -28,7 +28,7 @@
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
--- 187 → 245, 175 → 252.
+-- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -70,6 +70,14 @@ FROM (VALUES
   -- 254 re-creates 161's admins guard with the hand-over (161 → 254: 161 is live, the
   -- 161 lines stay, so the marker is the hand-over).
   ('bw_trg_plan_admins', '254', '161', 'FROM band_admin_handover_marks h'),
+  -- 259 re-creates 258's and 257's triggers' functions with the band's today, and 250's two
+  -- residency helpers for active members only (250 → 259, 257 → 259, 258 → 259, hard: plain
+  -- CREATE OR REPLACE over their tables; the earlier lines stay, so the marker is 259's own).
+  ('bw_trg_event_reask', '259', '258', 'v_today date := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;'),
+  ('bw_trg_event_reask_moved', '259', '258', 'v_one.day < (now() AT TIME ZONE public.bw_band_time_zone(v_one.band_id))::date THEN RETURN NULL; END IF;'),
+  ('bw_trg_stage_manager_notify', '259', '257', 'v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;'),
+  ('bw_series_add_nights', '259', '250', 'WHERE m.series_id = p_series AND public.bw_is_band_member(s.band_id, m.user_id);'),
+  ('bw_series_invite', '259', '250', 'AND public.bw_is_band_member(s.band_id, gm.user_id) LOOP'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,
   -- 243 re-creates 241's with the store events, 244 re-creates 243's with one payment,
   -- one plan (240 → 241 → 243 → 244, soft: each keeps the earlier lines, so the marker

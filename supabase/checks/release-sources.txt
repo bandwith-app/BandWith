@@ -77,3 +77,4 @@
 252 #634 fix/chat-remove-from-list 86bc112e
 256 #639 fix/signin-code-resend 9b7921d1
 262 #691 fix/payout-notice-lang 316bc4ba
+259 #682 fix/audit-1217-db-259 7fe19357
