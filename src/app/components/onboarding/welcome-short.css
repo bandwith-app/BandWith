@@ -1,0 +1,111 @@
+/* ── Welcome on a short screen ───────────────────────────────────────────
+   Every button of Welcome (Get started, Sign in, Join my band) stays on the
+   screen without scrolling, whatever its height: the closed iPhone Duo
+   (466×678, home indicator 34 below), a 375×667 phone, a phone held
+   sideways, the Duo as a book. Owner report 12-17: "Join my band" sat cut
+   off at the bottom edge of the closed Duo, with nothing saying the page
+   scrolled.
+
+   Taller than 800 nothing here applies: phones (390×844, 430×932) and
+   tablets keep the full screen. Below, step by step:
+   - ≤ 800: the headline scales with the height, the gaps tighten;
+   - ≤ 740: the dots above the headline step aside;
+   - ≤ 700: the feature pills step aside too (and, with the sub notice
+     above the buttons, the line under the headline);
+   - sideways and ≤ 500: the buttons take a column of their own beside the
+     headline.
+   A computer window keeps its own column and rhythm (onboarding-desktop.css,
+   more specific); only the headline size and what steps aside apply there.
+
+   e2e/specs/welcome-short-screens.spec.ts */
+
+/* Everywhere: a label longer than its pill (German "Meiner Band beitreten
+   (Einladung oder E-Mail)" on a 390 phone, or in the narrower column of a
+   phone held sideways) takes two lines instead of running out of it. A label
+   that fits stays on one line, at the pill's usual 56 (36 for Enter demo). */
+.bw-welcome .bw-welcome-cta button {
+  white-space: normal;
+  text-align: center;
+  height: auto;
+  min-height: 56px;
+  padding-block: 10px;
+}
+.bw-welcome .bw-welcome-cta button[data-variant='ghost'] {
+  min-height: 36px;
+  padding-block: 0;
+}
+
+@media (max-height: 800px) {
+  .bw-welcome .bw-welcome-body,
+  .bw-welcome .bw-welcome-text {
+    gap: 16px;
+  }
+  /* 56 at 800, about 47 on the closed Duo, never under 36. */
+  .bw-welcome .bw-welcome-title {
+    font-size: clamp(36px, 7dvh, 56px);
+  }
+}
+
+@media (max-height: 740px) {
+  .bw-welcome .bw-welcome-dots {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .bw-welcome .bw-welcome-features {
+    display: none;
+  }
+  .bw-welcome[data-sub] .bw-welcome-lede {
+    display: none;
+  }
+}
+
+/* ── Sideways: text on the leading side, the buttons beside it ─────────── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-welcome .bw-welcome-body {
+    display: grid;
+    /* The buttons' column is as wide as their longest label needs. */
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    row-gap: 12px;
+  }
+  .bw-welcome .bw-welcome-brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .bw-welcome .bw-welcome-text {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    gap: 12px;
+  }
+  .bw-welcome .bw-welcome-cta {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+    margin-top: 0;
+    min-width: 280px;
+    max-width: min(50vw, 420px);
+  }
+  /* The height decides, and so does the column's width. */
+  .bw-welcome .bw-welcome-title {
+    font-size: clamp(26px, min(8.5dvh, 5vw), 44px);
+  }
+  .bw-welcome .bw-welcome-lede {
+    font-size: 16px;
+  }
+  .bw-welcome .bw-welcome-dots,
+  .bw-welcome .bw-welcome-features {
+    display: none;
+  }
+  /* The closed Duo turned: the buttons stop before the system column (its
+     clock / camera block sits in that corner). */
+  :root[data-bw-rail][data-bw-rail-edge='right'] .bw-welcome .bw-welcome-body {
+    padding-right: calc(var(--bw-rail-w, 0px) + 8px);
+  }
+  :root[data-bw-rail][data-bw-rail-edge='left'] .bw-welcome .bw-welcome-body {
+    padding-left: calc(var(--bw-rail-w, 0px) + 8px);
+  }
+}

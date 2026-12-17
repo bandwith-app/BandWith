@@ -7,6 +7,7 @@ import { isDemoMode, signIn } from '@/lib/supabase';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
+import './welcome-short.css';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -90,21 +91,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <div
-      // `bw-welcome*`: the column of a computer window (onboarding-desktop.css).
+      // `bw-welcome*`: the column of a computer window (onboarding-desktop.css)
+      // and what steps aside on a short screen (welcome-short.css).
       className="bw-welcome min-h-[100dvh] bg-accent text-accent-foreground flex flex-col relative"
       style={{ paddingTop: 'var(--safe-top)' }}
+      data-sub={deputyBand ? '' : undefined}
     >
       <div
-        className="flex-1 flex flex-col gap-6 px-4 pt-4"
+        className="bw-welcome-body flex-1 flex flex-col gap-6 px-4 pt-4"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
       >
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+        <motion.div className="bw-welcome-brand" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <BrandLockup size={18} monochrome />
         </motion.div>
 
         <motion.div
           aria-hidden
-          className="flex flex-col gap-1.5"
+          className="bw-welcome-dots flex flex-col gap-1.5"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.15, duration: 0.4 }}
@@ -126,18 +129,18 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         </motion.div>
 
         <motion.div
-          className="flex flex-col gap-6"
+          className="bw-welcome-text flex flex-col gap-6"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          <h1 className="font-[family-name:var(--font-display)] font-bold uppercase text-[56px] leading-[0.88] tracking-[-0.03em]">
+          <h1 className="bw-welcome-title font-[family-name:var(--font-display)] font-bold uppercase text-[56px] leading-[0.88] tracking-[-0.03em]">
             {t('Your music, your schedule, your way.')}
           </h1>
-          <p className="text-[18px] font-medium leading-[1.35] tracking-[-0.005em] max-w-[340px]">
+          <p className="bw-welcome-lede text-[18px] font-medium leading-[1.35] tracking-[-0.005em] max-w-[340px]">
             {t('Manage gigs, rehearsals and sync your band — or just keep your own calendar in tune.')}
           </p>
-          <ul className="flex flex-wrap gap-x-2 gap-y-1.5" aria-label={t('Features')}>
+          <ul className="bw-welcome-features flex flex-wrap gap-x-2 gap-y-1.5" aria-label={t('Features')}>
             {FEATURES.map((f) => (
               <li key={f}>
                 <Selector>{f}</Selector>
