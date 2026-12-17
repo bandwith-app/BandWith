@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { chordAnalyzerOn, CHORD_ANALYZER_KEY } from './flag';
-import { loadForAnalysis, MAX_BYTES } from './load';
+import { loadForAnalysis, MAX_BYTES, probeDuration } from './load';
 
 afterEach(() => {
   localStorage.removeItem(CHORD_ANALYZER_KEY);
@@ -34,6 +34,26 @@ describe('loadForAnalysis', () => {
     const r = await loadForAnalysis(file(1000), { probeDuration: async () => 24, decode });
     expect(r).toMatchObject({ ok: true, durationMs: 24000 });
     expect(decode).toHaveBeenCalledWith(expect.any(ArrayBuffer), 11025);
+  });
+
+  it('probes the length on the bytes read in memory, never on the picked file itself', async () => {
+    const picked = file(1000, 'audio/wav');
+    const probe = vi.fn(async (_audio: Blob) => 24);
+    await loadForAnalysis(picked, { probeDuration: probe, decode: async () => decoded(24) });
+    const probed = probe.mock.calls[0][0];
+    expect(probed).not.toBe(picked);
+    expect(probed.size).toBe(1000);
+    expect(probed.type).toBe('audio/wav');
+  });
+
+  it('only ever points the audio element at a blob: URL', async () => {
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('https://example.com/x.mp3');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const made = vi.spyOn(document, 'createElement');
+    expect(await probeDuration(new Blob([new Uint8Array(4)]))).toBeNull();
+    expect(made).not.toHaveBeenCalledWith('audio');
+    expect(revoke).toHaveBeenCalledWith('https://example.com/x.mp3');
+    create.mockRestore(); revoke.mockRestore(); made.mockRestore();
   });
 
   it('refuses before decoding: too big, too long, length unknown, not audio', async () => {

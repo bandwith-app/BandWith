@@ -15,30 +15,38 @@ export type LoadResult =
   | { ok: false; reason: 'too_big' | 'too_long' | 'unknown_length' | 'not_audio' | 'cant_decode' };
 
 export interface LoadDeps {
-  /** Seconds, from the file's metadata; null when it can't be read. */
-  probeDuration?: (file: File) => Promise<number | null>;
+  /** Seconds, from the recording's metadata; null when it can't be read. */
+  probeDuration?: (audio: Blob) => Promise<number | null>;
   decode?: typeof decodeMono;
 }
 
-/** The length an <audio> element reads from the file's header, without decoding it. */
-export function probeDuration(file: File): Promise<number | null> {
+/**
+ * The length an <audio> element reads from the recording's header, without
+ * decoding it. It gets a blob: URL of bytes already read in memory, never the
+ * picked File itself, and only ever a blob: URL.
+ */
+export function probeDuration(audio: Blob): Promise<number | null> {
   return new Promise((resolve) => {
     if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return resolve(null);
-    const url = URL.createObjectURL(file);
-    const audio = document.createElement('audio');
+    const url = URL.createObjectURL(audio);
+    if (!url.startsWith('blob:')) {
+      URL.revokeObjectURL(url);
+      return resolve(null);
+    }
+    const el = document.createElement('audio');
     let timer = 0;
     const done = (v: number | null) => {
       window.clearTimeout(timer);
-      audio.removeAttribute('src');
-      audio.load();
+      el.removeAttribute('src');
+      el.load();
       URL.revokeObjectURL(url);
       resolve(v);
     };
     timer = window.setTimeout(() => done(null), 8000);
-    audio.preload = 'metadata';
-    audio.onloadedmetadata = () => done(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : null);
-    audio.onerror = () => done(null);
-    audio.src = url;
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => done(Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null);
+    el.onerror = () => done(null);
+    el.src = url;
   });
 }
 
@@ -58,10 +66,11 @@ export async function loadForAnalysis(file: File, deps: LoadDeps = {}): Promise<
   const decode = deps.decode ?? decodeMono;
   if (file.type && !file.type.startsWith('audio/')) return { ok: false, reason: 'not_audio' };
   if (file.size > MAX_BYTES) return { ok: false, reason: 'too_big' };
-  const seconds = await probe(file);
+  // Read once (at most MAX_BYTES): the length is probed on these bytes, then the same bytes are decoded.
+  let bytes: ArrayBuffer | null = await readBytes(file);
+  const seconds = await probe(new Blob([bytes], { type: file.type || 'audio/*' }));
   if (seconds === null) return { ok: false, reason: 'unknown_length' };
   if (seconds > LIMIT_SECONDS) return { ok: false, reason: 'too_long' };
-  let bytes: ArrayBuffer | null = await readBytes(file);
   const out = await decode(bytes, RATE);
   bytes = null;
   if (!out || out.sampleRate !== RATE || !out.samples.length) return { ok: false, reason: 'cant_decode' };
