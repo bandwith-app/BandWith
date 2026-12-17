@@ -3,9 +3,9 @@ import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
-import { getSongs, createSong, type Song } from '@/lib/services/songs';
+import { getSongs, type Song } from '@/lib/services/songs';
+import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { useBand } from '@/lib/BandContext';
-import { safeHttpsUrl } from '@/lib/services/songFiles';
 import { genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
@@ -53,18 +53,7 @@ interface SongPickerProps {
   elsewhere?: Record<string, string>;
 }
 
-type Tab = 'library' | 'add';
 
-function detectUrlType(input: string): { spotify_id?: string; youtube_url?: string; audio_url?: string } {
-  const trimmed = input.trim();
-  const spotify = trimmed.match(/spotify(?::|\.com\/)(?:.*?)track[:/]([a-zA-Z0-9]{10,40})/);
-  if (spotify) return { spotify_id: spotify[1] };
-  // Everything else must be an https link (no javascript:, data:, file: …).
-  const url = safeHttpsUrl(trimmed);
-  if (!url) return {};
-  if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(new URL(url).hostname)) return { youtube_url: url };
-  return { audio_url: url };
-}
 
 export const SongPicker: React.FC<SongPickerProps> = ({
   isOpen,
@@ -85,22 +74,20 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   const { selectedBand, isAdmin: selectedIsAdmin } = useBand();
   const bandId = bandIdProp || selectedBand?.id;
   const isAdmin = bandIdProp && bandIdProp !== selectedBand?.id ? !!bandAdmin : selectedIsAdmin;
-  const [tab, setTab] = useState<Tab>('library');
   const [search, setSearch] = useState('');
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set());
   // Songs from selectedIds the user unchecked (only with onRemoveSelected).
   const [unselected, setUnselected] = useState<Set<string>>(new Set());
 
   // Add form
-  const [newTitle, setNewTitle] = useState('');
-  const [newArtist, setNewArtist] = useState('');
-  const [newUrl, setNewUrl] = useState('');
-  const [saving, setSaving] = useState(false);
+  // "New song": the quick add sheet over the picker (song editor redesign, 12-15).
+  const [addOpen, setAddOpen] = useState(false);
+  const [addMounted, setAddMounted] = useState(false);
+  const [addTitle, setAddTitle] = useState('');
 
   useEffect(() => {
     if (!isOpen || !bandId) return;
@@ -176,46 +163,19 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     onClose();
   }, [multiSelected, unselected, songs, onSelectMultiple, onRemoveSelected, onClose]);
 
-  const handleAddSong = useCallback(async () => {
-    if (!newTitle.trim() || !bandId) return;
-    setSaving(true);
-    setSaveError(null);
-
-    const urlFields = newUrl.trim() ? detectUrlType(newUrl.trim()) : {};
-    const songData: Partial<Song> = {
-      band_id: bandId,
-      title: newTitle.trim(),
-      artist: newArtist.trim() || undefined,
-      // Members can only suggest songs (108): an admin reviews them.
-      status: isAdmin ? 'ready' : 'suggested',
-      priority: 'medium',
-      ...urlFields,
-    };
-
-    const { data: created, error: createError } = await createSong(songData);
-    setSaving(false);
-    if (createError || !created) {
-      setSaveError(userMessage(createError, t("Couldn't save this song.")));
-      return;
-    }
-
-    if (created) {
-      setSongs(prev => [created, ...prev]);
-      const picked: PickedSong = {
-        id: created.id,
-        title: created.title,
-        artist: created.artist || '',
-        duration_seconds: created.duration_seconds,
-        category: created.category,
-        source_url: newUrl.trim() || undefined,
-      };
-      onSelect(picked);
-      setNewTitle('');
-      setNewArtist('');
-      setNewUrl('');
-      setTab('library');
-    }
-  }, [newTitle, newArtist, newUrl, bandId, isAdmin, onSelect, t]);
+  // The new song, saved by the quick add sheet: in the list and picked for the set.
+  const handleAdded = useCallback((created: Song) => {
+    setAddOpen(false);
+    setSongs(prev => (prev.some(x => x.id === created.id) ? prev : [created, ...prev]));
+    onSelect({
+      id: created.id,
+      title: created.title,
+      artist: created.artist || '',
+      duration_seconds: created.duration_seconds,
+      category: created.category,
+      source_url: created.youtube_url || created.audio_url || undefined,
+    });
+  }, [onSelect]);
 
   // Laptop pose: the sheet only has the Deck, so search and filters share one row.
   const laptop = useLaptopPose();
@@ -236,21 +196,13 @@ export const SongPicker: React.FC<SongPickerProps> = ({
 
   const goToManual = () => {
     // Carry the search over as the new song's title ("+ Add “fly” as a new song").
-    if (query && !newTitle.trim()) setNewTitle(query);
-    setTab('add');
+    setAddTitle(query);
+    setAddMounted(true);
+    setAddOpen(true);
   };
 
   const footer =
-    tab === 'add' ? (
-      <PillButton
-        icon={<Check className="w-5 h-5" />}
-        onClick={handleAddSong}
-        disabled={!newTitle.trim()}
-        loading={saving}
-      >
-        {saving ? t('Saving…') : t('Save & add')}
-      </PillButton>
-    ) : multiSelect && unselected.size > 0 ? (
+    multiSelect && unselected.size > 0 ? (
       <PillButton icon={<Check className="w-5 h-5" />} onClick={handleConfirmMulti}>
         {t('Update setlist')}
       </PillButton>
@@ -260,11 +212,8 @@ export const SongPicker: React.FC<SongPickerProps> = ({
           ? t('Add {count} song', { count: multiSelected.size })
           : t('Add {count} songs', { count: multiSelected.size })}
       </PillButton>
-    ) : (
-      <PillButton icon={<Plus className="w-5 h-5" />} onClick={goToManual}>
-        {t('New song')}
-      </PillButton>
-    );
+    ) : // Nothing picked yet: "New song" is the tab beside "From library".
+    null;
 
   return (
     <BwSheet
@@ -272,12 +221,12 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       open={isOpen}
       onClose={onClose}
       overline={overline ?? t('Song library')}
-      title={tab === 'library' ? t('Add songs') : t('New song')}
+      title={t('Add songs')}
       footer={footer}
       zIndex={zIndex}
     >
       <div className="flex flex-col gap-3">
-        {tab === 'library' ? (
+        {(
           <>
             {/* Search (Figma Input on the dark sheet) */}
             <div className={cn(laptop ? 'flex items-center gap-2 -mx-5 px-5 overflow-x-auto scrollbar-hide' : 'contents')}>
@@ -306,7 +255,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
             />
 
             {/* Source tabs (Figma Selector SM: Accent = active) */}
-            <SourceTabs tab={tab} onLibrary={() => setTab('library')} onManual={goToManual} />
+            <SourceTabs onManual={goToManual} />
 
             {/* Category filters */}
             {categories.length > 0 && (
@@ -403,40 +352,20 @@ export const SongPicker: React.FC<SongPickerProps> = ({
               </button>
             )}
           </>
-        ) : (
-          <>
-            <SourceTabs tab={tab} onLibrary={() => setTab('library')} onManual={goToManual} />
-            <PillField
-              tone="sheet"
-              label={t('Song title *')}
-              type="text"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={t('Enter song title')}
-              autoFocus
-            />
-            <PillField
-              tone="sheet"
-              label={t('Artist')}
-              type="text"
-              value={newArtist}
-              onChange={(e) => setNewArtist(e.target.value)}
-              placeholder={t('Enter artist name')}
-            />
-            <PillField
-              tone="sheet"
-              label={t('Link (Spotify, YouTube, Drive)')}
-              icon={<Link className="w-5 h-5" />}
-              type="url"
-              value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
-              placeholder={t('Paste URL')}
-              hint={t('Spotify, YouTube, Google Drive, or any audio link')}
-            />
-            {saveError && <FormError>{saveError}</FormError>}
-          </>
         )}
       </div>
+      {/* Mounted once first opened (then kept, for its closing animation). */}
+      {bandId && addMounted && (
+        <AddSongSheet
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          bandId={bandId}
+          isAdmin={!!isAdmin}
+          initialTitle={addTitle}
+          onSaved={handleAdded}
+          zIndex={zIndex + 10}
+        />
+      )}
     </BwSheet>
   );
 };
@@ -447,15 +376,15 @@ const sheetSelector = (active: boolean) =>
     ? 'bg-sheet-foreground text-sheet'
     : 'border-sheet-foreground/85 text-sheet-foreground';
 
-const SourceTabs: React.FC<{ tab: Tab; onLibrary: () => void; onManual: () => void }> = ({ tab, onLibrary, onManual }) => {
+const SourceTabs: React.FC<{ onManual: () => void }> = ({ onManual }) => {
   const t = useT();
   return (
     <div className="flex items-center gap-2">
-      <Selector selected={tab === 'library'} onClick={onLibrary} className={sheetSelector(tab === 'library')}>
+      <Selector selected onClick={() => {}} className={sheetSelector(true)}>
         {t('From library')}
       </Selector>
-      <Selector selected={tab === 'add'} onClick={onManual} className={sheetSelector(tab === 'add')}>
-        {t('Type it in')}
+      <Selector selected={false} onClick={onManual} className={sheetSelector(false)}>
+        {t('New song')}
       </Selector>
     </div>
   );

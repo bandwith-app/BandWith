@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Songs",
           items: [
             "Tippe in der Karte **Setlist** auf **Songs hinzufügen** und wähle Songs aus deinem Repertoire.",
-            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Selbst eintippen**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
+            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Neuer Song** öffnet dasselbe Fenster wie **Song hinzufügen**: **Songtitel \\***, **Originalinterpret**, Tonart, BPM und Länge) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
             "Um einen Song zu entfernen, tippe unter **Ausgewählte Songs** auf das X daneben.",
           ],
         },
