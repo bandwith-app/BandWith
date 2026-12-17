@@ -313,7 +313,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '258' && k.fn === 'bw_reask_lineup')).toBe(true);
     // 261 (Codex audit 12-17): function bodies only, a line of each of the four.
     expect(checkSql).toMatch(/\('261', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos\(src, 'BW223'\) > 0\)/);
-    for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots', 'bw_trg_event_band_currency']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_band_currency' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

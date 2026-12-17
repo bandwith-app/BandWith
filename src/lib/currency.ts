@@ -155,6 +155,9 @@ export const setActiveCurrency = (code: string | null | undefined, bandId?: stri
 };
 
 export const getActiveCurrency = (): CurrencyCode => activeCode;
+/** The currency of `bandId` when it is the band on screen; null for any other band (the server knows that one's: 261). */
+export const bandCurrencyIfActive = (bandId: string | null | undefined): CurrencyCode | null =>
+  bandId && activeBandId === bandId ? activeCode : null;
 export const getActiveSymbol = (): string => currencySymbol(activeCode);
 
 const subscribe = (l: () => void) => {

@@ -1,5 +1,5 @@
 -- ============================================================================
--- 261 · Codex audit 12-17: five logic fixes, server-side (owner 12-17: "Ok a
+-- 261 · Codex audit 12-17: five logic fixes, server-side, and one guard (owner 12-17: "Ok a
 -- tutte e 3": logic-only DB fixes for confirmed audit bugs, no change to
 -- data, grants, tables or columns).
 --
@@ -18,10 +18,18 @@
 --   · 01 #12 bw_band_free_slots (248): a day a member marked busy is busy from
 --            its midnight, so the night before's late window counts them.
 --
--- Function bodies only: CREATE OR REPLACE with the same signatures, which
--- keeps each function's owner and grants as they are (no REVOKE / GRANT
--- here). Hard order: 168, 221, 245, 248 (and 254's payout_notes) before
+-- 1–4 are function bodies only: CREATE OR REPLACE with the same signatures,
+-- which keeps each function's owner and grants as they are (no REVOKE / GRANT
+-- on them). Hard order: 168, 221, 245, 248 (and 254's payout_notes) before
 -- this one: the guard below raises without them.
+--
+--   · 5 (hub 12-17, found by fix-comms) a band event is in its band's
+--            currency. events.currency defaults to EUR and the app named a
+--            currency only for a quote's gig, so every other event of a USD
+--            band was stored as EUR: its fee notices (195's translator), the
+--            fee offered to a deputy and the money exports read "€". New: one
+--            trigger function and its BEFORE INSERT trigger on events. From
+--            now on only: no existing row is changed, no column, no default.
 -- ============================================================================
 
 BEGIN;
@@ -519,6 +527,39 @@ AS $$
   ORDER BY s.day, s.s_from NULLS FIRST;
 $$;
 
+
+-- 5. A band event is in its band's currency --------------------------------
+-- The column's default can't tell "not named" from "EUR": so only a band
+-- event still on the default whose band has another currency takes the
+-- band's. A currency the app names (a quote's gig, a residency night) that is
+-- not the default is kept; an event made with its quote keeps the quote's;
+-- a personal event (no band) is left alone.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_band_currency()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_cur text;
+BEGIN
+  IF NEW.band_id IS NULL OR NEW.quote_id IS NOT NULL
+     OR upper(coalesce(NEW.currency::text, 'EUR')) <> 'EUR' THEN
+    RETURN NEW;
+  END IF;
+  SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;
+  IF v_cur ~ '^[A-Z]{3}$' THEN
+    NEW.currency := v_cur;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_band_currency() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_band_currency ON public.events;
+CREATE TRIGGER bw_event_band_currency
+  BEFORE INSERT ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_band_currency();
 
 NOTIFY pgrst, 'reload schema';
 

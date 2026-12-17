@@ -97,7 +97,8 @@
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
 -- 261 (Codex audit 12-17: five logic fixes in function bodies only; a line of each: the respond that
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
--- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines),
+-- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
+-- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -275,6 +276,7 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_close_unconfirmed_payout', 'RAISE EXCEPTION ''The musician says this payout has not arrived'' USING ERRCODE = ''BW223'';'),
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
+  ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -652,10 +654,12 @@ FROM (VALUES
   ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
           AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
           'bw_delete_chat_history sets cleared_at and deletes no message'),
-  -- 261 (Codex audit 12-17): function bodies only; the proof is their lines (markers above).
+  -- 261 (Codex audit 12-17): four function bodies (the proof is their lines, markers above) and
+  -- the trigger that gives a band event its band's currency.
   ('261', EXISTS (SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos(src, 'BW223') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0),
-          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_band_currency' AND tg.tgrelid = to_regclass('public.events')),
+          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

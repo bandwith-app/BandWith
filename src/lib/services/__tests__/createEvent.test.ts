@@ -7,6 +7,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { createEvent } from '../events';
+import { setActiveCurrency } from '@/lib/currency';
 
 /** Chainable query stub that records insert payloads. */
 const inserts: unknown[] = [];
@@ -26,6 +27,7 @@ const query = (result: unknown) => {
 beforeEach(() => {
   from.mockReset();
   inserts.length = 0;
+  setActiveCurrency(null, null, true);
   from.mockImplementation(() => query({ data: { id: 'e1' }, error: null }));
 });
 
@@ -48,9 +50,24 @@ describe('createEvent payload', () => {
     expect(inserts[0]).toMatchObject({ band_id: 'b1', status: 'tentative', fee: 4200, currency: 'USD' });
   });
 
-  it('leaves the currency to the column default when not set', async () => {
-    await createEvent({ band_id: 'b1', title: 'Club night' });
+  // Hub 12-17: every event of a USD band was stored in the column's default
+  // (EUR), so its fee notices read "250,00 €". A gig is in its band's currency.
+  it('a gig with no currency named is in its band’s currency', async () => {
+    setActiveCurrency('USD', 'b1', true);
+    await createEvent({ band_id: 'b1', title: 'Club night', fee: 250 });
+    expect(inserts[0]).toMatchObject({ band_id: 'b1', currency: 'USD' });
+    await createEvent({ band_id: 'b1', title: 'Rehearsal', event_type: 'rehearsal', currency: '' });
+    expect(inserts[1]).toMatchObject({ currency: 'USD' });
+    // A currency its caller names (a quote's) still wins.
+    await createEvent({ band_id: 'b1', title: 'Rooftop wedding', currency: 'GBP' });
+    expect(inserts[2]).toMatchObject({ currency: 'GBP' });
+  });
+
+  it('another band than the one on screen (a queued create): left to the server, which knows that band', async () => {
+    setActiveCurrency('USD', 'b1', true);
+    await createEvent({ band_id: 'b2', title: 'Club night' });
     expect(inserts[0]).not.toHaveProperty('currency');
+    setActiveCurrency(null, null, true);
     await createEvent({ band_id: 'b1', title: 'Club night', currency: '' });
     expect(inserts[1]).not.toHaveProperty('currency');
   });

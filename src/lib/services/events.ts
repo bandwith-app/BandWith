@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import { bandCurrencyIfActive } from '@/lib/currency';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { todayLocal, toLocalDateString } from '../dates';
@@ -328,9 +329,13 @@ export const createEvent = async (
       venue_city: eventData.venue_city || null,
       client_name: eventData.client_name || null,
       fee: eventData.fee != null ? eventData.fee : 0,
-      // The fee's currency when the caller names one (a quote's date on
-      // hold: the quote's); otherwise the column default applies (EUR).
-      ...(eventData.currency ? { currency: eventData.currency } : {}),
+      // The fee's currency: the one the caller names (a quote's date on
+      // hold: the quote's), else the band's (hub 12-17: a USD band's gigs
+      // were stored in the column's default, EUR). Another band than the one
+      // on screen: left out, the server gives it that band's (261).
+      ...(eventData.currency || bandCurrencyIfActive(eventData.band_id)
+        ? { currency: eventData.currency || bandCurrencyIfActive(eventData.band_id) }
+        : {}),
       price: (eventData as any).price != null ? (eventData as any).price : 0,
       // "Fee TBD" from the wizard; otherwise the column default applies.
       ...(eventData.payment_status ? { payment_status: eventData.payment_status } : {}),
