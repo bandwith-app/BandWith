@@ -341,6 +341,8 @@ export const createEvent = async (
       performance_minutes: eventData.performance_minutes ?? null,
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
+      // "Only this date" without 195 (rehearsalSkip): the copy names its series.
+      ...(eventData.parent_event_id ? { parent_event_id: eventData.parent_event_id } : {}),
       setlist_id: eventData.setlist_id || null,
       capacity: (eventData as any).capacity || null,
       created_by: user.id,

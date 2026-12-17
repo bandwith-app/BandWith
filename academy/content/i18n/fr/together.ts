@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Qui est prévenu",
           items: [
-            "Une nouvelle date, de nouveaux horaires ou un nouveau lieu envoient une notification « Répétition modifiée » et un push aux personnes de la répétition.",
+            "Une nouvelle date ou heure de début redemande : ceux qui avaient dit oui repassent à « sans réponse » et reçoivent « Répétition déplacée » avec la question. Ceux qui avaient refusé sont seulement prévenus de la nouvelle date.",
+            "Une répétition récurrente a une seule réponse par membre pour toute la série : déplacer la série (un autre jour ou une autre heure de début) redemande à tout le monde ; déplacer **Seulement cette date** redemande seulement pour cette date, et la série garde ses réponses.",
+            "Une nouvelle heure de fin ou un nouveau lieu envoient une notification « Répétition modifiée » et un push aux personnes de la répétition.",
             "Les membres que tu ajoutes à l’effectif reçoivent l’invitation « Nouvelle répétition ».",
           ],
         },

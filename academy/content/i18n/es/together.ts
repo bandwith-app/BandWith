@@ -123,7 +123,9 @@ const together: AreaText = {
           type: "list",
           title: "A quién se avisa",
           items: [
-            "Una fecha, unos horarios o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
+            "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
+            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas.",
+            "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
         },

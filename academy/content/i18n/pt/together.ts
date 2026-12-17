@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Quem é avisado",
           items: [
-            "Uma nova data, novos horários ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
+            "Uma nova data ou horário de início pergunta de novo: quem disse sim volta a «sem resposta» e recebe “Ensaio remarcado” com a pergunta. Quem recusou só recebe a nova data.",
+            "Um ensaio que se repete tem uma só resposta por membro para toda a série: mover a série (outro dia ou horário de início) pergunta de novo a todos; mover **Só esta data** pergunta de novo só para essa data, e a série mantém as respostas.",
+            "Um novo horário de término ou um novo lugar enviam uma notificação “Ensaio atualizado” e um push às pessoas do ensaio.",
             "Os membros que você adiciona ao elenco recebem o convite “Novo ensaio”.",
           ],
         },

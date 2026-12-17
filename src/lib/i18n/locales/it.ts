@@ -6322,6 +6322,8 @@ const dict: Dictionary = {
   "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Le note richiedono internet: sei offline. La tua risposta parte comunque quando torni online.",
   "Couldn’t save this setting. Try again.": "Impossibile salvare questa impostazione. Riprova.",
   "Couldn’t save: you’re offline. Try again when you’re back online.": "Impossibile salvare: sei offline. Riprova quando torni online.",
+  "Everyone who said yes will be asked again for the new date.": "Chi ha detto sì riceverà di nuovo la richiesta per la nuova data.",
+  "Everyone who said yes will be asked again for the new time.": "Chi ha detto sì riceverà di nuovo la richiesta per il nuovo orario.",
   "Type minutes and seconds, like 3:30 or 330.": "Scrivi minuti e secondi, come 3:30 o 330.",
   "1 line of lyrics": "1 riga di testo",
   "{count} lines of lyrics": "{count} righe di testo",
