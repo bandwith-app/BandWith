@@ -70,8 +70,8 @@ describe('SongPage (Part U · U2.4)', () => {
     const chips = within(page).getByRole('list', { name: 'Song details' });
     for (const c of ['Ebm', '100 BPM', '4/4', '3:48', 'Ready']) expect(chips.textContent).toContain(c);
     const tabs = within(page).getAllByRole('tab').map((t) => t.textContent);
-    // Chart: the chords of each section, from the lyrics.
-    expect(tabs).toEqual(['Lyrics & chords', 'Chart', 'Audio', 'Band notes', 'My notes']);
+    // Song editor (12-15): sections by job; the chart is a view of Lyrics & chords.
+    expect(tabs).toEqual(['Lyrics & chords', 'Audio & files', 'Get ready for Live', 'Band notes', 'Just for you']);
     // The band's note as a strip above the lyrics.
     expect(page.textContent).toContain('Dana: horn stabs on the 2nd chorus');
   });
@@ -84,12 +84,13 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(lyricsSpy).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-1', title: 'Superstition', bandId: 'band-1' }));
   });
 
-  it('admins find Edit, the status and Delete in Options', async () => {
+  it('admins find the status and Delete in Options; editing sits on the sections, not in Options', async () => {
     const p = props();
     render(<SongPage {...p} />);
     fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Options' }));
-    expect(await screen.findByRole('button', { name: /^Edit$/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Back to learning/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Back to learning/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Edit$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edit chords/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
     expect(p.onDelete).toHaveBeenCalledWith(song);
   });
@@ -97,18 +98,22 @@ describe('SongPage (Part U · U2.4)', () => {
   it('members suggest a change instead, and cannot delete', async () => {
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
-    fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Options' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Suggest a change/ }));
+    const page = screen.getByTestId('song-page');
+    // In sight on the page, not only in Options; no pencils for members.
+    fireEvent.click(within(page).getByRole('button', { name: 'Suggest a change' }));
     expect(p.onSuggestChange).toHaveBeenCalledWith(song);
+    expect(page.querySelector('[data-section-edit]')).toBeNull();
+    fireEvent.click(within(page).getByRole('button', { name: 'Options' }));
+    expect(await screen.findByRole('button', { name: /^Open in Ultimate Guitar/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Edit$/ })).toBeNull();
   });
 
-  it('the Chart tab has Transpose too, and the structure follows it', () => {
+  it('the Chart view has Transpose too, and the structure follows it', () => {
     localStorage.clear();
     render(<SongPage {...props()} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Chart' }));
-    const panel = screen.getByRole('tabpanel', { name: 'Chart' });
+    const panel = screen.getByRole('tabpanel', { name: 'Lyrics & chords' });
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Song view' })).getByRole('button', { name: 'Chart' }));
     const group = within(panel).getByRole('group', { name: 'Transpose' });
     expect(panel.textContent).toContain('E♭m7');
     fireEvent.click(within(group).getByRole('button', { name: 'Transpose up a semitone' }));
@@ -130,7 +135,7 @@ describe('SongPage (Part U · U2.4)', () => {
     const awake = () => document.documentElement.dataset.bwKeepAwake === '1';
     const { rerender } = render(<SongPage {...props()} />);
     expect(awake()).toBe(true);
-    for (const name of ['Audio', 'Band notes', 'My notes', 'Chart']) {
+    for (const name of ['Audio & files', 'Get ready for Live', 'Band notes', 'Just for you', 'Lyrics & chords']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       expect(awake()).toBe(true);
     }
@@ -153,12 +158,12 @@ describe('SongPage: first-time clarity (ux-band 12-15)', () => {
     expect(within(screen.getByRole('list', { name: 'Song details' })).getByText('100 BPM').className).not.toContain('normal-case');
   });
 
-  it('no lyrics yet: admins get Add lyrics & chords, which opens Edit', () => {
+  it('no lyrics yet: admins get Add lyrics & chords, which opens the Lyrics & chords sheet', async () => {
     const p = props({ song: { ...song, lyrics: null, chord_chart: null } as unknown as Song });
     render(<SongPage {...p} />);
     expect(screen.getByText('No lyrics for this song yet.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
-    expect(p.onEdit).toHaveBeenCalledWith(p.song);
+    expect(await screen.findByTestId('song-lyrics-sheet')).toBeTruthy();
   });
 
   it('no lyrics yet: members can suggest them', () => {
