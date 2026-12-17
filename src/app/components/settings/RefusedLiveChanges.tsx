@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { eventChangeText } from '@/lib/offline/droppedEventChange';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -34,6 +35,8 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       );
       return parts.length ? parts.join('\n\n') : t('A suggestion to the band');
     }
+    case 'eventChange':
+      return eventChangeText(op, t);
     case 'gigSetlist': {
       const named = op.songs.map((r) => titles[r.song_id]);
       const head = t('Setlist changes for a gig, not saved: someone else changed it meanwhile.');

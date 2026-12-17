@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Músicas",
           items: [
             "No cartão **Setlist**, toque em **Adicionar músicas** e escolha músicas do seu repertório.",
-            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em ✓ à direita do campo para usá-lo, ou digite o seu.",
+            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
         },
@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, ✕, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
+          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
         },
         {
           type: "list",
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra as próximas datas dele, até 24; a grade do mês mostra mais, até dois anos à frente.",
+          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra a série uma vez só: um cartão com ↻ e a frequência, a data **PRÓXIMA** em destaque e as duas seguintes. Uma data movida sozinha (**MOVIDA PARA …**) ou cancelada (**DATA CANCELADA**) tem seu próprio cartão. O Início mostra só a próxima data. A grade do mês mostra todas as datas, até dois anos à frente: a próxima na cor dos ensaios, as seguintes contornadas com ↻ (**repetição** na legenda). Na página do ensaio, **PRÓXIMAS DATAS** lista as próximas 8 (**VER MAIS** para o resto); toque numa data para abri-la. Os admins tocam ⋯ numa data para **Mover esta data** ou **Cancelar esta data** sozinha, ou tocam **EDITAR TODA A SÉRIE**. Em **Recorrência**, **Termina** diz quando a série para: **Nunca**, **Numa data** ou **Após…** um número de vezes. Uma série nova termina após 3 meses, e a linha abaixo diz o que isso dá, por exemplo 13 ensaios · TODA TERÇA · 22 dez – 16 mar. Duas semanas antes do fim, os admins veem «Esta série termina em …» no Início: **Prolongar** acrescenta 3 meses.",
         },
         {
           type: "table",
@@ -414,12 +414,12 @@ const together: AreaText = {
           title: "No celular",
           items: [
             "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
-            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
+            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o :check: à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
             "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota.",
             "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
             "Adicione datas. Com **Dias de uma semana**, escolha **Esta semana** ou **Próxima semana**: os dias de segunda a quinta que ainda não passaram começam escolhidos (se restarem menos de dois, abre na próxima semana). Mude os dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Uma data**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
             "Confira os **Horários propostos**. Remova um com **Remover horário** ou toque em **Limpar tudo**.",
-            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]). O ✕ ao lado do dia remove o prazo.",
+            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]). O :x: ao lado do dia remove o prazo.",
             "Acima de **Publicar enquete**, uma linha diz quantos membros recebem uma notificação para votar. Toque em **Publicar enquete**. Se nenhum horário foi adicionado ainda, os dias escolhidos são oferecidos: a lista vazia diz quais.",
           ],
         },
@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Os números de livres vêm dos calendários de todos, mas só aparece o número (“4 de 5 livres”), nunca quem está ocupado ou por quê.",
+          text: "Os números de livres vêm dos calendários de todos, mas só aparece o número (“4 de 5 livres”), nunca quem está ocupado ou por quê. **Quem está livre** no Calendário mostra só os dias que os membros marcaram como ocupados e as datas da banda.",
         },
       ],
     },

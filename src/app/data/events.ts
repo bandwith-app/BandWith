@@ -24,6 +24,8 @@ export interface EventItem {
   setlistId?: string;
   /** events.stage_manager_user_id (219): the member who leads this event's Stage like an admin. */
   stageManagerUserId?: string;
+  /** events.series_id (250): the residency this night belongs to. */
+  seriesId?: string;
   clientName?: string;
   /** Admins only: internal notes (why the fee differs from the accepted quote, F1). */
   internalNotes?: string;
@@ -32,7 +34,10 @@ export interface EventItem {
   venueName?: string;
   distance?: string;
   travelTime?: string;
+  /** events.estimated_guests (247). */
   guests?: number;
+  /** events.performance_minutes (247): how long the band plays; unset = start to end. */
+  performanceMinutes?: number;
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;
@@ -40,6 +45,8 @@ export interface EventItem {
   quoteId?: string;
   is_recurring?: boolean;
   recurrence_rule?: any;
+  /** A one-off made from one date of a series ("Only this date"): the series' id. */
+  parentEventId?: string;
   /** Set on one expanded date of a repeating event: the series id. The row
    *  keeps the series fields (EventDetail reads them), but it is a date, not a
    *  series, and is never expanded again. */

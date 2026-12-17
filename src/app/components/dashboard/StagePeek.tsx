@@ -1,6 +1,6 @@
 /**
  * Live v2 (plan L1): the follow pill while a member peeks at another song.
- * "Back to live in 6 s" with a ring (tap: back now) and "Stay here" (on your
+ * "You're browsing · Back to the band" with a ring counting down (tap: back now) and "Stay here" (on your
  * own until Follow). Minimal on purpose: the redesign (plan part D) restyles it.
  */
 import React, { useEffect, useState } from 'react';
@@ -55,7 +55,9 @@ export const StagePeekPill: React.FC<Props> = ({ until, total = PEEK_MS, accentC
           <circle cx="11" cy="11" r={R} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="3" />
           <circle cx="11" cy="11" r={R} fill="none" stroke="black" strokeWidth="3" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} strokeLinecap="round" />
         </svg>
-        <span className="truncate">{t('Back to live in {n} s', { n: secs })}</span>
+        {/* Audit 12-15 C-1: say that this phone left the band, and the way back. */}
+        <span className="truncate">{t("You're browsing · Back to the band")}</span>
+        <span className="sr-only">{t('Back to live in {n} s', { n: secs })}</span>
       </button>
       <button
         type="button"

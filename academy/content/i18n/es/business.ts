@@ -30,17 +30,18 @@ const business: AreaText = {
             "Añade los botones de **Sets extra y extras (opcional)** que quieras, o toca **Petición personalizada** para algo que tu catálogo no tiene (nombre, precio y cantidad, solo para este presupuesto), y el **Email del cliente** y el **Teléfono del cliente** si los tienes. El email hace falta luego para enviar el presupuesto por email.",
             "Toca **Siguiente**. En el paso 2, **FECHA Y SALA**, busca la **Sala / lugar** o toca una de las salas recientes de la banda (de sus gigs y presupuestos, la más reciente primero) o **A def.**, y elige la **Fecha del evento**, las horas de **Inicio** y **Fin**, el **Número de sets** y los **Min. por set**, y el **Número de invitados (opcional)**.",
             "Toca **Siguiente**. El paso 3, **REVISAR Y CONFIRMAR**, muestra el resumen y el **Desglose**. Abre **Facturación, descuentos, IVA y anticipo**, **Producción y viaje** o **Propuesta con opciones y condiciones** para afinarlos.",
-            "Toca **Guardar y compartir**. El presupuesto recibe su número (por ejemplo Q-2026-0014) y se abre la pantalla de compartir; consulta [[share-a-quote]].",
+            "Toca **Vista previa y envío**. La **Vista previa** muestra cada página del PDF tal como la recibe el cliente. Toca **Enviar al cliente** para guardar el presupuesto y enviarle al cliente su enlace con el PDF por email, u **Otras formas** para guardarlo y elegir un canal. El presupuesto recibe su número (por ejemplo Q-2026-0014), consulta [[share-a-quote]].",
           ],
         },
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
-        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con ✕ y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
+        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una tablet abre un editor en una sola pantalla en lugar de los pasos: cinco tarjetas (**Cliente y evento**, **Formación y tarifa**, **Fecha y sala**, **Producción y viaje**, **Facturación y condiciones**) junto a una vista previa **PDF en vivo** «Como lo ve el cliente», en el idioma del cliente. **Editar** en las dos últimas tarjetas abre sus ajustes en una hoja. La cabecera muestra cuántas de las 5 tarjetas están listas y tiene **Guardar borrador**. Al final de la vista previa tienes **Compartir** y **Enviar presupuesto**." },
+            { devices: ["tablet"], text: "Una tablet abre un editor en una sola pantalla en lugar de los pasos: cinco tarjetas (**Cliente y evento**, **Formación y tarifa**, **Fecha y sala**, **Producción y viaje**, **Facturación y condiciones**) junto a una vista previa **PDF en vivo** «Como lo ve el cliente», en el idioma del cliente. **Editar** en las dos últimas tarjetas abre sus ajustes en una hoja. La cabecera muestra cuántas de las 5 tarjetas están listas y tiene **Guardar borrador**. Al final de la vista previa tienes **Compartir** y **Vista previa y envío**." },
             { devices: ["duoBook"], text: "Abierto como un libro, los pasos 1 y 2 muestran el presupuesto en directo en la otra página mientras escribes." },
             { devices: ["duoLaptop"], text: "En postura portátil, la vista previa del presupuesto ocupa la mitad de arriba y el formulario, con sus botones, pasa a la de abajo." },
             { devices: ["duoClosed"], text: "En un móvil de doble pantalla cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
@@ -183,7 +184,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "En un presupuesto nuevo, toca ✕ (**Cerrar asistente de presupuesto**) o **Cancelar**, o usa el gesto de volver del sistema.",
+            "En un presupuesto nuevo, toca :x: (**Cerrar asistente de presupuesto**) o **Cancelar**, o usa el gesto de volver del sistema.",
             "En **¿Guardar este presupuesto como borrador?**, toca **Guardar borrador**. **Descartar** tira lo que escribiste; **Seguir editando** vuelve al asistente.",
             "Encontrarás el borrador en **Borradores** en Inicio (como **Presupuesto · Borrador**), en la pantalla de Presupuestos con la etiqueta **Borrador** y en su día del calendario.",
             "Tócalo y usa **Compartir** cuando esté listo para enviarlo.",
@@ -287,8 +288,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la pantalla de compartir: **Guardar y compartir** en el asistente, **Compartir** en el presupuesto o **COMPARTIR** en su evento del calendario.",
-            "Espera a la vista previa en A4. Pasa las páginas con los botones de página o las flechas; toca ↻ (**Regenerar vista previa del PDF**) después de un cambio.",
+            "Abre la pantalla de compartir: **Otras formas** en la vista previa del asistente, **Compartir** en el presupuesto o **COMPARTIR** en su evento del calendario.",
+            "Espera a la vista previa en A4. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
             "Elige el **Idioma del cliente**.",
             "En **Enviar al cliente**, elige cómo sale el enlace personal: **WhatsApp**, **SMS**, **Email** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
@@ -304,7 +305,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "En las apps de móvil y tablet, **Abrir PDF** abre el archivo en el visor del dispositivo: el visor de PDF del propio sistema. Desde ahí lo guardas, lo compartes o lo imprimes." },
             { devices: ["web"], text: "En un ordenador el botón es **Descargar PDF** y guarda el archivo en tu ordenador; no hay hoja de compartir del sistema, así que **Compartir el PDF** lo descarga." },
-            { devices: ["tablet"], text: "El editor de la tablet añade **Enviar presupuesto**, que envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "En el editor de la tablet, **Vista previa y envío** está bajo el PDF en vivo; su **Enviar al cliente** envía el enlace por email al momento: consulta [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -312,7 +313,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Envía un presupuesto por email",
-      summary: "Envía al cliente por email su enlace personal al presupuesto con el PDF, desde la pantalla de compartir o con Enviar presupuesto en una tablet.",
+      summary: "Envía al cliente por email su enlace personal al presupuesto con el PDF, desde la pantalla de compartir o con Enviar al cliente al crear el presupuesto.",
       roles: ["admin"],
       kind: "task",
       keywords: ["presupuesto por email", "enviar presupuesto", "correo", "enviar desde el ipad"],
@@ -329,14 +330,14 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "En una tablet",
+          title: "Al crear el presupuesto",
           items: [
-            "Rellena el editor, también el email del cliente.",
-            "Toca **Enviar presupuesto** bajo el PDF en vivo. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
+            "Rellena el presupuesto, con el email del cliente.",
+            "Toca **Vista previa y envío**, revisa el PDF y toca **Enviar al cliente**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "La pantalla de compartir lo confirma con «Email enviado a {email}». Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
-        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar presupuesto** te lo dice y los demás canales siguen disponibles." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de compartir muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
+        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },
     {
@@ -1273,7 +1274,7 @@ const business: AreaText = {
             "En **Nueva tarea**, escribe una tarea (por ejemplo «Cargar los in-ears»).",
             "Elige el **Plazo**: 14, 7, 3 o 1 día antes, **Día del evento** o 1 día después.",
             "Toca **Obligatoria** para cambiarla a **Opcional** si hace falta, y luego **Añadir tarea**.",
-            "Repite con cada tarea, y quita una con ✕.",
+            "Repite con cada tarea, y quita una con :x:.",
             "Toca **Crear lista ({count} tareas)**.",
           ],
         },

@@ -31,17 +31,18 @@ const business: AreaText = {
             "Ajoute les pastilles **Sets en plus et options (facultatif)** voulues, ou touche **Demande personnalisée** pour ce que ton catalogue n’a pas (un nom, un prix et une quantité, pour ce devis seulement), ainsi que l’**E-mail du client** et le **Téléphone du client** si tu les as. L’e-mail sera nécessaire pour envoyer le devis par e-mail.",
             "Touche **Suivant**. À l’étape 2, **DATE ET SALLE**, cherche la **Salle / lieu** ou touche une des salles récentes du groupe (de ses gigs et devis, la plus récente d’abord) ou **À déf.**, choisis la **Date de l’événement**, les heures de **Début** et de **Fin**, le **Nombre de sets** et les **Min. par set**, et le **Nombre d’invités (facultatif)**.",
             "Touche **Suivant**. L’étape 3, **VÉRIFIER ET CONFIRMER**, montre le résumé et le **Détail**. Ouvre **Facturation, remises, TVA et acompte**, **Production et trajet** ou **Proposition multi-options et conditions** pour les ajuster.",
-            "Touche **Enregistrer et partager**. Le devis reçoit son numéro (par exemple Q-2026-0014) et l’écran de partage s’ouvre, voir [[share-a-quote]].",
+            "Touche **Aperçu et envoi**. L’**Aperçu** montre chaque page du PDF telle que le client la reçoit. Touche **Envoyer au client** pour enregistrer le devis et envoyer au client son lien avec le PDF par e-mail, ou **Autres moyens** pour l’enregistrer et choisir un canal. Le devis reçoit son numéro (par exemple Q-2026-0014), voir [[share-a-quote]].",
           ],
         },
         { type: "shot", id: "quote-wizard-review", caption: "Étape 3 d’un nouveau devis : le résumé, le détail et les trois tiroirs." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu tapes, à chaque étape. Touche une barre d’étape en haut, ou **Line-up** et **Salle** sur la carte de résumé, pour revenir en arrière. Tu ne peux pas aller à l’étape 3 avant d’avoir choisi un type d’événement et une date." },
-        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec ✕ et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Les champs numériques (invités, sets, minutes par set, distance, remise, taux de taxe et musiciens de chaque option) ont une petite flèche vers le bas qui ouvre une liste de valeurs courantes. Tu peux toujours taper n’importe quel nombre." },
+        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec :x: et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, rien n’est enregistré et l’app indique : « Tu es hors ligne. Les devis ont besoin d’une connexion : rien n’a été enregistré, réessaie une fois en ligne. »" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Une tablette ouvre un éditeur sur un seul écran au lieu des étapes : cinq cartes (**Client et événement**, **Formation et tarif**, **Date et salle**, **Production et trajet**, **Facturation et conditions**) à côté d’un aperçu **PDF en direct** « Tel que le client le voit », dans la langue du client. **Modifier** sur les deux dernières cartes ouvre leurs réglages dans une feuille. L’en-tête indique combien des 5 cartes sont prêtes et propose **Enregistrer le brouillon**. En bas de l’aperçu, tu as **Partager** et **Envoyer le devis**." },
+            { devices: ["tablet"], text: "Une tablette ouvre un éditeur sur un seul écran au lieu des étapes : cinq cartes (**Client et événement**, **Formation et tarif**, **Date et salle**, **Production et trajet**, **Facturation et conditions**) à côté d’un aperçu **PDF en direct** « Tel que le client le voit », dans la langue du client. **Modifier** sur les deux dernières cartes ouvre leurs réglages dans une feuille. L’en-tête indique combien des 5 cartes sont prêtes et propose **Enregistrer le brouillon**. En bas de l’aperçu, tu as **Partager** et **Aperçu et envoi**." },
             { devices: ["duoBook"], text: "Ouvert comme un livre, les étapes 1 et 2 montrent le devis en direct sur l’autre page pendant que tu tapes." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’aperçu du devis occupe la moitié haute et le formulaire, avec ses boutons, passe sur la moitié basse." },
             { devices: ["duoClosed"], text: "Sur un téléphone à double écran fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
@@ -184,7 +185,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans un nouveau devis, touche ✕ (**Fermer l’assistant de devis**) ou **Annuler**, ou utilise le geste retour du système.",
+            "Dans un nouveau devis, touche :x: (**Fermer l’assistant de devis**) ou **Annuler**, ou utilise le geste retour du système.",
             "Dans **Enregistrer ce devis comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi ; **Continuer à modifier** te ramène au devis.",
             "Retrouve le brouillon sous **Brouillons** sur l’accueil (affiché **Devis · Brouillon**), dans l’écran des devis avec l’étiquette **Brouillon**, et à sa date dans le calendrier.",
             "Touche-le et utilise **Partager** quand il est prêt à partir.",
@@ -288,8 +289,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre l’écran de partage : **Enregistrer et partager** dans l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier.",
-            "Attends l’aperçu A4. Fais défiler les pages avec les pastilles de page ou les flèches ; touche ↻ (**Régénérer l’aperçu du PDF**) après un changement.",
+            "Ouvre l’écran de partage : **Autres moyens** dans l’aperçu de l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier.",
+            "Attends l’aperçu A4. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
             "Choisis la **Langue du client**.",
             "Sous **Envoyer au client**, choisis comment le lien personnel part : **WhatsApp**, **SMS**, **E-mail** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
@@ -305,7 +306,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "Dans les apps pour téléphone et tablette, **Ouvrir le PDF** ouvre le fichier dans la visionneuse de l’appareil : la visionneuse PDF du système. De là, tu l’enregistres, tu le partages ou tu l’imprimes." },
             { devices: ["web"], text: "Sur un ordinateur, le bouton s’appelle **Télécharger le PDF** et enregistre le fichier sur ton ordinateur ; il n’y a pas de feuille de partage système, donc **Partager le PDF** le télécharge." },
-            { devices: ["tablet"], text: "L’éditeur de la tablette ajoute **Envoyer le devis**, qui envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Dans l’éditeur sur tablette, **Aperçu et envoi** se trouve sous le PDF en direct ; son **Envoyer au client** envoie le lien par e-mail tout de suite : voir [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +314,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Envoyer un devis par e-mail",
-      summary: "Envoie par e-mail au client son lien de devis personnel avec le PDF, depuis l’écran de partage ou avec Envoyer le devis sur une tablette.",
+      summary: "Envoie par e-mail au client son lien de devis personnel avec le PDF, depuis l’écran de partage ou avec Envoyer au client quand tu crées le devis.",
       roles: ["admin"],
       kind: "task",
       keywords: ["envoyer le devis par e-mail", "envoyer le devis", "mail", "envoi depuis l’ipad"],
@@ -330,14 +331,14 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Sur une tablette",
+          title: "Quand tu crées le devis",
           items: [
-            "Remplis l’éditeur, e-mail du client compris.",
-            "Touche **Envoyer le devis** sous le PDF en direct. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
+            "Remplis le devis, e-mail du client compris.",
+            "Touche **Aperçu et envoi**, vérifie le PDF, puis touche **Envoyer au client**. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
           ],
         },
-        { type: "p", text: "L’écran de partage confirme avec « E-mail envoyé à {email} ». Si BandWith ne peut pas l’envoyer, ton app de messagerie s’ouvre avec le même message et le même lien : « Ton app de messagerie s’est ouverte avec le message et le lien. » Le devis est marqué **Envoyé** dans les deux cas." },
-        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer le devis** te le signale et les autres canaux restent disponibles." },
+        { type: "p", text: "Dès que l’e-mail est parti, l’écran de partage affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, ton app de messagerie s’ouvre avec le même message et le même lien : « Ton app de messagerie s’est ouverte avec le message et le lien. » Le devis est marqué **Envoyé** dans les deux cas." },
+        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
       ],
     },
     {
@@ -1282,7 +1283,7 @@ const business: AreaText = {
             "Sous **Nouvelle tâche**, saisis une tâche (par exemple « Charger les in-ears »).",
             "Choisis son **Échéance** : 14, 7, 3 ou 1 jour avant, **Jour J**, ou 1 jour après.",
             "Touche **Obligatoire** pour la passer en **Facultatif** si besoin, puis **Ajouter une tâche**.",
-            "Recommence pour chaque tâche, et retire-en une avec ✕.",
+            "Recommence pour chaque tâche, et retire-en une avec :x:.",
             "Touche **Créer la liste ({count} tâches)**.",
           ],
         },

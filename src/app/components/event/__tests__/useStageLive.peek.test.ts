@@ -164,14 +164,16 @@ describe('useStageLive v2: follow with peek', () => {
     expect(member.result.current.currentId).toBe('row-2');
   });
 
-  it('without live v2 a step stops following until Follow is tapped (unchanged)', () => {
+  it('v1 too (C-1, audit 12-15): a member\'s step is a peek, and the screen goes back to the band by itself', () => {
     const leader = phone(true, false);
     const member = phone(false, false);
     act(() => leader.result.current.select(0));
     act(() => member.result.current.go(1));
-    expect(member.result.current.followMode).toBe('own');
+    expect(member.result.current.followMode).toBe('peeking');
     act(() => leader.result.current.select(2));
-    act(() => vi.advanceTimersByTime(60_000));
     expect(member.result.current.currentId).toBe('row-2');
+    act(() => vi.advanceTimersByTime(8_100));
+    expect(member.result.current.followMode).toBe('following');
+    expect(member.result.current.currentId).toBe('row-3');
   });
 });

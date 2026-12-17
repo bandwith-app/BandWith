@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Brani",
           items: [
             "Nella scheda **Scaletta**, tocca **Aggiungi brani** e scegli i brani dal tuo repertorio.",
-            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Nuovo brano** apre lo stesso foglio di **Aggiungi brano**: **Titolo del brano \\***, **Artista originale**, tonalità, BPM e durata), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca ✓ a destra del campo per usarlo, oppure scrivi il tuo.",
+            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Nuovo brano** apre lo stesso foglio di **Aggiungi brano**: **Titolo del brano \\***, **Artista originale**, tonalità, BPM e durata), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca :check: a destra del campo per usarlo, oppure scrivi il tuo.",
             "Per togliere un brano, tocca la X accanto a lui sotto **Brani selezionati**.",
           ],
         },
@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Chiudere il foglio con **Annulla**, ✕, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?**: **Salva modifiche**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
+          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?**: **Salva modifiche**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
         },
         {
           type: "list",
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra le sue prossime date, fino a 24; la griglia del mese ne mostra di più, fino a due anni avanti.",
+          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra la serie una volta sola: una scheda con ↻ e ogni quanto si ripete, la data **PROSSIMA** in grande e le due dopo. Una data spostata da sola (**SPOSTATA A …**) o annullata (**DATA ANNULLATA**) ha la sua scheda. La Home mostra solo la prossima data. La griglia del mese mostra tutte le date, fino a due anni avanti: la prossima nel colore delle prove, le successive contornate con ↻ (**ripetizione** nella legenda). Nella pagina della prova, **PROSSIME DATE** elenca le prossime 8 (**MOSTRA ALTRE** per le altre); tocca una data per aprirla. Gli admin toccano ⋯ su una data per **Sposta questa data** o **Annulla questa data** da sola, oppure toccano **MODIFICA TUTTA LA SERIE**. Sotto **Ricorrenza**, **Termina** dice quando la serie si ferma: **Mai**, **In una data** o **Dopo…** un certo numero di volte. Una serie nuova termina dopo 3 mesi, e la riga sotto dice cosa ne viene, per esempio 13 prove · OGNI MARTEDÌ · 22 dic – 16 mar. Due settimane prima della fine, gli admin vedono «Questa serie finisce il …» nella Home: **Prolunga** aggiunge 3 mesi.",
         },
         {
           type: "table",
@@ -414,12 +414,12 @@ const together: AreaText = {
           title: "Su un telefono",
           items: [
             "Tocca **Crea** e scegli **Nuova prova**, poi passa **Modalità di programmazione** su **Sondaggio**. Si apre il **Sondaggio disponibilità**.",
-            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il ✓ alla sua destra lo usa. Lasciato vuoto, il sondaggio prende il titolo suggerito. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
+            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il :check: alla sua destra lo usa. Lasciato vuoto, il sondaggio prende il titolo suggerito. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
             "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre.",
             "Sotto **Luogo, costo e brani**, compila **Luogo / sala** (scrivi qualche lettera e scegli un suggerimento, oppure tieni quello che hai scritto), il **Costo sala** (la **Divisione** mostra la quota di ciascuno) e i **Brani su cui lavorare** (tocca **Aggiungi**).",
             "Aggiungi le date. Con **Giorni di una settimana**, scegli **Questa settimana** o **Prossima settimana**: partono scelti i giorni da lunedì a giovedì ancora da venire (se ne restano meno di due, si apre sulla prossima settimana). Cambia i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Una data**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",
             "Controlla gli **Orari proposti**. Toglierne uno con **Rimuovi orario**, oppure tocca **Svuota**.",
-            "Se vuoi, imposta **Vota entro**: un giorno e un orario (vedi [[poll-who-votes-and-deadline]]). La ✕ accanto al giorno la toglie.",
+            "Se vuoi, imposta **Vota entro**: un giorno e un orario (vedi [[poll-who-votes-and-deadline]]). La :x: accanto al giorno la toglie.",
             "Sopra **Pubblica sondaggio**, una riga dice quanti membri ricevono una notifica per votare. Tocca **Pubblica sondaggio**. Se non hai ancora aggiunto orari, vengono proposti i giorni scelti: la lista vuota dice quali.",
           ],
         },
@@ -453,7 +453,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "I conteggi dei liberi arrivano dai calendari di tutti, ma si vede solo il numero (“4 su 5 liberi”), mai chi è occupato né perché.",
+          text: "I conteggi dei liberi arrivano dai calendari di tutti, ma si vede solo il numero (“4 su 5 liberi”), mai chi è occupato né perché. **Chi è libero** nel Calendario aggiunge solo i giorni che i membri hanno segnato occupati e le date della band.",
         },
       ],
     },

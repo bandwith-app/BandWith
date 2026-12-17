@@ -1849,7 +1849,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
+          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro: ele recebe uma notificação no celular. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
         },
         {
           type: "steps",
@@ -1858,7 +1858,7 @@ const music: AreaText = {
             "Dê a cada música uma **Gravação** (um arquivo de áudio) na ficha da música. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
             "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
-            "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
+            "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
         },
@@ -1866,7 +1866,7 @@ const music: AreaText = {
           type: "steps",
           title: "No palco",
           items: [
-            "Toque em ▶ numa música para tocá-la. A tela de todos passa para essa música e mostra **Tocando agora** com o tempo.",
+            "Toque em :play: numa música para tocá-la. A tela de todos passa para essa música e mostra **Tocando agora** com o tempo.",
             "A cabine tem sua própria tela: o setlist à esquerda e a música à direita na visualização que você escolher (**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**; no celular, **Setlist** abre a lista). Toque numa música da lista, deslize a música ou use as setas para prepará-la: só a sua tela muda, a banda e o áudio continuam onde estão até **Tocar em sincronia** levar todos para lá. Quando uma música acaba, a próxima já fica preparada. **Pausar** pausa; **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música. **Voltar ao admin** pergunta antes e deixa o áudio tocando; o botão de tela cheia na barra da cabine reabre a tela. Enquanto uma música está preparada, aparece **Preparado · não enviado** sobre ela e o botão grande diz para qual música todos vão pular.",
             "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
@@ -1879,7 +1879,7 @@ const music: AreaText = {
           type: "table",
           head: ["Quem", "O que vê"],
           rows: [
-            ["A cabine (um admin, ou o membro escolhido para o evento)", "O player, ▶ em cada música com áudio, por onde sai o som (**Saída**) e quantas músicas estão prontas."],
+            ["A cabine (um admin, ou o membro escolhido para o evento)", "O player, :play: em cada música com áudio, por onde sai o som (**Saída**) e quantas músicas estão prontas."],
             ["Os outros admins e os membros", "A música que está tocando, com **Tocando agora** ou **Em pausa** e o tempo. Se você estiver em outra música, **Ir** leva você até ela."],
             ["Todos, quando a cabine sai", "A faixa some. O Live funciona como antes."],
           ],

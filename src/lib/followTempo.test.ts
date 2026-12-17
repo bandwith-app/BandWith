@@ -45,6 +45,17 @@ describe('follow the tempo: what lights up', () => {
     expect(at(tl, 8_500).line).toBe('1:0');
   });
 
+  // Owner 12-16: "deve illuminarsi leggerissimamente prima". A line lights a touch before its
+  // downbeat (≈300 ms, never more than a beat) so the eye is there when the voice comes in.
+  it('lights the next line a touch before its downbeat, not long before; the chart cell waits for the bar', () => {
+    expect(at(tl, 3_600).line).toBe('0:0');
+    expect(at(tl, 3_800)).toMatchObject({ line: '0:1', cell: '0:1' });
+    // Into the next section: its first line too, while the chorus has not started yet.
+    expect(at(tl, 7_800)).toMatchObject({ line: '1:0', chartSection: 0 });
+    // A repeat reading the first time's lines.
+    expect(at(tl, 11_800).line).toBe('1:0');
+  });
+
   it('on a repeat with no lines of its own, reads the lines of the first time', () => {
     // Second chorus (bars 6–7): the chorus lines again, not the last line stuck.
     expect(at(tl, 12_500).line).toBe('1:0');

@@ -13,18 +13,23 @@ import {
   ChevronRight,
   History,
   RefreshCw,
+  Repeat,
 } from '@/app/components/icons';
 import { createPortal } from 'react-dom';
 import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/components/bw/Screen';
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
+import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
+import { clockRange } from '@/lib/clock';
+import { rehearsalCadence } from '@/app/components/event/format';
+import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { EventsSkeleton } from '@/app/components/ui/EventsSkeleton';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, toLocalDateString } from '@/lib/dates';
 import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
@@ -37,6 +42,13 @@ import { useSystemBack } from '@/lib/backStack';
 import { eventWarningKeys, isQuoteEvent } from '@/lib/eventVisibility';
 import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForViewer, matchesBandFilter, type BandFilterOption } from '@/lib/bandFilter';
 import { repeatDates } from '@/lib/recurrence';
+import { residencyDaysText } from '@/lib/residency';
+import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
+import { useMyBusyDays } from '@/lib/services/busyDays';
+import { useOptionalBand } from '@/lib/BandContext';
+import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
+import type { GridEvent } from '@/lib/whoIsFree';
+import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -78,6 +90,8 @@ interface EventsViewProps {
   selectedEventId?: string | null;
   /** An event detail is open (any layout): Back closes it before the search under it. */
   eventOpen?: boolean;
+  /** Open a residency's page (250): its nights, edits, money. */
+  onOpenResidency?: (seriesId: string) => void;
 }
 
 const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
@@ -275,6 +289,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   focusMonth,
   selectedEventId = null,
   eventOpen = false,
+  onOpenResidency,
 }) => {
   const t = useT();
   useCurrency(); // re-render money labels when the band currency changes
@@ -310,6 +325,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthOffsetRef = useRef(monthOffset);
   monthOffsetRef.current = monthOffset;
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
+  // Owner L2 (12-15): a member marks a day they can't make. Today to a year
+  // ahead; the band's count for the picked day follows.
+  const busyFrom = useMemo(() => toLocalDateString(new Date()), []);
+  const busyTo = useMemo(() => toLocalDateString(new Date(Date.now() + 400 * 86400000)), []);
+  const { days: myBusyDays, toggle: toggleMyBusy } = useMyBusyDays(currentUserId, busyFrom, busyTo);
+  const [busyRev, setBusyRev] = useState(0);
+  const [dayFree, setDayFree] = useState<FreeCount | null>(null);
   // Figma "Calendar / Search": a full-screen search opened from the header's
   // search button (Header dispatches `bw:open-event-search`).
   const [searchOpen, setSearchOpen] = useState(false);
@@ -401,6 +423,37 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return map;
   }, [bands]);
   const bandMarkOf = (event: { band_id?: string | null }) => (event.band_id ? bandMarks[event.band_id] : undefined);
+
+  // The band whose free count the day panel shows: the one picked, or the only one.
+  const countBandId =
+    selectedBandPill !== ALL_BANDS && selectedBandPill !== PERSONAL && selectedBandPill !== 'all'
+      ? selectedBandPill
+      : bands.length === 1
+        ? bands[0].id
+        : null;
+  useEffect(() => {
+    setDayFree(null);
+    if (!selectedEmptyDate || !countBandId) return;
+    let live = true;
+    fetchBandFreeSlots({ bandId: countBandId, from: selectedEmptyDate, to: selectedEmptyDate })
+      .then((rows) => {
+        const r = rows.find((x) => x.day === selectedEmptyDate && x.slotStart == null);
+        if (live && r && r.total >= 2) setDayFree({ free: r.free, total: r.total });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [selectedEmptyDate, countBandId, busyRev]);
+  const onToggleBusy = async (day: string) => {
+    const { busy, error } = await toggleMyBusy(day);
+    if (error) {
+      onShowToast?.(t("Couldn't save. Try again."), 'error');
+      return;
+    }
+    setBusyRev((n) => n + 1);
+    onShowToast?.(busy ? t("Marked busy: your band sees you can't make it") : t('Marked free again'), 'success');
+  };
 
   // Band filter pills (Selector, as the type filters): a group so screen
   // readers tell it from the type row, which also starts with "All".
@@ -499,44 +552,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr]);
 
   const { upcomingEvents, pastEvents } = useMemo(() => {
-    const upcoming: EventData[] = [];
     const past: EventData[] = [];
-
     filteredAllEvents.forEach((event) => {
       const normDate = normalizeDateStr(event.date);
-      if (!normDate) {
-        // Undated drafts or unscheduled events stay in upcoming
-        upcoming.push(event);
-      } else if (isSkippedOccurrence(event as any, normDate)) {
-        // This date of a repeating rehearsal was deleted on its own (audit 05 #4).
-      } else if (normDate >= todayStr) {
-        upcoming.push(event);
-      } else {
-        past.push(event);
-      }
-
-      // Expand recurring rehearsals into upcoming event cards
-      const rec = event as any;
-      if (rec.is_recurring && rec.recurrence_rule && normDate) {
-        const rule = rec.recurrence_rule;
-        const freq = (rule.freq || rule.frequency || '').toLowerCase();
-        if (freq) {
-          const until = rule.until ? new Date(rule.until) : new Date(new Date().getFullYear() + 1, 11, 31);
-          const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(normDate, rule, until, maxCount)) {
-            const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-            if (occDate >= todayStr && occDate !== normDate && !isSkippedOccurrence(rec, occDate)) {
-              upcoming.push({
-                ...event,
-                id: `${event.id}-occ-${occDate}` as any,
-                eventId: event.eventId,
-                date: occDate,
-              });
-            }
-          }
-        }
-      }
+      // A date deleted from a series on its own is not shown as past (audit 05 #4).
+      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate)) past.push(event);
     });
+    // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
+    // or cancelled dates on their own (owner request Dec 15: a weekly
+    // rehearsal with no end made 24 identical cards). lib/series.
+    const upcoming: SeriesEntry<EventData>[] = collapseSeries(filteredAllEvents, todayStr);
 
     // Upcoming sorted ascending (soonest first)
     upcoming.sort((a, b) => {
@@ -554,6 +579,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
     return { upcomingEvents: upcoming, pastEvents: past };
   }, [filteredAllEvents, todayStr]);
+
+  // Residencies (250): one card per residency (SeriesCard, its next nights),
+  // plus any night that needs attention on its own (someone out, no sub yet).
+  const residencyProblems = useResidencyProblems(upcomingEvents);
+  const { listedUpcoming, residencyWeekdays } = useMemo(() => {
+    const days = new Map<string, Set<number>>();
+    for (const e of upcomingEvents) {
+      const d = normalizeDateStr(e.date);
+      if (e.seriesId && d && d >= todayStr) days.set(e.seriesId, (days.get(e.seriesId) ?? new Set()).add(parseLocalDate(d).getDay()));
+    }
+    const listed = collapseSeriesRows(upcomingEvents, todayStr, {
+      keyOf: (e) => e.seriesId,
+      dateOf: (e) => normalizeDateStr(e.date) || '9999-99-99',
+      keep: (e) => !!e.eventId && residencyProblems.has(e.eventId),
+    });
+    const weekdays = new Map([...days].map(([id, set]) => [id, [...set].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))]));
+    return { listedUpcoming: listed, residencyWeekdays: weekdays };
+  }, [upcomingEvents, todayStr, residencyProblems]);
 
   const maxUpcomingFee = useMemo(
     () => Math.max(0, ...upcomingEvents.map((e) => parseFloat(String(e.price || '').replace(/[^0-9.]/g, '')) || 0)),
@@ -614,6 +657,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const eventDatesMap = useMemo(() => {
     const map: Record<string, EventData[]> = {};
     const source = filteredAllEvents;
+    // A series' dates after its next one are repeats: drawn outlined with the Repeat icon
+    // (owner request Dec 15), so the month reads one rehearsal, not a wall.
+    const nextOf = new Map<EventData, string | undefined>();
 
     const addToMap = (ev: EventData, dateObj: Date) => {
       const key = `${dateObj.getFullYear()}-${dateObj.getMonth()}-${dateObj.getDate()}`;
@@ -624,6 +670,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         ...ev,
         date: occDate,
         id: (ev.date === occDate ? ev.id : `${ev.id}-occ-${occDate}`) as any,
+        seriesRepeat: nextOf.has(ev) && occDate !== normalizeDateStr(ev.date) && occDate !== nextOf.get(ev),
       };
       if (!map[key].some(e => e.eventId === ev.eventId || e.id === evForDay.id)) {
         map[key].push(evForDay);
@@ -637,6 +684,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       const [y, m, day] = normD.split('-').map(Number);
       if (!y || !m || !day) return;
       const d = new Date(y, m - 1, day, 12, 0, 0);
+      if (isSeries(ev)) nextOf.set(ev, seriesUpcomingDates(ev, todayStr, 1)[0]);
       addToMap(ev, d);
 
       const rec = ev as any;
@@ -650,7 +698,27 @@ export const EventsView: React.FC<EventsViewProps> = ({
       }
     });
     return map;
-  }, [filteredAllEvents]);
+  }, [filteredAllEvents, todayStr]);
+
+  // "Who's free" (L3): the band the free counts are for, with 2+ members.
+  const bandCtx = useOptionalBand();
+  const [whoOpen, setWhoOpen] = useState(false);
+  const whoBand = countBandId ? bandCtx?.bands.find((b) => b.id === countBandId) : undefined;
+  const whoMembers = useMemo(
+    () =>
+      (whoBand?.members || [])
+        .filter((m) => m.is_active !== false && !m.left_at)
+        .map((m) => ({ userId: m.user_id, name: m.profile?.full_name ?? m.stage_name ?? null, email: m.profile?.email ?? null })),
+    [whoBand],
+  );
+  const whoEvents = useMemo<GridEvent[]>(
+    () =>
+      Object.values(eventDatesMap)
+        .flat()
+        .filter((e) => !(e as { draftOf?: unknown }).draftOf)
+        .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.memberUserIds })),
+    [eventDatesMap],
+  );
 
   // The swipeable 3-month grid (shared with the date pickers).
   const carouselRef = useRef<MonthCarouselHandle>(null);
@@ -726,6 +794,77 @@ export const EventsView: React.FC<EventsViewProps> = ({
     setMonthOffset(0);
   };
 
+
+  // A series once (SeriesCard), its moved / cancelled dates on their own,
+  // everything else the usual card (owner request Dec 15).
+  const renderUpcomingCard = (event: SeriesEntry<EventData>) => {
+    const kind = calendarKind(event);
+    const domId = `bw-ev-card-${event.id}`;
+    const timeLabel = event.time ? clockRange(event.time, event.endTime || '') : undefined;
+    // A residency (250): its nights are real gigs of one series; the card
+    // opens the residency's page.
+    if (event.seriesId && event.seriesNext) {
+      const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
+      const seriesId = event.seriesId;
+      return (
+        <SeriesCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          typeLabel={t('Residency')}
+          title={event.title}
+          cadenceLabel={residencyDaysText(residencyWeekdays.get(seriesId) ?? [])}
+          timeLabel={timeLabel}
+          place={place}
+          nextDates={event.seriesNext}
+          selected={!!selectedEventId && event.eventId === selectedEventId}
+          onOpen={() => (onOpenResidency ? onOpenResidency(seriesId) : onEventClick(event))}
+        />
+      );
+    }
+    if (event.seriesNext) {
+      const place = (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
+      return (
+        <SeriesCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          typeLabel={event.status?.toUpperCase() === 'REHEARSAL' ? t('REHEARSAL') : t('GIG')}
+          title={event.title}
+          cadenceLabel={rehearsalCadence(true, event.recurrence_rule, event.date)}
+          timeLabel={timeLabel}
+          place={place}
+          nextDates={event.seriesNext}
+          selected={!!selectedEventId && event.eventId === selectedEventId}
+          extraChip={
+            bands.length > 1 && event.band_name ? (
+              <span data-band-chip className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 max-w-[140px]" style={{ backgroundColor: `color-mix(in srgb, var(--accent-${kind}-fg) 12%, transparent)` }}>
+                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
+                <span className="min-w-0 truncate">{event.band_name}</span>
+              </span>
+            ) : undefined
+          }
+          onOpen={() => onEventClick(event)}
+        />
+      );
+    }
+    if (event.seriesException) {
+      return (
+        <SeriesExceptionCard
+          key={event.id}
+          domId={domId}
+          kind={kind}
+          exception={event.seriesException.kind}
+          title={event.title}
+          date={normalizeDateStr(event.date) || event.date}
+          fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
+          timeLabel={timeLabel}
+          onOpen={() => onEventClick(event)}
+        />
+      );
+    }
+    return renderEventCard(event, false);
+  };
 
   const renderEventCard = (event: EventData, isPast: boolean = false) => {
     // A date on hold (178): the same neutral card and answers as on Home.
@@ -835,6 +974,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
             <div className="flex items-center gap-1.5 flex-wrap">
               <EventMark kind={kind} size={20} bare />
               <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center">{typeLabel}</span>
+              {event.seriesId && (
+                <span data-residency-mark className="h-4 px-1 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }} title={t('Residency')}>
+                  <Repeat className="w-3 h-3" aria-hidden />
+                  <span className="sr-only">{t('Residency')}</span>
+                </span>
+              )}
               {statusChip && (
                 <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }}>
                   {statusChip}
@@ -973,6 +1118,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // A date on hold (178) is neutral: dashed, no event colour.
           const onlyDrafts = hasEvents && eventsOnDay.every((e) => !!e.draftOf);
           const onlyHolds = hasEvents && eventsOnDay.every((e) => !!e.holdOf);
+          const onlyRepeats = hasEvents && eventsOnDay.every((e) => !!e.seriesRepeat);
           // Several bands: the bands playing that day, each once, in the order of the day.
           const dayBands = [...new Map(eventsOnDay.map((e) => [e.band_id, bandMarkOf(e)] as const)).values()].filter(
             (m): m is NonNullable<typeof m> => !!m,
@@ -992,8 +1138,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (onlyDrafts) {
               style = { ...style, filter: 'saturate(0.3)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
             }
+            if (onlyRepeats) {
+              style = { backgroundColor: 'transparent', color: 'var(--fg)', boxShadow: `inset 0 0 0 2px var(--accent-${k})` };
+            }
           } else if (isToday) {
             style = { backgroundColor: 'var(--surface-inverse)', color: 'var(--surface-inverse-fg)' };
+          }
+          // A day you marked busy (L2): crossed out, still tappable to free it.
+          const iAmBusy = !hasEvents && myBusyDays.has(dateKeyStr);
+          if (iAmBusy) {
+            style = { ...style, backgroundColor: 'transparent', color: 'var(--muted-foreground)', textDecoration: 'line-through' };
+            // The outline is a box-shadow, like the selection ring: selected, the ring shows instead.
+            if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
           return (
@@ -1001,7 +1157,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1023,6 +1179,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               style={style}
             >
               {day}
+              {onlyRepeats && (
+                <Repeat data-repeat-mark className="absolute top-[3px] right-[3px] w-2 h-2 pointer-events-none" aria-hidden="true" />
+              )}
               {dayBands.length > 0 && (
                 <span className="absolute bottom-[3px] inset-x-0 flex justify-center gap-[2px] pointer-events-none">
                   {dayBands.slice(0, 3).map((b) => (
@@ -1238,7 +1397,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Tag variant="subtle">{t('Free day')}</Tag>
+                              <Tag variant="subtle" data-testid="day-free-tag">
+                                {myBusyDays.has(selectedEmptyDate)
+                                  ? t("You're busy")
+                                  : dayFree
+                                    ? t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })
+                                    : t('Free day')}
+                              </Tag>
                               <IconButton label={t('Dismiss date selection')} variant="sheet" size="sm" icon={<X />} onClick={() => setSelectedEmptyDate(null)} />
                             </div>
                           </div>
@@ -1265,6 +1430,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
                             </>
                           ) : (
                             <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
+                          )}
+                          {currentUserId && selectedEmptyDate >= todayStr && (
+                            <PillButton
+                              variant="outline"
+                              size="sm"
+                              aria-pressed={myBusyDays.has(selectedEmptyDate)}
+                              onClick={() => void onToggleBusy(selectedEmptyDate)}
+                            >
+                              {myBusyDays.has(selectedEmptyDate) ? t("I'm free after all") : t("I can't make this day")}
+                            </PillButton>
                           )}
                         </div>
                       );
@@ -1293,7 +1468,47 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 <span className="bw-label-sm text-muted-foreground">{t('draft · only you')}</span>
               </span>
             )}
+            {/* Repeats of a series: outlined with the Repeat icon (owner request Dec 15). */}
+            {filteredAllEvents.some((e) => isSeries(e)) && (
+              <span className="flex items-center gap-2" data-testid="legend-repeat">
+                <span className="relative w-5 h-5 rounded-full shadow-[inset_0_0_0_2px_var(--accent-rehearsal)] flex items-center justify-center" aria-hidden="true">
+                  <Repeat className="w-2.5 h-2.5" />
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t('repeat')}</span>
+              </span>
+            )}
+            {/* Days you marked busy (L2). */}
+            {myBusyDays.size > 0 && (
+              <span className="flex items-center gap-2" data-testid="legend-busy">
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-muted-foreground line-through shadow-[inset_0_0_0_1.5px_var(--border)]"
+                  aria-hidden="true"
+                >
+                  7
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t("you're busy")}</span>
+              </span>
+            )}
           </div>
+
+          {whoBand && whoMembers.length >= 2 && (
+            <div>
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setWhoOpen(true)} data-testid="open-who-is-free">
+                {t("Who's free")}
+              </PillButton>
+              <WhoIsFreeSheet
+                open={whoOpen}
+                onClose={() => setWhoOpen(false)}
+                bandId={whoBand.id}
+                bandName={whoBand.name}
+                members={whoMembers}
+                events={whoEvents}
+                startDay={selectedEmptyDate || todayStr}
+                today={todayStr}
+                currentUserId={currentUserId}
+              />
+            </div>
+          )}
 
           {/* ═══ SECTION HEADER ═══ */}
           <div className="flex flex-col gap-2">
@@ -1310,7 +1525,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
             ) : upcomingEvents.length > 0 ? (
-              upcomingEvents.map((event) => renderEventCard(event, false))
+              listedUpcoming.map((event) => renderUpcomingCard(event))
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <Card className="items-center text-center py-10 px-6 gap-3">

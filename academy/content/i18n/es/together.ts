@@ -76,7 +76,7 @@ const together: AreaText = {
           title: "Canciones",
           items: [
             "En la tarjeta **Setlist**, toca **Añadir canciones** y elige canciones de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca ✓ a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -118,7 +118,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Cerrar la hoja con **Cancelar**, ✕, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
+        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -186,7 +186,7 @@ const together: AreaText = {
       keywords: ["ensayo semanal", "repetir", "cada semana", "serie", "quincenal", "mensual"],
       related: ["create-a-rehearsal", "delete-a-rehearsal", "answer-a-rehearsal-invite"],
       body: [
-        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. La lista **Próximos** muestra sus próximas fechas, hasta 24; la cuadrícula del mes muestra más, hasta dos años vista." },
+        { type: "p", text: "Cuando pones una **Repetición** distinta de **Una vez**, BandWith guarda un solo ensayo con una regla de repetición. La lista **Próximos** muestra la serie una sola vez: una tarjeta con ↻ y cada cuánto se repite, la fecha **PRÓXIMA** en grande y las dos siguientes. Una fecha movida sola (**MOVIDA AL …**) o cancelada (**FECHA CANCELADA**) tiene su propia tarjeta. Inicio muestra solo la próxima fecha. La cuadrícula del mes muestra todas las fechas, hasta dos años vista: la próxima en el color de los ensayos, las siguientes con contorno y ↻ (**repetición** en la leyenda). En la página del ensayo, **PRÓXIMAS FECHAS** lista las próximas 8 (**VER MÁS** para el resto); toca una fecha para abrirla. Los admins tocan ⋯ en una fecha para **Mover esta fecha** o **Cancelar esta fecha** sola, o tocan **EDITAR TODA LA SERIE**. Bajo **Repetición**, **Termina** dice cuándo se detiene la serie: **Nunca**, **En una fecha** o **Tras…** un número de veces. Una serie nueva termina a los 3 meses, y la línea de abajo dice lo que resulta, por ejemplo 13 ensayos · CADA MARTES · 22 dic – 16 mar. Dos semanas antes del final, los admins ven «Esta serie termina el …» en Inicio: **Extender** añade 3 meses." },
         {
           type: "table",
           head: ["Repetición", "Qué muestra el ensayo"],
@@ -341,12 +341,12 @@ const together: AreaText = {
           title: "En un móvil",
           items: [
             "Toca **Crear**, elige **Nuevo ensayo** y cambia el **Modo de programación** a **Encuesta**. Se abre el editor de **Encuesta de disponibilidad**.",
-            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el ✓ a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
+            "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el :check: a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
             "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas.",
             "En **Lugar, coste y canciones**, rellena el **Lugar / sala** (escribe unas letras y elige una sugerencia, o deja lo que escribiste), el **Coste de la sala** (el **Reparto** muestra la parte de cada uno) y las **Canciones a trabajar** (toca **Añadir**).",
             "Añade fechas. Con **Días de una semana**, elige **Esta semana** o **Próxima semana**: empiezan elegidos los días de lunes a jueves que aún no han pasado (si quedan menos de dos, se abre en la próxima semana). Cambia los días en **Incluir días**, fija el **Inicio** y el **Fin** y toca **Añadir los días elegidos a la encuesta**. Cada día muestra cuántos miembros están libres. Con **Una fecha**, elige una **Fecha propuesta**, un **Inicio** y un **Fin** y toca **Añadir horario a la encuesta**.",
             "Revisa los **Horarios propuestos**. Quita uno con **Quitar horario**, o toca **Borrar todo**.",
-            "Si quieres, fija **Votar antes del**: un día y una hora (consulta [[poll-who-votes-and-deadline]]). La ✕ junto al día lo quita.",
+            "Si quieres, fija **Votar antes del**: un día y una hora (consulta [[poll-who-votes-and-deadline]]). La :x: junto al día lo quita.",
             "Sobre **Publicar encuesta**, una línea dice cuántos miembros reciben un aviso para votar. Toca **Publicar encuesta**. Si aún no añadiste horarios, se ofrecen los días elegidos: la lista vacía dice cuáles.",
           ],
         },
@@ -368,7 +368,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "El editor de encuestas de disponibilidad en un móvil." },
-        { type: "note", tone: "privacy", text: "Los números de libres salen de los calendarios de todos, pero solo se muestra el número («4 de 5 libres»), nunca quién está ocupado ni por qué." },
+        { type: "note", tone: "privacy", text: "Los números de libres salen de los calendarios de todos, pero solo se muestra el número («4 de 5 libres»), nunca quién está ocupado ni por qué. **Quién está libre** en el Calendario solo añade los días que los miembros marcaron ocupados y las fechas de la banda." },
       ],
     },
     {

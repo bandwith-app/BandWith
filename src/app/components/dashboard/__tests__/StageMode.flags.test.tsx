@@ -144,7 +144,7 @@ describe('count_in switched off: Stage', () => {
     act(() => __setAppFlagsForTest({ count_in: false }));
     render(<Stage live={controls()} />);
     openSong();
-    expect(screen.getByRole('switch', { name: 'Follow the tempo' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Moving highlight' })).toBeTruthy();
   });
 });
 
@@ -154,7 +154,7 @@ describe('follow_tempo switched off: Stage', () => {
   it('on (the default): the switch, the strip and the leader’s Start are there', () => {
     render(<Stage live={controls()} />);
     openSong();
-    expect(screen.getByRole('switch', { name: 'Follow the tempo' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Moving highlight' })).toBeTruthy();
     expect(document.querySelector('[data-follow-strip]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
@@ -163,7 +163,7 @@ describe('follow_tempo switched off: Stage', () => {
     act(() => __setAppFlagsForTest({ follow_tempo: false }));
     render(<Stage live={controls({}, { head: playing('me') })} />);
     openSong();
-    expect(screen.queryByRole('switch', { name: 'Follow the tempo' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Moving highlight' })).toBeNull();
     expect(document.querySelector('[data-follow-strip]')).toBeNull();
     for (const name of ['Start', 'Hold', 'Let go', 'Go on', 'Stop']) expect(screen.queryByRole('button', { name })).toBeNull();
     expect(document.querySelector('[data-follow-now]')).toBeNull();
@@ -171,7 +171,7 @@ describe('follow_tempo switched off: Stage', () => {
     cleanup();
     render(<Stage live={controls({ isLeader: false }, { head: playing('leader') })} />);
     openSong();
-    expect(screen.queryByRole('switch', { name: 'Follow the tempo' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Moving highlight' })).toBeNull();
     expect(document.querySelector('[data-follow-strip]')).toBeNull();
     expect(document.querySelector('[data-follow-now]')).toBeNull();
   });
@@ -199,7 +199,7 @@ describe('follow_tempo switched off: Stage', () => {
     // Nothing saved was touched: back on, this phone still follows.
     expect(localStorage.getItem(FOLLOW_TEMPO_KEY)).toBe('1');
     act(() => __setAppFlagsForTest({ follow_tempo: true }));
-    expect(screen.getByRole('switch', { name: 'Follow the tempo' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Moving highlight' }).getAttribute('aria-checked')).toBe('true');
     expect(document.querySelector('[data-follow-strip]')).not.toBeNull();
   });
 

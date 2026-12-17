@@ -47,7 +47,7 @@ import { barForCell, barForLine, barForSection, posForLine, followContext, follo
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { useFlag } from '@/lib/appFlags';
-import { ANTICIPATION_BEATS, buildChordSync, chordFrame, sameChordFrame, type Anticipation, type ChordFrame } from '@/lib/chordSync';
+import { ANTICIPATION_BEATS, buildChordSync, chordFrame, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
 import { useTranspose } from '@/app/components/ui/Transpose';
 import { transposeChord } from '@/lib/transpose';
 import { songTempo } from '@/lib/tempoMap';
@@ -152,6 +152,40 @@ export function useHideHighlightPreference(): [boolean, (hide: boolean) => void]
     hideListeners.forEach((l) => l());
   }, []);
   return [hide, set];
+}
+
+// ── Simplified chords (live v2, per device; owner 12-16) ───────────────────
+
+export const SIMPLE_CHORDS_KEY = 'bw-simple-chords';
+const simpleListeners = new Set<() => void>();
+const readSimple = () => {
+  try {
+    return localStorage.getItem(SIMPLE_CHORDS_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** Live v2: this musician hides the passing chords (a beat or less) in the lyrics and the chart. Off by default. */
+export function useSimplifiedChords(): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore(
+    (cb) => {
+      simpleListeners.add(cb);
+      return () => simpleListeners.delete(cb);
+    },
+    readSimple,
+    () => false,
+  );
+  const set = useCallback((next: boolean) => {
+    try {
+      if (next) localStorage.setItem(SIMPLE_CHORDS_KEY, '1');
+      else localStorage.removeItem(SIMPLE_CHORDS_KEY);
+    } catch {
+      /* per-device preference */
+    }
+    simpleListeners.forEach((l) => l());
+  }, []);
+  return [on, set];
 }
 
 // ── Chord anticipation (live v2, per device) ───────────────────────────────
@@ -272,6 +306,8 @@ export interface FollowTempo {
   tapTempo: () => { left: number; bpm: number | null };
   /** Live v2 (S3), leader while the band plays: the pedal moves everyone to the next section (1) or back (-1), on the beat. */
   stepSection: (d: 1 | -1) => boolean;
+  /** Live v2, "Simplified chords" on this device: the drawn chord tokens to hide (chordSync keys); null when off. */
+  passing: { chart: Set<string>; lyric: Set<string> } | null;
 }
 
 export function useFollowTempo(opts: {
@@ -322,7 +358,11 @@ export function useFollowTempo(opts: {
     [song, canFollow, v2],
   );
   const ctx = useMemo(() => (timeline ? followContext(timeline, song?.lyrics) : null), [timeline, song?.lyrics]);
-  const chordSync = useMemo(() => (chords && ctx ? buildChordSync(ctx, song?.chart, song?.lyrics) : null), [chords, ctx, song?.chart, song?.lyrics]);
+  const fullSync = useMemo(() => (chords && ctx ? buildChordSync(ctx, song?.chart, song?.lyrics) : null), [chords, ctx, song?.chart, song?.lyrics]);
+  // "Simplified chords": the passing ones are not drawn, and NOW / NEXT / Big chords skip them.
+  const [simple] = useSimplifiedChords();
+  const chordSync = useMemo(() => (fullSync && simple ? simplifyChordSync(fullSync) : fullSync), [fullSync, simple]);
+  const passing = useMemo(() => (fullSync && simple ? passingChords(fullSync) : null), [fullSync, simple]);
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
   const active = available && on && !!ctx && !!state?.on && (state.songId ?? null) === (song?.id ?? null);
@@ -509,6 +549,7 @@ export function useFollowTempo(opts: {
     syncTo,
     tapTempo,
     stepSection,
+    passing,
   };
 }
 
@@ -548,7 +589,7 @@ export function statusText(status: FollowStatus, t: T): string {
 
 // ── The switch ─────────────────────────────────────────────────────────────
 
-export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; className?: string; /** Can edit the song (add its BPM). */ canEditSong?: boolean }> = ({ follow, accent, className, canEditSong = true }) => {
   const t = useT();
   if (!follow.available) return null;
   const disabled = !follow.canFollow;
@@ -572,12 +613,13 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
         style={checked ? { backgroundColor: accent } : undefined}
       >
         <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', checked ? 'bg-black' : 'border border-white')} />
-        {/* Live v2: Follow is one thing (song + position); this only hides the moving highlight. */}
-        {follow.v2 ? t('Moving highlight') : t('Follow the tempo')}
+        {/* One name in v1 and v2 (audit 12-15 C-7): next to "Follow leader" a second
+            "Follow" pill read as the same switch. It shows or hides the moving highlight. */}
+        {t('Moving highlight')}
       </button>
       {disabled && follow.needsBpm && (
         <span id="bw-follow-needs-bpm" className="bw-label-xs normal-case text-white/60 min-w-0">
-          {t('Add a BPM to follow this song')}
+          {canEditSong ? t('Add a BPM to follow this song') : t('No BPM yet: ask an admin to add it')}
         </span>
       )}
     </span>
@@ -872,6 +914,40 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       pending.el?.removeAttribute('data-sync-pending');
     };
   }, [pending, longPress]);
+
+  // "Simplified chords" (owner 12-16): the passing chords' tokens are marked, follow.css hides
+  // them (a chord over a word keeps its word). Marked again whenever the song's content changes
+  // (another view, another song, the text size).
+  const passing = follow.passing;
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const clear = () => root.querySelectorAll('[data-chord-passing]').forEach((el) => el.removeAttribute('data-chord-passing'));
+    if (!passing) {
+      clear();
+      return;
+    }
+    const markAll = () => {
+      clear();
+      for (const key of passing.chart) {
+        const [sec, bar, i] = key.split(':');
+        root.querySelectorAll(`[data-cell="${sec}:${bar}"] [data-chord="${i}"]`).forEach((el) => el.setAttribute('data-chord-passing', 'token'));
+      }
+      for (const key of passing.lyric) {
+        const [sec, line, i] = key.split(':');
+        root.querySelectorAll(`[data-line="${sec}:${line}"] [data-chord="${i}"]`).forEach((el) =>
+          el.setAttribute('data-chord-passing', el.querySelector('.bw-chord-word') ? 'word' : 'token'),
+        );
+      }
+    };
+    markAll();
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(markAll);
+    mo?.observe(root, { childList: true, subtree: true });
+    return () => {
+      mo?.disconnect();
+      clear();
+    };
+  }, [passing]);
 
   // Before paint: the lime in the song changes in the same frame as the NOW box (live v2 deck / rail).
   useLayoutEffect(() => {

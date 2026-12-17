@@ -31,17 +31,18 @@ const business: AreaText = {
             "Füge eventuelle Chips unter **Extra-Sets & Add-ons (optional)** hinzu, oder tippe auf **Individueller Wunsch** für etwas, das dein Katalog nicht hat (Name, Preis und Menge, nur für dieses Angebot), sowie **E-Mail des Kunden** und **Telefon des Kunden**, falls vorhanden. Die E-Mail brauchst du später, um das Angebot per E-Mail zu schicken.",
             "Tippe auf **Weiter**. Such in Schritt 2, **DATUM & LOCATION**, die **Location / Ort** oder tippe auf eine der letzten Locations der Band (aus ihren Gigs und Angeboten, die neueste zuerst) oder **Offen**, wähle **Eventdatum**, die Zeiten für **Start** und **Ende**, **Anzahl Sets** und **Min. pro Set** sowie die **Gästezahl (optional)**.",
             "Tippe auf **Weiter**. Schritt 3, **PRÜFEN & BESTÄTIGEN**, zeigt die Übersicht und die **Aufschlüsselung**. Öffne **Abrechnung, Rabatte, MwSt. & Anzahlung**, **Produktion & Anfahrt** oder **Mehrfachangebot & Bedingungen**, um nachzujustieren.",
-            "Tippe auf **Speichern & teilen**. Das Angebot bekommt seine Nummer (zum Beispiel Q-2026-0014) und das Teilen-Fenster öffnet sich, siehe [[share-a-quote]].",
+            "Tippe auf **Vorschau & senden**. Die **Vorschau** zeigt jede Seite des PDFs so, wie der Kunde sie bekommt. Tippe auf **An Kunden senden**, um das Angebot zu speichern und dem Kunden seinen Link mit dem PDF per E-Mail zu schicken, oder auf **Andere Wege**, um es zu speichern und einen Kanal zu wählen. Das Angebot bekommt seine Nummer (zum Beispiel Q-2026-0014), siehe [[share-a-quote]].",
           ],
         },
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
-        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit ✕ und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Zahlenfelder (Gäste, Sets, Minuten pro Set, Entfernung, Rabatt, Steuersatz und Musiker jeder Option) haben einen kleinen Pfeil nach unten, der eine Liste gängiger Werte öffnet. Du kannst trotzdem jede Zahl eintippen." },
+        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Tablet öffnet statt der Schritte einen Editor auf einem Bildschirm: fünf Karten (**Kunde & Event**, **Besetzung & Tarif**, **Datum & Location**, **Produktion & Anfahrt**, **Abrechnung & Bedingungen**) neben einer **Live-PDF**-Vorschau „So sieht es der Kunde“, in der Sprache des Kunden. **Ändern** auf den letzten beiden Karten öffnet ihre Einstellungen in einem Fenster. Die Kopfzeile zeigt, wie viele der 5 Karten fertig sind, und hat **Entwurf speichern**. Unten in der Vorschau findest du **Teilen** und **Angebot senden**." },
+            { devices: ["tablet"], text: "Ein Tablet öffnet statt der Schritte einen Editor auf einem Bildschirm: fünf Karten (**Kunde & Event**, **Besetzung & Tarif**, **Datum & Location**, **Produktion & Anfahrt**, **Abrechnung & Bedingungen**) neben einer **Live-PDF**-Vorschau „So sieht es der Kunde“, in der Sprache des Kunden. **Ändern** auf den letzten beiden Karten öffnet ihre Einstellungen in einem Fenster. Die Kopfzeile zeigt, wie viele der 5 Karten fertig sind, und hat **Entwurf speichern**. Unten in der Vorschau findest du **Teilen** und **Vorschau & senden**." },
             { devices: ["duoBook"], text: "Wie ein Buch aufgeklappt zeigen die Schritte 1 und 2 das Angebot live auf der anderen Seite, während du tippst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung füllt die Angebotsvorschau die obere Hälfte, das Formular mit seinen Buttons wandert in die untere Hälfte." },
             { devices: ["duoClosed"], text: "Auf einem zugeklappten Dual-Screen-Handy sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
@@ -184,7 +185,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in einem neuen Angebot auf ✕ (**Angebots-Assistent schließen**) oder **Abbrechen** oder nutze die Zurück-Geste des Systems.",
+            "Tippe in einem neuen Angebot auf :x: (**Angebots-Assistent schließen**) oder **Abbrechen** oder nutze die Zurück-Geste des Systems.",
             "Tippe bei **Dieses Angebot als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, **Weiter bearbeiten** führt zurück.",
             "Du findest den Entwurf unter **Entwürfe** auf Start (angezeigt als **Angebot · Entwurf**), im Bildschirm Angebote mit dem Tag **Entwurf** und an seinem Tag im Kalender.",
             "Tippe darauf und nutze **Teilen**, wenn er fertig zum Versenden ist.",
@@ -288,8 +289,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Teilen-Fenster: **Speichern & teilen** im Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin.",
-            "Warte auf die A4-Vorschau. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf ↻ (**PDF-Vorschau neu erstellen**).",
+            "Öffne das Teilen-Fenster: **Andere Wege** in der Vorschau des Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin.",
+            "Warte auf die A4-Vorschau. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
             "Wähle die **Sprache des Kunden**.",
             "Wähle unter **An Kunden senden**, wie der persönliche Link rausgeht: **WhatsApp**, **SMS**, **E-Mail** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
@@ -305,7 +306,7 @@ const business: AreaText = {
           rows: [
             { devices: ["phone", "tablet"], text: "In den Apps für Handy und Tablet öffnet **PDF öffnen** die Datei im Viewer des Geräts: dem systemeigenen PDF-Viewer. Von dort speicherst, teilst oder druckst du sie." },
             { devices: ["web"], text: "Am Computer heißt der Button **PDF herunterladen** und speichert die Datei auf deinem Rechner; ein Teilen-Menü des Systems gibt es nicht, deshalb lädt auch **PDF teilen** sie herunter." },
-            { devices: ["tablet"], text: "Der Tablet-Editor hat zusätzlich **Angebot senden**, das den Link sofort per E-Mail verschickt: siehe [[send-quote-by-email]]." },
+            { devices: ["tablet"], text: "Im Tablet-Editor steht **Vorschau & senden** unter dem Live-PDF; sein **An Kunden senden** schickt den Link sofort per E-Mail: siehe [[send-quote-by-email]]." },
           ],
         },
       ],
@@ -313,7 +314,7 @@ const business: AreaText = {
     {
       id: "send-quote-by-email",
       title: "Ein Angebot per E-Mail senden",
-      summary: "Schick dem Kunden seinen persönlichen Angebotslink mit dem PDF per E-Mail, aus dem Teilen-Fenster oder mit „Angebot senden“ auf einem Tablet.",
+      summary: "Schick dem Kunden seinen persönlichen Angebotslink mit dem PDF per E-Mail, aus dem Teilen-Fenster oder mit „An Kunden senden“, wenn du das Angebot erstellst.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Angebot per E-Mail", "Angebot senden", "Mail", "iPad senden"],
@@ -330,14 +331,14 @@ const business: AreaText = {
         },
         {
           type: "steps",
-          title: "Auf einem Tablet",
+          title: "Beim Erstellen des Angebots",
           items: [
-            "Füll den Editor aus, auch die E-Mail des Kunden.",
-            "Tippe unter dem Live-PDF auf **Angebot senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
+            "Füll das Angebot aus, samt E-Mail des Kunden.",
+            "Tippe auf **Vorschau & senden**, prüf das PDF und tippe dann auf **An Kunden senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Das Teilen-Fenster bestätigt mit „E-Mail an {email} gesendet“. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
-        { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden sagt dir **Angebot senden** Bescheid, und die anderen Wege bleiben verfügbar." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Teilen-Fenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
+        { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },
     {
@@ -1281,7 +1282,7 @@ const business: AreaText = {
             "Tippe unter **Neue Aufgabe** eine Aufgabe ein (zum Beispiel „In-Ears laden“).",
             "Wähle, wann sie **Fällig** ist: 14, 7, 3 oder 1 Tag vorher, **Am Termintag** oder 1 Tag danach.",
             "Tippe bei Bedarf auf **Pflicht**, um auf **Optional** umzustellen, und dann auf **Aufgabe hinzufügen**.",
-            "Wiederhole das für jede Aufgabe; mit ✕ entfernst du eine.",
+            "Wiederhole das für jede Aufgabe; mit :x: entfernst du eine.",
             "Tippe auf **Liste erstellen ({count} Aufgaben)**.",
           ],
         },

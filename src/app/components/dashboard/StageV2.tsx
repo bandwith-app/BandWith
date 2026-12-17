@@ -19,7 +19,7 @@ import { availableViews, type SongContent, type SongView } from '@/lib/songForma
 import type { TransportState } from '@/lib/liveTransport';
 import { songViewLabel } from '@/app/components/ui/SongViews';
 import { peekSecondsLeft } from '@/lib/followPeek';
-import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, type FollowTempo } from './StageFollow';
+import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -115,12 +115,14 @@ export const StageV2Strip: React.FC<{
   onStay?: () => void;
   onSetlist: () => void;
   onOptions?: () => void;
+  /** Leave Live: a small X beside Options (audit 12-15 C-11, Exit was only inside the Options sheet). */
+  onExit?: () => void;
   follow: FollowTempo;
   accent: string;
   /** Not connected: the pill's words (null online). */
   offline?: string | null;
   className?: string;
-}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const line = setlistLine(songs, index, skipped);
@@ -200,6 +202,22 @@ export const StageV2Strip: React.FC<{
           </button>
         ) : (
           onOptions && <OptionsButton onPress={onOptions} />
+        )}
+        {onExit && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              onExit();
+            }}
+            aria-label={t('Exit Live')}
+            // Not in a narrow strip (under 320 px, the closed Duo on its side): there the title needs the
+            // width (CI 12-16: "SUPERSTITIO / N"), and Exit Live stays in Options.
+            data-v2-strip-exit
+            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white @max-[320px]:hidden"
+          >
+            <X className="w-5 h-5" aria-hidden />
+          </button>
         )}
       </div>
       {offline && <OfflinePill text={offline} className="self-start -mt-1" />}
@@ -518,6 +536,7 @@ export interface OptionsSheetProps {
 export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const t = useT();
   const [anticipation, setAnticipation] = useChordAnticipation();
+  const [simple, setSimple] = useSimplifiedChords();
   const views: V2View[] = [...availableViews(p.song), ...(p.bigChords ? (['big'] as const) : [])];
   const viewLabel = (v: V2View) => (v === 'big' ? t('Big chords') : songViewLabel(v, t));
   const row = 'flex items-center justify-between gap-3 min-h-14 border-b border-white/10';
@@ -537,7 +556,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       zIndex={140}
       footer={
         <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
-          {t('Exit live')}
+          {t('Exit Live')}
         </button>
       }
     >
@@ -639,6 +658,15 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 ))}
               </span>
             </div>
+            <button type="button" role="switch" aria-checked={simple} onClick={() => setSimple(!simple)} className={cn(row, 'text-left')}>
+              <span className="flex flex-col">
+                <span className="bw-body">{t('Simplified chords')}</span>
+                <span className="bw-label-xs text-white/60" style={MONO}>
+                  {t('Hides passing chords, a beat or shorter')}
+                </span>
+              </span>
+              <Toggle on={simple} accent={p.accent} />
+            </button>
           </>
         )}
         <div className={row}>
@@ -656,7 +684,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             <span className="flex gap-2">
               {p.onClick && (
                 <button type="button" onClick={p.onClick} className="min-h-14 px-4 rounded-full bg-white/10 bw-label-xs" style={MONO}>
-                  {t('Click')}
+                  {t('Beat light')}
                 </button>
               )}
               {p.onCountIn && (

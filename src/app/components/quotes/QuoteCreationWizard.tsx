@@ -87,12 +87,16 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
 import { MiniNumber } from './MiniNumber';
+import { NumberPickButton } from '@/app/components/ui/NumberPicker';
 import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison } from './QuoteOptionsComparison';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
 import { clockRange } from '@/lib/clock';
 import { clientInstrument, lineupName } from '@/lib/clientText';
+
+/** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
+const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
 
 export interface QuoteBandMember {
   id: string;
@@ -109,6 +113,17 @@ export interface QuoteBandMember {
 const BandPricingModal = lazyLayer(() => import('./BandPricingModal').then(m => ({ default: m.BandPricingModal })));
 
 export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
+
+/** Likely values the number pickers offer (owner, Dec 15); any other value can still be typed. */
+export const QUOTE_PICK = {
+  sets: [1, 2, 3, 4, 5, 6, 7, 8],
+  guests: [25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750],
+  distance: [0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150],
+  discountPercent: [5, 10, 15, 20, 25, 30, 40, 50],
+  discountAmount: [50, 100, 150, 200, 250, 300, 500, 750, 1000],
+  taxRate: [0, 4, 5, 6, 6.625, 7, 8, 8.875, 10, 19, 20, 21, 22],
+  musicians: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+} as const;
 
 const STEPS = [
   { id: 'basics', get title() { return t('EVENT & LINEUP'); } },
@@ -261,21 +276,31 @@ const Segmented = <T extends string>({
 );
 
 /** Figma stepper card (Number of sets / Mins per set): Label/SM, − dot value +. */
-const StepperCard: React.FC<{ label: string; value: number; onDec: () => void; onInc: () => void; decDisabled?: boolean; incDisabled?: boolean }> = ({
-  label,
-  value,
-  onDec,
-  onInc,
-  decDisabled,
-  incDisabled,
-}) => {
+const StepperCard: React.FC<{
+  label: string;
+  value: number;
+  onDec: () => void;
+  onInc: () => void;
+  decDisabled?: boolean;
+  incDisabled?: boolean;
+  /** Tapping the value opens the number picker with these values. */
+  pick?: { options: readonly number[]; onPick: (value: number) => void; format?: (value: number) => string };
+}> = ({ label, value, onDec, onInc, decDisabled, incDisabled, pick }) => {
   const t = useT();
+  const dotSize = String(value).length > 2 ? 22 : 28;
   return (
   <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card min-w-0">
     <span className="bw-label-sm text-muted-foreground truncate">{label}</span>
-    <div className="flex items-center justify-between gap-2">
+    {/* gap-1 and a smaller 3-digit value: "− 120 +" fits the closed dual-screen phone's half-width card. */}
+    <div className="flex items-center justify-between gap-1">
       <IconButton size="sm" label={t('Decrease {label}', { label: label.toLowerCase() })} icon={<Minus />} onClick={onDec} disabled={decDisabled} />
-      <DotText text={value} size={28} label={`${label}: ${value}`} />
+      {pick ? (
+        <NumberPickButton label={label} value={value} options={pick.options} format={pick.format} onPick={pick.onPick} className="min-w-0 h-11 px-0 rounded-xl">
+          <DotText text={value} size={dotSize} label={`${label}: ${value}`} />
+        </NumberPickButton>
+      ) : (
+        <DotText text={value} size={dotSize} label={`${label}: ${value}`} />
+      )}
       <IconButton size="sm" variant="filled" label={t('Increase {label}', { label: label.toLowerCase() })} icon={<Plus />} onClick={onInc} disabled={incDisabled} />
     </div>
   </div>
@@ -2317,6 +2342,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
                   className="w-20 h-7 px-3 rounded-full bg-[var(--wizard-accent-fg)]/10 bw-body-sm font-medium outline-none placeholder:opacity-60"
                 />
+                <NumberPickButton
+                  size="sm"
+                  className="text-current hover:text-current"
+                  label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
+                  value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : null}
+                  options={QUOTE_PICK.distance}
+                  format={d => `${d} ${distanceUnit}`}
+                  onPick={d => handleManualDistanceChange(fromUnit(d, distanceUnit))}
+                />
               </label>
             )}
           </div>
@@ -2607,6 +2641,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           onInc={() => setNumberOfSets(Math.min(8, numberOfSets + 1))}
           decDisabled={numberOfSets <= 1}
           incDisabled={numberOfSets >= 8}
+          pick={{ options: QUOTE_PICK.sets, onPick: setNumberOfSets }}
         />
         <StepperCard
           label={t('Mins per set')}
@@ -2621,6 +2656,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           }}
           decDisabled={setDuration <= MOMENT_DURATION_OPTIONS[0]}
           incDisabled={setDurationIdx === MOMENT_DURATION_OPTIONS.length - 1 || setDuration >= MOMENT_DURATION_OPTIONS[MOMENT_DURATION_OPTIONS.length - 1]}
+          pick={{ options: MOMENT_DURATION_OPTIONS, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
         />
       </div>
 
@@ -2633,6 +2669,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         value={guestCount ?? ''}
         onChange={e => setGuestCount(e.target.value ? Math.max(0, parseInt(e.target.value)) : undefined)}
         placeholder="150"
+        trailing={<NumberPickButton label={t('Guest count')} value={guestCount} options={QUOTE_PICK.guests} onPick={setGuestCount} />}
       />
     </div>
   );
@@ -2705,6 +2742,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                 const v = Math.max(0, parseFloat(e.target.value) || 0);
                 setDiscountValue(discountType === 'percentage' ? Math.min(100, v) : v);
               }}
+              pick={
+                discountType === 'percentage'
+                  ? { options: QUOTE_PICK.discountPercent, onPick: setDiscountValue, format: v => `${v}%` }
+                  : { options: QUOTE_PICK.discountAmount, onPick: setDiscountValue, format: v => formatQuoteMoney(v, currencySymbol, intlLocale()) }
+              }
             />
           </div>
         )}
@@ -2726,6 +2768,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               max="50"
               value={vatRate}
               onChange={e => setCustomVatRate(Math.max(0, parseFloat(e.target.value) || 0))}
+              pick={{ options: QUOTE_PICK.taxRate, onPick: setCustomVatRate, format: v => `${v.toLocaleString(intlLocale())}%` }}
             />
           )}
         </div>
@@ -2903,6 +2946,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : ''}
               onChange={e => handleManualDistanceChange(e.target.value ? fromUnit(parseFloat(e.target.value), distanceUnit) : undefined)}
               placeholder="0"
+              pick={{ options: QUOTE_PICK.distance, onPick: d => handleManualDistanceChange(fromUnit(d, distanceUnit)), format: d => `${d} ${distanceUnit}` }}
             />
             <MiniNumber
               label={t('Travel fee')}
@@ -3573,6 +3617,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [step, laptopPose]);
   const composerOn = composerLayout.composer && !isEditing;
   const [quoteSheet, setQuoteSheet] = useState<null | 'production' | 'billing'>(null);
+  // Preview & send: the client's PDF, page by page, before the quote goes out.
+  const [sendPreviewOpen, setSendPreviewOpen] = useState(false);
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));
   const docLangPicked = useRef(false);
@@ -3748,6 +3794,27 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     icon: <X />,
     pane: true,
   });
+
+  const sendPreview = sendPreviewOpen ? (
+    <QuoteSendPreview
+      open
+      onClose={() => setSendPreviewOpen(false)}
+      quote={buildQuoteData()}
+      bandId={currentBandId ? String(currentBandId) : undefined}
+      bandName={selectedBand?.name || 'Band'}
+      settings={waitsForPricing ? null : pricingSettings}
+      lang={docLang}
+      busy={busy}
+      onSend={() => {
+        setSendPreviewOpen(false);
+        handleCreate(true, true);
+      }}
+      onShare={() => {
+        setSendPreviewOpen(false);
+        handleCreate(true);
+      }}
+    />
+  ) : null;
 
   if (isEditing) {
     const editActions = (
@@ -4121,10 +4188,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               icon={<Send className="w-5 h-5" />}
               loading={busy}
               disabled={!canSend}
-              onClick={() => handleCreate(true, true)}
+              onClick={() => setSendPreviewOpen(true)}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
             >
-              {t('Send quote')}
+              {t('Preview & send')}
             </PillButton>
           </div>
         }
@@ -4211,6 +4278,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         {quoteDesk}
         {pricingMissingBanner}
         {pendingOverlay('screen')}
+        {sendPreview}
       <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
@@ -4247,8 +4315,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
         {t('Back')}
       </PillButton>
-      <PillButton className="min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
-        {t('Save & share')}
+      <PillButton className="min-w-0" icon={<Send className="w-[18px] h-[18px]" />} loading={busy} onClick={() => setSendPreviewOpen(true)}>
+        {t('Preview & send')}
       </PillButton>
     </div>
   ) : (
@@ -4339,6 +4407,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </>,
       )}
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
+      {sendPreview}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"

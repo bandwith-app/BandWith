@@ -171,7 +171,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-follow-chord-readout]')).not.toBeNull();
     expect(sheet.getByRole('button', { name: 'Bigger text' })).toBeTruthy();
     expect(sheet.getByText('Transpose')).toBeTruthy();
-    fireEvent.click(sheet.getByRole('button', { name: 'Exit live' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Exit Live' }));
     expect(onClose).toHaveBeenCalled();
   });
 
