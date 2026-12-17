@@ -505,6 +505,21 @@ export const StageMode: React.FC<StageModeProps> = ({
     setTakeAsk(false);
     live?.takeLead?.();
   };
+  // The stage manager's Play on standby (Codex audit 12-17, 03 #1): sound to the mixer moves the
+  // band, so it takes the lead; asked first while someone leads, then the song plays.
+  const regiaLeadAsk = regia?.leadAsk ?? null;
+  const regiaAsks = regiaLeadAsk !== null && !!live?.canTakeLead && !!live.takeLead;
+  const regiaAsksNobody = regiaAsks && !live?.leaderHere;
+  // Nobody leads: nobody to ask about, the lead is taken at once (once per Play).
+  const takeLeadRef = useRef(live?.takeLead);
+  takeLeadRef.current = live?.takeLead;
+  useEffect(() => {
+    if (regiaAsksNobody) takeLeadRef.current?.();
+  }, [regiaAsksNobody]);
+  const cancelTake = () => {
+    setTakeAsk(false);
+    regia?.cancelLeadAsk();
+  };
   const runsForBand =
     !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
   const requestClose = () => {
@@ -1883,7 +1898,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
       </AnimatePresence>
       <ConfirmSheet
-        open={takeAsk}
+        open={takeAsk || (regiaAsks && !regiaAsksNobody)}
         title={t('Take the lead?')}
         body={
           live?.leaderName
@@ -1893,7 +1908,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         confirmLabel={t('Take the lead')}
         cancelLabel={t('Cancel')}
         onConfirm={takeLeadNow}
-        onCancel={() => setTakeAsk(false)}
+        onCancel={cancelTake}
       />
       {takenShown && (
         <div

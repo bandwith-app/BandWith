@@ -171,3 +171,34 @@ describe('Laptop pose: changes kept on this phone', () => {
     stage.remove();
   });
 });
+
+// Codex audit 12-17 (03 #6): in the laptop pose the floor wedge covers Stage mode's Take the lead.
+// An admin on standby had only the follow switch there: to lead they had to leave the pose.
+describe('Laptop pose: an admin on standby can take the lead from the wedge', () => {
+  const standby = (over: object = {}) => ({ ...follow(false), leaderHere: true, leaderName: 'Maya', canTakeLead: true, takeLead: vi.fn(), ...over });
+
+  it('someone leads: Take the lead asks first, then takes it', () => {
+    tabletop();
+    const f = standby();
+    render(<FloorWedgeMode songs={songs} lyricsOn follow={f} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Take the lead' }));
+    expect(f.takeLead).not.toHaveBeenCalled();
+    const sheet = screen.getByText('Maya leads now. They will be told, and the band follows you from this song.').closest('[role="dialog"]') as HTMLElement;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Take the lead' }));
+    expect(f.takeLead).toHaveBeenCalledTimes(1);
+  });
+
+  it('nobody leads: one tap, no question', () => {
+    tabletop();
+    const f = standby({ leaderHere: false, leaderSeen: false, leaderName: null });
+    render(<FloorWedgeMode songs={songs} lyricsOn follow={f} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Nobody is leading · Take the lead' }));
+    expect(f.takeLead).toHaveBeenCalledTimes(1);
+  });
+
+  it('a member has no Take the lead', () => {
+    tabletop();
+    render(<FloorWedgeMode songs={songs} lyricsOn follow={follow(false)} onClose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Take the lead/ })).toBeNull();
+  });
+});

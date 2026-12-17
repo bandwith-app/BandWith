@@ -1049,6 +1049,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     skipped: stageLive.skipped,
     select: stageLive.select,
     jumpTo: stageLive.jumpTo,
+    // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
+    leads: stageLive.isLeader,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
@@ -3739,6 +3741,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             bluetoothUnsigned: stageLive.bluetoothUnsigned,
             fixBluetooth: stageLive.fixBluetooth,
             onToggle: stageLive.setFollowing,
+            canTakeLead: stageLive.canTakeLead,
+            takeLead: stageLive.takeLead,
           }}
           onClose={() => setIsStageOpen(false)}
           exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
