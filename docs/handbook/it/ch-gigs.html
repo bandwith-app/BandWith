@@ -105,31 +105,26 @@
   <p class="steps-title">Avvio</p>
   <ol class="steps">
     <li><b class="ui">Create</b> (il + nella barra in basso) → <b class="ui">New gig</b>; oppure un giorno libero → <b class="ui">Gig</b>, o <b class="ui">Gig</b> sul calendario vuoto.</li>
-    <li>Si apre <b class="ui">Step 1 of 3 · Event &amp; lineup</b>. I tre segmenti in alto indicano il passo; toccandoli si torna a un passo già raggiunto.</li>
+    <li>Si apre <b class="ui">Step 1 of 2 · When &amp; where</b>. I due segmenti in alto indicano il passo; toccandoli si torna a un passo già raggiunto.</li>
   </ol>
-  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Passo 1: titolo, cliente, tipo di evento, formazione predefinita ed elenco musicisti.</figcaption></figure>
-  <p class="steps-title">Passo 1 · Event &amp; lineup</p>
+  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Passo 1: data, orari e luogo.</figcaption></figure>
+  <p class="steps-title">Passo 1 · When &amp; where</p>
   <ol class="steps">
-    <li><b class="ui">Event title</b>: se vuoto, l'app lo compone da tipo e cliente (es. "Wedding - Emma Parker"), o "Club Gig" senza cliente.</li>
-    <li><b class="ui">Client / promoter</b> (facoltativo).</li>
-    <li><b class="ui">Event type</b>, obbligatorio: <b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Private party</b>, <b class="ui">Festival</b>, <b class="ui">Club</b>, <b class="ui">Pub</b>, <b class="ui">Other</b>.</li>
-    <li><b class="ui">Lineup preset</b> (<b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b>, <b class="ui">Full band</b>) o spunta dei singoli musicisti; <b class="ui">Customize</b> apre l'elenco, <b class="ui">Done</b> lo chiude.</li>
-    <li>Compenso accanto a ogni nome, oppure <b class="ui">Fee to be discussed (TBD)</b>; un eventuale <b class="ui">Extra band fee / services</b> (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>). Poi <b class="ui">Next</b>.</li>
+    <li><b class="ui">Event date</b>: il calendario si apre senza giorno scelto; è l'unico campo richiesto dal passo, e <b class="ui">Next</b> senza data lo segnala. Il giorno scelto mostra quanti membri sono liberi (<a data-ref="free-slots-and-conflicts">disponibilità</a>).</li>
+    <li><b class="ui">Start time</b> e <b class="ui">End time</b> (all'inizio 8 PM e 11:30 PM); la durata compare accanto a <b class="ui">End time</b>.</li>
+    <li><b class="ui">Add</b> sotto <b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> per gli orari di convocazione.</li>
+    <li><b class="ui">Venue / location</b>: si cerca e si sceglie un risultato, oppure <b class="ui">TBD</b>, o uno dei luoghi recenti della band (da gig e preventivi, dal più recente), che compila anche indirizzo e città. Poi <b class="ui">Next</b>.</li>
   </ol>
-  <p class="steps-title">Passo 2 · Date &amp; venue</p>
+  <p class="steps-title">Passo 2 · Who’s playing</p>
   <ol class="steps">
-    <li><b class="ui">Venue / location</b>: cercare e scegliere un risultato, o un chip rapido <b class="ui">TBD</b>, <b class="ui">Main Stage</b>, <b class="ui">Private Venue</b>.</li>
-    <li><b class="ui">Event date</b>, unico campo obbligatorio del passo; il selettore mostra i membri liberi (<a data-ref="free-slots-and-conflicts">disponibilità</a>).</li>
-    <li><b class="ui">Start time</b> ed <b class="ui">End time</b> (iniziali 20:00 e 23:30); la durata appare accanto a <b class="ui">End time</b>.</li>
-    <li><b class="ui">Add</b> sotto <b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> per le convocazioni. Poi <b class="ui">Next</b>.</li>
-  </ol>
-  <p class="steps-title">Passo 3 · Review &amp; confirm</p>
-  <ol class="steps">
-    <li>Riepilogo (titolo, data e orari, locale, formazione); <b class="ui">Edit lineup</b> ed <b class="ui">Edit date &amp; venue</b> riportano indietro.</li>
-    <li><b class="ui">Setlist &amp; songs</b> (facoltativo): scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">costruire una scaletta</a>).</li>
+    <li>La formazione parte da quella abituale della band: quella dell'ultimo gig creato, altrimenti la formazione base. <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> o <b class="ui">Full band</b> sotto <b class="ui">Who’s playing</b>; <b class="ui">Customize</b> apre i musicisti, ciascuno con il compenso accanto al nome, <b class="ui">Done</b> li richiude (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>).</li>
+    <li>La scheda di riepilogo (titolo, data e orari, luogo, formazione); <b class="ui">Edit date &amp; venue</b> torna indietro.</li>
+    <li><b class="ui">Name, client &amp; type</b> (facoltativo): <b class="ui">Event title</b> (se vuoto l'app ne compone uno: "Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo, oppure "Club Gig"), <b class="ui">Client / promoter</b> ed <b class="ui">Event type</b> (all'inizio <b class="ui">Club</b>).</li>
+    <li><b class="ui">Fees</b> (facoltativo): <b class="ui">Fee to be discussed (TBD)</b>, oppure un <b class="ui">Extra band fee / services</b> che la band trattiene oltre ai compensi dei musicisti e che i membri non vedono.</li>
+    <li><b class="ui">Setlist &amp; songs</b> (facoltativo): una scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">creare una scaletta</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (facoltativo): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
     <li><b class="ui">Tasks &amp; band notes</b> (facoltativo): elenco da <b class="ui">Load a to-do list</b>, attività scritte e aggiunte con <b class="ui">Add</b>, <b class="ui">Band notes</b> con indicazioni.</li>
-    <li><b class="ui">Create gig</b>.</li>
+    <li>La riga sotto il riepilogo dice chi riceve una notifica e la richiesta di conferma, e che ogni musicista vede solo il proprio compenso. <b class="ui">Create gig</b>.</li>
   </ol>
   <p class="steps-title">Dopo Create gig</p>
   <ul>
@@ -139,8 +134,8 @@
     <li>Senza connessione il gig è salvato sul dispositivo: <b class="ui">Saved offline • Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Chiudendo la procedura dopo aver scritto qualcosa compare <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">bozze</a>).</aside>
-  <div class="devnote" data-devices="tablet">Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, al posto dei tre passi (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Al passo 1 la pagina sinistra mostra il gig come lo vedrà la band, aggiornato mentre si scrive; ai passi 2 e 3 a sinistra resta il calendario.</div>
+  <div class="devnote" data-devices="tablet">Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, al posto dei due passi (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Al passo 1 la pagina sinistra mostra il gig come lo vedrà la band, aggiornato mentre si scrive; al passo 2 a sinistra resta il calendario.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> è nella barra laterale, sotto l'orologio.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima il selettore brani aperto, poi propone di salvare la bozza.</div>
 
