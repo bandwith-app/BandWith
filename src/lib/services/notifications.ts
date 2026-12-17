@@ -1086,6 +1086,49 @@ const noticeDay = (date?: string): string => {
 };
 
 /**
+ * Who hears a member's answer: the band's active admins (not the member).
+ * The event's creator only when the band is unknown: a creator who handed the
+ * admin role on is a member now, refused by 194 (Codex audit 12-17 #6).
+ */
+const answerRecipients = async (bandId: string, eventId: string, memberUserId: string): Promise<string[]> => {
+  const ids = new Set<string>();
+  if (bandId) {
+    const { data: bandAdmins } = await supabase
+      .from('band_members')
+      .select('user_id')
+      .eq('band_id', bandId)
+      .eq('role', 'admin')
+      .eq('is_active', true);
+    (bandAdmins || []).forEach((a: any) => {
+      if (a.user_id && a.user_id !== memberUserId) ids.add(a.user_id);
+    });
+  } else if (eventId) {
+    const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+    if (ev?.created_by && ev.created_by !== memberUserId) ids.add(ev.created_by);
+  }
+  return Array.from(ids);
+};
+
+/** A member's Going (or Maybe) told to the band's admins (Codex audit 12-17: was the creator only). */
+export const notifyAdminsOfAnswer = async (
+  bandId: string,
+  eventId: string,
+  eventTitle: string,
+  eventType: string,
+  memberName: string,
+  memberUserId: string,
+  response: 'confirmed' | 'tentative',
+): Promise<{ error: Error | null }> => {
+  try {
+    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    if (recipients.length === 0) return { error: null };
+    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response);
+  } catch (error: any) {
+    return { error };
+  }
+};
+
+/**
  * UX audit B-13: a member can't make an invite they never accepted. Same type
  * as a dropout (the only one members may send admins, 071) with
  * data.response = 'declined': the label reads "Declined", not "Dropout alert",
@@ -1101,26 +1144,7 @@ export const notifyMemberDeclined = async (
   note?: string,
 ): Promise<{ error: Error | null }> => {
   try {
-    const adminUserIds = new Set<string>();
-    if (bandId) {
-      const { data: bandAdmins } = await supabase
-        .from('band_members')
-        .select('user_id')
-        .eq('band_id', bandId)
-        .eq('role', 'admin')
-        .eq('is_active', true);
-      (bandAdmins || []).forEach((a: any) => {
-        if (a.user_id && a.user_id !== memberUserId) adminUserIds.add(a.user_id);
-      });
-    }
-    // The gig's creator only when the band is unknown: a creator who handed the
-    // admin role on is a member now, and 194 refuses the whole insert for one
-    // such recipient, so the real admins heard nothing (Codex audit 12-17 #6).
-    if (eventId && !bandId) {
-      const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
-      if (ev?.created_by && ev.created_by !== memberUserId) adminUserIds.add(ev.created_by);
-    }
-    const recipients = Array.from(adminUserIds);
+    const recipients = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
 
     const day = noticeDay(eventDate);
@@ -1162,39 +1186,7 @@ export const notifyMemberDroppedOut = async (
   memberUserId: string
 ): Promise<{ error: Error | null }> => {
   try {
-    const adminUserIds = new Set<string>();
-
-    // 1. Fetch band admins
-    if (bandId) {
-      const { data: bandAdmins } = await supabase
-        .from('band_members')
-        .select('user_id')
-        .eq('band_id', bandId)
-        .eq('role', 'admin')
-        .eq('is_active', true);
-
-      (bandAdmins || []).forEach((a: any) => {
-        if (a.user_id && a.user_id !== memberUserId) {
-          adminUserIds.add(a.user_id);
-        }
-      });
-    }
-
-    // 2. The event's creator, only when the band is unknown (a former admin
-    // is refused by 194 and sank the whole insert: Codex audit 12-17 #6).
-    if (eventId && !bandId) {
-      const { data: ev } = await supabase
-        .from('events')
-        .select('created_by')
-        .eq('id', eventId)
-        .maybeSingle();
-
-      if (ev?.created_by && ev.created_by !== memberUserId) {
-        adminUserIds.add(ev.created_by);
-      }
-    }
-
-    const recipients = Array.from(adminUserIds);
+    const recipients = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
 
     const title = `${memberName} dropped out`;

@@ -92,8 +92,8 @@ export function notificationTarget(
   }
   // UX audit B-12: the lineup's copy of a payment opens the gig, never the
   // admins' finance card (a member would land on Home).
-  // A flagged payout opens the gig, where that musician's payout is.
-  if (d.kind === 'payout_flagged') return eventId ? { screen: 'event', eventId, gig: true } : { screen: 'finance' };
+  // A flagged or received payout opens the gig, where that musician's payout is.
+  if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return eventId ? { screen: 'event', eventId, gig: true } : { screen: 'finance' };
   if (kind.startsWith('payment_')) return isLineupPaymentNotice(kind, d) ? (eventId ? { screen: 'event', eventId, gig: true } : null) : { screen: 'finance' };
   if (kind === 'invite_received' || kind === 'band_invite') return { screen: 'invites' };
   if (kind === 'song_suggestion' || kind === 'song_suggestion_reviewed') {
@@ -145,8 +145,9 @@ export function notificationTargetLabel(target: NotificationTarget): string {
 export function isLineupPaymentNotice(type: string | undefined | null, data?: Record<string, unknown> | null): boolean {
   const kind = String(type || '');
   const d = data || {};
-  // 254: a musician's "my payout is missing" goes to the admins (Codex audit 12-17 #1).
-  if (d.kind === 'payout_flagged') return false;
+  // 254: a musician's "my payout is missing" and "Marta received $200" go to
+  // the admins (Codex audit 12-17 #1, 01 #6).
+  if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return false;
   return kind.startsWith('payment_') && !d.transaction_id && d.amount === undefined && !!(d.event_id || d.eventId);
 }
 

@@ -36,7 +36,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: (table: string) => chain(table) }, getSafeUser: async () => ({ data: { user: null } }) };
 });
 
-import { notifyMemberDeclined, notifyMemberDroppedOut } from '../notifications';
+import { notifyAdminsOfAnswer, notifyMemberDeclined, notifyMemberDroppedOut } from '../notifications';
 
 beforeEach(() => { db.saved = []; });
 
@@ -51,5 +51,20 @@ describe('a decline after an admin handover', () => {
     const r = await notifyMemberDroppedOut('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol');
     expect(r.error).toBeNull();
     expect(db.saved.map((n) => n.user_id)).toEqual(['bob']);
+  });
+});
+
+describe('a Going after an admin handover (Codex audit 12-17, follow-up of #6)', () => {
+  it('goes to the current admins, not to the former admin who created the gig', async () => {
+    const r = await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed');
+    expect(r.error).toBeNull();
+    expect(db.saved.map((n) => n.user_id)).toEqual(['bob']);
+    expect(db.saved[0].type).toBe('event_confirmed');
+  });
+
+  it('the app sends every Going through it', async () => {
+    const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
+    expect(src).not.toMatch(/notifyEventResponse\(\[/);
+    expect(src.match(/notifyAdminsOfAnswer\(/g)?.length).toBe(3);
   });
 });

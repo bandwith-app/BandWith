@@ -46,7 +46,7 @@ import {
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
-  notifyEventResponse,
+  notifyAdminsOfAnswer,
   notifyMemberDroppedOut,
   notifyMemberDeclined,
   declineNotice,
@@ -3886,13 +3886,9 @@ export default function AuthenticatedApp() {
       if (r.status === "confirmed") {
         // Already going: the admins were told the first time.
         if (r.previousStatus === "confirmed") return;
-        const { data: members } = await getEventMembers(r.eventId);
-        const ev = eventsRef.current.find((e) => e.eventId === r.eventId);
-        const creator = members?.find((m) => m.role === "admin" || m.user_id === ev?.createdBy);
-        if (creator?.user_id) {
-          // The event's own band: the active one may be another band.
-          await notifyEventResponse([creator.user_id], r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, "confirmed");
-        }
+        // The event's own band (the active one may be another band); its admins, not a
+        // former admin who created it (Codex audit 12-17).
+        await notifyAdminsOfAnswer(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, user.id, "confirmed");
       } else {
         // Already out: the admins were told the first time.
         if (r.previousStatus === "declined") return;
@@ -5524,10 +5520,8 @@ export default function AuthenticatedApp() {
                         user.id
                       );
                     } else if (changed) {
-                      const creatorId = notif?.data?.creator_id as string;
-                      if (creatorId && creatorId !== user.id) {
-                        await notifyEventResponse([creatorId], notif?.band_id || "", eventId, eventTitle, eventType, memberName, status);
-                      }
+                      // The band's admins, not only the creator (Codex audit 12-17).
+                      await notifyAdminsOfAnswer(notif?.band_id || "", eventId, eventTitle, eventType, memberName, user.id, "confirmed");
                     }
                     if (notificationId) await markNotificationAsRead(notificationId);
                     refetchNotifications?.();
@@ -5721,12 +5715,12 @@ export default function AuthenticatedApp() {
                 });
                 setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
 
-                const creatorId = rsvpNotification.data?.creator_id as string;
-                // Only a new answer is told (a second GOING sends nothing).
-                if (changed && creatorId && creatorId !== user.id) {
+                // Only a new answer is told (a second GOING sends nothing), to the band's
+                // admins (Codex audit 12-17: was the creator only, a former admin after a handover).
+                if (changed) {
                   const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  await notifyEventResponse([creatorId], rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, "confirmed");
+                  await notifyAdminsOfAnswer(rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, user.id, "confirmed");
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);

@@ -39,6 +39,17 @@ describe('a missing payout flagged by a musician (Codex audit 12-17 #1)', () => 
   });
 });
 
+describe("an admin's \"Marta received $200\" (254 payout_received, Codex audit 12-17 01 #6)", () => {
+  const received = { server: true, kind: 'payout_received', event_id: 'ev-1', user_id: 'u-2', band_id: 'b-1' };
+  it('is not the lineup\'s "The client paid" notice', () => {
+    expect(isLineupPaymentNotice('payment_received', received)).toBe(false);
+  });
+  it('is admin-only and opens the gig', () => {
+    expect(isAdminOnlyNotice('payment_received', received)).toBe(true);
+    expect(notificationTarget('payment_received', received)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+  });
+});
+
 describe('notificationTarget', () => {
   it('opens the event of a confirmed rehearsal', () => {
     const t = notificationTarget('rehearsal_poll_finalized', { event_id: 'ev-1', poll_id: 'p' });
