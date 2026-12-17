@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -40,15 +40,22 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * so marking the inbox read or a handover never hides one). My own requests
  * are not mine to answer. Its inbox card, read or not, gives the name; an
  * unread card puts it first. A failed lookup throws (the list stays).
+ *
+ * Re-review 12-17: expired rows are left out by the server, before the
+ * page limit, so they can't fill it; `skip` (put off or gone this session)
+ * pages on to the next ones. A request whose band has no name to show
+ * (band lookup failed, no inbox card) is never offered: Approve must say
+ * which band.
  */
-export async function loadJoinRequestCards(userId: string): Promise<JoinRequestCard[]> {
-  const { data, error } = await supabase
+export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
+  let q = supabase
     .from('band_join_requests')
     .select('id, band_id, accepted_email, expires_at')
     .eq('status', 'pending')
     .neq('user_id', userId)
-    .order('created_at', { ascending: true })
-    .limit(20);
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  if (skip.length) q = q.not('id', 'in', `(${skip.join(',')})`);
+  const { data, error } = await q.order('created_at', { ascending: true }).limit(20);
   if (error) throw error;
   const now = Date.now();
   const open = ((data ?? []) as OpenRequest[]).filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
@@ -72,7 +79,7 @@ export async function loadJoinRequestCards(userId: string): Promise<JoinRequestC
   }
   const bandName = new Map(((bands.data ?? []) as Array<{ id: string; name: string | null }>).map((b) => [b.id, b.name ?? '']));
 
-  const cards = open.map((r) => {
+  const all = open.map((r) => {
     const n = noteOf.get(r.id);
     const email = n?.data?.email || r.accepted_email || '';
     return {
@@ -86,6 +93,8 @@ export async function loadJoinRequestCards(userId: string): Promise<JoinRequestC
       },
     };
   });
+  const cards = all.filter((c) => c.card.bandName);
+  if (bands.error && cards.length < all.length) throw bands.error;
   // Stable: oldest first within unread, then within the rest.
   return [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card);
 }
@@ -97,9 +106,11 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
   const [busy, setBusy] = useState<'approve' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Put off or gone this session: the next load pages past them.
+  const skip = useRef<string[]>([]);
   const load = useCallback(() => {
     if (!userId) return;
-    void loadJoinRequestCards(userId).then(setCards).catch(() => {});
+    void loadJoinRequestCards(userId, skip.current).then(setCards).catch(() => {});
   }, [userId]);
 
   useEffect(() => {
@@ -115,6 +126,14 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
 
   const current = cards.find((c) => !later.includes(c.requestId));
 
+  /** This request is done for the session; the last one shown loads the next ones. */
+  const putAway = (requestId: string, remove: boolean) => {
+    skip.current = [...new Set([...skip.current, requestId])];
+    if (remove) setCards((list) => list.filter((c) => c.requestId !== requestId));
+    else setLater((l) => [...l, requestId]);
+    if (!cards.some((c) => c.requestId !== requestId && !later.includes(c.requestId))) load();
+  };
+
   const decide = async (approve: boolean) => {
     if (!current || busy) return;
     setBusy(approve ? 'approve' : 'decline');
@@ -127,11 +146,11 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
           : t('Request from {name} declined', { name: current.name }),
         approve ? 'success' : 'info',
       );
-      setCards((list) => list.filter((c) => c.requestId !== current.requestId));
+      putAway(current.requestId, true);
       onDecided?.(approve);
     } catch (e) {
       if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found')) {
-        setCards((list) => list.filter((c) => c.requestId !== current.requestId));
+        putAway(current.requestId, true);
         onToast?.(e.message, 'info');
       } else {
         setError(e instanceof InviteError ? e.message : t('We couldn’t answer the request. Try again.'));
@@ -171,7 +190,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
               variant="ghost"
               size="sm"
               icon={<X />}
-              onClick={() => setLater((l) => [...l, current.requestId])}
+              onClick={() => putAway(current.requestId, false)}
               className="text-sheet-foreground -mr-1 -mt-1"
             />
           </div>

@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const decide = vi.fn();
 type Row = Record<string, any>;
@@ -14,18 +14,42 @@ let requestRows: Row[] = [];
 let bandRows: Row[] = [];
 const pick = (r: Row, col: string) => (col.startsWith('data->>') ? r.data?.[col.slice(7)] : r[col]);
 
-// A small PostgREST: eq / neq / in filters on the rows (data->>key too).
+let bandsError: null | { message: string } = null;
+
+// A small PostgREST: eq / neq / in / not.in / or(is.null, gt) filters on
+// the rows (data->>key too), order + limit applied after the filters.
 function query(table: string) {
   const all = () => (table === 'notifications' ? notifRows : table === 'bands' ? bandRows : requestRows);
   const filters: Array<(r: Row) => boolean> = [];
-  const result = () => Promise.resolve({ data: all().filter((r) => filters.every((f) => f(r))), error: null });
+  let orderBy: string | null = null;
+  let max = Infinity;
+  const result = () => {
+    if (table === 'bands' && bandsError) return Promise.resolve({ data: null, error: bandsError });
+    let rows = all().filter((r) => filters.every((f) => f(r)));
+    if (orderBy) rows = [...rows].sort((a, b) => String(a[orderBy!]).localeCompare(String(b[orderBy!])));
+    return Promise.resolve({ data: rows.slice(0, max), error: null });
+  };
+  const orPart = (r: Row, part: string) => {
+    const [col, op, ...rest] = part.split('.');
+    const v = rest.join('.');
+    if (op === 'is' && v === 'null') return r[col] == null;
+    if (op === 'gt') return r[col] != null && new Date(r[col]).getTime() > new Date(v).getTime();
+    throw new Error(`mock: ${part}`);
+  };
   const q: any = {
     select: () => q,
     eq: (c: string, v: unknown) => (filters.push((r) => pick(r, c) === v), q),
     neq: (c: string, v: unknown) => (filters.push((r) => pick(r, c) !== v), q),
     in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(pick(r, c))), q),
-    order: () => q,
-    limit: () => result(),
+    not: (c: string, op: string, v: string) => {
+      if (op !== 'in') throw new Error(`mock: not.${op}`);
+      const vs = v.replace(/^\(|\)$/g, '').split(',');
+      filters.push((r) => !vs.includes(String(pick(r, c))));
+      return q;
+    },
+    or: (expr: string) => (filters.push((r) => expr.split(',').some((part) => orPart(r, part))), q),
+    order: (c: string) => ((orderBy = c), q),
+    limit: (n: number) => ((max = n), q),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => result().then(res, rej),
   };
   return q;
@@ -46,6 +70,7 @@ describe('join requests for admins (E-14)', () => {
     notifRows = [{ id: 'n1', user_id: 'admin-1', type: 'system', read: false, data: { kind: 'join_request', request_id: 'r1', name: 'Sam O.', email: 'x7k2pq9w@privaterelay.appleid.com', band_name: 'Velvet Static' } }];
     requestRows = [{ id: 'r1', band_id: 'b1', user_id: 'sam', accepted_email: 'x7k2pq9w@privaterelay.appleid.com', status: 'pending', expires_at: null, created_at: '2026-12-16T10:00:00Z' }];
     bandRows = [{ id: 'b1', name: 'Velvet Static' }];
+    bandsError = null;
   });
 
   it('shows who wants in and with which email; Approve lets them in', async () => {
@@ -119,5 +144,67 @@ describe('join requests for admins (E-14)', () => {
     render(<JoinRequestsPrompt userId="admin-1" />);
     await settle();
     expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
+  });
+
+  // Codex re-review 12-17 (#700) M8: expired rows must not fill the page.
+  it('20 expired requests still pending do not hide a fresh one', async () => {
+    const expired = Array.from({ length: 20 }, (_, i) => ({
+      id: `old${i}`, band_id: 'b1', user_id: `u${i}`, accepted_email: `old${i}@example.com`, status: 'pending',
+      expires_at: '2026-01-01T00:00:00Z', created_at: `2026-01-0${(i % 9) + 1}T00:00:00Z`,
+    }));
+    requestRows = [...expired, ...requestRows];
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
+  });
+
+  it('past the first page: once every card shown is put off, the next ones come', async () => {
+    notifRows = [];
+    requestRows = Array.from({ length: 21 }, (_, i) => ({
+      id: `r${String(i).padStart(2, '0')}`, band_id: 'b1', user_id: `u${i}`, accepted_email: `p${String(i).padStart(2, '0')}@example.com`,
+      status: 'pending', expires_at: null, created_at: `2026-12-16T10:${String(i).padStart(2, '0')}:00Z`,
+    }));
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    for (let i = 0; i < 20; i++) {
+      // The card on its way out is still in the page while the next comes in.
+      const heading = screen.getByRole('heading', { name: `p${String(i).padStart(2, '0')}@example.com wants to join Velvet Static` });
+      fireEvent.click(within(heading.closest('section')!).getByRole('button', { name: 'Decide later' }));
+      await settle();
+    }
+    expect(screen.getByRole('heading', { name: 'p20@example.com wants to join Velvet Static' })).toBeTruthy();
+  });
+
+  // Codex re-review 12-17 (#700) item 5: never Approve without the band.
+  it('no band name (lookup failed, no card): no card to approve', async () => {
+    notifRows = [];
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('the inbox card names the band when the band lookup fails', async () => {
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
+  });
+
+  it('a request whose invite is gone does not come straight back in this session', async () => {
+    const { InviteError } = await import('@/lib/services/invitations');
+    decide.mockRejectedValue(new InviteError('invite_not_found', 'This invite is no longer valid.'));
+    render(<JoinRequestsPrompt userId="admin-1" onToast={vi.fn()} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    await act(async () => { window.dispatchEvent(new Event('bw:refresh-invites')); });
+    await settle();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+    // And it stays gone after the exit animation (a reload would bring it back).
+    await act(async () => { window.dispatchEvent(new Event('bw:refresh-invites')); });
+    await settle();
+    expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull();
   });
 });

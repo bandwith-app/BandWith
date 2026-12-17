@@ -14,6 +14,10 @@ const db = vi.hoisted(() => ({
   steps: [] as string[],
   removeErrors: [] as Array<null | { message: string }>,
   removeThrows: false,
+  // Re-review 12-17: Storage's delete policy refusing returns no error and
+  // an empty list; `stored` says whether the object is still there.
+  refuse: false,
+  stored: true,
   rowDelete: { data: [{ id: 'f1' }] as unknown[] | null, error: null as null | { message: string } },
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
@@ -46,8 +50,11 @@ vi.mock('../../supabase', () => {
             db.removed.push(paths);
             if (db.removeThrows) throw new TypeError('Failed to fetch');
             const error = db.removeErrors.length ? db.removeErrors.shift()! : null;
-            return error ? { data: null, error } : { data: [{ name: paths[0] }], error: null };
+            if (error) return { data: null, error };
+            return db.refuse ? { data: [], error: null } : { data: [{ name: paths[0] }], error: null };
           },
+          info: async () =>
+            db.stored ? { data: { name: 'x' }, error: null } : { data: null, error: { message: 'Object not found', statusCode: '404' } },
           createSignedUrl: async () => ({ data: { signedUrl: 'https://signed.example/x' }, error: null }),
         }),
       },
@@ -61,7 +68,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 
 beforeEach(() => {
   Object.assign(db, {
-    insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false,
+    insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -145,5 +152,28 @@ describe('band files service (D-20)', () => {
     expect(r.error).toBeTruthy();
     expect(db.removed.length).toBe(2);
     expect(db.removed[1][0]).toBe(db.uploaded[0]);
+  });
+
+  // Codex re-review 12-17 (#700): an empty deletion list is not a deletion.
+  it('delete: Storage refusing silently (nothing deleted, file still there) keeps the row', async () => {
+    db.refuse = true;
+    const r = await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' });
+    expect(r.error).toBeTruthy();
+    expect(db.steps).toEqual(['object']);
+  });
+
+  it('delete: nothing deleted because the file is already gone finishes the delete', async () => {
+    db.refuse = true;
+    db.stored = false;
+    expect(await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).toEqual({ error: null });
+    expect(db.steps).toEqual(['object', 'row']);
+  });
+
+  it('upload rollback: a silent refusal is tried again', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'new row violates row-level security policy' };
+    db.refuse = true;
+    expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    expect(db.removed.length).toBe(2);
   });
 });

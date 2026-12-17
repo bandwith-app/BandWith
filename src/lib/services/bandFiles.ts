@@ -113,13 +113,32 @@ export async function renameBandFile(fileId: string, name: string): Promise<{ er
   return (data as unknown[] | null)?.length ? { error: null } : { error: 'not allowed' };
 }
 
-/** The stored file removed: null, or why not (Storage's error, or a failed request). */
+/**
+ * The stored file removed: null, or why not (Storage's error, or a failed
+ * request). Re-review 12-17: Storage's delete policy refusing answers no
+ * error and an empty list, so the list must name the file, or the file must
+ * be gone already (as songFiles' sweep checks).
+ */
 async function removeStored(path: string): Promise<string | null> {
   try {
-    const { error } = await supabase.storage.from(BAND_FILES_BUCKET).remove([path]);
-    return error ? error.message || 'not removed' : null;
+    const { data, error } = await supabase.storage.from(BAND_FILES_BUCKET).remove([path]);
+    if (error) return error.message || 'not removed';
+    if (Array.isArray(data) && (data as Array<{ name?: unknown }>).some((o) => o?.name === path)) return null;
+    return (await stillStored(path)) ? 'not removed' : null;
   } catch (e) {
     return e instanceof Error && e.message ? e.message : 'not removed';
+  }
+}
+
+/** Whether the file is still in the bucket; true when it can't be told. */
+async function stillStored(path: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.storage.from(BAND_FILES_BUCKET).info(path);
+    if (data) return true;
+    const e = error as { statusCode?: unknown; status?: unknown; message?: unknown } | null;
+    return !(e && (String(e.statusCode ?? e.status ?? '') === '404' || /not found/i.test(String(e.message ?? ''))));
+  } catch {
+    return true;
   }
 }
 
