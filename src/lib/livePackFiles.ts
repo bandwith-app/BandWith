@@ -16,9 +16,10 @@ const fs = () => import('@capacitor/filesystem');
 export const packFilesAvailable = () => Capacitor.isNativePlatform();
 
 /** Where a file goes: live-pack/<user>/<file id>-<name>. */
+export const packFilePath = (userId: string, file: Pick<LivePackFile, 'id' | 'name'>) => `${DIR}/${userId}/${file.id}-${safeName(file.name || 'file')}`;
 const locOf = async (userId: string, file: Pick<LivePackFile, 'id' | 'name'>) => {
   const { Directory } = await fs();
-  return { path: `${DIR}/${userId}/${file.id}-${safeName(file.name || 'file')}`, directory: Directory.LibraryNoCloud as string };
+  return { path: packFilePath(userId, file), directory: Directory.LibraryNoCloud as string };
 };
 
 /** The file is on the device (its size > 0). */
