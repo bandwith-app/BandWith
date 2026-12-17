@@ -98,6 +98,8 @@
 -- 255 (audit 12-15 D-20: the band's shared files; a line of its rename trigger, and the table),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
+-- 262 (Codex audit 12-17, 01 #7: no function, 090's trigger re-created with 254's payout kinds left out
+-- of the translator, read with pg_get_triggerdef),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -350,7 +352,8 @@ source(m, pr) AS (VALUES
   ('257', '#641'),
   ('258', '#671'),
   ('252', '#634'),
-  ('256', '#639')
+  ('256', '#639'),
+  ('262', '#691')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -668,7 +671,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_decide_join_request')
           AND to_regclass('public.band_join_requests') IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_beta_gate' AND tg.tgrelid = to_regclass('auth.users')),
-          'table band_join_requests, functions bw_request_join_with_invite + bw_decide_join_request, trigger bw_beta_gate gone')
+          'table band_join_requests, functions bw_request_join_with_invite + bw_decide_join_request, trigger bw_beta_gate gone'),
+  -- 262 (Codex audit 12-17, 01 #7): 254's payout notices keep their own words.
+  ('262', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0),
+          'trigger bw_notifications_server_text leaves out payout_sent / payout_received')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
