@@ -57,7 +57,7 @@ import { useT } from '@/lib/i18n';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { uuidToNumericId } from '@/lib/numericId';
-import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, type StatusPart } from '@/lib/assetStatus';
+import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 
 interface NotificationGroup {
@@ -429,23 +429,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     documents: entityCounts?.documents ?? 0,
     templates: entityCounts?.templates ?? 0,
   });
-  const partText = (p: StatusPart): string => {
-    const n = p.count ?? 0;
-    switch (p.key) {
-      case 'ready': return t('{count} ready', { count: n });
-      case 'allReady': return t('All ready');
-      case 'learning': return t('{count} learning', { count: n });
-      case 'repair': return t('{count} in repair', { count: n });
-      case 'missing': return t('{count} missing', { count: n });
-      case 'toSign': return t('{count} to sign', { count: n });
-      case 'drafts': return n === 1 ? t('1 draft') : t('{count} drafts', { count: n });
-      case 'overdue': return t('{count} overdue', { count: n });
-      case 'due': return t('{count} due this week', { count: n });
-      case 'allGood': return t('All in order');
-      case 'nothingToSign': return t('Nothing to sign');
-      case 'nothingDue': return t('Nothing due this week');
-    }
-  };
+  const partText = statusPartText;
   const assetShortcuts = isAdmin
     ? allAssetShortcuts
     : allAssetShortcuts.filter((item) => item.id !== 'DOCUMENTS');
@@ -928,12 +912,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             className="w-10 h-10 border-[1.5px] border-black/15 bw-label-md"
                           />
                           <span className="flex flex-col min-w-0 flex-1 gap-0.5">
-                            <span className="flex items-center gap-1.5 bw-label-xs">
-                              {!isActive && (
-                                <span aria-hidden className="w-2 h-2 rounded-full bg-accent shrink-0" />
-                              )}
-                              {b.role === 'ADMIN' ? t('Admin') : t('Member')}
-                            </span>
+                            {/* E-10: the role in words, no dot (it meant "not active" here, "member" elsewhere). */}
+                            <span className="bw-label-xs">{b.role === 'ADMIN' ? t('Admin') : t('Member')}</span>
                             <span className="bw-h3 truncate">{b.name}</span>
                             <span
                               className={cn(
@@ -976,7 +956,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
             {/* ═══ 3. BAND ASSETS & WORKFLOWS ═══ (a band's: none of it with no band) */}
             {!isSolo && (<>
-            <h2 className="bw-label-md text-foreground">{t('Band assets & workflows')}</h2>
+            <h2 className="bw-label-md text-foreground">{t('Band tools')}</h2>
 
             <div className="grid grid-cols-2 gap-3">
               {assetShortcuts.map((item, index) => {

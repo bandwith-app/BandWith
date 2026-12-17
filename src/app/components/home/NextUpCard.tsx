@@ -106,7 +106,7 @@ export const NextUpCard: React.FC<{
   const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
   const btn =
     'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]';
-  const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Solo gig') : kind === 'quote' ? t('Quote') : t('Gig');
+  const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Personal') : kind === 'quote' ? t('Quote') : t('Gig');
   // A tap anywhere on the card opens the event (Live and Directions keep theirs).
   const card = useCardOpen(onOpen);
 
@@ -224,7 +224,7 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
     <div className="rounded-[32px] border-[1.5px] border-dashed border-foreground/30 p-5 flex flex-col gap-4" data-testid="next-up-empty">
       <div className="flex flex-col gap-1">
         <span className={ROW_TITLE}>{t('No upcoming dates')}</span>
-        <span className="bw-body-sm text-muted-foreground">{t('Add the next gig, or put a date on hold while you talk to the client.')}</span>
+        <span className="bw-body-sm text-muted-foreground">{t('Add the next gig, or send a quote: members are asked to keep the date free while you wait for the client.')}</span>
       </div>
       <div className="flex flex-wrap gap-3">
         {onNewGig && (
@@ -242,7 +242,8 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
             onClick={onDateOnHold}
             className="min-h-12 px-5 rounded-full border-[1.5px] border-foreground/40 bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform"
           >
-            {t('Date on hold')}
+            {/* A-8: it opens the quote wizard, so it says so. */}
+            {t('New quote')}
           </button>
         )}
       </div>

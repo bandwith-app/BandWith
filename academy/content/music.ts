@@ -38,8 +38,8 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the Repertoire",
           items: [
-            "On Home, tap the **Repertoire** tile under **Quick Actions**.",
-            "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band assets & workflows**.",
+            "On Home, tap the **Repertoire** tile under **Band tools**.",
+            "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band tools**.",
           ],
         },
         {
@@ -2311,25 +2311,25 @@ const music: AreaModule = {
   shots: [
     {
       id: "music-repertoire",
-      how: "Open the web demo. On Home, tap Repertoire under Quick Actions. Stay on Songs, with the first songs showing.",
+      how: "Open the web demo. On Home, tap Repertoire under Band tools. Stay on Songs, with the first songs showing.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "music-reader",
-      how: "Home › Quick Actions › Repertoire. Tap the Harbor Lights row, then tap Practice. Switch to the Lyrics & chords tab.",
+      how: "Home › Band tools › Repertoire. Tap the Harbor Lights row, then tap Practice. Switch to the Lyrics & chords tab.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "music-suggestions",
-      how: "Home › Quick Actions › Repertoire. Tap Suggestions from members, then tap the Paper Boats lyrics correction. Leave Changes selected.",
+      how: "Home › Band tools › Repertoire. Tap Suggestions from members, then tap the Paper Boats lyrics correction. Leave Changes selected.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "music-setlist-editor",
-      how: "Home › Quick Actions › Repertoire. Tap Setlists, open Rooftop set and scroll to Add songs to Set 1, so Set 1 ends and Set 2 starts with its own Add songs.",
+      how: "Home › Band tools › Repertoire. Tap Setlists, open Rooftop set and scroll to Add songs to Set 1, so Set 1 ends and Set 2 starts with its own Add songs.",
       role: "admin",
       viewport: "tablet",
     },

@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire il Repertorio",
           items: [
-            "Nella Home, tocca il riquadro **Repertorio** sotto **Azioni rapide**.",
-            "Oppure tocca il tuo avatar in alto (**Apri profilo e account**) e tocca **Repertorio** sotto **Risorse e flussi della band**.",
+            "Nella Home, tocca il riquadro **Repertorio** sotto **Strumenti della band**.",
+            "Oppure tocca il tuo avatar in alto (**Apri profilo e account**) e tocca **Repertorio** sotto **Strumenti della band**.",
           ],
         },
         {

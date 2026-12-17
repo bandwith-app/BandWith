@@ -3,6 +3,7 @@ import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { listBandInvitations } from '@/lib/services/invitations';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -36,6 +37,26 @@ export interface GetStartedStep {
   key: 'songs' | 'band' | 'date';
   done: boolean;
   onGo: () => void;
+  /** 'band': invites sent that nobody has accepted yet (A-6). */
+  waiting?: number;
+}
+
+/** Invites the band sent that wait for an answer (admins; null while unknown or not asked). */
+export function useWaitingInvites(bandId: string | null | undefined, enabled: boolean): number | null {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!bandId || !enabled) return;
+    let alive = true;
+    listBandInvitations(bandId)
+      .then(({ invites }) => {
+        if (alive) setCount(invites.filter((i) => i.status === 'waiting').length);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [bandId, enabled]);
+  return enabled ? count : null;
 }
 
 /** One step: a tap anywhere on an open step does what its button says. */
@@ -86,7 +107,7 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
   const copy: Record<GetStartedStep['key'], { title: string; hint: string; action: string }> = {
     songs: { title: t('Add your songs'), hint: t('Import a list or start with 5 songs'), action: t('Add songs') },
     band: { title: t('Invite the band'), hint: t('Send the band code or an email'), action: t('Invite') },
-    date: { title: t('Add your first date'), hint: t('A gig, a rehearsal or a date on hold'), action: t('New gig') },
+    date: { title: t('Add your first date'), hint: t('A gig or a rehearsal'), action: t('New gig') },
   };
   return (
     <section className="flex flex-col gap-3" aria-label={t('Get started')} data-testid="get-started">
@@ -95,8 +116,16 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
       </HomeLabel>
       <ol className="rounded-[24px] bg-card overflow-hidden divide-y divide-border">
         {steps.map((s, i) => {
-          const c = copy[s.key];
-          const lime = s.key === firstOpen;
+          // A-6: invites already out: say so, and "Invite more" is the quiet button.
+          const c =
+            s.key === 'band' && !s.done && (s.waiting ?? 0) > 0
+              ? {
+                  ...copy.band,
+                  hint: s.waiting === 1 ? t('1 invite sent · waiting for them to join') : t('{count} invites sent · waiting for them to join', { count: s.waiting ?? 0 }),
+                  action: t('Invite more'),
+                }
+              : copy[s.key];
+          const lime = s.key === firstOpen && !(s.key === 'band' && (s.waiting ?? 0) > 0);
           return <StepRow key={s.key} step={s} index={i} lime={lime} copy={c} />;
         })}
       </ol>

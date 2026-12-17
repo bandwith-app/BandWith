@@ -118,7 +118,7 @@ async function openCreateBand(app: App): Promise<Locator> {
     await app.page.getByRole('button', { name: new RegExp(app.t('Switch band')) }).first().click();
     const switcher = app.page.getByRole('dialog', { name: app.t('Your bands') });
     await expect(switcher).toBeVisible();
-    add = switcher.getByRole('button', { name: app.t('Create band') });
+    add = switcher.getByRole('button', { name: app.t('New band') });
   }
   await add.focus();
   await app.page.keyboard.press('Enter');

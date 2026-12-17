@@ -291,3 +291,24 @@ describe('web checkout prices (E-5)', () => {
     expect(labels).toEqual(expect.arrayContaining(['Monthly', 'Yearly']));
   });
 });
+
+// UX audit 12-15 E-3: someone who pays but is no longer an admin kept being charged with no way
+// to stop it in the app: every store control was for admins only.
+describe('Plan: the payer manages the subscription, admin or not', () => {
+  it('a member who pays through the App Store gets Manage subscription, and nothing to buy', async () => {
+    h.ent = { plan: 'pro', isAdmin: false, isPayer: true, source: 'apple', enforced: true, checkout: true };
+    render(<PlanSection />);
+    const row = manageRow();
+    expect(row).not.toBeNull();
+    expect(row).toHaveTextContent('Manage subscription');
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    fireEvent.click(row!);
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalledWith('apple'));
+  });
+
+  it('a member who does not pay gets no store controls', () => {
+    h.ent = { plan: 'pro', isAdmin: false, isPayer: false, source: 'apple', enforced: true, checkout: true };
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
+  });
+});

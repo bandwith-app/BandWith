@@ -68,6 +68,18 @@ describe('PlanLimitSheet: upgrade nudges', () => {
     expect(buttons()).toEqual(['OK']);
   });
 
+  // UX audit 12-15 E-4: "ask your band admin" with no name and no way to reach them.
+  it('a member is told who the admin is and can message them', async () => {
+    current = ent({ isAdmin: false });
+    const onMessageAdmin = vi.fn();
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} admin={{ userId: 'u-alex', name: 'Alex Kim' }} onMessageAdmin={onMessageAdmin} />);
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(screen.getByText('Your band’s plan has no room for this. Alex Kim, the admin, looks after the plan.')).toBeTruthy();
+    expect(buttons()).toEqual(['Message Alex Kim', 'OK']);
+    fireEvent.click(screen.getByRole('button', { name: 'Message Alex Kim' }));
+    expect(onMessageAdmin).toHaveBeenCalledWith('u-alex');
+  });
+
   it('heads-up after the month’s last client event: says when the next one opens', async () => {
     current = ent({ checkout: true });
     render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);

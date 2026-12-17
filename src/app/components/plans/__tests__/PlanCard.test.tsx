@@ -64,7 +64,7 @@ describe('PlanCard', () => {
   it('a member sees the plan only: no Upgrade, the admin looks after it', () => {
     h.ent = ent({ isAdmin: false });
     render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={vi.fn()} />);
-    expect(card()).toHaveTextContent('Your band admin looks after the plan.');
+    expect(card()).toHaveTextContent('Your admin manages the plan; you never pay for the band.');
     expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
   });
 
