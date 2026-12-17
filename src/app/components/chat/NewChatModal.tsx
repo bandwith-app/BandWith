@@ -18,6 +18,7 @@ import type { Event } from '@/lib/services/events';
 import { personName, personFirstName, personInitials } from '@/lib/personName';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT, intlLocale } from '@/lib/i18n';
+import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
 
@@ -46,7 +47,8 @@ type ChatTypeOption = 'direct' | 'band' | 'event';
 export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreated }) => {
   const t = useT();
   const drag = useSheetDrag(onClose);
-  const [chatType, setChatType] = useState<ChatTypeOption>('direct');
+  // The band chat first: the one everyone on the roster shares (B-1).
+  const [chatType, setChatType] = useState<ChatTypeOption>('band');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -106,7 +108,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
           setAllMembers(allMembersArrays.flat());
           
           const eventsPromises = bandsData.map(async (band) => {
-            const { data: events } = await getEvents(band.id);
+            // Band events only: a personal event has no chat (B-4).
+            const { data: events } = await getEvents(band.id, { includePersonal: false });
             const isUserAdminInBand = band.user_role === 'admin';
 
             // Members can ONLY text in events they're participating in. Admins can access all band events.
@@ -161,6 +164,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
     );
   }, [allEvents, searchQuery]);
 
+  // B-4: upcoming first (soonest on top), the past behind "Past events".
+  const [showPastEvents, setShowPastEvents] = useState(false);
+  const eventGroups = useMemo(() => {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return chatEventGroups(filteredEvents, today);
+  }, [filteredEvents]);
+
   const getInitials = (name?: string, fallback?: string) => {
     if (name) {
       return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
@@ -193,6 +204,15 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
       setSelectedMember(null);
       setSelectedBandChat(null);
     }
+  };
+
+  /** The BAND tab, with the band picked when there is only one (B-5). */
+  const openBandTab = () => {
+    setChatType('band');
+    setSearchQuery('');
+    setSelectedMember(null);
+    setSelectedEvent(null);
+    setSelectedBandChat(allBands.length === 1 ? allBands[0] : null);
   };
 
   const handleCreateChat = async () => {
@@ -336,7 +356,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                   setSearchQuery('');
                 }}
                 className={cn(
-                  "h-7 px-3 rounded-full bw-label-sm whitespace-nowrap transition-colors cursor-pointer",
+                  "min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap transition-colors cursor-pointer",
                   chatType === type
                     ? "bg-surface-inverse text-surface-inverse-foreground"
                     : "border border-foreground/85 text-foreground hover:bg-foreground/[0.08]"
@@ -454,15 +474,24 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
                     
-                    {filteredMembers.length === 0 ? (
-                      <div className="text-center py-12 flex flex-col items-center gap-1.5">
-                        <p className="bw-label-md text-foreground/85">{t('NO ADMINS AVAILABLE')}</p>
-                        <p className="bw-body-sm text-foreground/60">{t('Direct messaging is restricted to band admins.')}</p>
-                      </div>
-                    ) : !canMessageAnyMember && (
-                      <p className="bw-body-sm text-foreground/85">
-                        {t('Direct messages are limited to band admins.')}
+                    {filteredMembers.length === 0 && searchQuery.trim() ? (
+                      <p className="text-center py-12 bw-body-md text-foreground/85">
+                        {t('No one matches "{query}".', { query: searchQuery.trim() })}
                       </p>
+                    ) : filteredMembers.length === 0 && canMessageAnyMember ? (
+                      <p className="text-center py-12 bw-body-md text-foreground/85">
+                        {t('No one else is in your bands yet.')}
+                      </p>
+                    ) : !canMessageAnyMember && (
+                      // B-5: what a member can do, not "you can't".
+                      <div className={cn('flex flex-col gap-3', filteredMembers.length === 0 && 'py-8 items-center text-center')}>
+                        <p className="bw-body-sm text-foreground/85">
+                          {t("You can message your band's admins directly. To reach another member, write in the band chat.")}
+                        </p>
+                        <PillButton variant="outline" size="sm" fullWidth={false} onClick={openBandTab}>
+                          {t('Open band chat')}
+                        </PillButton>
+                      </div>
                     )}
                   </div>
                 )}
@@ -509,7 +538,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                 {/* EVENT TAB */}
                 {chatType === 'event' && (
                   <div className="flex flex-col gap-2">
-                    {filteredEvents.map(event => {
+                    {[...eventGroups.upcoming, ...(showPastEvents || searchQuery.trim() ? eventGroups.past : [])].map(event => {
                       const isSelected = selectedEvent?.id === event.id;
                       const startOfToday = new Date();
                       startOfToday.setHours(0, 0, 0, 0);
@@ -543,6 +572,11 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
 
+                    {eventGroups.past.length > 0 && !showPastEvents && !searchQuery.trim() && (
+                      <PillButton variant="ghost" size="sm" onClick={() => setShowPastEvents(true)}>
+                        {t('Past events ({count})', { count: eventGroups.past.length })}
+                      </PillButton>
+                    )}
                     {filteredEvents.length === 0 && (
                       <div className="text-center py-12 flex flex-col items-center gap-1.5">
                         <p className="bw-label-md text-foreground/85">{t('NO EVENTS FOUND')}</p>

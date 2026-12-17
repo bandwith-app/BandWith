@@ -1,0 +1,51 @@
+import type { ChatItem } from '@/app/data/chats';
+
+type BandLike = { id: string; name?: string | null; logo_url?: string | null };
+type ChatLike = { type?: string | null; band_id?: string | null };
+
+/**
+ * UX audit 12-15 · B-1: one row per band you are in whose band chat isn't in
+ * your list yet (nobody opened it, or you removed it from your list). The row
+ * has no chat id: tapping it opens the band's chat, created on the way
+ * (createChat → bw_open_group_chat), so a new band's Chat tab is never empty.
+ */
+export function bandChatRows(bands: BandLike[], chats: ChatLike[], t: (s: string) => string): (ChatItem & { openBandId: string })[] {
+  const listed = new Set(
+    chats.filter((c) => (c.type === 'band' || c.type === 'group') && c.band_id).map((c) => String(c.band_id)),
+  );
+  return bands
+    .filter((b) => b.id && !listed.has(String(b.id)))
+    .map((b, i) => {
+      const name = b.name?.trim() || t('Band Chat');
+      return {
+        // Negative: never one of the list's real ids (uuidToNumericId is positive).
+        id: -(i + 1),
+        uuid: undefined,
+        openBandId: String(b.id),
+        type: 'band' as const,
+        name,
+        initials: name.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'B',
+        avatarUrl: b.logo_url || undefined,
+        lastMessage: t('Say hi to the band'),
+        time: '',
+        unread: 0,
+        status: 'read' as const,
+      };
+    });
+}
+
+type EventLike = { id: string; event_date: string; start_time?: string | null };
+
+/**
+ * New chat → EVENT (UX audit 12-15 · B-4): each event once (it was listed
+ * once per band), upcoming ones first with the soonest on top, then the past
+ * ones, the latest first. `today` is the local calendar day, YYYY-MM-DD.
+ */
+export function chatEventGroups<E extends EventLike>(events: E[], today: string): { upcoming: E[]; past: E[] } {
+  const seen = new Set<string>();
+  const once = events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
+  const key = (e: E) => `${(e.event_date || '').slice(0, 10)} ${e.start_time ?? ''}`;
+  const upcoming = once.filter((e) => (e.event_date || '').slice(0, 10) >= today).sort((a, b) => key(a).localeCompare(key(b)));
+  const past = once.filter((e) => (e.event_date || '').slice(0, 10) < today).sort((a, b) => key(b).localeCompare(key(a)));
+  return { upcoming, past };
+}

@@ -267,6 +267,7 @@ marker(m, f, txt) AS (VALUES
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('258', 'bw_reask_lineup', 'SET status = ''pending'', responded_at = NULL'),
+  ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -337,7 +338,8 @@ source(m, pr) AS (VALUES
   ('250', '#615'),
   ('254', '#637'),
   ('257', '#641'),
-  ('258', '#671')
+  ('258', '#671'),
+  ('252', '#634')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -637,7 +639,11 @@ FROM (VALUES
   -- 258 (owner 12-16): a new date or start time asks the lineup again.
   ('258', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_reask')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_reask_text'),
-          'functions bw_trg_event_reask (triggers bw_event_00_reask, bw_event_00_reask_moved on events), bw_reask_lineup, bw_reask_text')
+          'functions bw_trg_event_reask (triggers bw_event_00_reask, bw_event_00_reask_moved on events), bw_reask_lineup, bw_reask_text'),
+  -- 252 (UX audit B-2): an old build's "Delete chat" only takes the chat off the caller's list.
+  ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
+          AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
+          'bw_delete_chat_history sets cleared_at and deletes no message')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

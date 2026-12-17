@@ -32,3 +32,24 @@ export function mentionedUserIds(content: string, participants: Participant[], e
   }
   return found;
 }
+
+/**
+ * UX audit B-8: the message split into plain text and @mentions, matched on
+ * the chat's own names with the same rule as mentionedUserIds ("@Mike can"
+ * bolds "@Mike"; "@José" bolds "@José"). Longer names win.
+ */
+export function splitMentions(content: string, names: string[]): Array<{ text: string; mention: boolean }> {
+  const list = Array.from(new Set(names.map((n) => n.trim()).filter(Boolean))).sort((a, b) => b.length - a.length);
+  if (!content || !content.includes('@') || list.length === 0) return [{ text: content, mention: false }];
+  const re = new RegExp(`@(?:${list.map(escape).join('|')})(?=$|[\\s.,;:!?)\\]}'"’])`, 'giu');
+  const out: Array<{ text: string; mention: boolean }> = [];
+  let last = 0;
+  for (const m of content.matchAll(re)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push({ text: content.slice(last, at), mention: false });
+    out.push({ text: m[0], mention: true });
+    last = at + m[0].length;
+  }
+  if (last < content.length) out.push({ text: content.slice(last), mention: false });
+  return out.length > 0 ? out : [{ text: content, mention: false }];
+}
