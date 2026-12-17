@@ -6,7 +6,7 @@ export type CrawlRole = 'admin' | 'member' | 'deputy' | 'noband' | 'signedout' |
 export const ROLE_INFO: Record<CrawlRole, string> = {
   admin: 'Leo M., admin of the demo band Velvet Static',
   member: 'Leo M. as a member of Velvet Static (not admin)',
-  deputy: 'Leo M. with no band of his own, deputy for another band (claimed deputy link): the "Deputy gigs" home',
+  deputy: 'Leo M. with no band of his own, deputy for another band (claimed deputy link): the "Sub gigs" home',
   noband: 'Leo M. signed in with no band and no deputy gigs',
   signedout: 'Nobody signed in: the sign-in and sign-up screens',
   client: "The band's client on the public /quote.html page (demo token)",
@@ -36,7 +36,7 @@ export const AREA_TITLES: Record<Area, string> = {
   chat: 'Chat',
   notifications: 'Notifications',
   auth: 'Auth & onboarding',
-  deputy: 'Deputy gigs',
+  deputy: 'Sub gigs',
   client: 'Client quote page',
 };
 

@@ -220,7 +220,7 @@ const music: AreaText = {
           type: "table",
           head: ["Voce", "Cosa fa", "Chi"],
           rows: [
-            ["**Suggerisci una modifica**", "Manda una correzione o una nota all’admin. Lo stesso pulsante sta accanto alle etichette.", "Membri"],
+            ["**Suggerisci una modifica**", "Manda all’admin una correzione, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota. Lo stesso pulsante sta accanto alle etichette.", "Membri"],
             ["**Segna come pronto**", "Imposta lo stato su Pronto.", "Admin, se il brano non è Pronto"],
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
@@ -1011,14 +1011,14 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Il foglio lo dice: “Un admin vede il tuo suggerimento e lo aggiunge ai brani della band.” Per un brano già in libreria, manda testo o accordi con [[suggest-a-change-to-a-song]].",
+          text: "Il foglio lo dice: “Un admin vede il tuo suggerimento e lo aggiunge ai brani della band.” Per un brano già in libreria, manda testo, accordi o una nuova tonalità con [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Suggerisci una modifica a un brano",
-      summary: "Manda all’admin una correzione al testo o agli accordi, oppure una nota per tutta la band.",
+      summary: "Manda all’admin una correzione al testo o agli accordi, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota per tutta la band.",
       roles: ["member"],
       kind: "task",
       keywords: ["correzione", "correggere testo", "correggere accordi", "nota per la band", "proporre modifica"],
@@ -1028,7 +1028,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** accanto alle sue etichette (c’è anche in **Opzioni** (•••)).",
-            "Scegli **Testo o accordi** oppure **Nota per la band**.",
+            "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**.",
+            "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
             "Aggiungi un **Messaggio per l’admin (facoltativo)** se può aiutare.",
             "Per una nota, scrivila in **Nota per tutta la band**.",
@@ -1118,7 +1119,7 @@ const music: AreaText = {
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
             "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale.",
-            "Una nota per la band viene aggiunta alle note del brano.",
+            "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
             "Un suggerimento che contiene una griglia accordi sostituisce anche la chart del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
           ],
@@ -2010,6 +2011,7 @@ const music: AreaText = {
             "Ogni gig e prova dei prossimi 7 giorni a cui partecipi e che ha una scaletta. I gig che hai rifiutato restano fuori.",
             "Per ogni brano: titolo, artista, tonalità, BPM, il testo con accordi e parti vocali, la griglia accordi e chi canta cosa.",
             "Le tue note e i tuoi file su quei brani. Non le note degli altri.",
+            "Lo spartito PDF caricato dalla band su ogni brano, così **Apri spartito** funziona senza segnale.",
             "Mai compensi, contratti o preventivi.",
           ],
         },
@@ -2252,7 +2254,7 @@ const music: AreaText = {
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",
-      a: "No. Solo testi, accordi, strutture, parti vocali e le tue note e i tuoi file. Compensi, contratti, preventivi e le note degli altri membri non finiscono mai sul tuo telefono.",
+      a: "No. Solo testi, accordi, strutture, parti vocali, gli spartiti PDF della band e le tue note e i tuoi file. Compensi, contratti, preventivi e le note degli altri membri non finiscono mai sul tuo telefono.",
     },
     {
       q: "Perché alcune righe del testo sono attenuate?",

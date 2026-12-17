@@ -90,9 +90,12 @@
 -- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
 -- and of its "all upcoming nights" RPC, and events.series_id),
+-- 253 (audit 12-15 D-13 D-16 D-17: the first sub to say yes is booked, the others
+-- "Already covered"; a line of its reply and of its extras reader, and the column),
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
+-- 255 (audit 12-15 D-20: the band's shared files; a line of its rename trigger, and the table),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
 -- 262 (Codex audit 12-17, 01 #7: no function, 090's trigger re-created with 254's payout kinds left out
@@ -265,11 +268,16 @@ marker(m, f, txt) AS (VALUES
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
+  ('253', 'bw_deputy_request_reply', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
+  ('253', 'bw_deputy_request_extras', 'v_out := jsonb_build_object(''covered'', v_row.status = ''cancelled'' AND v_row.closed_reason = ''covered'');'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
+  ('255', 'bw_trg_touch_band_file', 'NEW.ref := OLD.ref;'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('258', 'bw_reask_lineup', 'SET status = ''pending'', responded_at = NULL'),
   ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
+  ('256', 'bw_decide_join_request', 'IF NOT public.bw_is_band_admin(v_req.band_id, v_uid) THEN'),
+  ('256', 'bw_trg_decline_notification_title', ' ne pourra pas venir'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -338,10 +346,13 @@ source(m, pr) AS (VALUES
   ('247', '#623'),
   ('248', '#644'),
   ('250', '#615'),
+  ('253', '#643'),
   ('254', '#637'),
+  ('255', '#647'),
   ('257', '#641'),
   ('258', '#671'),
   ('252', '#634'),
+  ('256', '#639'),
   ('262', '#691')
 ),
 marked(m, ok, fns) AS (
@@ -630,11 +641,19 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
           'function bw_create_gig_series, column events.series_id, table gig_series_members'),
+  -- 253 (audit 12-15 D-13 D-16 D-17): the spot's covered requests and who covers whom.
+  ('253', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_booked_subs')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'closed_reason'),
+          'function bw_event_booked_subs, column deputy_requests.closed_reason'),
   -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
           'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks'),
+  -- 255 (audit 12-15 D-20): the band's shared files.
+  ('255', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_touch_band_file')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_files' AND c = 'ref'),
+          'function bw_trg_touch_band_file, table band_files'),
   -- 257 (audit 12-15 C-5): the member named stage manager is told.
   ('257', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'),
@@ -647,6 +666,12 @@ FROM (VALUES
   ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
           AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
           'bw_delete_chat_history sets cleared_at and deletes no message'),
+  -- 256 (UX audit E-14 + E-19 + B-13): join requests for another email, open sign-up, calm decline title.
+  ('256', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_request_join_with_invite')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_decide_join_request')
+          AND to_regclass('public.band_join_requests') IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_beta_gate' AND tg.tgrelid = to_regclass('auth.users')),
+          'table band_join_requests, functions bw_request_join_with_invite + bw_decide_join_request, trigger bw_beta_gate gone'),
   -- 262 (Codex audit 12-17, 01 #7): 254's payout notices keep their own words.
   ('262', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
                       AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0),

@@ -243,7 +243,7 @@ export async function checkWholeScreen(app: App, where: string, maxSteps = 8) {
 
 /**
  * The account leaves its band (the demo user stays signed in): with deputy
- * gigs it lands on "Deputy gigs", without them on onboarding. Like a fresh
+ * gigs it lands on "Sub gigs", without them on onboarding. Like a fresh
  * install, the offline cache of the band session is cleared.
  */
 export async function leaveBand(app: App, keepDeputyGigs: boolean) {

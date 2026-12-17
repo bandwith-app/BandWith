@@ -76,7 +76,7 @@ export const PLANS: Plan[] = [
     facts: [
       'Songs, lyrics, chords, setlists and rehearsals, no limit',
       'Live, the stage manager and offline packs, complete',
-      'Members and deputies, no limit',
+      'Members and subs, no limit',
       'Fees, money overview, exports and the year-end pack, complete',
       `${F.free.clientEvents} new client event a month, from quote to receipt`,
       `${F.free.admins} admin and ${F.free.storage} of storage per band`,
@@ -122,7 +122,7 @@ export const PLANS: Plan[] = [
 export const NEVER_PAID: { name: string; line: string }[] = [
   { name: 'Music', line: 'Songs, lyrics, chords, imports, setlists and rehearsals.' },
   { name: 'The stage', line: 'Live, the stage manager, the click, offline packs. No plan message ever shows on stage or in a rehearsal.' },
-  { name: 'People', line: 'Members and deputies. The fourth deputy is there the day someone is sick.' },
+  { name: 'People', line: 'Members and subs. The fourth sub is there the day someone is sick.' },
   { name: 'Money', line: 'Fees, who owes what, exports, the year-end pack and the W-9s. Nobody pays to see their own money.' },
   { name: 'The calendar', line: 'Gigs, availability, conflicts, polls, chat, riders and stage plots.' },
 ];
@@ -130,7 +130,7 @@ export const NEVER_PAID: { name: string; line: string }[] = [
 /** The comparison table: [row, free, pro, bandleader]. */
 export const COMPARE: [string, string, string, string][] = [
   ['Songs, setlists, rehearsals, Live', 'No limit', 'No limit', 'No limit'],
-  ['Members and deputies', 'No limit', 'No limit', 'No limit'],
+  ['Members and subs', 'No limit', 'No limit', 'No limit'],
   ['Money data, exports, year-end pack', 'Complete', 'Complete', 'Complete'],
   ['Client events (quote to receipt)', `${F.free.clientEvents} new a month`, 'Unlimited', 'Unlimited, on every band'],
   ['Drafts and previews', 'No limit', 'No limit', 'No limit'],
@@ -171,7 +171,7 @@ export const PLAN_ANSWERS: QA[] = [
   },
   {
     q: 'Who pays for BandWith: the band or each musician?',
-    a: 'The band. One person pays for a band’s plan, usually the bandleader, and the whole band uses it. Members and deputies never pay and never see prices: when something needs Pro, they see “Ask your band admin”.',
+    a: 'The band. One person pays for a band’s plan, usually the bandleader, and the whole band uses it. Members and subs never pay and never see prices: when something needs Pro, they see “Ask your band admin”.',
   },
   {
     q: 'What happens to our data if we go back to the Free plan?',

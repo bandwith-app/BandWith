@@ -7,6 +7,8 @@ import { Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
 import { AlertTriangle, BookOpen, Check, Edit3, Music2, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
+import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
+import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
@@ -369,7 +371,7 @@ export const SongSuggestionsView: React.FC = () => {
                     key={s.id}
                     icon={KIND_ICON[s.kind]}
                     title={s.song_title || t('Song')}
-                    subtitle={[kindLabel(s.kind, t), isAdmin ? authorName(s.created_by, s.author, t('Member'), t('Former member')) : null, shortDate(s.created_at)].filter(Boolean).join(' · ')}
+                    subtitle={[kindLabel(s, t), isAdmin ? authorName(s.created_by, s.author, t('Member'), t('Former member')) : null, shortDate(s.created_at)].filter(Boolean).join(' · ')}
                     trailing={s.status !== 'pending' ? <StatusTag status={s.status} /> : undefined}
                     onClick={() => setSelectedId(s.id)}
                   />
@@ -403,8 +405,8 @@ const STATUS: Record<Tab, SuggestionStatus | SuggestionStatus[]> = {
 const olderThan = (a: Pick<SongSuggestion, 'created_at' | 'id'>, b: Pick<SongSuggestion, 'created_at' | 'id'>) =>
   a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
 
-const kindLabel = (k: SuggestionKind, t: (s: string) => string) =>
-  k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : t('Note for the band');
+const kindLabel = ({ kind: k, message }: Pick<SongSuggestion, 'kind' | 'message'>, t: (s: string) => string) =>
+  k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : t('Note for the band');
 
 const shortDate = (iso?: string | null) => {
   if (!iso) return '';
@@ -428,7 +430,7 @@ const StatusTag: React.FC<{ status: SuggestionStatus }> = ({ status }) => {
 
 type View = 'changes' | 'before' | 'after';
 
-const SuggestionDetail: React.FC<{
+export const SuggestionDetail: React.FC<{
   s: SongSuggestion;
   song?: SongRow;
   isAdmin: boolean;
@@ -441,10 +443,13 @@ const SuggestionDetail: React.FC<{
   const [reason, setReason] = React.useState('');
   const [editing, setEditing] = React.useState(false);
   const [edited, setEdited] = React.useState('');
-  const [busy, setBusy] = React.useState<null | 'accept' | 'edit' | 'reject' | 'withdraw'>(null);
+  const [busy, setBusy] = React.useState<null | 'accept' | 'edit' | 'reject' | 'apply' | 'withdraw'>(null);
   const [confirmWithdraw, setConfirmWithdraw] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editSong, setEditSong] = React.useState(false);
+  // A key / tempo / length suggestion (song editor, 12-15): applied in Song info, never added to the notes.
+  const details = s.kind === 'note' ? parseDetailsMessage(s.message) : null;
+  const [applyOpen, setApplyOpen] = React.useState(false);
 
   const pending = s.status === 'pending';
   const canReview = isAdmin && pending;
@@ -458,14 +463,14 @@ const SuggestionDetail: React.FC<{
       const after = s.status === 'accepted_edited' && s.applied && 'lyrics' in s.applied ? s.applied.lyrics ?? '' : s.proposed.lyrics ?? before;
       return { before, after };
     }
-    if (s.kind === 'note') {
+    if (s.kind === 'note' && !details) {
       const before = pending ? song?.notes ?? '' : s.original?.notes ?? '';
       const after =
         s.status === 'accepted_edited' && s.applied && 'notes' in s.applied ? s.applied.notes ?? '' : notesWithNote(before, s.proposed.note || '');
       return { before, after };
     }
     return null;
-  }, [s, song, pending]);
+  }, [s, song, pending, details]);
   const isLyrics = s.kind === 'lyrics' || s.kind === 'chords';
   // Voice part markers never show: compare and show the words.
   const words = (v: string | undefined) => (isLyrics ? stripVoiceMarkers(v) : v ?? '');
@@ -473,14 +478,16 @@ const SuggestionDetail: React.FC<{
   const editedField = useVoiceSafeText(edited, setEdited);
   const hasChartChange = !!s.proposed.chord_chart;
 
-  const run = async (kind: 'accept' | 'edit' | 'reject') => {
+  const run = async (kind: 'accept' | 'edit' | 'reject' | 'apply') => {
     if (busy) return;
     setBusy(kind);
     setError(null);
     // Accepting as it is keeps the voice parts the song has now (marked after the suggestion was sent).
     const kept = kind === 'accept' && isLyrics && text && s.proposed.lyrics != null ? keepVoiceParts(text.before, s.proposed.lyrics) : null;
     const applied =
-      kind === 'edit' && text
+      kind === 'apply'
+        ? { notes: song?.notes ?? null }
+        : kind === 'edit' && text
         ? s.kind === 'note'
           ? { notes: edited }
           : { lyrics: edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
@@ -490,7 +497,7 @@ const SuggestionDetail: React.FC<{
     const { error: e } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
       reason,
       applied,
-      edited: kind === 'edit',
+      edited: kind === 'edit' || kind === 'apply',
       song: song ? { audio_url: song.audio_url, chart_url: song.chart_url } : null,
     });
     setBusy(null);
@@ -521,7 +528,7 @@ const SuggestionDetail: React.FC<{
 
   return (
     <>
-      <ScreenHeader pane onBack={onBack} overline={kindLabel(s.kind, t)} title={s.song_title || t('Song')} titleSize="h1" />
+      <ScreenHeader pane onBack={onBack} overline={kindLabel(s, t)} title={s.song_title || t('Song')} titleSize="h1" />
       <div className="flex flex-col gap-4 px-4 pt-2 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="bw-body-sm text-muted-foreground">
@@ -530,14 +537,22 @@ const SuggestionDetail: React.FC<{
           <StatusTag status={s.status} />
         </div>
 
-        {s.message && (
+        {s.message && !details && (
           <Card className="gap-1">
             <span className="bw-label-sm text-muted-foreground">{t('Message')}</span>
             <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{s.message}</p>
           </Card>
         )}
 
-        {s.kind === 'note' && (
+        {details && (
+          <Card className="gap-2">
+            <span className="bw-label-sm text-muted-foreground">{t('Key, tempo or length')}</span>
+            <SongDetailsChange song={song ?? {}} proposed={details.proposed} />
+            {details.message && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{details.message}</p>}
+          </Card>
+        )}
+
+        {s.kind === 'note' && !details && (
           <Card className="gap-1">
             <span className="bw-label-sm text-muted-foreground">{t('Note for the band')}</span>
             <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{s.proposed.note}</p>
@@ -551,7 +566,7 @@ const SuggestionDetail: React.FC<{
           </p>
         )}
 
-        {s.kind === 'new_song' ? (
+        {details ? null : s.kind === 'new_song' ? (
           <NewSongSummary song={song} />
         ) : editing ? (
           <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
@@ -606,7 +621,16 @@ const SuggestionDetail: React.FC<{
             {error && <FormError>{error}</FormError>}
             {/* Wraps on the real width: in the iPad/Duo pane a viewport breakpoint squeezed three labels into one row. */}
             <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_13rem]">
-              {editing ? (
+              {details ? (
+                <>
+                  <PillButton size="md" icon={<Edit3 className="w-4 h-4" />} onClick={() => setApplyOpen(true)} disabled={!!busy || !song} className="!flex-[2_1_13rem]">
+                    {t('Apply in Song info')}
+                  </PillButton>
+                  <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy}>
+                    {t('Reject')}
+                  </PillButton>
+                </>
+              ) : editing ? (
                 <>
                   <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('edit')} loading={busy === 'edit'} disabled={!!busy} className="!flex-[2_1_13rem]">
                     {t('Accept with these changes')}
@@ -657,6 +681,20 @@ const SuggestionDetail: React.FC<{
         )}
       </div>
 
+      {details && song && (
+        // Saving there marks the suggestion handled; the band notes stay as they are.
+        <SongInfoSheet
+          open={applyOpen}
+          onClose={() => setApplyOpen(false)}
+          song={song as unknown as Song}
+          initial={details.proposed}
+          overline={t('Suggested by {name}', { name: author })}
+          onSaved={() => {
+            setApplyOpen(false);
+            void run('apply');
+          }}
+        />
+      )}
       {s.kind === 'new_song' && song && (
         // Edit the suggested song's info, then it joins the songs as edited
         // (song editor, 12-15: the same Song info sheet as the song page).

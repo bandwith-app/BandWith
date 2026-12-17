@@ -97,4 +97,26 @@ describe('AddSongSheet', () => {
     expect(input).toMatchObject({ isAdmin: false, link: 'https://youtu.be/abc' });
     expect(input.lyrics).toBeUndefined();
   });
+  it('closing with work in it asks first; Discard closes, Keep editing keeps it (Codex audit 12-17, 03 #4)', async () => {
+    const onClose = vi.fn();
+    render(<AddSongSheet open onClose={onClose} bandId="b1" isAdmin onSaved={() => {}} />);
+    fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await screen.findByText('Discard this song?')).toBeTruthy();
+    const keep = screen.getAllByRole('button', { name: 'Keep editing' });
+    fireEvent.click(keep[keep.length - 1]);
+    await waitFor(() => expect(screen.queryByText('Discard this song?')).toBeNull());
+    expect(title().value).toBe('Hudson River Blues');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing an empty sheet just closes', () => {
+    const onClose = vi.fn();
+    render(<AddSongSheet open onClose={onClose} bandId="b1" isAdmin onSaved={() => {}} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

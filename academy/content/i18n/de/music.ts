@@ -220,7 +220,7 @@ const music: AreaText = {
           type: "table",
           head: ["Eintrag", "Was er macht", "Wer"],
           rows: [
-            ["**Änderung vorschlagen**", "Schickt dem Admin eine Korrektur oder eine Notiz. Derselbe Button steht neben den Chips.", "Mitglieder"],
+            ["**Änderung vorschlagen**", "Schickt dem Admin eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz. Derselbe Button steht neben den Chips.", "Mitglieder"],
             ["**Als bereit markieren**", "Setzt den Status auf Bereit.", "Admins, wenn der Song nicht Bereit ist"],
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
@@ -1011,14 +1011,14 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Das Fenster sagt es: „Ein Admin sieht deinen Vorschlag und nimmt ihn in die Songs der Band auf.“ Für einen Song, der schon in der Bibliothek ist, schickst du Songtext oder Akkorde mit [[suggest-a-change-to-a-song]].",
+          text: "Das Fenster sagt es: „Ein Admin sieht deinen Vorschlag und nimmt ihn in die Songs der Band auf.“ Für einen Song, der schon in der Bibliothek ist, schickst du Songtext, Akkorde oder eine neue Tonart mit [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Eine Änderung an einem Song vorschlagen",
-      summary: "Schick dem Admin eine Korrektur an Songtext oder Akkorden oder eine Notiz für die ganze Band.",
+      summary: "Schick dem Admin eine Korrektur an Songtext oder Akkorden, eine neue Tonart, ein neues Tempo oder eine neue Länge, oder eine Notiz für die ganze Band.",
       roles: ["member"],
       kind: "task",
       keywords: ["Korrektur", "Songtext korrigieren", "Akkorde korrigieren", "Notiz für die Band", "Änderung vorschlagen"],
@@ -1028,7 +1028,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire auf den Song, dann neben seinen Chips auf **Änderung vorschlagen** (es steht auch in **Optionen** (•••)).",
-            "Wähle **Text oder Akkorde** oder **Notiz für die Band**.",
+            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**.",
+            "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
             "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
             "Eine Notiz schreibst du in **Notiz für die ganze Band**.",
@@ -1118,7 +1119,7 @@ const music: AreaText = {
           items: [
             "Das Mitglied bekommt eine Push-Mitteilung mit dem Ergebnis und deiner Begründung.",
             "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst.",
-            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt.",
+            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
           ],
@@ -1989,6 +1990,7 @@ const music: AreaText = {
             "Jeder Gig und jede Probe der nächsten 7 Tage, bei denen du dabei bist und die eine Setlist haben. Gigs, die du abgesagt hast, fehlen.",
             "Zu jedem Song: Titel, Interpret, Tonart, BPM, der Songtext mit Akkorden und Gesangsstimmen, das Akkordchart und wer was singt.",
             "Deine eigenen Notizen und Dateien zu diesen Songs. Keine Notizen anderer.",
+            "Das Chart-PDF, das die Band zu jedem Song hochgeladen hat, damit **Chart öffnen** ohne Netz funktioniert.",
             "Nie Gagen, Verträge oder Angebote.",
           ],
         },
@@ -2222,7 +2224,7 @@ const music: AreaText = {
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",
-      a: "Nein. Nur Songtexte, Akkorde, Abläufe, Gesangsstimmen und deine eigenen Notizen und Dateien. Gagen, Verträge, Angebote und Notizen anderer Mitglieder kommen nie auf dein Handy.",
+      a: "Nein. Nur Songtexte, Akkorde, Abläufe, Gesangsstimmen, die Chart-PDFs der Band und deine eigenen Notizen und Dateien. Gagen, Verträge, Angebote und Notizen anderer Mitglieder kommen nie auf dein Handy.",
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",

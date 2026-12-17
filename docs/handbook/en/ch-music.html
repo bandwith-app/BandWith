@@ -8,8 +8,8 @@
   <p>The Repertoire is the band's song library. Every song in it belongs to the band, and every active member of the band can read every song. Setlists are built from these songs.</p>
   <p class="steps-title">Open the Repertoire</p>
   <ol class="steps">
-    <li>On Home, tap the <b class="ui">Repertoire</b> tile under <b class="ui">Quick Actions</b>.</li>
-    <li>Or tap your avatar at the top (<b class="ui">Open Identity and Account Hub</b>) and tap <b class="ui">Repertoire</b> under <b class="ui">Band assets &amp; workflows</b>.</li>
+    <li>On Home, tap the <b class="ui">Repertoire</b> tile under <b class="ui">Band tools</b>.</li>
+    <li>Or tap your avatar at the top (<b class="ui">Open Identity and Account Hub</b>) and tap <b class="ui">Repertoire</b> under <b class="ui">Band tools</b>.</li>
   </ol>
   <p class="steps-title">What is on the screen</p>
   <ul>
@@ -24,8 +24,8 @@
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Ready</b></td><td>The band plays it. Songs an admin adds or imports start here.</td></tr>
-      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. An approved suggestion starts here.</td></tr>
+      <tr><td><b class="ui">Ready</b></td><td>The band plays it. Songs an admin adds start here.</td></tr>
+      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. An approved suggestion and an imported song list start here.</td></tr>
       <tr><td><b class="ui">Suggested</b></td><td>A member proposed it. It waits for an admin to approve or reject it.</td></tr>
     </tbody>
   </table>
@@ -117,7 +117,7 @@
   <table class="grid">
     <thead><tr><th>Item</th><th>What it does</th><th>Who</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Suggest a change</b></td><td>Sends a correction or a note to the admin. The same button sits beside the chips.</td><td>Members</td></tr>
+      <tr><td><b class="ui">Suggest a change</b></td><td>Sends a correction, a new key, tempo or length, or a note to the admin. The same button sits beside the chips.</td><td>Members</td></tr>
       <tr><td><b class="ui">Mark as ready</b></td><td>Sets the status to Ready.</td><td>Admins, when the song is not Ready</td></tr>
       <tr><td><b class="ui">Approve · learning</b></td><td>Approves a suggested song and sets it to Learning.</td><td>Admins, on a Suggested song</td></tr>
       <tr><td><b class="ui">Back to learning</b></td><td>Moves a Ready song back to Learning.</td><td>Admins, on a Ready song</td></tr>
@@ -461,7 +461,7 @@
     <li>A plain list typed in Notes: one song per line, as “Title - Artist”, “Title – Artist”, “Title, Artist” or just “Title”. Numbered lines, bullets and blank lines are fine. A line is never split into words.</li>
     <li>Up to 2000 songs per file.</li>
   </ul>
-  <p>A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns that the text may be broken across lines. Imported songs are added as <b class="ui">Ready</b>.</p>
+  <p>A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns that the text may be broken across lines. Imported songs are added as <b class="ui">Learning</b>, so the band can check them; switch on <b class="ui">Ready to play</b> in the preview to add them as <b class="ui">Ready</b>.</p>
   <p class="steps-title">Delete many songs at once</p>
   <ol class="steps">
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Options</b> (•••), then <b class="ui">Delete songs</b>.</li>
@@ -530,14 +530,15 @@
     <li>The band's admins get a push: <b class="ui">“Song suggested · …”</b>. Several songs suggested within a minute send one push.</li>
     <li>When an admin approves it, it moves to <b class="ui">Learning</b> and you get a push. If it's rejected, the song and its files are deleted, and you get a push with the admin's reason if they gave one.</li>
   </ul>
-  <p>The sheet says it: <b class="ui">“An admin sees your suggestion and adds it to the band’s songs.”</b> For a song already in the library, send lyrics or chords with <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>.</p>
+  <p>The sheet says it: <b class="ui">“An admin sees your suggestion and adds it to the band’s songs.”</b> For a song already in the library, send lyrics, chords or a new key with <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>.</p>
 
   <h3 id="art-suggest-a-change-to-a-song" data-roles="member">Suggest a change to a song</h3>
-  <p>A member sends the admin a correction to the lyrics or chords, or a note for the whole band.</p>
+  <p>A member sends the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>A lyrics correction with Changes, Before and After, and the review buttons.</figcaption></figure>
   <ol class="steps">
     <li>In the Repertoire, tap the song, then tap <b class="ui">Suggest a change</b> beside its chips (it is in <b class="ui">Options</b> (•••) too).</li>
-    <li>Choose <b class="ui">Lyrics or chords</b> or <b class="ui">Note for the band</b>.</li>
+    <li>Choose <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> or <b class="ui">Note for the band</b>.</li>
+    <li>For a new key, tempo or length, set <b class="ui">Key</b>, <b class="ui">BPM</b> or <b class="ui">Duration</b>: the line under them says what changes, for example <b class="ui">“BPM: 96 to 104”</b>. The admin sees the new values and taps <b class="ui">Apply in Song info</b> to set them.</li>
     <li>For lyrics or chords, change the text in <b class="ui">Lyrics with chords</b>. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example <b class="ui">“Chords changed on 2 lines”</b>.</li>
     <li>Add a <b class="ui">Message for the admin (optional)</b> if it helps.</li>
     <li>For a note, type it in <b class="ui">Note for the whole band</b>.</li>
@@ -585,7 +586,7 @@
   <ul>
     <li>The member gets a push with the outcome and your reason.</li>
     <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version.</li>
-    <li>A note for the band is added to the song's notes.</li>
+    <li>A note for the band is added to the song's notes. A new key, tempo or length shows its values, with <b class="ui">Apply in Song info</b> and <b class="ui">Reject</b>: <b class="ui">Apply in Song info</b> opens <b class="ui">Song info</b> with the new values, and saving there accepts it. It is not added to the notes.</li>
     <li>A suggestion that includes a chord chart also replaces the song's chart.</li>
     <li>Reviewed suggestions stay on <b class="ui">Reviewed</b>. A long list shows the newest first: <b class="ui">Load older suggestions</b> at the bottom brings the rest.</li>
   </ul>
@@ -1072,6 +1073,7 @@
     <li>Every gig and rehearsal of the next 7 days that the person takes part in and that has a setlist. Declined gigs are left out.</li>
     <li>For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.</li>
     <li>The person's own notes and files on those songs. Nobody else's notes.</li>
+    <li>The chart PDF the band uploaded to each song, so <b class="ui">Open chart</b> works with no signal.</li>
     <li>Never fees, contracts or quotes.</li>
   </ul>
   <p class="steps-title">The first time, say yes once</p>

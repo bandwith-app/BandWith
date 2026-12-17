@@ -102,7 +102,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Los resultados de búsqueda muestran los emails parcialmente ocultos (por ejemplo gi•••@…) salvo que escribas la dirección exacta. Las personas que ya están en la banda no aparecen." },
         { type: "shot", id: "people-invite", caption: "La hoja Invitar miembro con la búsqueda, los resultados y la elección de rol." },
-        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. La persona tiene que iniciar sesión con esa dirección para unirse." },
+        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. Quien la abre con otra dirección solo puede pedir unirse: cada admin de la banda recibe una tarjeta de **Solicitud para unirse** con esa dirección y toca **Aprobar** o **Rechazar**. Si la rechazan, la invitación sigue abierta para la dirección invitada." },
       ],
     },
     {
@@ -137,7 +137,7 @@ const people: AreaText = {
           type: "list",
           title: "Si no funciona",
           items: [
-            "«Esta invitación se envió a otro email» significa que has iniciado sesión con otra dirección. Cierra sesión y usa la invitada.",
+            "«Esta invitación se envió a otro email» significa que has iniciado sesión con otra dirección. Pide unirte con la dirección que usas: verás **Esperando la aprobación de un admin** hasta que un admin responda, y **Volver a comprobar** lo mira al instante. O cierra sesión y usa la dirección invitada.",
             "«Esta invitación ha caducado» o «ya no es válida»: pide a un admin que te vuelva a invitar.",
             "«Eso no parece un código de invitación»: pega el código completo o el enlace entero.",
           ],
@@ -358,10 +358,10 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Añade, edita y elimina sustitutos; ve su teléfono, email, caché habitual y notas; envía, sigue y cancela solicitudes; desvincula la cuenta de un sustituto." },
             { role: "member", text: "No ve la lista de sustitutos ni las solicitudes. A un miembro que abre un enlace de sustituto de su propia banda se le dice «Ya estás en …»." },
-            { role: "deputy", text: "Solo ve sus propias solicitudes: nombre de la banda, título del concierto, fecha, horas de montaje, prueba de sonido y show, sala y ciudad, el papel y el caché ofrecido. La dirección solo aparece después de decir que sí." },
+            { role: "deputy", text: "Solo ve sus propias solicitudes: nombre de la banda, título del concierto, fecha, horas de montaje, prueba de sonido y show, sala y ciudad, el papel y el caché ofrecido. La dirección solo aparece después de decir que sí. Una vez contratado: la setlist de ese concierto." },
           ],
         },
-        { type: "note", tone: "privacy", text: "Un sustituto nunca ve el cliente, el precio del concierto, los cachés de los demás músicos, la setlist, el chat ni nada más de la banda." },
+        { type: "note", tone: "privacy", text: "Un sustituto nunca ve el cliente, el precio del concierto, los cachés de los demás músicos, el chat ni nada más de la banda. La única excepción: una vez contratado, ve la setlist de ese concierto." },
         { type: "note", tone: "tip", text: "Un sustituto que dice que sí no se añade a la formación del concierto. Los admins lo siguen en **Sustitutos contactados**, en la hoja de la formación." },
       ],
     },
@@ -420,7 +420,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Abre el concierto y, en la sección **FORMACIÓN**, toca la lista de nombres (no **EDITAR**) para abrir la hoja **Formación**.",
-            "Junto al miembro que ha rechazado, toca **Buscar sustituto**. La hoja muestra «En lugar de …» y los sustitutos de la banda, primero los que tocan el mismo instrumento.",
+            "Junto al miembro que ha rechazado, toca **Buscar sustituto**. La hoja muestra «En lugar de …» y los sustitutos de la banda, primero los que tocan el mismo instrumento. Escribe el **Caché ofrecido**, o déjalo vacío para ofrecer a cada sustituto su caché habitual.",
             "Para un sustituto que está en BandWith, toca **Pedir en la app**. Recibe una notificación.",
             "Si no, toca **WhatsApp**, **SMS** o **Email**. Tu app de mensajes se abre con los detalles del concierto y el enlace de respuesta ya escritos. Envíalo desde tu teléfono.",
             "Vuelve a BandWith. La respuesta del sustituto aparece debajo de su nombre: **Preguntado · sin respuesta aún**, **Disponible**, **Confirmará después** o **No puedo ir**, con su nota.",
@@ -430,6 +430,7 @@ const people: AreaText = {
           type: "list",
           title: "Después de la respuesta",
           items: [
+            "El primer sustituto que dice que sí queda contratado. Los demás a los que pediste el mismo puesto leen «Ya está cubierto, gracias.» y aquí muestran **Cubierto por otro sustituto**.",
             "Después de un sí, los botones envían en su lugar el resumen (**Enviar resumen**, **Resumen en la app**) con la dirección completa y el enlace del calendario.",
             "Si cambias la fecha, los horarios o la sala después de que haya respondido, el sustituto aparece marcado con «La actuación cambió después de su respuesta: envíale la actualización.» Los botones envían la actualización (**Enviar actualización**, **Actualización en la app**).",
             "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira; un sustituto vinculado recibe una notificación.",
@@ -441,7 +442,7 @@ const people: AreaText = {
           title: "Qué dice la solicitud",
           items: [
             "Nombre de la banda, título del concierto, fecha y hora, sala y ciudad, el papel y el caché.",
-            "El caché es el del miembro al que sustituye en este concierto, o el caché habitual del sustituto si no hay ninguno.",
+            "El caché es el **Caché ofrecido** que escribiste, o el caché habitual del sustituto si lo dejaste vacío. El caché del miembro sustituido nunca se envía.",
             "La dirección solo va en el resumen y en la actualización, después de un sí.",
           ],
         },
@@ -464,9 +465,9 @@ const people: AreaText = {
           type: "list",
           title: "Qué ve el sustituto",
           items: [
-            "«… busca un sustituto para esta actuación.» con la fecha, las horas de montaje, prueba de sonido y show, la sala, la ciudad, el papel y el caché ofrecido.",
+            "«… busca un sustituto para esta actuación.» con la fecha, las horas de montaje, prueba de sonido y show, la sala, la ciudad, el papel y el caché ofrecido, y «La actuación es para el primer sustituto que diga que sí.»",
             "Tres respuestas: **Sí, estoy disponible**, **Aún no lo sé, confirmo después**, **No, no puedo**, y **Mensaje a la banda (opcional)**.",
-            "Después de un sí: la dirección, **Abrir en Mapas** y **Añadir al calendario** (**Calendario de Apple · Outlook**, **Google Calendar** o **Suscribirse · se actualiza solo**).",
+            "Después de un sí: «El puesto es tuyo.», la setlist de ese concierto, la dirección, **Abrir en Mapas** y **Añadir al calendario** (**Calendario de Apple · Outlook**, **Google Calendar** o **Suscribirse · se actualiza solo**).",
             "**Cambiar respuesta** sigue disponible hasta el concierto.",
             "Si la banda cambia el concierto después de la respuesta: **Algo ha cambiado** con los valores antiguos y nuevos, y **Me sigue valiendo** o **Ya no puedo**.",
             "**Descargar BandWith** abre la app y vincula la cuenta. Consulta [[deputy-gigs]].",
@@ -538,7 +539,7 @@ const people: AreaText = {
           type: "list",
           title: "Cada solicitud",
           items: [
-            "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **Dijiste que sí**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Solicitud retirada**, **Concierto cancelado** o **Actuación terminada**.",
+            "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **El puesto es tuyo**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Ya está cubierto**, **Solicitud retirada**, **Concierto cancelado** o **Actuación terminada**.",
             "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
             "Para responder: **Sí**, **Aún no sé** o **No, no puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",
@@ -614,6 +615,28 @@ const people: AreaText = {
         { type: "note", tone: "tip", text: "Los avisos seguidos se agrupan: la misma solicitud, el mismo resumen o el mismo aviso de cambio llega a un sustituto como mucho una vez cada 2 minutos." },
       ],
     },
+    {
+      id: "band-files",
+      title: "Archivos de la banda",
+      summary: "Una lista compartida para los documentos de la banda: hojas de carga, stage plots, el W-9, fotos de prensa. Los admins los suben, cada miembro los abre.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["archivos de la banda", "archivos compartidos", "documentos", "carga", "stage plot", "w-9", "fotos de prensa", "pdf", "subir", "descargar"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Abre tu perfil y toca **Archivos de la banda** entre los recursos de la banda. Toca un archivo para abrirlo: se descarga solo entonces, nunca solo porque la lista esté abierta." },
+        { type: "list", items: ["Los admins tocan **Añadir archivos** y eligen uno o más: un PDF, una imagen, una grabación, un archivo de texto o un documento de Word, de hasta 25 MB cada uno.", "Los admins pueden renombrar un archivo (el lápiz) o tocar **Eliminar**. Eliminarlo lo quita para toda la banda y no se puede deshacer.", "Sin conexión, la página muestra la última lista vista en este dispositivo; los archivos se abren y se suben de nuevo cuando vuelves a tener conexión."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Sube, renombra y elimina los archivos de la banda, y los abre." },
+            { role: "member", text: "Abre y descarga los archivos de la banda. No puede subirlos, renombrarlos ni eliminarlos." },
+            { role: "deputy", text: "Sin acceso: los sustitutos solo ven su concierto." },
+          ],
+        },
+      ],
+    },
+
     {
       id: "gear-inventory",
       title: "Equipo e inventario",
@@ -845,7 +868,7 @@ const people: AreaText = {
             ["Detalles del concierto", "Solo de los conciertos que se le ha pedido tocar: nombre de la banda, título, fecha, horas de montaje, prueba de sonido y show, sala y ciudad. La dirección solo después de un sí"],
             ["Caché propio", "El caché ofrecido en cada solicitud"],
             ["Otros cachés, presupuestos, finanzas, precios", "No"],
-            ["Formación, setlists, repertorio, contratos, chat, equipo", "No"],
+            ["Formación, otras setlists, repertorio, contratos, chat, equipo", "No. Una vez contratado: la setlist de ese concierto"],
             ["Datos de contacto de los miembros", "No"],
             ["Información del sustituto", "Sus propias solicitudes y el nombre con el que lo ha guardado la banda"],
           ],
@@ -869,6 +892,7 @@ const people: AreaText = {
     { q: "¿Los miembros ven a los sustitutos?", a: "No. La lista de sustitutos y las solicitudes son solo para admins." },
     { q: "¿Dónde cambio el logo de la banda?", a: "Perfil y cuenta, tarjeta de la banda actual, Editar, Logo de la banda. También aparece en los PDF de tus presupuestos.", roles: ["admin"] },
     { q: "¿Dónde fijo el caché habitual de un miembro?", a: "En **Miembros de la banda**, toca la persona y luego **En la banda**: **Caché habitual** y **Guardar**. Se usa para los conciertos nuevos.", roles: ["admin"] },
+    { q: "¿Quién ve los archivos de la banda?", a: "Todos los miembros de la banda pueden abrirlos; solo los admins los suben, renombran o eliminan. Los sustitutos y otras bandas no ven nada. Consulta [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

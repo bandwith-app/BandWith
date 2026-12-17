@@ -12,7 +12,9 @@ import { useTranspose } from './Transpose';
 export const chartSource = (chart: SongChart, tr: (s: string, v?: Record<string, string | number>) => string) =>
   chart.source === 'musicxml'
     ? tr('Source: {file}', { file: chart.file || tr('MusicXML file') })
-    : tr('Source: iReal Pro forum');
+    : chart.source === 'audio-analysis'
+      ? tr('Source: chords found in a recording, checked by hand')
+      : tr('Source: iReal Pro forum');
 
 /** "Eb · Medium Swing · 120 BPM · 4/4" */
 export const chartSummary = (chart: SongChart) =>

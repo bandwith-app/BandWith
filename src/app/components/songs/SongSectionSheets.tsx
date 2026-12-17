@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, BookOpen, Check, Edit3, FileMusic, FileText, Link as LinkIcon, Mic, Minus, Music2, Plus, StickyNote, Upload, X, Youtube } from '@/app/components/icons';
+import { AlertTriangle, BookOpen, Check, Edit3, FileMusic, FileText, Link as LinkIcon, Mic, Minus, Music2, Plus, RotateCcw, StickyNote, Upload, X, Youtube } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
@@ -17,7 +17,10 @@ import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, t
 import { applyVoiceSuggestions } from '@/lib/voiceParts';
 import type { ImportedSong } from '@/lib/songImport';
 import { joinChordsLink, saveSongEdit, splitChordsLink, type SongEditPatch } from '@/lib/songEdit';
+import type { SongDetails } from '@/lib/songDetailsSuggestion';
 import { IrealImportField } from '@/app/components/rehearsal/IrealImportField';
+import { AnalyzeAudioSheet } from './AnalyzeAudio';
+import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { openChordEditor } from './ChordEditor';
 import { useVoiceSuggestions } from './useVoiceSuggestions';
@@ -104,7 +107,7 @@ function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () =
   const t = useT();
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const run = async (patch: SongEditPatch, opts?: { lyricsBase?: string | null; after?: (saved: Song) => Promise<void> | void }) => {
+  const run = async (patch: SongEditPatch, opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<void> | void }) => {
     setSaving(true);
     setError(null);
     const res = await saveSongEdit(song, patch, opts);
@@ -114,6 +117,10 @@ function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () =
       return res;
     }
     if (res.conflict !== undefined) return res;
+    if (res.stale) {
+      setError(t('Someone changed this song while you were editing. Close it and open it again to get the latest version, then save again.'));
+      return res;
+    }
     if (res.saved) {
       await opts?.after?.(res.saved);
       onSaved(res.saved);
@@ -133,7 +140,10 @@ export const SongInfoSheet: React.FC<{
   onSaved: (song: Song) => void;
   /** Ready / Learning, as the repertoire sets it (its own write and notices). Without it, no status row (a suggestion's review sets it). */
   onSetStatus?: (song: Song, status: Song['status']) => void;
-}> = ({ song, open, onClose, onSaved, onSetStatus }) => {
+  /** Values to start from instead of the song's (a member's key / tempo / length suggestion). */
+  initial?: SongDetails | null;
+  overline?: string;
+}> = ({ song, open, onClose, onSaved, onSetStatus, initial, overline }) => {
   const t = useT();
   const [title, setTitle] = React.useState('');
   const [artist, setArtist] = React.useState('');
@@ -150,9 +160,10 @@ export const SongInfoSheet: React.FC<{
     if (!open) return;
     setTitle(song.title || '');
     setArtist(song.artist || '');
-    setKey(song.key || '');
-    setBpm(song.bpm ? String(song.bpm) : '');
-    setDuration(song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
+    const from = { key: song.key || '', bpm: song.bpm ?? null, duration_seconds: song.duration_seconds ?? null, ...(initial ?? {}) };
+    setKey(from.key || '');
+    setBpm(from.bpm ? String(from.bpm) : '');
+    setDuration(from.duration_seconds && from.duration_seconds > 0 ? from.duration_seconds : undefined);
     setGenres(parseGenres(song.genre));
     setNewGenre('');
     setStatus(song.status);
@@ -193,7 +204,7 @@ export const SongInfoSheet: React.FC<{
   };
 
   return (
-    <EditSheet open={open} onClose={onClose} overline={song.title} title={t('Song info')} dirty={dirty} saving={save.saving} onSave={submit} error={save.error} testId="song-info-sheet">
+    <EditSheet open={open} onClose={onClose} overline={overline ?? song.title} title={t('Song info')} dirty={dirty} saving={save.saving} onSave={submit} error={save.error} testId="song-info-sheet">
       <PillField label={t('Song title *')} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
       <PillField label={t('Original artist')} value={artist} onChange={(e) => setArtist(e.target.value)} autoComplete="off" />
       <div className="grid grid-cols-3 gap-2 items-start">
@@ -270,6 +281,14 @@ export const SongLyricsSheet: React.FC<{
   const [moved, setMoved] = React.useState(0);
   const [voiceHintOff, setVoiceHintOff] = React.useState(false);
   const [conflict, setConflict] = React.useState<{ stored: string | null } | null>(null);
+  // Chord analyzer prototype (local dev flag): a chart found in a recording is
+  // saved only over the chart stored when the sheet opened (compare-and-swap
+  // on updated_at, saveSongIfChartUnchanged; 189 guards the lyrics only).
+  // Undo puts back the chart the sheet had before.
+  const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
+  const [beforeAnalysis, setBeforeAnalysis] = React.useState<{ chart: SongChart | null; touched: boolean } | null>(null);
+  /** songs.chord_chart as stored when the sheet opened. */
+  const chartBaseRef = React.useRef<unknown>(null);
   /** The lyrics as stored when the sheet opened: written only over these (189). */
   const baseRef = React.useRef<string | null>(null);
   const lyricsField = useVoiceSafeText(lyrics, setLyrics);
@@ -280,6 +299,8 @@ export const SongLyricsSheet: React.FC<{
     setLyrics(s.lyrics || '');
     setChart(asSongChart(s.chord_chart));
     setChartTouched(false);
+    setBeforeAnalysis(null);
+    chartBaseRef.current = s.chord_chart ?? null;
     setKey(s.key || '');
     setMoved(0);
     setConflict(null);
@@ -293,6 +314,7 @@ export const SongLyricsSheet: React.FC<{
   }, [open, song.id]);
 
   const lyricsChanged = lyrics !== (song.lyrics || '');
+  const analyzed = chart?.source === 'audio-analysis';
   const dirty = lyricsChanged || chartTouched || key !== (song.key || '');
   const tooLong = lyricsChanged && lyricsTooLong(lyrics);
   const tooLongText = t('The lyrics are too long to save: {count} characters, the limit is {max}. Shorten them, the full text stays here.', {
@@ -333,7 +355,7 @@ export const SongLyricsSheet: React.FC<{
         ...(chartTouched ? { chordChart: { value: chart } } : {}),
         key,
       },
-      { lyricsBase: baseRef.current },
+      { lyricsBase: baseRef.current, ...(analyzed && chartTouched ? { chartBase: chartBaseRef.current } : {}) },
     );
     if (res.conflict !== undefined) setConflict({ stored: res.conflict });
   };
@@ -349,6 +371,45 @@ export const SongLyricsSheet: React.FC<{
         lyrics={lyrics}
         onRemoveLyrics={() => setLyrics('')}
       />
+      {analyzed && beforeAnalysis && (
+        <div className="flex flex-col gap-2 p-4 rounded-[24px] bg-card -mt-2" role="status" data-analysis-preview>
+          <p className="bw-body-md">{t('New chords from your recording. Save to keep them.')}</p>
+          <PillButton
+            size="sm"
+            variant="outline"
+            fullWidth={false}
+            className="self-start"
+            icon={<RotateCcw className="w-4 h-4" />}
+            onClick={() => {
+              setChart(beforeAnalysis.chart);
+              setChartTouched(beforeAnalysis.touched);
+              setBeforeAnalysis(null);
+            }}
+          >
+            {beforeAnalysis.chart ? t('Undo: put the previous chart back') : t('Undo')}
+          </PillButton>
+        </div>
+      )}
+      {chordAnalyzerOn() && (
+        <>
+          <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Mic className="w-4 h-4" />} onClick={() => setAnalyzeOpen(true)} data-analyze-audio>
+            {t('Analyze audio')}
+          </PillButton>
+          <AnalyzeAudioSheet
+            open={analyzeOpen}
+            onClose={() => setAnalyzeOpen(false)}
+            title={song.title}
+            bpm={song.bpm}
+            timeSignature={song.time_signature}
+            hasChart={!!chart}
+            onApply={(c) => {
+              setBeforeAnalysis((b) => b ?? { chart, touched: chartTouched });
+              setChart(c);
+              setChartTouched(true);
+            }}
+          />
+        </>
+      )}
       <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
         <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
           <BookOpen className="w-4 h-4" />

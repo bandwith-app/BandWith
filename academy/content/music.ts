@@ -69,7 +69,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Sees **Add song** at the bottom of the Songs list and **New setlist** at the bottom of the Setlists list. **Options** (•••) at the top has **Import song list**. Can edit, change the status of and delete every song." },
             { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest a song**; there is no button on the Setlists list." },
-            { role: "deputy", text: "A deputy is not a band member and has no Repertoire. Deputies see only the gigs they were asked to play (see [[deputy-gigs]])." },
+            { role: "deputy", text: "A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play (see [[deputy-gigs]])." },
           ],
         },
         {
@@ -224,7 +224,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Item", "What it does", "Who"],
           rows: [
-            ["**Suggest a change**", "Sends a correction or a note to the admin. The same button sits beside the chips.", "Members"],
+            ["**Suggest a change**", "Sends a correction, a new key, tempo or length, or a note to the admin. The same button sits beside the chips.", "Members"],
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
@@ -644,7 +644,7 @@ const music: AreaModule = {
       summary: "Give each voice part to the members who sing it, for every gig or only for one setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["assign singers", "vocal parts", "harmony singers", "deputy singer", "who sings", "singers"],
+      keywords: ["assign singers", "vocal parts", "harmony singers", "sub singer", "who sings", "singers"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
@@ -653,7 +653,7 @@ const music: AreaModule = {
             "Open a song that has voice parts: in the song reader, or in Live.",
             "In the legend at the top of the lyrics, tap **Who sings what**.",
             "Under each part, tap the members who sing it. Tap a name again to take it off.",
-            "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a deputy sings.",
+            "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a sub sings.",
             "Tap **Save**.",
           ],
         },
@@ -1010,14 +1010,14 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The sheet says it: “An admin sees your suggestion and adds it to the band’s songs.” For a song already in the library, send lyrics or chords with [[suggest-a-change-to-a-song]].",
+          text: "The sheet says it: “An admin sees your suggestion and adds it to the band’s songs.” For a song already in the library, send lyrics, chords or a new key with [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Suggest a change to a song",
-      summary: "Send the admin a correction to the lyrics or chords, or a note for the whole band.",
+      summary: "Send the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.",
       roles: ["member"],
       kind: "task",
       keywords: ["correction", "fix lyrics", "fix chords", "note for band", "propose change"],
@@ -1027,7 +1027,8 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the song, then tap **Suggest a change** beside its chips (it is in **Options** (•••) too).",
-            "Choose **Lyrics or chords** or **Note for the band**.",
+            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**.",
+            "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
             "Add a **Message for the admin (optional)** if it helps.",
             "For a note, type it in **Note for the whole band**.",
@@ -1117,7 +1118,7 @@ const music: AreaModule = {
           items: [
             "The member gets a push with the outcome and your reason.",
             "If the song changed after the suggestion, the screen warns that you are comparing with its current version.",
-            "A note for the band is added to the song's notes.",
+            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
           ],
@@ -1368,7 +1369,7 @@ const music: AreaModule = {
     },
     {
       id: "music-what-members-can-do",
-      title: "What admins, members and deputies can do with songs and setlists",
+      title: "What admins, members and subs can do with songs and setlists",
       summary: "One table of who can read and who can change repertoire, setlists and Live.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
@@ -1399,7 +1400,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "A deputy is not a band member: no Repertoire, no setlists and no Live. Their deputy gigs show the date, times, venue, role and fee offered." },
+            { role: "deputy", text: "A sub is not a band member: no Repertoire, no setlists and no Live. Their sub gigs show the date, times, venue, role and fee offered." },
           ],
         },
       ],
@@ -1529,7 +1530,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Leads: starts each song with **Play**, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click. See [[lead-stage-mode]]." },
             { role: "member", text: "Follows the leader, looks at another song for a moment, or stays on their own. See [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "No Live: deputies don't have the band's setlists." },
+            { role: "deputy", text: "No Live: subs don't have the band's setlists." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "The setlist in Live on gig day: run of show, setlist and Prev / Next." },
@@ -2005,6 +2006,7 @@ const music: AreaModule = {
             "Every gig and rehearsal of the next 7 days that you take part in and that has a setlist. Gigs you declined are left out.",
             "For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.",
             "Your own notes and files on those songs. Nobody else's notes.",
+            "The chart PDF the band uploaded to each song, so **Open chart** works with no signal.",
             "Never fees, contracts or quotes.",
           ],
         },
@@ -2056,7 +2058,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Gets the same question the first time, and also sees who in the band is ready: see [[offline-members-ready]]." },
             { role: "member", text: "Says yes once; after that the setlists come down by themselves." },
-            { role: "deputy", text: "Deputies don't get the band's setlists, so nothing is kept for them." },
+            { role: "deputy", text: "Subs don't get the band's setlists, so nothing is kept for them." },
           ],
         },
         {
@@ -2247,7 +2249,7 @@ const music: AreaModule = {
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
-      a: "No. Only lyrics, chords, structures, voice parts and your own notes and files. Fees, contracts, quotes and other members' notes never go on your phone.",
+      a: "No. Only lyrics, chords, structures, voice parts, the band's chart PDFs and your own notes and files. Fees, contracts, quotes and other members' notes never go on your phone.",
     },
     {
       q: "Why are some lines of the lyrics dimmed?",

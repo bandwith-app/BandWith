@@ -72,7 +72,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(row('member:marta').textContent).toContain('$250.50');
     expect(row('member:marta').textContent).toContain('still to pay $250.00');
     expect(row('deputy:d-dana').textContent).toContain('$220.00');
-    expect(row('deputy:d-dana').textContent).toContain('Deputies are not marked paid');
+    expect(row('deputy:d-dana').textContent).toContain('Subs are not marked paid');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,250.50');
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     await waitFor(() => expect(mocks.rows).toHaveBeenCalledWith('band-1', '2025-01-01', '2025-12-31'));

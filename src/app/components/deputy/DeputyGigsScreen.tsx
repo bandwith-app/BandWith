@@ -12,13 +12,13 @@ export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v
   const band = r.band_name || t('the band');
   switch (r.status) {
     case 'linked':
-      return { tone: 'ok' as const, title: t("You're on {band}'s deputy list", { band }), body: t('From now on {band} can ask you in the app: you get a notification and answer here.', { band }) };
+      return { tone: 'ok' as const, title: t("You're on {band}'s sub list", { band }), body: t('From now on {band} can ask you in the app: you get a notification and answer here.', { band }) };
     case 'already':
-      return { tone: 'ok' as const, title: t("You're on {band}'s deputy list", { band }), body: t('Your gigs with {band} are below.', { band }) };
+      return { tone: 'ok' as const, title: t("You're on {band}'s sub list", { band }), body: t('Your gigs with {band} are below.', { band }) };
     case 'taken':
       return { tone: 'warn' as const, title: t('This link belongs to another account'), body: t('{band} linked it to someone else. Ask them to send you a new request.', { band }) };
     case 'member':
-      return { tone: 'warn' as const, title: t("You're already in {band}", { band }), body: t('This is a deputy link: send it to the deputy instead.') };
+      return { tone: 'warn' as const, title: t("You're already in {band}", { band }), body: t('This is a sub link: send it to the sub instead.') };
     default:
       return { tone: 'warn' as const, title: t("This link doesn't work."), body: t('Ask the band to send you the request again.') };
   }
@@ -57,7 +57,7 @@ export function useMyDeputyGigs(enabled = true) {
 }
 
 /**
- * "Deputy gigs": the requests bands sent this account as a deputy, answered
+ * "Sub gigs": the requests bands sent this account as a deputy, answered
  * in the app. Inside the app it opens over the screen (`onClose`); for an
  * account with no band of its own it is the home screen (`standalone`).
  */
@@ -115,7 +115,7 @@ export const DeputyGigsScreen: React.FC<{
       )}
       {bands.length > 0 && (
         <p className="bw-body-md text-muted-foreground">
-          {t('Bands that call you as a deputy: {bands}', { bands: bands.join(', ') })}
+          {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}
         </p>
       )}
       <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} focusId={focusId} error={error && !data} onRetry={() => void reload()} />
@@ -140,7 +140,7 @@ export const DeputyGigsScreen: React.FC<{
           <header className="px-4 flex items-end gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 24px)' }}>
             <div className="flex flex-col gap-1 flex-1 min-w-0">
               <p className="bw-label-sm text-muted-foreground">BandWith</p>
-              <h1 className="bw-display-lg">{t('Deputy gigs')}</h1>
+              <h1 className="bw-display-lg">{t('Sub gigs')}</h1>
             </div>
             {/* First-run tour anchor (src/lib/guidedTour.ts). */}
             <span data-tour="deputy-help" className="inline-flex rounded-full">
@@ -159,12 +159,12 @@ export const DeputyGigsScreen: React.FC<{
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
       aria-modal="true"
-      aria-label={t('Deputy gigs')}
+      aria-label={t('Sub gigs')}
     >
       <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="h-14 flex items-center gap-3">
           {onClose && <BackButton onClick={onClose} />}
-          <h1 className="bw-h2 flex-1 min-w-0 truncate">{t('Deputy gigs')}</h1>
+          <h1 className="bw-h2 flex-1 min-w-0 truncate">{t('Sub gigs')}</h1>
           <AcademyHelpButton article="deputy-gigs" />
         </div>
       </header>
@@ -179,7 +179,7 @@ export const DeputyHomeFooter: React.FC<{ onStartBand: () => void; onSignOut: ()
   return (
     <section data-tour="deputy-own-band" className="rounded-[24px] bg-foreground/[0.05] p-5 flex flex-col gap-3" aria-label={t('Your own band')}>
       <p className="bw-label-md">{t('Playing in a band too?')}</p>
-      <p className="bw-body-sm text-muted-foreground">{t('Create your band or join one with an invite: your deputy gigs stay here, in the menu.')}</p>
+      <p className="bw-body-sm text-muted-foreground">{t('Create your band or join one with an invite: your sub gigs stay here, in the menu.')}</p>
       <div className="flex flex-wrap gap-2">
         <PillButton size="md" variant="dark" fullWidth={false} onClick={onStartBand}>
           {t('Set up your band')}

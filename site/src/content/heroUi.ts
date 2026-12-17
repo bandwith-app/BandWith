@@ -199,18 +199,18 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   people: {
     from: 'people-find-deputy',
-    alt: 'Find a deputy on a phone: replacing Lena P. on keys for Hudson Valley Wedding, Ivo M. on BandWith with Ask in the app, and Luca T. by WhatsApp, SMS or email',
+    alt: 'Find a sub on a phone: replacing Lena P. on keys for Hudson Valley Wedding, Ivo M. on BandWith with Ask in the app, and Luca T. by WhatsApp, SMS or email',
     screen:
-      `<div class="hs-head">${mark(3)}<p class="hs-m hs-dim">Replacing Lena P. · Keys</p><p class="hs-t">Find a deputy</p></div>` +
-      `<p class="hs-sub hs-lead">Send a request for Hudson Valley Wedding · Sat, Nov 21. The deputy answers in one tap, no app needed.</p>` +
+      `<div class="hs-head">${mark(3)}<p class="hs-m hs-dim">Replacing Lena P. · Keys</p><p class="hs-t">Find a sub</p></div>` +
+      `<p class="hs-sub hs-lead">Send a request for Hudson Valley Wedding · Sat, Nov 21. The sub answers in one tap, no app needed.</p>` +
       `<div class="hs-card hs-dep">${mark(1)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Ivo M.</b><span class="hs-tag">On BandWith</span></p><p class="hs-sub">Keys · usual fee $180</p>` +
         `<span class="hs-btn hs-btn--lime">${ico('bell')}Ask in the app</span></div>` +
       `<div class="hs-card hs-dep">${mark(2)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Luca T.</b></p><p class="hs-sub">Bass · usual fee $180</p>` +
         `<p class="hs-btns"><span class="hs-btn hs-btn--paper">${ico('message-circle')}WhatsApp</span><span class="hs-btn hs-btn--paper">SMS</span><span class="hs-btn hs-btn--paper">${ico('mail')}Email</span></p></div>`,
     notes: notes(
       ['Ask in one tap', 'In the app, or by WhatsApp, SMS or email with a reply link.'],
-      ['The deputy answers', 'Yes, Not sure yet or No, on a web page with no account.'],
-      ['Same instrument first', 'Keys deputies for a keys player, with their usual fee.'],
+      ['The sub answers', 'Yes, Not sure yet or No, on a web page with no account.'],
+      ['Same instrument first', 'Keys subs for a keys player, with their usual fee.'],
     ),
   },
   privacy: {

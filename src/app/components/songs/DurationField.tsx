@@ -27,18 +27,23 @@ export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, on
   const [bad, setBad] = React.useState(false);
   // A new value from outside (a catalogue pick, a reset): the box shows it.
   const last = React.useRef(seconds);
+  // The length before this edit: a wrong one ("3:75") puts it back, never erases it.
+  const before = React.useRef(seconds);
   React.useEffect(() => {
     if (seconds !== last.current) {
       last.current = seconds;
+      before.current = seconds;
       setText(formatDuration(seconds));
       setBad(false);
     }
   }, [seconds]);
-  const commit = (value: string) => {
-    const parsed = parseDurationText(value);
-    const next = parsed ?? undefined;
+  const send = (next: number | undefined) => {
     last.current = next;
     onChange(next);
+  };
+  const commit = (value: string) => {
+    const parsed = parseDurationText(value);
+    if (parsed !== null) send(parsed);
     return parsed;
   };
   return (
@@ -62,10 +67,19 @@ export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, on
         setBad(false);
         commit(v);
       }}
+      onFocus={() => {
+        before.current = last.current;
+      }}
       onBlur={() => {
         const parsed = commit(text);
-        if (parsed === null) setBad(true);
-        else setText(formatDuration(parsed));
+        if (parsed === null) {
+          send(before.current);
+          setText(formatDuration(before.current));
+          setBad(true);
+        } else {
+          before.current = parsed;
+          setText(formatDuration(parsed));
+        }
       }}
       error={bad ? t('Type minutes and seconds, like 3:30 or 330.') : undefined}
     />

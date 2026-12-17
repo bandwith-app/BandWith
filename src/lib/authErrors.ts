@@ -100,7 +100,7 @@ export function authErrorMessage(error: unknown): string {
     case 'invalid_credentials':
       return t('Wrong email or password.');
     case 'email_not_confirmed':
-      return t('Confirm your email first: open the link we sent you, then sign in.');
+      return t('Confirm your email first. Enter the 6-digit code we emailed you.');
     case 'rate_limit':
       return t('Too many attempts. Wait a minute and try again.');
     case 'same_password':
@@ -116,7 +116,8 @@ export function authErrorMessage(error: unknown): string {
     case 'link_expired':
       return t('This link has expired or was already used. Ask for a new one.');
     case 'beta_full':
-      return `${t('BandWith is full for now')}. ${t('Join the waitlist on bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.')}`;
+      // E-19: no waitlist or beta words (BandWith is official).
+      return `${t('We can’t create new accounts right now')}. ${t('Try again in a few hours, or write to ciao@bandwith.fun. Invited by a band? Sign up with the email the invite was sent to.')}`;
     case 'network':
       return t('Check your connection and try again.');
     case 'recovery_refused':

@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Proposition et conditions",
           items: [
             "Ouvre **Proposition multi-options et conditions**.",
-            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis.",
+            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis. Le **Cachet brut** d’une option ne peut pas être inférieur aux extras du devis (déplacement, production et lignes ajoutées), que chaque option inclut : la carte indique **Au moins** ce montant, et le devis ne s’enregistre pas tant que tu ne l’augmentes pas.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
             "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
@@ -909,7 +909,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert, note chaque paiement et voit qui l’a confirmé." },
             { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans À vous sur l’accueil, avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet** et le paiement, avec **Reçu** à toucher quand l’argent est arrivé. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]]). Les membres ne peuvent changer ni les cachets ni les paiements." },
-            { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
+            { role: "deputy", text: "Voit seulement le cachet proposé dans sa demande. Les admins voient le remplaçant réservé sous **REMPLAÇANTS · {count}** dans Cachet & paiements, ce cachet étant retiré de la caisse du groupe. Les remplaçants ne sont pas marqués payés dans BandWith : paie-les hors de l’app." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
@@ -941,7 +941,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Ce que les membres voient de l’argent",
-      summary: "Les membres et les remplaçants voient leur propre cachet et s’il a été payé. Rien d’autre sur l’argent du groupe.",
+      summary: "Les membres voient leur propre cachet et s’il a été payé ; les remplaçants voient le cachet qu’on leur propose. Rien d’autre sur l’argent du groupe.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["confidentialité", "cachets", "qui voit quoi", "cachet du membre", "confidentiel"],

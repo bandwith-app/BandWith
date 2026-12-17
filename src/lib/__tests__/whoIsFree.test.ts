@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { weekDays, whoIsFreeGrid } from '@/lib/whoIsFree';
+import { freeTotals, weekDays, whoIsFreeGrid } from '@/lib/whoIsFree';
 
 describe('weekDays', () => {
   it('seven days from Monday of the given day', () => {
@@ -71,5 +71,21 @@ describe('whoIsFreeGrid', () => {
       ],
     });
     expect(g.rows[0].cells).toEqual(['free']);
+  });
+});
+
+// Codex audit 12-17 (02 #12): the server's counts know other calendars.
+describe('freeTotals', () => {
+  const days = ['2026-12-14', '2026-12-15'];
+  it('takes the server count when there is one, the grid count otherwise', () => {
+    const server = new Map([['2026-12-14', { free: 2, total: 3 }]]);
+    expect(freeTotals(days, [3, 2], 3, server)).toEqual([{ free: 2, total: 3 }, { free: 2, total: 3 }]);
+  });
+  it('never more free than the grid shows (a busy day marked a moment ago)', () => {
+    const server = new Map([['2026-12-14', { free: 3, total: 3 }]]);
+    expect(freeTotals(days, [2, 3], 3, server)[0]).toEqual({ free: 2, total: 3 });
+  });
+  it('no counts yet: the grid', () => {
+    expect(freeTotals(days, [3, 1], 3, null)).toEqual([{ free: 3, total: 3 }, { free: 1, total: 3 }]);
   });
 });

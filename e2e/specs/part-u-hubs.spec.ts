@@ -34,7 +34,7 @@ test('@smoke Band members on a tablet: rail or top tabs, the list, the member be
   await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', landscape ? 'rail' : 'top');
   // The hub owns its detail column: nothing from Settings (the profile editor) shows there.
   await expect(app.page.locator('.bw-pane-detail').filter({ visible: true })).toHaveCount(0);
-  for (const name of ['Everyone', 'Band', 'Deputies', 'Admins']) await expect(tab(app, name)).toBeVisible();
+  for (const name of ['Everyone', 'Band', 'Subs', 'Admins']) await expect(tab(app, name)).toBeVisible();
   await expect(tab(app, 'Everyone')).toHaveAttribute('aria-selected', 'true');
   const invite = shell(app).getByRole('button', { name: app.t('Invite member') });
   await expect(invite).toHaveCount(1);

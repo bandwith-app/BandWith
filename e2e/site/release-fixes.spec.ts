@@ -167,7 +167,7 @@ test.describe('Money demo: Pay, Sent, Received, and the log in the page’s lang
     await expect(phone).toContainText('Your turn · 1');
     await expect(phone).toContainText('Payouts locked');
     await expect(phone).toContainText('SHARES LOCKED');
-    await expect(phone).not.toContainText(/Action center|MARK ALL AS PAID|Ivo|Deputy/i);
+    await expect(phone).not.toContainText(/Action center|MARK ALL AS PAID|Ivo|Deputy|\bSubs?\b/i);
     const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
     await expect(pay('sara')).toBeDisabled();
     await demo.locator('[data-md-client]').click();

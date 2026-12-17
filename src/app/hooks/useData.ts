@@ -1550,7 +1550,11 @@ export const useChats = (bandId?: string) => {
     const unsubscribe = chatsService.subscribeToNewMessages(() => {
       // Refetch chats to update last message and unread counts
       fetchChats();
-    }, { onStatus: (status) => sync.onStatus(status) });
+    }, {
+      onStatus: (status) => sync.onStatus(status),
+      // A message deleted for everyone leaves the list's preview too (Codex audit 12-17 #4).
+      onDeleted: () => { fetchChats(); },
+    });
 
     // Ticks in the list: refresh (debounced) when someone receives/reads.
     let timer: ReturnType<typeof setTimeout> | undefined;

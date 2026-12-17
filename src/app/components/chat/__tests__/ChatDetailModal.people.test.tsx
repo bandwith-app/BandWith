@@ -142,6 +142,17 @@ describe('band chat: people, read by, composer, mentions', () => {
     expect(within(options).getByRole('button', { name: /People in this chat/ })).toBeTruthy();
   });
 
+  // Audit 12-17 (05 #11): only the unpadded count line took the tap, ~20 px.
+  it('B-3: the people shortcut is a 44 px target without making the header taller', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const people = screen.getByRole('button', { name: 'People in this chat' });
+    expect(people.className).toMatch(/min-h-11/);
+    // Its 24 px of extra height overlaps the title and the row's padding.
+    expect(people.className).toMatch(/-my-3/);
+    expect(people).toHaveTextContent(/3 members/);
+  });
+
   it('B-6: my message shows who read it, who only got it', async () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();

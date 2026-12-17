@@ -683,10 +683,26 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
     const b = starts[Math.min(n, hold[1] + 1)];
     if (lt >= b && b > a) lt = a + ((lt - a) % (b - a));
   }
+  // Not across a fermata still ahead (Codex audit 12-17, 03 #10): the downbeat after it is the
+  // leader's tap, so its line lit, then went back to this one while waiting.
+  // (Waiting on it: the playhead sits a hair before the next downbeat, the line is this bar's.)
+  let stopBar: number | null = waiting ? bar : null;
+  if (!hold && !over && !waiting && !before) {
+    for (let i = bar; i < n && starts[i] <= lt; i++) {
+      if (!timeline.bars[i].hold) continue;
+      if (lt >= starts[i + 1]) {
+        lt = starts[i + 1] - 1e-6;
+        stopBar = i;
+      }
+      break;
+    }
+  }
   lt = Math.min(lt, starts[n] - 1e-6);
   const lineBar = findBar(starts, lt);
   const lineLen = starts[lineBar + 1] - starts[lineBar];
-  const lineAt = lineBar + (lineLen > 0 ? Math.min(1, (lt - starts[lineBar]) / lineLen) : 0);
+  let lineAt = lineBar + (lineLen > 0 ? Math.min(1, (lt - starts[lineBar]) / lineLen) : 0);
+  // (In bars, clear of the cue on the next downbeat, whatever the bar's length.)
+  if (stopBar !== null) lineAt = Math.min(lineAt, stopBar + 1 - 1e-6);
   let line = -1;
   for (const q of timeline.cues) {
     if (q.at > lineAt + 1e-9) break;

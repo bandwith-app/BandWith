@@ -220,7 +220,7 @@ const music: AreaText = {
           type: "table",
           head: ["Item", "O que faz", "Quem"],
           rows: [
-            ["**Sugerir uma alteração**", "Envia uma correção ou uma nota ao admin. O mesmo botão fica ao lado das etiquetas.", "Membros"],
+            ["**Sugerir uma alteração**", "Envia ao admin uma correção, um novo tom, andamento ou duração, ou uma nota. O mesmo botão fica ao lado das etiquetas.", "Membros"],
             ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
@@ -1011,14 +1011,14 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "A janela já avisa: “Um admin vê sua sugestão e a adiciona às músicas da banda.” Para uma música que já está na biblioteca, envie letra ou acordes com [[suggest-a-change-to-a-song]].",
+          text: "A janela já avisa: “Um admin vê sua sugestão e a adiciona às músicas da banda.” Para uma música que já está na biblioteca, envie letra, acordes ou um novo tom com [[suggest-a-change-to-a-song]].",
         },
       ],
     },
     {
       id: "suggest-a-change-to-a-song",
       title: "Sugerir uma alteração numa música",
-      summary: "Envie ao admin uma correção da letra ou dos acordes, ou uma nota para a banda toda.",
+      summary: "Envie ao admin uma correção da letra ou dos acordes, um novo tom, andamento ou duração, ou uma nota para a banda toda.",
       roles: ["member"],
       kind: "task",
       keywords: ["correção", "corrigir letra", "corrigir acordes", "nota para a banda", "propor alteração"],
@@ -1028,7 +1028,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque na música e depois em **Sugerir uma alteração** ao lado das etiquetas (fica também em **Opções** (•••)).",
-            "Escolha **Letra ou cifras** ou **Nota para a banda**.",
+            "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**.",
+            "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
             "Adicione uma **Mensagem para o admin (opcional)** se ajudar.",
             "Para uma nota, digite-a em **Nota para toda a banda**.",
@@ -1118,7 +1119,7 @@ const music: AreaText = {
           items: [
             "O membro recebe um push com o resultado e o seu motivo.",
             "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual.",
-            "Uma nota para a banda é adicionada às notas da música.",
+            "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
           ],
@@ -2006,6 +2007,7 @@ const music: AreaText = {
             "Todos os shows e ensaios dos próximos 7 dias de que você participa e que têm setlist. Os shows que você recusou ficam de fora.",
             "Para cada música: título, artista, tom, BPM, a letra com acordes e partes vocais, a grade de acordes e quem canta o quê.",
             "As suas próprias notas e arquivos nessas músicas. As notas dos outros, não.",
+            "A cifra em PDF que a banda enviou para cada música, para que **Abrir cifra** funcione sem sinal.",
             "Nunca cachês, contratos ou orçamentos.",
           ],
         },
@@ -2248,7 +2250,7 @@ const music: AreaText = {
     },
     {
       q: "As setlists no meu celular incluem cachês ou contratos?",
-      a: "Não. Só letras, acordes, estruturas, partes vocais e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
+      a: "Não. Só letras, acordes, estruturas, partes vocais, as cifras em PDF da banda e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
     },
     {
       q: "Por que algumas linhas da letra estão esmaecidas?",

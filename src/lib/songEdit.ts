@@ -12,7 +12,7 @@
  * The old 3-step form saved a few things at once and the rest at the end,
  * and Cancel undid only the second group.
  */
-import { saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
+import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
@@ -96,6 +96,8 @@ export interface SongEditResult {
   error?: Error;
   /** A bandmate changed the lyrics meanwhile: what is stored now (nothing saved). */
   conflict?: string | null;
+  /** The chord chart (or the lyrics) changed since the sheet opened (`chartBase`): nothing saved. */
+  stale?: true;
 }
 
 /** The columns a patch changes on this song. */
@@ -107,11 +109,21 @@ export function songEditChanges(song: Song, patch: SongEditPatch): SongChanges &
   return changes;
 }
 
-export async function saveSongEdit(song: Song, patch: SongEditPatch, opts: { lyricsBase?: string | null } = {}): Promise<SongEditResult> {
+export async function saveSongEdit(
+  song: Song,
+  patch: SongEditPatch,
+  /** chartBase: the chord chart the sheet opened with; the save then lands only over it (saveSongIfChartUnchanged). */
+  opts: { lyricsBase?: string | null; chartBase?: unknown } = {},
+): Promise<SongEditResult> {
   const changes = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
   try {
-    if ('lyrics' in changes) {
+    if (opts.chartBase !== undefined && 'chord_chart' in changes) {
+      const lyricsBase = 'lyrics' in changes ? (opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null) : undefined;
+      const res = await saveSongIfChartUnchanged(song.id, changes as SongChanges, { chart: opts.chartBase, lyrics: lyricsBase });
+      if (res.error) return { error: res.error };
+      if (res.stale) return { stale: true };
+    } else if ('lyrics' in changes) {
       const { lyrics, ...rest } = changes;
       const base = opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null;
       const res = await saveSongLyricsIfUnchanged(song.id, lyrics ?? null, base, rest as SongChanges);

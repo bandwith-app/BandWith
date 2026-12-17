@@ -32,7 +32,7 @@ const who = (k: string) => `<p class="c-who"><i>${k}</i>${WHO[k]}</p>`;
 
 type Step = [who: string, shot: string, title: string, text: string, alt: string];
 export const SUB: Step[] = [
-  ['VS', 'spot', 'Jonah can’t play', 'The gig will show the hole in the lineup. Your own list of deputies always comes first. This time nobody on it is free.', 'Design mockup: the gig with one player missing'],
+  ['VS', 'spot', 'Jonah can’t play', 'The gig will show the hole in the lineup. Your own list of subs always comes first. This time nobody on it is free.', 'Design mockup: the gig with one player missing'],
   ['VS', 'results', 'Three are free', 'Bass players near Jersey City, free on December 19, already sorted by how many of your songs they know.', 'Design mockup: three bass players free that day'],
   ['VS', 'player', 'Hear her first', 'A video, a recording, the songs you have in common, what she usually asks and how far away she is.', 'Design mockup: a player’s page with her recordings'],
   ['VS', 'ask', 'Ask, with the fee', 'She will get the date, the town, the times and the fee. The venue and the setlist open after a yes.', 'Design mockup: the request with the fee'],
@@ -58,7 +58,7 @@ const RULES: [string, string, string][] = [
   ['Nobody pays to rank higher', 'Songs in common first, then distance. There are no ads and no paid places, and an empty search says it’s empty.', crop('rank', 'Design mockup: results with the note that nobody can pay to rank higher')],
 ];
 const NOW: [string, string, string[]][] = [
-  ['In the app today', 'now', ['Your own list of deputies', 'Ask them with a link, by text or email', 'They answer from any browser', 'Quotes and contracts for your clients']],
+  ['In the app today', 'now', ['Your own list of subs', 'Ask them with a link, by text or email', 'They answer from any browser', 'Quotes and contracts for your clients']],
   ['Opens around New York', '', ['Search for a player who’s free', 'Openings for musicians', 'Clients look for a band by event']],
   ['Opens everywhere', '', ['Your band’s page and its link', 'Look up a band by name', 'Your own page as a musician']],
 ];

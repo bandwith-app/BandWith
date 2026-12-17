@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "I risultati della ricerca mostrano le email in parte nascoste (per esempio gi•••@…), a meno che tu non scriva l’indirizzo esatto. Chi è già nella band non compare." },
         { type: "shot", id: "people-invite", caption: "Il foglio Invita membro con ricerca, risultati e scelta del ruolo." },
-        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Per entrare, la persona deve accedere con quell’indirizzo." },
+        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Chi lo apre con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda **Richiesta di ingresso** con quell’indirizzo e tocca **Approva** o **Rifiuta**. Se viene rifiutata, l’invito resta aperto per l’indirizzo invitato." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Se non funziona",
           items: [
-            "“Questo invito è stato inviato a un’altra email” vuol dire che hai fatto l’accesso con un altro indirizzo. Esci e usa quello invitato.",
+            "“Questo invito è stato inviato a un’altra email” vuol dire che hai fatto l’accesso con un altro indirizzo. Chiedi di entrare con l’indirizzo che usi: vedi **In attesa dell’approvazione di un admin** finché un admin non risponde, e **Controlla di nuovo** controlla subito. Oppure esci e usa l’indirizzo invitato.",
             "“Questo invito è scaduto” o “non è più valido”: chiedi a un admin di invitarti di nuovo.",
             "“Questo non sembra un codice invito”: incolla il codice completo o tutto il link.",
           ],
@@ -361,10 +361,10 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Aggiunge, modifica ed elimina i sostituti; vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l’account di un sostituto." },
             { role: "member", text: "Non vede l’elenco dei sostituti né le richieste. Un membro che apre il link da sostituto della propria band vede “Fai già parte di {band}”." },
-            { role: "deputy", text: "Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e show, locale e città, il ruolo e il compenso offerto. L’indirizzo compare solo dopo che ha detto sì." },
+            { role: "deputy", text: "Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e show, locale e città, il ruolo e il compenso offerto. L’indirizzo compare solo dopo che ha detto sì. Una volta ingaggiato: la scaletta di quel gig." },
           ],
         },
-        { type: "note", tone: "privacy", text: "Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la scaletta, la chat o qualsiasi altra cosa della band." },
+        { type: "note", tone: "privacy", text: "Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la chat o qualsiasi altra cosa della band. L’unica eccezione: una volta ingaggiato, vede la scaletta di quel gig." },
         { type: "note", tone: "tip", text: "Un sostituto che dice sì non viene aggiunto alla formazione del gig. Gli admin lo seguono sotto **Sostituti contattati** nel foglio della formazione." },
       ],
     },
@@ -423,7 +423,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Apri il gig e, nella sezione **FORMAZIONE**, tocca l’elenco dei nomi (non **MODIFICA**) per aprire il foglio **Formazione**.",
-            "Accanto al membro che ha rifiutato, tocca **Trova un sostituto**. Il foglio mostra “Al posto di {name}” e i sostituti della band, prima quelli che suonano lo stesso strumento.",
+            "Accanto al membro che ha rifiutato, tocca **Trova un sostituto**. Il foglio mostra “Al posto di {name}” e i sostituti della band, prima quelli che suonano lo stesso strumento. Scrivi il **Compenso offerto**, oppure lascialo vuoto per offrire a ogni sostituto il suo compenso abituale.",
             "Per un sostituto su BandWith, tocca **Chiedi nell'app**. Riceve una notifica.",
             "Altrimenti tocca **WhatsApp**, **SMS** o **Email**. La tua app di messaggi si apre con i dettagli del gig e il link di risposta già scritti. Invia dal tuo telefono.",
             "Torna in BandWith. La risposta del sostituto compare sotto il suo nome: **Chiesto · ancora nessuna risposta**, **Disponibile**, **Confermerà dopo** o **Non posso esserci**, con la sua nota.",
@@ -433,6 +433,7 @@ const people: AreaText = {
           type: "list",
           title: "Dopo la risposta",
           items: [
+            "Il primo sostituto che dice sì è ingaggiato. Gli altri a cui hai chiesto lo stesso posto leggono “Posto già coperto, grazie.” e qui mostrano **Coperto da un altro sostituto**.",
             "Dopo un sì, i pulsanti mandano invece il riepilogo (**Invia riepilogo**, **Riepilogo nell'app**) con l’indirizzo completo e il link al calendario.",
             "Se cambi data, orari o locale dopo la sua risposta, il sostituto viene segnalato con “La data è cambiata dopo la sua risposta: mandagli l’aggiornamento.” I pulsanti mandano l’aggiornamento (**Invia aggiornamento**, **Aggiornamento nell'app**).",
             "**Copia link** copia il link di risposta. **Annulla richiesta** la ritira; un sostituto collegato riceve una notifica.",
@@ -444,7 +445,7 @@ const people: AreaText = {
           title: "Cosa dice la richiesta",
           items: [
             "Nome della band, titolo del gig, data e ora, locale e città, il ruolo e il compenso.",
-            "Il compenso è quello del membro sostituito su questo gig, oppure il compenso abituale del sostituto se non è impostato.",
+            "Il compenso è il **Compenso offerto** che hai scritto, oppure il compenso abituale del sostituto se l’hai lasciato vuoto. Il compenso del membro sostituito non viene mai inviato.",
             "L’indirizzo va solo nel riepilogo e nell’aggiornamento, dopo un sì.",
           ],
         },
@@ -467,9 +468,9 @@ const people: AreaText = {
           type: "list",
           title: "Cosa vede il sostituto",
           items: [
-            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto.",
+            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto, e “La data va al primo sostituto che dice sì.”",
             "Tre risposte: **Sì, sono disponibile**, **Non so ancora, confermo dopo**, **No, non posso**, più **Messaggio alla band (facoltativo)**.",
-            "Dopo un sì: l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
+            "Dopo un sì: “Il posto è tuo.”, la scaletta di quel gig, l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
             "**Cambia risposta** resta disponibile fino al gig.",
             "Se la band cambia il gig dopo la risposta: **Qualcosa è cambiato** con i valori vecchi e nuovi, e **Va bene lo stesso** o **Ora non posso più**.",
             "**Scarica BandWith** apre l’app e collega l’account. Vedi [[deputy-gigs]].",
@@ -541,7 +542,7 @@ const people: AreaText = {
           type: "list",
           title: "Ogni richiesta",
           items: [
-            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Hai detto sì**, **Confermerai più avanti**, **Hai detto che non puoi**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
+            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
             "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
             "Per rispondere: **Sì**, **Non so ancora** o **No, non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
@@ -615,6 +616,28 @@ const people: AreaText = {
         },
         { type: "p", text: "Le notifiche degli admin aprono il gig. Quelle dei sostituti aprono **Date da sostituto** su quella richiesta. Un sostituto senza l’app non riceve niente in automatico: mandagli l’aggiornamento da **Trova un sostituto**." },
         { type: "note", tone: "tip", text: "Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica arriva a un sostituto al massimo una volta ogni 2 minuti." },
+      ],
+    },
+
+    {
+      id: "band-files",
+      title: "File della band",
+      summary: "Un elenco condiviso per i documenti della band: schede di carico, stage plot, il W-9, foto stampa. Gli admin li aggiungono, ogni membro li apre.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["file della band", "file condivisi", "documenti", "carico", "stage plot", "w-9", "foto stampa", "pdf", "caricare", "scaricare"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Apri il tuo profilo e tocca **File della band** tra le risorse della band. Tocca un file per aprirlo: si scarica solo allora, mai solo perché l’elenco è aperto." },
+        { type: "list", items: ["Gli admin toccano **Aggiungi file** e ne scelgono uno o più: un PDF, un’immagine, una registrazione, un file di testo o un documento Word, fino a 25 MB ciascuno.", "Gli admin possono rinominare un file (la matita) o toccare **Elimina**. Eliminarlo lo toglie a tutta la band e non si può annullare.", "Offline la pagina mostra l’ultimo elenco visto su questo dispositivo; i file si aprono e si caricano di nuovo quando torni online."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Aggiunge, rinomina ed elimina i file della band, e li apre." },
+            { role: "member", text: "Apre e scarica i file della band. Non può aggiungerli, rinominarli o eliminarli." },
+            { role: "deputy", text: "Nessun accesso: i sostituti vedono solo il loro gig." },
+          ],
+        },
       ],
     },
 
@@ -852,7 +875,7 @@ const people: AreaText = {
             ["Dettagli del gig", "Solo per i gig a cui è stato chiamato: nome della band, titolo, data, orari di carico, soundcheck e show, locale e città. L’indirizzo solo dopo un sì"],
             ["Il proprio compenso", "Il compenso offerto in ogni richiesta"],
             ["Altri compensi, preventivi, finanze, prezzi", "No"],
-            ["Formazione, scalette, repertorio, contratti, chat, attrezzatura", "No"],
+            ["Formazione, altre scalette, repertorio, contratti, chat, attrezzatura", "No. Una volta ingaggiato: la scaletta di quel gig"],
             ["Contatti dei membri", "No"],
             ["Dati del sostituto", "Le proprie richieste e il nome con cui la band l’ha salvato"],
           ],
@@ -876,6 +899,7 @@ const people: AreaText = {
     { q: "I membri vedono i sostituti?", a: "No. L’elenco dei sostituti e le richieste sono riservati agli admin." },
     { q: "Dove cambio il logo della band?", a: "Menu Profilo e account, scheda della band attuale, Modifica, Logo della band. Finisce anche sui PDF dei tuoi preventivi.", roles: ["admin"] },
     { q: "Dove imposto il compenso abituale di un membro?", a: "In **Membri della band**, tocca la persona, poi **Nella band**: **Compenso abituale** e **Salva**. Viene usato per i nuovi gig.", roles: ["admin"] },
+    { q: "Chi vede i file della band?", a: "Ogni membro della band può aprirli; solo gli admin li aggiungono, rinominano o eliminano. I sostituti e le altre band non vedono nulla. Vedi [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

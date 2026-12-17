@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins book.', 'Everyone sees their part.'] },
-    lead: 'Admins create and change gigs. Members see the gigs they’re on, with their own fee. Deputies never see the band calendar: they get the request, the times and the fee offered.',
+    lead: 'Admins create and change gigs. Members see the gigs they’re on, with their own fee. Subs never see the band calendar: they get the request, the times and the fee offered.',
     rows: [
       { what: 'Sees the band calendar', admin: 'Every event', member: 'Gigs they’re on', deputy: false },
       { what: 'Creates, edits and deletes gigs', admin: true, member: false, deputy: false },

@@ -10,6 +10,7 @@ import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
+import type { SubFee } from '@/lib/services/deputies';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
 
@@ -81,6 +82,8 @@ export const FeePayoutsContent: React.FC<{
   feeNote?: string | null;
   /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
   expenses?: GigExpense[];
+  /** Admins (audit 12-15 D-15): the subs booked for the gig, paid out of the band fee. */
+  subs?: SubFee[];
   onAddExpense?: () => void;
   onDeleteExpense?: (id: string) => void;
   /** The expense being deleted. */
@@ -116,6 +119,7 @@ export const FeePayoutsContent: React.FC<{
   feeAmount,
   feeNote,
   expenses = [],
+  subs = [],
   onAddExpense,
   onDeleteExpense,
   deletingExpense,
@@ -348,6 +352,24 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      {isAdmin && subs.length > 0 && (
+        <div className="flex flex-col gap-2" data-testid="gig-subs">
+          <span className="bw-label-xs text-muted-foreground pt-1">
+            {t('SUBS · {count}', { count: subs.length })} · {formatMoney(subs.reduce((n, s) => n + s.fee, 0))}
+          </span>
+          {subs.map((s) => (
+            <div key={s.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-4 py-2 min-h-12">
+              <span className="min-w-0 flex flex-col">
+                <span className="bw-label-sm truncate">{s.name}</span>
+                <span className="bw-body-sm text-muted-foreground truncate">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
+              </span>
+              <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span>
+            </div>
+          ))}
+          <p className="bw-body-sm text-muted-foreground">{t('Pay subs outside the app. Their fee comes out of the band fund.')}</p>
+        </div>
+      )}
+
       {isAdmin && (expenses.length > 0 || onAddExpense) && (
         <div className="flex flex-col gap-2" data-testid="gig-expenses">
           {expenses.length > 0 && (
@@ -396,7 +418,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0) && bandFund !== 0 && (
+      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && (
         <div
           className={cn(
             'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',

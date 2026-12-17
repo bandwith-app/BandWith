@@ -29,7 +29,7 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
-import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel } from '@/lib/notificationRouting';
+import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
@@ -273,7 +273,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     return cleanNotificationTitle(n.title);
   };
   const shownBody = (n: NotificationData) =>
-    isLineupPaymentNotice(n.type, n.data) ? t('Your payout is still settled by the band admin.') : n.body;
+    isLineupPaymentNotice(n.type, n.data) ? t('Your payout is still settled by the band admin.') : withDeclineNote(n.body, n.data);
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
   useEffect(() => {

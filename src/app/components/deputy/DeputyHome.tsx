@@ -9,7 +9,7 @@ import { focusFirstRequest } from './focusFirstRequest';
 
 /**
  * Home for an account that has no band of its own but plays as a deputy
- * (086): "Deputy gigs", with pushes on, and a way to set up a band. On the
+ * (086): "Sub gigs", with pushes on, and a way to set up a band. On the
  * open iPhone Duo the brand page sits on the leading page, like sign-in.
  */
 const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> = ({ onStartBand, onSignOut }) => {

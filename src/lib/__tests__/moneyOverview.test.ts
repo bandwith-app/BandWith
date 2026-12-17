@@ -61,9 +61,9 @@ describe('money overview: the six numbers (golden)', () => {
     expect(o.totals.toCollect).toBe(7340.05);
     expect(o.totals.collected + o.totals.toCollect).toBeCloseTo(o.totals.booked, 2);
   });
-  it('Musicians: every musician not declined, as on the gig card', () => {
-    // fest 500.10 + wedding 800.20 + montauk 300
-    expect(o.totals.musicians).toBe(1600.3);
+  it('Musicians: every musician not declined and every booked sub, as on the gig card', () => {
+    // fest 500.10 + wedding 800.20 + its sub 220 (audit 12-15 D-15) + montauk 300
+    expect(o.totals.musicians).toBe(1820.3);
   });
   it('Expenses: of this year’s gigs, plus band expenses dated this year', () => {
     // 91.20 + 180 + 320.33 + 50 (not the 35 of last year's gig)
@@ -72,7 +72,7 @@ describe('money overview: the six numbers (golden)', () => {
     expect(o.totals.otherExpenses).toBe(370.33);
   });
   it('Net: booked − musicians − expenses', () => {
-    expect(o.totals.net).toBe(9758.27);
+    expect(o.totals.net).toBe(9538.27);
   });
   it('every amount is a whole number of cents', () => {
     for (const v of Object.values(o.totals)) expect(Math.round(v * 100) / 100).toBe(v);
@@ -85,8 +85,9 @@ describe('profit per gig matches the gig card', () => {
     expect(fest).toMatchObject({ fee: 1500, musicians: 500.1, expenses: 91.2, profit: 908.7, received: 1500, due: 0 });
     expect(fest.profit).toBe(gigBandFund(1500, 500.1, [{ amount: 91.2 }]));
     const wedding = o.gigs.find((g) => g.id === 'wedding')!;
-    expect(wedding).toMatchObject({ fee: 3600.1, musicians: 800.2, expenses: 0, profit: 2799.9, received: 960.05, due: 2640.05 });
-    expect(wedding.profit).toBe(gigBandFund(3600.1, 800.2, []));
+    // The booked sub's 220 is paid out of the fee too (audit 12-15 D-15).
+    expect(wedding).toMatchObject({ fee: 3600.1, musicians: 1020.2, expenses: 0, profit: 2579.9, received: 960.05, due: 2640.05 });
+    expect(wedding.profit).toBe(gigBandFund(3600.1, 800.2 + 220, []));
   });
   it('the gigs add up to the tiles (band expenses apart)', () => {
     const sum = (k: 'fee' | 'musicians' | 'expenses' | 'profit' | 'received' | 'due') => Math.round(o.gigs.reduce((n, g) => n + g[k] * 100, 0)) / 100;
@@ -175,7 +176,9 @@ describe('musicians’ year totals', () => {
     expect(o.musicians[0]).toMatchObject({ userId: 'leo', gigs: 3, total: 900, paid: 600, due: 300 });
     expect(o.musicians[1]).toMatchObject({ userId: 'marta', gigs: 2, total: 450.3, paid: 200.1, due: 250.2 });
     expect(o.musicians[2]).toMatchObject({ userId: 'jonah', gigs: 1, total: 250, paid: 0, due: 250 });
-    expect(Math.round(o.musicians.reduce((n, m) => n + m.total * 100, 0)) / 100).toBe(o.totals.musicians);
+    // The members, plus the booked subs (paid outside the app, so not in this list): the Musicians tile.
+    const subs = rows.deputies.reduce((n, d) => n + d.fee * 100, 0);
+    expect(Math.round(o.musicians.reduce((n, m) => n + m.total * 100, 0) + subs) / 100).toBe(o.totals.musicians);
   });
 });
 

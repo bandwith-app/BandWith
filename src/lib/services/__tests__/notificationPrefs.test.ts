@@ -101,6 +101,31 @@ describe('product news in Europe', () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
+  // Codex audit 12-17 #7: offline at start-up the lookup failed, the answer
+  // was "kept" and nothing tried again, so the server (065, 230) went on
+  // treating the missing choice as yes.
+  it('a lookup that fails says so, so the app tries again', async () => {
+    selectResults.push({ data: null, error: { message: 'Failed to fetch' } });
+    await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('failed');
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('a save that fails says so too', async () => {
+    selectResults.push({ data: { notification_preferences: {} }, error: null });
+    selectResults.push({ data: { notification_preferences: {} }, error: null });
+    updateMock.mockReturnValueOnce({ error: { message: 'Failed to fetch' } });
+    await expect(settleProductUpdatesDefault('Europe/Rome')).resolves.toBe('failed');
+  });
+
+  it('the app tries again when the connection or the app comes back', async () => {
+    const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
+    const at = src.indexOf('settleProductUpdatesDefault()');
+    const block = src.slice(src.lastIndexOf('useEffect(', at), src.indexOf('}, [user?.id]);', at));
+    expect(block).toMatch(/addEventListener\('online'/);
+    expect(block).toMatch(/onAppResume\(/);
+    expect(block).toMatch(/=== 'failed'/);
+  });
+
   // The demo keeps its whole database in one localStorage entry: a write at
   // start-up would put back what another tab or a test just changed there
   // (e2e setRole). The demo profile gets no news anyway.

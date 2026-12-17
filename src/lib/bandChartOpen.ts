@@ -1,0 +1,26 @@
+import { openSongResource } from './services/songFiles';
+import { getIsNetworkOnline } from './offline/networkState';
+import { bandChartFromPacks } from './livePackStore';
+import { openPackFile, packFilesAvailable } from './livePackFiles';
+
+/** opened · offline and no copy on this device · it didn't open (link gone, viewer error). */
+export type BandChartOpen = 'opened' | 'offline-missing' | 'failed';
+
+/**
+ * "Open chart" on a song (audit 12-15 D-21). Online: the band's chart as
+ * before (the web tab opens first, inside the tap). No signal, or it didn't
+ * open: the copy the gig's live pack keeps on this device. Neither: offline
+ * says so ("offline-missing"), so the screen doesn't ask to try again.
+ */
+export async function openBandChart(userId: string | null | undefined, song: { id: string; chart_url?: string | null }): Promise<BandChartOpen> {
+  const online = getIsNetworkOnline();
+  if (online && (await openSongResource(song.chart_url))) return 'opened';
+  if (userId && packFilesAvailable()) {
+    const kept = await bandChartFromPacks(userId, song.id).catch(() => null);
+    if (kept && (await openPackFile(kept))) return 'opened';
+  }
+  return online && getIsNetworkOnline() ? 'failed' : 'offline-missing';
+}
+
+/** The words for an offline chart that isn't on this device. */
+export const CHART_OFFLINE_MISSING = 'You’re offline and this chart isn’t on this device. Download the gig’s files with signal before the show.';

@@ -1,0 +1,74 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// loadResidency reads the series, its people, every night and the money.
+// The fake answers per table / RPC; `feesFail` breaks bw_gig_series_fees only.
+const db = vi.hoisted(() => ({ feesFail: false }));
+vi.mock('@/lib/supabase', () => {
+  const tables: Record<string, unknown> = {
+    gig_series: { id: 's1', band_id: 'b1', title: 'Blue Note', weekdays: [5, 6], currency: 'USD' },
+    gig_series_members: [
+      { series_id: 's1', user_id: 'u-ada', role: 'Vocals' },
+      { series_id: 's1', user_id: 'u-leo', role: 'Drums' },
+    ],
+    events: [{ id: 'e1', event_date: '2026-12-19', start_time: '21:00', end_time: '23:30', status: 'confirmed', title: 'Blue Note', venue_name: 'Blue Note', setlist_id: null }],
+    event_members: [
+      { event_id: 'e1', user_id: 'u-ada', status: 'confirmed', role: 'Vocals' },
+      { event_id: 'e1', user_id: 'u-leo', status: 'confirmed', role: 'Drums' },
+    ],
+    deputy_requests: [],
+  };
+  const chain = (table: string) => {
+    const res = { data: tables[table], error: null };
+    const c: any = {
+      select: () => c,
+      eq: () => c,
+      in: () => c,
+      order: () => Promise.resolve(res),
+      maybeSingle: () => Promise.resolve(res),
+      then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(res).then(ok, ko),
+    };
+    return c;
+  };
+  const rpc = (name: string) => {
+    if (name === 'bw_gig_series_fees') {
+      return Promise.resolve(
+        db.feesFail
+          ? { data: null, error: { message: 'canceling statement due to statement timeout' } }
+          : { data: [{ series_id: 's1', night_fee: 1200, fees: [{ user_id: 'u-ada', fee: 300 }, { user_id: 'u-leo', fee: 250 }] }], error: null },
+      );
+    }
+    return Promise.resolve({ data: [], error: null });
+  };
+  return { supabase: { from: chain, rpc } };
+});
+
+import { loadResidency } from '../residency';
+
+beforeEach(() => {
+  db.feesFail = false;
+});
+
+describe('loadResidency: the fees', () => {
+  it('admins get the series fees with the lineup', async () => {
+    const r = await loadResidency('s1', { admin: true, userId: 'u-ada' });
+    expect(r.error).toBeNull();
+    expect(r.data?.fees?.fees).toEqual([{ user_id: 'u-ada', fee: 300 }, { user_id: 'u-leo', fee: 250 }]);
+  });
+
+  // Audit 12-17 #1: with the lineup loaded and the fees missing, the edit
+  // sheet started every fee blank, and saving one change sent the others as
+  // null: 250 then wrote $0 on every upcoming night.
+  it('admins: when the fees can’t load, the page doesn’t load either (no blank fees to save over the real ones)', async () => {
+    db.feesFail = true;
+    const r = await loadResidency('s1', { admin: true, userId: 'u-ada' });
+    expect(r.data).toBeNull();
+    expect(r.error).not.toBeNull();
+  });
+
+  it('members never edit fees: the page still loads for them without the series fees', async () => {
+    db.feesFail = true;
+    const r = await loadResidency('s1', { admin: false, userId: 'u-leo' });
+    expect(r.error).toBeNull();
+    expect(r.data?.nights).toHaveLength(1);
+  });
+});

@@ -8,6 +8,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
  */
 const mocks = vi.hoisted(() => ({
   respondToEventInvite: vi.fn(),
+  getEventWhen: vi.fn(),
+  getUserEventMembership: vi.fn(),
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
@@ -15,6 +17,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/services/events', () => ({
   respondToEventInvite: mocks.respondToEventInvite,
+  getEventWhen: mocks.getEventWhen,
+  getUserEventMembership: mocks.getUserEventMembership,
   createEvent: mocks.createEvent,
   updateEvent: mocks.updateEvent,
   deleteEvent: mocks.deleteEvent,
@@ -110,6 +114,85 @@ describe('replay on reconnect', () => {
     expect(res.synced).toBe(0);
     expect(res.droppedMutations).toHaveLength(0);
     expect(await r.pendingRsvps()).toHaveLength(1);
+  });
+});
+
+// Codex audit 12-17 (02 #4, 04 #3): a yes given offline for Friday must not confirm the gig
+// once the admin has moved it to Saturday (258 asks everyone again for the new date).
+describe('replay after the date moved', () => {
+  const dated = { ...meta, date: '2026-12-18', startTime: '21:00' };
+  const yes = (m = dated) => r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: m });
+
+  it('the day moved: nothing is sent, the answer is dropped as moved', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-19', startTime: '21:00:00' }, error: null });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm1', status: 'confirmed' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ reason: 'refused', error: 'BW_RSVP_DATE_MOVED' })]);
+    expect(await r.pendingRsvps()).toHaveLength(0);
+  });
+
+  it('the start time moved: nothing is sent either', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-18', startTime: '20:00:00' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ error: 'BW_RSVP_DATE_MOVED' })]);
+  });
+
+  it('same day and time: sent as usual (the time read back with seconds)', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-18', startTime: '21:00:00' }, error: null });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm1', status: 'confirmed' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).toHaveBeenCalledWith('m1', 'confirmed');
+    expect(res.synced).toBe(1);
+  });
+
+  it('the check itself has no signal: the answer stays queued', async () => {
+    await yes();
+    mocks.getEventWhen.mockResolvedValue({ data: null, error: netError() });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(await r.pendingRsvps()).toHaveLength(1);
+  });
+});
+
+// Codex audit 12-17 (04 #8): from the bell, offline, the sheet said the answer goes out on
+// reconnect, but sending needed the membership row (a live lookup) and nothing was kept.
+// The answer is kept by event; the row is found when it is sent.
+describe('an inbox answer given offline (no membership row on the phone)', () => {
+  const inbox = { ...meta, date: '2026-12-18', startTime: '21:00' };
+
+  it('is kept by event and sent on reconnect to the row found then', async () => {
+    const out = await r.queueOwnInviteAnswer({ status: 'confirmed', meta: inbox });
+    expect(out.kind).toBe('queued');
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-18', startTime: '21:00:00' }, error: null });
+    mocks.getUserEventMembership.mockResolvedValue({ data: { id: 'm9', status: 'pending' }, error: null });
+    mocks.respondToEventInvite.mockResolvedValue({ data: { id: 'm9', status: 'confirmed' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.getUserEventMembership).toHaveBeenCalledWith('ev1', 'u1');
+    expect(mocks.respondToEventInvite).toHaveBeenCalledWith('m9', 'confirmed');
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ eventId: 'ev1', status: 'confirmed' })]);
+  });
+
+  it('two events answered offline both stay queued; a second answer to one replaces its first', async () => {
+    await r.queueOwnInviteAnswer({ status: 'confirmed', meta: inbox });
+    await r.queueOwnInviteAnswer({ status: 'declined', meta: { ...inbox, eventId: 'ev2' } });
+    await r.queueOwnInviteAnswer({ status: 'declined', meta: inbox });
+    const pending = await r.pendingRsvps();
+    expect(pending.map((p) => [p.eventId, p.status])).toEqual([['ev2', 'declined'], ['ev1', 'declined']]);
+  });
+
+  it('no longer on the event when it is sent: dropped as refused', async () => {
+    await r.queueOwnInviteAnswer({ status: 'confirmed', meta: inbox });
+    mocks.getEventWhen.mockResolvedValue({ data: { date: '2026-12-18', startTime: '21:00' }, error: null });
+    mocks.getUserEventMembership.mockResolvedValue({ data: null, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ reason: 'refused' })]);
   });
 });
 
