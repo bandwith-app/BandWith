@@ -104,6 +104,8 @@
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
 -- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
+-- 265 (Codex delta 12-17 H12, M5: an answer is written only for the date the member saw, never over a
+-- newer one; a line of the answer RPC and of the trigger that refreshes who hadn't answered),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -292,6 +294,8 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
+  ('265', 'bw_answer_own_invite', 'IF p_answered_at IS NOT NULL AND m.responded_at IS NOT NULL AND m.responded_at > v_at THEN'),
+  ('265', 'bw_trg_event_invite_refresh', 'AND lower(btrim(coalesce(em.status::text, ''pending''))) IN (''pending'', ''invited'', '''')'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -370,7 +374,8 @@ source(m, pr) AS (VALUES
   ('262', '#691'),
   ('259', '#682'),
   ('260', '#684'),
-  ('261', '#683')
+  ('261', '#683'),
+  ('265', '#703')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -712,7 +717,12 @@ FROM (VALUES
   ('261', EXISTS (SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos(src, 'BW223') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_band_currency' AND tg.tgrelid = to_regclass('public.events')),
-          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events')
+          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events'),
+  -- 265 (Codex delta 12-17 H12, M5): the answer for what the member saw; open invitations follow a new date.
+  ('265', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_own_invite')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_invite_refresh_text')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_000_invite_refresh' AND tg.tgrelid = to_regclass('public.events')),
+          'functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
