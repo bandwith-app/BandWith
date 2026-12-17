@@ -124,7 +124,7 @@ import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
-import { pendingRsvps, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { pendingRsvps, queueOwnInviteAnswer, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
@@ -613,7 +613,10 @@ export default function AuthenticatedApp() {
     if (refusedRsvp && dropped.length === 1) {
       const p = refusedRsvp.mutation.payload as QueuedRsvp;
       setSaveToast({
-        message: p.status === 'confirmed'
+        // The admin moved the date while this answer waited (Codex audit 12-17): it was for the old one.
+        message: refusedRsvp.error === 'BW_RSVP_DATE_MOVED'
+          ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: p.title || t('This event') })
+          : p.status === 'confirmed'
           ? t("Your yes to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') })
           : t("Your answer to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') }),
         type: 'error',
@@ -3792,7 +3795,10 @@ export default function AuthenticatedApp() {
       const { data: fetched } = await getUserEventMembership(event.eventId, user.id);
       // An answer given with no signal still waiting: it is the answer shown,
       // with a line saying it goes out on reconnect (C-14).
-      const waiting = fetched ? (await pendingRsvps().catch(() => [])).find((r) => r.membershipId === fetched.id) : undefined;
+      // (An answer from the inbox has no row id yet: it is the event's.)
+      const waiting = fetched
+        ? (await pendingRsvps().catch(() => [])).find((r) => r.membershipId === fetched.id || (!r.membershipId && r.eventId === event.eventId))
+        : undefined;
       const membership = waiting && fetched ? { ...fetched, status: waiting.status } : fetched;
       // If membership exists, use it; otherwise null (which hides accept/decline buttons).
       // Another event opened meanwhile: this answer is not for it.
@@ -3908,6 +3914,44 @@ export default function AuthenticatedApp() {
     }
   };
 
+  /**
+   * An answer from the inbox's invite sheet with no signal (Codex audit 12-17, 04 #8): kept on
+   * this phone by event and sent on reconnect, as the sheet says (its row is found then). False
+   * when online: the caller sends it now. Throws (the sheet shows why) when it couldn't be kept.
+   */
+  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined'): Promise<boolean> => {
+    if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
+    const eventId = n.data?.event_id as string;
+    const ev = eventsRef.current.find((e) => e.eventId === eventId);
+    const previousStatus = (eventMembersMap[eventId] || []).find((m) => m.userId === user?.id)?.status;
+    const outcome = await queueOwnInviteAnswer({
+      status,
+      meta: {
+        eventId,
+        title: (n.data?.event_title as string) || ev?.title,
+        bandId: n.band_id || ev?.band_id || undefined,
+        eventType: ev ? eventTypeOf(ev) : ((n.data?.event_type as QueuedRsvp['eventType']) || 'gig'),
+        date: ev?.date || (n.data?.event_date as string) || undefined,
+        startTime: ev ? (ev.timeSet ? ev.time : null) : undefined,
+        previousStatus,
+      },
+    });
+    if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
+    showOwnAnswer(eventId, status);
+    if (status === 'declined') setOptimisticallyHiddenEventIds((prev) => [...prev, eventId]);
+    else setOptimisticallyHiddenEventIds((prev) => prev.filter((id) => id !== eventId));
+    setRsvpNotification(null);
+    setRsvpPreset(undefined);
+    setSaveToast({
+      message: status === 'confirmed'
+        ? t("Saved on this phone. Your yes will be sent when you're back online.")
+        : t("Saved on this phone. Your answer will be sent when you're back online."),
+      type: 'info',
+      duration: 6000,
+    });
+    return true;
+  };
+
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
     if (!eventId || !user?.id || !status) return;
@@ -3941,7 +3985,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "confirmed",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
@@ -4031,7 +4075,7 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus },
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus },
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
@@ -5705,6 +5749,7 @@ export default function AuthenticatedApp() {
             initialStatus={rsvpPreset}
             onAccept={async () => {
               const eventId = rsvpNotification.data?.event_id as string;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed')) return;
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
                 // and the admins are not told about an answer that isn't there.
@@ -5741,6 +5786,7 @@ export default function AuthenticatedApp() {
             }}
             onDecline={async (note) => {
               const eventId = rsvpNotification.data?.event_id as string;
+              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined')) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
                 const { changed, previous } = await respondToOwnInvite(eventId, user.id, 'declined');
