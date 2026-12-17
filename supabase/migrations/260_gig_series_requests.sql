@@ -32,12 +32,23 @@
 -- names its series (series_id), which the replay check reads.
 --
 -- Additive otherwise: one new table, one new private function. Safe to run
--- more than once. Needs 250. Do not re-apply 250 after this: its file would
+-- more than once. Needs 250 (the guard raises without it). Do not re-apply 250 after this: its file would
 -- add the old signatures back next to these (redefined_functions.sql reads
 -- every overload, so it would show).
 -- ============================================================================
 
 BEGIN;
+
+-- 250 first: applied after this file, it would add the old signatures back next to the new ones.
+DO $guard$
+BEGIN
+  IF to_regclass('public.gig_series') IS NULL
+     OR to_regprocedure('public.bw_series_add_nights(uuid, date[])') IS NULL
+     OR to_regprocedure('public.bw_series_invite(uuid, uuid[], boolean)') IS NULL THEN
+    RAISE EXCEPTION '260 needs 250 (gig_series, bw_series_add_nights, bw_series_invite)';
+  END IF;
+END
+$guard$;
 
 -- ── The requests already done ───────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.gig_series_requests (

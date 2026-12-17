@@ -445,6 +445,11 @@ try { await db.exec(readFileSync(MIG260, 'utf8')); ok(true, '260 runs'); } catch
   ok(!!r.error, `260: nor write a row into it (${r.error ?? 'written'})`);
   try { await db.exec(readFileSync(MIG260, 'utf8')); ok(true, '260 runs twice'); } catch (e) { ok(false, `260 runs twice: ${e.message}`); }
   ok(await count(`SELECT count(*) n FROM gig_series_requests`).catch(() => -1) === 4, '260: running it again keeps the requests done');
+  // Before 250 it must not run: 250 would then add the old signatures back next to the new ones.
+  const bare = new PGlite();
+  const alone = await bare.exec(readFileSync(MIG260, 'utf8')).then(() => 'ran', (e) => e.message);
+  ok(/260 needs 250/.test(alone), `260: refuses to run on a database without 250 (${alone})`);
+  await bare.close();
 }
 
 // ── Gigs and rehearsals outside a residency notify exactly as before ───────
