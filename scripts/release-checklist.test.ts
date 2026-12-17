@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '254', '257', '258', '252'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '254', '257', '258', '252', '259'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -311,6 +311,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 258 (owner 12-16): a line of the trigger that asks the lineup again.
     expect(checkSql).toMatch(/\('258', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_trg_event_reask'\)/);
     expect(markers.some((k) => k.m === '258' && k.fn === 'bw_reask_lineup')).toBe(true);
+    // 259 (audit 12-17): the band's today, and a residency's nights for active members only.
+    expect(checkSql).toMatch(/\('259', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_event_reask_moved'/);
+    expect(markers.some((k) => k.m === '259' && k.fn === 'bw_trg_event_reask')).toBe(true);
+    expect(markers.some((k) => k.m === '259' && k.fn === 'bw_series_add_nights')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -914,3 +918,32 @@ describe("209 re-creates bw_rider_view (206's body) and 208's copy trigger funct
   });
 });
 
+
+// Audit 12-17 (01 #14): 257 checked the same function twice and 258 only its
+// functions, so a release without their triggers still read as applied.
+describe('257 and 258 are proven by their triggers, not only by the functions they call', () => {
+  const rowOf = (m: string) => {
+    const lines = checkSql.split('\n');
+    const start = lines.findIndex((l) => new RegExp(`^\\s*\\('${m}', (?!')`).test(l));
+    const end = lines.findIndex((l, i) => i > start && /^\s*\('\d{3}', (?!')/.test(l));
+    return lines.slice(start, end < 0 ? undefined : end).join(' ');
+  };
+  const triggers = (m: string, table: string) =>
+    [...noComments(read(`${MIGRATIONS}/${migrationFile(m)}`)).matchAll(new RegExp(`CREATE TRIGGER (\\w+)[\\s\\S]*?ON public\\.${table}\\b`, 'g'))].map((x) => x[1]);
+
+  it.each([
+    ['257', ['bw_stage_manager_notify']],
+    ['258', ['bw_event_00_reask', 'bw_event_00_reask_moved']],
+  ])('%s: every trigger it makes on events is in its proof row', (m, expected) => {
+    expect(triggers(m, 'events')).toEqual(expected);
+    const row = rowOf(m);
+    for (const tg of expected) {
+      expect(row).toContain(`tg.tgname = '${tg}' AND tg.tgrelid = to_regclass('public.events')`);
+    }
+  });
+
+  it('257 does not repeat the same lookup', () => {
+    const row = rowOf('257');
+    expect(row.split("n = 'bw_trg_stage_manager_notify'").length - 1).toBe(1);
+  });
+});
