@@ -6482,6 +6482,9 @@ const dict: Dictionary = {
   "to": "para",
   "A song has one chart: {names} was not added.": "Uma música tem uma só partitura: {names} não foi adicionado.",
   "A song has one recording: {names} was not added.": "Uma música tem uma só gravação: {names} não foi adicionada.",
+  "Discard this song?": "Descartar esta música?",
+  "It isn’t added yet: what you typed and attached here goes away.": "Ela ainda não foi adicionada: o que você digitou e anexou aqui será perdido.",
+  "Give these lyrics a song title.": "Dê um título à música desta letra.",
 };
 
 export default dict;
