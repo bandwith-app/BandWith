@@ -109,10 +109,12 @@ describe('bell: unread items it would not show', () => {
     expect(unreadInboxIds(data || [])).toEqual([]);
   });
 
-  it('the app marks the shown ids, not every unread row', () => {
+  // UX audit B-16: opening the bell marks nothing read; items are read
+  // when their detail opens or they are answered.
+  it('opening the bell marks nothing read', () => {
     const open = appSource.slice(appSource.indexOf('const handleOpenNotifications'), appSource.indexOf('// Computed values'));
-    expect(open).toMatch(/markIdsAsRead\(shown\)/);
-    expect(open).not.toMatch(/markAllNotificationsAsRead\(/);
+    expect(open).toContain('setInboxOpen(true)');
+    expect(open).not.toMatch(/markIdsAsRead|markAllNotificationsAsRead|markAsRead/);
     expect(appSource).toMatch(/withOlderUnread: 100/);
   });
 });
