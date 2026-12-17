@@ -965,7 +965,7 @@ const together: AreaText = {
             "Quand tu ouvres l’app avec un sondage ou une proposition non lus, BandWith l’affiche une fois dans une petite fenêtre.",
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications.",
+            "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seuls **Supprimer** ou **Effacer** la retirent.",
           ],
         },
       ],

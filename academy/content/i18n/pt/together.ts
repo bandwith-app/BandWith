@@ -965,7 +965,7 @@ const together: AreaText = {
             "Quando você abre o app com uma enquete ou proposta não lida, o BandWith a mostra uma vez num pequeno pop-up.",
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações.",
+            "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
           ],
         },
       ],
