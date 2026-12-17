@@ -86,7 +86,7 @@ const field = (over: Partial<React.ComponentProps<typeof SyncLinesField>> = {}) 
     />,
   );
 
-const row = () => screen.findByRole('button', { name: /Sync lines/ });
+const row = () => screen.findByRole('button', { name: /Lyrics timing/ });
 
 describe('Song form › Sync lines: the row', () => {
   it('an admin, live v2, a saved song with lyrics: estimated until synced', async () => {
@@ -98,12 +98,12 @@ describe('Song form › Sync lines: the row', () => {
   it('live v2 off, a member, a new song, or no lines: no row', () => {
     flags.v2 = false;
     const r = field();
-    expect(screen.queryByRole('button', { name: /Sync lines/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lyrics timing/ })).toBeNull();
     r.unmount();
     flags.v2 = true;
     for (const over of [{ isAdmin: false }, { songId: undefined }, { lyrics: '' }]) {
       const x = field(over);
-      expect(screen.queryByRole('button', { name: /Sync lines/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Lyrics timing/ })).toBeNull();
       x.unmount();
     }
   });
@@ -139,7 +139,7 @@ describe('Song form › Sync lines: the row', () => {
     svc.load.mockResolvedValue({ source: stored(), error: null });
     field({ audio: undefined });
     fireEvent.click(await row());
-    const sheet = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const sheet = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     const bars = barsPerLineEstimate({ lyrics: LYRICS, bpm: 120, durationSeconds: 30 });
     await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', lineTiming: timingFromBars(LYRICS, bars, 4) }));
@@ -187,7 +187,7 @@ const track = (container: HTMLElement) => {
 describe('Sync lines: tap along with the track', () => {
   it('each tap marks the next line; when every line is tapped, Save stores the ticks from bar 1', async () => {
     const { container, onSave } = sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
     const t = track(container);
     const save = within(dialog).getByRole('button', { name: 'Save' });
@@ -208,7 +208,7 @@ describe('Sync lines: tap along with the track', () => {
 
   it('Undo takes the last tap back; Back 5 s moves the track back and drops the taps after it', async () => {
     const { container } = sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
     const t = track(container);
     for (const s of [1, 5, 9]) {
@@ -229,7 +229,7 @@ describe('Sync lines: tap along with the track', () => {
 
   it('Play and Pause drive the track', async () => {
     const { container } = sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Play' })).not.toBeDisabled());
     track(container);
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Play' })));
@@ -245,7 +245,7 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scroll });
     try {
       sheet();
-      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
       await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
       expect(scroll).not.toHaveBeenCalled();
       for (const el of dialog.querySelectorAll<HTMLElement>('*')) expect(el.scrollTop).toBe(0);
@@ -256,7 +256,7 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
 
   it('Play, the TAP card, Back 5 s and Undo stay pinned while the lines scroll beneath them', async () => {
     sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
     const pinned = dialog.querySelector('[data-sync-controls]')!;
     expect(pinned).toBeTruthy();
@@ -276,7 +276,7 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
     vi.stubGlobal('matchMedia', mm);
     try {
       sheet({ stored: timingFromTaps(LYRICS, [1000, 5000, 9000, 13000, 17000, 21000], { bpm: 120, meter: fourFour, firstDownbeatMs: 1000, tempo: null }) });
-      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
       await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
       const play = within(dialog).getByRole('button', { name: 'Play' });
       const row = play.parentElement!;
@@ -308,7 +308,7 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
   it('Laptop pose: every control on the Deck (the lower half), Play first; the lines to read on the Display', async () => {
     pose.laptop = true;
     sheet({ stored: timingFromTaps(LYRICS, [1000, 5000, 9000, 13000, 17000, 21000], { bpm: 120, meter: fourFour, firstDownbeatMs: 1000, tempo: null }) });
-    const deck = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const deck = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(deck).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
     expect(deck.closest('.bw-fold-deck')).toBeTruthy();
     const play = within(deck).getByRole('button', { name: 'Play' });
@@ -347,7 +347,7 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
 
   it('opens on bars per line: the tabs and the message first, no Play, TAP card, Back 5 s, Undo or Start over', async () => {
     sheet({ trackUrl: async () => null });
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
     noTapControls(dialog);
     const message = within(dialog).getByText(/can’t be played here/);
@@ -363,7 +363,7 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
 
   it('the track fails while the screen is open: it turns to bars per line', async () => {
     sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
     fireEvent.error(document.querySelector('audio')!);
     await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
@@ -373,7 +373,7 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
 
   it('each line’s bars: the number big, the unit small under it, instead of “2” and “bars” wrapping in a 64 px box (Duo shot)', async () => {
     sheet({ trackUrl: async () => null });
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     const outputs = await waitFor(() => {
       const o = [...dialog.querySelectorAll('output')].filter((e) => /bars?$/.test(e.textContent ?? ''));
       expect(o.length).toBeGreaterThan(0);
@@ -392,7 +392,7 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
     vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: q.includes('max-height'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     try {
       sheet({ trackUrl: async () => null });
-      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
       await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
       noTapControls(dialog);
       const message = within(dialog).getByText(/can’t be played here/);
@@ -406,7 +406,7 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
 describe('Sync lines: bars per line, without a track', () => {
   it('no track: bars per line only, pre-filled from the estimate; a line’s bars change with − and +', async () => {
     const { onSave } = sheet({ trackUrl: null });
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     expect(within(dialog).queryByRole('button', { name: /^Tap/ })).toBeNull();
     // One stepper a line to tap: the rows with sung lines after them take no bars of their own.
     const more = within(dialog).getAllByRole('button', { name: 'More bars' });
@@ -421,7 +421,7 @@ describe('Sync lines: bars per line, without a track', () => {
   it('saved bars per line come back to edit; a line never goes under 1 bar', async () => {
     const saved = timingFromBars(LYRICS, [0, 1, 2, 3, 4, 0, 2, 2], 4);
     const { onSave } = sheet({ trackUrl: null, stored: saved });
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     const fewer = within(dialog).getAllByRole('button', { name: 'Fewer bars' });
     expect(fewer[0]).toBeDisabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -430,14 +430,14 @@ describe('Sync lines: bars per line, without a track', () => {
 
   it('with a track, bars per line is the other way in', async () => {
     sheet();
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Bars per line' }));
     expect(within(dialog).getAllByRole('button', { name: 'More bars' })).toHaveLength(6);
   });
 
   it('a saved sync: "Use the estimate" removes it', async () => {
     const { onSave } = sheet({ stored: timingFromBars(LYRICS, [0, 1, 2, 3, 4, 0, 2, 2], 4) });
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     const estimate = within(dialog).getByRole('button', { name: 'Use the estimate' });
     // On the black sheet: its ghost text takes the dark theme (it was black on black, Duo 12-02).
     expect(estimate.closest('.dark')).not.toBeNull();
@@ -456,7 +456,7 @@ describe('Sync lines on a cut track (D4)', () => {
     const r = await row();
     await waitFor(() => expect(r).toBeEnabled());
     fireEvent.click(r);
-    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     expect(within(dialog).queryByRole('tab', { name: 'Tap along' })).toBeNull();
     expect(dialog.querySelector('[data-sync-tap]')).toBeNull();
     expect(within(dialog).getAllByRole('button', { name: 'More bars' }).length).toBeGreaterThan(0);
