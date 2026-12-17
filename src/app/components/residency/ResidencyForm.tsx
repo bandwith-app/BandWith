@@ -47,7 +47,8 @@ export interface ResidencyFormProps {
   defaultFees?: Record<string, string>;
   /** Admins see and set fees. */
   isAdmin?: boolean;
-  onCreated: (created: CreatedResidency) => void;
+  /** Every night is created; `lineup` is who plays them (user ids). */
+  onCreated: (created: CreatedResidency, lineup: string[]) => void;
   /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
   onPreview?: (preview: ResidencyPreview) => void;
 }
@@ -181,7 +182,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       return;
     }
     haptic.confirm();
-    onCreated(data);
+    onCreated(data, selected);
   };
 
   return (
