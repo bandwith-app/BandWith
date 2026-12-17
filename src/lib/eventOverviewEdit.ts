@@ -179,7 +179,10 @@ export function eventCardPatch(
     const savedRule = saved?.recurrence_rule as Parameters<typeof readSeriesEnd>[0];
     const endChanged = JSON.stringify(v.seriesEnd) !== JSON.stringify(readSeriesEnd(savedRule));
     const cadenceChanged = v.recurrence !== recurrenceOf(true, saved?.recurrence_rule);
-    if (rule && v.seriesEnd && (endChanged || (v.seriesEnd.mode === 'after' && cadenceChanged))) {
+    // "After N times" stores its last date too: a moved series start moves it (audit 12-17 #9).
+    const savedStart = String(saved?.seriesDate || saved?.date || '').slice(0, 10);
+    const startMoved = typeof base.event_date === 'string' && !!savedStart && base.event_date.slice(0, 10) !== savedStart;
+    if (rule && v.seriesEnd && (endChanged || (v.seriesEnd.mode === 'after' && (cadenceChanged || startMoved)))) {
       const startYmd = String((typeof base.event_date === 'string' && base.event_date) || saved?.seriesDate || saved?.date || v.date).slice(0, 10);
       return { ...base, ...r, recurrence_rule: withSeriesEnd(rule as Parameters<typeof withSeriesEnd>[0], v.seriesEnd, startYmd) };
     }
