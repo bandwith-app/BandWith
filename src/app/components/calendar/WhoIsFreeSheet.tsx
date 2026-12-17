@@ -42,7 +42,7 @@ const day = (ymd: string) => new Date(`${ymd}T12:00:00`);
 
 const cellLabel: Record<FreeCell, () => string> = {
   // The free day, not the price ("Libero", not "Gratis"; audit 12-17 05 #9).
-  free: () => t('Free|day'),
+  free: () => t('Free', { context: 'day' }),
   busy: () => t('Busy'),
   gig: () => t('Gig'),
   rehearsal: () => t('Rehearsal'),
@@ -162,7 +162,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free|day')}</th>
+                <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free', { context: 'day' })}</th>
                 {totals.map((n, i) => (
                   <td key={days[i]} className="pt-2 text-center bw-label-sm" data-testid="who-is-free-count">
                     {n.free}/{n.total}
@@ -176,7 +176,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
         <div className="flex items-center gap-4 flex-wrap">
           <span className="flex items-center gap-2">
             <Cell kind="free" />
-            <span className="bw-label-sm text-sheet-foreground/70">{t('Free|day')}</span>
+            <span className="bw-label-sm text-sheet-foreground/70">{t('Free', { context: 'day' })}</span>
           </span>
           <span className="flex items-center gap-2">
             <Cell kind="busy" />

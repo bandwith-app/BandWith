@@ -56,4 +56,13 @@ describe("Who's free: totals and wording", () => {
     expect(screen.queryByText('Gratis')).toBeNull();
     expect(screen.getByLabelText('Alex, lun 14 dic: Libero')).toBeTruthy();
   });
+
+  // Duo shot 12-17: English showed the dictionary key "Free|day" (the context
+  // goes in the options, not in the key).
+  it('English: a free cell, the legend and the totals row say Free, never the key', async () => {
+    open();
+    await screen.findByLabelText('Alex, Mon, Dec 14: Free');
+    expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('Free|day');
+  });
 });
