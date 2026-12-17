@@ -12,7 +12,7 @@
     <li><b>Authentication:</b> email and password (with email confirmation), Google and Apple. On the phone, the credentials for quick sign-in stay in the device's secure storage.</li>
     <li><b>Realtime:</b> Supabase realtime channels update open gigs, lineups, setlists, tasks, chats, online presence and the shared Live instantly.</li>
     <li><b>File storage:</b> band logos, PDFs, song recordings, personal files.</li>
-    <li><b>Edge Functions</b> (server-side code): sending email, sending push, member invites, account deletion, the deputies' calendar feed.</li>
+    <li><b>Edge Functions</b> (server-side code): sending email, sending push, member invites, account deletion, the subs' calendar feed.</li>
   </ul>
 
   <h2>Privacy enforced on the server</h2>
@@ -20,13 +20,13 @@
   <ul>
     <li><b>Row Level Security</b> on every table: each person reads only the rows of their own bands, and only admins write gigs, quotes, contracts, setlists and pricing sheets.</li>
     <li><b>Column permissions:</b> a member reads their own fee and the logistics, never other people's fees or totals; every new readable column needs an explicit grant.</li>
-    <li><b>No anonymous access:</b> tables can't be read without an account. The public pages (quote, deputy reply, rider) use dedicated functions that, given a secret 64-character token in the link, return only the fields they are meant to; the rider, for example, never returns the client or any fee.</li>
+    <li><b>No anonymous access:</b> tables can't be read without an account. The public pages (quote, sub reply, rider) use dedicated functions that, given a secret 64-character token in the link, return only the fields they are meant to; the rider, for example, never returns the client or any fee.</li>
     <li><b>Live over Bluetooth:</b> each gig has a secret key given only to active members; only phones with the key find the leader and accept its messages.</li>
     <li><b>Personal data:</b> a full export from <b class="ui">Export my data</b>, and account deletion with server-side erasure.</li>
   </ul>
 
   <h2>Notifications</h2>
-  <p>Important events (a gig invite, a poll, a proposal, a chat message, a payout, changes in the band, replies from clients and deputies) create a notification in the database, shown in the in-app inbox. A server function sends it as a push through Apple's (APNs) and Google's (Firebase Cloud Messaging, that is Google Play services on Android) services to the registered devices, with an unread-count badge; the text is translated on the server into the recipient's preferred language. The app refreshes the device token at every launch, says in Settings when the phone is blocking notifications and, when it comes back from the background, fetches chats, the bell and the badge straight away. Chat delivery ticks turn double when the push reaches the recipient's phone. Urgent items also show an in-app alert, even with push switched off. On the web there is no push: the bell does the job.</p>
+  <p>Important events (a gig invite, a poll, a proposal, a chat message, a payout, changes in the band, replies from clients and subs) create a notification in the database, shown in the in-app inbox. A server function sends it as a push through Apple's (APNs) and Google's (Firebase Cloud Messaging, that is Google Play services on Android) services to the registered devices, with an unread-count badge; the text is translated on the server into the recipient's preferred language. The app refreshes the device token at every launch, says in Settings when the phone is blocking notifications and, when it comes back from the background, fetches chats, the bell and the badge straight away. Chat delivery ticks turn double when the push reaches the recipient's phone. Urgent items also show an in-app alert, even with push switched off. On the web there is no push: the bell does the job.</p>
 
   <h2>Offline</h2>
   <p>The device keeps a local copy of bands, gigs and setlists (with the lyrics and charts of gigs already opened). The copy is tied to the role: it holds only what that role can read (a member never has the client or prices in the cache), and it only fills the screen until the server answers, never overwriting fresher data. Each time the band list loads, the app records the role per band; if it changes, it throws away that account's cached data (keeping the profile, the open band and the queue of changes) and loads it again for the new role, in both directions. Creating, editing and deleting gigs and rehearsals offline goes into a sync queue that starts on its own when the network comes back; a strip under the status bar shows the state (<b class="ui">You’re offline · showing cached info</b>, pending changes, <b class="ui">Sync now</b>). These don't work offline: saving the quote itself, sending messages, answering invites and joining a band, the first sign-in on a device, deleting a gig.</p>
@@ -39,7 +39,7 @@
 
   <h2>Hosting and distribution</h2>
   <ul>
-    <li><b>Web:</b> the app, the Academy guide (<b>/academy/</b>) and the public pages (quote, deputy reply, rider, unsubscribe) are published on <b>Vercel</b> at app.bandwith.fun.</li>
+    <li><b>Web:</b> the app, the Academy guide (<b>/academy/</b>) and the public pages (quote, sub reply, rider, unsubscribe) are published on <b>Vercel</b> at app.bandwith.fun.</li>
     <li><b>iOS/iPadOS:</b> a native app distributed through Apple's channels, which also handle its updates.</li>
     <li><b>Android:</b> a signed native app, distributed through Google Play (package fun.bandwith.app), which installs and updates it like any other app. The earlier version, sideloaded from the release page, now only leads its users to Google Play and then offers to remove itself.</li>
     <li><b>Academy guide:</b> it is built with the app and included in the native apps, so it opens offline too; its screenshots are captured on every device.</li>

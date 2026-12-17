@@ -60,7 +60,7 @@ LANGS = {
             'duoClosed': 'Duo chiuso', 'duoBook': 'Duo Book', 'duoLaptop': 'Duo Laptop',
             'duoLand': 'Duo orizzontale', 'android': 'Android', 'web': 'Web',
         },
-        'role': {'admin': 'Admin', 'member': 'Membro', 'deputy': 'Deputy'},
+        'role': {'admin': 'Admin', 'member': 'Membro', 'deputy': 'Sub'},
         'all_roles': 'Tutti i ruoli',
         'admin_only': 'Solo admin',
         'note': {'tip': 'Suggerimento', 'privacy': 'Privacy', 'warning': 'Attenzione', 'draft': 'Bozza'},
@@ -83,7 +83,7 @@ LANGS = {
             'duoClosed': 'Duo closed', 'duoBook': 'Duo Book', 'duoLaptop': 'Duo Laptop',
             'duoLand': 'Duo landscape', 'android': 'Android', 'web': 'Web',
         },
-        'role': {'admin': 'Admin', 'member': 'Member', 'deputy': 'Deputy'},
+        'role': {'admin': 'Admin', 'member': 'Member', 'deputy': 'Sub'},
         'all_roles': 'All roles',
         'admin_only': 'Admin only',
         'note': {'tip': 'Tip', 'privacy': 'Privacy', 'warning': 'Watch out', 'draft': 'Draft'},
@@ -92,7 +92,7 @@ LANGS = {
         'cover_lines': ['Every feature', 'of BandWith', 'and how it behaves'],
         'cover_sub': 'Organised by device: iPhone and Android, iPad and tablets, the web,\n'
                      'iPhone Duo closed, Book, Laptop and landscape. Roles, privacy, the pages for clients,\n'
-                     'deputies and venues, and a short technical appendix.',
+                     'subs and venues, and a short technical appendix.',
         'cover_foot': 'November 2026 · app.bandwith.fun',
     },
 }

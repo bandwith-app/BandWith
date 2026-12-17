@@ -27,7 +27,7 @@
   <div class="roles">
     <div data-role="admin">Tutti gli eventi delle band che gestisce, tranne i gig che ha rifiutato; preventivi, bozze, filtri <b class="ui">QUOTES</b> e <b class="ui">DRAFTS</b>, compensi della band sulle schede, pulsanti di creazione.</div>
     <div data-role="member">Solo gig e prove in cui un admin lo ha inserito e che non ha rifiutato, più i propri gig personali. Mai preventivi né bozze degli admin; sulle schede <b class="ui">YOUR FEE</b>, mai il compenso della band.</div>
-    <div data-role="deputy">Non è nel calendario della band: i suoi gig sono in <b class="ui">Deputy gigs</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
+    <div data-role="deputy">Non è nel calendario della band: i suoi gig sono in <b class="ui">Sub gigs</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
   </div>
   <p>Senza eventi l'elenco mostra <b class="ui">Nothing scheduled</b>, con <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> e <b class="ui">Quote</b> per gli admin e <b class="ui">Propose rehearsal</b> per i membri. Con un filtro attivo, <b class="ui">Show All Events</b> lo azzera.</p>
 
@@ -655,19 +655,19 @@
 
   <h3 id="art-find-a-deputy" data-roles="admin">Trovare un sostituto</h3>
   <ol class="steps">
-    <li><b class="ui">LINEUP</b> (o <b class="ui">DETAILS</b>) apre <b class="ui">Lineup · {count}</b>; accanto a chi ha rifiutato, <b class="ui">Find a deputy</b>.</li>
+    <li><b class="ui">LINEUP</b> (o <b class="ui">DETAILS</b>) apre <b class="ui">Lineup · {count}</b>; accanto a chi ha rifiutato, <b class="ui">Find a sub</b>.</li>
     <li><b class="ui">Replacing {name}</b> elenca i sostituti della band, prima quelli dello stesso strumento, con il loro compenso abituale.</li>
     <li>Sostituto su BandWith: <b class="ui">Ask in the app</b>, che gli invia una notifica. Altrimenti richiesta via messaggio (WhatsApp, Messaggi o Mail, con i dettagli già compilati) o <b class="ui">Copy link</b>: il sostituto risponde con un tocco, senza app, e l'admin riceve una notifica.</li>
   </ol>
   <ul>
-    <li><b class="ui">Deputies asked</b>, nel pannello della formazione: ogni sostituto, chi sostituisce e lo stato <b class="ui">Asked · no answer yet</b>, <b class="ui">Available</b>, <b class="ui">Will confirm later</b> o <b class="ui">Can’t make it</b>.</li>
+    <li><b class="ui">Subs asked</b>, nel pannello della formazione: ogni sostituto, chi sostituisce e lo stato <b class="ui">Asked · no answer yet</b>, <b class="ui">Available</b>, <b class="ui">Will confirm later</b> o <b class="ui">Can’t make it</b>.</li>
     <li>Se il gig cambia dopo la risposta: <b class="ui">Changed after their answer · send the update</b>, da aprire per inviare <b class="ui">Send update</b> (o <b class="ui">Update in the app</b>).</li>
     <li>Dopo un sì, un riepilogo con <b class="ui">Send recap</b> / <b class="ui">Recap in the app</b>; <b class="ui">Cancel request</b> ritira la richiesta.</li>
   </ul>
-  <p><b class="ui">Find a deputy</b> esiste solo sui gig di band in arrivo. Senza sostituti: <b class="ui">No deputies yet. Add them in Band members → Deputies.</b> (<a data-ref="deputies">sostituti</a>).</p>
+  <p><b class="ui">Find a sub</b> esiste solo sui gig di band in arrivo. Senza sostituti: <b class="ui">No subs yet. Add them in Band members, under Subs.</b> (<a data-ref="deputies">sostituti</a>).</p>
 
   <h3 id="art-deputies-on-a-gig" data-roles="deputy,admin">Cosa vede un sostituto</h3>
-  <p>Il sostituto non è membro della band e non apre mai il workspace: vede la richiesta, dal link in un messaggio o in app in <b class="ui">Deputy gigs</b> se il suo account è collegato alla band.</p>
+  <p>Il sostituto non è membro della band e non apre mai il workspace: vede la richiesta, dal link in un messaggio o in app in <b class="ui">Sub gigs</b> se il suo account è collegato alla band.</p>
   <ul>
     <li>Band e titolo del gig; <b class="ui">Date</b>, <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b> (inizio e fine), <b class="ui">Venue</b>, <b class="ui">City</b>, <b class="ui">Address</b>; il suo <b class="ui">Role</b> e il <b class="ui">Fee offered</b>.</li>
     <li><b class="ui">Open in Maps</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> e <b class="ui">Subscribe to my gigs</b> (feed di calendario con tutti i suoi gig da sostituto).</li>
