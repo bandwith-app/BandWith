@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, Check, FileMusic, Link as LinkIcon, Mic, Plus, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
+import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -48,6 +49,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
   const t = useT();
   const { user, profile } = useAuth();
   const [title, setTitle] = React.useState(initialTitle);
+  const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
   const [typedIn, setTypedIn] = React.useState<'title' | 'artist' | null>(null);
   const [picked, setPicked] = React.useState<CatalogSong | null>(null);
@@ -138,7 +140,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
   };
 
   const canSave = title.trim().length > 0 && !saving;
-  const dirty = !!(title.trim() || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
+  // Work that closing would lose (the title the picker's search started with doesn't count).
+  const dirty = !!((title.trim() && title.trim() !== startTitle.current.trim()) || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
 
   const save = async () => {
     if (savingRef.current || !title.trim()) {
@@ -173,8 +176,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
     onSaved(res.song);
   };
 
-  const reset = (startTitle = initialTitle) => {
-    setTitle(startTitle);
+  const reset = (from = initialTitle) => {
+    startTitle.current = from;
+    setTitle(from);
     setArtist('');
     setTypedIn(null);
     setPicked(null);
@@ -398,11 +402,15 @@ export const AddSongSheet: React.FC<{
     if (open) form.reset(initialTitle);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
+  // The backdrop, a swipe, the X or Android Back with work in the sheet: ask first.
+  const [asking, setAsking] = React.useState(false);
   const close = () => {
     if (form.saving) return;
-    onClose();
+    if (form.dirty) setAsking(true);
+    else onClose();
   };
   return (
+    <>
     <BwSheet
       open={open}
       onClose={close}
@@ -417,5 +425,16 @@ export const AddSongSheet: React.FC<{
     >
       <div data-testid="add-song-sheet">{form.fields}</div>
     </BwSheet>
+    <UnsavedChangesSheet
+      open={asking}
+      title={t('Discard this song?')}
+      body={t('It isn’t added yet: what you typed and attached here goes away.')}
+      onDiscard={() => {
+        setAsking(false);
+        onClose();
+      }}
+      onKeepEditing={() => setAsking(false)}
+    />
+    </>
   );
 };
