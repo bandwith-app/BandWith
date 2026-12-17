@@ -57,9 +57,13 @@ vi.mock('@/lib/supabase', () => ({
       };
       return ch;
     },
-    removeChannel: async (ch: { __phone: { key: string; topic: string } }) => {
+    removeChannel: async (ch: { __phone: { key: string; topic: string; handlers: Handler[] } }) => {
       const i = phones.findIndex((p) => p === ch.__phone);
       if (i >= 0) phones.splice(i, 1);
+      // Like Supabase presence: the others hear that a phone on the stage topic left.
+      if (i < 0 || !ch.__phone.handlers.some((h) => h.type === 'presence')) return;
+      for (const p of phones)
+        if (p.topic === ch.__phone.topic) p.handlers.filter((h) => h.type === 'presence' && h.event === 'leave').forEach((h) => h.cb({ key: ch.__phone.key, currentPresences: [] }));
     },
   },
 }));
@@ -174,6 +178,29 @@ describe('one Live leader at a time (C-3, C-4)', () => {
     act(() => vi.advanceTimersByTime(1_000));
     expect(member.result.current.click.state).toBeNull();
     expect(maya.result.current.click.state).toBeNull();
+  });
+
+  // Codex audit 12-17 (03 #5): an admin on standby said "lead" in presence (it may lead). When the
+  // leader closed Live, members still counted a leader here: "Following Maya" for good, and a look
+  // at another song came back to her last one. Presence says who leads now.
+  it('the leader leaves with an admin on standby: members no longer follow anyone', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.go(1));
+    act(() => vi.advanceTimersByTime(4_500));
+    const sam = phone('Sam Ortiz');
+    const member = phone('Lee Park', false);
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(sam.result.current.isLeader).toBe(false);
+    expect(member.result.current.leaderHere).toBe(true);
+    act(() => maya.unmount());
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(member.result.current.leaderHere).toBe(false);
+    expect(sam.result.current.leaderHere).toBe(false);
+    // Sam takes the lead: the band has a leader again.
+    act(() => sam.result.current.takeLead());
+    act(() => vi.advanceTimersByTime(4_500));
+    expect(member.result.current.leaderHere).toBe(true);
+    expect(member.result.current.leaderName).toBe('Sam');
   });
 
   it('a member never gets Take the lead', () => {

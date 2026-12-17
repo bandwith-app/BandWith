@@ -289,7 +289,7 @@ describe('Live: the Regia on standby asks for the lead', () => {
     const body = screen.getByText('Maya leads now. They will be told, and the band follows you from this song.');
     const sheet = body.closest('[role="dialog"]') as HTMLElement;
     // (The sheet's own close and its Cancel button: both drop it.)
-    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Cancel' }).slice(-1)[0]);
     expect(cancelLeadAsk).toHaveBeenCalledTimes(1);
     expect(takeLead).not.toHaveBeenCalled();
     unmount();
