@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Type it in**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },

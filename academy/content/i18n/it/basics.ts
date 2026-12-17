@@ -215,20 +215,33 @@ const basics: AreaText = {
       keywords: ["configurazione iniziale", "nuova band", "prima band", "procedura guidata", "avatar della band"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        { type: "p", text: "Dopo aver creato l’account e scelto **Gestisci la band**, una breve procedura guidata configura la tua band. In alto vedi **Passo N di M** e, a ogni passaggio, un pulsante per tornare indietro." },
+        {
+          type: "p",
+          text: "Dopo aver creato l’account e scelto **Gestisci la band**, una breve procedura guidata configura la tua band. In alto vedi **Passo N di M** e, a ogni passaggio, un pulsante per tornare indietro.",
+        },
         {
           type: "steps",
           items: [
             "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
             "In **Parlaci di te** c’è già il nome che hai dato alla registrazione (tocca **Cambia** per modificarlo). Tocca almeno uno strumento sotto **Il tuo strumento**. Tocca **Altro…** per scriverne uno che non è in elenco. La scheda **Sei l’admin della band** conferma che hai il controllo completo. Tocca **Continua**.",
             "In **Invita i tuoi compagni di band**, scrivi un **Indirizzo email** e tocca il pulsante per aggiungerlo. In **Dettagli invito** aggiungi **Nome (facoltativo)**, lo **Strumento** e l’**Accesso**: **Membro** (vede gig, prove e brani, e solo il proprio compenso) o **Admin** (modifica tutto, vede clienti e soldi). Tocca **Aggiungi alla lista**. Ripeti per tutti, poi tocca il pulsante di invio, che li conta (**Invia 3 inviti**), oppure **Salta per ora**. Parte anche un’email scritta ma non ancora aggiunta. Ognuno riceve un’email con un link per entrare.",
-            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi, oppure **Importa** per caricare un file CSV o TXT. Tocca **Continua** oppure **Salta per ora**.",
+            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**.",
             "In **Pronti a suonare.**, controlla quanti membri e brani hai. Se sei l’unico membro, il pulsante principale è **Invita i tuoi compagni di band**: scrivi un’email e tocca **Invia invito**, poi **Condividi link** per mandare l’invito anche in chat. Tocca **Vai alla Home** quando hai finito. Finché non entrano, le persone invitate risultano tra gli Invitati in **Membri della band**.",
           ],
         },
-        { type: "note", tone: "tip", text: "Ogni passo si salva man mano: gli inviti partono quando lasci **Invita i tuoi compagni di band**, i brani quando lasci **Crea il repertorio**. Se l’app si chiude o la pagina si ricarica a metà, riapre il passo dov’eri, con la band già creata." },
-        { type: "p", text: "L’avatar della band diventa il logo della band: compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. Puoi cambiarlo in seguito ([[band-logo-and-details]])." },
-        { type: "p", text: "La prima volta che entri come admin si apre il tour di benvenuto ([[welcome-tour]])." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Ogni passo si salva man mano: gli inviti partono quando lasci **Invita i tuoi compagni di band**, i brani quando lasci **Crea il repertorio**. Se l’app si chiude o la pagina si ricarica a metà, riapre il passo dov’eri, con la band già creata.",
+        },
+        {
+          type: "p",
+          text: "L’avatar della band diventa il logo della band: compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. Puoi cambiarlo in seguito ([[band-logo-and-details]]).",
+        },
+        {
+          type: "p",
+          text: "La prima volta che entri come admin si apre il tour di benvenuto ([[welcome-tour]]).",
+        },
         {
           type: "devices",
           rows: [
