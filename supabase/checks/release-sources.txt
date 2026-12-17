@@ -74,3 +74,4 @@
 258 #671 ux-gigs/date-change-reask 2305c5c4
 252 #634 fix/chat-remove-from-list 86bc112e
 259 #682 fix/audit-1217-db-259 7fe19357
+260 #684 fix/audit-1217-db-260 8669ed53

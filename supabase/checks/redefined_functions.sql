@@ -28,7 +28,7 @@
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
--- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259.
+-- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -74,6 +74,11 @@ FROM (VALUES
   ('bw_trg_stage_manager_notify', '259', '257', 'v_date < (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date THEN RETURN NEW; END IF;'),
   ('bw_series_add_nights', '259', '250', 'WHERE m.series_id = p_series AND public.bw_is_band_member(s.band_id, m.user_id);'),
   ('bw_series_invite', '259', '250', 'AND public.bw_is_band_member(s.band_id, gm.user_id) LOOP'),
+  -- 260 drops 250's two residency RPCs and creates them again with a request id (250 → 260,
+  -- hard: 260's guard raises without 250). Every overload must have the line: 250 applied
+  -- again would add its three-argument ones back next to 260's, and these rows read false.
+  ('bw_create_gig_series', '260', '250', 'v_done := public.bw_gig_series_request_done(p_request_id);'),
+  ('bw_extend_gig_series', '260', '250', 'v_done := public.bw_gig_series_request_done(p_request_id);'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,
   -- 243 re-creates 241's with the store events, 244 re-creates 243's with one payment,
   -- one plan (240 → 241 → 243 → 244, soft: each keeps the earlier lines, so the marker
