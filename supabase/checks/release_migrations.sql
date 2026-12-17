@@ -95,6 +95,9 @@
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
+-- 261 (Codex audit 12-17: five logic fixes in function bodies only; a line of each: the respond that
+-- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
+-- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -268,6 +271,10 @@ marker(m, f, txt) AS (VALUES
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('258', 'bw_reask_lineup', 'SET status = ''pending'', responded_at = NULL'),
   ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
+  ('261', 'bw_quote_link_respond', '261: the six-argument respond checks the stored option.'),
+  ('261', 'bw_close_unconfirmed_payout', 'RAISE EXCEPTION ''The musician says this payout has not arrived'' USING ERRCODE = ''BW223'';'),
+  ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
+  ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -339,7 +346,8 @@ source(m, pr) AS (VALUES
   ('254', '#637'),
   ('257', '#641'),
   ('258', '#671'),
-  ('252', '#634')
+  ('252', '#634'),
+  ('261', '#683')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -643,7 +651,11 @@ FROM (VALUES
   -- 252 (UX audit B-2): an old build's "Delete chat" only takes the chat off the caller's list.
   ('252', EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, '252: remove from my list only') > 0)
           AND NOT EXISTS (SELECT 1 FROM body WHERE n = 'bw_delete_chat_history' AND strpos(src, 'DELETE FROM messages') > 0),
-          'bw_delete_chat_history sets cleared_at and deletes no message')
+          'bw_delete_chat_history sets cleared_at and deletes no message'),
+  -- 261 (Codex audit 12-17): function bodies only; the proof is their lines (markers above).
+  ('261', EXISTS (SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos(src, 'BW223') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0),
+          'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
