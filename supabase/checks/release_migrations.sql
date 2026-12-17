@@ -84,6 +84,8 @@
 -- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
+-- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
 -- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
@@ -325,6 +327,7 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
+  ('247', '#623'),
   ('248', '#644'),
   ('250', '#615'),
   ('257', '#641'),
@@ -604,6 +607,10 @@ FROM (VALUES
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
           'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 247 (ux-gigs 12-15): a gig's estimated guests and performance duration.
+  ('247', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'estimated_guests')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'performance_minutes'),
+          'columns events.estimated_guests, events.performance_minutes'),
   -- 248 (owner L2): the busy days and the free counts that read them.
   ('248', EXISTS (SELECT 1 FROM col WHERE t = 'member_busy_days' AND c = 'day'),
           'table member_busy_days'),

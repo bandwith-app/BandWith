@@ -100,3 +100,13 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* "Simplified chords" (owner 12-16, per device): FollowArea marks the passing chords (a beat or
+   less, chordSync.ts passingChords). A chart token or a chord-row token goes; a chord over a word
+   keeps its word and its place. */
+[data-chord-passing='token'] {
+  display: none !important;
+}
+[data-chord-passing='word'] > .bw-chord {
+  visibility: hidden;
+}

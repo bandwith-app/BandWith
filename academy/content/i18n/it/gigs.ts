@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
-            "**Ospiti stimati**: usa i pulsanti meno e più (a passi di 10) o le etichette 50, 100, 150, 200 e **300+**.",
-            "**Durata dell’esibizione**: da 15 minuti a 6 ore.",
+            "**Ospiti stimati**: scrivi un numero o tocca 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto **NOTE**.",
+            "**Durata dell’esibizione**, in minuti: parte dal tempo tra inizio e fine (dalle 20:00 alle 23:30 sono 210, 3 h 30) e segue gli orari finché non la cambi. Se è più lunga, una riga sotto lo dice.",
           ],
         },
         {
@@ -1412,6 +1412,59 @@ const gigs: AreaText = {
         { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto." },
         { type: "note", tone: "warning", text: "Non puoi annullare da solo un ritiro. Se alla fine puoi suonare, chiedi a un admin di rimetterti in formazione." },
         { type: "p", text: "**Ritirati da questo gig** compare in **Opzioni** quando la tua risposta è stata caricata. Con una connessione debole vedi **Impossibile caricare la tua risposta. Controlla la connessione.**" },
+      ],
+    },
+    {
+      id: "gig-residency",
+      title: "Crea le serate fisse",
+      summary: "Stesso locale ogni settimana: tutte le serate in una volta, un solo invito per la formazione, una sola scheda nel calendario.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["serate fisse", "residency", "ogni venerdì", "gig settimanale", "gig ricorrente", "house band", "locale fisso"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Le serate fisse sono una serie di gig nello stesso locale negli stessi giorni, per esempio ogni venerdì e sabato al Blue Note dal 19 dicembre al 28 marzo. Ogni serata è un gig vero, con la sua formazione, la sua scaletta e il suo pagamento: puoi cambiare una serata senza toccare le altre." },
+        {
+          type: "steps",
+          title: "Crea le serate fisse (admin)",
+          items: [
+            "Inizia un nuovo gig ([[create-a-gig]]) e scegli **Serate fisse** in cima al primo passo (**Una serata** è un gig singolo).",
+            "Cerca il **Locale**, scegli i giorni (per esempio venerdì e sabato) e imposta l’orario di inizio e di fine.",
+            "La prima serata parte da oggi; cambia **Dal** se serve. Poi scegli quando finiscono: **Un'ultima data** o **Un numero di serate**.",
+            "La formazione parte da quella abituale della band, come per un nuovo gig; spunta chi suona e controlla il compenso a serata di ogni musicista. Gli admin possono indicare anche quanto paga il locale a serata.",
+            "Controlla il riepilogo, per esempio “29 serate · ogni ven e sab · 19 dic – 27 mar · Blue Note”, e tocca il pulsante che crea tutte le serate.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Per creare le serate fisse serve una connessione internet. Offline il modulo tiene quello che hai scritto: riprova quando torni online." },
+        {
+          type: "list",
+          title: "Cosa vede la band",
+          items: [
+            "Ogni musicista in formazione riceve un solo invito per tutte le serate, con il proprio compenso e basta.",
+            "Risponde una volta: **Ci sono a tutte le serate**, oppure **Alcune serate non posso** per spuntare quelle che non può fare. Su quelle serate gli admin vedono come trovare un sostituto, come per ogni gig ([[find-a-deputy]]).",
+            "La lista del calendario mostra le serate fisse come una sola scheda: “Serate fisse”, i giorni (ven e sab) con l’icona di ripetizione, la prossima serata e le due successive. La Home elenca solo la prossima serata. Una serata che richiede attenzione (qualcuno assente, nessun sostituto ancora) compare a parte. Ogni serata ha l’icona di ripetizione nel calendario.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Cambia le serate fisse (admin)",
+          items: [
+            "Tocca la scheda delle serate fisse nella lista del calendario, oppure **Fa parte delle serate fisse: vedi tutte le serate** in una qualsiasi delle sue serate.",
+            "**Modifica tutte le prossime serate** cambia orario, formazione o compensi. Prima di salvare ti dice quante serate cambiano e quante, modificate a parte, mantengono i loro valori.",
+            "**Annulla** accanto a una serata annulla solo quella. **Chiudi in anticipo** annulla le serate dopo l’ultima suonata e tiene quelle passate. **Prolunga** aggiunge serate con gli stessi giorni, orario e formazione.",
+            "Ogni musicista interessato riceve un solo avviso per la modifica, non uno per serata.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Soldi (solo admin)",
+          items: [
+            "La pagina delle serate fisse mostra, mese per mese, quanto paga il locale e quante serate sono pagate.",
+            "Tocca **Segna pagati** su una serata, oppure segna pagato tutto il mese: vale per le serate suonate e non ancora pagate.",
+            "Da due settimane prima dell’ultima serata, “Tocca a te” in Home chiede se vuoi prolungarle.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "I membri vedono solo il proprio compenso e la logistica. Quanto paga il locale e chi è stato pagato restano agli admin." },
       ],
     },
     {

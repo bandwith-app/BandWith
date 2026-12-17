@@ -224,7 +224,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
                     )}
                     {isAdmin && !st.cancelled && n.date >= today && (
                       <Selector size="sm" selected={false} onClick={() => setSheet({ cancel: n })} ariaLabel={t('Cancel this night')}>
-                        {t('Cancel')}
+                        {t('Cancel', { context: 'night' })}
                       </Selector>
                     )}
                   </li>

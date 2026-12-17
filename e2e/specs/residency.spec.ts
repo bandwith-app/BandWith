@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openEvent } from '../support/flows';
+import { eventDetail, openCreate, openEvent } from '../support/flows';
 
 /**
  * Residencies (250): every night is a real gig linked to a series. The
@@ -118,4 +118,39 @@ test('residency: one card in the calendar, its page with every night @smoke', as
     });
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('residency: created from the gig wizard, every night in one tap @smoke', async ({ app }, info) => {
+  const shot = async (step: string) => {
+    if (process.env.RES_SHOTS) await app.page.screenshot({ path: `${process.env.RES_SHOTS}/${info.project.name}-create-${step}.png` });
+  };
+  await openCreate(app, 'New gig');
+  const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
+  await expect(entry.getByRole('radio', { name: app.t('One night') })).toHaveAttribute('aria-checked', 'true');
+  await shot('0-switch');
+  await entry.getByRole('radio', { name: app.t('Residency') }).click();
+  await app.settle();
+  const layer = app.page.getByTestId('residency-layer');
+  await expect(layer).toBeVisible();
+
+  await layer.locator('#residency-venue').fill('Blue Note');
+  // The venue search suggests places: pick one, as a user would.
+  await app.page.getByRole('option', { name: /Blue Note Studios/i }).or(app.page.getByRole('button', { name: /Blue Note Studios/i })).first().click();
+  await app.settle();
+  const days = layer.getByRole('group', { name: app.t('Days of the week') });
+  await days.getByRole('button').nth(4).click(); // Fri (Monday first)
+  await days.getByRole('button').nth(5).click(); // Sat
+  await layer.getByRole('radio', { name: app.t('A number of nights') }).click();
+  await layer.getByPlaceholder(app.t('e.g. 12')).fill('6');
+  await expect(layer.getByTestId('residency-summary')).toContainText('Blue Note');
+  await app.check('residency form');
+  await shot('1-form');
+
+  await layer.getByRole('button', { name: app.t('Create {n} nights', { n: 6 }) }).click();
+  await expect(layer).toBeHidden();
+  await app.settle();
+  const db = await app.readDb();
+  const series = (db.gig_series ?? []).filter((x) => String(x.venue_name).startsWith('Blue Note'));
+  expect(series).toHaveLength(1);
+  expect(db.events.filter((e) => e.series_id === series[0].id)).toHaveLength(6);
 });

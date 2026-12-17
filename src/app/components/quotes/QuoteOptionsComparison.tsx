@@ -12,6 +12,10 @@ import { MiniNumber } from './MiniNumber';
 /** The PDF's comparison page has room for four columns. */
 export const MAX_QUOTE_OPTIONS = 4;
 
+/** Values the option cards' pickers offer (owner, Dec 15); any other can be typed. */
+const PICK_MUSICIANS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+const PICK_DISCOUNT = [0, 5, 10, 15, 20, 25, 30, 40, 50] as const;
+
 /** A, B, C… the name each option goes by on the cards. */
 export const optionLetter = (index: number): string => String.fromCharCode(65 + index);
 
@@ -130,6 +134,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                     min="1"
                     value={opt.musiciansCount}
                     onChange={e => onUpdate(opt.id, { musiciansCount: Math.max(1, parseInt(e.target.value) || 1) })}
+                    pick={{ options: PICK_MUSICIANS, onPick: n => onUpdate(opt.id, { musiciansCount: n }) }}
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 min-w-0">
@@ -144,6 +149,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                     onChange={e =>
                       onUpdate(opt.id, { discountPercent: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)) })
                     }
+                    pick={{ options: PICK_DISCOUNT, onPick: n => onUpdate(opt.id, { discountPercent: n }), format: n => `${n}%` }}
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 min-w-0 col-span-2">

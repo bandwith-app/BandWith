@@ -10,7 +10,7 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
-import { CHORD_ANTICIPATION_KEY, FOLLOW_TEMPO_KEY } from '../StageFollow';
+import { CHORD_ANTICIPATION_KEY, FOLLOW_TEMPO_KEY, SIMPLE_CHORDS_KEY } from '../StageFollow';
 
 // Live v2 opens on the song; without v2 the Setlist tabs do.
 const openSong = () => {
@@ -200,3 +200,48 @@ describe('Stage mode, live v2: chord-level follow', () => {
   });
 });
 
+
+// Owner 12-16: "Simplified chords", per musician on this device: the passing chords (a beat or
+// less) are not drawn, and NOW / NEXT skip them.
+describe('Stage mode, live v2: simplified chords', () => {
+  const passingChart = {
+    ...chart,
+    sections: [{ label: 'Verse', bars: [{ chords: ['C', '/', '/', 'G7'] }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] }],
+  };
+  const words = '# Verse\n[C]Walking down to Canal Street\n[G]The train is running late';
+  const render1 = (state: PlayheadState) => {
+    render(
+      <StageMode
+        title="Friday at the Bowery"
+        dateLabel="Fri 27 Nov"
+        date="2026-11-27"
+        steps={[]}
+        songs={[{ id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, lyrics: words, chart: passingChart }]}
+        live={live(state, true)}
+        onClose={vi.fn()}
+      />,
+    );
+    openSong();
+  };
+  const g7 = () => document.querySelector('[data-cell="0:0"] [data-chord="3"]');
+
+  it('off by default: every chord is drawn', () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    render1(playing(1_000));
+    expect(g7()).not.toBeNull();
+    expect(g7()?.hasAttribute('data-chord-passing')).toBe(false);
+  });
+
+  it('on: the one-beat G7 goes from the chart, C rings on as NOW; remembered on this device', () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    render1(playing(1_700));
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('switch', { name: /^Simplified chords/ }));
+    expect(localStorage.getItem(SIMPLE_CHORDS_KEY)).toBe('1');
+    expect(g7()?.getAttribute('data-chord-passing')).toBe('token');
+    // Beat 4 of bar 1 (G7 in the full chart): C is still the chord to play.
+    act(() => vi.advanceTimersByTime(100));
+    expect(chordState('[data-cell="0:0"] [data-chord="0"]')).toBe('now');
+    expect(document.querySelector('[data-cell="0:0"] [data-chord="3"][data-follow-chord]')).toBeNull();
+  });
+});

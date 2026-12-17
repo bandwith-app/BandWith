@@ -101,3 +101,21 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO .*instead of /);
   });
 });
+
+describe('Calendar grid: a series keeps every date, repeats drawn outlined', () => {
+  it('the next date is solid, the later ones carry the ↻ mark, and the legend explains it', () => {
+    renderCalendar([series()]);
+    const marks = document.querySelectorAll('[data-repeat-mark]');
+    expect(marks.length).toBeGreaterThan(0);
+    // Every repeat cell says so to screen readers.
+    const repeatCells = Array.from(document.querySelectorAll('button[aria-label*=", repeat"]'));
+    expect(repeatCells.length).toBe(marks.length);
+    expect(screen.getByTestId('legend-repeat').textContent).toMatch(/repeat/);
+  });
+
+  it('no series, no repeat mark and no legend entry', () => {
+    renderCalendar([series({ is_recurring: false, recurrence_rule: undefined, date: daysFromNow(3) })]);
+    expect(document.querySelectorAll('[data-repeat-mark]').length).toBe(0);
+    expect(screen.queryByTestId('legend-repeat')).toBeNull();
+  });
+});
