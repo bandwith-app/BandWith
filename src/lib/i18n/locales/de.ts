@@ -4440,6 +4440,7 @@ const dict: Dictionary = {
   "Delete all": "Alle löschen",
   "Setlists on this device for no signal": "Setlists auf diesem Gerät für den Fall ohne Empfang",
   "Only band admins can do this.": "Das können nur Admins der Band.",
+  "No signal. Answer this residency when you're back online: it covers all its nights at once.": "Kein Netz. Beantworte diese Residency, sobald du wieder online bist: Die Antwort gilt für alle Abende auf einmal.",
   "Reload": "Neu laden",
   "The songs stay in your library.": "Die Songs bleiben in deiner Bibliothek.",
   "These lyrics can’t be shown. Check their format in Edit lyrics & chords.": "Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Text & Akkorde bearbeiten“.",

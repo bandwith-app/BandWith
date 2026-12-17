@@ -217,17 +217,32 @@ export function residencyExtensionDates(weekdays: number[], lastNight: string, t
 /**
  * Codex audit 12-17 #2: a residency sends one invite for all its nights
  * (250's bw_series_invite: data.residency, series_id, event_ids). Answered from
- * the inbox it goes through the series answer, like the gig page: Going is in
- * for every night, Can't make it is out for the invite's nights. Null for any
- * other invite.
+ * the inbox it goes through the series answer: Going is in for the invite's
+ * nights, Can't make it is out for them. Null for any other invite.
+ * Codex delta 12-17 H10: only the invite's own nights (`eventIds`, sent to
+ * 263's bw_answer_gig_series_invite): declining "2 more nights" no longer
+ * confirms the earlier nights, and accepting never takes nights added later.
  */
 export function residencyInviteAnswer(
   data: Record<string, unknown> | null | undefined,
   status: 'confirmed' | 'declined',
-): { seriesId: string; cant: string[] } | null {
+): { seriesId: string; eventIds: string[]; cant: string[] } | null {
   const seriesId = typeof data?.series_id === 'string' ? data.series_id : '';
   if (!data?.residency || !seriesId) return null;
   const ids = Array.isArray(data.event_ids) ? data.event_ids.filter((x): x is string => typeof x === 'string') : [];
   const first = typeof data.event_id === 'string' ? data.event_id : '';
-  return { seriesId, cant: status === 'declined' ? (ids.length ? ids : first ? [first] : []) : [] };
+  const eventIds = ids.length ? ids : first ? [first] : [];
+  return { seriesId, eventIds, cant: status === 'declined' ? eventIds : [] };
+}
+
+/**
+ * Codex delta 12-17 H11: a residency invite can't be answered without signal.
+ * The phone keeps an answer by one event, and a residency's answer is for all
+ * the invite's nights at once (one server call), so it would reach only the
+ * first night. The sheet says why instead of "Saved on this phone". Null for
+ * any other invite.
+ */
+export function residencyOfflineRefusal(data: Record<string, unknown> | null | undefined): string | null {
+  if (!residencyInviteAnswer(data, 'confirmed')) return null;
+  return t("No signal. Answer this residency when you're back online: it covers all its nights at once.");
 }

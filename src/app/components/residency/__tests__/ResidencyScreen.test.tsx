@@ -172,6 +172,17 @@ describe('ResidencyScreen', () => {
     expect(onNotify).toHaveBeenCalledWith('2 nights cancelled. The band was told.');
   });
 
+  it('ending early never offers a cutoff that would cancel a night already played (Codex delta 12-17 H2)', async () => {
+    // Today Dec 27: Dec 19, 25 and 26 are played; Jan 2 is the only night ahead.
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-27" />);
+    fireEvent.click(await screen.findByText('End early'));
+    const picker = screen.getByLabelText('Last night played') as HTMLSelectElement;
+    const offered = [...picker.options].map((o) => o.value);
+    expect(offered).toEqual(['2026-12-26', '2027-01-02']);
+    expect(picker.value).toBe('2026-12-26');
+    expect(screen.getByRole('button', { name: 'Cancel 1 night' })).toBeTruthy();
+  });
+
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {
     svc.extendResidency.mockResolvedValue({ data: { event_ids: ['a', 'b'], nights: 2, last: '2027-01-09' }, error: null });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);

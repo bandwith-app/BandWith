@@ -1,0 +1,299 @@
+// Migration 263 (Codex delta review 12-17): residencies.
+//   H1  "all upcoming nights" never edits a settled night (completed, venue
+//       paid, a lineup row with a payout); the count and the change agree.
+//   H2  end early never cancels a night on or before the band's today, nor a
+//       settled one, whatever last night is sent.
+//   H3  a night's series is its band's: refused otherwise, and the API roles
+//       can't name a night's series at all.
+//   H9  a currency named on an event (EUR included) is kept; only a missing
+//       one takes the band's.
+//   H10 one invite's answer touches only that invite's nights.
+//   M3  a former member gets no residency notice.
+//
+// PGlite with the pieces of the live schema the RPCs touch (as
+// gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
+// 216's bw_band_time_zone), then 250, 259, 260, 261's currency trigger and
+// 263. Dates are relative to the band's today, so the suite doesn't age.
+// Failing first: with /dev/null as the 263 file the checks FAIL.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node residency_audit_1217.pglite.mjs <repo> [263-file]
+//   node residency_audit_1217.pglite.mjs <repo> /dev/null    # before: FAILs expected
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/263_residency_audit_1217.sql`;
+const M = (f) => readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8');
+const db = new PGlite();
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [BAND, ADA, MARTA, LEO, OTHER_BAND, OTTO] = [1, 2, 3, 4, 5, 6].map(id);
+
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
+
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text);
+CREATE TABLE public.bands (id uuid PRIMARY KEY, name text, pricing_currency text DEFAULT 'EUR', time_zone text);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
+CREATE TABLE public.events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
+  event_date date, date date, start_time time, end_time time, "time" time, venue text, venue_name text, venue_address text,
+  venue_city varchar(100), fee numeric, price numeric, currency varchar(3) DEFAULT 'EUR', notes text, created_by uuid,
+  quote_id uuid, payment_status varchar(20) DEFAULT 'pending', paid_on date);
+CREATE TABLE public.event_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL, status varchar(20) DEFAULT 'pending', fee numeric(10,2), role varchar(50), responded_at timestamptz,
+  decline_reason text, paid_at timestamptz, UNIQUE (event_id, user_id));
+-- 221: a closed payout; the row goes with its lineup row.
+CREATE TABLE public.payout_receipts (
+  event_id uuid NOT NULL, user_id uuid NOT NULL, received_at timestamptz NOT NULL DEFAULT now(), confirmed_by uuid, amount numeric(10,2),
+  PRIMARY KEY (event_id, user_id), FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE);
+REVOKE ALL ON public.payout_receipts FROM anon, authenticated;
+CREATE TABLE public.notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255), body text,
+  data jsonb DEFAULT '{}'::jsonb, read boolean DEFAULT false, priority varchar(20) DEFAULT 'normal',
+  primary_action varchar(50), secondary_action varchar(50), reference_id uuid, reference_type varchar(50),
+  created_at timestamptz DEFAULT now());
+ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.event_members ENABLE ROW LEVEL SECURITY;
+GRANT SELECT (id, band_id, title, event_type, status, event_date, start_time, end_time, venue, venue_name, venue_address, venue_city, currency, notes, created_by)
+  ON public.events TO authenticated;
+GRANT INSERT, UPDATE ON public.events TO authenticated;
+GRANT SELECT (id, event_id, user_id, status, role, responded_at, decline_reason) ON public.event_members TO authenticated;
+
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_active_band_member_ids(p_band_id uuid, p_admins_only boolean) RETURNS uuid[]
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT array_agg(user_id) FROM band_members WHERE band_id = p_band_id AND COALESCE(is_active, true) AND (NOT p_admins_only OR role = 'admin'); $f$;
+-- 216, as live: the band's zone, New York when it has none.
+CREATE FUNCTION public.bw_band_time_zone(p_band_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT COALESCE((SELECT b.time_zone FROM bands b WHERE b.id = p_band_id AND b.time_zone IS NOT NULL), 'America/New_York') $f$;
+CREATE FUNCTION public.bw_i18n_short_date(p_date date, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT to_char(p_date, 'DD/MM') $f$;
+CREATE FUNCTION public.bw_i18n_amount(p_amount numeric, p_currency text, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT '$' || to_char(p_amount, 'FM999G990D00') $f$;
+CREATE POLICY events_select ON public.events FOR SELECT TO authenticated
+  USING (band_id IS NOT NULL AND bw_is_band_member(band_id));
+CREATE POLICY events_insert ON public.events FOR INSERT TO authenticated WITH CHECK (bw_is_band_admin(band_id));
+CREATE POLICY events_update ON public.events FOR UPDATE TO authenticated
+  USING (bw_is_band_admin(band_id)) WITH CHECK (bw_is_band_admin(band_id));
+CREATE POLICY event_members_select ON public.event_members FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR EXISTS (SELECT 1 FROM events e WHERE e.id = event_id AND bw_is_band_member(e.band_id)));
+
+INSERT INTO profiles VALUES ('${ADA}', 'Ada Admin', 'en'), ('${MARTA}', 'Marta Keys', 'en'), ('${LEO}', 'Leo Drums', 'en'), ('${OTTO}', 'Otto Other', 'en');
+INSERT INTO bands (id, name, pricing_currency) VALUES ('${BAND}', 'The Late Set', 'USD'), ('${OTHER_BAND}', 'Other', 'USD');
+INSERT INTO band_members VALUES ('${BAND}', '${ADA}', 'admin', true), ('${BAND}', '${MARTA}', 'member', true),
+  ('${BAND}', '${LEO}', 'member', true), ('${OTHER_BAND}', '${OTTO}', 'admin', true);
+`);
+
+await db.exec(M('250_gig_residency.sql'));
+await db.exec(M('259_band_today_former_members.sql'));
+await db.exec(M('260_gig_series_requests.sql'));
+{
+  // 261's part 5 only (its other parts need tables this suite doesn't build).
+  const src = M('261_audit_1217_logic.sql');
+  const at = src.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_event_band_currency()');
+  await db.exec(src.slice(at, src.indexOf("NOTIFY pgrst, 'reload schema';", at)));
+}
+try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '263 runs'); } catch (e) { ok(false, `263 runs: ${e.message}`); }
+try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '263 runs twice'); } catch (e) { ok(false, `263 runs twice: ${e.message}`); }
+
+const as = async (uid, sql, params) => {
+  try {
+    const claims = uid ? JSON.stringify({ sub: uid, role: 'authenticated' }) : JSON.stringify({ role: 'anon' });
+    await db.exec(`BEGIN; SET LOCAL ROLE ${uid ? 'authenticated' : 'anon'}; SELECT set_config('request.jwt.claims', '${claims}', true);`);
+    const r = await db.query(sql, params);
+    await db.exec('COMMIT');
+    return { rows: r.rows, n: r.affectedRows ?? r.rows.length };
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return { error: e.message, rows: [], n: 0 };
+  }
+};
+const one = async (sql, params) => (await db.query(sql, params)).rows[0];
+const count = async (sql, params) => Number((await one(sql, params)).n);
+const TODAY = (await one(`SELECT to_char((now() AT TIME ZONE 'America/New_York')::date, 'YYYY-MM-DD') d`)).d;
+const day = (n) => {
+  const d = new Date(`${TODAY}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const lineup = [
+  { user_id: ADA, role: 'Vocals', fee: 300 },
+  { user_id: MARTA, role: 'Keys', fee: 250 },
+  { user_id: LEO, role: 'Drums', fee: 200 },
+];
+// Every day from 3 days ago to 4 days ahead: nights 0–2 past, 3 tonight, 4–7 ahead.
+const everyDay = (title, extra = {}) => ({
+  title, venue_name: 'Blue Note', weekdays: [0, 1, 2, 3, 4, 5, 6], start_time: '21:00', end_time: '23:30',
+  start_date: day(-3), end_date: day(4), night_fee: 1000, currency: 'USD', ...extra,
+});
+const create = async (series, l = lineup) => {
+  const r = await as(ADA, `SELECT bw_create_gig_series($1, $2, $3) AS r`, [BAND, series, l]);
+  if (r.error) console.log('ERROR create', r.error);
+  return r.rows[0]?.r ?? { event_ids: [] };
+};
+const row = (ev, u) => one(`SELECT * FROM event_members WHERE event_id = $1 AND user_id = $2`, [ev, u]);
+const pay = async (ev, u) => {
+  await db.query(`UPDATE event_members SET paid_at = now() WHERE event_id = $1 AND user_id = $2`, [ev, u]);
+  await db.query(`INSERT INTO payout_receipts (event_id, user_id, confirmed_by, amount) SELECT event_id, user_id, user_id, fee FROM event_members WHERE event_id = $1 AND user_id = $2`, [ev, u]);
+};
+const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE event_id = $1 AND user_id = $2`, [ev, u]);
+
+// ── H1: the bulk edit never touches a settled night or row ─────────────────
+{
+  const A = await create(everyDay('H1 residency'));
+  const ids = A.event_ids;
+  ok(ids.length === 8, `H1: 8 nights, 3 past (${ids.length})`);
+  await db.query(`UPDATE events SET status = 'completed' WHERE id = $1`, [ids[3]]); // tonight, played
+  await pay(ids[3], LEO);
+  await pay(ids[4], LEO); // tomorrow, paid in advance
+  await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [ids[5]]); // the venue paid
+  const change = { night_fee: 1200, lineup: lineup.filter((l) => l.user_id !== LEO) };
+  // A phone with a stale day (3 days ago) asks for the count.
+  const dry = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [A.series_id, change, day(-3)])).rows[0]?.r;
+  ok(dry?.nights === 4, `H1: the count has the 4 nights ahead, not the past ones nor tonight's completed one (${JSON.stringify(dry)})`);
+  const keptDry = new Set(dry?.kept_event_ids ?? []);
+  ok(keptDry.has(ids[4]) && keptDry.has(ids[5]) && keptDry.size === 2,
+    `H1: the count says the paid-in-advance night and the venue-paid night are kept (${JSON.stringify(dry?.kept_event_ids)})`);
+  const done = (await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [A.series_id, change, day(-3)])).rows[0]?.r;
+  ok(done && JSON.stringify(done) === JSON.stringify(dry), `H1: the change does what the count said (${JSON.stringify(done)})`);
+  ok(!!(await row(ids[3], LEO)) && await receipt(ids[3], LEO) === 1, "H1: tonight's completed night keeps Leo's paid row and its receipt");
+  ok(!!(await row(ids[4], LEO)) && await receipt(ids[4], LEO) === 1, "H1: a night Leo was already paid for keeps his row and its receipt");
+  ok(!(await row(ids[5], LEO)) && !(await row(ids[6], LEO)) && !(await row(ids[7], LEO)), 'H1: Leo is off the other nights ahead');
+  ok(!!(await row(ids[0], LEO)) && !!(await row(ids[2], LEO)), 'H1: the past nights keep their lineup');
+  const fee = async (i) => Number((await one(`SELECT fee FROM events WHERE id = $1`, [ids[i]])).fee);
+  ok(await fee(5) === 1000 && await fee(4) === 1200 && await fee(7) === 1200 && await fee(2) === 1000 && await fee(3) === 1000,
+    `H1: the new night fee on the nights ahead, not on the venue-paid one, tonight's completed one or the past (${[await fee(2), await fee(3), await fee(4), await fee(5), await fee(7)]})`);
+  // A paid row never gets a new fee (it would drop its receipt).
+  await pay(ids[6], MARTA);
+  const marta275 = lineup.filter((l) => l.user_id !== LEO).map((l) => (l.user_id === MARTA ? { ...l, fee: 275 } : l));
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [A.series_id, { lineup: marta275 }, TODAY]);
+  ok(!r.error && (r.rows[0]?.r?.kept_event_ids ?? []).includes(ids[6]), `H1: Marta's paid night is kept (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(Number((await row(ids[6], MARTA)).fee) === 250 && await receipt(ids[6], MARTA) === 1 && Number((await row(ids[7], MARTA)).fee) === 275,
+    "H1: Marta's paid row keeps its fee and receipt; her other nights take the new fee");
+}
+
+// ── H2 + M3: end early, and who is told ─────────────────────────────────────
+{
+  const B = await create(everyDay('H2 residency'));
+  const ids = B.event_ids;
+  await pay(ids[6], MARTA);
+  await db.query(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+  await db.query(`DELETE FROM notifications`);
+  // M3: a new time: Leo left the band, still on the nights' lineup.
+  let r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [B.series_id, { start_time: '20:00', end_time: '23:30' }, TODAY]);
+  ok(!r.error && await count(`SELECT count(*) n FROM notifications WHERE user_id = $1`, [MARTA]) === 1,
+    `M3: Marta is told the new time (${r.error ?? 'ok'})`);
+  ok(await count(`SELECT count(*) n FROM notifications WHERE user_id = $1`, [LEO]) === 0, 'M3: the former member is not told the new time');
+  await db.query(`DELETE FROM notifications`);
+  // H2: the picker of an old build sent the first night, 3 days ago.
+  r = await as(ADA, `SELECT bw_end_gig_series($1, $2) AS r`, [B.series_id, day(-3)]);
+  ok(!r.error && r.rows[0]?.r?.cancelled === 3, `H2: only 3 nights ahead are cancelled (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  const status = async (i) => (await one(`SELECT status FROM events WHERE id = $1`, [ids[i]])).status;
+  ok((await status(0)) === 'confirmed' && (await status(1)) === 'confirmed' && (await status(2)) === 'confirmed' && (await status(3)) === 'confirmed',
+    'H2: the past nights and tonight are never cancelled');
+  ok((await status(6)) === 'confirmed', 'H2: a night with a payout is not cancelled');
+  ok((await status(4)) === 'cancelled' && (await status(5)) === 'cancelled' && (await status(7)) === 'cancelled', 'H2: the other nights ahead are');
+  const notes = (await db.query(`SELECT user_id, body FROM notifications WHERE data ->> 'kind' = 'residency_end'`)).rows;
+  ok(notes.length === 1 && notes[0].user_id === MARTA, `M3: the end notice goes to Marta only, not to the former member (${notes.length})`);
+  await db.query(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+}
+
+// ── H3: a night's series is its band's ──────────────────────────────────────
+{
+  const C = await create(everyDay('H3 residency', { start_date: day(10), end_date: day(11) }));
+  const other = (await one(`INSERT INTO events (band_id, title, event_type, status, event_date) VALUES ($1, 'Otto gig', 'gig', 'confirmed', $2) RETURNING id`,
+    [OTHER_BAND, day(40)])).id;
+  const plain = (await one(`INSERT INTO events (band_id, title, event_type, status, event_date) VALUES ($1, 'Plain gig', 'gig', 'confirmed', $2) RETURNING id`,
+    [BAND, day(40)])).id;
+  let r = await as(OTTO, `UPDATE events SET series_id = $1 WHERE id = $2`, [C.series_id, other]);
+  ok(!!r.error, `H3: another band's admin can't put their gig in this residency (${r.error ?? 'updated'})`);
+  r = await as(OTTO, `INSERT INTO events (band_id, title, event_type, status, event_date, series_id) VALUES ($1, 'x', 'gig', 'confirmed', $2, $3)`,
+    [OTHER_BAND, day(41), C.series_id]);
+  ok(!!r.error, `H3: …nor insert one into it (${r.error ?? 'inserted'})`);
+  r = await as(ADA, `UPDATE events SET series_id = $1 WHERE id = $2`, [C.series_id, plain]);
+  ok(!!r.error, `H3: an admin can't name a night's series by hand either: only the residency functions do (${r.error ?? 'updated'})`);
+  const owner = await db.query(`UPDATE events SET series_id = $1 WHERE id = $2`, [C.series_id, other]).then(() => 'updated', (e) => e.message);
+  ok(/residency_series_band/.test(owner), `H3: a series of another band is refused for anyone (${owner})`);
+  const moved = await db.query(`UPDATE events SET band_id = $1 WHERE id = $2`, [OTHER_BAND, C.event_ids[0]]).then(() => 'updated', (e) => e.message);
+  ok(/residency_series_band/.test(moved), `H3: a night can't move to another band with its series (${moved})`);
+  r = await as(ADA, `UPDATE events SET title = 'Renamed night' WHERE id = $1`, [C.event_ids[0]]);
+  ok(!r.error && r.n === 1, `H3: editing a night otherwise still works (${r.error ?? r.n})`);
+  r = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 1) AS r`, [C.series_id]);
+  ok(!r.error && r.rows[0]?.r?.nights === 1, `H3: the residency functions still add nights (${r.error ?? 'ok'})`);
+}
+
+// ── H9: a currency named is kept ────────────────────────────────────────────
+{
+  const cur = async (cols, vals, params = []) => (await one(`INSERT INTO events (${cols}) VALUES (${vals}) RETURNING currency`, params)).currency;
+  ok((await cur('band_id, title, currency', `'${BAND}', 'Euro gig', 'EUR'`)) === 'EUR', 'H9: EUR named on purpose on a USD band is kept');
+  ok((await cur('band_id, title', `'${BAND}', 'No currency'`)) === 'USD', "H9: a currency left out takes the band's");
+  ok((await cur('created_by, title', `'${ADA}', 'Personal gig'`)) === 'EUR', 'H9: a personal event with none: EUR, as the old default');
+  {
+    const D = await create(everyDay('Euro residency', { start_date: day(20), end_date: day(21), currency: 'EUR' }));
+    ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND currency = 'EUR'`, [D.series_id]) === 2,
+      "H9: a EUR residency's nights stay in EUR on a USD band");
+    const x = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2) AS r`, [D.series_id]);
+    const ext = x.rows[0]?.r?.event_ids ?? [];
+    ok(ext.length === 2 && await count(`SELECT count(*) n FROM events WHERE id = ANY ($1) AND currency = 'EUR'`, [ext]) === 2,
+      `H9: …and its extension too (${x.error ?? ext.length})`);
+  }
+  const def = (await one(`SELECT column_default d FROM information_schema.columns WHERE table_name = 'events' AND column_name = 'currency'`)).d;
+  ok(def === null, `H9: events.currency has no default, so a missing one is told apart (${def})`);
+}
+
+// ── H10: one invite's answer, only its nights ───────────────────────────────
+{
+  const duo = lineup.filter((l) => l.user_id !== LEO);
+  const E = await create(everyDay('H10 residency', { start_date: day(30), end_date: day(33) }), duo);
+  const first = E.event_ids;
+  const x = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 2) AS r`, [E.series_id]);
+  const more = x.rows[0]?.r?.event_ids ?? [];
+  ok(first.length === 4 && more.length === 2, `H10: 4 nights, then 2 more (${first.length}, ${more.length})`);
+  const st = (ids, s) => count(`SELECT count(*) n FROM event_members WHERE user_id = $1 AND event_id = ANY ($2) AND status = $3`, [MARTA, ids, s]);
+  // Marta declines the "2 more nights" invite.
+  let r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, more, more, TODAY]);
+  ok(!r.error && await st(more, 'declined') === 2, `H10: the 2 new nights are declined (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(await st(first, 'pending') === 4, 'H10: the 4 nights of the first invite are still waiting for her answer, not confirmed');
+  // Then accepts the first invite.
+  r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, first, [], TODAY]);
+  ok(!r.error && await st(first, 'confirmed') === 4 && await st(more, 'declined') === 2,
+    `H10: accepting the first invite confirms its 4 nights and leaves the others as answered (${r.error ?? 'ok'})`);
+  r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, [], [], TODAY]);
+  ok(/residency_invite/.test(r.error ?? ''), `H10: an invite answer names its nights (${r.error ?? 'answered'})`);
+  r = await as(OTTO, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, first, [], TODAY]);
+  ok(!!r.error, `H10: an outsider can't answer (${r.error ?? 'answered'})`);
+  r = await as(MARTA, `SELECT bw_answer_gig_series($1, $2, $3) AS r`, [E.series_id, [], TODAY]);
+  ok(!r.error && r.rows[0]?.r?.nights === 6, `H10: the whole-series answer of the gig page still covers every night (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  const g = (await db.query(`SELECT
+      has_function_privilege('authenticated', 'public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date)', 'EXECUTE') a,
+      has_function_privilege('anon', 'public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date)', 'EXECUTE') b,
+      has_function_privilege('authenticated', 'public.bw_series_answer(uuid, uuid[], uuid[], date)', 'EXECUTE') c`).catch(() => ({ rows: [] }))).rows[0];
+  ok(g && g.a && !g.b && !g.c, `H10: signed-in users call the invite answer; anon can't; the shared body is private (${JSON.stringify(g ?? null)})`);
+}
+
+// Before 216/221/250/259/260/261 it must not run.
+{
+  const bare = new PGlite();
+  const alone = await bare.exec(readFileSync(MIG, 'utf8')).then(() => 'ran', (e) => e.message);
+  ok(/263 needs/.test(alone), `263 refuses to run on a database without its prerequisites (${alone})`);
+  await bare.close();
+}
+
+console.log(fails ? `${fails} FAILED` : 'ALL OK');
+process.exit(fails ? 1 : 0);

@@ -149,14 +149,18 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       }
       return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept }, error: null };
     }
-    case 'bw_answer_gig_series': {
+    case 'bw_answer_gig_series':
+    case 'bw_answer_gig_series_invite': {
       const s = series(args.p_series_id);
       if (!s || !ctx.isMember(s.band_id)) return refuse('residency_not_member', '42501');
       const today = String(args.p_today || new Date().toISOString().slice(0, 10));
       const cant = (Array.isArray(args.p_cant) ? args.p_cant : []) as string[];
+      // 263: an invite's answer changes only that invite's nights.
+      const scope = name === 'bw_answer_gig_series_invite' ? ((Array.isArray(args.p_event_ids) ? args.p_event_ids : []) as string[]) : null;
+      if (scope && scope.length === 0) return refuse('residency_invite');
       const now = new Date().toISOString();
       let inN = 0, out = 0, total = 0;
-      for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x))) {
+      for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x) && (!scope || scope.includes(x.id)))) {
         const r = ctx.table('event_members').find((x) => x.event_id === e.id && x.user_id === ctx.uid);
         if (!r) continue;
         total++;

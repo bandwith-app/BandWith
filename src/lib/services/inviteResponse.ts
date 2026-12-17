@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { respondToEventInvite } from './events';
-import { answerResidency } from './residency';
+import { answerResidencyInvite } from './residency';
 import { residencyErrorText } from '@/lib/residency';
 
 /** The answer was not saved; the message is translated and safe to show. */
@@ -37,11 +37,12 @@ export const respondToOwnInvite = async (
 
 /**
  * A residency invite answered from the inbox (Codex audit 12-17 #2): one
- * answer for the nights (250's bw_answer_gig_series), which also tells the
- * admins once. Throws InviteResponseError when nothing was saved.
+ * answer for the invite's nights (263's bw_answer_gig_series_invite, Codex
+ * delta 12-17 H10: only those nights), which also tells the admins once.
+ * Throws InviteResponseError when nothing was saved.
  */
-export const respondToOwnResidencyInvite = async (seriesId: string, cant: string[], today: string): Promise<void> => {
-  const r = await answerResidency(seriesId, cant, today);
+export const respondToOwnResidencyInvite = async (seriesId: string, eventIds: string[], cant: string[], today: string): Promise<void> => {
+  const r = await answerResidencyInvite(seriesId, eventIds, cant, today);
   if (r.error || !r.data) throw new InviteResponseError(residencyErrorText(r.error?.message));
 };
 

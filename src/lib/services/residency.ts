@@ -161,6 +161,27 @@ export async function answerResidency(seriesId: string, cantMakeEventIds: string
   return { data: data as { nights: number; in: number; out: number }, error: null };
 }
 
+/**
+ * One invite's answer (263, Codex delta 12-17 H10): only the invite's nights
+ * (`eventIds`, its data.event_ids) change; those in `cant` are out, the others
+ * still waiting are in. The whole series is answerResidency.
+ */
+export async function answerResidencyInvite(
+  seriesId: string,
+  eventIds: string[],
+  cantMakeEventIds: string[],
+  today: string,
+): Promise<Result<{ nights: number; in: number; out: number }>> {
+  const { data, error } = await supabase.rpc('bw_answer_gig_series_invite', {
+    p_series_id: seriesId,
+    p_event_ids: eventIds,
+    p_cant: cantMakeEventIds,
+    p_today: today,
+  });
+  if (error) return fail(error);
+  return { data: data as { nights: number; in: number; out: number }, error: null };
+}
+
 /** End early: the nights after lastNight are cancelled, the ones up to it kept. */
 export async function endResidency(seriesId: string, lastNight: string): Promise<Result<{ cancelled: number }>> {
   const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight });

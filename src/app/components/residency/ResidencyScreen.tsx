@@ -467,9 +467,12 @@ const EditUpcomingSheet: React.FC<{
 // ── End early ───────────────────────────────────────────────────────────────
 const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: () => void; onConfirm: (last: string) => Promise<string | null> }> = ({ nights, today, onClose, onConfirm }) => {
   const t = useT();
-  const dates = nights.map((n) => n.date).sort();
-  const pastOnes = dates.filter((d) => d < today);
-  const [last, setLast] = useState<string>(pastOnes[pastOnes.length - 1] ?? dates[0] ?? today);
+  const all = nights.map((n) => n.date).sort();
+  // Codex delta 12-17 H2: only nights ahead can be cancelled, so the last night
+  // played is the latest one up to today, or one ahead (263 enforces it too).
+  const played = all.filter((d) => d <= today);
+  const dates = [...played.slice(-1), ...all.filter((d) => d > today)];
+  const [last, setLast] = useState<string>(dates[0] ?? today);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const after = dates.filter((d) => d > last).length;
