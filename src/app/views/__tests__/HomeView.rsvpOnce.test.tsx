@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/BandContext', async (orig) => ({
   ...(await orig<typeof import('@/lib/BandContext')>()),
@@ -16,26 +16,14 @@ vi.mock('@/lib/BandContext', async (orig) => ({
   useOptionalBand: () => ({ isAdmin: false, selectedBand: { id: 'b1', name: 'Band' } }),
 }));
 
-// The desk shows only in the laptop pose; the stand-in lists what Home hands it,
-// keyed like the real list, so a repeated key still warns.
-const seen: { id: string }[][] = [];
+// The desk shows only in the laptop pose. Since UX audit 12-15 (A-2) it shows
+// Home's own Your turn list; the stand-in renders what Home hands it, so a
+// repeated key still warns.
 vi.mock('@/app/components/duo', async (orig) => ({
   ...(await orig<typeof import('@/app/components/duo')>()),
-  BandDeskMode: ({ actionItems }: { actionItems: { id: string; title: string; detail?: string; onSelect?: () => void }[] }) => {
-    seen.push(actionItems);
-    return (
-      <ul data-testid="desk-items">
-        {actionItems.map((it) => (
-          <li key={it.id}>
-            <button type="button" data-item={it.id} onClick={() => it.onSelect?.()}>
-              {it.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-    );
-  },
+  BandDeskMode: ({ turn }: { turn?: React.ReactNode }) => <div data-testid="desk">{turn}</div>,
 }));
+const deskRows = (kind: string) => [...screen.getByTestId('desk').querySelectorAll(`[data-turn="${kind}"]`)] as HTMLElement[];
 
 import { HomeView } from '../HomeView';
 
@@ -47,7 +35,6 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
-  seen.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -109,19 +96,16 @@ describe('Home: one RSVP item for a pending repeating rehearsal', () => {
   it('series started in the past: only its dates are listed, still one item, on the first date', () => {
     // liveUpcomingEvents keeps the series row only while its first date is ahead.
     renderHome(upcomingEvents.slice(1));
-    const items = (seen[seen.length - 1] ?? []) as { id: string; detail?: string }[];
-    const rsvp = items.filter((it) => it.id.startsWith('rsvp-'));
-    expect(rsvp.map((it) => it.id)).toEqual(['rsvp-r1']);
-    expect(rsvp[0].detail).toMatch(/14/);
+    const rsvp = deskRows('rsvp');
+    expect(rsvp).toHaveLength(1);
+    expect(rsvp[0].textContent).toMatch(/Weekly Jam/);
+    expect(rsvp[0].textContent).toMatch(/14/);
   });
 
   it('one item, unique keys, no duplicate-key warning', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHome(upcomingEvents);
-    const items = seen[seen.length - 1] ?? [];
-    const rsvp = items.filter((it) => it.id.startsWith('rsvp-'));
-    expect(rsvp.map((it) => it.id)).toEqual(['rsvp-r1']);
-    expect(new Set(items.map((it) => it.id)).size).toBe(items.length);
+    expect(deskRows('rsvp')).toHaveLength(1);
     const dupWarnings = errors.mock.calls.filter((c) => c.some((a) => String(a).includes('same key')));
     expect(dupWarnings).toHaveLength(0);
   });
@@ -129,7 +113,7 @@ describe('Home: one RSVP item for a pending repeating rehearsal', () => {
   it('tapping the item opens the series', () => {
     const onSelectEvent = vi.fn();
     renderHome(upcomingEvents.slice(1), onSelectEvent);
-    fireEvent.click(screen.getByRole('button', { name: 'Weekly Jam' }));
+    fireEvent.click(within(deskRows('rsvp')[0]).getByRole('button'));
     expect(onSelectEvent).toHaveBeenCalledTimes(1);
     expect(onSelectEvent.mock.calls[0][0]).toBe('r1');
   });
@@ -137,9 +121,10 @@ describe('Home: one RSVP item for a pending repeating rehearsal', () => {
   it('a pending one-off gig next to the series keeps its own item', () => {
     const onSelectEvent = vi.fn();
     renderHome([series, gig, ...upcomingEvents.slice(1)], onSelectEvent);
-    const items = seen[seen.length - 1] ?? [];
-    expect(items.filter((it) => it.id.startsWith('rsvp-')).map((it) => it.id).sort()).toEqual(['rsvp-g1', 'rsvp-r1']);
-    fireEvent.click(screen.getByRole('button', { name: 'Club Night' }));
+    const rsvp = deskRows('rsvp');
+    expect(rsvp).toHaveLength(2);
+    const club = rsvp.find((r) => /Club Night/.test(r.textContent ?? ''))!;
+    fireEvent.click(within(club).getByRole('button'));
     expect(onSelectEvent).toHaveBeenCalledTimes(1);
     expect(onSelectEvent.mock.calls[0][0]).toBe('g1');
   });

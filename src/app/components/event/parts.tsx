@@ -135,12 +135,16 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
   );
 };
 
-/** PAID (accent) / PENDING (outline) payout badge. */
-/** PAID, PENDING, or (221) SENT: marked by the admin, waiting for the member's "Received". */
-export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean }> = ({ paid, sent }) => {
+/**
+ * PAID (accent), (221) SENT: marked by the admin, waiting for the member's
+ * "Received", or not paid yet: COMING UP before the gig, OWED after it
+ * (UX audit 12-15 D-7: the same words as My money; PENDING is the RSVP word).
+ */
+export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolean }> = ({ paid, sent, ahead }) => {
   const t = useT();
   if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
-  return paid ? <Tag variant="accent">{t('PAID')}</Tag> : <Tag variant="outline">{t('PENDING')}</Tag>;
+  if (paid) return <Tag variant="accent">{t('PAID')}</Tag>;
+  return <Tag variant="outline">{ahead ? t('COMING UP') : t('OWED', { context: 'payout' })}</Tag>;
 };
 
 export const initialsOf = (name: string): string =>

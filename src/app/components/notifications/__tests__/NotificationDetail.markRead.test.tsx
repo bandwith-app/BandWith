@@ -7,13 +7,14 @@ vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
 
-// Audit 07 #9: an unread gig invitation open in detail. The item is a
+// Audit 07 #9: an unread item open in detail (a fee change; gig invitations
+// are read only once answered, UX audit B-16). The item is a
 // snapshot (still "unread") and the app passes a new onMarkAsRead on every
 // render; each call wrote, refetched and re-rendered: a request loop.
 const invite = {
   id: 'n-invite',
-  type: 'event_invite',
-  title: 'Gig invitation',
+  type: 'event_update',
+  title: 'Gig updated',
   body: 'Rooftop Session, Sat 28 Nov',
   data: { event_id: 'gig-1' },
   created_at: new Date().toISOString(),

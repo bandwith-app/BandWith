@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Todo lo anterior." },
-          { role: "member", text: "El nombre del plan y «Tu banda está en … El administrador de la banda se ocupa del plan.» Sin medidores, precios ni botones." },
+          { role: "member", text: "El nombre del plan y «Tu banda está en … El admin gestiona el plan: tú nunca pagas por la banda.» Sin medidores, precios ni botones. Un miembro que paga por la banda lee «Lo pagas tú.» y tiene **Gestionar suscripción**." },
         ],
       },
       { type: "p", text: "Antes de que empiecen los planes, los admins ven en Inicio una tarjeta con el día en que empiezan. Tócala para abrir **Plan**, o toca la cruz para ocultarla." },
@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "La hoja tiene **Ver tu plan** y **Ahora no**, y **Prueba Pro gratis durante … días** cuando la banda puede probar Pro." },
-          { role: "member", text: "La hoja dice «El plan de la banda no tiene espacio para esto. Pregunta al admin de la banda por el plan.», con **OK**." },
+          { role: "member", text: "La hoja nombra al admin, por ejemplo «Alex Kim, el admin, se ocupa del plan.», con un botón para escribirle, y **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "La hoja nunca se abre encima del Live ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },

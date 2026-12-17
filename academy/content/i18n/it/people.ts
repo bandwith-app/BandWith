@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "Aprirla",
           items: [
-            "Nella Home, sotto **Azioni rapide**, tocca **Membri**.",
+            "Nella Home, sotto **Strumenti della band**, tocca **Membri**.",
             "Oppure tocca il tuo avatar in alto a destra per aprire il menu Profilo e account, poi tocca **Membri** nella scheda della band attuale.",
           ],
         },
@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "I risultati della ricerca mostrano le email in parte nascoste (per esempio gi•••@…), a meno che tu non scriva l’indirizzo esatto. Chi è già nella band non compare." },
         { type: "shot", id: "people-invite", caption: "Il foglio Invita membro con ricerca, risultati e scelta del ruolo." },
-        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Per entrare, la persona deve accedere con quell’indirizzo." },
+        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Chi lo apre con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda **Richiesta di ingresso** con quell’indirizzo e tocca **Approva** o **Rifiuta**. Se viene rifiutata, l’invito resta aperto per l’indirizzo invitato." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Se non funziona",
           items: [
-            "“Questo invito è stato inviato a un’altra email” vuol dire che hai fatto l’accesso con un altro indirizzo. Esci e usa quello invitato.",
+            "“Questo invito è stato inviato a un’altra email” vuol dire che hai fatto l’accesso con un altro indirizzo. Chiedi di entrare con l’indirizzo che usi: vedi **In attesa dell’approvazione di un admin** finché un admin non risponde, e **Controlla di nuovo** controlla subito. Oppure esci e usa l’indirizzo invitato.",
             "“Questo invito è scaduto” o “non è più valido”: chiedi a un admin di invitarti di nuovo.",
             "“Questo non sembra un codice invito”: incolla il codice completo o tutto il link.",
           ],
@@ -633,8 +633,8 @@ const people: AreaText = {
           type: "steps",
           title: "Aprirla",
           items: [
-            "Nella Home, sotto **Azioni rapide**, tocca **Strumenti**.",
-            "Oppure tocca il tuo avatar, poi il riquadro **Strumentazione** sotto **Risorse e flussi della band**.",
+            "Nella Home, sotto **Strumenti della band**, tocca **Strumentazione**.",
+            "Oppure tocca il tuo avatar, poi il riquadro **Strumentazione** sotto **Strumenti della band**.",
           ],
         },
         {

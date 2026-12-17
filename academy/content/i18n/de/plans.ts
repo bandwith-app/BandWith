@@ -91,7 +91,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Alles oben Genannte." },
-          { role: "member", text: "Den Namen des Tarifs und „Deine Band ist im Tarif … Um den Tarif kümmert sich der Admin der Band.“ Keine Anzeigen, Preise oder Buttons." },
+          { role: "member", text: "Den Namen des Tarifs und „Deine Band ist im Tarif … Den Tarif verwaltet der Admin: Du zahlst nie für die Band.“ Keine Anzeigen, Preise oder Buttons. Ein Mitglied, das für die Band zahlt, liest „Von dir bezahlt.“ und bekommt **Abo verwalten**." },
         ],
       },
       { type: "p", text: "Bevor die Tarife starten, sehen Admins auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um **Tarif** zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Das Blatt hat **Deinen Tarif ansehen** und **Nicht jetzt**, und **Pro … Tage kostenlos testen**, wenn die Band Pro testen kann." },
-          { role: "member", text: "Das Blatt sagt „Der Tarif der Band hat dafür keinen Platz. Frag den Admin der Band nach dem Tarif.“, mit **OK**." },
+          { role: "member", text: "Das Blatt nennt den Admin, zum Beispiel „Alex Kim, der Admin, kümmert sich um den Tarif.“, mit einem Button, um ihm zu schreiben, und **OK**." },
         ],
       },
       { type: "note", tone: "tip", text: "Das Blatt öffnet sich nie über Live oder der Regie. Eine Zählung, die sich jeden Monat erneuert, beginnt am ersten Tag des Monats der Band von vorn." },

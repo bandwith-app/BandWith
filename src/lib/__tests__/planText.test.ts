@@ -49,13 +49,20 @@ describe('plan text: the line under the name', () => {
     expect(planLine(null, now)).toBe('Checking your band’s plan…');
   });
 
-  it('switched off: the beta, for everyone', () => {
+  it('switched off: Free for now, for admins', () => {
     expect(planLine(ent({ enforced: false }), now)).toBe('Free for now: every tool, as your role allows.');
-    expect(planLine(ent({ enforced: false, isAdmin: false }), now)).toBe('Free for now: every tool, as your role allows.');
   });
 
-  it('members: the plan only, never how it is paid', () => {
-    expect(planLine(ent({ isAdmin: false, plan: 'pro' }), now)).toBe('Your band is on Pro. Your band admin looks after the plan.');
+  // UX audit 12-15 W-5: "Free for now" read like a bill coming; a member never pays for the band.
+  it('members: the plan, who manages it, and that they never pay', () => {
+    expect(planLine(ent({ isAdmin: false, plan: 'pro' }), now)).toBe('Your band is on Pro. Your admin manages the plan; you never pay for the band.');
+    expect(planLine(ent({ enforced: false, isAdmin: false }), now)).toBe('Your band is on Free. Your admin manages the plan; you never pay for the band.');
+  });
+
+  // E-3: someone who pays but is no longer an admin is told so (and can manage it).
+  it('a member who pays: paid by them', () => {
+    expect(planLine(ent({ isAdmin: false, isPayer: true, plan: 'pro', source: 'apple', status: 'active' }), now)).toBe('Paid by you.');
+    expect(planLine(ent({ isAdmin: false, isPayer: true, plan: 'bandleader', source: 'paddle', status: 'active' }), now)).toBe('Covered by your Bandleader plan.');
   });
 
   it('admins: Free', () => {

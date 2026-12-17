@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
+import { assetStatusParts, statusPartText, type AssetId, type AssetStatusCounts } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
 import { ExpandedCardType } from '@/app/types';
@@ -17,7 +18,7 @@ import { canVoteInPoll } from '@/lib/pollPermissions';
 import { parseLocalDate } from '@/lib/dates';
 import { useEventDrafts, type EventDraft } from '@/lib/wizardDrafts';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
-import { BandDeskMode, useLaptopPose, type DeskActionItem, type DeskGig } from '@/app/components/duo';
+import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo';
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
@@ -39,7 +40,7 @@ import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourT
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
-import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
+import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { clockLabel } from '@/lib/clock';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -104,8 +105,10 @@ interface HomeViewProps {
   currentUserId?: string;
   /** Member's own fee per event id (event_members.fee). Empty for admins. */
   userFeeMap?: Record<string, number>;
-  /** Opens the Identity hub "Band assets & workflows" (Quick actions ↗). */
+  /** Opens the Identity hub's "Band tools" (the ↗ of Home's Band tools). */
   onOpenAllAssets?: () => void;
+  /** The band's library counts (the hub's), for one live line per band tool (W-4). */
+  assetCounts?: { repertoire: number; inventory: number; documents: number; templates: number; status: AssetStatusCounts };
   /** Opens Settings → Plan (the launch notice, paid plans P3a). */
   onOpenPlan?: () => void;
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
@@ -260,6 +263,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   currentUserId,
   userFeeMap,
   onOpenAllAssets,
+  assetCounts,
   eventMembersMap,
   onOpenPoll,
   onCreateGig,
@@ -576,117 +580,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   }, [dashboardData?.upcomingEvents, eventMembersMap, t]);
 
-  const deskActionItems = useMemo<DeskActionItem[]>(() => {
-    const items: DeskActionItem[] = [];
-    // Open polls you have not voted on yet; proposals waiting on an admin.
-    for (const p of activePolls) {
-      const voted = (p.options || []).some((o) => o.has_voted);
-      if (p.status === 'polling' && voted) continue;
-      // A poll with an invite list that leaves you out: admins still see it
-      // (to lock it in), but it is not theirs to vote on (as Home's card says).
-      const invited = canVoteInPoll(p, currentUserId);
-      items.push({
-        id: `poll-${p.id}`,
-        title: p.title || t('Rehearsal poll'),
-        detail:
-          p.status === 'proposed'
-            ? t('Rehearsal proposal · build a poll')
-            : invited
-              ? t('Rehearsal poll · vote on dates')
-              : `${t('Rehearsal poll')} · ${t('Not invited')}`,
-        kind: 'rehearsal',
-        urgent: p.status === 'polling' && invited,
-        onSelect: onOpenPoll ? () => onOpenPoll(p) : undefined,
-      });
-    }
-    // A quote accepted (246): admins make the gig; members take note of the date.
-    for (const r of dueReminders) {
-      items.push(
-        r.kind === 'create_gig'
-          ? {
-              id: `accepted-${r.quoteId}`,
-              title: t('Quote accepted – create the gig'),
-              detail: [r.clientName || r.title, r.date ? holdDay(r.date) : ''].filter(Boolean).join(' · '),
-              kind: 'quote',
-              urgent: true,
-              onSelect: onOpenQuote ? () => onOpenQuote(r.quoteId) : undefined,
-            }
-          : {
-              id: `confirmed-${r.quoteId}`,
-              title: t('Date confirmed'),
-              detail: [r.date ? holdDay(r.date) : '', holdTime(r), holdPlace(r)].filter(Boolean).join(' · '),
-              kind: 'gig',
-              urgent: true,
-              onSelect: () => void ackDate(r.quoteId),
-            },
-      );
-    }
-    // Possible gigs to keep free (178): day · time · place, nothing else.
-    for (const h of dateHolds || []) {
-      if (confirmedIds.has(h.eventId)) continue;
-      items.push({
-        id: `hold-${h.eventId}`,
-        title: t('Possible gig – keep the date free'),
-        detail: [holdDay(h.date), holdTime(h), holdPlace(h)].filter(Boolean).join(' · '),
-        kind: 'gig',
-        urgent: !h.myAnswer,
-        onSelect: () => setHoldSheetId(h.eventId),
-      });
-    }
-    // Payouts due after a show (admin: the musicians; member: their own fee).
-    for (const g of payoutGigs) {
-      items.push({
-        id: `payout-${g.eventId}`,
-        title: g.title || t('Untitled Event'),
-        detail: isAdmin
-          ? t('Payouts due · {count} · {amount}', { count: g.payouts.length, amount: money(g.total, 'auto') })
-          : t("You're owed {amount}", { amount: money(g.total, 'auto') }),
-        kind: 'gig',
-        urgent: true,
-        onSelect: !isAdmin && onOpenMyMoney
-          ? () => onOpenMyMoney(g.eventId)
-          : onReviewPayouts ? () => onReviewPayouts(g.eventId) : onSelectEvent ? () => onSelectEvent(g.eventId) : undefined,
-      });
-    }
-    // Gigs waiting on your RSVP.
-    if (currentUserId && eventMembersMap) {
-      // One item per event. The dates of a repeating rehearsal (`occurrence_of`)
-      // share the series' line-up; the first one listed (the list runs by date)
-      // stands for it, also when the series row itself is already past.
-      const asked = new Set<string>();
-      for (const e of dashboardData?.upcomingEvents || []) {
-        const id = String(e.occurrence_of || e.eventId || e.id || '');
-        if (!id || id.includes('-occ-') || asked.has(id)) continue;
-        asked.add(id);
-        const me = (eventMembersMap[id] || []).find((m) => m.userId === currentUserId);
-        if (me?.status !== 'pending') continue;
-        const raw = e.event_date || e.date;
-        const d = raw ? parseLocalDate(raw) : null;
-        items.push({
-          id: `rsvp-${id}`,
-          title: e.title || t('Untitled Event'),
-          detail: [t('RSVP'), d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : null]
-            .filter(Boolean)
-            .join(' · '),
-          kind: (e.event_type || e.eventType) === 'rehearsal' ? 'rehearsal' : 'gig',
-          urgent: true,
-          onSelect: onSelectEvent ? () => onSelectEvent(id, raw || undefined) : undefined,
-        });
-      }
-    }
-    // To practice (A3): the songs with open rehearsal notes, each opens its page.
-    for (const g of practiseGroups.slice(0, 3)) {
-      items.push({
-        id: `practise-${g.songId}`,
-        title: g.title ?? t('Song'),
-        detail: `${t('To practice')} · ${t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}`,
-        kind: 'rehearsal',
-        onSelect: contextBand?.id ? () => void openSongPage(g.songId, contextBand.id) : undefined,
-      });
-    }
-    return items;
-  }, [activePolls, dueReminders, confirmedIds, onOpenQuote, ackDate, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, onOpenMyMoney, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
-
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {
     const n = new Date();
@@ -737,7 +630,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const poll = activePolls.find((p) => p.id === pollId);
       if (poll) onConvertProposal?.(poll);
     },
-    onFollowUp: () => setExpandedCard('quotes'),
+    // A-11: the quote itself, not the list.
+    onFollowUp: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
@@ -753,6 +647,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const bandMembers = contextBand?.members?.length ?? 0;
   const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;
   const songCount = useBandSongCount(contextBand?.id, maybeNewBand);
+  const waitingInvites = useWaitingInvites(contextBand?.id, maybeNewBand && bandMembers <= 1);
 
   // Each create button shows only when the host passes its handler (role rules live there).
   const bandDesk = (
@@ -769,7 +664,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <BandDeskMode
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
-      actionItems={deskActionItems}
+      // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
+      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} />}
+      // A-4: what the buttons open for this role (BottomNavigation's create menu says the same).
+      gigIsPersonal={!isAdmin || isSolo}
+      rehearsalIsProposal={!isAdmin && !isSolo}
       loading={!!dashboardLoading && !deskNextGig}
       onOpenGig={deskNextGig?.id && onSelectEvent ? () => onSelectEvent(deskNextGig.id!) : undefined}
       onCreateGig={onCreateGig}
@@ -800,10 +699,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const QUICK_LABELS: Record<string, string> = {
     'Setlist & Repertoire': t('Repertoire'),
     'Band Members': t('Members'),
-    Inventory: t('Gear list'),
+    Inventory: t('Gear & inventory'),
     'Task Templates': t('To-do lists'),
-    'Contracts & Riders': t('Contracts'),
+    'Contracts & Riders': t('Contracts & docs'),
     'View Analytics': t('Analytics'),
+  };
+  // W-4: one live line per band tool, the same counts and words as the menu's band tools.
+  const assetParts = assetCounts
+    ? assetStatusParts(assetCounts.status, assetCounts)
+    : null;
+  const toolLine = (label: string): { detail?: string; attention?: boolean } => {
+    if (label === 'Band Members') {
+      const n = contextBand?.members?.length ?? 0;
+      return n > 0 ? { detail: n === 1 ? t('1 member') : t('{count} members', { count: n }) } : {};
+    }
+    if (!assetCounts || !assetParts) return {};
+    const tool = (
+      {
+        'Setlist & Repertoire': ['REPERTOIRE', assetCounts.repertoire, t('songs')],
+        Inventory: ['INVENTORY', assetCounts.inventory, t('items')],
+        'Task Templates': ['TEMPLATES', assetCounts.templates, t('lists')],
+        'Contracts & Riders': ['DOCUMENTS', assetCounts.documents, t('files')],
+      } as Record<string, [AssetId, number, string]>
+    )[label];
+    if (!tool) return {};
+    const [id, count, unit] = tool;
+    const parts = assetParts[id] ?? [];
+    return {
+      detail: [`${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
+      attention: parts.some((p) => p.attention),
+    };
   };
 
   const shortMoney = (value: number) => formatRevenue(value).replace('.0k', 'k');
@@ -877,7 +802,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return join([venue || where, clockLabel(event.start_time || event.time)]);
     }
     if (upcomingKind(event) === 'personal') {
-      return join([t('Solo gig'), where || venue]);
+      return join([t('Personal gig'), where || venue]);
     }
     if (!isAdmin && myFeeFor(event)) {
       return join([t('Your fee'), venue || where]);
@@ -889,6 +814,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextEvent = upcomingGigsAndRehearsals[0] as any | undefined;
   const nextId: string | undefined = nextEvent ? String(nextEvent.eventId || nextEvent.id) : undefined;
   const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
+  // A-9: the next date is today and it isn't a rehearsal.
+  const gigDay = !!nextEvent && nextDate === todayIso && !isRehearsalEvent(nextEvent);
   const nextUpSection = (
     <div className="flex flex-col gap-3">
       <HomeLabel link={{ label: t('Calendar'), onClick: () => onViewChange?.('Events') }}>{t('Next up')}</HomeLabel>
@@ -928,7 +855,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     maybeNewBand && songCount !== null && (songCount === 0 || bandMembers <= 1)
       ? [
           { key: 'songs' as const, done: songCount > 0, onGo: () => onQuickAction?.('Setlist & Repertoire') },
-          { key: 'band' as const, done: bandMembers > 1, onGo: () => onQuickAction?.('Band Members') },
+          { key: 'band' as const, done: bandMembers > 1, waiting: waitingInvites ?? 0, onGo: () => onQuickAction?.('Band Members') },
           { key: 'date' as const, done: false, onGo: () => onCreateGig?.() },
         ]
       : null;
@@ -1018,7 +945,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
         <div className="flex-1 flex flex-col gap-8 min-w-0">
           {getStartedSteps && <GetStarted steps={getStartedSteps} />}
-          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
+          {!twoCol && gigDay && nextUpSection}
+          {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
+          {(turnItems.length > 0 || !getStartedSteps) && (
+            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).
             <button
@@ -1032,7 +964,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {practiseBadge.shown && <NewBadge />}
             </button>
           )}
-          {!twoCol && nextUpSection}
+          {!twoCol && !gigDay && nextUpSection}
           {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">
               <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1043,7 +975,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {twoCol && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
             {nextUpSection}
-            {metricsGrid}
+            {!getStartedSteps && metricsGrid}
           </div>
         )}
       </motion.div>
@@ -1099,7 +1031,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     title={q.event_name || q.client_name || t('New quote')}
                     meta={[q.quote_number, q.client_name].filter(Boolean).join(' · ') || t('Draft')}
                     {...tile(q.event_date)}
-                    onClick={() => setExpandedCard('quotes')}
+                    onClick={() => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes'))}
                   />
                 </div>
               ))}
@@ -1109,16 +1041,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       })()}
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
-      {!twoCol && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
+      {/* A-5: a new band's four zeros wait until a step is done. */}
+      {!twoCol && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
 
       {/* ═══ QUICK ACTIONS ═══ */}
       {filteredQuickActions.length > 0 && (
         <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
           {/* Figma: ↗ only, no "See all" text — the label stays for screen readers. */}
           <SectionHeader
-            title={t('Quick Actions')}
+            title={t('Band tools')}
             onSeeAll={onOpenAllAssets}
-            seeAllLabel={t('Band assets & workflows')}
+            seeAllLabel={t('See all')}
             className="[&_button>span]:sr-only"
           />
           <div
@@ -1129,6 +1062,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <ActionTile
                 key={action.id}
                 label={QUICK_LABELS[action.label] ?? action.label}
+                {...toolLine(action.label)}
                 onClick={() => onQuickAction?.(action.label)}
               />
             ))}

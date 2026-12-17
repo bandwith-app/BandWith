@@ -1,3 +1,4 @@
+import type { SongChart } from '@/lib/ireal';
 import React, {
   createContext,
   useContext,
@@ -109,6 +110,9 @@ export interface OnboardingSong {
   genre?: string;
   /** 'catalog': picked from the built-in list (P5). */
   source?: 'manual' | 'spotify' | 'apple' | 'import' | 'catalog';
+  /** Imported from iReal Pro (song editor redesign, 12-15): kept on the song. */
+  chordChart?: SongChart;
+  lyrics?: string;
 }
 
 /** songs.source (199) for a song added during onboarding. */
@@ -180,6 +184,11 @@ interface OnboardingContextType extends OnboardingState {
   goToStep: (step: number) => void;
   resetOnboarding: () => void;
   completeOnboarding: () => Promise<void>;
+  /**
+   * UX audit E-14: an admin approved this account's join request (256), so
+   * the membership already exists: save the profile and finish, no accept.
+   */
+  finishApprovedJoin: () => Promise<void>;
   /**
    * Joiner: accepts the invite as soon as the account exists, so closing the
    * app before the last screen doesn't leave the person outside the band.
@@ -552,6 +561,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
             key: song.key,
             genre: song.genre,
             source: onboardingSongSource(song.source),
+            ...(song.chordChart ? { chord_chart: song.chordChart } : {}),
+            ...(song.lyrics ? { lyrics: song.lyrics } : {}),
           },
         ]);
         if (error) {
@@ -622,6 +633,24 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   }, []);
 
   // Complete onboarding
+  const finishApprovedJoin = useCallback(async () => {
+    if (!user) return;
+    const duration = state.startedAt ? Math.round((Date.now() - state.startedAt.getTime()) / 1000) : 0;
+    if (state.profileData) {
+      await supabase
+        .from('profiles')
+        .update({
+          full_name: state.profileData.fullName,
+          instrument: state.profileData.instruments?.join(', '),
+          phone: state.profileData.phone,
+        })
+        .eq('id', user.id);
+    }
+    await updateOnboardingProgress(user.id, { completed_at: new Date().toISOString(), duration_seconds: duration });
+    await refreshProfile();
+    setState((prev) => ({ ...prev, isComplete: true }));
+  }, [user, state.startedAt, state.profileData, refreshProfile]);
+
   const completeOnboarding = useCallback(async () => {
     if (!user) return;
 
@@ -848,6 +877,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           key: song.key,
           genre: song.genre,
           source: onboardingSongSource(song.source),
+          ...(song.chordChart ? { chord_chart: song.chordChart } : {}),
+          ...(song.lyrics ? { lyrics: song.lyrics } : {}),
         },
       ]);
     }
@@ -1012,6 +1043,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     goToStep,
     resetOnboarding,
     completeOnboarding,
+    finishApprovedJoin,
     joinEarly,
     saveBand,
     discardOnboardingBand,

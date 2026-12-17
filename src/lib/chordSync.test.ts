@@ -268,6 +268,25 @@ describe('inline chords on a chart song land on the chart\'s own change (owner 1
     ]);
   });
 
+  // Codex audit 12-17 (03 #9): the held chord keeps its place in the words (an estimate); when
+  // that fell after the chart's next change, it pushed the next chord out to it: G on beat 4
+  // instead of beat 3, where the chart changes.
+  it('a chord written again does not delay the change after it', () => {
+    const bar: SongChart = { ...c, sections: [{ label: 'Verse', bars: [{ chords: ['C', 'G'] }] }] };
+    const line = '# Verse\n[C]Hold it right [C]here [G]now';
+    const tl = buildTimeline({ chart: bar, lyrics: line, bpm: 120 })!;
+    const sync = buildChordSync(followContext(tl, line), bar, line);
+    expect(sync.chart.map((e) => [e.chord, e.tick])).toEqual([
+      ['C', 0],
+      ['G', 2],
+    ]);
+    const g = sync.lyric.find((e) => e.chord === 'G')!;
+    expect(g.tick).toBe(2);
+    // The first C rings until G; the one written again never outlasts it.
+    expect(sync.lyric[0]).toMatchObject({ chord: 'C', tick: 0 });
+    expect(sync.lyric.filter((e) => e.chord === 'C').every((e) => e.end <= 2)).toBe(true);
+  });
+
   it('a chord the chart does not have keeps its place in the words, after the one before', () => {
     const em = s().lyric[5];
     expect(em.chord).toBe('Em');

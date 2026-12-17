@@ -59,10 +59,10 @@ describe('member stats: money sent and not confirmed', () => {
     const mine = (await screen.findByText('Marta C.')).closest('li')!;
     expect(within(mine).getByText(/^[€$]250(\.00)? not confirmed$/)).toBeTruthy();
     // 500 earned - 200 paid - 250 sent.
-    expect(within(mine).getByText(/^[€$]50(\.00)? not paid yet$/)).toBeTruthy();
+    expect(within(mine).getByText(/^[€$]50(\.00)? owed$/)).toBeTruthy();
     const jonah = screen.getByText('Jonah R.').closest('li')!;
     expect(within(jonah).queryByText(/not confirmed/)).toBeNull();
-    expect(within(jonah).queryByText(/not paid yet/)).toBeNull();
+    expect(within(jonah).queryByText(/ owed$/)).toBeNull();
   });
 
   it('all of it sent: nothing reads as not paid', async () => {
@@ -70,7 +70,7 @@ describe('member stats: money sent and not confirmed', () => {
     render(<MemberStatsCard bandId="b1" isAdmin={false} currentUserId="me" bandName="Velvet Static" />);
     const mine = (await screen.findByText('Marta C.')).closest('li')!;
     expect(within(mine).getByText(/^[€$]500(\.00)? not confirmed$/)).toBeTruthy();
-    expect(within(mine).queryByText(/not paid yet/)).toBeNull();
+    expect(within(mine).queryByText(/ owed$/)).toBeNull();
   });
 });
 

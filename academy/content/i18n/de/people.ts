@@ -24,7 +24,7 @@ const people: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Mitglieder**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Mitglieder**.",
             "Oder tippe oben rechts auf deinen Avatar, um Profil und Konto zu öffnen, und dann in der Karte der aktuellen Band auf **Mitglieder**.",
           ],
         },
@@ -103,7 +103,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Suchergebnisse zeigen E-Mails teilweise verdeckt (zum Beispiel gi•••@…), außer du gibst die genaue Adresse ein. Wer schon in der Band ist, erscheint nicht." },
         { type: "shot", id: "people-invite", caption: "Das Fenster Mitglied einladen mit Suche, Ergebnissen und Rollenwahl." },
-        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Die Person muss sich mit dieser Adresse anmelden, um beizutreten." },
+        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen." },
       ],
     },
     {
@@ -138,7 +138,7 @@ const people: AreaText = {
           type: "list",
           title: "Wenn es nicht klappt",
           items: [
-            "„Diese Einladung ging an eine andere E-Mail-Adresse“ heißt, dass du mit einer anderen Adresse angemeldet bist. Melde dich ab und nutze die eingeladene.",
+            "„Diese Einladung ging an eine andere E-Mail-Adresse“ heißt, dass du mit einer anderen Adresse angemeldet bist. Bitte um den Beitritt mit der Adresse, die du nutzt: Du siehst **Warten auf die Zusage eines Admins**, bis ein Admin antwortet, und **Erneut prüfen** schaut sofort nach. Oder melde dich ab und nutze die eingeladene Adresse.",
             "„Diese Einladung ist abgelaufen“ oder „nicht mehr gültig“: Bitte einen Admin, dich noch einmal einzuladen.",
             "„Das sieht nicht nach einem Einladungscode aus“: Füg den ganzen Code oder den ganzen Link ein.",
           ],
@@ -633,8 +633,8 @@ const people: AreaText = {
           type: "steps",
           title: "Öffnen",
           items: [
-            "Tippe auf Start unter **Schnellzugriff** auf **Equipment**.",
-            "Oder tippe auf deinen Avatar und dann unter **Band-Ressourcen & Abläufe** auf die Kachel **Equipment**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Equipment**.",
+            "Oder tippe auf deinen Avatar und dann unter **Band-Werkzeuge** auf die Kachel **Equipment**.",
           ],
         },
         {

@@ -15,6 +15,7 @@ import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/com
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import { useT } from '@/lib/i18n';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from '@/app/components/dashboard/StageClick';
 import { FollowCountdown, FollowLeaderButtons, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
@@ -100,6 +101,12 @@ export interface FloorWedgeModeProps {
     /** Allow Bluetooth / turn it on. */
     fixBluetooth?: () => void | Promise<void>;
     onToggle: (on: boolean) => void;
+    /**
+     * An admin's phone following another leader (C-3): Take the lead, here too. The wedge covers
+     * Stage mode's own button in this pose (Codex audit 12-17, 03 #6).
+     */
+    canTakeLead?: boolean;
+    takeLead?: () => void;
   };
   /** Visual metronome (useStageLive().click): the button on the Deck, the glow above the wedge. */
   click?: StageClickControls;
@@ -169,6 +176,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   // Stage mode full screen hides the rail, which holds Exit and Full screen:
   // the Deck shows Exit full screen and Exit instead.
   const [barHidden, setBarHidden] = useStageBarHidden();
+  // One leader at a time (C-3): Take the lead asks first while someone leads.
+  const [takeAsk, setTakeAsk] = useState(false);
   const ownChrome = !!onClose && barHidden;
   useKeepAwake(true);
   const count = songs.length;
@@ -517,6 +526,20 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {followLabel(follow)}
             </button>
           )}
+          {follow && !follow.isLeader && follow.canTakeLead && follow.takeLead && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                // Nobody leads now: no one to ask about. Someone leads: ask first.
+                if (follow.leaderHere) setTakeAsk(true);
+                else follow.takeLead?.();
+              }}
+              className="flex items-center min-h-11 px-4 rounded-full border border-white/40 text-white bw-label-md uppercase"
+            >
+              {follow.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
+            </button>
+          )}
           {countInOptions && <CountInSheetButton onPress={countInOptions} />}
           {ownChrome && (
             <span className="flex items-center gap-2 shrink-0">
@@ -692,6 +715,23 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           <FoldSplit zIndex={zIndex} variant="stage" displayLabel={t('Now playing')} deckLabel={t('Song controls')} display={display} deck={deck} />
         </TransposeProvider>
       </PersonalLayerScope>
+      <ConfirmSheet
+        open={takeAsk && !!follow?.canTakeLead}
+        title={t('Take the lead?')}
+        body={
+          follow?.leaderName
+            ? t('{name} leads now. They will be told, and the band follows you from this song.', { name: follow.leaderName })
+            : t('Another admin leads now. They will be told, and the band follows you from this song.')
+        }
+        confirmLabel={t('Take the lead')}
+        cancelLabel={t('Cancel')}
+        onConfirm={() => {
+          haptic.confirm();
+          setTakeAsk(false);
+          follow?.takeLead?.();
+        }}
+        onCancel={() => setTakeAsk(false)}
+      />
       {/* The click's glow goes above the wedge (Stage mode's own sits under it). */}
       {click && clickUi.show && clickUi.state && typeof document !== 'undefined' &&
         createPortal(

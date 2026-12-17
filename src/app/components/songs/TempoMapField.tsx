@@ -78,7 +78,7 @@ export const TempoMapField: React.FC<{
         className="flex items-center gap-3 min-h-14 w-full text-left border-b border-border disabled:opacity-60"
       >
         <span className="flex flex-col flex-1 min-w-0">
-          <span className="bw-label-sm">{t('Tempo map')}</span>
+          <span className="bw-label-sm">{t('Tempo changes')}</span>
           <span className="bw-body-sm text-muted-foreground truncate">{status}</span>
         </span>
         <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />

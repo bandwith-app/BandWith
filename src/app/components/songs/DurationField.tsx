@@ -1,80 +1,87 @@
 import React from 'react';
 import { PillField } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
+import { formatDuration, parseDurationText } from '@/lib/songFields';
 
 /*
- * A song's length as minutes : seconds. Phone number pads have no colon key,
- * so one "3:30" field can't be typed there, and "330" was read as 330 seconds
- * (5:30). Two fields, digits only (UX review 12-15; the song form had them).
+ * A song's length in one box (song editor redesign, 12-15): "3:30" typed with
+ * a colon, a dot or a comma, or "330" on a phone keypad that has no colon
+ * (read as 3:30, never 330 seconds). Tidied to m:ss when the box is left.
  */
 
-/** Seconds from the two fields, or undefined when both are empty. */
-export function durationSeconds(min: string, sec: string): number | undefined {
-  const m = parseInt(min || '0', 10) || 0;
-  const s = Math.min(59, parseInt(sec || '0', 10) || 0);
-  const total = m * 60 + s;
-  return total > 0 ? total : undefined;
-}
-
-/** The two fields' text for a length in seconds ("" when there is none). */
-export function durationParts(seconds?: number | null): { min: string; sec: string } {
-  if (!seconds || seconds <= 0) return { min: '', sec: '' };
-  return { min: String(Math.floor(seconds / 60)), sec: String(seconds % 60).padStart(2, '0') };
-}
-
 export interface DurationFieldProps {
-  min: string;
-  sec: string;
-  onMin: (v: string) => void;
-  onSec: (v: string) => void;
-  /** The onboarding sheet: fields on its dark surface. */
+  label?: string;
+  /** Seconds; undefined = no length. */
+  seconds: number | undefined;
+  onChange: (seconds: number | undefined) => void;
+  /** The onboarding sheet: the field on its dark surface. */
   tone?: 'default' | 'sheet';
+  hideLabel?: boolean;
   className?: string;
+  id?: string;
 }
 
-export const DurationField: React.FC<DurationFieldProps> = ({ min, sec, onMin, onSec, tone = 'default', className }) => {
+export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, onChange, tone = 'default', hideLabel, className, id }) => {
   const t = useT();
-  const sheet = tone === 'sheet';
+  const [text, setText] = React.useState(() => formatDuration(seconds));
+  const [bad, setBad] = React.useState(false);
+  // A new value from outside (a catalogue pick, a reset): the box shows it.
+  const last = React.useRef(seconds);
+  // The length before this edit: a wrong one ("3:75") puts it back, never erases it.
+  const before = React.useRef(seconds);
+  React.useEffect(() => {
+    if (seconds !== last.current) {
+      last.current = seconds;
+      before.current = seconds;
+      setText(formatDuration(seconds));
+      setBad(false);
+    }
+  }, [seconds]);
+  const send = (next: number | undefined) => {
+    last.current = next;
+    onChange(next);
+  };
+  const commit = (value: string) => {
+    const parsed = parseDurationText(value);
+    if (parsed !== null) send(parsed);
+    return parsed;
+  };
   return (
-    <fieldset className={className ?? 'flex flex-col gap-2'}>
-      <legend className={sheet ? 'bw-label-sm text-white/70 mb-2' : 'bw-label-sm text-muted-foreground mb-2'}>{t('Duration')}</legend>
-      <div className="flex items-center gap-2">
-        <PillField
-          label={t('Minutes')}
-          hideLabel
-          tone={tone}
-          className="w-24"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={2}
-          value={min}
-          onChange={(e) => onMin(e.target.value.replace(/\D/g, '').slice(0, 2))}
-          placeholder="4"
-          trailing={<span className="bw-label-xs opacity-70">{t('min')}</span>}
-        />
-        <span className="bw-h2" aria-hidden>
-          :
-        </span>
-        <PillField
-          label={t('Seconds')}
-          hideLabel
-          tone={tone}
-          className="w-24"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={2}
-          value={sec}
-          onChange={(e) => {
-            const v = e.target.value.replace(/\D/g, '').slice(0, 2);
-            onSec(v && parseInt(v, 10) > 59 ? '59' : v);
-          }}
-          onBlur={() => sec.length === 1 && onSec(`0${sec}`)}
-          placeholder="00"
-          trailing={<span className="bw-label-xs opacity-70">{t('sec')}</span>}
-        />
-      </div>
-    </fieldset>
+    <PillField
+      id={id}
+      label={label ?? t('Duration')}
+      hideLabel={hideLabel}
+      tone={tone}
+      className={className}
+      type="text"
+      // The decimal pad has a "." on phones: "3.30" works as well as "330".
+      inputMode="decimal"
+      autoComplete="off"
+      maxLength={6}
+      value={text}
+      placeholder="3:30"
+      data-duration-field
+      onChange={(e) => {
+        const v = e.target.value.replace(/[^\d:.,]/g, '');
+        setText(v);
+        setBad(false);
+        commit(v);
+      }}
+      onFocus={() => {
+        before.current = last.current;
+      }}
+      onBlur={() => {
+        const parsed = commit(text);
+        if (parsed === null) {
+          send(before.current);
+          setText(formatDuration(before.current));
+          setBad(true);
+        } else {
+          before.current = parsed;
+          setText(formatDuration(parsed));
+        }
+      }}
+      error={bad ? t('Type minutes and seconds, like 3:30 or 330.') : undefined}
+    />
   );
 };

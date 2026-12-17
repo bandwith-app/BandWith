@@ -119,6 +119,23 @@ describe('yourTurn', () => {
     expect(items).toEqual([]);
   });
 
+  // UX audit 12-15 (A-2): the Duo's Band desk shows this list, and the admin locks a poll from it.
+  it('admin: a poll with votes and nothing left to vote is theirs to lock in', () => {
+    const polls = [
+      { id: 'p1', title: 'Extra rehearsal', status: 'polling', invited_user_ids: ['u2', 'u3'], options: [{ has_voted: false, votes: [{ user_id: 'u2' }] }] },
+      { id: 'p2', title: 'Voted', status: 'polling', options: [{ has_voted: true, votes: [{ user_id: ME }, { user_id: 'u2' }] }], total_members_count: 4 },
+      { id: 'p3', title: 'No votes yet', status: 'polling', invited_user_ids: ['u2'], options: [{ has_voted: false, votes: [] }] },
+    ];
+    const canVote = (p: { invited_user_ids?: string[] | null }) => !p.invited_user_ids?.length || p.invited_user_ids.includes(ME);
+    const admin = yourTurn(base({ polls, canVote }));
+    expect(admin.map((i) => [i.kind, 'pollId' in i ? i.pollId : ''])).toEqual([
+      ['lock', 'p1'],
+      ['lock', 'p2'],
+    ]);
+    expect(admin[0]).toMatchObject({ title: 'Extra rehearsal', voted: 1, invited: 2 });
+    expect(yourTurn(base({ isAdmin: false, polls, canVote }))).toEqual([]);
+  });
+
   it('line-ups wait only inside the window (14 days) and never for personal gigs', () => {
     const items = yourTurn(
       base({
@@ -166,5 +183,25 @@ describe('yourTurn', () => {
       ]);
       expect(yourTurn(base({ isAdmin: false, events: nights })).some((i) => i.kind === 'residency_end')).toBe(false);
     });
+  });
+});
+
+describe('"None of these work" is an answer (Codex audit 12-17 #10)', () => {
+  const poll = {
+    id: 'p',
+    title: 'Next rehearsal',
+    status: 'polling',
+    invited_user_ids: [ME, 'u2', 'u3'],
+    options: [{ has_voted: false, votes: [{ user_id: 'u2' }] }],
+    declined_all: true,
+    unavailable: [{ user_id: ME }],
+  };
+  it('an admin who said none work is offered Lock in, not asked to vote', () => {
+    const items = yourTurn(base({ polls: [poll] }));
+    expect(items.some((i) => i.kind === 'vote')).toBe(false);
+    expect(items.find((i) => i.kind === 'lock')).toMatchObject({ pollId: 'p', voted: 2, invited: 3 });
+  });
+  it('a member who said none work has nothing left to do', () => {
+    expect(yourTurn(base({ isAdmin: false, polls: [poll] }))).toEqual([]);
   });
 });

@@ -213,3 +213,21 @@ export function residencyExtensionDates(weekdays: number[], lastNight: string, t
   const after = addDays(lastNight, 1);
   return residencyDates({ weekdays, startDate: after > today ? after : today, endDate: until.endDate ?? null, count: until.count ?? null });
 }
+
+/**
+ * Codex audit 12-17 #2: a residency sends one invite for all its nights
+ * (250's bw_series_invite: data.residency, series_id, event_ids). Answered from
+ * the inbox it goes through the series answer, like the gig page: Going is in
+ * for every night, Can't make it is out for the invite's nights. Null for any
+ * other invite.
+ */
+export function residencyInviteAnswer(
+  data: Record<string, unknown> | null | undefined,
+  status: 'confirmed' | 'declined',
+): { seriesId: string; cant: string[] } | null {
+  const seriesId = typeof data?.series_id === 'string' ? data.series_id : '';
+  if (!data?.residency || !seriesId) return null;
+  const ids = Array.isArray(data.event_ids) ? data.event_ids.filter((x): x is string => typeof x === 'string') : [];
+  const first = typeof data.event_id === 'string' ? data.event_id : '';
+  return { seriesId, cant: status === 'declined' ? (ids.length ? ids : first ? [first] : []) : [] };
+}

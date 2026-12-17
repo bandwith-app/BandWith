@@ -105,7 +105,7 @@ describe('Create menu and Chat tab in a band (unchanged)', () => {
 
   it('an admin schedules a rehearsal, a gig and a quote', () => {
     renderNav({ isAdmin: true });
-    for (const name of [/^new rehearsal/i, /^new gig/i, /^new quote/i, /^log personal gig/i]) {
+    for (const name of [/^new rehearsal/i, /^new gig/i, /^new quote/i, /^add personal gig/i]) {
       expect(createMenu().getByRole('button', { name })).toBeTruthy();
     }
   });

@@ -30,7 +30,9 @@ export const TempoKeyTools: React.FC<{
   /** Semitones moved in this edit (shown next to the buttons). */
   moved: number;
   onTranspose: (semitones: number) => void;
-}> = ({ bpm, onBpm, audioFile, storedAudio, canTranspose, moved, onTranspose }) => {
+  /** The BPM box has its own Tap and ÷2 / ×2 (BpmField): only the recording's tools here. */
+  tapless?: boolean;
+}> = ({ bpm, onBpm, audioFile, storedAudio, canTranspose, moved, onTranspose, tapless }) => {
   const t = useT();
   const [taps, setTaps] = React.useState<number[]>([]);
   const [busy, setBusy] = React.useState(false);
@@ -102,7 +104,7 @@ export const TempoKeyTools: React.FC<{
   return (
     <div className="flex flex-col gap-2 -mt-1">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        {!tapless && <button
           type="button"
           onClick={tap}
           aria-label={t('Tap the tempo')}
@@ -110,13 +112,13 @@ export const TempoKeyTools: React.FC<{
         >
           {t('Tap')}
           {tapsCounted > 1 && <span className="text-muted-foreground">· {tapsCounted}</span>}
-        </button>
+        </button>}
         {canAnalyse && (
           <PillButton size="sm" variant="outline" fullWidth={false} loading={busy} icon={busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />} onClick={() => void analyse()}>
             {t('BPM from the recording')}
           </PillButton>
         )}
-        {(detected || tapsCounted > 1) && Number(bpm) > 0 && (
+        {!tapless && (detected || tapsCounted > 1) && Number(bpm) > 0 && (
           <span className="flex items-center gap-1" role="group" aria-label={t('Half or double tempo')}>
             <button type="button" className={small} onClick={() => scale(0.5)} aria-label={t('Half tempo')}>
               ÷2

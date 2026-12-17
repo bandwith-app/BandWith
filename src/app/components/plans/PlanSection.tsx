@@ -98,7 +98,8 @@ export const PlanSection: React.FC = () => {
     setBuying(null);
   };
   // The store of this phone or tablet app, with or without its key (a build without one buys nothing).
-  const appStore = ent?.isAdmin ? storeFor(Capacitor.getPlatform()) : null;
+  // UX audit 12-15 E-3: the payer too, admin or not (a payer who was made a member must still be able to cancel).
+  const appStore = ent?.isAdmin || ent?.isPayer ? storeFor(Capacitor.getPlatform()) : null;
   // With the plans on, an admin of a band not paid anywhere always has a way out: a buy button, or
   // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
   const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));

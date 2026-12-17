@@ -7,11 +7,16 @@ import {
   X,
   Music,
   Upload,
+  ListMusic,
 } from '@/app/components/icons';
 import { useOnboarding, OnboardingSong } from '@/lib/OnboardingContext';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT } from '@/lib/songListImport';
-import { DurationField, durationSeconds } from '@/app/components/songs/DurationField';
+import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
+import type { ImportedSong } from '@/lib/songImport';
+import { keyLabel } from '@/lib/ireal';
+import { DurationField } from '@/app/components/songs/DurationField';
 import { KeyField } from '@/app/components/songs/KeyField';
+import { BpmField } from '@/app/components/songs/BpmField';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { ChoicePill, OnboardingSheet, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
@@ -114,8 +119,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
 
   // Custom song form
   const [customSong, setCustomSong] = useState<Partial<OnboardingSong>>({});
-  const [durMin, setDurMin] = useState('');
-  const [durSec, setDurSec] = useState('');
+  const [durSecs, setDurSecs] = useState<number | undefined>(undefined);
 
   const formatDuration = (seconds?: number) => {
     if (!seconds) return '--:--';
@@ -144,14 +148,18 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       setImportMessage(t('That file is too large for a song list (max 2 MB).'));
       return;
     }
-    // One title per line, junk lines skipped, songs already picked left out.
+    addList(decodeSongListBytes(await file.arrayBuffer()));
+  };
+
+  /** A list from a file or a paste: one title per line, junk lines skipped, songs already picked left out. */
+  const addList = (text: string): boolean => {
     // They land in this list, where each one can still be removed.
-    const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
+    const list = analyzeSongList(text, songs);
     const fresh = list.songs;
     const parsed = { length: fresh.length + list.duplicates.length };
     if (parsed.length === 0) {
       setImportMessage(t('No songs found. Use one song per line or a CSV with a “title” column.'));
-      return;
+      return false;
     }
     addSongs(
       fresh.map((p, i) => ({
@@ -174,6 +182,46 @@ export const AddSongs: React.FC<AddSongsProps> = ({
           ? t('Imported {count} new song ({skipped} already in your list).', { count: fresh.length, skipped: parsed.length - fresh.length })
           : t('Imported {count} new songs ({skipped} already in your list).', { count: fresh.length, skipped: parsed.length - fresh.length }),
     );
+    return true;
+  };
+
+  // Paste a list (Notes, a chat) and songs from iReal Pro: the song editor's import.
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const [irealOpen, setIrealOpen] = useState(false);
+  const addPasted = () => {
+    if (addList(pasted)) {
+      setPasted('');
+      setPasteOpen(false);
+    }
+  };
+  const addFromIreal = (song: ImportedSong) => {
+    const title = (song.title || song.chart?.title || '').trim();
+    if (!title) {
+      // Pasted lyrics have no title: keep them in the custom-song form, which asks for one.
+      setCustomSong({
+        artist: (song.artist || song.chart?.composer || '').trim() || undefined,
+        key: song.key || keyLabel(song.chart?.key) || undefined,
+        bpm: song.bpm || song.chart?.bpm || undefined,
+        source: 'import',
+        ...(song.chart ? { chordChart: song.chart } : {}),
+        ...(song.lyrics ? { lyrics: song.lyrics } : {}),
+      });
+      setShowImportModal(false);
+      setShowAddModal(true);
+      return;
+    }
+    addSong({
+      id: `ireal-${Date.now()}`,
+      title,
+      artist: (song.artist || song.chart?.composer || '').trim() || undefined,
+      key: song.key || keyLabel(song.chart?.key) || undefined,
+      bpm: song.bpm || song.chart?.bpm || undefined,
+      source: 'import',
+      ...(song.chart ? { chordChart: song.chart } : {}),
+      ...(song.lyrics ? { lyrics: song.lyrics } : {}),
+    });
+    setImportMessage(t('Imported {count} song.', { count: 1 }));
   };
 
   const handleAddCustomSong = () => {
@@ -183,15 +231,16 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       id: `custom-${Date.now()}`,
       title: customSong.title.trim(),
       artist: customSong.artist?.trim(),
-      duration: durationSeconds(durMin, durSec),
+      duration: durSecs,
       bpm: customSong.bpm,
       key: customSong.key,
-      source: 'manual',
+      source: customSong.source ?? 'manual',
+      ...(customSong.chordChart ? { chordChart: customSong.chordChart } : {}),
+      ...(customSong.lyrics ? { lyrics: customSong.lyrics } : {}),
     });
 
     setCustomSong({});
-    setDurMin('');
-    setDurSec('');
+    setDurSecs(undefined);
     setShowAddModal(false);
   };
 
@@ -383,6 +432,11 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                 closeIcon={<X className="w-4 h-4" strokeWidth={2} />}
               >
                 <div className="flex flex-col gap-5">
+                  {(customSong.lyrics || customSong.chordChart) && (
+                    <p role="status" className="bw-body-sm">
+                      {t('Give these lyrics a song title.')}
+                    </p>
+                  )}
                   <PillField
                     label={t('Song title *')}
                     type="text"
@@ -400,28 +454,22 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                     placeholder={t('Enter artist name')}
                   />
 
-                  <DurationField min={durMin} sec={durSec} onMin={setDurMin} onSec={setDurSec} />
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <PillField
-                      label="BPM"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={3}
-                      value={customSong.bpm ? String(customSong.bpm) : ''}
-                      onChange={(e) => {
-                        const n = parseInt(e.target.value.replace(/\D/g, '').slice(0, 3), 10);
-                        setCustomSong((prev) => ({ ...prev, bpm: n > 0 ? n : undefined }));
-                      }}
-                      placeholder="120"
-                    />
+                  {/* Key · BPM · Duration: the song editor's shared controls. */}
+                  <div className="grid grid-cols-3 gap-3 items-start">
                     <KeyField
                       id="custom-song-key"
                       label={t('Key')}
                       value={customSong.key || ''}
                       onChange={(key) => setCustomSong((prev) => ({ ...prev, key }))}
                     />
+                    <BpmField
+                      value={customSong.bpm ? String(customSong.bpm) : ''}
+                      onChange={(v) => {
+                        const n = parseInt(v, 10);
+                        setCustomSong((prev) => ({ ...prev, bpm: n > 0 ? n : undefined }));
+                      }}
+                    />
+                    <DurationField seconds={durSecs} onChange={setDurSecs} />
                   </div>
 
                   <PillButton
@@ -483,6 +531,51 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                     </span>
                     <ArrowUpRight className="w-5 h-5 text-muted-foreground" />
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => setPasteOpen((v) => !v)}
+                    aria-expanded={pasteOpen}
+                    className="w-full flex items-center gap-4 p-4 rounded-[20px] bg-card text-left active:scale-[0.99] transition-transform"
+                  >
+                    <span className="w-11 h-11 rounded-full bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+                      <ListMusic className="w-5 h-5" />
+                    </span>
+                    <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                      <span className="bw-label-md text-foreground">{t('Paste a list')}</span>
+                      <span className="bw-body-sm text-muted-foreground">{t('From Notes, an email or a chat')}</span>
+                    </span>
+                  </button>
+                  {pasteOpen && (
+                    <div className="flex flex-col gap-2">
+                      <label className="flex flex-col gap-2">
+                        <span className="bw-label-sm text-muted-foreground">{t('Your song list')}</span>
+                        <textarea
+                          value={pasted}
+                          onChange={(e) => setPasted(e.target.value)}
+                          rows={5}
+                          placeholder={'Superstition - Stevie Wonder\nSeptember - Earth, Wind & Fire'}
+                          className="w-full p-4 rounded-[20px] bg-field border border-border outline-none bw-body-md text-foreground placeholder:text-muted-foreground/60 resize-y focus:border-2 focus:border-foreground"
+                        />
+                      </label>
+                      <PillButton size="md" onClick={addPasted} disabled={!pasted.trim()}>
+                        {t('Add these songs')}
+                      </PillButton>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIrealOpen(true)}
+                    className="w-full flex items-center gap-4 p-4 rounded-[20px] bg-card text-left active:scale-[0.99] transition-transform"
+                  >
+                    <span className="w-11 h-11 rounded-full bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+                      <Music className="w-5 h-5" />
+                    </span>
+                    <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                      <span className="bw-label-md text-foreground">{t('From iReal Pro')}</span>
+                      <span className="bw-body-sm text-muted-foreground">{t('A song or a playlist, with its chords')}</span>
+                    </span>
+                    <ArrowUpRight className="w-5 h-5 text-muted-foreground" />
+                  </button>
                   {importMessage && (
                     <p role="status" className="bw-body-sm text-muted-foreground text-center">
                       {importMessage}
@@ -497,6 +590,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      <ChordImportSheet open={irealOpen} onClose={() => setIrealOpen(false)} onPick={addFromIreal} title="" zIndex={120} />
     </AuthScreen>
   );
 };

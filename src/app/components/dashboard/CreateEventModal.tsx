@@ -79,6 +79,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
+import { asksLineupAgain } from '@/lib/dateReask';
 
 export interface BandMember {
   id: string;
@@ -1674,6 +1675,23 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   const pickedDayFree = !isEditing && details.date ? composerFree?.get(details.date) ?? null : null;
+  // 258: a band event's new day or start time asks the lineup's yes again
+  // (server-side, owner 12-16): said here before Save.
+  const reask = editingEvent
+    ? asksLineupAgain(
+        { band_id: (editingEvent as { band_id?: string | null }).band_id ?? selectedBand?.id, status: editingEvent.status, eventType: editingEvent.eventType },
+        { date: editingEvent.date, startTime: editingEvent.time?.slice(0, 5) || '20:00' },
+        { date: details.date, startTime: details.startTime },
+        todayLocal(),
+      )
+    : null;
+  const reaskNote = reask ? (
+    <p className="bw-body-sm text-muted-foreground" role="note" data-testid="date-reask-note">
+      {reask === 'date'
+        ? t('Everyone who said yes will be asked again for the new date.')
+        : t('Everyone who said yes will be asked again for the new time.')}
+    </p>
+  ) : null;
   const renderDateField = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event date')}</FieldLabel>
@@ -1752,6 +1770,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         />
       </div>
     </div>
+    {reaskNote}
     {renderCallTimes()}
     </div>
   );
@@ -1963,7 +1982,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
         isAdmin
         onPreview={setResidencyPreview}
-        onCreated={(c) => {
+        onCreated={(c, lineup) => {
+          // Like a one-night gig: the next one starts from this lineup (member ids).
+          rememberGigLineup(
+            selectedBand.id,
+            lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
+          );
           onResidencyCreated?.(c);
           onClose();
         }}
@@ -2676,6 +2700,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             />
           </div>
         </div>
+        {reaskNote}
         {dayFree && (
           <p className={cn('bw-label-xs flex items-center gap-2', freeTone(dayFree))} aria-live="polite">
             <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />

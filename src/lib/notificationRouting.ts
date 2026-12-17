@@ -8,7 +8,8 @@ export type NotificationTarget =
   | { screen: 'chat'; chatId: string }
   // livePack: open its "setlist without signal" consent sheet (170).
   // date: the date of a repeating rehearsal it is about (a session summary, 133).
-  | { screen: 'event'; eventId?: string; livePack?: true; date?: string }
+  // gig: a money notice about a gig (fee changed, client paid): "Open gig".
+  | { screen: 'event'; eventId?: string; livePack?: true; date?: string; gig?: true }
   // A rehearsal poll to vote on (its sheet, like the inbox).
   | { screen: 'poll'; pollId: string }
   // quoteId: the quote a client answered on its page (migration 099).
@@ -60,6 +61,8 @@ export function notificationTarget(
   if (kind === 'live_pack_ready') return eventId ? { screen: 'event', eventId, livePack: true } : { screen: 'event' };
   // Taken off a gig's lineup: it's no longer theirs to open.
   if (kind === 'event_update' && d.kind === 'lineup_removed') return null;
+  // UX audit B-17: "Your fee changed" opens its gig.
+  if (kind === 'fee_changed') return eventId ? { screen: 'event', eventId, gig: true } : null;
   if (kind === 'chat_message' || kind === 'chat_mention') {
     return chatId ? { screen: 'chat', chatId } : null;
   }
@@ -87,7 +90,11 @@ export function notificationTarget(
     const quoteId = str(d.quote_id) || str(d.quoteId);
     return quoteId ? { screen: 'quotes', quoteId } : { screen: 'quotes' };
   }
-  if (kind.startsWith('payment_')) return { screen: 'finance' };
+  // UX audit B-12: the lineup's copy of a payment opens the gig, never the
+  // admins' finance card (a member would land on Home).
+  // A flagged or received payout opens the gig, where that musician's payout is.
+  if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return eventId ? { screen: 'event', eventId, gig: true } : { screen: 'finance' };
+  if (kind.startsWith('payment_')) return isLineupPaymentNotice(kind, d) ? (eventId ? { screen: 'event', eventId, gig: true } : null) : { screen: 'finance' };
   if (kind === 'invite_received' || kind === 'band_invite') return { screen: 'invites' };
   if (kind === 'song_suggestion' || kind === 'song_suggestion_reviewed') {
     const suggestionId = str(d.suggestion_id) || str(d.suggestionId);
@@ -108,6 +115,7 @@ export function notificationTargetLabel(target: NotificationTarget): string {
     case 'chat':
       return t('Open chat');
     case 'event':
+      if (target.gig && target.eventId) return t('Open gig');
       return target.eventId ? t('Open event') : t('Open calendar');
     case 'poll':
       return t('Vote now');
@@ -130,6 +138,29 @@ export function notificationTargetLabel(target: NotificationTarget): string {
   }
 }
 
+/**
+ * The lineup's copy of "Payment received" (175: data has only event_id). The
+ * admins' copy carries the transaction and the amount.
+ */
+export function isLineupPaymentNotice(type: string | undefined | null, data?: Record<string, unknown> | null): boolean {
+  const kind = String(type || '');
+  const d = data || {};
+  // 254: a musician's "my payout is missing" and "Marta received $200" go to
+  // the admins (Codex audit 12-17 #1, 01 #6).
+  if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return false;
+  return kind.startsWith('payment_') && !d.transaction_id && d.amount === undefined && !!(d.event_id || d.eventId);
+}
+
+/**
+ * UX audit W-11: money news meant for the band's admins (quotes, the admins'
+ * copy of a payment). Someone no longer admin of that band doesn't see it.
+ */
+export function isAdminOnlyNotice(type: string | undefined | null, data?: Record<string, unknown> | null): boolean {
+  const kind = String(type || '');
+  if (kind.startsWith('quote_') || kind.startsWith('finance')) return true;
+  return kind.startsWith('payment_') && !isLineupPaymentNotice(kind, data);
+}
+
 /** The band a notification belongs to (column or payload), if any. */
 export function notificationBandId(n: { band_id?: string | null; data?: Record<string, unknown> | null }): string | undefined {
   return (n.band_id || str(n.data?.band_id) || str(n.data?.bandId)) ?? undefined;
@@ -148,4 +179,31 @@ export function navigateToNotificationTarget(target: NotificationTarget | null, 
     ...(notificationId ? { notificationId } : {}),
   };
   window.dispatchEvent(new CustomEvent('push-navigate', { detail }));
+}
+
+/**
+ * Codex audit 12-17 #9: a poll voted on from Home (Your turn) instead of from
+ * its notification. The unread notifications that asked for that vote, so
+ * they leave "Needs your answer" too.
+ */
+export function unreadPollNotificationIds(
+  rows: ReadonlyArray<{ id: string; type?: string | null; read?: boolean | null; data?: Record<string, unknown> | null }> | null | undefined,
+  pollId: string,
+): string[] {
+  return (rows ?? [])
+    .filter((n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal'))
+    .filter((n) => (str(n.data?.poll_id) || str(n.data?.pollId)) === pollId)
+    .map((n) => n.id);
+}
+
+/**
+ * Codex audit 12-17 (05 #5): a member's note on "can't make it". The app
+ * writes it as the body, but in the five other languages the server puts the
+ * translated line in its place (090), so the inbox adds it back.
+ */
+export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
+  const text = body ?? '';
+  const note = data?.response === 'declined' ? str(data?.note)?.trim() : undefined;
+  if (!note || text.includes(note)) return text;
+  return text ? `${text}\n“${note}”` : `“${note}”`;
 }

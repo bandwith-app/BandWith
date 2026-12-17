@@ -8,6 +8,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { isOpenedFileUrl, receiveChartFile } from '@/lib/chartInbox';
 import { inviteTokenFromUrl } from "@/lib/services/invitations";
+import { INVITE_EVENT } from "@/lib/inviteOpen";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
 import { loadOnboardingResume, shouldResumeOnboarding } from '@/lib/onboardingResume';
@@ -28,6 +29,7 @@ import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
 import { lazyScreen } from "./components/ui/lazyLayer";
 
 const AuthenticatedApp = lazyScreen(() => import("./AuthenticatedApp"));
+const QuickSignInOffer = lazyScreen(() => import("./components/onboarding/QuickSignInOffer"));
 const SetNewPasswordScreen = lazyScreen(
   () => import("./components/onboarding/SetNewPasswordScreen")
 );
@@ -176,6 +178,16 @@ export default function App() {
   useEffect(() => {
     if (!authLoading && isAuthenticated) dropUrlParams([START_PARAM]);
   }, [authLoading, isAuthenticated]);
+
+  // An invite code pasted in the app (Switch band › Join with a code, A-13): as a link opened here.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const token = (e as CustomEvent<string>).detail;
+      if (typeof token === 'string' && token) setInviteToken(token);
+    };
+    window.addEventListener(INVITE_EVENT, open);
+    return () => window.removeEventListener(INVITE_EVENT, open);
+  }, []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -427,6 +439,8 @@ export default function App() {
   return (
     <Suspense fallback={<BlackScreen />}>
       <AuthenticatedApp />
+      {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
+      <QuickSignInOffer />
       {/* An invite link opened while signed in (onboarding is not shown). */}
       {inviteToken && (
         <InviteLinkNotice

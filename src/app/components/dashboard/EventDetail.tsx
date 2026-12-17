@@ -50,7 +50,7 @@ import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
-import { getEventPayoutPrefs, type PayoutPref } from '@/lib/services/payouts';
+import { getEventPayoutPrefs, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { sharesLocked, type PayoutDetails } from '@/lib/payouts';
@@ -1051,6 +1051,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     skipped: stageLive.skipped,
     select: stageLive.select,
     jumpTo: stageLive.jumpTo,
+    // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
+    leads: stageLive.isLeader,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
@@ -1337,6 +1339,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
   }, [wantPrefs, payoutPrefs, event.eventId]);
   useEffect(() => setPayoutPrefs(null), [event.eventId]);
+  // 254: a musician's "I haven't received this": the admin sees it on the row, and no Close while it stands.
+  const [payoutFlags, setPayoutFlags] = useState<Record<string, PayoutNote>>({});
+  const wantFlags = isAdmin && !!receiptsSupported && !!event.eventId && !!event.band_id && !isPersonalGig;
+  const membersKey = (dbMembers ?? []).map((m) => `${m.userId}:${m.paidAt ?? ''}:${m.receivedAt ?? ''}`).join(',');
+  useEffect(() => {
+    setPayoutFlags({});
+    if (!wantFlags) return;
+    let cancelled = false;
+    void getPayoutNotes([event.eventId!]).then((res) => {
+      if (cancelled) return;
+      setPayoutFlags(Object.fromEntries(res.data.filter((n) => n.flaggedAt).map((n) => [n.userId, n])));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
@@ -1660,9 +1678,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
   const owedNow = activeMembers.filter((m) => isOwedPayout(m));
   const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
+  // D-7: not paid yet reads COMING UP before the gig, OWED after it.
+  const gigAhead = !!event.date && String(event.date).slice(0, 10) > todayLocal();
+  // D-6: taking a payout back removes the musician's "Received" too, so it is asked first.
+  const askUndoPayout = async (userId: string) => {
+    const m = activeMembers.find((x) => x.userId === userId);
+    if (!m) return false;
+    const ok = await confirm({
+      title: t('Undo this payout?'),
+      body: t('Undo the {amount} payout to {name}? Their “Received” is removed too.', { amount: formatMoneyCents(Number(m.fee) || 0), name: m.name }),
+      confirmLabel: t('Undo payout'),
+      zIndex: 140,
+    });
+    if (!ok) return false;
+    return !!(await setPaid(userId, false));
+  };
   const askPaid = (userId: string, paid: boolean) => {
     if (paid && payoutDetailsSupported) setPayoutFor({ kind: 'one', userId });
-    else void setPaid(userId, paid);
+    else if (paid) void setPaid(userId, true);
+    else void askUndoPayout(userId);
   };
   const askMarkAll = () => {
     haptic.confirm();
@@ -1703,6 +1737,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         confirming: confirmingReceived,
         onCloseUnconfirmed: receiptsOn ? (userId: string) => void askClosePayout(userId) : undefined,
         closing: closingPayout,
+        flags: payoutFlags,
       }
     : {
         receiptsOn,
@@ -2387,6 +2422,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     feeLabel={t('Band fee')}
                     feeValue={feeShownValue}
                     members={activeMembers}
+                    gigAhead={gigAhead}
                     bandFund={bandFund}
                     bandFundPct={bandFundPct}
                     subs={subsBooked}
@@ -2408,7 +2444,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
-                      {t('MARK ALL AS PAID')}
+                      {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
                     </PillButton>
                   )}
                   {canAskBalance && (
@@ -3198,7 +3234,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {t('MARK ALL AS PAID')}
+                {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
               </PillButton>
             ) : undefined
           }
@@ -3207,9 +3243,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
-                feeLabel={isAdmin ? t('Band fee') : t('Your assigned fee')}
+                feeLabel={isAdmin ? t('Band fee') : t('Your fee')}
                 feeValue={feeShownValue}
                 members={activeMembers}
+                gigAhead={gigAhead}
                 bandFund={bandFund}
                 bandFundPct={bandFundPct}
                 subs={isAdmin ? subsBooked : []}
@@ -3710,6 +3747,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             bluetoothUnsigned: stageLive.bluetoothUnsigned,
             fixBluetooth: stageLive.fixBluetooth,
             onToggle: stageLive.setFollowing,
+            canTakeLead: stageLive.canTakeLead,
+            takeLead: stageLive.takeLead,
           }}
           onClose={() => setIsStageOpen(false)}
           exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
@@ -3767,6 +3806,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               : null
           }
           onConfirm={(details) => void confirmPayout(details)}
+          bulk={payoutFor?.kind === 'all'}
+          onUndo={
+            payoutFor?.kind === 'edit'
+              ? () => {
+                  const userId = payoutFor.userId;
+                  void askUndoPayout(userId).then((done) => {
+                    if (done) setPayoutFor(null);
+                  });
+                }
+              : undefined
+          }
           saving={markingPaid || !!settingPaid}
           error={markError}
           awaitsReceipt={receiptsOn && !(payoutFor?.kind === 'one' && payoutFor.userId === currentUserId)}

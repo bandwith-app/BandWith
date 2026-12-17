@@ -5,6 +5,7 @@
  * only loaded for admins.
  */
 import { parseLocalDate, toLocalDateString } from '@/lib/dates';
+import { t } from '@/lib/i18n';
 
 /** YYYY-MM-DD plus n calendar days (local). */
 export const addDaysLocal = (day: string, n: number): string => {
@@ -90,4 +91,23 @@ export function countDueTasks(
     else if (d <= weekEnd) due += 1;
   }
   return { due, overdue };
+}
+
+/** The words of one status part, in the app's language (hub and Home tiles). */
+export function statusPartText(p: StatusPart): string {
+  const n = p.count ?? 0;
+  switch (p.key) {
+    case 'ready': return t('{count} ready', { count: n });
+    case 'allReady': return t('All ready');
+    case 'learning': return t('{count} learning', { count: n });
+    case 'repair': return t('{count} in repair', { count: n });
+    case 'missing': return t('{count} missing', { count: n });
+    case 'toSign': return t('{count} to sign', { count: n });
+    case 'drafts': return n === 1 ? t('1 draft') : t('{count} drafts', { count: n });
+    case 'overdue': return t('{count} overdue', { count: n });
+    case 'due': return t('{count} due this week', { count: n });
+    case 'allGood': return t('All in order');
+    case 'nothingToSign': return t('Nothing to sign');
+    case 'nothingDue': return t('Nothing due this week');
+  }
 }

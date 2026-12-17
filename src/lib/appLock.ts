@@ -51,7 +51,9 @@ export const adoptLegacyAppLock = (hadSavedSession: boolean) => {
   try {
     if (localStorage.getItem(ADOPTED)) return;
     localStorage.setItem(ADOPTED, '1');
-    if (hadSavedSession && localStorage.getItem(KEY) === null) localStorage.setItem(KEY, 'on');
+    // Through setAppLockEnabled: the app-switcher cover and the Settings
+    // switch follow in this run too, not only at the next launch (Codex audit 12-17 #5).
+    if (hadSavedSession && localStorage.getItem(KEY) === null) setAppLockEnabled(true);
   } catch {
     /* storage blocked: no lock, no question */
   }
