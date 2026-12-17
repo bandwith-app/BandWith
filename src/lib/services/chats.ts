@@ -1598,13 +1598,25 @@ export const subscribeToNewMessages = (
   options?: {
     /** Every status the channel reports ('SUBSCRIBED' when joined, again after a drop). */
     onStatus?: (status: string) => void;
+    /** A message was deleted for everyone: the list's preview changes (Codex audit 12-17 #4). */
+    onDeleted?: (messageId: string, chatId: string) => void;
   }
 ) => {
   // Realtime postgres_changes respects RLS, so only messages from chats the
   // user participates in are delivered (requires RLS enabled on messages —
   // see migration 042). Unique channel name avoids collisions on remount.
-  const channel = supabase
-    .channel(`new-messages-${Math.random().toString(36).slice(2, 10)}`)
+  let channel = supabase.channel(`new-messages-${Math.random().toString(36).slice(2, 10)}`);
+  if (options?.onDeleted) {
+    const onDeleted = options.onDeleted;
+    channel = channel.on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'messages' },
+      (payload: { new?: { id?: string; chat_id?: string; deleted?: boolean } }) => {
+        if (payload.new?.deleted && payload.new.id) onDeleted(payload.new.id, payload.new.chat_id ?? '');
+      }
+    );
+  }
+  channel = channel
     .on(
       'postgres_changes',
       {

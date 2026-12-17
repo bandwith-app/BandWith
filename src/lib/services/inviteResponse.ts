@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { respondToEventInvite } from './events';
+import { answerResidency } from './residency';
+import { residencyErrorText } from '@/lib/residency';
 
 /** The answer was not saved; the message is translated and safe to show. */
 export class InviteResponseError extends Error {}
@@ -31,6 +33,16 @@ export const respondToOwnInvite = async (
   const { data, error: saveError } = await respondToEventInvite(membership.id, status);
   if (saveError || !data) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
   return { changed: true, previous };
+};
+
+/**
+ * A residency invite answered from the inbox (Codex audit 12-17 #2): one
+ * answer for the nights (250's bw_answer_gig_series), which also tells the
+ * admins once. Throws InviteResponseError when nothing was saved.
+ */
+export const respondToOwnResidencyInvite = async (seriesId: string, cant: string[], today: string): Promise<void> => {
+  const r = await answerResidency(seriesId, cant, today);
+  if (r.error || !r.data) throw new InviteResponseError(residencyErrorText(r.error?.message));
 };
 
 /** The user's answer on an event: 'confirmed', 'declined', … ; null when not on it, undefined when unknown (offline). */

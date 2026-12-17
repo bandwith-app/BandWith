@@ -46,7 +46,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { ChatEventContextPane } from '@/app/components/chat/ChatEventContextPane';
 import { useLongPress } from '@/app/hooks/useLongPress';
-import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
+import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
@@ -310,8 +310,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   /** Your own saved message: one more thing to do than reply (B-2). */
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
-  const markErased = (id: string) =>
-    setMessages(prev => prev.map(m => (m.id === id ? { ...m, deleted: true, content: '' } : m)));
+  const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
 
   const handleEraseMessage = async () => {
     if (!eraseTarget) return;
@@ -1488,13 +1487,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                             ? "bg-accent text-accent-foreground"
                             : "bg-card text-card-foreground"
                         )}>
-                          {replyTo && message.reply_to_id && replyTo.content && (
+                          {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
                             <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
                               <p className="bw-label-xs text-accent truncate">
                                 {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
                               </p>
                               <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
-                                {replyTo.content}
+                                {replyTo.deleted ? t('Message deleted') : replyTo.content}
                               </p>
                             </div>
                           )}

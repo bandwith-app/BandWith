@@ -46,7 +46,7 @@ import {
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
-  notifyEventResponse,
+  notifyAdminsOfAnswer,
   notifyMemberDroppedOut,
   notifyMemberDeclined,
   declineNotice,
@@ -60,7 +60,8 @@ import {
   deletePersonalGig,
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
-import { respondToOwnInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
+import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
+import { residencyInviteAnswer } from "@/lib/residency";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -713,6 +714,10 @@ export default function AuthenticatedApp() {
   const [rsvpNotification, setRsvpNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // UX audit B-13: "Can't make it" in the inbox opens the sheet with it chosen (a note, then Send).
   const [rsvpPreset, setRsvpPreset] = useState<'declined' | undefined>(undefined);
+  // Codex audit 12-17 #12: the inbox's "Can't make it" choice is for that one invite.
+  useEffect(() => {
+    if (!rsvpNotification) setRsvpPreset(undefined);
+  }, [rsvpNotification]);
   const [pollNotification, setPollNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // Typing in a field, or choosing in an open picker: the urgent pop-up waits
   // (never takes the focus mid-word), and Back meanwhile leaves it alone.
@@ -3893,13 +3898,9 @@ export default function AuthenticatedApp() {
       if (r.status === "confirmed") {
         // Already going: the admins were told the first time.
         if (r.previousStatus === "confirmed") return;
-        const { data: members } = await getEventMembers(r.eventId);
-        const ev = eventsRef.current.find((e) => e.eventId === r.eventId);
-        const creator = members?.find((m) => m.role === "admin" || m.user_id === ev?.createdBy);
-        if (creator?.user_id) {
-          // The event's own band: the active one may be another band.
-          await notifyEventResponse([creator.user_id], r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, "confirmed");
-        }
+        // The event's own band (the active one may be another band); its admins, not a
+        // former admin who created it (Codex audit 12-17).
+        await notifyAdminsOfAnswer(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, user.id, "confirmed");
       } else {
         // Already out: the admins were told the first time.
         if (r.previousStatus === "declined") return;
@@ -5569,10 +5570,8 @@ export default function AuthenticatedApp() {
                         user.id
                       );
                     } else if (changed) {
-                      const creatorId = notif?.data?.creator_id as string;
-                      if (creatorId && creatorId !== user.id) {
-                        await notifyEventResponse([creatorId], notif?.band_id || "", eventId, eventTitle, eventType, memberName, status);
-                      }
+                      // The band's admins, not only the creator (Codex audit 12-17).
+                      await notifyAdminsOfAnswer(notif?.band_id || "", eventId, eventTitle, eventType, memberName, user.id, "confirmed");
                     }
                     if (notificationId) await markNotificationAsRead(notificationId);
                     refetchNotifications?.();
@@ -5753,7 +5752,10 @@ export default function AuthenticatedApp() {
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
                 // and the admins are not told about an answer that isn't there.
-                const { changed } = await respondToOwnInvite(eventId, user.id, 'confirmed');
+                // A residency is one answer for all its nights (250), which tells the admins itself.
+                const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed');
                 // Update eventMembersMap so the event card is immediately confirmed
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5764,12 +5766,12 @@ export default function AuthenticatedApp() {
                 });
                 setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
 
-                const creatorId = rsvpNotification.data?.creator_id as string;
-                // Only a new answer is told (a second GOING sends nothing).
-                if (changed && creatorId && creatorId !== user.id) {
+                // Only a new answer is told (a second GOING sends nothing), to the band's
+                // admins (Codex audit 12-17: was the creator only, a former admin after a handover).
+                if (changed) {
                   const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  await notifyEventResponse([creatorId], rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, "confirmed");
+                  await notifyAdminsOfAnswer(rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, user.id, "confirmed");
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
@@ -5789,8 +5791,11 @@ export default function AuthenticatedApp() {
               if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined')) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
-                const { changed, previous } = await respondToOwnInvite(eventId, user.id, 'declined');
-                setOptimisticallyHiddenEventIds(prev => [...prev, eventId]);
+                // A residency: out for the invite's nights in one answer (250), which tells the admins itself.
+                const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined');
+                setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
                   return {

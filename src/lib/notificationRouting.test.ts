@@ -25,6 +25,31 @@ describe('money notices (UX audit B-12, B-17, W-11)', () => {
   });
 });
 
+describe('a missing payout flagged by a musician (Codex audit 12-17 #1)', () => {
+  // 254: admins get payment_due with data.kind = payout_flagged, an event id and no amount.
+  const flagged = { server: true, kind: 'payout_flagged', event_id: 'ev-1', user_id: 'u-2', band_id: 'b-1' };
+  it('is not the lineup\'s "The client paid" notice', () => {
+    expect(isLineupPaymentNotice('payment_due', flagged)).toBe(false);
+  });
+  it('is admin-only, so a former admin no longer sees it', () => {
+    expect(isAdminOnlyNotice('payment_due', flagged)).toBe(true);
+  });
+  it("opens the gig, where the musician's payout is", () => {
+    expect(notificationTarget('payment_due', flagged)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+  });
+});
+
+describe("an admin's \"Marta received $200\" (254 payout_received, Codex audit 12-17 01 #6)", () => {
+  const received = { server: true, kind: 'payout_received', event_id: 'ev-1', user_id: 'u-2', band_id: 'b-1' };
+  it('is not the lineup\'s "The client paid" notice', () => {
+    expect(isLineupPaymentNotice('payment_received', received)).toBe(false);
+  });
+  it('is admin-only and opens the gig', () => {
+    expect(isAdminOnlyNotice('payment_received', received)).toBe(true);
+    expect(notificationTarget('payment_received', received)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+  });
+});
+
 describe('notificationTarget', () => {
   it('opens the event of a confirmed rehearsal', () => {
     const t = notificationTarget('rehearsal_poll_finalized', { event_id: 'ev-1', poll_id: 'p' });
