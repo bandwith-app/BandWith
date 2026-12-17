@@ -34,7 +34,7 @@ describe('event format helpers', () => {
   });
 
   it('formats short days and the day before', () => {
-    expect(formatDayShort('2026-12-19')).toBe('Sat 19 Dec');
+    expect(formatDayShort('2026-12-19')).toBe('Sat, Dec 19');
     expect(dayBefore('2026-12-01')).toBe('2026-11-30');
     expect(dayBefore('')).toBe('');
   });

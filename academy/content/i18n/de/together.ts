@@ -147,7 +147,9 @@ const together: AreaText = {
           type: "list",
           title: "Wer es erfährt",
           items: [
-            "Ein neues Datum, neue Zeiten oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
+            "Ein neues Datum oder ein neuer Beginn fragt erneut: Wer zugesagt hat, steht wieder auf „keine Antwort“ und bekommt „Probe verschoben“ mit der Frage. Wer abgesagt hat, erfährt nur den neuen Termin.",
+            "Eine wiederkehrende Probe hat eine Antwort pro Mitglied für die ganze Serie: Die Serie verschieben (anderer Tag oder Beginn) fragt alle erneut; **Nur diesen Termin** verschieben fragt nur für diesen Termin erneut, und die Serie behält ihre Antworten.",
+            "Ein neues Ende oder ein neuer Ort schickt den Personen in der Probe die Mitteilung „Probe aktualisiert“ und eine Push-Mitteilung.",
             "Mitglieder, die du zur Besetzung hinzufügst, bekommen die Einladung „Neue Probe“.",
           ],
         },
@@ -673,10 +675,11 @@ const together: AreaText = {
           items: [
             "Filtere mit **ALLE**, **DIREKT**, **BANDS** oder **EVENTS**. Jeder Filter zeigt seine eigene Zahl ungelesener Nachrichten.",
             "Chats mit ungelesenen Nachrichten stehen oben. Eine Zeile zeigt den Namen („ · Band“ beim Bandchat), die Uhrzeit, die letzte Nachricht und entweder die Zahl der ungelesenen oder die Häkchen deiner eigenen letzten Nachricht.",
+            "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
             "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf **Suche löschen**, um zurückzugehen.",
-            "Wisch einen Chat nach links, um ihn zu löschen ([[delete-a-chat]]).",
+            "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
             "Starte einen neuen Chat mit dem + (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],
         },
@@ -708,7 +711,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Tippe in **Chat** oben auf das + (**Neuer Chat**).",
-            "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**.",
+            "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**. Das Blatt öffnet sich auf **BAND**.",
             "Such und wähle eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
             "Tippe unten auf den Button: **… schreiben** oder **Chat … öffnen**.",
           ],
@@ -724,8 +727,8 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**DIREKT** listet alle Mitglieder deiner Bands. **EVENT** listet alle Events der Bands, die du leitest." },
-            { role: "member", text: "**DIREKT** listet nur die **Admins** der Band („Direktnachrichten sind nur an Band-Admins möglich.“). **EVENT** listet nur die Events, bei denen du dabei bist und nicht abgesagt hast." },
+            { role: "admin", text: "**DIREKT** listet alle Mitglieder deiner Bands. **EVENT** listet die Events der Bands, die du leitest: zuerst die kommenden (das nächste oben), dann ein Button, der die vergangenen zeigt." },
+            { role: "member", text: "**DIREKT** listet die **Admins** der Band: Um ein anderes Mitglied zu erreichen, schreib im Bandchat (**Band-Chat öffnen**). **EVENT** listet nur die Events, bei denen du dabei bist und nicht abgesagt hast." },
           ],
         },
       ],
@@ -744,14 +747,14 @@ const together: AreaText = {
           title: "Senden",
           items: [
             "Öffne einen Chat und tippe unten auf **Nachricht schreiben…**.",
-            "Schreib deine Nachricht und tippe auf **Nachricht senden** (oder drück auf einer Tastatur die Eingabetaste).",
+            "Schreib deine Nachricht und tippe auf **Nachricht senden**. Das Feld wächst beim Schreiben mit und behält Zeilenumbrüche, sodass eine eingefügte Adresse oder Setlist so bleibt, wie sie ist. Auf einer Tastatur sendet die Eingabetaste und Umschalt+Eingabetaste beginnt eine neue Zeile; auf einem Touchscreen beginnt die Eingabetaste eine neue Zeile.",
           ],
         },
         {
           type: "steps",
           title: "Auf eine Nachricht antworten",
           items: [
-            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
+            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt (hältst du deine eigene Nachricht gedrückt, öffnet sich ein Menü: tippe auf **Antworten**). Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
             "Das Eingabefeld zeigt **Antwort an …**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
           ],
         },
@@ -760,7 +763,7 @@ const together: AreaText = {
           title: "Jemanden erwähnen",
           items: [
             "Tippe @ und den Anfang eines Namens.",
-            "Tippe in den Vorschlägen auf die Person (die Eingabetaste wählt die erste). Erwähnungen werden fett angezeigt.",
+            "Tippe in den Vorschlägen auf die Person (die Eingabetaste wählt die erste). Der Name wird fett angezeigt.",
           ],
         },
         {
@@ -769,9 +772,9 @@ const together: AreaText = {
           items: [
             "In Band- und Event-Chats zeigt jede Nachricht den Namen des Absenders, bei Admins mit „ · Admin“.",
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
-            "Nachrichten sind reiner Text: Es gibt keine Anhänge, keine Reaktionen und kein Bearbeiten oder Löschen einzelner Nachrichten.",
+            "Nachrichten sind Text: Anhänge, Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
-            "Eine Erwähnung ist für alle hervorgehoben, schickt aber keine zusätzliche Mitteilung: Alle im Chat werden ohnehin über jede Nachricht informiert.",
+            "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],
         },
         {
@@ -897,39 +900,48 @@ const together: AreaText = {
           text: "In Band- und Event-Chats ändern sich die Häkchen erst, wenn alle die Nachricht bekommen oder gelesen haben. Wer nach dem Senden dazukam, zählt nicht mit.",
         },
         {
+          type: "steps",
+          title: "Sehen, wer deine Nachricht gelesen hat",
+          items: [
+            "Halte in einem Band- oder Event-Chat eine eigene Nachricht gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button).",
+            "Das Menü zeigt **Nachrichteninfo** mit „Von {count} von {total} gelesen“. Tippe darauf.",
+            "Das Blatt listet die Personen unter **Gelesen von**, **Zugestellt an** und **Noch nicht zugestellt** auf.",
+          ],
+        },
+        {
           type: "p",
-          text: "Die Kopfzeile eines Direktchats zeigt **Online** oder **Offline**. Gruppenchats zeigen „{count} Mitglieder · {count} online“.",
+          text: "Die Kopfzeile eines Direktchats zeigt **Online** oder **Offline**. Gruppenchats zeigen „{count} Mitglieder · {count} online“: Tippe darauf (oder auf **Optionen**, dann **Leute in diesem Chat**), um alle im Chat zu sehen, wer Admin ist und wer online ist. In einem Event-Chat zeigt jede Person auch ihre Antwort auf den Gig.",
         },
       ],
     },
     {
       id: "delete-a-chat",
-      title: "Einen Chat löschen",
-      summary: "Entferne einen Chat aus deiner Liste und lösch Nachrichten endgültig.",
+      title: "Einen Chat aus deiner Liste entfernen",
+      summary: "Räum deine Chatliste auf, ohne die Nachrichten anderer anzutasten.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Unterhaltung löschen", "Chat leeren", "Chat entfernen", "Nachrichten löschen"],
+      keywords: ["Unterhaltung löschen", "Chat leeren", "Chat entfernen", "Chat ausblenden", "Nachricht löschen", "Nachrichten löschen"],
       related: ["the-chat-inbox"],
       body: [
         {
           type: "steps",
           items: [
-            "Wisch den Chat in der Chatliste nach links und tippe auf den Löschen-Button. Oder öffne den Chat, tippe oben rechts auf **Optionen** (…) und dann auf **Chat löschen**.",
-            "Bestätige mit **Löschen** oder tippe auf **Abbrechen**.",
+            "Wisch den Chat in der Chatliste nach links und tippe auf **Entfernen**. Oder öffne den Chat, tippe oben rechts auf **Optionen** (…) und dann auf **Aus meiner Liste entfernen**.",
+            "Bestätige mit **Entfernen** oder tippe auf **Abbrechen**.",
           ],
         },
         {
           type: "table",
-          head: ["Chat", "Was gelöscht wird"],
+          head: ["Was du tust", "Was passiert"],
           rows: [
-            ["Direktchat", "Alle Nachrichten, für euch beide."],
-            ["Band- oder Event-Chat", "Nur deine eigenen Nachrichten, für alle. Die anderen behalten den Rest der Unterhaltung."],
+            ["Einen Chat aus deiner Liste entfernen", "Nur deine Liste ändert sich. Alle anderen behalten jede Nachricht, auch deine."],
+            ["Eine eigene Nachricht für alle löschen", "Alle im Chat sehen an ihrer Stelle „Nachricht gelöscht“. Nur deine eigenen Nachrichten lassen sich löschen ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
-          tone: "warning",
-          text: "Das lässt sich nicht rückgängig machen. Der Chat verschwindet aus deiner Liste, bis eine neue Nachricht kommt; dann ist er wieder da, nur mit den neuen Nachrichten.",
+          tone: "tip",
+          text: "Ein entfernter Chat kommt zurück, sobald jemand schreibt, nur mit den neuen Nachrichten. Eine Nachricht für alle zu löschen lässt sich nicht rückgängig machen.",
         },
       ],
     },
@@ -962,8 +974,9 @@ const together: AreaText = {
             "Eine Mitteilung zu einer Umfrage öffnet das Abstimmungsfenster, eine zu einer Probe öffnet die Probe, eine Chat-Mitteilung öffnet den Chat.",
             "Öffnest du die App mit einer ungelesenen Umfrage oder einem ungelesenen Vorschlag, zeigt BandWith ihn einmal in einem kleinen Pop-up.",
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
+            "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",
-            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten.",
+            "Schalte alle Push-Mitteilungen in **Einstellungen** mit **Push-Mitteilungen** aus („Gig-Einladungen, Umfragen, Chatnachrichten“). Unter der Glocke bleibt jede Mitteilung erhalten: Wer eine öffnet, markiert sie als gelesen; nur **Löschen** bei einem Eintrag oder **Löschen** für die ganze Liste entfernt ihn.",
           ],
         },
       ],
@@ -1006,11 +1019,11 @@ const together: AreaText = {
     },
     {
       q: "Kann ich eine einzelne Nachricht bearbeiten oder löschen oder ein Foto schicken?",
-      a: "Nein. Chatnachrichten sind nur Text. Du kannst auf eine Nachricht antworten oder den ganzen Chat löschen.",
+      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Bearbeiten und Fotos gibt es nicht: Chatnachrichten sind nur Text.",
     },
     {
-      q: "Wenn ich einen Bandchat lösche, verliert die Band dann die Unterhaltung?",
-      a: "Nein. Gelöscht werden nur deine eigenen Nachrichten. In einem Direktchat werden alle Nachrichten für beide gelöscht.",
+      q: "Wenn ich einen Chat aus meiner Liste entferne, verlieren die anderen dann die Unterhaltung?",
+      a: "Nein. Wenn du einen Chat entfernst, verschwindet er nur aus deiner Liste. Alle anderen behalten jede Nachricht, auch deine.",
     },
     {
       q: "Was passiert mit Nachrichten, die ich ohne Verbindung sende?",

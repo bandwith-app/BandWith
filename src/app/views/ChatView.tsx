@@ -11,8 +11,9 @@ import {
   MessageSquare,
   X,
   Loader2,
+  EyeOff,
 } from '@/app/components/icons';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { cn } from '@/app/components/ui/utils';
@@ -34,7 +35,7 @@ interface ChatViewProps {
   unreadCounts?: { all: number; direct: number; band: number; event: number };
   onChatClick?: (chat: ChatItem) => void;
   onStartChat?: () => void;
-  /** Swipe left → Delete. Removes the chat from my list only. */
+  /** Swipe left → Remove. Removes the chat from my list only; nothing is erased (B-2). */
   onDeleteChat?: (chat: ChatItem) => Promise<void> | void;
   /** Tablet, two panes: the chat open beside the list (highlighted). */
   selectedChatUuid?: string | null;
@@ -244,7 +245,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               aria-selected={isActive}
               onClick={() => setChatFilter(key)}
               className={cn(
-                "h-9 px-4 rounded-full bw-label-sm whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[var(--press-scale,0.97)]",
+                "min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[var(--press-scale,0.97)]",
                 isActive
                   ? "bg-surface-inverse text-surface-inverse-foreground"
                   : "border border-foreground/25 text-foreground"
@@ -440,11 +441,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 </div>
               </motion.div>
             );
-            if (!onDeleteChat) return row;
+            // A band chat not opened yet (B-1) has nothing to remove.
+            if (!onDeleteChat || !chat.uuid) return row;
             return (
               <SwipeRow
                 key={chat.id}
-                deleteLabel={t('Delete chat with {name}', { name: displayName })}
+                deleteLabel={t('Remove {name} from your list', { name: displayName })}
+                actionText={t('Remove')}
+                actionIcon={<EyeOff className="w-5 h-5" aria-hidden />}
+                actionClassName="bg-foreground text-background"
                 open={openRowId === chat.id}
                 onOpenChange={(o) => setOpenRowId(o ? chat.id : null)}
                 onDelete={() => setPendingDelete(chat)}
@@ -461,15 +466,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <EmptyState
             icon={<MessageSquare className="w-8 h-8" />}
             title={loadFailed ? t('Could not load your chats') : chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}
-            description={loadFailed ? t('Check your connection and try again.') : chatSearch.trim() ? t('Try another name or word.') : t('Start a conversation with your band or an admin.')}
+            description={loadFailed ? t('Check your connection and try again.') : chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
+            action={!loadFailed && !chatSearch.trim() && onStartChat ? { label: t('New chat'), onClick: onStartChat } : undefined}
           />
         )}
       </div>
 
-      <DeleteChatSheet
+      <RemoveChatSheet
         open={!!pendingDelete}
-        chatName={pendingDelete?.type === 'direct' ? toTitleCase(pendingDelete.name) : undefined}
-        deleting={deleting}
+        chatName={pendingDelete ? toTitleCase(pendingDelete.name) : undefined}
+        removing={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}
       />

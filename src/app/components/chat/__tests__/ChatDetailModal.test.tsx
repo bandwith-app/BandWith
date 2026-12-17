@@ -1,10 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { act, render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 
 const rt = vi.hoisted(() => ({
   onMessage: null as null | ((m: any) => void),
-  opts: null as null | { onStatus?: (s: string) => void },
+  opts: null as null | { onStatus?: (s: string) => void; onDeleted?: (id: string) => void },
 }));
 // What every direct supabase query in the modal resolves to (band checks).
 const sb = vi.hoisted(() => ({ result: { data: null, error: null } as { data: unknown; error: unknown } }));
@@ -16,6 +16,9 @@ const svc = vi.hoisted(() => ({
   getChat: vi.fn(),
   getChatParticipants: vi.fn(),
   sendMessage: vi.fn(),
+  removeChatFromList: vi.fn(async () => ({ error: null })),
+  deleteMessageForEveryone: vi.fn(async () => ({ error: null })),
+  setChatMuted: vi.fn(async () => ({ error: null })),
 }));
 
 vi.mock('@/lib/services/chats', () => ({
@@ -30,8 +33,11 @@ vi.mock('@/lib/services/chats', () => ({
     return () => {};
   },
   subscribeToReceipts: () => () => {},
-  deleteChat: vi.fn(async () => ({ error: null })),
+  removeChatFromList: svc.removeChatFromList,
+  deleteMessageForEveryone: svc.deleteMessageForEveryone,
+  setChatMuted: svc.setChatMuted,
   receiptFor: () => 'sent',
+  readersOf: () => ({ read: [], delivered: [], waiting: [] }),
   chatErrorMessage: (e: unknown, fallback: string) => (e instanceof rule.Err ? e.message : fallback),
   isOffTheGig: (s: string | null | undefined) => ['declined', 'dropped_out', 'removed'].includes((s ?? '').trim().toLowerCase()),
   ACTIVE_MEMBER: 'is_active.is.null,is_active.eq.true',
@@ -488,6 +494,56 @@ describe('ChatDetailModal', () => {
 
   // Codex review #291: a bubble not saved yet (sending, or "Not sent") had
   // Reply, and replying sent its temp id as reply_to_id (not a UUID).
+  describe('Remove from my list, delete one message for everyone (B-2)', () => {
+    it('Options offer "Remove from my list", never a chat-wide erase', async () => {
+      const onClose = vi.fn();
+      render(<ChatDetailModal chat={directProp} onClose={onClose} />);
+      await settle();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+      await settle();
+      expect(screen.queryByText('Delete chat')).toBeNull();
+      fireEvent.click(screen.getByText('Remove from my list'));
+      await settle();
+      expect(screen.getByText(/Everyone else keeps every message/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      await settle();
+      expect(svc.removeChatFromList).toHaveBeenCalledWith('c1');
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('my own message: Delete for everyone asks first, then reads "Message deleted"', async () => {
+      latest = [msg(1, 'u1'), msg(2, 'me')];
+      render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+      await settle();
+      // Someone else's message has no options; mine does.
+      expect(screen.queryByRole('button', { name: 'Message options: message 1' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Message options: message 2' }));
+      await settle();
+      fireEvent.click(screen.getByText('Delete for everyone'));
+      await settle();
+      expect(svc.deleteMessageForEveryone).not.toHaveBeenCalled();
+      expect(screen.getByText('Delete this message for everyone?')).toBeTruthy();
+      const confirm = screen.getByRole('alertdialog', { name: 'Delete this message for everyone?' });
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Delete for everyone' }));
+      await settle();
+      expect(svc.deleteMessageForEveryone).toHaveBeenCalledWith('m2');
+      // The bubble's text is gone (the closing menu may still name it as it slides away).
+      expect(screen.queryAllByText('message 2').filter((el) => el.classList.contains('bw-body-md'))).toHaveLength(0);
+      expect(screen.getByText('Message deleted')).toBeTruthy();
+      expect(screen.getByText('message 1')).toBeTruthy();
+    });
+
+    it('a message someone deletes for everyone turns into "Message deleted" live', async () => {
+      latest = [msg(1, 'u1'), msg(2, 'me')];
+      render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+      await settle();
+      act(() => rt.opts?.onDeleted?.('m1'));
+      await settle();
+      expect(screen.queryByText('message 1')).toBeNull();
+      expect(screen.getByText('Message deleted')).toBeTruthy();
+    });
+  });
+
   it('a message that is not saved cannot be replied to', async () => {
     openComposer();
     let fail: (v: unknown) => void = () => {};
