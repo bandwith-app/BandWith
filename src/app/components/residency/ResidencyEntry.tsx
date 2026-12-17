@@ -1,0 +1,100 @@
+/**
+ * The way into a residency from the gig wizard (250): "One night | Residency"
+ * at the top of its first step, and the residency form in a layer of its own over
+ * the wizard (portaled to body, so it covers every Duo posture). One tap there
+ * creates every night; the wizard closes after.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'motion/react';
+import { Repeat } from '@/app/components/icons';
+import { NavBackButton } from '@/app/components/bw/Screen';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { useSystemBack } from '@/lib/backStack';
+import { useFocusTrap } from '@/lib/focusTrap';
+import type { CreatedResidency } from '@/lib/services/residency';
+import { ResidencyForm, type ResidencyFormProps, type ResidencyPreview } from './ResidencyForm';
+import { Segmented } from '@/app/components/composer/Composer';
+
+export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated' | 'onPreview'> {
+  /** Every night was created: close the wizard, refresh, say so. */
+  onCreated: (created: CreatedResidency) => void;
+  /** The residency as typed, for the wizard's live preview; null once the form is closed. */
+  onPreview?: (preview: ResidencyPreview | null) => void;
+  className?: string;
+}
+
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, ...form }) => {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+  // Closed: the wizard's preview goes back to the one-night gig.
+  useEffect(() => {
+    if (!open) previewRef.current?.(null);
+  }, [open]);
+  const layerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(layerRef, open);
+  useSystemBack(open, () => {
+    setOpen(false);
+    return true;
+  });
+
+  return (
+    <>
+      <div data-testid="residency-entry" className={cn('flex flex-col gap-1.5', className)}>
+        <Segmented
+          label={t('How often')}
+          value={open ? 'residency' : 'one'}
+          onChange={(v) => setOpen(v === 'residency')}
+          options={[
+            { value: 'one', label: t('One night') },
+            { value: 'residency', label: t('Residency'), icon: <Repeat className="w-4 h-4 shrink-0" aria-hidden /> },
+          ]}
+        />
+        <p className="bw-body-sm text-muted-foreground px-1">{t('Same venue every week? A residency creates every night at once, with one invite for the lineup.')}</p>
+      </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                key="residency-layer"
+                ref={layerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t('New residency')}
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'tween', duration: 0.28, ease: 'easeOut' }}
+                className="bw-pane-detail bw-deck-only fixed inset-0 z-[110] bg-background text-foreground flex flex-col overflow-hidden"
+                data-testid="residency-layer"
+              >
+                <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
+                  <div className="h-14 flex items-center gap-3">
+                    <NavBackButton pane label={t('Back')} size="sm" onClick={() => setOpen(false)} />
+                    <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New residency')}</h2>
+                  </div>
+                </header>
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
+                  <div className="max-w-[640px] mx-auto w-full">
+                    <ResidencyForm
+                      {...form}
+                      onPreview={(p) => previewRef.current?.(p)}
+                      onCreated={(c) => {
+                        setOpen(false);
+                        onCreated(c);
+                      }}
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
+    </>
+  );
+};

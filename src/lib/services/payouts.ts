@@ -308,3 +308,45 @@ export async function getEventPayoutPrefs(eventId: string): Promise<{ data: Reco
   }
   return { data: out, error: null };
 }
+
+// ------------------------------------------------------------------ 254
+
+/** Who sent a payout, and the member's "I haven't received this" (254). */
+export interface PayoutNote {
+  eventId: string;
+  userId: string;
+  paidBy: string | null;
+  paidByName: string | null;
+  flaggedAt: string | null;
+  flagNote: string | null;
+}
+
+/**
+ * The notes of some gigs: a member gets only their own rows, an admin every
+ * row of the gigs they manage. `supported: false` on a database before 254
+ * (no sender, no "I haven't received this").
+ */
+export async function getPayoutNotes(eventIds: string[]): Promise<{ data: PayoutNote[]; error: Error | null; supported: boolean }> {
+  if (eventIds.length === 0) return { data: [], error: null, supported: true };
+  const { data, error } = await supabase.rpc('bw_payout_notes', { p_event_ids: eventIds });
+  if (error && isMissingRpc(error)) return { data: [], error: null, supported: false };
+  if (error) return { data: [], error: new Error(error.message), supported: true };
+  const rows = (Array.isArray(data) ? (data as any[]) : [])
+    .filter((r) => r?.event_id && r?.user_id)
+    .map((r) => ({
+      eventId: String(r.event_id),
+      userId: String(r.user_id),
+      paidBy: r.paid_by ?? null,
+      paidByName: r.paid_by_name ?? null,
+      flaggedAt: r.flagged_at ?? null,
+      flagNote: r.flag_note ?? null,
+    }));
+  return { data: rows, error: null, supported: true };
+}
+
+/** "I haven't received this": the member's own payout of a gig already played; the admins are told. */
+export async function flagPayout(eventId: string, note?: string | null): Promise<{ flaggedAt: string | null; error: Error | null }> {
+  const { data, error } = await supabase.rpc('bw_flag_payout', { p_event_id: eventId, p_note: (note || '').trim() || null });
+  if (error) return { flaggedAt: null, error: new Error(error.message) };
+  return { flaggedAt: typeof data === 'string' ? data : new Date().toISOString(), error: null };
+}

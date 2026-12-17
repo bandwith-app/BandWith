@@ -162,14 +162,43 @@ beforeEach(() => {
   answers.events = (q) => ({ data: ((q.filters.find((f) => f[1] === 'id')?.[2] as string[]) ?? []).map((id) => ({ id, status: 'confirmed' })), error: null });
 });
 
+/**
+ * No fee and no client anywhere in a stored pack: no field named for them,
+ * and neither the gig's fee (900) nor the client's name as a value. Values,
+ * not a substring of the whole pack: savedAt can read "…19:00:00.900Z".
+ */
+const expectNoFeeOrClient = (stored: unknown) => {
+  const keys: string[] = [];
+  const values: unknown[] = [];
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { keys.push(k); walk(x); });
+    else values.push(v);
+  };
+  walk(stored);
+  expect(keys.length).toBeGreaterThan(0);
+  expect(keys.filter((k) => /fee|client/i.test(k))).toEqual([]);
+  expect(values.filter((v) => v === 900 || v === '900' || (typeof v === 'string' && /Jordan/.test(v)))).toEqual([]);
+};
+
 describe('savePackSongs', () => {
   it('keeps the songs and the event basics, never the fee or the client', async () => {
     await savePackSongs({ userId: me, event: gig(), songs });
     const p = await readPack(me, 'b1', 'e1');
     expect(p?.songs.map((s) => s.title)).toEqual(['Paper Boats', 'Harbor Lights']);
     expect(p?.event.venue_name).toBe('The Loft');
-    const raw = JSON.stringify(await getOfflineItem(packKey(me, 'b1', 'e1')));
-    expect(raw).not.toMatch(/900|Jordan|fee|client/);
+    expectNoFeeOrClient(await getOfflineItem(packKey(me, 'b1', 'e1')));
+  });
+
+  it('the same, whatever the clock reads when it saves (a savedAt with 900 in it)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-16T19:00:00.900Z'));
+    try {
+      await savePackSongs({ userId: me, event: gig(), songs });
+      expectNoFeeOrClient(await getOfflineItem(packKey(me, 'b1', 'e1')));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is found by setlist (Stage with no signal) and by event (Go live)', async () => {

@@ -125,12 +125,18 @@ import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { pendingRsvps, sendOrQueueRsvp, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
+import { withSkippedDate } from "@/lib/recurrenceSkips";
+import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
 import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
+import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
+import { getActiveSymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetStatusCounts } from '@/lib/assetStatus';
 
@@ -165,7 +171,6 @@ import {
   QuotesExpanded,
   ConfirmedExpanded,
   RehearsalExpanded,
-  FeeExpanded,
   ExpandedCardWrapper,
 } from "@/app/components/dashboard/expanded";
 
@@ -298,6 +303,9 @@ const eventToEventItem = (event: Event): EventItem => {
     clientCompany: event.client_company || undefined,
     venueCoordinates: event.venue_coordinates || undefined,
     indoorOutdoor: event.indoor_outdoor || undefined,
+    // 247: the wizard's Estimated guests and Performance duration.
+    guests: event.estimated_guests ?? undefined,
+    performanceMinutes: event.performance_minutes ?? undefined,
     _isPendingSync: event._isPendingSync,
   };
 };
@@ -1504,6 +1512,9 @@ export default function AuthenticatedApp() {
     void navigateToEvent(eventDbId);
     window.setTimeout(() => setFeeOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
+  // "My money": the signed-in member's own pay in this band; a gig to show first.
+  const [myMoney, setMyMoney] = useState<{ eventId?: string } | null>(null);
+  const openMyMoney = useCallback((eventId?: string) => setMyMoney({ eventId }), []);
 
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
@@ -2120,7 +2131,7 @@ export default function AuthenticatedApp() {
       if (type === "direct") subtitle = bandName;
       else if (type === "event") {
         const ed = chat.event_id ? "Event" : "";
-        subtitle = bandName ? `${bandName}${ed ? " • " + ed : ""}` : ed;
+        subtitle = bandName ? `${bandName}${ed ? " · " + ed : ""}` : ed;
       }
 
       let senderName = "";
@@ -3384,6 +3395,53 @@ export default function AuthenticatedApp() {
     refetchDashboard?.();
   };
 
+  // A repeating rehearsal's "Upcoming dates" (owner request Dec 15): open
+  // another date of the series on the same page.
+  const handleOpenSeriesDate = (date: string) => {
+    if (!selectedEvent?.eventId) return;
+    // One id per date, as the Calendar's and Home's dates (uuidToNumericId).
+    void openEventCard({ ...selectedEvent, id: uuidToNumericId(`${selectedEvent.eventId}-occ-${date}`), date, seriesDate: undefined });
+  };
+  // …and cancel one date alone: the page stays on the series, Undo in the toast.
+  const handleCancelSeriesDate = async (date: string) => {
+    const seriesId = selectedEvent?.eventId;
+    if (!seriesId || !selectedEvent) return;
+    haptic.delete();
+    const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
+    if (error) {
+      setSaveToast({ message: error.message, type: 'error' });
+      return;
+    }
+    setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
+      ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
+      : prev);
+    setSaveToast({
+      message: t('Rehearsal date cancelled'),
+      type: 'success',
+      action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
+    });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
+  // Home's "This series ends … · Extend" (owner request Dec 15): 3 more
+  // months past its last date, the same kind of end.
+  const handleExtendSeries = async (eventId: string) => {
+    const series = eventsRef.current.find((e) => e.eventId === eventId && e.is_recurring && e.recurrence_rule);
+    const start = series?.date;
+    if (!series || !start) return;
+    const rule = withSeriesEnd(series.recurrence_rule, extendedSeriesEnd(start, series.recurrence_rule), start);
+    const { error } = await updateEvent(eventId, { recurrence_rule: rule } as any);
+    if (error) {
+      setSaveToast({ message: t('The series could not be extended. Try again.'), type: 'error' });
+      return;
+    }
+    haptic.confirm();
+    setSaveToast({ message: t('Series extended to {date}', { date: dateName(new Date(`${String(rule.until).slice(0, 10)}T12:00:00`), { month: 'short', day: 'numeric' }) }), type: 'success' });
+    refetchEvents();
+    refetchDashboard?.();
+  };
+
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
     haptic.delete();
@@ -4017,6 +4075,14 @@ export default function AuthenticatedApp() {
             : {}),
         ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
         ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
+        // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
+        ...(!isRehearsalWizard
+          ? {
+              estimated_guests: Number(data.details?.guests) > 0 ? Math.round(Number(data.details.guests)) : null,
+              performance_minutes:
+                data.details?.duration != null && Number(data.details.duration) >= 0 ? Math.round(Number(data.details.duration)) : null,
+            }
+          : {}),
         is_recurring: isRehearsalWizard
           ? Boolean(data.recurrence && data.recurrence !== 'once')
           : Boolean(data.is_recurring || (data.recurrence && data.recurrence !== 'once')),
@@ -4039,6 +4105,15 @@ export default function AuthenticatedApp() {
         : undefined;
       if (seriesStart === null) delete eventData.event_date;
       else if (seriesStart !== undefined) eventData.event_date = seriesStart;
+      // "Ends: never / on a date / after N times" (owner request Dec 15),
+      // counted from the series' first date.
+      if (isRehearsalWizard && !moveOnly && eventData.recurrence_rule && data.seriesEnd) {
+        const seriesFirst = String(eventData.event_date || editingEventData?.seriesDate || editingEventData?.date || date).slice(0, 10);
+        const ruled = withSeriesEnd(eventData.recurrence_rule, data.seriesEnd, seriesFirst);
+        // A new series stores no empty end keys (null only tells an edit to take one out).
+        if (!data._editingEventId) for (const k of ['until', 'count'] as const) if (ruled[k] == null) delete ruled[k];
+        eventData.recurrence_rule = ruled;
+      }
 
       // "Only this date" (Claude #297 round 4): the date leaves the series as
       // a one-off in one transaction (bw_move_rehearsal_date: every column,
@@ -4318,7 +4393,7 @@ export default function AuthenticatedApp() {
             });
           }
         }
-        setSaveToast({ message: t('Saved offline • Will sync when connected'), type: 'info' });
+        setSaveToast({ message: t('Saved offline · Will sync when connected'), type: 'info' });
         setMembersRefreshKey(k => k + 1);
         refetchEvents().catch(() => {});
         if (refetchDashboard) refetchDashboard().catch(() => {});
@@ -4491,81 +4566,29 @@ export default function AuthenticatedApp() {
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
 
-  // Compute member & band dashboard stats from local masterEventsList + eventMembersMap to ensure
-  // they always match the event card data (same source of truth) and strictly count UPCOMING items
+  // Home's money tiles (lib/homeMoney, UX audit 12-15 A-1 · A-7 · D-2): the
+  // member's own pay in this band this year; the band's money without the
+  // admin's personal gigs (those get their own line).
+  const homeToday = todayLocal();
   const computedMemberStats = useMemo(() => {
     if (!user?.id) return null;
-
-    // Get today's local date
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-    let totalEarned = 0;
-    let confirmedFee = 0;
-    let pendingFee = 0;
-    let confirmedCount = 0;
-
-    // Use masterEventsList (same source as event cards) to ensure consistency
-    const eventsList = masterEventsList || [];
-    for (const event of eventsList) {
-      if (realBand?.id && event.band_id && event.band_id !== realBand.id) continue;
-      // Only include confirmed or completed events
-      const evStatus = (event.status || '').toLowerCase();
-      if (evStatus !== 'confirmed' && evStatus !== 'completed') continue;
-      // Skip events without date
-      if (!event.event_date) continue;
-      // Skip rehearsals
-      if (event.event_type === 'rehearsal') continue;
-
-      const normDate = event.event_date.includes('T') ? event.event_date.split('T')[0] : event.event_date;
-      const isUpcoming = normDate >= todayStr;
-
-      const members = eventMembersMap[event.id || ''] || [];
-      const myMembership = members.find((m: any) => m.userId === user.id);
-
-      let fee = 0;
-      let isConfirmed = false;
-      let isPending = false;
-
-      if (myMembership) {
-        if (myMembership.status === 'confirmed') {
-          fee = myMembership.fee || 0;
-          isConfirmed = true;
-        } else if (myMembership.status === 'pending') {
-          fee = myMembership.fee || 0;
-          isPending = true;
-        }
-      } else if (!event.band_id && event.created_by === user.id) {
-        // Instant optimistic/fallback sync for personal gig before eventMembersMap populates
-        fee = event.fee || 0;
-        isConfirmed = true;
-      }
-
-      if (isPending) {
-        pendingFee += fee;
-      } else if (isConfirmed) {
-        if (isUpcoming) {
-          confirmedFee += fee;
-          confirmedCount++;
-        } else {
-          totalEarned += fee;
-        }
-      }
-    }
-
+    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday });
     return {
-      totalEarned,
-      confirmedFee,
-      pendingFee,
+      totalEarned: s.played,
+      confirmedFee: s.comingUp,
+      pendingFee: s.pending,
       revenueChange: 0,
-      confirmedCount,
+      confirmedCount: s.comingUpCount,
+      year: s.year,
     };
-  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, realBand?.member_count]);
+  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday]);
+  const bandMoney = useMemo(
+    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday }),
+    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday],
+  );
 
   const computedDashboardData = useMemo(() => {
     const now = new Date();
-    const startOfYear = `${now.getFullYear()}-01-01`;
-    const endOfYear = `${now.getFullYear()}-12-31`;
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const bandEvents = (masterEventsList || []).filter(e => {
@@ -4581,20 +4604,7 @@ export default function AuthenticatedApp() {
 
     const getNormDate = (d?: string | null) => (!d ? '' : d.includes('T') ? d.split('T')[0] : d);
 
-    // Upcoming confirmed gigs (strictly future or today, excluding rehearsals)
-    const upcomingConfirmedGigs = bandEvents.filter(e => {
-      const s = (e.status || '').toLowerCase();
-      const d = getNormDate(e.event_date);
-      return (s === 'confirmed' || s === 'completed') && e.event_type !== 'rehearsal' && d >= todayStr;
-    });
-
-    // Year-to-date / full-year confirmed gig revenue
-    const yearConfirmedGigs = bandEvents.filter(e => {
-      const s = (e.status || '').toLowerCase();
-      const d = getNormDate(e.event_date);
-      return (s === 'confirmed' || s === 'completed') && e.event_type !== 'rehearsal' && d >= startOfYear && d <= endOfYear;
-    });
-    const totalRevenue = yearConfirmedGigs.reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
+    // Confirmed gigs and revenue: bandMoney (lib/homeMoney, no personal gigs).
 
     // Upcoming quotes (tentative/quoted events with date >= todayStr)
     const upcomingQuoteEvents = bandEvents.filter(e => {
@@ -4700,8 +4710,9 @@ export default function AuthenticatedApp() {
       ...dashboardData,
       eventStats: {
         totalEvents: bandEvents.length,
-        confirmedEvents: upcomingConfirmedGigs.length,
-        totalRevenue: bandEvents.length > 0 ? totalRevenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        confirmedEvents: bandMoney.confirmedGigs,
+        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        personalRevenue: bandMoney.personalRevenue,
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
@@ -4722,7 +4733,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, isAdmin, user?.id, eventMembersMap]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
@@ -4795,7 +4806,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
               setEventFilter(filter);
               setActiveTab("Events");
             }} onQuickAction={(action) => {
@@ -4927,6 +4938,7 @@ export default function AuthenticatedApp() {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
           }}
           deputyBandCount={deputyBandCount}
+          onOpenMyMoney={isSolo ? undefined : () => { closeIdentity(); openMyMoney(); }}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
@@ -4968,9 +4980,22 @@ export default function AuthenticatedApp() {
               </div>
             </ExpandedCardWrapper>
           ) : null}
-          {expandedCard === "fee" && <FeeExpanded key="fee-expanded" onClose={() => setExpandedCard(null)} bandName={realBand?.name || selectedBand.name} memberFee={realBand?.members?.find((m) => m.user_id === user?.id)?.default_fee || 0} loading={false} events={myConfirmedEvents.map((e) => ({ id: e.id, title: e.title, date: e.event_date, fee: e.fee || 0, status: e.status as "confirmed" | "pending" | "completed", type: e.event_type as "gig" | "rehearsal" }))} />}
         </AnimatePresence>
       </div>
+      {/* "My money" (UX audit 12-15 D-1): the member's own pay, one tap from Home's tiles, Your turn and the menu. */}
+      {realBand?.id && user?.id && (
+        <MyMoneySheet
+          open={!!myMoney}
+          onClose={() => setMyMoney(null)}
+          bandId={realBand.id}
+          bandName={realBand.name}
+          userId={user.id}
+          name={personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member")}
+          today={todayLocal()}
+          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+          focusEventId={myMoney?.eventId ?? null}
+        />
+      )}
 
       <BottomNavigation
         activeTab={activeTab}
@@ -5191,6 +5216,11 @@ export default function AuthenticatedApp() {
           <AnimatePresence key="nested-presence-1">
             {isCreateEventOpen && (!!editingEventData || createEventType !== "quote") && (
               <CreateEventModal
+                onResidencyCreated={(c) => {
+                  showAppToast(t('{n} nights created. The lineup gets one invite.', { n: c.nights }), 'success');
+                  refetchEvents();
+                  if (refetchDashboard) refetchDashboard();
+                }}
                 initialType={createEventType as any}
                 initialDate={createEventInitialDate || undefined}
                 layoutId={`create-button-${createEventType}`}
@@ -5551,6 +5581,8 @@ export default function AuthenticatedApp() {
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
+            onOpenSeriesDate={handleOpenSeriesDate}
+            onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}
             onChat={handleEventChat}
             onConfirmQuote={(ev) => inItemBand(ev.band_id, "confirm this quote", () => handleConfirmQuote(ev))}
             onRevertQuote={(ev) => inItemBand(ev.band_id, "change this quote", () => handleRevertQuote(ev))}

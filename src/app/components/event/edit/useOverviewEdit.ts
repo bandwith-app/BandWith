@@ -46,7 +46,7 @@ export function useOverviewEdit(opts: {
   const done = useCallback(
     (offline?: boolean) => {
       haptic.confirm();
-      onToast?.(offline ? t('Saved offline • Will sync when connected') : t('Event updated!'), offline ? 'info' : 'success');
+      onToast?.(offline ? t('Saved offline · Will sync when connected') : t('Event updated!'), offline ? 'info' : 'success');
       onSaved?.();
     },
     [onToast, onSaved, t],

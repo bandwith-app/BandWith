@@ -360,7 +360,7 @@ const music: AreaText = {
           title: "Le haut se replie pendant la lecture",
           items: [
             "Fais défiler le morceau vers le bas et le haut du lecteur (le titre, les onglets des vues, la tonalité et **Mes notes**) se replie en une seule ligne qui garde le titre, les boutons de taille du texte et X, pour laisser la place aux paroles.",
-            "Remonte, reviens au début du morceau, ou touche le titre ou ▾ (**Afficher les commandes**) pour tout retrouver.",
+            "Remonte, reviens au début du morceau, ou touche le titre ou :down: (**Afficher les commandes**) pour tout retrouver.",
           ],
         },
         {
@@ -1140,7 +1140,7 @@ const music: AreaText = {
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
             "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, touche **Ajouter morceaux**.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
-            "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche ⇄ sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
+            "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
             "Touche **Enregistrer la setlist**.",
           ],
@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Les sets fonctionnent de la même façon dans le Répertoire, le formulaire du concert et l’aperçu du concert : chaque set est un bloc avec son propre **Ajouter des morceaux au Set …**, et **Nouveau set** sous le dernier crée le set suivant.",
-            "Pour déplacer un morceau vers un autre set, touche ⇄ sur sa ligne et choisis le set, ou **Nouveau set** pour lui donner son propre set à la fin. L’ajouter depuis **Ajouter des morceaux au Set …** d’un autre set le déplace aussi : les morceaux d’un autre set affichent **Dans le Set …**, puis, une fois cochés, **Quitte le Set …**.",
+            "Pour déplacer un morceau vers un autre set, touche :move: sur sa ligne et choisis le set, ou **Nouveau set** pour lui donner son propre set à la fin. L’ajouter depuis **Ajouter des morceaux au Set …** d’un autre set le déplace aussi : les morceaux d’un autre set affichent **Dans le Set …**, puis, une fois cochés, **Quitte le Set …**.",
             "Le bouton ••• d’un set le monte, le descend ou le retire. Les sets sont numérotés dans l’ordre ; un set sans morceaux n’est pas enregistré.",
             "Chaque setlist du Répertoire est une setlist enregistrée. Un concert les propose sous **Partir d'une setlist enregistrée** (**Remplacer par une setlist enregistrée** quand le concert a déjà des morceaux) : d’abord celles créées dans le Répertoire, puis **D'autres concerts**.",
             "Quand tu charges une setlist enregistrée dans un concert, le concert reçoit sa propre copie, nommée d’après le concert (par exemple « Setlist Rooftop Session »). Changer ensuite la setlist du concert ne change pas celle que tu as chargée.",
@@ -1253,7 +1253,7 @@ const music: AreaText = {
           items: [
             "Ouvre un concert à venir. La section **SETLIST** de l’aperçu en montre un extrait : le nombre de morceaux à côté du titre et les premiers morceaux (avec des sets, le nom de chaque set, son nombre de morceaux et ses premiers morceaux).",
             "Touche **MODIFIER** à côté de **SETLIST**. La setlist s’ouvre dans une feuille.",
-            "Pour déplacer un morceau dans son set, appuie longuement dessus et fais-le glisser. Au clavier, place le focus sur sa poignée et utilise les flèches haut et bas. Pour le passer dans un autre set, touche ⇄ sur sa ligne et choisis le set.",
+            "Pour déplacer un morceau dans son set, appuie longuement dessus et fais-le glisser. Au clavier, place le focus sur sa poignée et utilise les flèches haut et bas. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set.",
             "Pour retirer un morceau, touche son X (**Retirer le morceau**).",
             "Pour ajouter des morceaux, touche **Ajouter morceaux** sous le set (**Ajouter des morceaux au Set …** quand il y en a plusieurs). Coche les morceaux, puis touche **Ajouter … morceaux**. Les morceaux déjà dans ce set affichent **Dans le set** ; ceux d’un autre set affichent **Dans le Set …** et viennent ici quand tu les coches.",
             "Pour un autre set, touche **Nouveau set** sous le dernier. Le bouton ••• d’un set propose **Monter le set**, **Descendre le set** et **Retirer le set**.",

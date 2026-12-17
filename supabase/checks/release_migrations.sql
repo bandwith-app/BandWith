@@ -84,10 +84,15 @@
 -- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
+-- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
 -- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
 -- and of its "all upcoming nights" RPC, and events.series_id),
+-- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
+-- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
+-- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
 -- 255 (audit 12-15 D-20: the band's shared files; a line of its rename trigger, and the table),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 172 (live before this release), 173 and 170
@@ -258,6 +263,8 @@ marker(m, f, txt) AS (VALUES
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
+  ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
+  ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('255', 'bw_trg_touch_band_file', 'NEW.ref := OLD.ref;'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
@@ -325,8 +332,10 @@ source(m, pr) AS (VALUES
   ('244', '#569'),
   ('245', '#606'),
   ('246', '#600'),
+  ('247', '#623'),
   ('248', '#644'),
   ('250', '#615'),
+  ('254', '#637'),
   ('255', '#647'),
   ('257', '#641')
 ),
@@ -604,6 +613,10 @@ FROM (VALUES
   ('246', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_my_quote_reminders')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_date_reminders' AND c = 'acked_at'),
           'function bw_my_quote_reminders, table quote_date_reminders'),
+  -- 247 (ux-gigs 12-15): a gig's estimated guests and performance duration.
+  ('247', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'estimated_guests')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'performance_minutes'),
+          'columns events.estimated_guests, events.performance_minutes'),
   -- 248 (owner L2): the busy days and the free counts that read them.
   ('248', EXISTS (SELECT 1 FROM col WHERE t = 'member_busy_days' AND c = 'day'),
           'table member_busy_days'),
@@ -612,6 +625,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
           'function bw_create_gig_series, column events.series_id, table gig_series_members'),
+  -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
+  ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
+          'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks'),
   -- 255 (audit 12-15 D-20): the band's shared files.
   ('255', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_touch_band_file')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'band_files' AND c = 'ref'),

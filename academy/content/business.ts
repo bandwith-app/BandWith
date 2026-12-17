@@ -44,6 +44,7 @@ const business: AreaModule = {
         },
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
+        { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
         { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with :x: and choose **Save draft**. See [[quote-drafts]]." },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
@@ -344,7 +345,7 @@ const business: AreaModule = {
             'Tap **Preview & send**, check the PDF, then tap **Send to client**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
-        { type: 'p', text: 'The share screen confirms with "Email sent to {email}". If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
+        { type: 'p', text: 'Once the email has gone, the share screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
         { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },
@@ -612,7 +613,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Edit',
           items: [
-            'Open the quote and tap **Edit quote** (or **Options** → **Edit quote** on its calendar event).',
+            'Open the quote and tap **Edit quote** (or **Options** › **Edit quote** on its calendar event).',
             'Open the sections you need: **Client & occasion**, **Date & venue**, **Lineup & extra sets**, **Pricing, logistics & billing**, **Proposal options & terms**.',
             'Tap **Save**, or **Save & share** to send it right away.',
           ],

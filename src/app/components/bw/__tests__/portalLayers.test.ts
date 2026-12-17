@@ -26,6 +26,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/MapsLink.tsx': 'dialog',
   '/src/app/components/academy/AcademySheet.tsx': 'dialog',
   '/src/app/components/legal/LegalSheet.tsx': 'dialog',
+  // 250: the residency form over the gig wizard.
+  '/src/app/components/residency/ResidencyEntry.tsx': 'dialog',
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").

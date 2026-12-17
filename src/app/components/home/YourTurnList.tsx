@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, FileText, Lock, Music, Poll, Users, Wallet } from '@/app/components/icons';
+import { Calendar, FileText, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { useT, dateName } from '@/lib/i18n';
@@ -30,6 +30,8 @@ export interface YourTurnHandlers {
   onOpenQuote?: (quoteId: string) => void;
   /** 246: "Got it" on a confirmed date (members). */
   onAckDate?: (quoteId: string) => void;
+  /** A series ending in two weeks: 3 more months (admins, owner request Dec 15). */
+  onExtendSeries?: (eventId: string) => void;
   /** 250: open a residency's page (to extend it). */
   onOpenResidency?: (seriesId: string) => void;
 }
@@ -186,6 +188,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         tone: 'rehearsal',
         action: t('Build poll'),
         onAction: () => h.onBuildPoll(item.pollId),
+      };
+    case 'seriesEnds':
+      // Owner request Dec 15: two weeks before a series ends, admins extend it.
+      return {
+        icon: <Repeat />,
+        title: t('This series ends {date}', { date: shortDate(item.lastDate) }),
+        meta: item.title,
+        tone: 'rehearsal',
+        action: h.onExtendSeries ? t('Extend') : t('Open', { context: 'verb' }),
+        onAction: () => (h.onExtendSeries ? h.onExtendSeries(item.eventId) : h.onOpenEvent(item.eventId)),
       };
     case 'lineup':
       return {

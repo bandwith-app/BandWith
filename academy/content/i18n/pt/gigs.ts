@@ -348,8 +348,8 @@ const gigs: AreaText = {
           items: [
             "Para um show nos próximos sete dias com cidade definida, o assistente mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
-            "**Convidados estimados**: use os botões de menos e mais (de 10 em 10) ou os atalhos 50, 100, 150, 200 e **300+**.",
-            "**Duração da apresentação**: de 15 minutos a 6 horas.",
+            "**Convidados estimados**: digite um número ou toque em 50, 100, 150, 200 ou 300. Cada músico vê isso no show, em **NOTAS**.",
+            "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
           ],
         },
         {
@@ -454,7 +454,7 @@ const gigs: AreaText = {
           type: "list",
           title: "O que cada parte muda",
           items: [
-            "**Título, data e horários** (**Opções** → **Editar título, data e horários**, ou um quadro de horário): título, tipo de evento, data, horário de início e fim, montagem e passagem de som.",
+            "**Título, data e horários** (**Opções** › **Editar título, data e horários**, ou um quadro de horário): título, tipo de evento, data, horário de início e fim, montagem e passagem de som.",
             "**Local e endereço** (o lápis ao lado do local, ou o local quando aparece como **A def.**): nome do local, endereço, cidade e **Ambiente**.",
             "**Formação** (**EDITAR** ao lado de **FORMAÇÃO**, ou **ADICIONAR MÚSICO**): uma **Formação padrão** ou quem toca, e os cachês. O lápis no cartão do cachê (**Editar cachê**): os cachês, **Cachê a definir** e o extra da banda.",
             "**TAREFAS** e **CLIENTE E NOTAS**: **EDITAR** para adicionar, renomear ou excluir tarefas (ou **Carregar uma lista de tarefas**), e para mudar o cliente e as **Notas para a banda**.",
@@ -1412,6 +1412,59 @@ const gigs: AreaText = {
         { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto." },
         { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
+      ],
+    },
+    {
+      id: "gig-residency",
+      title: "Crie uma residência",
+      summary: "O mesmo local toda semana: todas as noites de uma vez, um só convite para a formação, um só cartão no calendário.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["residência", "residency", "toda sexta", "show semanal", "show recorrente", "banda da casa", "local fixo"],
+      related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
+      body: [
+        { type: "p", text: "Uma residência é uma série de shows no mesmo local nos mesmos dias, por exemplo toda sexta e sábado no Blue Note de 19 de dezembro a 28 de março. Cada noite é um show de verdade, com a sua formação, o seu setlist e o seu pagamento: você pode mudar uma noite sem mexer nas outras." },
+        {
+          type: "steps",
+          title: "Crie uma residência (admins)",
+          items: [
+            "Comece um show novo ([[create-a-gig]]) e escolha **Residência** no topo do primeiro passo (**Uma noite** é um show avulso).",
+            "Busque o **Local**, escolha os dias (por exemplo sexta e sábado) e defina o horário de início e de fim.",
+            "A primeira noite começa hoje; mude **De** se precisar. Depois escolha quando termina: **Uma última data** ou **Um número de noites**.",
+            "A formação começa pela habitual da banda, como num novo gig; marque quem toca e confira o cachê por noite de cada músico. Os admins também podem indicar quanto o local paga por noite.",
+            "Confira o resumo, por exemplo “29 noites · toda sex e sáb · 19 dez – 27 mar · Blue Note”, e toque no botão que cria todas as noites.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "Criar uma residência precisa de conexão com a internet. Offline, o formulário guarda o que você digitou: tente de novo quando voltar a ficar online." },
+        {
+          type: "list",
+          title: "O que a banda vê",
+          items: [
+            "Cada músico da formação recebe um só convite para todas as noites, só com o próprio cachê.",
+            "Responde uma vez: **Estou em todas as noites**, ou **Algumas noites não posso** para marcar as que não pode. Nessas noites os admins veem como encontrar um substituto, como em qualquer show ([[find-a-deputy]]).",
+            "A lista do calendário mostra a residência como um só cartão: “Residência”, os dias (sex e sáb) com o ícone de repetição, a próxima noite e as duas seguintes. O Início mostra só a próxima noite. Uma noite que precisa de atenção (alguém fora, ainda sem substituto) aparece à parte. Cada noite tem o ícone de repetição no calendário.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Mude a residência (admins)",
+          items: [
+            "Toque no cartão da residência na lista do calendário, ou em **Parte de uma residência: ver todas as noites** em qualquer uma das noites.",
+            "**Editar todas as próximas noites** muda o horário, a formação ou os cachês. Antes de salvar, diz quantas noites mudam e quantas, editadas à parte, mantêm os próprios valores.",
+            "**Cancelar** ao lado de uma noite cancela só ela. **Encerrar antes** cancela as noites depois da última tocada e mantém as passadas. **Prolongar** adiciona noites com os mesmos dias, horário e formação.",
+            "Cada músico envolvido recebe um só aviso pela mudança, não um por noite.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dinheiro (só admins)",
+          items: [
+            "A página da residência mostra, mês a mês, quanto o local paga e quantas noites estão pagas.",
+            "Toque em **Marcar pago** numa noite, ou marque o mês inteiro como pago: vale para as noites tocadas e ainda não pagas.",
+            "A partir de duas semanas antes da última noite, “Sua vez” no Início pergunta se você quer prolongar.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Os membros veem só o próprio cachê e a logística. Quanto o local paga e quem foi pago ficam com os admins." },
       ],
     },
     {
