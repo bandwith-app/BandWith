@@ -33,7 +33,7 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   await openRepertoire(app);
   // The song page's button (the list's play button is on phones only).
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+  await songPage(app).getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
   await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
 
   const player = app.page.getByRole('region', { name: app.t('Now playing') });

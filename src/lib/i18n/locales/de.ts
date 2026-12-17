@@ -4444,7 +4444,6 @@ const dict: Dictionary = {
   "Only band admins can do this.": "Das können nur Admins der Band.",
   "Reload": "Neu laden",
   "The songs stay in your library.": "Die Songs bleiben in deiner Bibliothek.",
-  "These lyrics can’t be shown. Check their format in Edit song.": "Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Song ändern“.",
   "These lyrics can’t be shown. Check their format in Edit lyrics & chords.": "Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Text & Akkorde bearbeiten“.",
   "These upcoming gigs lose their setlist: {gigs}.": "Diese kommenden Gigs verlieren ihre Setlist: {gigs}.",
   "This can’t be undone.": "Das lässt sich nicht rückgängig machen.",
