@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
 import { lineupNames } from '@/lib/services/lineupNames';
-import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
+import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isPayoutFlaggedMissing, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
@@ -290,7 +290,9 @@ export function useEventMembers({
         setMarkError(
           upErr && isTooEarlyToClose(upErr)
             ? t('A payout can be closed 30 days after it was sent.')
-            : t('Could not save. Check your connection and try again.'),
+            : upErr && isPayoutFlaggedMissing(upErr)
+              ? t('The musician says this payout hasn’t arrived. Send it again before you close it.')
+              : t('Could not save. Check your connection and try again.'),
         );
         return false;
       }

@@ -28,7 +28,7 @@
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
--- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260.
+-- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -101,12 +101,16 @@ FROM (VALUES
   -- 192 rewrites 194's notice writer and push claim: it rechecks who may still read (194 → 192, hard).
   ('bw_claim_chat_push_only', '192', '194', 'AND coalesce(public.bw_chat_scope_ok_for((SELECT m3.chat_id FROM messages m3 WHERE m3.id = p_message_id), u), false)'),
   ('bw_write_chat_notices', '192', '194', 'AND coalesce(public.bw_chat_scope_ok_for(v_chat, r.user_id), false)'),
-  -- 248's free slots (178's hold rule plus the days members marked busy) is
-  -- the final one. 195 redefines it from 095 only when the live body doesn't
-  -- read skip_dates yet, so after 178 it is skipped; 248 starts from 178's
-  -- body: 178 before 195 and 248, else an older body (no holds, no busy days)
-  -- would be live.
-  ('bw_band_free_slots', '248', '178, 195', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
+  -- 261's free slots (248's: 178's hold rule plus the days members marked busy,
+  -- and the night before a marked day) is the final one. 195 redefines it from
+  -- 095 only when the live body doesn't read skip_dates yet, so after 178 it is
+  -- skipped; 248 starts from 178's body and 261 from 248's: 178 before 195, 248
+  -- and 261, else an older body (no holds, no busy days) would be live.
+  ('bw_band_free_slots', '261', '178, 195, 248', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day - 1 BETWEEN p_from AND p_to'),
+  -- 261 re-creates 221's close (a flagged payout is refused) and 168's confirm
+  -- (the gig takes the accepted quote's price); 168 is live since before the release.
+  ('bw_close_unconfirmed_payout', '261', '221', 'USING ERRCODE = ''BW223'';'),
+  ('bw_quote_confirm_gig', '261', '168', 'FROM public.quotes q'),
   -- 187 rewrites 105's outcome (on main, live): the quote is locked before its
   -- link, and the gig is found through bw_quote_gig_id.
   ('bw_quote_link_set_outcome', '187', '105', 'WHERE e.id = public.bw_quote_gig_id(p_quote_id)'),
@@ -137,8 +141,9 @@ FROM (VALUES
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),
   -- 245 adds a six-argument respond with p_option from 187's body and keeps 187's five-argument
-  -- one as its wrapper (187 → 245, hard: its guard raises without 187). Both name p_option, 187 never.
-  ('bw_quote_link_respond', '245', '183, 187', 'p_option'),
+  -- one as its wrapper (187 → 245, hard: its guard raises without 187). 261 re-creates both from
+  -- 245's (245 → 261, hard): the six-argument one checks the stored option, and both say so in a line.
+  ('bw_quote_link_respond', '261', '183, 187, 245', '261: the six-argument respond checks the stored option.'),
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),
