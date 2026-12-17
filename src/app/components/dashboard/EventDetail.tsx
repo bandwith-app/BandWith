@@ -100,7 +100,7 @@ import { clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
-import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePackSongs } from '@/lib/livePackStore';
+import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
@@ -533,13 +533,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     eventTitle: event.title,
     onSaved: (songs, savedId) => {
       setSetlistSongs(songs as typeof setlistSongs);
+      // The new songs kept at once; a song added is completed right after (its notes, files and
+      // band notes), not left partial until the next full refresh (Mirage, 12-16).
       if (currentUserId && savedId === event.setlistId)
-        void savePackSongs({
+        void packOpenedEvent({
           userId: currentUserId,
           event: packRow,
           occurrenceDate: occurrenceDate(event.date) ?? undefined,
           songs: songs as LiveSong[],
-          partial: !isFlagOn('live_pack'),
+          livePackOn: isFlagOn('live_pack'),
+          fullDue: false,
+          allowFiles: !!event.eventId && packAllowed(readChoice(currentUserId), event.eventId),
         }).catch(() => undefined);
       // A new setlist was linked to the gig (a rehearsal's first focus songs): the events
       // list picks up its id, and the new id fetches it. Reloading now would read the

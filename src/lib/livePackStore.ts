@@ -599,8 +599,13 @@ export async function packOpenedEvent(args: {
   const basics = packEventFrom(event);
   const prev = basics.band_id && basics.id ? await readPack(userId, basics.band_id, basics.id) : null;
   const held = !!prev && prev.setlistId === basics.setlist_id && songsKey(prev.songs) === songsKey(songs);
-  await savePackSongs({ userId, event, occurrenceDate, songs, partial: partial || !held });
-  if (args.fullDue) await refreshPack({ userId, event, occurrenceDate, songs, withFiles: livePackOn && args.allowFiles, partial });
+  const saved = await savePackSongs({ userId, event, occurrenceDate, songs, partial: partial || !held });
+  // Switched on and partial (songs not held yet, or left partial before): completed now, not at
+  // the next full refresh in 5 minutes. A setlist edited while the pack was held (Mirage, 12-16)
+  // left it partial for good: the member's row never counted as ready after the reminder.
+  // (refreshPack joins one already running for this event.)
+  const due = args.fullDue || (livePackOn && !!saved?.partial);
+  if (due) await refreshPack({ userId, event, occurrenceDate, songs, withFiles: livePackOn && args.allowFiles, partial });
 }
 
 // ── ahead of time ─────────────────────────────────────────────────────────

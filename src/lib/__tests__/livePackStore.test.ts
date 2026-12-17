@@ -456,6 +456,33 @@ describe('packOpenedEvent', () => {
     expect(status.reported.filter((r) => !r.endsWith(':partial'))).toHaveLength(1);
   });
 
+  // Mirage 12-16: the setlist changed while the pack was held (songs added), inside the 5 minutes
+  // between full refreshes (fullDue false). The songs were kept, partial, and nothing completed
+  // them: the member's row read partial for good, never counted as ready after the reminder.
+  it('on: songs not held yet are completed at once, even between full refreshes', async () => {
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    await refreshPack({ userId: me, event: gig() });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    await packOpenedEvent(openArgs(true, { fullDue: false }));
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(status.reported[status.reported.length - 1].endsWith(':partial')).toBe(false);
+  });
+
+  it('on: a pack left partial before is completed on the next open, between full refreshes too', async () => {
+    await packOpenedEvent(openArgs(false));
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
+    await packOpenedEvent(openArgs(true, { fullDue: false }));
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+  });
+
+  it('off: still partial, nothing new fetched between full refreshes', async () => {
+    await packOpenedEvent(openArgs(false, { fullDue: false }));
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
+  });
+
   it('an empty setlist drops the pack, switch on or off', async () => {
     await packOpenedEvent(openArgs(true));
     await packOpenedEvent(openArgs(false, { songs: [] }));
@@ -641,6 +668,8 @@ describe('round 5 (review #273)', () => {
   });
 
   it('an uncached open with the switch on: the songs-only copy is partial until the full pack loads', async () => {
+    // (Since 12-17 the full pack loads at once after it: here my notes can't be read, so it stays partial.)
+    answers.song_personal_notes = () => ({ data: null, error: { message: 'no answer' } });
     await packOpenedEvent({ userId: me, event: gig(), songs, livePackOn: true, fullDue: false, allowFiles: true });
     const p = await readPack(me, 'b1', 'e1');
     expect(p?.partial).toBe(true);
@@ -648,6 +677,7 @@ describe('round 5 (review #273)', () => {
     await tick();
     expect(status.reported.every((r) => r.endsWith(':partial'))).toBe(true);
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    answers.song_personal_notes = () => ({ data: [], error: null });
     await packOpenedEvent({ userId: me, event: gig(), songs, livePackOn: true, fullDue: true, allowFiles: true });
     expect((await readPack(me, 'b1', 'e1'))?.partial).toBeUndefined();
   });
@@ -717,10 +747,14 @@ describe('round 6 (review #273)', () => {
     await refreshPack({ userId: me, event: gig() });
     expect((await readPack(me, 'b1', 'e1'))?.partial).toBeUndefined();
     const newSongs = [{ id: 'ss9', songId: 'song9', setNumber: 1, title: 'Hudson Line' }];
+    // (Since 12-17 the full pack loads at once after it: here my notes can't be read, so it stays partial.)
+    answers.song_personal_notes = () => ({ data: null, error: { message: 'no answer' } });
     await packOpenedEvent({ userId: me, event: gig({ setlist_id: 's2' }), songs: newSongs, livePackOn: true, fullDue: false, allowFiles: true });
     expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
     // Same setlist, songs changed (one added): partial too.
+    answers.song_personal_notes = () => ({ data: [], error: null });
     await refreshPack({ userId: me, event: gig() });
+    answers.song_personal_notes = () => ({ data: null, error: { message: 'no answer' } });
     await packOpenedEvent({ userId: me, event: gig(), songs: [...songs, newSongs[0]], livePackOn: true, fullDue: false, allowFiles: true });
     expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
   });
