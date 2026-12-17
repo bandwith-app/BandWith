@@ -3121,7 +3121,7 @@ const dict: Dictionary = {
   "Folk|genre": "Folk",
   "Latin": "Latina",
   "World": "World",
-  "New entity · Start a band or project": "Nova entidade · Crie uma banda ou projeto",
+  "Start another band": "Crie outra banda",
   "1 member": "1 membro",
   "e.g. The Jazz Collective": "ex.: The Jazz Collective",
   "Tell us about your band…": "Conte sobre sua banda…",
