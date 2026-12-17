@@ -1065,6 +1065,48 @@ export const saveSongLyricsIfUnchanged = async (
   return { error: (error as unknown as Error) ?? null };
 };
 
+/** JSON with its keys sorted at every level: jsonb gives keys back in its own order. */
+const stableJson = (v: unknown): string =>
+  JSON.stringify(v ?? null, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x,
+  );
+
+/**
+ * Saves a song's changes only if its chord chart (and its lyrics, when
+ * given) are still the ones the sheet opened with (chord analyzer, 12-15).
+ * songs has no version column for the chart, so: read the chart, the lyrics
+ * and updated_at; compare; then one update on that updated_at
+ * (update_songs_updated_at bumps it on every save), so a save that lands in
+ * between matches no row. stale: someone changed the song; reload it.
+ */
+export const saveSongIfChartUnchanged = async (
+  songId: string,
+  changes: SongChanges,
+  base: { chart: unknown; lyrics?: string | null },
+): Promise<{ error: Error | null; stale?: true }> => {
+  const read = async () => {
+    const { data, error } = await supabase.from('songs').select('chord_chart, lyrics, updated_at').eq('id', songId).single();
+    const row = (data ?? null) as { chord_chart?: unknown; lyrics?: string | null; updated_at?: string | null } | null;
+    return { error: error as unknown as Error | null, row };
+  };
+  const same = (row: { chord_chart?: unknown; lyrics?: string | null } | null) =>
+    !!row && stableJson(row.chord_chart) === stableJson(base.chart) && (base.lyrics === undefined || (row.lyrics ?? null) === base.lyrics);
+  const now = await read();
+  if (now.error) return { error: now.error };
+  if (!same(now.row)) return { error: null, stale: true };
+  const at = now.row?.updated_at ?? null;
+  const write = supabase.from('songs').update(changes).eq('id', songId);
+  const { data: written, error } = await (at ? write.eq('updated_at', at) : write.is('updated_at', null)).select('id');
+  if (error) return { error: error as unknown as Error };
+  if (Array.isArray(written) && written.length > 0) return { error: null };
+  const latest = await read();
+  if (latest.error) return { error: latest.error };
+  if (same(latest.row) && (latest.row?.updated_at ?? null) === at) {
+    return { error: permissionError('The chord chart could not be saved. You may not have permission.') };
+  }
+  return { error: null, stale: true };
+};
+
 /** Columns bw_save_song_lyrics (189) writes with the lyrics. */
 const LYRICS_RPC_FIELDS = new Set([
   'title', 'artist', 'genre', 'audio_url', 'chart_url', 'youtube_url', 'notes', 'bpm', 'key', 'duration_seconds', 'chord_chart',

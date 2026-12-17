@@ -32,7 +32,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins schedule.', 'Members answer.'] },
-    lead: 'Members propose, vote and answer each rehearsal. Deputies are asked for gigs, not rehearsals, so band rehearsals and polls stay with the band.',
+    lead: 'Members propose, vote and answer each rehearsal. Subs are asked for gigs, not rehearsals, so band rehearsals and polls stay with the band.',
     rows: [
       { what: 'Creates, edits and deletes rehearsals', admin: true, member: false, deputy: false },
       { what: 'Proposes a rehearsal to the admins', admin: { dash: 'Creates it' }, member: 'Once a week', deputy: false },

@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["cadastro", "cadastrar", "criar conta", "nova conta", "começar", "boas-vindas"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "A tela de boas-vindas é a primeira coisa que você vê. Ela oferece três caminhos: **Começar** (uma conta nova), **Entrar** (uma conta que você já tem) e **Tenho um código de convite** (uma banda convidou você)." },
-        { type: "shot", id: "basics-welcome", caption: "A tela de boas-vindas: Começar, Entrar e Tenho um código de convite." },
+        { type: "p", text: "A tela de boas-vindas é a primeira coisa que você vê. Ela oferece três caminhos: **Começar** (uma conta nova), **Entrar** (uma conta que você já tem) e **Entrar na minha banda (convite ou email)** (uma banda convidou você)." },
+        { type: "shot", id: "basics-welcome", caption: "A tela de boas-vindas: Começar, Entrar e Entrar na minha banda (convite ou email)." },
         {
           type: "steps",
           items: [
@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Não recebeu nada? Olhe a pasta de spam e toque em **Enviar um novo código**. O botão muda para **Novo código enviado** e o código anterior deixa de funcionar.",
           ],
         },
+        { type: "p", text: "Fechou o app antes de digitar o código? Entre com e-mail e senha como de costume: o app pede o código ali, e **Enviar um novo código** funciona na hora." },
         { type: "note", tone: "tip", text: "O e-mail também traz um link que confirma o endereço. Abra-o no dispositivo em que você se cadastrou: um link aberto em outro dispositivo não consegue concluir o cadastro ali." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Toque em **Continuar com Google** ou **Continuar com Apple** se foi assim que você se cadastrou.",
             "Se não, digite seu **E-mail** e sua **Senha**. Toque no botão do olho para **Mostrar senha** enquanto digita.",
             "Toque em **Entrar**.",
-            "Se o app perguntar **Ativar Face ID?** (ou impressão digital), toque em **Ativar Face ID** para entrar mais rápido da próxima vez, ou em **Agora não** (veja [[quick-sign-in]]).",
+            "Depois que você entrar, o app pode perguntar **Ativar Face ID?** (ou impressão digital): toque em **Ativar Face ID** para entrar mais rápido da próxima vez, ou em **Agora não** (veja [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Se o acesso rápido estiver ativado neste dispositivo, um botão grande **Usar Face ID** (ou impressão digital) aparece abaixo de **Entrar**: toque nele em vez de digitar a senha." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Quando não dá para entrar",
           items: [
             "**Digite seu e-mail e senha**: um dos dois campos está vazio.",
-            "Senha errada: toque em **Esqueceu a senha?** abaixo do campo de senha (veja [[forgot-password]]).",
+            "**E-mail ou senha incorretos.**: confira os dois. Você se cadastrou com Google ou Apple? Essa conta não tem senha: use **Continuar com Google** ou **Continuar com Apple**. Ou toque em **Esqueceu a senha?** abaixo do campo de senha (veja [[forgot-password]]).",
+            "E-mail ainda não confirmado: o app mostra **Confira seu e-mail** e pede o código de 6 dígitos que enviamos. Digite-o, ou toque em **Enviar um novo código** (veja [[confirm-your-email]]).",
             "Um login com Google ou Apple cancelado, ou um link de e-mail expirado, diz o que deu errado: no app na tela de login, na web numa tela própria com **Voltar ao login**. Tente de novo.",
             "**Não foi possível carregar suas bandas**: você entrou, mas o app não conseguiu carregar suas bandas (sem conexão, erro no servidor, app desatualizado). Suas bandas estão seguras. Toque em **Tentar de novo** ou atualize o BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Na tela de login, toque em **Esqueceu a senha?**.",
-            "Em **Redefinir senha**, digite o **E-mail** do seu cadastro e toque em **Enviar link**.",
-            "Abra o e-mail e toque no link. Ele vale por uma hora.",
+            "Em **Redefinir senha**, confira o **E-mail** (o que você digitou na tela de login já está lá) e toque em **Enviar link**.",
+            "Abra o e-mail no mesmo celular, tablet ou computador e toque no link. Ele vale por uma hora.",
             "O app abre em **Defina uma nova senha**. Digite uma **Nova senha** com pelo menos 8 caracteres e repita em **Confirme a nova senha**.",
             "Toque em **Salvar nova senha**. Em **Senha atualizada**, toque em **Continuar**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["face id", "touch id", "impressão digital", "biometria", "acesso rápido", "digital"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "O acesso rápido é oferecido na tela de login quando você entra com e-mail e senha. Ele guarda um token de acesso no armazenamento seguro do celular (Keychain ou Keystore), nunca a sua senha." },
+        { type: "p", text: "O acesso rápido é oferecido logo depois que você entra com e-mail e senha, nunca antes de a senha ser verificada. Ele guarda um token de acesso no armazenamento seguro do celular (Keychain ou Keystore), nunca a sua senha." },
         {
           type: "steps",
           items: [
             "Na tela de login, digite seu e-mail e sua senha e toque em **Entrar**.",
-            "Quando **Acesso mais rápido** perguntar **Ativar Face ID?** (ou **Ativar Impressão digital?**), toque em **Ativar Face ID**.",
+            "Depois que você entrar, o **Acesso mais rápido** pergunta **Ativar Face ID?** (ou **Ativar Impressão digital?**): toque em **Ativar Face ID**.",
             "Na próxima vez, toque em **Usar Face ID** na tela de login.",
           ],
         },
@@ -341,7 +343,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o link do convite no e-mail que o admin da banda enviou. Ou, na tela de boas-vindas, toque em **Tenho um código de convite**, cole o código em **Código ou link de convite** e toque em **Entrar**.",
+            "Abra o link do convite no e-mail que o admin da banda enviou. Ou, na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)**, cole o código em **Código ou link de convite** e toque em **Entrar**.",
             "Aguarde **Verificando o código…**. O convite mostra **Você foi convidado**, a banda, os membros e os shows deste ano, e quem convidou você e com qual função.",
             "Toque em **Aceitar e continuar**. Para recusar, toque em **Recusar convite**.",
             "Em **Entrar na banda**, cadastre-se com Google, Apple ou com e-mail e senha. Se o endereço já tiver uma conta, digite a senha dela: o app faz o login.",
@@ -349,10 +351,10 @@ const basics: AreaText = {
             "Em **Você está entrando em**, toque em **Entrar** seguido do nome da banda. O app abre na banda.",
           ],
         },
-        { type: "note", tone: "tip", text: "Use o endereço para o qual o convite foi enviado. Um convite para outro endereço não pode ser aceito pela sua conta." },
+        { type: "note", tone: "tip", text: "Use o endereço para o qual o convite foi enviado. Entrou com outro endereço (o Hide My Email da Apple, por exemplo)? Pelo link do convite, peça para entrar com o endereço que você usa: os admins da banda recebem um **Pedido para entrar**, você vê **Aguardando a aprovação de um admin**, e entra assim que um deles tocar em **Aprovar**. Ou saia da conta e use o endereço convidado." },
         { type: "p", text: "Fez o cadastro sem o link? Em **O que traz você aqui?**, escolha **Entrar na minha banda** e toque em **Continuar**. Cole o código ou o link em **Código ou link de convite** e toque em **Entrar na banda**. Ainda sem convite: toque em **Pedir ao líder** para mandar seu e-mail e depois em **Verificar de novo** quando ele tiver convidado você." },
         { type: "note", tone: "tip", text: "Você entra na banda assim que a conta estiver pronta. Se fechar o app antes da última tela, a banda já está lá quando abrir de novo." },
-        { type: "p", text: "Se não der para entrar (convite expirado, outro e-mail), o app fica na última tela e explica o motivo. O botão vira **Tentar de novo**." },
+        { type: "p", text: "Se não der para entrar (convite expirado, sem conexão), o app fica na última tela e explica o motivo. O botão vira **Tentar de novo**." },
         { type: "p", text: "Os admins podem compartilhar um código de convite em vez de um e-mail: em **Membros da banda**, o convite mostra **Copiar código** e **Compartilhar**. A pessoa instala o BandWith, se cadastra e cola o código." },
       ],
     },
@@ -368,7 +370,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela de boas-vindas, toque em **Tenho um código de convite** e depois em **Sem código? Buscar por e-mail**.",
+            "Na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)** e depois em **Sem código? Buscar por e-mail**.",
             "Em **Encontre seu convite**, digite o **E-mail** para o qual o convite foi enviado e toque em **Buscar convite**.",
             "Se o app mostrar **Convite encontrado**, toque em **Criar conta**, ou em **Já tenho uma conta** para entrar. Use esse mesmo endereço.",
             "Depois de entrar, o cartão do convite em **O que traz você aqui?** (ou na tela Início) mostra a banda: toque em **Entrar na banda** ([[accept-a-band-invite]]).",
@@ -432,9 +434,10 @@ const basics: AreaText = {
           title: "Criar outra banda",
           items: [
             "Abra **Trocar banda** e toque em **Nova banda**, ou no menu toque em **Nova banda** (“Toca em outro projeto?”).",
-            "Digite o **Nome da banda**, escolha um **Gênero** e, se quiser, adicione uma **Descrição** e um **Site (opcional)**.",
-            "Confira a linha abaixo do nome: o gênero, **1 membro** e o plano com que a banda começa, **Free**.",
+            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu.",
+            "Confira a linha abaixo do nome: a cidade, **1 membro** e o plano com que a banda começa, **Free**.",
             "Toque em **Criar banda**. Você é o admin da nova banda e o app passa para ela.",
+            "Se sua conta já tem tantas bandas Free quanto o plano permite, no lugar do formulário abre **Sem espaço para outra banda Free**.",
           ],
         },
         { type: "p", text: "Tudo o que você vê pertence à banda em que você está: a tela Início, as setlists, os membros e os recursos. O calendário pode mostrar todas as suas bandas ao mesmo tempo com o filtro de bandas ([[filter-the-calendar]])." },
@@ -542,7 +545,7 @@ const basics: AreaText = {
           head: ["Linha", "Quem vê", "O botão"],
           rows: [
             ["**Orçamento aceito – crie o show**", "Os admins, quando um cliente aceita um orçamento, até o show ser criado", "**Criar show** abre o orçamento"],
-            ["**Data confirmada**", "Os membros, quando um cliente aceita um orçamento: o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
+            ["**Data confirmada**", "Os membros, quando um cliente aceita um orçamento: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Responder** abre o show ou o ensaio"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
             ["**Pagamentos pendentes**", "Admins, depois que o cliente pagou tudo", "**Pagar** abre o cachê e os pagamentos do show"],
@@ -1399,8 +1402,8 @@ const basics: AreaText = {
     { q: "Eu me cadastrei, mas não consigo entrar.", a: "Uma conta nova pode precisar confirmar o endereço antes. Em **Confira seu e-mail**, digite o código de 6 dígitos do e-mail; ou abra o link desse e-mail no dispositivo em que você criou a conta e depois entre. Veja [[confirm-your-email]]." },
     { q: "O Face ID (ou a impressão digital) parou de funcionar.", a: "Entre uma vez com sua senha para reativar o acesso rápido. Isso acontece depois de uma troca de senha ou quando o acesso salvo expira. Veja [[quick-sign-in]]." },
     { q: "Por que o app pede Face ID toda vez que abre?", a: "É o bloqueio do app. Nos apps de celular e tablet, ele pede a verificação quando o app abre depois de ser fechado. Desative em **Ajustes e conta › Privacidade e conta › Bloqueio do app**. Veja [[app-lock]]." },
-    { q: "Como eu entro na minha banda?", a: "Abra o link do convite no e-mail que o admin da banda enviou, ou toque em **Tenho um código de convite** na tela de boas-vindas e cole o código. Veja [[join-with-an-invite]]." },
-    { q: "Não tenho um código de convite.", a: "Toque em **Tenho um código de convite** e depois em **Sem código? Buscar por e-mail**. Em seguida, crie sua conta ou entre com o endereço para o qual o convite foi enviado: o convite aparece ali. Veja [[find-my-invite-by-email]]." },
+    { q: "Como eu entro na minha banda?", a: "Abra o link do convite no e-mail que o admin da banda enviou, ou toque em **Entrar na minha banda (convite ou email)** na tela de boas-vindas e cole o código. Veja [[join-with-an-invite]]." },
+    { q: "Não tenho um código de convite.", a: "Toque em **Entrar na minha banda (convite ou email)** e depois em **Sem código? Buscar por e-mail**. Em seguida, crie sua conta ou entre com o endereço para o qual o convite foi enviado: o convite aparece ali. Veja [[find-my-invite-by-email]]." },
     { q: "Meu convite não foi encontrado ou expirou.", a: "Olhe a pasta de spam e confira o endereço que você digitou. Se ainda assim não aparecer, peça ao admin da banda para enviar de novo." },
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
     { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },

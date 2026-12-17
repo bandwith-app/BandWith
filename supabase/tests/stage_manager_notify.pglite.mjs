@@ -8,11 +8,16 @@
 // migration nobody is told and the "told" checks FAIL.
 //
 //   cd <dir with @electric-sql/pglite> && node stage_manager_notify.pglite.mjs <repo> [257-file]
+//   node stage_manager_notify.pglite.mjs <repo> [257-file] [259-file]
+//
+// 259 (audit 12-17, 01 #10): "already played" is by the band's today, not
+// UTC's. With /dev/null as the 259 file the "tonight" check FAILs.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/257_stage_manager_notify.sql`;
+const MIG259 = process.argv[4] ?? `${REPO}/supabase/migrations/259_band_today_former_members.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -92,6 +97,36 @@ ok((await lines(MAYA)).length === 1, 'a gig already played tells nobody');
 const grants = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_trg_stage_manager_notify()', 'EXECUTE') a,
   has_function_privilege('anon', 'public.bw_trg_stage_manager_notify()', 'EXECUTE') b`)).rows[0];
 ok(grants && !grants.a && !grants.b, 'the trigger function is not callable by authenticated or anon');
+
+// 259: tonight's gig, named in the evening. The session is put at UTC+14 and
+// the band at UTC-12 (on Supabase: UTC and New York), so the session's
+// current_date is after the band's today whatever the hour the suite runs.
+await db.exec(`
+CREATE TABLE public.bands (id uuid PRIMARY KEY, time_zone text);
+INSERT INTO public.bands VALUES ('${BAND}', 'Etc/GMT+12');
+CREATE FUNCTION public.bw_band_time_zone(p_band_id uuid) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT coalesce((SELECT time_zone FROM bands WHERE id = p_band_id), 'America/New_York') $f$;
+-- 259 also re-creates 258's and 250's functions (250's need the table for %ROWTYPE).
+CREATE TABLE public.gig_series (id uuid PRIMARY KEY, band_id uuid);
+`);
+try { await db.exec(readFileSync(MIG259, 'utf8')); ok(true, '259 runs'); } catch (e) { ok(false, `259 runs: ${e.message}`); }
+await db.exec(`SET TimeZone = 'Etc/GMT-14'`);
+{
+  const TONIGHT = id(8);
+  const YESTERDAY = id(9);
+  await db.exec(`INSERT INTO public.events VALUES
+    ('${TONIGHT}', '${BAND}', 'Tonight at the Blue Note', (now() AT TIME ZONE 'Etc/GMT+12')::date, (now() AT TIME ZONE 'Etc/GMT+12')::date, NULL),
+    ('${YESTERDAY}', '${BAND}', 'Last night', (now() AT TIME ZONE 'Etc/GMT+12')::date - 1, (now() AT TIME ZONE 'Etc/GMT+12')::date - 1, NULL)`);
+  const before259 = (await lines(LUCA)).length;
+  await as(ADMIN, `UPDATE public.events SET stage_manager_user_id = '${LUCA}' WHERE id = '${TONIGHT}'`);
+  ok((await lines(LUCA)).length === before259 + 1, '259: tonight\'s gig, named in the evening: the stage manager is told');
+  const afterTonight = (await lines(LUCA)).length;
+  await as(ADMIN, `UPDATE public.events SET stage_manager_user_id = '${LUCA}' WHERE id = '${YESTERDAY}'`);
+  ok((await lines(LUCA)).length === afterTonight, '259: the band\'s yesterday is still already played');
+}
+await db.exec(`RESET TimeZone`);
+const grants259 = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_trg_stage_manager_notify()', 'EXECUTE') a`)).rows[0];
+ok(grants259 && !grants259.a, '259: the trigger function is still not callable by clients');
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

@@ -185,6 +185,11 @@ interface OnboardingContextType extends OnboardingState {
   resetOnboarding: () => void;
   completeOnboarding: () => Promise<void>;
   /**
+   * UX audit E-14: an admin approved this account's join request (256), so
+   * the membership already exists: save the profile and finish, no accept.
+   */
+  finishApprovedJoin: () => Promise<void>;
+  /**
    * Joiner: accepts the invite as soon as the account exists, so closing the
    * app before the last screen doesn't leave the person outside the band.
    * Never throws; false when it didn't work (the last screen tries again and
@@ -628,6 +633,24 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   }, []);
 
   // Complete onboarding
+  const finishApprovedJoin = useCallback(async () => {
+    if (!user) return;
+    const duration = state.startedAt ? Math.round((Date.now() - state.startedAt.getTime()) / 1000) : 0;
+    if (state.profileData) {
+      await supabase
+        .from('profiles')
+        .update({
+          full_name: state.profileData.fullName,
+          instrument: state.profileData.instruments?.join(', '),
+          phone: state.profileData.phone,
+        })
+        .eq('id', user.id);
+    }
+    await updateOnboardingProgress(user.id, { completed_at: new Date().toISOString(), duration_seconds: duration });
+    await refreshProfile();
+    setState((prev) => ({ ...prev, isComplete: true }));
+  }, [user, state.startedAt, state.profileData, refreshProfile]);
+
   const completeOnboarding = useCallback(async () => {
     if (!user) return;
 
@@ -1020,6 +1043,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     goToStep,
     resetOnboarding,
     completeOnboarding,
+    finishApprovedJoin,
     joinEarly,
     saveBand,
     discardOnboardingBand,

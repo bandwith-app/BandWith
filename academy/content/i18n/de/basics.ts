@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["registrieren", "anmelden", "neues Konto", "Konto erstellen", "loslegen", "willkommen", "sign up"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "Der Willkommensbildschirm ist das Erste, was du siehst. Er bietet drei Wege: **Loslegen** (ein neues Konto), **Anmelden** (ein Konto, das du schon hast) und **Ich habe einen Einladungscode** (eine Band hat dich eingeladen)." },
-        { type: "shot", id: "basics-welcome", caption: "Der Willkommensbildschirm: Loslegen, Anmelden und Ich habe einen Einladungscode." },
+        { type: "p", text: "Der Willkommensbildschirm ist das Erste, was du siehst. Er bietet drei Wege: **Loslegen** (ein neues Konto), **Anmelden** (ein Konto, das du schon hast) und **Meiner Band beitreten (Einladung oder E-Mail)** (eine Band hat dich eingeladen)." },
+        { type: "shot", id: "basics-welcome", caption: "Der Willkommensbildschirm: Loslegen, Anmelden und Meiner Band beitreten (Einladung oder E-Mail)." },
         {
           type: "steps",
           items: [
@@ -64,6 +64,7 @@ const basics: AreaText = {
             "Keine E-Mail da? Schau im Spam-Ordner nach und tippe dann auf **Neuen Code senden**. Der Button wechselt zu **Neuer Code gesendet**, und der vorherige Code gilt nicht mehr.",
           ],
         },
+        { type: "p", text: "Die App geschlossen, bevor du den Code eingegeben hast? Melde dich wie gewohnt mit E-Mail und Passwort an: Die App fragt dort nach dem Code, und **Neuen Code senden** funktioniert sofort." },
         { type: "note", tone: "tip", text: "Die E-Mail enthält auch einen Link, der deine Adresse bestätigt. Öffne ihn auf dem Gerät, auf dem du dich registriert hast: Auf einem anderen Gerät lässt sich die Registrierung damit nicht abschließen." },
       ],
     },
@@ -83,7 +84,7 @@ const basics: AreaText = {
             "Tippe auf **Weiter mit Google** oder **Weiter mit Apple**, wenn du dich so registriert hast.",
             "Sonst gib deine **E-Mail** und dein **Passwort** ein. Mit dem Augen-Button kannst du beim Tippen **Passwort anzeigen**.",
             "Tippe auf **Anmelden**.",
-            "Fragt die App **Face ID aktivieren?** (oder Fingerabdruck), tippe auf **Face ID aktivieren**, um dich beim nächsten Mal schneller anzumelden, oder auf **Nicht jetzt** (siehe [[quick-sign-in]]).",
+            "Sobald du drin bist, fragt die App eventuell **Face ID aktivieren?** (oder Fingerabdruck): Tippe auf **Face ID aktivieren**, um dich beim nächsten Mal schneller anzumelden, oder auf **Nicht jetzt** (siehe [[quick-sign-in]]).",
           ],
         },
         { type: "p", text: "Ist die Schnellanmeldung auf diesem Gerät aktiv, steht unter **Anmelden** ein großer Button **Face ID verwenden** (oder Fingerabdruck): Tippe darauf, statt dein Passwort einzugeben." },
@@ -92,7 +93,8 @@ const basics: AreaText = {
           title: "Wenn die Anmeldung nicht klappt",
           items: [
             "**Bitte gib E-Mail und Passwort ein**: Eines der beiden Felder ist leer.",
-            "Falsches Passwort: Tippe unter dem Passwortfeld auf **Passwort vergessen?** (siehe [[forgot-password]]).",
+            "**E-Mail oder Passwort falsch.**: Prüfe beides. Hast du dich mit Google oder Apple registriert? Dieses Konto hat kein Passwort: Nutze **Weiter mit Google** oder **Weiter mit Apple**. Oder tippe unter dem Passwortfeld auf **Passwort vergessen?** (siehe [[forgot-password]]).",
+            "E-Mail noch nicht bestätigt: Die App zeigt **Sieh in dein Postfach** und fragt nach dem 6-stelligen Code, den wir dir gemailt haben. Gib ihn ein oder tippe auf **Neuen Code senden** (siehe [[confirm-your-email]]).",
             "Eine abgebrochene Google- oder Apple-Anmeldung oder ein abgelaufener E-Mail-Link sagt dir, was schiefging: in der App auf dem Anmeldebildschirm, im Web auf einem eigenen Bildschirm mit **Zurück zur Anmeldung**. Versuch es einfach noch mal.",
             "**Deine Bands können nicht geladen werden**: Du bist angemeldet, aber die App konnte deine Bands nicht laden (keine Verbindung, Serverfehler, veraltete App). Deine Bands sind sicher. Tippe auf **Erneut versuchen** oder aktualisiere BandWith.",
           ],
@@ -115,8 +117,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe auf dem Anmeldebildschirm auf **Passwort vergessen?**.",
-            "Gib bei **Passwort zurücksetzen** die **E-Mail** ein, mit der du dich registriert hast, und tippe auf **Link senden**.",
-            "Öffne die E-Mail und tippe auf den Link. Er gilt eine Stunde lang.",
+            "Prüfe bei **Passwort zurücksetzen** die **E-Mail** (die vom Anmeldebildschirm steht schon da) und tippe auf **Link senden**.",
+            "Öffne die E-Mail auf demselben Handy, Tablet oder Computer und tippe auf den Link. Er gilt eine Stunde lang.",
             "Die App öffnet **Neues Passwort festlegen**. Gib ein **Neues Passwort** mit mindestens 8 Zeichen ein und wiederhole es bei **Neues Passwort bestätigen**.",
             "Tippe auf **Neues Passwort speichern**. Tippe bei **Passwort aktualisiert** auf **Weiter**.",
           ],
@@ -136,12 +138,12 @@ const basics: AreaText = {
       keywords: ["Face ID", "Touch ID", "Fingerabdruck", "biometrisch", "Schnellanmeldung", "schneller anmelden"],
       related: ["sign-in", "app-lock", "forgot-password"],
       body: [
-        { type: "p", text: "Die Schnellanmeldung wird dir auf dem Anmeldebildschirm angeboten, wenn du dich mit E-Mail und Passwort anmeldest. Sie legt ein Anmelde-Token im sicheren Speicher des Handys ab (Schlüsselbund oder Keystore), niemals dein Passwort." },
+        { type: "p", text: "Die Schnellanmeldung wird dir direkt nach der Anmeldung mit E-Mail und Passwort angeboten, nie bevor das Passwort geprüft wurde. Sie legt ein Anmelde-Token im sicheren Speicher des Handys ab (Schlüsselbund oder Keystore), niemals dein Passwort." },
         {
           type: "steps",
           items: [
             "Gib auf dem Anmeldebildschirm E-Mail und Passwort ein und tippe auf **Anmelden**.",
-            "Fragt **Schneller anmelden** nach **Face ID aktivieren?** (oder **Fingerabdruck aktivieren?**), tippe auf **Face ID aktivieren**.",
+            "Sobald du drin bist, fragt **Schneller anmelden** nach **Face ID aktivieren?** (oder **Fingerabdruck aktivieren?**): Tippe auf **Face ID aktivieren**.",
             "Tippe beim nächsten Mal auf dem Anmeldebildschirm auf **Face ID verwenden**.",
           ],
         },
@@ -341,7 +343,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Ich habe einen Einladungscode**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
+            "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Warte auf **Einladungscode wird geprüft…**. Die Einladung zeigt **Du bist eingeladen**, die Band, ihre Mitglieder und Gigs in diesem Jahr sowie, wer dich in welcher Rolle eingeladen hat.",
             "Tippe auf **Annehmen & weiter**. Zum Ablehnen tippe auf **Einladung ablehnen**.",
             "Registriere dich bei **Beitreten** mit Google, Apple oder deiner E-Mail und einem Passwort. Hat die Adresse schon ein Konto, gib dessen Passwort ein: Die App meldet dich an.",
@@ -349,10 +351,10 @@ const basics: AreaText = {
             "Tippe bei **Du trittst bei** auf **Beitreten** mit dem Namen der Band. Die App öffnet die Band.",
           ],
         },
-        { type: "note", tone: "tip", text: "Nutze die Adresse, an die die Einladung ging. Eine Einladung für eine andere Adresse kannst du mit deinem Konto nicht annehmen." },
+        { type: "note", tone: "tip", text: "Nutze die Adresse, an die die Einladung ging. Angemeldet mit einer anderen Adresse (zum Beispiel Apples Hide My Email)? Bitte über den Einladungslink um den Beitritt mit der Adresse, die du nutzt: Die Admins der Band bekommen eine **Beitrittsanfrage**, du siehst **Warten auf die Zusage eines Admins**, und du bist drin, sobald einer von ihnen auf **Annehmen** tippt. Oder melde dich ab und nutze die eingeladene Adresse." },
         { type: "p", text: "Ohne den Link registriert? Wähle bei **Was führt dich her?** **Meiner Band beitreten** und tippe auf **Weiter**. Füge den Code oder Link bei **Einladungscode oder -link** ein und tippe auf **Beitreten**. Noch keine Einladung: Tippe auf **Bandleitung fragen**, um ihr deine E-Mail zu schicken, und dann auf **Erneut prüfen**, sobald sie dich eingeladen hat." },
         { type: "note", tone: "tip", text: "Du bist in der Band, sobald dein Konto bereit ist. Schließt du die App vor dem letzten Bildschirm, ist die Band beim nächsten Öffnen schon da." },
-        { type: "p", text: "Klappt der Beitritt nicht (abgelaufene Einladung, andere E-Mail), bleibt die App auf dem letzten Bildschirm und sagt dir, warum. Der Button wird zu **Erneut versuchen**." },
+        { type: "p", text: "Klappt der Beitritt nicht (abgelaufene Einladung, keine Verbindung), bleibt die App auf dem letzten Bildschirm und sagt dir, warum. Der Button wird zu **Erneut versuchen**." },
         { type: "p", text: "Admins können statt einer E-Mail auch einen Einladungscode teilen: Bei **Bandmitglieder** zeigt die Einladung **Code kopieren** und **Teilen**. Die Person installiert BandWith, registriert sich und fügt den Code ein." },
       ],
     },
@@ -368,7 +370,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf dem Willkommensbildschirm auf **Ich habe einen Einladungscode** und dann auf **Kein Code? Per E-Mail suchen**.",
+            "Tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)** und dann auf **Kein Code? Per E-Mail suchen**.",
             "Gib bei **Finde deine Einladung** die **E-Mail** ein, an die die Einladung ging, und tippe auf **Einladung finden**.",
             "Zeigt die App **Einladung gefunden**, tippe auf **Konto erstellen** oder auf **Ich habe schon ein Konto**, um dich anzumelden. Nutze dieselbe Adresse.",
             "Sobald du drin bist, zeigt die Einladungskarte bei **Was führt dich her?** (oder auf Start) die Band: Tippe auf **Beitreten** ([[accept-a-band-invite]]).",
@@ -432,9 +434,10 @@ const basics: AreaText = {
           title: "Eine weitere Band gründen",
           items: [
             "Öffne **Band wechseln** und tippe auf **Neue Band**, oder tippe im Menü auf **Neue Band** („Spielst du noch in einer anderen Band?“).",
-            "Gib den **Bandname** ein, wähle ein **Genre** und ergänze, wenn du magst, **Beschreibung** und **Website (optional)**.",
-            "Prüfe die Zeile unter dem Namen: das Genre, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
+            "Gib den **Bandname** ein und, wenn du magst, die **Heimatstadt** und eine **Band-Bio / Slogan (optional)**: dieselben Felder, die du später im Menü bearbeitest.",
+            "Prüfe die Zeile unter dem Namen: die Stadt, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
             "Tippe auf **Band erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
+            "Führt dein Konto schon so viele Free-Bands, wie der Tarif erlaubt, öffnet sich statt des Formulars **Kein Platz für eine weitere Free-Band**.",
           ],
         },
         { type: "p", text: "Alles, was du siehst, gehört zur Band, in der du gerade bist: Start, die Setlists, Mitglieder und Ressourcen. Der Kalender kann mit seinem Bandfilter alle deine Bands auf einmal zeigen ([[filter-the-calendar]])." },
@@ -542,7 +545,7 @@ const basics: AreaText = {
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
           rows: [
             ["**Angebot angenommen – Gig erstellen**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig erstellt ist", "**Gig erstellen** öffnet das Angebot"],
-            ["**Termin bestätigt**", "Mitglieder, wenn ein Kunde ein Angebot annimmt: Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
+            ["**Termin bestätigt**", "Mitglieder, wenn ein Kunde ein Angebot annimmt: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
             ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Bezahlen** öffnet Gage und Auszahlungen des Gigs"],
@@ -1399,8 +1402,8 @@ const basics: AreaText = {
     { q: "Ich habe mich registriert, kann mich aber nicht anmelden.", a: "Bei einem neuen Konto muss eventuell erst die Adresse bestätigt werden. Gib bei **Sieh in dein Postfach** den 6-stelligen Code aus der E-Mail ein; oder öffne den Link in dieser E-Mail auf dem Gerät, auf dem du das Konto erstellt hast, und melde dich dann an. Siehe [[confirm-your-email]]." },
     { q: "Face ID (oder Fingerabdruck) funktioniert nicht mehr.", a: "Melde dich einmal mit deinem Passwort an, um die Schnellanmeldung wieder einzuschalten. Das passiert nach einer Passwortänderung oder wenn die gespeicherte Anmeldung abläuft. Siehe [[quick-sign-in]]." },
     { q: "Warum fragt die App bei jedem Start nach Face ID?", a: "Das ist die App-Sperre. In den Apps für Handy und Tablet fragt sie, wenn die App nach dem Schließen neu startet. Ausschalten kannst du sie unter **Einstellungen & Konto › Datenschutz & Konto › App-Sperre**. Siehe [[app-lock]]." },
-    { q: "Wie trete ich meiner Band bei?", a: "Öffne den Einladungslink aus der E-Mail deines Band-Admins oder tippe auf dem Willkommensbildschirm auf **Ich habe einen Einladungscode** und füge den Code ein. Siehe [[join-with-an-invite]]." },
-    { q: "Ich habe keinen Einladungscode.", a: "Tippe auf **Ich habe einen Einladungscode** und dann auf **Kein Code? Per E-Mail suchen**. Erstelle danach dein Konto oder melde dich mit der Adresse an, an die die Einladung ging: Dort erscheint sie. Siehe [[find-my-invite-by-email]]." },
+    { q: "Wie trete ich meiner Band bei?", a: "Öffne den Einladungslink aus der E-Mail deines Band-Admins oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)** und füge den Code ein. Siehe [[join-with-an-invite]]." },
+    { q: "Ich habe keinen Einladungscode.", a: "Tippe auf **Meiner Band beitreten (Einladung oder E-Mail)** und dann auf **Kein Code? Per E-Mail suchen**. Erstelle danach dein Konto oder melde dich mit der Adresse an, an die die Einladung ging: Dort erscheint sie. Siehe [[find-my-invite-by-email]]." },
     { q: "Meine Einladung wird nicht gefunden oder ist abgelaufen.", a: "Schau in deinen Spam-Ordner und prüfe die eingegebene Adresse. Ist sie immer noch nicht da, bitte deinen Band-Admin, sie noch einmal zu schicken." },
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },

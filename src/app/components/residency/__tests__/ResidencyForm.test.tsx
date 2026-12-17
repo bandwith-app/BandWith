@@ -78,6 +78,29 @@ describe('ResidencyForm', () => {
     expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1' }), ['u-ada', 'u-marta']);
   });
 
+  // 260 (audit 12-17, 01 #4): the server does a request id once.
+  it('sends one request id: the same on a retry, a new one once what is asked changes', async () => {
+    createResidency.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(createResidency).toHaveBeenCalledTimes(1));
+    // The answer was lost: the same tap again is the same request.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create 29 nights' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(createResidency).toHaveBeenCalledTimes(2));
+    const [first, second] = createResidency.mock.calls.map((c) => c[3]);
+    // (The test setup's randomUUID gives 'test-uuid-…'; lib/uuid has its own format tests.)
+    expect(typeof first === 'string' && first.length > 0).toBe(true);
+    expect(second).toBe(first);
+    // A different fee is a different request.
+    fireEvent.change(screen.getByLabelText('Fee per night for Marta Keys'), { target: { value: '250' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create 29 nights' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(createResidency).toHaveBeenCalledTimes(3));
+    expect(createResidency.mock.calls[2][3]).not.toBe(first);
+  });
+
   it('tells the wizard what it will create, for the live preview', () => {
     const onPreview = vi.fn();
     render(<ResidencyForm bandId="b1" members={members} currentUserId="u-ada" currency="USD" defaultMemberIds={['u-ada', 'u-marta']} onCreated={vi.fn()} onPreview={onPreview} />);

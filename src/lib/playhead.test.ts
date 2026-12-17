@@ -211,6 +211,28 @@ describe('timeline', () => {
     expect(playheadAt(tl, fast, T + 2_000 - 240).line).toBe(1);
   });
 
+  // Codex audit 12-17 (03 #10): the lead looked past a fermata. A one-bar verse ending on a
+  // fermata at 120 BPM: at 1.8 s the chorus line lit, at 2 s (waiting for the leader's tap) the
+  // verse line came back. The next downbeat is the tap, not the clock: no lead across a fermata.
+  it('never lights the line after a fermata before the leader continues', () => {
+    const c = chart([
+      ['Verse', [{ chords: ['C'], fermata: true }]],
+      ['Chorus', bars('F', 'G')],
+    ]);
+    const tl = buildTimeline({ chart: c, lyrics: '# Verse\nHold it right here\n# Chorus\nNow we go' })!;
+    const T = 1_000_000;
+    const head = startPlayhead({ from: 'l', songId: 's', bpm: 120, startAt: T });
+    expect(tl.cues.map((q) => [q.at, q.line])).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+    for (const ms of [1_000, 1_750, 1_800, 1_990, 2_000, 2_500, 30_000]) expect([ms, playheadAt(tl, head, T + ms).line]).toEqual([ms, 0]);
+    expect(playheadAt(tl, head, T + 2_500).waiting).toBe(true);
+    // The tap: the chorus, now.
+    const next = continuePlayhead(head, T + 2_500, tl);
+    expect(playheadAt(tl, next, T + 2_600)).toMatchObject({ bar: 1, line: 1, waiting: false });
+  });
+
   it('with a chart: a lyric "Chorus x2" goes on the next two choruses of the chart', () => {
     const c = chart([['Verse', bars('C', 'F')], ['Chorus', bars('F', 'G')], ['Chorus', bars('F', 'G')]]);
     const tl = buildTimeline({ chart: c, lyrics: '# Verse\nOne\n# Chorus x2\nTwo\nThree' })!;

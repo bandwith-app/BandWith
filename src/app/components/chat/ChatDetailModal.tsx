@@ -46,7 +46,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { ChatEventContextPane } from '@/app/components/chat/ChatEventContextPane';
 import { useLongPress } from '@/app/hooks/useLongPress';
-import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
+import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
@@ -310,8 +310,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   /** Your own saved message: one more thing to do than reply (B-2). */
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
-  const markErased = (id: string) =>
-    setMessages(prev => prev.map(m => (m.id === id ? { ...m, deleted: true, content: '' } : m)));
+  const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
 
   const handleEraseMessage = async () => {
     if (!eraseTarget) return;
@@ -1209,9 +1208,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             <h3 className="bw-h3 text-foreground truncate">
               {displayTitle}
             </h3>
-            {/* UX audit B-3: the count opens who is in this chat. */}
-            <p
-              className={cn("bw-body-sm text-muted-foreground truncate flex items-center gap-1.5", isGroup && "cursor-pointer hover:text-foreground")}
+            {/* UX audit B-3: the count opens who is in this chat. A 44 px
+                target (audit 12-17, 05 #11): its extra 24 px overlap the
+                title and the row's padding (-my-3), so the header keeps its height. */}
+            <div
+              className={cn(isGroup && "min-h-11 -my-3 flex items-center min-w-0 cursor-pointer text-muted-foreground hover:text-foreground")}
               {...(isGroup ? {
                 role: 'button',
                 tabIndex: 0,
@@ -1221,25 +1222,27 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowPeople(true); } },
               } : {})}
             >
-              <span className="sr-only">{chatTypeLabel} · </span>
-              {chatType === 'direct' ? (
-                isOtherOnline ? (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-success inline-block shrink-0" />
-                    {t('Online')}
-                  </>
+              <p className={cn("bw-body-sm truncate flex items-center gap-1.5 min-w-0", !isGroup && "text-muted-foreground")}>
+                <span className="sr-only">{chatTypeLabel} · </span>
+                {chatType === 'direct' ? (
+                  isOtherOnline ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-success inline-block shrink-0" />
+                      {t('Online')}
+                    </>
+                  ) : (
+                    t('Offline')
+                  )
+                ) : memberCount ? (
+                  `${memberCount === 1 ? t('{count} member', { count: memberCount }) : t('{count} members', { count: memberCount })}${onlineCount !== null ? ` · ${t('{count} online', { count: onlineCount })}` : ''}`
+                ) : chatType === 'band' ? (
+                  t('Band chat')
                 ) : (
-                  t('Offline')
-                )
-              ) : memberCount ? (
-                `${memberCount === 1 ? t('{count} member', { count: memberCount }) : t('{count} members', { count: memberCount })}${onlineCount !== null ? ` · ${t('{count} online', { count: onlineCount })}` : ''}`
-              ) : chatType === 'band' ? (
-                t('Band chat')
-              ) : (
-                t('Event chat')
-              )}
-              {chat.bandLabel && <span className="truncate">· {chat.bandLabel}</span>}
-            </p>
+                  t('Event chat')
+                )}
+                {chat.bandLabel && <span className="truncate">· {chat.bandLabel}</span>}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -1488,13 +1491,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                             ? "bg-accent text-accent-foreground"
                             : "bg-card text-card-foreground"
                         )}>
-                          {replyTo && message.reply_to_id && replyTo.content && (
+                          {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
                             <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
                               <p className="bw-label-xs text-accent truncate">
                                 {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
                               </p>
                               <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
-                                {replyTo.content}
+                                {replyTo.deleted ? t('Message deleted') : replyTo.content}
                               </p>
                             </div>
                           )}

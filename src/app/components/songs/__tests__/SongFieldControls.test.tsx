@@ -60,6 +60,19 @@ describe('DurationField', () => {
     expect(onChange).toHaveBeenLastCalledWith(undefined);
     expect(screen.getByRole('alert').textContent).toMatch(/3:30/);
   });
+  it('a wrong length never erases the one the song had (Codex audit 12-17, 03 #7)', () => {
+    const onChange = vi.fn();
+    render(<DurationField label="Duration" seconds={210} onChange={onChange} />);
+    const box = screen.getByLabelText('Duration') as HTMLInputElement;
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '3:7' } });
+    fireEvent.change(box, { target: { value: '3:75' } });
+    fireEvent.blur(box);
+    expect(onChange).not.toHaveBeenCalledWith(undefined);
+    expect(onChange).toHaveBeenLastCalledWith(210);
+    expect(box.value).toBe('3:30');
+    expect(screen.getByRole('alert').textContent).toMatch(/3:30/);
+  });
   it('shows a length set from outside (a catalogue pick)', () => {
     const { rerender } = render(<DurationField label="Duration" seconds={undefined} onChange={() => {}} />);
     rerender(<DurationField label="Duration" seconds={185} onChange={() => {}} />);

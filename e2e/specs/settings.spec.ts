@@ -15,7 +15,7 @@ const pricingTab = (app: App, label: string) =>
 test.describe('Account hub as admin', () => {
   test('@smoke the hub lists identity, band, band assets and app settings', async ({ app }) => {
     await openHub(app);
-    for (const row of ['Deputy gigs', 'Repertoire', 'Gear & inventory', 'Contracts & docs', 'To-do lists']) {
+    for (const row of ['Sub gigs', 'Repertoire', 'Gear & inventory', 'Contracts & docs', 'To-do lists']) {
       await expect(hubRow(app, row), row).toBeVisible();
     }
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first()).toBeVisible();
@@ -70,14 +70,14 @@ test.describe('Account hub as admin', () => {
   });
 
   test('Deputy gigs: the request from another band shows its answers', async ({ app }) => {
-    await openHubPage(app, 'Deputy gigs');
+    await openHubPage(app, 'Sub gigs');
     await expect(app.button('YES').first()).toBeVisible();
     await expect(app.button("NO, I CAN'T").first()).toBeVisible();
-    await app.check('Deputy gigs');
+    await app.check('Sub gigs');
     await goBack(app).catch(async () => {
       await app.page.getByRole('button', { name: app.t('Back'), exact: true }).last().click();
     });
-    await expect(hubRow(app, 'Deputy gigs')).toBeVisible();
+    await expect(hubRow(app, 'Sub gigs')).toBeVisible();
   });
 
   test('Contracts & docs: filters and a document, never "Seen"', async ({ app }) => {
@@ -118,7 +118,7 @@ test.describe('Account hub as member', () => {
     await app.settle();
     await expect(app.page.getByRole('button', { name: 'Open Marta C.' })).toBeVisible();
     await expect(app.page.getByRole('button', { name: app.t('Invite member') })).toHaveCount(0);
-    await expect(app.page.getByRole('button', { name: app.t('Add deputy') })).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: app.t('Add sub') })).toHaveCount(0);
     await app.check('Members (member)');
 
     // A member reads a bandmate's bio too.

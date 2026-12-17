@@ -16,6 +16,7 @@ import { isChordToken } from '@/lib/lyrics';
 import { asSongChart, chordLabel, keyLabel, type SongChart } from '@/lib/ireal';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { openSongSection } from '@/lib/songEdit';
 import { saveSongLyricsIfUnchanged } from '@/lib/services/songs';
 import {
   applyKeyFix,
@@ -180,6 +181,9 @@ export const ChordEditor: React.FC = () => {
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !!song && text !== song.lyrics;
+  /** "Add the lyrics" found no song page open: say where they go. */
+  const [noPage, setNoPage] = React.useState(false);
+  React.useEffect(() => setNoPage(false), [id]);
   useUnsavedGuard(!!id && dirty, (proceed) => {
     pendingLeave.current = proceed;
     setLeaveOpen(true);
@@ -657,7 +661,26 @@ export const ChordEditor: React.FC = () => {
                     </Card>
                   )}
                   {!text.trim() ? (
-                    <p className="bw-body-md text-muted-foreground">{t('This song has no lyrics yet. Add them in Edit song, then come back for the chords.')}</p>
+                    <div className="flex flex-col items-start gap-3">
+                      <p className="bw-body-md text-muted-foreground">
+                        {noPage ? t('Add them on the song’s page, under Lyrics & chords, then come back for the chords.') : t('This song has no lyrics yet.')}
+                      </p>
+                      {!noPage && song && (
+                        <PillButton
+                          size="md"
+                          variant="dark"
+                          fullWidth={false}
+                          icon={<Plus className="w-4 h-4" />}
+                          onClick={() => {
+                            // The song page opens its Lyrics & chords sheet (song editor, 12-15).
+                            if (openSongSection({ id: song.id, section: 'lyrics' })) closeChordEditor();
+                            else setNoPage(true);
+                          }}
+                        >
+                          {t('Add the lyrics')}
+                        </PillButton>
+                      )}
+                    </div>
                   ) : (
                     sections.map(renderSection)
                   )}

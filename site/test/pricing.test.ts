@@ -39,7 +39,7 @@ describe('pricing page', () => {
     expect(doc.querySelector('.prhead__title')?.textContent).toBe('Pay only to work with clients.');
     const names = [...doc.querySelectorAll('.prnever__list b')].map((e) => e.textContent);
     expect(names).toEqual(expect.arrayContaining(['Music', 'The stage', 'People', 'Money']));
-    expect(PLAN_ANSWERS.find((q) => /Who pays/.test(q.q))?.a).toMatch(/Members and deputies never pay/);
+    expect(PLAN_ANSWERS.find((q) => /Who pays/.test(q.q))?.a).toMatch(/Members and subs never pay/);
   });
 
   it('the answers carry no price, and /faq/ has them under Plans', () => {

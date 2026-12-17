@@ -78,15 +78,18 @@ export const loadNotificationPrefs = async (): Promise<Partial<Record<Notificati
  * off on the profile, so the server (065, 230) sends none until the person
  * turns it on in Settings. Once per account; a choice already made stays.
  */
-export const settleProductUpdatesDefault = async (timeZone?: string): Promise<'saved' | 'kept'> => {
+export const settleProductUpdatesDefault = async (timeZone?: string): Promise<'saved' | 'kept' | 'failed'> => {
   // The demo profile gets no news, and a start-up write there would rewrite
   // the demo's whole stored database (src/lib/demo/demoClient.ts persist).
   if (isDemoMode) return 'kept';
   if (!inEurope(timeZone)) return 'kept';
+  // 'failed' (offline, server error): the caller tries again later, since the
+  // server reads a missing choice as yes (Codex audit 12-17 #7).
   const prefs = await loadNotificationPrefs();
-  if (!prefs || prefs.product_updates !== undefined) return 'kept';
+  if (!prefs) return 'failed';
+  if (prefs.product_updates !== undefined) return 'kept';
   const { error } = await saveNotificationPrefs({ product_updates: false });
-  return error ? 'kept' : 'saved';
+  return error ? 'failed' : 'saved';
 };
 
 /**

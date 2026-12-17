@@ -1,0 +1,150 @@
+/**
+ * One save model for the song page (song editor redesign, 12-15). Each
+ * section (Info, Lyrics & chords, Audio & files, Get ready for Live, Band
+ * notes) edits its own fields in a sheet and saves them there:
+ *   · only the columns that changed are written (a bandmate's edit to another
+ *     field of the same song stays);
+ *   · lyrics are written only over the lyrics the sheet opened (189), so a
+ *     bandmate's newer chords or verse are never erased;
+ *   · the band hears what changed ("Ana changed: key, tempo", 107);
+ *   · a stored file the song no longer uses is removed from storage;
+ *   · lists and readers patch the song (SONG_SAVED).
+ * The old 3-step form saved a few things at once and the rest at the end,
+ * and Cancel undid only the second group.
+ */
+import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
+import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
+import { songFieldsChanged } from '@/lib/setlistChanges';
+import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues } from '@/lib/songPayload';
+import { parseGenres } from '@/lib/songGenres';
+
+/** Fired after a song is saved: lists and readers patch it (detail: { id, lyrics?, patch? }). */
+export const SONG_SAVED = 'bw:song-saved';
+
+/**
+ * Ask the open song page to show a section: detail { id, section?, step? }
+ * (section: 'info' | 'lyrics' | 'files' | 'notes' | 'live'). The page that
+ * handles it calls preventDefault(), so the sender knows nobody was there.
+ */
+export const OPEN_SONG_SECTION = 'bw:open-song-section';
+
+/** Opens a section of the song page if one is open; false when none answered. */
+export function openSongSection(detail: { id: string; section?: string; step?: string }): boolean {
+  try {
+    const e = new CustomEvent(OPEN_SONG_SECTION, { detail, cancelable: true });
+    return !window.dispatchEvent(e);
+  } catch {
+    return false;
+  }
+}
+
+/** The labels a Chords link was saved under, in the app's languages ("Chords: https://…"). */
+const CHORDS_LABELS = ['chords', 'accordi', 'acordes', 'akkorde', 'accords', 'cifras'];
+
+/**
+ * The song form folded a "Chords" link into the notes ("Chords: https://…")
+ * and never read it back, so it vanished from the form on the next edit.
+ * Read it out of the notes, and put it back when the notes are saved.
+ */
+export function splitChordsLink(notes: string | null | undefined): { notes: string; chordsUrl: string } {
+  let chordsUrl = '';
+  const kept = (notes || '').split('\n').filter((line) => {
+    const m = line.trim().match(/^([^:]{2,20}):\s*(https:\/\/\S+)$/);
+    if (!chordsUrl && m && CHORDS_LABELS.includes(m[1].trim().toLowerCase())) {
+      chordsUrl = m[2];
+      return false;
+    }
+    return true;
+  });
+  return { notes: kept.join('\n').trim(), chordsUrl };
+}
+
+export function joinChordsLink(notes: string, chordsUrl: string, label: string): string {
+  return [notes.trim(), chordsUrl.trim() ? `${label}: ${chordsUrl.trim()}` : ''].filter(Boolean).join('\n');
+}
+
+/** The song as the form's values: the baseline every section compares against. */
+export function formValuesOf(song: Song): SongFormValues {
+  return {
+    title: song.title || '',
+    artist: song.artist || '',
+    genres: parseGenres(song.genre),
+    audioUrl: song.audio_url || null,
+    chartUrl: song.chart_url || null,
+    youtubeUrl: song.youtube_url || null,
+    notes: song.notes || '',
+    lyrics: song.lyrics || '',
+    bpm: song.bpm ? String(song.bpm) : '',
+    key: song.key || '',
+    durationSeconds: song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : 0,
+    timeSignature: song.time_signature || '',
+    countInBars: song.count_in_bars ?? 1,
+    pickupBeats: song.pickup_beats && song.pickup_beats > 0 ? song.pickup_beats : 0,
+    backingTrack: !!song.backing_track,
+  };
+}
+
+export interface SongEditPatch extends Partial<SongFormValues> {
+  /** Columns outside the form's values (Spotify, status). */
+  spotifyId?: string | null;
+}
+
+export interface SongEditResult {
+  /** The song as saved (the patch applied), for the page and the lists. */
+  saved?: Song;
+  error?: Error;
+  /** A bandmate changed the lyrics meanwhile: what is stored now (nothing saved). */
+  conflict?: string | null;
+  /** The chord chart (or the lyrics) changed since the sheet opened (`chartBase`): nothing saved. */
+  stale?: true;
+}
+
+/** The columns a patch changes on this song. */
+export function songEditChanges(song: Song, patch: SongEditPatch): SongChanges & { spotify_id?: string | null } {
+  const { spotifyId, ...values } = patch;
+  const opened = formValuesOf(song);
+  const changes: SongChanges & { spotify_id?: string | null } = songUpdatePayload(opened, { ...opened, ...values });
+  if (spotifyId !== undefined && (spotifyId || null) !== (song.spotify_id || null)) changes.spotify_id = spotifyId || null;
+  return changes;
+}
+
+export async function saveSongEdit(
+  song: Song,
+  patch: SongEditPatch,
+  /** chartBase: the chord chart the sheet opened with; the save then lands only over it (saveSongIfChartUnchanged). */
+  opts: { lyricsBase?: string | null; chartBase?: unknown } = {},
+): Promise<SongEditResult> {
+  const changes = songEditChanges(song, patch);
+  if (Object.keys(changes).length === 0) return { saved: song };
+  try {
+    if (opts.chartBase !== undefined && 'chord_chart' in changes) {
+      const lyricsBase = 'lyrics' in changes ? (opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null) : undefined;
+      const res = await saveSongIfChartUnchanged(song.id, changes as SongChanges, { chart: opts.chartBase, lyrics: lyricsBase });
+      if (res.error) return { error: res.error };
+      if (res.stale) return { stale: true };
+    } else if ('lyrics' in changes) {
+      const { lyrics, ...rest } = changes;
+      const base = opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null;
+      const res = await saveSongLyricsIfUnchanged(song.id, lyrics ?? null, base, rest as SongChanges);
+      if (res.error) return { error: res.error };
+      if (res.conflict !== undefined) return { conflict: res.conflict };
+    } else {
+      const { error } = await updateSong(song.id, changes as Partial<Song>);
+      if (error) return { error };
+    }
+  } catch (error) {
+    return { error: error as Error };
+  }
+  // Files the song no longer uses (replaced or removed); links stay where they are.
+  const opened = formValuesOf(song);
+  await removeSongFiles(replacedFiles(opened, changes).filter((r) => isStoredSongFile(r)));
+  void notifySongUpdated(song.id, songFieldsChanged(changes as Record<string, unknown>));
+  const saved = { ...song, ...(changes as Partial<Song>) } as Song;
+  try {
+    window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, patch: changes, ...('lyrics' in changes ? { lyrics: changes.lyrics ?? '' } : {}) } }));
+  } catch {
+    /* no window */
+  }
+  return { saved };
+}

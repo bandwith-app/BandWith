@@ -1489,7 +1489,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda → Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
       ],
     },
     {
@@ -1517,7 +1517,7 @@ const gigs: AreaText = {
           title: "Cómo responde",
           items: [
             "En **¿Puedes ir?**, el sustituto responde sí, aún no sé o no, con un mensaje opcional a la banda. La página que se abre desde el enlace nombra sus botones de forma algo distinta a la app (por ejemplo «Sí, estoy disponible»).",
-            "El estado pasa a **Dijiste que sí**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
+            "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**.",
             "Un concierto eliminado muestra **Concierto cancelado**; una petición retirada, **Solicitud retirada**; un concierto que ya ha pasado, **Actuación terminada**.",
           ],

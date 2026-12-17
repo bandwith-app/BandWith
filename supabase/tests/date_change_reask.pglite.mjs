@@ -14,11 +14,17 @@
 //
 //   cd <dir with @electric-sql/pglite> && node date_change_reask.pglite.mjs <repo> [258-file]
 //   node date_change_reask.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//   node date_change_reask.pglite.mjs <repo> [258-file] [259-file]
+//
+// 259 (audit 12-17 #11): "today" is the band's, not UTC's. Section 11 loads
+// 259 on top and moves tonight's gig in the evening; with /dev/null as the
+// 259 file its checks FAIL (258 alone compares with the UTC date).
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/258_date_change_reask.sql`;
+const MIG259 = process.argv[4] ?? `${REPO}/supabase/migrations/259_band_today_former_members.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -401,6 +407,48 @@ async function moveOneDate(series, from, to, start, venue) {
 // 10. Runs twice cleanly.
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, 'runs twice'); } catch (e) { ok(false, `runs twice: ${e.message}`); }
 ok((await one("SELECT count(*)::int n FROM pg_trigger WHERE tgname IN ('bw_event_00_reask', 'bw_event_00_reask_moved', 'bw_notifications_0_reask_quiet')")).n === 3, 'one trigger each');
+
+// 11. 259: tonight is the band's tonight. On Supabase the session runs in UTC,
+// which in a New York evening is already tomorrow; here the session is put
+// at UTC+14 and the band at UTC-12, so the session's current_date is always
+// a day or two after the band's today, whatever the hour the suite runs.
+await db.exec(`
+CREATE TABLE IF NOT EXISTS public.bands (id uuid PRIMARY KEY, time_zone text);
+-- 259 also re-creates two of 250's residency helpers (their %ROWTYPE needs the table).
+CREATE TABLE IF NOT EXISTS public.gig_series (id uuid PRIMARY KEY, band_id uuid);
+INSERT INTO public.bands VALUES ('${BAND}', 'Etc/GMT+12') ON CONFLICT (id) DO UPDATE SET time_zone = EXCLUDED.time_zone;
+-- 216's helper (the band's zone, America/New_York when it has none).
+CREATE OR REPLACE FUNCTION public.bw_band_time_zone(p_band_id uuid) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT coalesce((SELECT time_zone FROM bands WHERE id = p_band_id), 'America/New_York') $f$;
+`);
+try { await db.exec(readFileSync(MIG259, 'utf8')); ok(true, '259 runs'); } catch (e) { ok(false, `259 runs: ${e.message}`); }
+await db.exec(`SET TimeZone = 'Etc/GMT-14'`);
+{
+  const tonight = (await one(`SELECT (now() AT TIME ZONE 'Etc/GMT+12')::date::text d`)).d;
+  ok((await one('SELECT current_date::text d')).d > tonight, `the session's day (${(await one('SELECT current_date::text d')).d}) is after the band's (${tonight})`);
+  const ev = await gig({ event_date: tonight });
+  await as(ADA, "UPDATE events SET start_time = '22:00' WHERE id = $1", [ev]);
+  ok((await status(ev, MARTA)).status === 'pending', '259: tonight\'s gig moved by an hour in the evening asks the lineup again');
+  ok((await notes(ev, MARTA, 'event_invite')).length === 1, '259: …and Marta gets the question');
+  const past = await gig({ event_date: (await one(`SELECT ($1::date - 1)::text d`, [tonight])).d });
+  await as(ADA, "UPDATE events SET start_time = '22:00' WHERE id = $1", [past]);
+  ok((await status(past, MARTA)).status === 'confirmed', '259: the band\'s yesterday is still past: nothing reset');
+}
+{
+  // "Only this date" of a weekly rehearsal, moved to the band's tonight at a new time.
+  const tonight = (await one(`SELECT (now() AT TIME ZONE 'Etc/GMT+12')::date::text d`)).d;
+  const day = (n) => one(`SELECT ($1::date + $2::int)::text d`, [tonight, n]).then((r) => r.d);
+  const series = await rehearsal({ event_date: await day(-7), is_recurring: true, recurrence_rule: WEEKLY });
+  const copy = await moveOneDate(series, await day(7), tonight, '22:00');
+  ok((await status(copy, MARTA)).status === 'pending', '259: "Only this date" moved to tonight asks that date\'s lineup again');
+  // A weekly series whose last date is the band's tonight: a new start time still asks.
+  const last = await rehearsal({ event_date: await day(-14), is_recurring: true, recurrence_rule: { ...WEEKLY, until: tonight } });
+  await as(ADA, "UPDATE events SET start_time = '22:00' WHERE id = $1", [last]);
+  ok((await status(last, MARTA)).status === 'pending', '259: a series whose last date is tonight asks again');
+}
+await db.exec(`RESET TimeZone`);
+try { await db.exec(readFileSync(MIG259, 'utf8')); ok(true, '259 runs twice'); } catch (e) { ok(false, `259 runs twice: ${e.message}`); }
+ok(!(await one(`SELECT has_function_privilege('authenticated', 'public.bw_trg_event_reask()', 'EXECUTE') a`)).a, '259: the trigger function is still not callable by clients');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

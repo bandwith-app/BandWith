@@ -13,13 +13,13 @@ const BRUNCH = 'Jazz Brunch';
 const SUMMER = 'Summer Wedding';
 const STREET = '30 Exchange Pl';
 
-const roster = (app: App) => app.page.getByRole('list', { name: app.t('Deputies') }).filter({ visible: true }).first();
+const roster = (app: App) => app.page.getByRole('list', { name: app.t('Subs') }).filter({ visible: true }).first();
 const rosterRow = (app: App, name: string) => roster(app).getByRole('listitem').filter({ hasText: name });
 /** The deputy edit sheet (its title changes with the question it asks). */
 const editSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: 'Luca T.' }).last();
 const onBandWith = (app: App) => app.t('On BandWith');
 const askRow = (app: App, name: string) =>
-  app.page.getByRole('dialog').filter({ hasText: app.t('Find a deputy') }).last().getByRole('listitem').filter({ hasText: name });
+  app.page.getByRole('dialog').filter({ hasText: app.t('Find a sub') }).last().getByRole('listitem').filter({ hasText: name });
 const gig = (app: App, title: string) => app.page.getByRole('article', { name: `${title} · ${BAND}` });
 const answer = (app: App, title: string, name: string) => gig(app, title).getByRole('button', { name: app.t(name), exact: true });
 
@@ -48,7 +48,7 @@ async function openLineup(app: App) {
 }
 
 const findDeputyBtn = (app: App) =>
-  app.page.getByRole('button', { name: app.t('Find a deputy', { context: 'button' }), exact: true }).filter({ visible: true });
+  app.page.getByRole('button', { name: app.t('Find a sub', { context: 'button' }), exact: true }).filter({ visible: true });
 
 async function answered(app: App, label: string, status: string, street: boolean) {
   const card = gig(app, BRUNCH);
@@ -125,14 +125,14 @@ export const deputySteps = stepsFor(deputy, {
       expect(req?.replaces_user_id).toBe(LENA);
     },
     welcome: async ({ app }) => {
-      const screen = app.page.getByRole('dialog', { name: app.t('Deputy gigs') });
+      const screen = app.page.getByRole('dialog', { name: app.t('Sub gigs') });
       await expect(screen).toBeVisible();
-      await expect(screen.getByText(app.t("You're on {band}'s deputy list", { band: BAND }))).toBeVisible();
+      await expect(screen.getByText(app.t("You're on {band}'s sub list", { band: BAND }))).toBeVisible();
       await expect(screen.getByText(app.t('Your gigs with {band} are below.', { band: BAND }))).toBeVisible();
       await app.check('deputy link welcome');
     },
     deputyGigs: async ({ app }) => {
-      await expect(app.page.getByText(app.t("You're on {band}'s deputy list", { band: BAND }))).toHaveCount(0);
+      await expect(app.page.getByText(app.t("You're on {band}'s sub list", { band: BAND }))).toHaveCount(0);
       const card = gig(app, BRUNCH);
       await expect(card.getByRole('status').first()).toHaveText(app.t('Waiting for your answer'));
       for (const n of ['Yes', 'Not sure yet', "No, I can't"]) await expect(answer(app, BRUNCH, n)).toBeVisible();
@@ -141,7 +141,7 @@ export const deputySteps = stepsFor(deputy, {
       await app.check('deputy gigs');
     },
     saidYes: async ({ app }) => {
-      await answered(app, 'You said yes', 'available', true);
+      await answered(app, "You're booked", 'available', true);
       await app.check('deputy said yes');
     },
     changing: async ({ app }) => {
@@ -156,11 +156,11 @@ export const deputySteps = stepsFor(deputy, {
     stillOk: async ({ app }) => {
       const card = gig(app, SUMMER);
       await expect(card.getByRole('region', { name: app.t('Something changed') })).toHaveCount(0);
-      await expect(card.getByRole('status').first()).toHaveText(app.t('You said yes'));
+      await expect(card.getByRole('status').first()).toHaveText(app.t("You're booked"));
       await expect.poll(async () => (await dbDeputyGig(app, SUMMER))?.changes).toEqual([]);
     },
     deputyHome: async ({ app }) => {
-      await expect(app.page.getByRole('heading', { level: 1, name: app.t('Deputy gigs') })).toBeVisible();
+      await expect(app.page.getByRole('heading', { level: 1, name: app.t('Sub gigs') })).toBeVisible();
       await expect(app.page.getByText(app.t('Playing in a band too?'))).toBeVisible();
       await expect(app.page.getByRole('button', { name: app.t('Set up your band') })).toBeVisible();
       await expect(answer(app, BRUNCH, 'Yes')).toBeVisible();
@@ -204,7 +204,7 @@ export const deputySteps = stepsFor(deputy, {
     },
     OPEN_CLAIM_LINK: ({ app }) => app.open(`/?deputy=${'d'.repeat(64)}`),
     OK: async ({ app }) => {
-      await app.page.getByRole('dialog', { name: app.t('Deputy gigs') }).getByRole('button', { name: app.t('OK'), exact: true }).click();
+      await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('button', { name: app.t('OK'), exact: true }).click();
     },
     YES: ({ app }) => answer(app, BRUNCH, 'Yes').click(),
     NOT_SURE: ({ app }) => answer(app, BRUNCH, 'Not sure yet').click(),
@@ -228,7 +228,7 @@ export const deputySteps = stepsFor(deputy, {
         indexedDB.deleteDatabase('bandwith_offline_db');
       }, ME);
       await app.page.reload();
-      await expect(app.page.getByRole('heading', { level: 1, name: app.t('Deputy gigs') })).toBeVisible({ timeout: 30_000 });
+      await expect(app.page.getByRole('heading', { level: 1, name: app.t('Sub gigs') })).toBeVisible({ timeout: 30_000 });
       await app.settle();
     },
   },

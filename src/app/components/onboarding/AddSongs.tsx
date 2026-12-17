@@ -197,7 +197,20 @@ export const AddSongs: React.FC<AddSongsProps> = ({
   };
   const addFromIreal = (song: ImportedSong) => {
     const title = (song.title || song.chart?.title || '').trim();
-    if (!title) return;
+    if (!title) {
+      // Pasted lyrics have no title: keep them in the custom-song form, which asks for one.
+      setCustomSong({
+        artist: (song.artist || song.chart?.composer || '').trim() || undefined,
+        key: song.key || keyLabel(song.chart?.key) || undefined,
+        bpm: song.bpm || song.chart?.bpm || undefined,
+        source: 'import',
+        ...(song.chart ? { chordChart: song.chart } : {}),
+        ...(song.lyrics ? { lyrics: song.lyrics } : {}),
+      });
+      setShowImportModal(false);
+      setShowAddModal(true);
+      return;
+    }
     addSong({
       id: `ireal-${Date.now()}`,
       title,
@@ -221,7 +234,9 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       duration: durSecs,
       bpm: customSong.bpm,
       key: customSong.key,
-      source: 'manual',
+      source: customSong.source ?? 'manual',
+      ...(customSong.chordChart ? { chordChart: customSong.chordChart } : {}),
+      ...(customSong.lyrics ? { lyrics: customSong.lyrics } : {}),
     });
 
     setCustomSong({});
@@ -417,6 +432,11 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                 closeIcon={<X className="w-4 h-4" strokeWidth={2} />}
               >
                 <div className="flex flex-col gap-5">
+                  {(customSong.lyrics || customSong.chordChart) && (
+                    <p role="status" className="bw-body-sm">
+                      {t('Give these lyrics a song title.')}
+                    </p>
+                  )}
                   <PillField
                     label={t('Song title *')}
                     type="text"

@@ -114,7 +114,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen.",
+            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen. Die **Bruttogage** einer Option darf nicht unter den Extras des Angebots liegen (Anfahrt, Produktion und hinzugefügte Posten), die jede Option enthält: Die Karte nennt **Mindestens** diesen Betrag, und das Angebot lässt sich erst speichern, wenn du sie erhöhst.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -909,7 +909,7 @@ const business: AreaText = {
           rows: [
             { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, hält jede Zahlung fest und sieht, wer sie bestätigt hat." },
             { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter Du bist dran auf Start, mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und die Auszahlung, mit **Erhalten** zum Antippen, wenn das Geld angekommen ist. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]]). Mitglieder können Gagen und Auszahlungen nicht ändern." },
-            { role: "deputy", text: "Wie ein Mitglied: nur die eigene Gage für den Gig, bei dem sie einspringt." },
+            { role: "deputy", text: "Sieht nur die Gage, die in der Anfrage angeboten wird. Admins sehen die gebuchte Vertretung unter **VERTRETUNGEN · {count}** bei Gage & Auszahlungen, ihre Gage geht von der Bandkasse ab. Vertretungen werden in BandWith nicht als bezahlt markiert: bezahle sie außerhalb der App." },
           ],
         },
         { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
@@ -941,7 +941,7 @@ const business: AreaText = {
     {
       id: "what-members-see-of-money",
       title: "Was Mitglieder vom Geld sehen",
-      summary: "Mitglieder und Vertretungen sehen ihre eigene Gage und ob sie bezahlt wurde. Sonst nichts vom Geld der Band.",
+      summary: "Mitglieder sehen ihre eigene Gage und ob sie bezahlt wurde; Vertretungen sehen die ihnen angebotene Gage. Sonst nichts vom Geld der Band.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["Datenschutz", "Gagen", "wer sieht was", "Mitgliedergage", "vertraulich"],

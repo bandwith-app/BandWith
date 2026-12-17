@@ -181,7 +181,41 @@ describe('ResidencyScreen', () => {
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
     expect(screen.getByTestId('residency-extend-summary').textContent).toBe('2 nights · every Fri & Sat · Jan 8 – Jan 9 · Blue Note');
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
-    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }));
+    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }, expect.any(String)));
+  });
+
+  // 260 (audit 12-17, 01 #4): "extend by 2" sent twice must not add 4.
+  it('extending sends one request id: the same on a retry, a new one for another number of nights', async () => {
+    svc.extendResidency.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add 2 nights' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(2));
+    const ids = svc.extendResidency.mock.calls.map((c) => c[2]);
+    expect(typeof ids[0] === 'string' && ids[0].length > 0).toBe(true);
+    expect(ids[1]).toBe(ids[0]);
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 4 nights' }));
+    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(3));
+    expect(svc.extendResidency.mock.calls[2][2]).not.toBe(ids[0]);
+  });
+
+  // Audit 12-17 #10: the server (250 bw_extend_gig_series) adds nights after
+  // the series' last night, cancelled ones included; the preview must too.
+  it('extending after a cancelled last night previews the nights the server adds, not the cancelled date', async () => {
+    const data = adminData();
+    data.nights = data.nights.map((n) => (n.id === 'n5' ? { ...n, status: 'cancelled' } : n));
+    svc.loadResidency.mockResolvedValue({ data, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    const card = await screen.findByTestId('residency-ends-soon');
+    fireEvent.click(within(card).getByRole('button', { name: 'Extend' }));
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '1' } });
+    // Not Jan 1 or Jan 2 (both are already nights, cancelled): Jan 8.
+    expect(screen.getByTestId('residency-extend-summary').textContent).toBe('1 night · every Fri & Sat · Jan 8 · Blue Note');
   });
 
   it('a whole month can be marked paid at once, only its played nights not paid yet', async () => {

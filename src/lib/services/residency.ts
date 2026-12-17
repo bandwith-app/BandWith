@@ -100,13 +100,32 @@ export interface CreatedResidency {
   last: string;
 }
 
-/** Every night at once (all or nothing). Needs the network: there is no offline queue for it. */
-export async function createResidency(bandId: string, series: NewResidency, lineup: ResidencyLineupRow[]): Promise<Result<CreatedResidency>> {
-  const { data, error } = await supabase.rpc('bw_create_gig_series', {
-    p_band_id: bandId,
-    p_series: series,
-    p_lineup: lineup.map((l) => ({ user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? null })),
-  });
+/**
+ * A residency RPC with its request id (260): the server does a request id
+ * once, so a retry after a lost answer makes nothing twice. A database that
+ * has no p_request_id yet (PostgREST PGRST202: no such signature) gets the
+ * call as before it.
+ */
+async function rpcOnce(name: string, args: Record<string, unknown>, requestId?: string) {
+  if (!requestId) return supabase.rpc(name, args);
+  const r = await supabase.rpc(name, { ...args, p_request_id: requestId });
+  return r.error && (r.error as { code?: string }).code === 'PGRST202' ? supabase.rpc(name, args) : r;
+}
+
+/**
+ * Every night at once (all or nothing). Needs the network: there is no offline queue for it.
+ * `requestId` (useRequestId): the same on a retry, so the residency is made once.
+ */
+export async function createResidency(bandId: string, series: NewResidency, lineup: ResidencyLineupRow[], requestId?: string): Promise<Result<CreatedResidency>> {
+  const { data, error } = await rpcOnce(
+    'bw_create_gig_series',
+    {
+      p_band_id: bandId,
+      p_series: series,
+      p_lineup: lineup.map((l) => ({ user_id: l.user_id, role: l.role ?? null, fee: l.fee ?? null })),
+    },
+    requestId,
+  );
   if (error) return fail(error);
   return { data: data as CreatedResidency, error: null };
 }
@@ -149,9 +168,13 @@ export async function endResidency(seriesId: string, lastNight: string): Promise
   return { data: data as { cancelled: number }, error: null };
 }
 
-/** More nights with the same pattern, after the last one. */
-export async function extendResidency(seriesId: string, until: { endDate?: string | null; count?: number | null }): Promise<Result<{ event_ids: string[]; nights: number; last: string }>> {
-  const { data, error } = await supabase.rpc('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null });
+/** More nights with the same pattern, after the last one. `requestId`: the same on a retry, so they are added once. */
+export async function extendResidency(
+  seriesId: string,
+  until: { endDate?: string | null; count?: number | null },
+  requestId?: string,
+): Promise<Result<{ event_ids: string[]; nights: number; last: string }>> {
+  const { data, error } = await rpcOnce('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId);
   if (error) return fail(error);
   return { data: data as { event_ids: string[]; nights: number; last: string }, error: null };
 }
@@ -198,6 +221,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   ]);
   if (m.error) return fail(m.error);
   if (ev.error) return fail(ev.error);
+  // Admins edit the fees from here: blank fees would save as $0 on every upcoming night.
+  if (opts.admin && f.error) return fail(f.error);
   const rows = (ev.data || []) as any[];
   const ids = rows.map((r) => r.id as string);
   const [lu, dep, money] = await Promise.all([

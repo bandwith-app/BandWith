@@ -154,7 +154,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         >
           {deputyBand && (
             <p role="status" className="rounded-[20px] bg-surface-inverse text-surface-inverse-foreground px-4 py-3 bw-body-md">
-              {t('{band} calls you as a deputy. Create an account or sign in: your gigs with them will be in the app.', { band: deputyBand })}
+              {t('{band} calls you as a sub. Create an account or sign in: your gigs with them will be in the app.', { band: deputyBand })}
             </p>
           )}
           <PillButton variant="dark" onClick={onGetStarted} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
@@ -163,14 +163,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <PillButton variant="outline" onClick={onSignIn} className="border-accent-foreground text-accent-foreground">
             {t('Sign in')}
           </PillButton>
+          {/* UX audit E-18: an invited member sees their way in as clearly as Get started. */}
           <PillButton
-            variant="ghost"
-            size="md"
+            variant="outline"
             onClick={() => setShowInviteInput(true)}
             icon={<Link className="w-[18px] h-[18px]" />}
-            className="text-accent-foreground"
+            className="border-accent-foreground text-accent-foreground"
           >
-            {t('I have an invite code')}
+            {t('Join my band (invite or email)')}
           </PillButton>
           {/* Demo access (development builds only) */}
           {isDemoMode && (

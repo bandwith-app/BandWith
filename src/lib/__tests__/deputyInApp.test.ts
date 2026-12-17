@@ -78,7 +78,7 @@ describe('deputy link → app', () => {
 
   it('says what the claim did', () => {
     const t = (s: string, v?: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '');
-    expect(deputyClaimMessage({ status: 'linked', band_name: 'Gli Sprucidi' }, t)).toMatchObject({ tone: 'ok', title: "You're on Gli Sprucidi's deputy list" });
+    expect(deputyClaimMessage({ status: 'linked', band_name: 'Gli Sprucidi' }, t)).toMatchObject({ tone: 'ok', title: "You're on Gli Sprucidi's sub list" });
     expect(deputyClaimMessage({ status: 'taken', band_name: 'Gli Sprucidi' }, t)?.tone).toBe('warn');
     expect(deputyClaimMessage({ status: 'member', band_name: 'Gli Sprucidi' }, t)?.title).toBe("You're already in Gli Sprucidi");
     expect(deputyClaimMessage({ status: 'not_found' }, t)?.title).toBe("This link doesn't work.");

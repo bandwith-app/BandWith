@@ -36,5 +36,5 @@ export const areaOf = (id: string) => MODULES.find((m) => m.area.id === id);
 export const ROLE_LABEL: Record<Role, string> = {
   admin: u('Admin'),
   member: u('Member'),
-  deputy: u('Deputy'),
+  deputy: u('Sub'),
 };
