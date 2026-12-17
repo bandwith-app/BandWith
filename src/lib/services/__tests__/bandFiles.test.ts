@@ -10,6 +10,11 @@ const db = vi.hoisted(() => ({
   listError: null as null | { message: string },
   removed: [] as string[][],
   uploaded: [] as string[],
+  // H6 (Codex 12-17): the order of the delete's steps, and storage failing.
+  steps: [] as string[],
+  removeErrors: [] as Array<null | { message: string }>,
+  removeThrows: false,
+  rowDelete: { data: [{ id: 'f1' }] as unknown[] | null, error: null as null | { message: string } },
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -19,6 +24,11 @@ vi.mock('../../supabase', () => {
       eq: () => c,
       order: () => Promise.resolve(db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null }),
       insert: () => c,
+      delete: () => {
+        db.steps.push('row');
+        const d: any = { eq: () => d, select: () => Promise.resolve(db.rowDelete) };
+        return d;
+      },
       single: () =>
         Promise.resolve(db.insertError ? { data: null, error: db.insertError } : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, error: null }),
     };
@@ -31,7 +41,13 @@ vi.mock('../../supabase', () => {
       storage: {
         from: () => ({
           upload: async (path: string) => (db.uploaded.push(path), { error: null }),
-          remove: async (paths: string[]) => (db.removed.push(paths), { error: null }),
+          remove: async (paths: string[]) => {
+            db.steps.push('object');
+            db.removed.push(paths);
+            if (db.removeThrows) throw new TypeError('Failed to fetch');
+            const error = db.removeErrors.length ? db.removeErrors.shift()! : null;
+            return error ? { data: null, error } : { data: [{ name: paths[0] }], error: null };
+          },
           createSignedUrl: async () => ({ data: { signedUrl: 'https://signed.example/x' }, error: null }),
         }),
       },
@@ -39,12 +55,15 @@ vi.mock('../../supabase', () => {
   };
 });
 
-import { bandFileProblem, bandFileType, bandFileUrl, listBandFiles, uploadBandFile } from '../bandFiles';
+import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, uploadBandFile } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
 
 beforeEach(() => {
-  Object.assign(db, { insertError: null, listError: null, removed: [], uploaded: [] });
+  Object.assign(db, {
+    insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false,
+    rowDelete: { data: [{ id: 'f1' }], error: null },
+  });
   localStorage.clear();
 });
 
@@ -88,5 +107,43 @@ describe('band files service (D-20)', () => {
   it('only band-files refs get a signed link', async () => {
     expect(await bandFileUrl('sb://band-files/b1/f1-w-9.pdf')).toBe('https://signed.example/x');
     expect(await bandFileUrl('sb://song-files/b1/chart/x.pdf')).toBeNull();
+  });
+
+  // Codex review 12-17 H6: a delete that left the stored file behind
+  // reported success and took the row (the only way to retry) with it.
+  it('delete: the stored file goes first, then the row', async () => {
+    expect(await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).toEqual({ error: null });
+    expect(db.removed).toEqual([['b1/f1-w-9.pdf']]);
+    expect(db.steps).toEqual(['object', 'row']);
+  });
+
+  it('delete: storage refusing keeps the row and reports the failure', async () => {
+    db.removeErrors = [{ message: 'Storage is down' }];
+    const r = await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' });
+    expect(r.error).toBe('Storage is down');
+    expect(db.steps).toEqual(['object']);
+  });
+
+  it('delete: a network failure on storage keeps the row and reports it', async () => {
+    db.removeThrows = true;
+    const r = await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' });
+    expect(r.error).toBeTruthy();
+    expect(db.steps).toEqual(['object']);
+  });
+
+  it('delete: a row RLS filtered out is still an error', async () => {
+    db.rowDelete = { data: [], error: null };
+    expect((await deleteBandFile({ id: 'f1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBe('not allowed');
+  });
+
+  it('upload rollback: a failed removal is tried again', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'new row violates row-level security policy' };
+    db.removeErrors = [{ message: 'Storage is down' }];
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r.file).toBeNull();
+    expect(r.error).toBeTruthy();
+    expect(db.removed.length).toBe(2);
+    expect(db.removed[1][0]).toBe(db.uploaded[0]);
   });
 });

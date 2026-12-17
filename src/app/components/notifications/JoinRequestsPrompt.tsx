@@ -15,7 +15,8 @@ import { useT } from '@/lib/i18n';
  * again. Same floating card as PendingInvitesPrompt.
  */
 export interface JoinRequestCard {
-  notificationId: string;
+  /** The inbox card that announced it, if this admin has one. */
+  notificationId: string | null;
   requestId: string;
   name: string;
   email: string;
@@ -30,39 +31,63 @@ interface JoinRequestsPromptProps {
   hidden?: boolean;
 }
 
-/** My unread join-request cards whose request is still waiting. */
+type OpenRequest = { id: string; band_id: string; accepted_email: string | null; expires_at: string | null };
+type RequestNote = { id: string; read: boolean | null; data: Record<string, string> | null };
+
+/**
+ * Every request still waiting in a band I administer (Codex 12-17 M8: read
+ * from band_join_requests, whose RLS shows them to the band's active admins,
+ * so marking the inbox read or a handover never hides one). My own requests
+ * are not mine to answer. Its inbox card, read or not, gives the name; an
+ * unread card puts it first. A failed lookup throws (the list stays).
+ */
 export async function loadJoinRequestCards(userId: string): Promise<JoinRequestCard[]> {
-  const { data } = await supabase
-    .from('notifications')
-    .select('id, data')
-    .eq('user_id', userId)
-    .eq('type', 'system')
-    .eq('read', false)
-    .eq('data->>kind', 'join_request')
+  const { data, error } = await supabase
+    .from('band_join_requests')
+    .select('id, band_id, accepted_email, expires_at')
+    .eq('status', 'pending')
+    .neq('user_id', userId)
     .order('created_at', { ascending: true })
     .limit(20);
-  const rows = (data ?? []) as Array<{ id: string; data: Record<string, string> | null }>;
-  const cards = rows
-    .map((r) => ({
-      notificationId: r.id,
-      requestId: r.data?.request_id ?? '',
-      name: r.data?.name ?? '',
-      email: r.data?.email ?? '',
-      bandName: r.data?.band_name ?? '',
-    }))
-    .filter((c) => c.requestId);
-  if (!cards.length) return [];
-  const { data: open } = await supabase
-    .from('band_join_requests')
-    .select('id, status, expires_at')
-    .in('id', cards.map((c) => c.requestId));
+  if (error) throw error;
   const now = Date.now();
-  const waiting = new Set(
-    ((open ?? []) as Array<{ id: string; status: string; expires_at: string | null }>)
-      .filter((r) => r.status === 'pending' && (!r.expires_at || new Date(r.expires_at).getTime() > now))
-      .map((r) => r.id),
-  );
-  return cards.filter((c) => waiting.has(c.requestId));
+  const open = ((data ?? []) as OpenRequest[]).filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
+  if (!open.length) return [];
+
+  const [notes, bands] = await Promise.all([
+    supabase
+      .from('notifications')
+      .select('id, read, data')
+      .eq('user_id', userId)
+      .eq('type', 'system')
+      .eq('data->>kind', 'join_request')
+      .in('data->>request_id', open.map((r) => r.id)),
+    supabase.from('bands').select('id, name').in('id', [...new Set(open.map((r) => r.band_id))]),
+  ]);
+  const noteOf = new Map<string, RequestNote>();
+  for (const n of (notes.data ?? []) as RequestNote[]) {
+    const id = n.data?.request_id;
+    // The unread one wins when an admin has two cards for one request.
+    if (id && (!noteOf.has(id) || !n.read)) noteOf.set(id, n);
+  }
+  const bandName = new Map(((bands.data ?? []) as Array<{ id: string; name: string | null }>).map((b) => [b.id, b.name ?? '']));
+
+  const cards = open.map((r) => {
+    const n = noteOf.get(r.id);
+    const email = n?.data?.email || r.accepted_email || '';
+    return {
+      unread: !!n && !n.read,
+      card: {
+        notificationId: n?.id ?? null,
+        requestId: r.id,
+        name: n?.data?.name || email,
+        email,
+        bandName: n?.data?.band_name || bandName.get(r.band_id) || '',
+      },
+    };
+  });
+  // Stable: oldest first within unread, then within the rest.
+  return [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card);
 }
 
 export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinRequestsPromptProps) {
