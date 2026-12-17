@@ -233,7 +233,7 @@ export const WhoSingsWhatSheet: React.FC<{
           </div>
         )}
         <p className="bw-body-sm text-white/70">
-          {scope === 'gig' ? t('Only for this setlist, e.g. when a deputy sings.') : t('Each singer sees their part highlighted.')}
+          {scope === 'gig' ? t('Only for this setlist, e.g. when a sub sings.') : t('Each singer sees their part highlighted.')}
         </p>
         {prefilled && <p className="bw-body-sm text-white/70 -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
         {assignable.map((p) => (

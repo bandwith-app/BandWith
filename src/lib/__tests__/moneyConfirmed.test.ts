@@ -34,7 +34,7 @@ const L: ExportLabels = {
   date: 'Date', gigDate: 'Gig date', gig: 'Gig', client: 'Client', kind: 'Type', amount: 'Amount', currency: 'Currency', note: 'Note',
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'approx', category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate',
   paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', cashapp: 'Cash App' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Deputy', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed',
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: 'threshold {year}: {amount}', notAdvice: 'not tax advice', unknown: 'Unknown musician', untitled: 'Untitled',
 };

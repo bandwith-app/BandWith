@@ -134,12 +134,12 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     name: t('Name'),
     type: t('Type'),
     member: t('Musician'),
-    deputy: t('Deputy'),
+    deputy: t('Sub'),
     gigs: t('Gigs'),
     paidInYear: t('Paid in {year}', { year: '{year}' }),
     stillToPay: t('Still to pay'),
     unconfirmed: t('Sent, not confirmed'),
-    agreed: t('Agreed (deputies are not marked paid)'),
+    agreed: t('Agreed (subs are not marked paid)'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
     yes: t('Yes'),
@@ -281,7 +281,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                           <span className="flex items-baseline gap-2 min-w-0">
                             <span className="bw-label-md truncate">{p.name || t('Unknown musician')}</span>
                             <span className="bw-body-sm text-muted-foreground shrink-0">
-                              {member ? gigsText(p.gigs) : `${t('Deputy')} · ${gigsText(p.gigs)}`}
+                              {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
                           </span>
                           <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>
@@ -289,7 +289,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                           {member
                             ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
-                            : t('Agreed for {year}. Deputies are not marked paid in BandWith.', { year })}
+                            : t('Agreed for {year}. Subs are not marked paid in BandWith.', { year })}
                         </p>
                         {member && p.unconfirmed > 0 && (
                           <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
@@ -313,7 +313,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                                 />
                               </label>
                             ) : (
-                              <span className="bw-body-sm text-muted-foreground">{t('No longer in your deputies')}</span>
+                              <span className="bw-body-sm text-muted-foreground">{t('No longer in your subs')}</span>
                             )}
                           </div>
                         )}

@@ -151,7 +151,7 @@ function roles(page: ChannelPage, bone: boolean) {
     `<section class="sec${bone ? ' sec--bone' : ''} roles" id="roles" aria-labelledby="roles-h"${bone ? ' data-light' : ''}><div class="wrap">` +
       `<div class="head"><p class="label">Who sees what</p><h2 class="h2" id="roles-h" data-split>${h2(r.heading)}</h2><p class="lead">${esc(r.lead)}</p></div>` +
       `<div class="rtable" role="region" aria-labelledby="roles-h" tabindex="0"><table>` +
-        `<thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col"><span class="tag tag--lime">Admin</span></th><th scope="col"><span class="tag">Member</span></th><th scope="col"><span class="tag">Deputy</span></th></tr></thead>` +
+        `<thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col"><span class="tag tag--lime">Admin</span></th><th scope="col"><span class="tag">Member</span></th><th scope="col"><span class="tag">Sub</span></th></tr></thead>` +
         `<tbody>${rows}</tbody>` +
       `</table></div>` +
     `</div></section>`

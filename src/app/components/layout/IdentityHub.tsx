@@ -88,7 +88,7 @@ export interface IdentityHubProps {
   startEditingBand?: boolean;
   onOpenSettings?: (section?: string) => void;
   onBandUpdated?: () => void;
-  /** Bands that have this account as a deputy (086): shows "Deputy gigs". */
+  /** Bands that have this account as a deputy (086): shows "Sub gigs". */
   deputyBandCount?: number;
   onOpenDeputyGigs?: () => void;
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
@@ -610,7 +610,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
               <ListRow
                 className={cn('rounded-[24px] px-5', HUB_CARD)}
                 icon={<Users aria-hidden className="w-5 h-5" />}
-                title={t('Deputy gigs')}
+                title={t('Sub gigs')}
                 subtitle={deputyBandCount === 1 ? t('Requests from 1 band') : t('Requests from {count} bands', { count: deputyBandCount })}
                 onClick={onOpenDeputyGigs}
               />

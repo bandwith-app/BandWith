@@ -154,7 +154,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         >
           {deputyBand && (
             <p role="status" className="rounded-[20px] bg-surface-inverse text-surface-inverse-foreground px-4 py-3 bw-body-md">
-              {t('{band} calls you as a deputy. Create an account or sign in: your gigs with them will be in the app.', { band: deputyBand })}
+              {t('{band} calls you as a sub. Create an account or sign in: your gigs with them will be in the app.', { band: deputyBand })}
             </p>
           )}
           <PillButton variant="dark" onClick={onGetStarted} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>

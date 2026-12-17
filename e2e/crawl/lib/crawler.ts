@@ -48,7 +48,7 @@ const ROOT_STEPS: Record<string, string> = {
   personal: 'Calendar → "Vocal lesson" (personal gig)',
   draft: 'Home → Drafts → "Spring showcase" (saved wizard draft)',
   urgent: 'Launch: the urgent pop-up (unanswered invitation)',
-  'deputy-home': 'Launch: "Deputy gigs" home',
+  'deputy-home': 'Launch: "Sub gigs" home',
   'no-band': 'Launch: signed in, no band',
   'sign-in': 'Launch signed out',
 };

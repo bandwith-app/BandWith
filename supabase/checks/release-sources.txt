@@ -69,6 +69,7 @@
 247 #623 ux-gigs/guests-duration 08e535a3
 248 #644 feat/rehearsal-busy-days c7d056ef
 250 #615 feat/residency-data 067301d0
+253 #643 fix/sub-wording 5e4a295a
 254 #637 fix/home-money-member-pay 25629a33
 257 #641 fix/live-polish d0e52694
 258 #671 ux-gigs/date-change-reask 2305c5c4

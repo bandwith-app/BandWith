@@ -90,6 +90,8 @@
 -- bw_band_free_slots, which keeps 178's hold rule: redefined_functions.sql checks it too),
 -- 250 (gig residencies 12-15: every night a real gig of a series; a line of its create RPC
 -- and of its "all upcoming nights" RPC, and events.series_id),
+-- 253 (audit 12-15 D-13 D-16 D-17: the first sub to say yes is booked, the others
+-- "Already covered"; a line of its reply and of its extras reader, and the column),
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
@@ -263,6 +265,8 @@ marker(m, f, txt) AS (VALUES
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
   ('250', 'bw_update_gig_series', 'PERFORM public.bw_series_bulk(s.id, true);'),
+  ('253', 'bw_deputy_request_reply', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
+  ('253', 'bw_deputy_request_extras', 'v_out := jsonb_build_object(''covered'', v_row.status = ''cancelled'' AND v_row.closed_reason = ''covered'');'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
@@ -338,6 +342,7 @@ source(m, pr) AS (VALUES
   ('247', '#623'),
   ('248', '#644'),
   ('250', '#615'),
+  ('253', '#643'),
   ('254', '#637'),
   ('257', '#641'),
   ('258', '#671'),
@@ -630,6 +635,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'series_id')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'gig_series_members' AND c = 'fee'),
           'function bw_create_gig_series, column events.series_id, table gig_series_members'),
+  -- 253 (audit 12-15 D-13 D-16 D-17): the spot's covered requests and who covers whom.
+  ('253', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_booked_subs')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'deputy_requests' AND c = 'closed_reason'),
+          'function bw_event_booked_subs, column deputy_requests.closed_reason'),
   -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1): payout notes, the flag and the admin hand-over.
   ('254', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_hand_over_admin')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')

@@ -262,12 +262,12 @@ const basics: AreaModule = {
           rows: [
             { role: "admin", text: "Five steps: Home, the calendar, the chat, your band and your rates, and **+**. The last one has **Create your first gig**." },
             { role: "member", text: "Four steps: your next gig on Home, the chat, proposing a rehearsal or logging a gig of your own with **+**, and answering a gig. The last one has **See my gigs**." },
-            { role: "deputy", text: "Three steps on **Deputy gigs**: your requests, starting a band of your own, and answering your first request (**Go to my requests**)." },
+            { role: "deputy", text: "Three steps on **Sub gigs**: your requests, starting a band of your own, and answering your first request (**Go to my requests**)." },
           ],
         },
         { type: "p", text: "With no band (solo schedule) the tour shows your Home, your dates, how to join or start a band, and ends with **Add your first gig**." },
         { type: "p", text: "**Later** or the X put the tour away: it comes back at the same step the next time you open the app, until you have seen it to the end. After three skips it stays away until you ask for it. While a sheet or another screen is open, the tour waits and comes back when it closes. Each step has **Learn more in the Academy**, which opens the matching guide." },
-        { type: "note", tone: "tip", text: "To see it again: Settings, **Help & support**, **Show the tour again**. With no band, a deputy gets the deputy tour, over **Deputy gigs**." },
+        { type: "note", tone: "tip", text: "To see it again: Settings, **Help & support**, **Show the tour again**. With no band, a sub gets the sub tour, over **Sub gigs**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "On an open dual-screen phone the card stays on the page of the control it points at. In Laptop pose it sits on the lower half, never across the fold." }] },
       ],
     },
@@ -607,7 +607,7 @@ const basics: AreaModule = {
           items: [
             "Your profile card: name, email and instrument. **Edit** opens [[edit-your-profile]]. With no name yet, **Add your name** reminds you that your band sees your email until you add one.",
             "**Your band’s plan**: a card with the band's name and the plan it is on, for admins and for a member whose own plan pays for the band. Tap it to open **Plan** in Settings. Other members see the plan as one line under **App settings**. Only when you are in a band.",
-            "**Deputy gigs**: only if bands ask you to play as a deputy ([[deputy-gigs]]).",
+            "**Sub gigs**: only if bands ask you to play as a sub ([[deputy-gigs]]).",
             "The current band: name, number of musicians and your role (**Band admin** or **Band member**). Admins see **Edit** and **Band settings**. **Members** opens the lineup.",
             "**Your bands**, with **Switch** on each other band, and **New band**.",
             "**Band tools**: **Repertoire**, **Gear & inventory**, **Contracts & docs** (admins only) and **To-do lists**, each with a count and a status line such as **3 learning** or **All in order**.",
@@ -1079,29 +1079,29 @@ const basics: AreaModule = {
     /* ───────────────────────────── Roles ───────────────────────────────── */
     {
       id: "roles-overview",
-      title: "Admins, members and deputies",
+      title: "Admins, members and subs",
       summary: "The three roles in a band and what each one can do, at a glance.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["roles", "permissions", "admin", "member", "deputy", "dep", "who can"],
       related: ["who-sees-what", "make-admin", "invite-members", "deputy-gigs", "solo-and-band-mode"],
       body: [
-        { type: "p", text: "Every person in a band has a role. Roles are per band: you can run your own band as admin and play in another as a member. Deputies are outside players a band calls for a gig." },
+        { type: "p", text: "Every person in a band has a role. Roles are per band: you can run your own band as admin and play in another as a member. Subs are outside players a band calls for a gig." },
         {
           type: "table",
           head: ["", "Can do", "Never sees"],
           rows: [
             ["**Admin**", "Everything: create and edit gigs, rehearsals and quotes, set fees and payouts, edit setlists, import songs, invite and remove members, contracts, pricing, analytics, band details", "-"],
             ["**Member**", "See the band calendar and gig logistics, answer gig invites, vote in polls, propose rehearsals, chat, view setlists and the repertoire, keep their own gear and notes, add personal gigs", "Other people's fees, quote totals, band finances, contracts"],
-            ["**Deputy**", "Answer requests from bands that call them, see the gigs they play (date, times, venue, their fee), add them to their calendar", "Anything else of the band"],
+            ["**Sub**", "Answer requests from bands that call them, see the gigs they play (date, times, venue, their fee), add them to their calendar", "Anything else of the band"],
           ],
         },
         { type: "roles", rows: [
           { role: "admin", text: "Becomes admin by creating a band, by an invite with **Admin** permission, or when another admin taps **Make admin**. A band can have several admins." },
           { role: "member", text: "Joins with an invite ([[join-with-an-invite]]). Members can suggest things (rehearsals, song corrections) that an admin approves." },
-          { role: "deputy", text: "Is asked by a band admin for a gig. With a claim link they answer in the app under **Deputy gigs**; without a band of their own, **Deputy gigs** is their home screen." },
+          { role: "deputy", text: "Is asked by a band admin for a gig. With a claim link they answer in the app under **Sub gigs**; without a band of their own, **Sub gigs** is their home screen." },
         ] },
-        { type: "note", tone: "privacy", text: "Members and deputies see only their own fee and the logistics. They never see other people's fees, quote totals or the band's finances. Details per screen: [[who-sees-what]]." },
+        { type: "note", tone: "privacy", text: "Members and subs see only their own fee and the logistics. They never see other people's fees, quote totals or the band's finances. Details per screen: [[who-sees-what]]." },
       ],
     },
 
@@ -1150,7 +1150,7 @@ const basics: AreaModule = {
           ],
         },
         { type: "note", tone: "privacy", text: "Each musician sees only their own fee on the invitation and the gig. Nobody but admins sees the other fees or what the client pays." },
-        { type: "note", tone: "tip", text: "The lineup lists the people who have joined the band. Send the band invites first and wait until your bandmates join, or ask a deputy for the gig ([[ask-a-deputy]])." },
+        { type: "note", tone: "tip", text: "The lineup lists the people who have joined the band. Send the band invites first and wait until your bandmates join, or ask a sub for the gig ([[ask-a-deputy]])." },
       ],
     },
 
@@ -1315,7 +1315,7 @@ const basics: AreaModule = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Floor wedge: song, key, BPM and the next song on black, big Prev / Next pads below." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Quote desk: the quote as the client reads it on top, the quote form below." },
         { type: "p", text: "Sheets, menus and the keyboard open on the Deck; short messages (toasts) show on the Display. The rail lies along the bottom edge of the Deck." },
-        { type: "p", text: "Forms keep their header on the Display and every field on the Deck: **Sign in**, creating an account, **What brings you here?**, **Deputy gigs**, the gig, rehearsal and poll forms, **Create contract** and the inbox. While you type, the field you are in stays in sight: just above the keyboard or, when the keyboard covers the whole Deck, whole on the Display just above the fold." },
+        { type: "p", text: "Forms keep their header on the Display and every field on the Deck: **Sign in**, creating an account, **What brings you here?**, **Sub gigs**, the gig, rehearsal and poll forms, **Create contract** and the inbox. While you type, the field you are in stays in sight: just above the keyboard or, when the keyboard covers the whole Deck, whole on the Display just above the fold." },
         { type: "p", text: "The guided tour's card sits on the lower half, never across the fold ([[welcome-tour]])." },
         {
           type: "steps",
@@ -1408,7 +1408,7 @@ const basics: AreaModule = {
   glossary: [
     { term: "Admin", definition: "A person who runs a band: creates gigs and quotes, sets fees, edits setlists and manages members. A band can have several.", see: "roles-overview" },
     { term: "Member", definition: "A musician in the band. Sees the calendar, logistics and their own fee, answers invites and votes in polls.", see: "roles-overview" },
-    { term: "Deputy", definition: "An outside player a band calls for a single gig. Sees only the gigs they are asked to play and their own fee.", see: "roles-overview" },
+    { term: "Sub", definition: "An outside player a band calls for a single gig. Sees only the gigs they are asked to play and their own fee.", see: "roles-overview" },
     { term: "Solo schedule", definition: "Using BandWith on your own, as a personal calendar, without a band.", see: "solo-and-band-mode" },
     { term: "Invite code", definition: "A code or link from a band admin that lets you join that band.", see: "join-with-an-invite" },
     { term: "Quick sign-in", definition: "Signing in with Face ID, Touch ID or a fingerprint instead of your password. One account per device.", see: "quick-sign-in" },

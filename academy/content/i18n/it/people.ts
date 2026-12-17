@@ -361,10 +361,10 @@ const people: AreaText = {
           rows: [
             { role: "admin", text: "Aggiunge, modifica ed elimina i sostituti; vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l’account di un sostituto." },
             { role: "member", text: "Non vede l’elenco dei sostituti né le richieste. Un membro che apre il link da sostituto della propria band vede “Fai già parte di {band}”." },
-            { role: "deputy", text: "Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e show, locale e città, il ruolo e il compenso offerto. L’indirizzo compare solo dopo che ha detto sì." },
+            { role: "deputy", text: "Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e show, locale e città, il ruolo e il compenso offerto. L’indirizzo compare solo dopo che ha detto sì. Una volta ingaggiato: la scaletta di quel gig." },
           ],
         },
-        { type: "note", tone: "privacy", text: "Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la scaletta, la chat o qualsiasi altra cosa della band." },
+        { type: "note", tone: "privacy", text: "Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la chat o qualsiasi altra cosa della band. L’unica eccezione: una volta ingaggiato, vede la scaletta di quel gig." },
         { type: "note", tone: "tip", text: "Un sostituto che dice sì non viene aggiunto alla formazione del gig. Gli admin lo seguono sotto **Sostituti contattati** nel foglio della formazione." },
       ],
     },
@@ -423,7 +423,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Apri il gig e, nella sezione **FORMAZIONE**, tocca l’elenco dei nomi (non **MODIFICA**) per aprire il foglio **Formazione**.",
-            "Accanto al membro che ha rifiutato, tocca **Trova un sostituto**. Il foglio mostra “Al posto di {name}” e i sostituti della band, prima quelli che suonano lo stesso strumento.",
+            "Accanto al membro che ha rifiutato, tocca **Trova un sostituto**. Il foglio mostra “Al posto di {name}” e i sostituti della band, prima quelli che suonano lo stesso strumento. Scrivi il **Compenso offerto**, oppure lascialo vuoto per offrire a ogni sostituto il suo compenso abituale.",
             "Per un sostituto su BandWith, tocca **Chiedi nell'app**. Riceve una notifica.",
             "Altrimenti tocca **WhatsApp**, **SMS** o **Email**. La tua app di messaggi si apre con i dettagli del gig e il link di risposta già scritti. Invia dal tuo telefono.",
             "Torna in BandWith. La risposta del sostituto compare sotto il suo nome: **Chiesto · ancora nessuna risposta**, **Disponibile**, **Confermerà dopo** o **Non posso esserci**, con la sua nota.",
@@ -433,6 +433,7 @@ const people: AreaText = {
           type: "list",
           title: "Dopo la risposta",
           items: [
+            "Il primo sostituto che dice sì è ingaggiato. Gli altri a cui hai chiesto lo stesso posto leggono “Posto già coperto, grazie.” e qui mostrano **Coperto da un altro sostituto**.",
             "Dopo un sì, i pulsanti mandano invece il riepilogo (**Invia riepilogo**, **Riepilogo nell'app**) con l’indirizzo completo e il link al calendario.",
             "Se cambi data, orari o locale dopo la sua risposta, il sostituto viene segnalato con “La data è cambiata dopo la sua risposta: mandagli l’aggiornamento.” I pulsanti mandano l’aggiornamento (**Invia aggiornamento**, **Aggiornamento nell'app**).",
             "**Copia link** copia il link di risposta. **Annulla richiesta** la ritira; un sostituto collegato riceve una notifica.",
@@ -444,7 +445,7 @@ const people: AreaText = {
           title: "Cosa dice la richiesta",
           items: [
             "Nome della band, titolo del gig, data e ora, locale e città, il ruolo e il compenso.",
-            "Il compenso è quello del membro sostituito su questo gig, oppure il compenso abituale del sostituto se non è impostato.",
+            "Il compenso è il **Compenso offerto** che hai scritto, oppure il compenso abituale del sostituto se l’hai lasciato vuoto. Il compenso del membro sostituito non viene mai inviato.",
             "L’indirizzo va solo nel riepilogo e nell’aggiornamento, dopo un sì.",
           ],
         },
@@ -467,9 +468,9 @@ const people: AreaText = {
           type: "list",
           title: "Cosa vede il sostituto",
           items: [
-            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto.",
+            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto, e “La data va al primo sostituto che dice sì.”",
             "Tre risposte: **Sì, sono disponibile**, **Non so ancora, confermo dopo**, **No, non posso**, più **Messaggio alla band (facoltativo)**.",
-            "Dopo un sì: l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
+            "Dopo un sì: “Il posto è tuo.”, la scaletta di quel gig, l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
             "**Cambia risposta** resta disponibile fino al gig.",
             "Se la band cambia il gig dopo la risposta: **Qualcosa è cambiato** con i valori vecchi e nuovi, e **Va bene lo stesso** o **Ora non posso più**.",
             "**Scarica BandWith** apre l’app e collega l’account. Vedi [[deputy-gigs]].",
@@ -541,7 +542,7 @@ const people: AreaText = {
           type: "list",
           title: "Ogni richiesta",
           items: [
-            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Hai detto sì**, **Confermerai più avanti**, **Hai detto che non puoi**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
+            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
             "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
             "Per rispondere: **Sì**, **Non so ancora** o **No, non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
@@ -852,7 +853,7 @@ const people: AreaText = {
             ["Dettagli del gig", "Solo per i gig a cui è stato chiamato: nome della band, titolo, data, orari di carico, soundcheck e show, locale e città. L’indirizzo solo dopo un sì"],
             ["Il proprio compenso", "Il compenso offerto in ogni richiesta"],
             ["Altri compensi, preventivi, finanze, prezzi", "No"],
-            ["Formazione, scalette, repertorio, contratti, chat, attrezzatura", "No"],
+            ["Formazione, altre scalette, repertorio, contratti, chat, attrezzatura", "No. Una volta ingaggiato: la scaletta di quel gig"],
             ["Contatti dei membri", "No"],
             ["Dati del sostituto", "Le proprie richieste e il nome con cui la band l’ha salvato"],
           ],
