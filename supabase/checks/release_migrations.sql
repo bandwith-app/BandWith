@@ -95,6 +95,7 @@
 -- 254 (UX audit 12-15, D-3 D-4 D-9 E-1: who sent a payout, "I haven't received this", the
 -- member told when a payout is sent, the admin hand-over; a line of its RPCs and of 161's
 -- bw_trg_plan_admins, which keeps 161's body, and the payout_notes and hand-over marks tables),
+-- 255 (audit 12-15 D-20: the band's shared files; a line of its rename trigger, and the table),
 -- 257 (audit 12-15 C-5: the stage manager is told; a line of its trigger function, and the trigger),
 -- 258 (owner 12-16: a new date or start time asks the lineup again; a line of its trigger function),
 -- 172 (live before this release), 173 and 170
@@ -269,6 +270,7 @@ marker(m, f, txt) AS (VALUES
   ('253', 'bw_deputy_request_extras', 'v_out := jsonb_build_object(''covered'', v_row.status = ''cancelled'' AND v_row.closed_reason = ''covered'');'),
   ('254', 'bw_flag_payout', 'IF v_last IS NULL OR v_last < v_at - interval ''20 hours'' THEN'),
   ('254', 'bw_trg_plan_admins', 'IF TG_OP = ''UPDATE'' AND EXISTS (SELECT 1 FROM band_admin_handover_marks h'),
+  ('255', 'bw_trg_touch_band_file', 'NEW.ref := OLD.ref;'),
   ('257', 'bw_trg_stage_manager_notify', 'IF v_who IS NOT DISTINCT FROM auth.uid() THEN RETURN NEW; END IF;'),
   ('258', 'bw_reask_lineup', 'SET status = ''pending'', responded_at = NULL'),
   ('252', 'bw_delete_chat_history', '252: remove from my list only; nobody''s messages are deleted.'),
@@ -344,6 +346,7 @@ source(m, pr) AS (VALUES
   ('250', '#615'),
   ('253', '#643'),
   ('254', '#637'),
+  ('255', '#647'),
   ('257', '#641'),
   ('258', '#671'),
   ('252', '#634'),
@@ -644,6 +647,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'payout_notes' AND c = 'flagged_at')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'band_admin_handover_marks' AND c = 'txid'),
           'function bw_hand_over_admin, tables payout_notes and band_admin_handover_marks'),
+  -- 255 (audit 12-15 D-20): the band's shared files.
+  ('255', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_touch_band_file')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_files' AND c = 'ref'),
+          'function bw_trg_touch_band_file, table band_files'),
   -- 257 (audit 12-15 C-5): the member named stage manager is told.
   ('257', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_stage_manager_notify'),

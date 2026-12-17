@@ -1990,6 +1990,7 @@ const music: AreaText = {
             "Jeder Gig und jede Probe der nächsten 7 Tage, bei denen du dabei bist und die eine Setlist haben. Gigs, die du abgesagt hast, fehlen.",
             "Zu jedem Song: Titel, Interpret, Tonart, BPM, der Songtext mit Akkorden und Gesangsstimmen, das Akkordchart und wer was singt.",
             "Deine eigenen Notizen und Dateien zu diesen Songs. Keine Notizen anderer.",
+            "Das Chart-PDF, das die Band zu jedem Song hochgeladen hat, damit **Chart öffnen** ohne Netz funktioniert.",
             "Nie Gagen, Verträge oder Angebote.",
           ],
         },
@@ -2223,7 +2224,7 @@ const music: AreaText = {
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",
-      a: "Nein. Nur Songtexte, Akkorde, Abläufe, Gesangsstimmen und deine eigenen Notizen und Dateien. Gagen, Verträge, Angebote und Notizen anderer Mitglieder kommen nie auf dein Handy.",
+      a: "Nein. Nur Songtexte, Akkorde, Abläufe, Gesangsstimmen, die Chart-PDFs der Band und deine eigenen Notizen und Dateien. Gagen, Verträge, Angebote und Notizen anderer Mitglieder kommen nie auf dein Handy.",
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",

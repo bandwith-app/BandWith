@@ -34,6 +34,25 @@ export async function hasPackFile(local: LivePackFile['local']): Promise<boolean
 }
 
 /** Download one of my files onto the device; null when it can't be (offline, link gone). */
+/** A band chart bigger than this doesn't come down with the pack by itself (egress, 12-15). */
+export const PACK_CHART_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The stored file is bigger than `max` (a HEAD on its signed link; the
+ * Content-Length). Unknown (no link, no header, offline): false.
+ */
+export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK_CHART_MAX_BYTES): Promise<boolean> {
+  const url = await resolveSongFileUrl(file.ref).catch(() => null);
+  if (!url) return false;
+  try {
+    const res = await fetch(url, { method: 'HEAD' });
+    const n = Number(res.headers.get('content-length'));
+    return res.ok && Number.isFinite(n) && n > max;
+  } catch {
+    return false;
+  }
+}
+
 export async function downloadPackFile(userId: string, file: LivePackFile): Promise<LivePackFile['local'] | null> {
   if (!packFilesAvailable()) return null;
   const loc = await locOf(userId, file);

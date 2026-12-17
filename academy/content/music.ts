@@ -2006,6 +2006,7 @@ const music: AreaModule = {
             "Every gig and rehearsal of the next 7 days that you take part in and that has a setlist. Gigs you declined are left out.",
             "For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.",
             "Your own notes and files on those songs. Nobody else's notes.",
+            "The chart PDF the band uploaded to each song, so **Open chart** works with no signal.",
             "Never fees, contracts or quotes.",
           ],
         },
@@ -2248,7 +2249,7 @@ const music: AreaModule = {
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
-      a: "No. Only lyrics, chords, structures, voice parts and your own notes and files. Fees, contracts, quotes and other members' notes never go on your phone.",
+      a: "No. Only lyrics, chords, structures, voice parts, the band's chart PDFs and your own notes and files. Fees, contracts, quotes and other members' notes never go on your phone.",
     },
     {
       q: "Why are some lines of the lyrics dimmed?",

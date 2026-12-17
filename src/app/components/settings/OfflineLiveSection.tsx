@@ -6,7 +6,7 @@ import { PillButton, Toggle } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { localDecimal, useT } from '@/lib/i18n';
-import { packSizeMb, type LivePack } from '@/lib/livePack';
+import { packFileList, packSizeMb, type LivePack } from '@/lib/livePack';
 import { LIVE_PACK_CHANGED, deleteAllPacks, listPacks } from '@/lib/livePackStore';
 import { packFilesSize } from '@/lib/livePackFiles';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, setAutomatic, setWifiOnly, type LivePackChoice } from '@/lib/livePackConsent';
@@ -41,7 +41,7 @@ export async function packsSpace(packs: LivePack[]): Promise<number> {
       /* not measurable */
     }
   }
-  const files = packs.flatMap((p) => Object.values(p.personal ?? {}).flatMap((x) => x.files));
+  const files = packs.flatMap((p) => packFileList(p));
   return bytes + (await packFilesSize(files).catch(() => 0));
 }
 

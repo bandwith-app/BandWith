@@ -619,6 +619,28 @@ const people: AreaText = {
       ],
     },
 
+    {
+      id: "band-files",
+      title: "Fichiers du groupe",
+      summary: "Une liste partagée pour les documents du groupe : fiches de chargement, plans de scène, le W-9, photos presse. Les admins les ajoutent, chaque membre les ouvre.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["fichiers du groupe", "fichiers partagés", "documents", "chargement", "plan de scène", "w-9", "photos presse", "pdf", "envoyer", "télécharger"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Ouvre ton profil et touche **Fichiers du groupe** parmi les ressources du groupe. Touche un fichier pour l’ouvrir : il n’est téléchargé qu’à ce moment-là, jamais juste parce que la liste est ouverte." },
+        { type: "list", items: ["Les admins touchent **Ajouter des fichiers** et en choisissent un ou plusieurs : un PDF, une image, un enregistrement, un fichier texte ou un document Word, jusqu’à 25 Mo chacun.", "Les admins peuvent renommer un fichier (le crayon) ou toucher **Supprimer**. Le supprimer le retire pour tout le groupe et c’est définitif.", "Hors ligne, la page affiche la dernière liste vue sur cet appareil ; les fichiers s’ouvrent et s’envoient à nouveau quand tu retrouves du réseau."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Ajoute, renomme et supprime les fichiers du groupe, et les ouvre." },
+            { role: "member", text: "Ouvre et télécharge les fichiers du groupe. Ne peut ni les ajouter, ni les renommer, ni les supprimer." },
+            { role: "deputy", text: "Pas d’accès : les remplaçants ne voient que leur concert." },
+          ],
+        },
+      ],
+    },
+
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: "gear-inventory",
@@ -877,6 +899,7 @@ const people: AreaText = {
     { q: "Les membres voient-ils les remplaçants ?", a: "Non. La liste des remplaçants et les demandes sont réservées aux admins." },
     { q: "Où changer le logo du groupe ?", a: "Espace compte, carte du groupe actuel, Modifier, Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },
     { q: "Où régler le cachet habituel d’un membre ?", a: "Sur **Membres du groupe**, touche la personne, puis **Dans le groupe** : **Cachet habituel** et **Enregistrer**. Il s’applique aux nouveaux concerts.", roles: ["admin"] },
+    { q: "Qui voit les fichiers du groupe ?", a: "Chaque membre du groupe peut les ouvrir ; seuls les admins les ajoutent, renomment ou suppriment. Les remplaçants et les autres groupes ne voient rien. Voir [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [

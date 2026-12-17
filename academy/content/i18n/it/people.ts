@@ -619,6 +619,28 @@ const people: AreaText = {
       ],
     },
 
+    {
+      id: "band-files",
+      title: "File della band",
+      summary: "Un elenco condiviso per i documenti della band: schede di carico, stage plot, il W-9, foto stampa. Gli admin li aggiungono, ogni membro li apre.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["file della band", "file condivisi", "documenti", "carico", "stage plot", "w-9", "foto stampa", "pdf", "caricare", "scaricare"],
+      related: ["contracts-and-docs", "who-sees-what"],
+      body: [
+        { type: "p", text: "Apri il tuo profilo e tocca **File della band** tra le risorse della band. Tocca un file per aprirlo: si scarica solo allora, mai solo perché l’elenco è aperto." },
+        { type: "list", items: ["Gli admin toccano **Aggiungi file** e ne scelgono uno o più: un PDF, un’immagine, una registrazione, un file di testo o un documento Word, fino a 25 MB ciascuno.", "Gli admin possono rinominare un file (la matita) o toccare **Elimina**. Eliminarlo lo toglie a tutta la band e non si può annullare.", "Offline la pagina mostra l’ultimo elenco visto su questo dispositivo; i file si aprono e si caricano di nuovo quando torni online."] },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Aggiunge, rinomina ed elimina i file della band, e li apre." },
+            { role: "member", text: "Apre e scarica i file della band. Non può aggiungerli, rinominarli o eliminarli." },
+            { role: "deputy", text: "Nessun accesso: i sostituti vedono solo il loro gig." },
+          ],
+        },
+      ],
+    },
+
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: "gear-inventory",
@@ -877,6 +899,7 @@ const people: AreaText = {
     { q: "I membri vedono i sostituti?", a: "No. L’elenco dei sostituti e le richieste sono riservati agli admin." },
     { q: "Dove cambio il logo della band?", a: "Menu Profilo e account, scheda della band attuale, Modifica, Logo della band. Finisce anche sui PDF dei tuoi preventivi.", roles: ["admin"] },
     { q: "Dove imposto il compenso abituale di un membro?", a: "In **Membri della band**, tocca la persona, poi **Nella band**: **Compenso abituale** e **Salva**. Viene usato per i nuovi gig.", roles: ["admin"] },
+    { q: "Chi vede i file della band?", a: "Ogni membro della band può aprirli; solo gli admin li aggiungono, rinominano o eliminano. I sostituti e le altre band non vedono nulla. Vedi [[band-files]].", roles: ["admin", "member"] },
   ],
 
   glossary: [
