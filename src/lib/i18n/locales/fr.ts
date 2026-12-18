@@ -6398,6 +6398,7 @@ const dict: Dictionary = {
   "This kind of file can’t be shared. Use a PDF, a picture, a recording, a text file or a Word document.": "Ce type de fichier ne peut pas être partagé. Utilise un PDF, une image, un enregistrement, un fichier texte ou un document Word.",
   "{name} didn’t open. Check your connection and try again.": "{name} ne s’est pas ouvert. Vérifie ta connexion et réessaie.",
   "{name} wasn’t added. Check your connection and try again.": "{name} n’a pas été ajouté. Vérifie ta connexion et réessaie.",
+  "We couldn’t confirm {name} was added. Check the list before adding it again.": "Impossible de confirmer que {name} a été ajouté. Vérifie la liste avant de l’ajouter à nouveau.",
   "{name} wasn’t deleted. Check your connection and try again.": "{name} n’a pas été supprimé. Vérifie ta connexion et réessaie.",
   "You’re offline and this chart isn’t on this device. Download the gig’s files with signal before the show.": "Tu es hors ligne et cette grille n’est pas sur cet appareil. Télécharge les fichiers du concert avec du réseau avant le show.",
   "Delete changes and sign out": "Supprimer les modifications et se déconnecter",
