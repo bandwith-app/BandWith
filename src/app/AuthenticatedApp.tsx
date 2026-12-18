@@ -5420,9 +5420,9 @@ export default function AuthenticatedApp() {
               names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}
               onClose={() => setOpenResidency(null)}
               onOpenNight={(eventId) => {
-                const ev = calendarEvents.find((e) => e.eventId === eventId);
+                // By its id, whatever the calendar's filter shows (final total audit 12-18 #12).
                 setOpenResidency(null);
-                if (ev) handleEventCardClick(ev);
+                void navigateToEvent(eventId);
               }}
               onNotify={(m) => {
                 showAppToast(m, 'success');

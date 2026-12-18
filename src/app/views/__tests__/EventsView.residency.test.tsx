@@ -96,9 +96,9 @@ describe('EventsView · residencies', () => {
     const off = { ...nights[0], status: 'DRAFT', cancelled: true } as EventData;
     const list = [off, ...nights.slice(1), other];
     const props = {
-      eventFilter: 'ALL', setEventFilter: () => {}, eventSearch: '', setEventSearch: () => {}, groupedEvents: [],
+      eventFilter: 'ALL' as const, setEventFilter: () => {}, eventSearch: '', setEventSearch: () => {}, groupedEvents: [] as [string, EventData[]][],
       allEvents: list, rawEvents: list, onEventClick: () => {}, isAdmin: true, onOpenResidency: vi.fn(),
-    } as const;
+    };
     render(<EventsView {...props} eventView="list" />);
     const card = screen.getByTestId('series-card');
     expect(card.textContent).toContain('Blue Note night 2');

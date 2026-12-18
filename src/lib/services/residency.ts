@@ -320,7 +320,11 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       moneyOf.set(r.event_id, { fee: r.fee == null ? null : Number(r.fee), paid: !!r.paid_at });
     }
   }
-  const nights = rows.map((r) => ({
+  // Final total audit 12-18 #12: a member sees the nights they are on (taken off one, it
+  // isn't theirs to answer, and it showed as "Not answered"); admins see every night.
+  const theirs = (id: string) =>
+    opts.admin || !opts.userId || (lineupOf.get(id) ?? []).some((l) => l.user_id === opts.userId && String(l.status ?? '').toLowerCase() !== 'removed');
+  const nights = rows.filter((r) => theirs(r.id)).map((r) => ({
     id: r.id,
     date: String(r.event_date).slice(0, 10),
     start_time: r.start_time ?? null,
