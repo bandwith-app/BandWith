@@ -534,7 +534,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onSaved: (songs, savedId) => {
       setSetlistSongs(songs as typeof setlistSongs);
       // The new songs kept at once; a song added is completed right after (its notes, files and
-      // band notes), not left partial until the next full refresh (Mirage, 12-16).
+      // band notes), not left partial until the next full refresh (Mirage, 12-16). These rows are
+      // the editor's (titles only): the pack is completed from the setlist read back (H14).
       if (currentUserId && savedId === event.setlistId)
         void packOpenedEvent({
           userId: currentUserId,
@@ -544,6 +545,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           livePackOn: isFlagOn('live_pack'),
           fullDue: false,
           allowFiles: !!event.eventId && packAllowed(readChoice(currentUserId), event.eventId),
+          optimistic: true,
         }).catch(() => undefined);
       // A new setlist was linked to the gig (a rehearsal's first focus songs): the events
       // list picks up its id, and the new id fetches it. Reloading now would read the

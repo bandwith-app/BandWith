@@ -74,7 +74,9 @@ function flip(i) { E[i] = E[i] ? 0 : 1; const on = E[i]; sb[i].setAttribute('ari
     const done = () => { land(d); cabLit(); }; if (still) { p.style.strokeDashoffset = on ? 0 : 1; return done(); }
     SAG[k] ??= 1; const o = { g: SAG[k] }; gsap.killTweensOf(p); gsap.to(p, { strokeDashoffset: on ? 0 : 1, duration: on ? .75 : .4, delay: n * .09, ease: on ? 'power2.inOut' : 'power2.out', onComplete: done });
     gsap.timeline({ onUpdate: () => { SAG[k] = o.g; cabDraw(k); } }).to(o, { g: on ? .55 : 1.25, duration: .22, delay: n * .09, ease: 'power2.out' }).to(o, { g: 1, duration: 1.3, ease: 'elastic.out(1.1,.32)' }); }); }
-let touched = false; sb.forEach((b, i) => b.onclick = () => { touched = true; flip(i); });
+const rig = $('#rig'); let hlT = 0;
+function focus(i) { const ds = LINK.filter(l => l[0] === i).map(l => l[1]); sb.forEach((b, k) => b.classList.toggle('hl', k === i)); dl.forEach((l, d) => l.classList.toggle('hl', ds.includes(d))); $$('g', cab).forEach(g => g.classList.toggle('hl', g.dataset.k[0] === String(i))); rig.classList.add('focus'); clearTimeout(hlT); hlT = setTimeout(() => rig.classList.remove('focus'), 2800); }
+let touched = false; sb.forEach((b, i) => b.onclick = () => { touched = true; focus(i); flip(i); });
 
 /* ---------- the page that builds itself ---------- */
 $('.toast .ic').style.color = '#000';
@@ -136,7 +138,7 @@ async function scenes() {
     const h1 = $('.hero h1'), tall = innerWidth < innerHeight * .95;
     // on a tall screen the words sit under the pads: they stay put and fade, they never slide over them
     if (tall) gsap.to([h1, '.hero .say'], { y: () => vhPx * .2, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '#top', start: 'top top', end: '20% top', scrub: true } }); else { gsap.to(h1, { y: -130, ease: 'none', scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true } }); gsap.to('.hero .say', { autoAlpha: 0, y: -50, ease: 'none', scrollTrigger: { trigger: '#top', start: '8% top', end: '55% top', scrub: true } }); }
-    const dt = { trigger: '#date', scrub: true }; gsap.fromTo('.date h2,.date .lead', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -60, stagger: .02, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * 1.85}px`, end: () => `bottom ${vhPx * 1.6}px` } }); gsap.fromTo('.date .st', { '--veil': 0 }, { '--veil': 1, ease: 'none', scrollTrigger: { trigger: '#date', start: 'top 92%', end: 'top 45%', scrub: true } }); gsap.fromTo('.date .veil', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * 1.6}px`, end: () => `bottom ${vhPx * 1.3}px` } });
+    const dt = { trigger: '#date', scrub: true }; gsap.fromTo('.date h2,.date .lead', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -60, stagger: .02, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * .95}px`, end: () => `bottom ${vhPx * .7}px` } }); gsap.fromTo('.date .st', { '--veil': 0 }, { '--veil': 1, ease: 'none', scrollTrigger: { trigger: '#date', start: 'top 92%', end: 'top 45%', scrub: true } }); gsap.fromTo('.date .veil', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * .7}px`, end: () => `bottom ${vhPx * .4}px` } });
     let last = 0; ScrollTrigger.create({ start: 0, end: 'max', onUpdate(s) { const y = s.scroll(); if (Math.abs(y - last) > 8) { $('.nav').classList.toggle('up', ownScroll() && y > last && y > 140 && !$('.nav').classList.contains('open')); last = y; } } });
   } else gsap.set('.sh', { display: 'none' });
   /* six */
@@ -147,7 +149,7 @@ async function scenes() {
   if (!still) gsap.from(sh, { opacity: 0, y: 60, duration: 1, scrollTrigger: { trigger: '#six', start: 'top 22%' } });
   /* patch */
   if (!still) { gsap.from('#patch', { borderRadius: '50vw 50vw 0 0', ease: 'none', scrollTrigger: { trigger: '#patch', start: 'top bottom', end: 'top 30%', scrub: true } }); gsap.from(sb.concat(dl), { y: small() ? 26 : 90, opacity: 0, stagger: .05, duration: 1, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#rig', start: 'top 78%' }, onComplete() { gsap.delayedCall(.6, () => { cables(); gsap.to('#cab', { opacity: 1, duration: .4 }); }); } }); gsap.set('#cab', { opacity: 0 });
-    ScrollTrigger.create({ trigger: '#rig', start: 'top 45%', once: true, onEnter: () => [1, 2].forEach((k, n) => gsap.delayedCall(1 + n * 1.7, () => touched || flip(k))) }); }
+    ScrollTrigger.create({ trigger: '#rig', start: 'top 45%', once: true, onEnter: () => [1, 2].forEach((k, n) => gsap.delayedCall(1 + n * 3, () => { if (!touched) { focus(k); flip(k); } })) }); }
   await pause();
   /* page */
   const fd = $$('#feeds li'), roll = $('.roll'), mg = $('.msg'); const off = s => () => { const e = $(s), h = $('.win').offsetHeight; return -clamp(e.offsetTop + e.offsetHeight - h + 40, 0, 1e5); };
@@ -178,7 +180,8 @@ async function run() {
   word.innerHTML = chars(word.textContent); if (stage) { stage.words(WORDS[0][5], true); stage.groove = PAT; let face = 0; const faceTo = n => { if (n === face) return; face = n; WORDS[n][5].forEach((d, i) => stage.print(i, d)); }; setWord.sync = i => { face = i; }; stage.onStep = T => { api.kitT && api.kitT(T); if (T > .04) { if (T > 3.3 && T < 4.7) { face = 9; } else if (T > .5) faceTo(0); else if (face && face === cur) stage.print(7, WORDS[0][5][7]), face = -1; } else if (face !== cur && T < .02) { face = cur; WORDS[cur][5].forEach((d, i) => stage.print(i, d)); }  if (T > 4.9 && T < 5.1) $$('span', pins).forEach((s, i) => { if (ids[i] === undefined) return; const [x, y] = stage.project(ids[i]), w = innerWidth; s.style.left = clamp(x - 14, 10, w - s.offsetWidth - 10) + 'px'; s.style.top = y - 62 + 'px'; s.style.visibility = pinHits(s) ? 'hidden' : ''; }); }; }
   let seen = false; gsap.ticker.add((t) => { stage && stage.frame(performance.now()); if (sv.some(s => s.a > .15)) { strs(t); seen = true; } else if (seen) { strs(0); seen = false; } });
   await pause(); addEventListener('scroll', onScroll, { passive: true }); ScrollTrigger.refresh(); onScroll();
-  if (!still) { pick.classList.add('auto'); auto = setInterval(() => { if (!document.hidden && scrollY < innerHeight * .4) setWord((cur + 1) % 4); }, 4600); }
+  // 12-17 (BetaBloom review): no auto-rotation. The hero stays on "a plan", what works today; "a page", "a sub" and
+  // "an agency" (coming soon) show only when a visitor taps them.
   window.__bw = { stage, lenis, ScrollTrigger };
 }
 await run();

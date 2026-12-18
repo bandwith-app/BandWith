@@ -63,6 +63,27 @@ describe('Settings › Offline & live', () => {
     await waitFor(() => expect(screen.getByText('Nothing kept on this device')).toBeTruthy());
   });
 
+  // Codex re-review 12-17 round 8 (#9): a "Delete all" that left something is said so, and can be tried again.
+  it('a Delete all that could not remove everything says so and keeps Delete all', async () => {
+    m.deleteAllPacks.mockImplementationOnce(async () => {
+      m.packs = [];
+      throw new Error('some offline files could not be removed');
+    });
+    render(<OfflineLiveSection userId="u-1" />);
+    expect(await screen.findByText(/2 setlists/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Some offline files could not be deleted. Try again.')).toBeTruthy();
+    await waitFor(() => expect(m.deleteAllPacks).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Nothing kept on this device')).toBeNull();
+    // Tried again: done this time.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    await waitFor(() => expect(screen.getByText('Nothing kept on this device')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('#296: a rehearsal note the server refused shows here with its words, whatever rehearsal it was for', async () => {
     localStorage.setItem(
       'bw:rehearsal_notes_rejected:u-1',

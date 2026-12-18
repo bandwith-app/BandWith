@@ -699,7 +699,7 @@ describe('with 265 on the server', () => {
   it('rev6 #5: a history read that fails once is tried again, never taken as empty', async () => {
     await q.rememberOwnAnswerRequest('ev1', 'r-old', 'u1');
     const real = localStorage.getItem.bind(localStorage);
-    let fails = 2; // its marked copy, then the value
+    let fails = 1; // the first read of it (its marked copy) fails
     const spy = vi.spyOn(localStorage, 'getItem').mockImplementation((k: string) => {
       if (k === 'bw:rsvp_own:u1' && fails > 0) { fails--; throw new Error('read failed'); }
       return real(k);
