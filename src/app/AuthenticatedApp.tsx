@@ -307,6 +307,7 @@ const eventToEventItem = (event: Event): EventItem => {
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
     parentEventId: (event as any).parent_event_id || undefined,
+    cancelled: ['cancelled', 'canceled'].includes(String(event.status ?? '').trim().toLowerCase()) || undefined,
     paymentStatus: event.payment_status || undefined,
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
@@ -5422,9 +5423,9 @@ export default function AuthenticatedApp() {
               names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}
               onClose={() => setOpenResidency(null)}
               onOpenNight={(eventId) => {
-                const ev = calendarEvents.find((e) => e.eventId === eventId);
+                // By its id, whatever the calendar's filter shows (final total audit 12-18 #12).
                 setOpenResidency(null);
-                if (ev) handleEventCardClick(ev);
+                void navigateToEvent(eventId);
               }}
               onNotify={(m) => {
                 showAppToast(m, 'success');
@@ -5963,8 +5964,10 @@ export default function AuthenticatedApp() {
                 // A newer answer given since on this phone stands: nothing more here.
                 if (answer.kind === 'overtaken') return setRsvpNotification(null);
                 const { changed, requestId } = answer;
-                // Update eventMembersMap so the event card is immediately confirmed
-                setEventMembersMap(prev => {
+                // Update eventMembersMap so the event card is immediately confirmed. Not for a
+                // residency: its nights declined before stay declined (263), so the members are
+                // read again below instead of guessed (final total audit 12-18 #5).
+                if (!series) setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
                   return {
                     ...prev,

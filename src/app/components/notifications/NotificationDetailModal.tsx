@@ -41,6 +41,8 @@ import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 const subtitleOf = (data?: Record<string, unknown> | null): string | null =>
   data?.subtitle ? localizePushLabel(String(data.subtitle), pushLanguage(getLocale())) ?? null : null;
 import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
+import { residencyInviteAnswer } from '@/lib/residency';
+import { invitePay, readInviteNights } from '@/lib/residencyInviteNights';
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
@@ -335,6 +337,23 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const inviteEventId =
     detailNotif?.type === 'event_invite' && detailNotif.data?.event_id ? String(detailNotif.data.event_id) : null;
   const inviteLineup = useLineupSoFar(inviteEventId, detailNotif ? notificationBandId(detailNotif) : null, authUser?.id);
+  // A residency invite (final total audit 12-18 #7): the pay as it is now, in the nights' own
+  // currency (the invite keeps the fee it was sent with and carries no currency). Until it is
+  // read, no amount: never the band's currency guessed.
+  const residencyNightIds = detailNotif?.type === 'event_invite' ? residencyInviteAnswer(detailNotif.data, 'confirmed')?.eventIds ?? [] : [];
+  const residencyKey = residencyNightIds.join(',');
+  const [residencyPay, setResidencyPay] = useState<{ key: string; pay: ReturnType<typeof invitePay> } | null>(null);
+  useEffect(() => {
+    if (!residencyKey || !authUser?.id) return;
+    let alive = true;
+    void readInviteNights(residencyKey.split(','), authUser.id).then((nights) => {
+      if (alive && nights) setResidencyPay({ key: residencyKey, pay: invitePay(nights) });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [residencyKey, authUser?.id]);
+  const nightsPay = residencyKey && residencyPay?.key === residencyKey ? residencyPay.pay : null;
 
   // Auto-mark notification as read when viewed in detail (not the one the
   // open display shows by itself next to the list). Once per notification
@@ -695,7 +714,24 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                   }
                                 />
                               )}
-                              {inviteFeeToShow(d) != null && (
+                              {residencyKey ? (
+                                nightsPay?.kind === 'each' ? (
+                                  <KV
+                                    k={t('Your fee')}
+                                    v={
+                                      <span className="flex flex-col items-end gap-0.5" data-testid="invite-night-fees">
+                                        {nightsPay.nights.map((n) => (
+                                          <span key={n.id}>
+                                            {`${n.date ? formatEventDate(n.date) : t('Date TBD')} · ${n.fee != null && n.fee > 0 ? `${currencySymbol(n.currency || activeCurrency)}${n.fee.toLocaleString(intlLocale())}` : '—'}`}
+                                          </span>
+                                        ))}
+                                      </span>
+                                    }
+                                  />
+                                ) : nightsPay?.kind === 'one' && nightsPay.fee != null && nightsPay.fee > 0 ? (
+                                  <KV k={t('Your fee')} v={<span data-testid="invite-fee">{`${currencySymbol(nightsPay.currency || inviteFeeCurrency(d, detailNotif ? notificationBandId(detailNotif) : null, bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency))}${nightsPay.fee.toLocaleString(intlLocale())}`}</span>} />
+                                ) : null
+                              ) : inviteFeeToShow(d) != null && (
                                 <KV
                                   k={t('Your fee')}
                                   v={`${currencySymbol(inviteFeeCurrency(d, detailNotif ? notificationBandId(detailNotif) : null, bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency))}${inviteFeeToShow(d)!.toLocaleString(intlLocale())}`}

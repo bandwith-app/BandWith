@@ -53,6 +53,8 @@ export interface EventData {
   seriesDate?: string;
   /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
   parentEventId?: string;
+  /** The event's status is cancelled (shown as a draft): a residency's cancelled night stays in its history only (final total audit 12-18 #8). */
+  cancelled?: boolean;
   memberUserIds?: string[];
   /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */
   bookedUserIds?: string[];

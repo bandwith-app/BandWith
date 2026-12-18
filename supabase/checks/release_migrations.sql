@@ -345,6 +345,7 @@ marker(m, f, txt) AS (VALUES
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
+  ('269', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -429,7 +430,8 @@ source(m, pr) AS (VALUES
   ('265', '#703'),
   ('266', '#709'),
   ('267', '#709'),
-  ('268', '#709')
+  ('268', '#709'),
+  ('269', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -840,7 +842,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
                         AND c.column_name = 'gig_retired_at')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_new_not_retired' AND tg.tgrelid = to_regclass('public.quotes')),
-          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at, trigger bw_quote_new_not_retired on quotes')
+          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at, trigger bw_quote_new_not_retired on quotes'),
+  -- 269 (final total audit 12-18 #9): a cancelled event takes no answer (the proof is its line, markers above).
+  ('269', EXISTS (SELECT 1 FROM body WHERE n = 'bw_answer_own_invite' AND strpos(src, 'final total audit 12-18 #9') > 0),
+          'bw_answer_own_invite: a cancelled event answers cancelled and writes nothing')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

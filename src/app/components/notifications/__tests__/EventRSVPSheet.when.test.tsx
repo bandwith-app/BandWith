@@ -13,7 +13,8 @@ const eventRow = vi.fn();
 const nightRows = vi.fn();
 vi.mock('@/lib/supabase', () => {
   const chain: any = { select: () => chain, eq: () => chain, in: () => nightRows(), maybeSingle: () => eventRow() };
-  return { supabase: { from: () => chain } };
+  // The member's own fees (bw_event_member_money): none here (final total audit 12-18 #7).
+  return { supabase: { from: () => chain, rpc: async () => ({ data: [], error: null }) } };
 });
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
 vi.mock('@/lib/haptics', () => ({
