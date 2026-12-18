@@ -98,12 +98,18 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   await controls(app, r);
   await closeButton(app, r).click();
   await expect(r).toHaveCount(0);
+  // Paused while the reader opens again: on a slow runner the recording would play on past the
+  // song's end before the reader is back (CI, duo-open: 2.4 s), and nothing would be lit.
+  const player = app.page.locator('.bw-mini-player');
+  await player.getByRole('button', { name: app.t('Pause'), exact: true }).click();
   await bar.fill(String(s));
   // Practice rests above the mini player (Duo Laptop pose: the player sat on it), so it takes the tap.
   await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
   await app.settle();
   const again = reader(app, title);
   await expect(again).toBeVisible();
+  // The reader's own Play resumes the recording where the bar was put.
+  await again.getByRole('button', { name: app.t('Play'), exact: true }).click();
   return again;
 }
 
@@ -147,8 +153,12 @@ test('@smoke Practice: the lyrics follow the recording, lit and in view, in ever
   await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 10_000 });
 
   // Each view: Lyrics & chords (the chord being played lights too, as in Stage), Lyrics, then the Chord chart.
+  // The follow's scroll can fold the controls between the check and the tap: open them again and retry.
   const view = async (name: string) =>
-    (await controls(app, r)).getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t(name), exact: true }).click();
+    expect(async () => {
+      const more = await controls(app, r);
+      await more.getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t(name), exact: true }).click({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
   await view('Lyrics & chords');
   await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 5_000 });
   await expect(r.locator('[data-follow-chord="now"]')).toHaveCount(1, { timeout: 5_000 });
