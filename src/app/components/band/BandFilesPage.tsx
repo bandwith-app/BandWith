@@ -78,11 +78,25 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   // Only the newest list read lands (re-review 13/14): an older one, or one
   // asked before a file was added, would take away what is on screen.
   const reads = useRef(0);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const readList = useCallback(async () => {
-    if (!bandId) return null;
-    const n = ++reads.current;
-    const r = await listBandFiles(bandId, userId);
-    return n === reads.current && !r.stale ? r : null;
+    // A read made stale by a file added meanwhile (maybe from a screen
+    // closed before) is asked again, so the screen never stays blank; the
+    // third answer lands anyway. A newer read here, or this screen closing,
+    // ends it (re-review 15).
+    for (let tries = 1; bandId && alive.current; tries++) {
+      const n = ++reads.current;
+      const r = await listBandFiles(bandId, userId);
+      if (n !== reads.current || !alive.current) return null;
+      if (!r.stale || tries >= 3) return r;
+    }
+    return null;
   }, [bandId, userId]);
   const load = useCallback(async () => {
     if (!bandId) return;
