@@ -78,10 +78,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   // Only the newest list read lands (re-review 13/14): an older one, or one
   // asked before a file was added, would take away what is on screen.
   const reads = useRef(0);
-  // Uploads confirmed on this screen, in order (re-review 17).
-  const confirmed = useRef<BandFile[]>([]);
-  // Files deleted on this screen (re-review 18): never merged back.
-  const gone = useRef(new Set<string>());
+  // What this screen added, renamed and deleted, in order: replayed onto
+  // any list answer asked before it (re-review 17/18/19).
+  const changes = useRef<Array<(list: BandFile[]) => BandFile[]>>([]);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -94,16 +93,16 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     // closed before) is asked again, so the screen never stays blank; the
     // third answer lands anyway. A newer read here, or this screen closing,
     // ends it (re-review 15).
-    // An answer that lands keeps the uploads confirmed while it was asked
-    // (the third may be stale and miss them; re-review 17).
-    const since = confirmed.current.length;
+    // An answer that lands gets this screen's changes made while it was
+    // asked (the third may be stale and miss them).
+    const since = changes.current.length;
     for (let tries = 1; bandId && alive.current; tries++) {
       const n = ++reads.current;
       const r = await listBandFiles(bandId, userId);
       if (n !== reads.current || !alive.current) return null;
       if (!r.stale || tries >= 3) {
-        const missing = confirmed.current.slice(since).filter((f) => !gone.current.has(f.id) && !r.files.some((x) => x.id === f.id));
-        return missing.length ? { ...r, files: [...missing.reverse(), ...r.files] } : r;
+        const later = changes.current.slice(since);
+        return later.length ? { ...r, files: later.reduce((list, change) => change(list), r.files) } : r;
       }
     }
     return null;
@@ -157,8 +156,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         // A row a refresh already shows stays as shown (another admin may
         // have renamed it; re-review 17).
         const added = r.file;
-        confirmed.current.push(added);
-        setFiles((x) => (x.some((f) => f.id === added.id) ? x : [added, ...x]));
+        const add = (list: BandFile[]) => (list.some((f) => f.id === added.id) ? list : [added, ...list]);
+        changes.current.push(add);
+        setFiles(add);
       }
       if (problems.length) setError(problems.join(' '));
     }
@@ -184,13 +184,17 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const saveName = async () => {
     if (!renaming) return;
     setBusy(true);
-    const r = await renameBandFile(renaming.id, newName);
+    const r = await renameBandFile(renaming.id, newName, bandId ?? undefined);
     setBusy(false);
     if (r.error) {
       setError(t('The new name wasn’t saved. Check your connection and try again.'));
       return;
     }
-    setFiles((x) => x.map((f) => (f.id === renaming.id ? { ...f, name: newName.trim() } : f)));
+    const id = renaming.id;
+    const name = newName.trim();
+    const rename = (list: BandFile[]) => list.map((f) => (f.id === id ? { ...f, name } : f));
+    changes.current.push(rename);
+    setFiles(rename);
     setRenaming(null);
   };
 
@@ -202,8 +206,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     if (r.error) setError(t('{name} wasn’t deleted. Check your connection and try again.', { name: deleting.name }));
     else {
       // Gone here for good: no later answer brings it back (re-review 18).
-      gone.current.add(deleting.id);
-      setFiles((x) => x.filter((f) => f.id !== deleting.id));
+      const id = deleting.id;
+      const drop = (list: BandFile[]) => list.filter((f) => f.id !== id);
+      changes.current.push(drop);
+      setFiles(drop);
     }
     setDeleting(null);
   };

@@ -58,7 +58,12 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
     svc.generation++;
     return { error: null };
   },
-  renameBandFile: async (id: string, name: string) => (svc.renamed.push(`${id}:${name}`), { error: null }),
+  renameBandFile: async (id: string, name: string, bandId?: string) => {
+    svc.renamed.push(`${id}:${name}`);
+    svc.files = svc.files.map((x) => (x.id === id ? { ...x, name } : x));
+    if (bandId) svc.generation++;
+    return { error: null };
+  },
 }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/songFiles')>()),
@@ -398,6 +403,56 @@ describe('Band files (D-20)', () => {
     await waitFor(() => expect(svc.lists).toBe(4));
     await act(async () => {});
     expect(screen.queryByText('A.pdf')).toBeNull();
+  });
+
+  // Codex re-review 19 (12-17): what this screen deleted or renamed while
+  // a read was out is applied to whatever answer lands, the stale third too.
+  it('a stale answer that lands never brings back a file deleted here', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete The Loft load-in.pdf' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(svc.deleted).toEqual(['f1']));
+    // Every answer still lists it (stale, the third lands anyway).
+    svc.files = [LOAD_IN];
+    svc.stale = 2;
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(svc.lists).toBe(5));
+    await act(async () => {});
+    expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
+  });
+
+  it('a read out during a rename here never shows the old name', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Rename The Loft load-in.pdf' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Load-in, The Loft.pdf' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Load-in, The Loft.pdf')).toBeTruthy();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {});
+    expect(screen.getByText('Load-in, The Loft.pdf')).toBeTruthy();
+    expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {

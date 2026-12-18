@@ -48,6 +48,10 @@ vi.mock('../../supabase', () => {
         return gate ? gate.then(() => res) : Promise.resolve(res);
       },
       insert: (row: { ref: string }) => ((db.inserted = row), c),
+      update: () => {
+        const u: any = { eq: () => u, select: () => Promise.resolve({ data: [{ id: 'f1' }], error: null }) };
+        return u;
+      },
       delete: () => {
         db.steps.push('row');
         const d: any = { eq: () => d, select: () => Promise.resolve(db.rowDelete) };
@@ -88,7 +92,7 @@ vi.mock('../../supabase', () => {
   };
 });
 
-import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, uploadBandFile } from '../bandFiles';
+import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, renameBandFile, uploadBandFile } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
 
@@ -367,6 +371,15 @@ describe('band files service (D-20)', () => {
     db.listGate = new Promise<void>((r) => (release = r));
     const older = listBandFiles('b1', 'u1');
     expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
+    release();
+    expect((await older).stale).toBe(true);
+  });
+
+  it('list: a read made before a rename is stale', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b1', 'u1');
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeNull();
     release();
     expect((await older).stale).toBe(true);
   });

@@ -63,8 +63,8 @@ export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (
 // Per user and band: sign-out and leaving the band clear it with the rest (offline/storage).
 const listKey = (userId: string | null | undefined, bandId: string) => getCacheKey(userId, bandId, 'band_files');
 
-// Re-review 13/14/18: every list read (from any screen) and every file
-// added or deleted starts a new generation for the band; a read answering after a
+// Re-review 13/14/18/19: every list read (from any screen) and every file
+// added, renamed or deleted starts a new generation for the band; a read answering after a
 // newer one began is stale: it leaves the device's copy alone.
 const listGenerations = new Map<string, number>();
 const nextListGeneration = (bandId: string) => {
@@ -151,13 +151,15 @@ export async function uploadBandFile(
   return { file: data as BandFile, error: null };
 }
 
-/** Admin: a new name (the file stays where it is). */
-export async function renameBandFile(fileId: string, name: string): Promise<{ error: string | null }> {
+/** Admin: a new name (the file stays where it is). With `bandId`, reads asked before it come back stale (re-review 19). */
+export async function renameBandFile(fileId: string, name: string, bandId?: string): Promise<{ error: string | null }> {
   const clean = name.trim().slice(0, 200);
   if (!clean) return { error: 'empty' };
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
   if (error) return { error: error.message };
-  return (data as unknown[] | null)?.length ? { error: null } : { error: 'not allowed' };
+  if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
+  if (bandId) nextListGeneration(bandId);
+  return { error: null };
 }
 
 /**
