@@ -51,6 +51,9 @@
 //   R31 the extension checks the confirmed first night on the very dates it adds (no reschedule between).
 //   R32 edit all's key covers the changes asked for: other amounts or other people leaving are refused.
 //   R33 edit all without the defaults' key is refused (a member's view has none: no fees saved as $0).
+// Round 10:
+//   R34 a change locks every night of the series before its plan check (a past night moved up can't slip in).
+//   R35 a change needs its count's key; "no lineup" and "an empty lineup" are different plans.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -177,6 +180,11 @@ const as = async (uid, sql, params) => {
   if (/bw_update_gig_series\(/.test(sql) && params?.[1] && typeof params[1] === 'object' && !('defaults_key' in params[1])) {
     const k = await asRaw(uid, `SELECT bw_gig_series_defaults($1) ->> 'key' AS k`, [params[0]]);
     if (!k.error) params = [params[0], { ...params[1], defaults_key: k.rows[0]?.k }, ...params.slice(2)];
+  }
+  // rev 9: a change confirms its count (plan_key required): counted first, as the sheet does.
+  if (/bw_update_gig_series\(\$1, \$2, true/.test(sql) && params?.[1] && typeof params[1] === 'object' && !('plan_key' in params[1])) {
+    const d = await asRaw(uid, sql.replace('$2, true', '$2, false'), params);
+    if (!d.error) params = [params[0], { ...params[1], plan_key: d.rows[0]?.r?.plan_key }, ...params.slice(2)];
   }
   return asRaw(uid, sql, params);
 };
@@ -754,6 +762,32 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const marta = Number((await one(`SELECT fee FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [H.series_id, MARTA]))?.fee);
   ok(/residency_plan_changed/.test(dry.error ?? '') && /residency_plan_changed/.test(ap.error ?? '') && marta === 250,
     `R33: refused at the count and at the save, Marta keeps $250 (${dry.error ?? 'counted'}, ${ap.error ?? 'saved'}, ${marta})`);
+}
+
+// ── R34: every night of the series is locked before the plan check ──────────
+{
+  const def = (await one(`SELECT pg_get_functiondef('public.bw_update_gig_series(uuid, jsonb, boolean, date)'::regprocedure) d`)).d;
+  const check = def.indexOf("public.bw_update_gig_series(p_series_id, c - 'plan_key', false, p_today)");
+  const locks = [...def.matchAll(/PERFORM 1 FROM (events e|event_members em|payout_notes pn)[\s\S]*?FOR UPDATE/g)].filter((m) => m.index < check);
+  ok(check > 0 && locks.length === 3 && locks.every((m) => !/event_date|status/.test(m[0])),
+    `R34: nights, lineup rows and notes of every night locked, whatever their date (${locks.length}, ${locks.map((m) => /event_date|status/.test(m[0])).join()})`);
+}
+
+// ── R35: a change needs its count; an empty lineup is its own plan ──────────
+{
+  const G = await create(everyDay('R35 residency', { start_date: day(1), end_date: day(2) }));
+  // Every night paid by the venue, every musician paid: each night keeps its own either way.
+  for (const ev of G.event_ids) {
+    await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [ev]);
+    for (const l of lineup) await pay(ev, l.user_id);
+  }
+  const key = (await asRaw(ADA, `SELECT bw_gig_series_defaults($1) ->> 'key' AS k`, [G.series_id])).rows[0]?.k;
+  const fee850 = (await asRaw(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [G.series_id, { night_fee: 850, defaults_key: key }, TODAY])).rows[0]?.r?.plan_key;
+  const wider = await asRaw(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [G.series_id, { night_fee: 850, lineup: [], defaults_key: key, plan_key: fee850 }, TODAY]);
+  const bare = await asRaw(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [G.series_id, { night_fee: 850, defaults_key: key }, TODAY]);
+  const people = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1`, [G.series_id]);
+  ok(/residency_plan_changed/.test(bare.error ?? '') && /residency_plan_changed/.test(wider.error ?? '') && people === 3,
+    `R35: no key, or an empty lineup the count didn't ask for, is refused; the lineup stays (${bare.error ?? 'saved'}, ${wider.error ?? 'saved'}, ${people})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

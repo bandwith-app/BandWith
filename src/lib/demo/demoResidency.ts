@@ -157,8 +157,10 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       if (typeof c.defaults_key !== 'string' || c.defaults_key !== defaultsOf(ctx, s)) return refuse('residency_plan_changed', '40001');
       const today = String(args.p_today || bandDay(ctx, s));
       // 263 (round 4): the plan the count showed, or nothing.
-      if (args.p_apply && typeof c.plan_key === 'string') {
+      // Round 10: required, as 263 rev 10 (a change without its count's key is refused).
+      if (args.p_apply) {
         const { plan_key: confirmed, ...rest } = c;
+        if (typeof confirmed !== 'string') return refuse('residency_plan_changed', '40001');
         const now = demoResidencyRpc(name, { ...args, p_changes: rest, p_apply: false }, ctx);
         if ((now.data as Row | null)?.plan_key !== confirmed) return refuse('residency_plan_changed', '40001');
       }

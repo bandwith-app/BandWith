@@ -24,9 +24,17 @@ const ctxFor = (role: 'admin' | 'member') => {
 // Edit all as the app sends it (263 rev 9: the defaults' key is required), unless the test names one.
 const withKey = (name: string, args: Row, ctx: DemoResidencyCtx) => {
   const c = (args.p_changes || {}) as Row;
-  if ('defaults_key' in c) return demoResidencyRpc(name, args, ctx);
-  const d = demoResidencyRpc('bw_gig_series_defaults', { p_series_id: args.p_series_id }, ctx).data as { key: string } | null;
-  return demoResidencyRpc(name, { ...args, p_changes: { ...c, defaults_key: d?.key } }, ctx);
+  let changes = c;
+  if (!('defaults_key' in changes)) {
+    const d = demoResidencyRpc('bw_gig_series_defaults', { p_series_id: args.p_series_id }, ctx).data as { key: string } | null;
+    changes = { ...changes, defaults_key: d?.key };
+  }
+  // Round 10: a change confirms its count (plan_key required): counted first, as the sheet does.
+  if (args.p_apply && !('plan_key' in changes)) {
+    const dry = demoResidencyRpc(name, { ...args, p_changes: changes, p_apply: false }, ctx).data as { plan_key?: string } | null;
+    changes = { ...changes, plan_key: dry?.plan_key };
+  }
+  return demoResidencyRpc(name, { ...args, p_changes: changes }, ctx);
 };
 const SERIES = { title: 'Blue Note', venue_name: 'Blue Note', weekdays: [5, 6], start_time: '21:00', end_time: '23:30', start_date: '2026-12-19', end_date: '2027-03-28', night_fee: 1200, currency: 'USD' };
 const LINEUP = [{ user_id: 'me', role: 'Vocals', fee: 300 }, { user_id: 'marta', role: 'Keys', fee: 250 }, { user_id: 'leo', role: 'Drums', fee: 200 }];
@@ -161,6 +169,15 @@ describe('demo residencies (as 250)', () => {
     expect(db.event_members.some((m) => m.event_id === venuePaid.id && m.user_id === 'leo')).toBe(false);
     expect(leoPaid.fee).toBe(850);
     expect(db.event_members.some((m) => m.event_id === leoPaid.id && m.user_id === 'leo')).toBe(true);
+  });
+
+  it('a change without its count is refused (as 263 rev 10)', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };
+    const key = (demoResidencyRpc('bw_gig_series_defaults', { p_series_id: sid }, ctx).data as { key: string }).key;
+    const r = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 850, defaults_key: key }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    expect(r.error?.message).toBe('residency_plan_changed');
+    expect(db.gig_series.find((x) => x.id === sid)!.night_fee).toBe(1200);
   });
 
   it('edit all without the defaults key is refused (as 263 rev 9)', () => {

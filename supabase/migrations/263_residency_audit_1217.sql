@@ -71,6 +71,9 @@
 --     time is shared too, in "off the lineup", end early's sheet and notice; the
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
+-- Round 10:
+--   · a change locks every night of the series before its plan check, and needs its count's key;
+--   · "no lineup" and "an empty lineup" are different plans;
 -- Round 9:
 --   · edit all requires the defaults' key; the page offers it only from the admin's snapshot;
 --   · edit all's key covers the changes asked for (amounts, people); the sheet confirms what it counted;
@@ -417,28 +420,23 @@ BEGIN
     -- 263 (rev 2): the nights and their lineup rows are locked (by id) before
     -- anything is read as settled: a payout, receipt or flag being written
     -- now either is seen below or waits for this change.
-    PERFORM 1 FROM events e
-     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
-       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+    -- rev 10: every night of the series, whatever its date or status: a past
+    -- night moved up meanwhile can't join the change after its plan check.
+    PERFORM 1 FROM events e WHERE e.series_id = s.id AND e.band_id = s.band_id
      ORDER BY e.id FOR UPDATE;
-    PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id
-     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
-       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+    PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id WHERE e.series_id = s.id AND e.band_id = s.band_id
      ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
     -- …and their payout notes: a flag on an existing note is an update that
     -- takes no lock on its lineup row, so it is locked here too (rev 3).
-    PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id
-     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
-       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+    PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id WHERE e.series_id = s.id AND e.band_id = s.band_id
      ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
     -- 263 (rev 4): the plan the admin confirmed (the count's plan_key), now
     -- that nothing can change under it: a payment undone or made meanwhile
     -- gives another plan, so nothing is saved and the sheet asks again.
-    IF c ? 'plan_key' THEN
-      v_plan := public.bw_update_gig_series(p_series_id, c - 'plan_key', false, p_today);
-      IF (v_plan ->> 'plan_key') IS DISTINCT FROM (c ->> 'plan_key') THEN
-        RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
-      END IF;
+    -- rev 10: required (a change without its count's key is refused).
+    v_plan := public.bw_update_gig_series(p_series_id, c - 'plan_key', false, p_today);
+    IF NOT (c ? 'plan_key') OR (v_plan ->> 'plan_key') IS DISTINCT FROM (c ->> 'plan_key') THEN
+      RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
     END IF;
   END IF;
   v_start := CASE WHEN c ? 'start_time' THEN nullif(c ->> 'start_time', '')::time ELSE s.start_time END;
@@ -622,8 +620,9 @@ BEGIN
   -- rev 9: what was asked for, as saved (a count for other amounts or other people gives another key).
   v_asked := 'T' || CASE WHEN v_time THEN coalesce(v_start::text, '') || '-' || coalesce(v_end::text, '') ELSE '' END
           || '|F' || CASE WHEN v_fee THEN v_night_fee::text ELSE '' END
-          || '|L' || CASE WHEN v_lineup THEN coalesce((SELECT string_agg(l.user_id::text || ':' || coalesce(l.role, '') || ':' || coalesce(l.fee::text, ''), ',' ORDER BY l.user_id)
-                                                        FROM public.bw_series_lineup(s.band_id, v_new) l), '') ELSE '' END;
+          -- rev 10: "no lineup" ('L-') and "an empty lineup" ('L[]') are different plans.
+          || '|L' || CASE WHEN v_lineup THEN '[' || coalesce((SELECT string_agg(l.user_id::text || ':' || coalesce(l.role, '') || ':' || coalesce(l.fee::text, ''), ',' ORDER BY l.user_id)
+                                                        FROM public.bw_series_lineup(s.band_id, v_new) l), '') || ']' ELSE '-' END;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
     -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
     'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')
