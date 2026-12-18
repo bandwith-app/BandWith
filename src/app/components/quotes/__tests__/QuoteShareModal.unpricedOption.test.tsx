@@ -131,6 +131,17 @@ describe('a package priced at older rates than the quote (run-4 #2)', () => {
     expect(snap.options ?? null).toBeNull();
   });
 
+  // Codex r10 #8: its PDF still names the option the client chose (lineup, instruments): the package's options stay
+  // with the quote, only its comparison pages are left out.
+  it('an accepted quote\'s PDF keeps the chosen option (its lineup), without the comparison', async () => {
+    open({ ...older, status: 'ACCEPTED', acceptedOptionId: 'opt-b' });
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
+    const pdfQuote = mocks.generate.mock.calls[0][0];
+    expect(pdfQuote.includeProposalSummary).toBe(false);
+    expect(pdfQuote.acceptedOptionId).toBe('opt-b');
+    expect((pdfQuote.quoteOptions ?? []).some((o: { id: string }) => o.id === 'opt-b')).toBe(true);
+  });
+
   // Codex r9 #8: the PDF made here prints today's rates (an option at $10,831.30 for the stored $10,831.25), so a
   // declined or expired proposal with an option at older rates is not downloaded either (known issue: its stored PDF).
   it.each(['DECLINED', 'EXPIRED'])('%s with an option at older rates: no PDF at today\'s rates, nothing sent', async (status) => {
