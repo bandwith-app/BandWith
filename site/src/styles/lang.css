@@ -102,6 +102,26 @@
   .cns__short { display: inline; }
   .cns__act { margin-top: 10px; gap: 8px; }
 }
+/* 12-17 (BetaBloom review: the card sat on the home's key line). The home only: on a computer one slim row at the
+   bottom right, the short text and the two buttons; on a phone one slim row too, and the hero makes room above it
+   (look/style.css). Other pages keep their own card (their places are tested in e2e/site/conversion and consent). */
+@media (min-width: 641px) and (min-height: 561px) {
+  [data-page="home"] .cns { left: auto; right: 16px; bottom: 16px; width: auto; max-width: min(640px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 20px; border-radius: 99px; font-size: 14px; line-height: 1.3; }
+  [data-page="home"] .cns__txt { min-width: 0; }
+  [data-page="home"] .cns__t, [data-page="home"] .cns__p { display: inline; margin: 0; font: inherit; }
+  [data-page="home"] .cns__t { font-weight: 600; }
+  [data-page="home"] .cns__t::after { content: " "; }
+  [data-page="home"] .cns__long { display: none; }
+  [data-page="home"] .cns__short { display: inline; }
+  [data-page="home"] .cns__act { display: flex; flex: none; gap: 6px; }
+  [data-page="home"] .cns__b { min-height: 44px; padding-inline: 16px; }
+}
+@media (max-width: 640px) {
+  [data-page="home"] .cns { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
+  [data-page="home"] .cns__txt { flex: 1; min-width: 0; }
+  [data-page="home"] .cns__act { display: flex; flex: none; margin-top: 0; gap: 6px; }
+  [data-page="home"] .cns__b { min-height: 44px; padding-inline: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .cns { transition: opacity .2s; transform: none; } }
 
 .foot__link { padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--fg-2); cursor: pointer; text-align: left; }
