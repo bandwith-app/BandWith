@@ -83,6 +83,7 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
     if (!list?.length || !bandId || !userId) return;
     setError(null);
     setBusy(true);
+    let reread = false;
     for (const f of Array.from(list)) {
       const problem = bandFileProblem(f, t);
       if (problem) {
@@ -90,9 +91,14 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
         continue;
       }
       const r = await uploadBandFile(bandId, f, userId);
-      if (r.error || !r.file) setError(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
+      if (r.unconfirmed) {
+        // Its row may have saved: read the list again rather than invite a second copy.
+        reread = true;
+        setError(t('We couldn’t confirm {name} was added. Check the list before adding it again.', { name: f.name }));
+      } else if (r.error || !r.file) setError(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
       else setFiles((x) => [r.file!, ...x]);
     }
+    if (reread) await load();
     setBusy(false);
     if (input.current) input.current.value = '';
   };

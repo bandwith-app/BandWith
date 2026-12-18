@@ -14,11 +14,13 @@ const svc = vi.hoisted(() => ({
   deleted: [] as string[],
   renamed: [] as string[],
   opened: [] as string[],
+  lists: 0,
+  unconfirmed: false,
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
-  listBandFiles: async () => ({ files: svc.files, cached: !!svc.cachedError, error: svc.cachedError }),
-  uploadBandFile: async (_b: string, f: File) => (
+  listBandFiles: async () => (svc.lists++, { files: svc.files, cached: !!svc.cachedError, error: svc.cachedError }),
+  uploadBandFile: async (_b: string, f: File) => svc.unconfirmed ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
     svc.uploaded.push(f.name),
     { file: { id: 'new', band_id: 'b1', name: f.name, mime: 'application/pdf', size: f.size, ref: 'sb://band-files/b1/x', uploaded_by: 'u1', created_at: '2026-12-15T15:00:00Z' }, error: null }
   ),
@@ -41,7 +43,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [] });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false });
   who.role = 'member';
 });
 afterEach(() => reportNetworkStatus(true));
@@ -75,6 +77,22 @@ describe('Band files (D-20)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('Load-in, The Loft.pdf')).toBeNull());
     expect(svc.deleted).toEqual(['f1']);
+  });
+
+  // Codex re-review 6 (12-17): an upload whose row may have saved is not
+  // "wasn't added" (a retry would add it twice): the list is read again.
+  it('an upload that can\'t be confirmed says so and reads the list again', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    const before = svc.lists;
+    svc.unconfirmed = true;
+    svc.files = [LOAD_IN, { ...LOAD_IN, id: 'f2', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/f2-stage-plot.pdf' }];
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('We couldn’t confirm Stage plot.pdf was added. Check the list before adding it again.')).toBeTruthy();
+    expect(screen.queryByText(/wasn’t added/)).toBeNull();
+    await waitFor(() => expect(svc.lists).toBeGreaterThan(before));
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
   });
 
   it('a file type the band can’t share is refused before upload', async () => {

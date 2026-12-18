@@ -232,6 +232,14 @@ describe('band files service (D-20)', () => {
     const r = await uploadBandFile('b1', file, 'u1');
     expect(r.file).toBeNull();
     expect(r.error).toBeTruthy();
+    // Re-review 6: not known, so not "wasn't added".
+    expect(r.unconfirmed).toBe(true);
     expect(db.removed).toEqual([]);
+  });
+
+  it('upload: a server refusal is a plain failure, not unconfirmed', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
+    expect((await uploadBandFile('b1', file, 'u1')).unconfirmed).toBeFalsy();
   });
 });

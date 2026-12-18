@@ -83,7 +83,11 @@ export async function listBandFiles(bandId: string, userId?: string | null): Pro
 }
 
 /** Admin: put the file in the band's folder, then its row. A failed row takes the file back out. */
-export async function uploadBandFile(bandId: string, file: File, userId: string): Promise<{ file: BandFile | null; error: string | null }> {
+export async function uploadBandFile(
+  bandId: string,
+  file: File,
+  userId: string,
+): Promise<{ file: BandFile | null; error: string | null; unconfirmed?: boolean }> {
   const mime = bandFileType(file);
   if (!mime) return { file: null, error: 'type' };
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
@@ -104,7 +108,9 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
       // goes with the band.
       const saved = await findRow(path);
       if (saved) return { file: saved, error: null };
-      return { file: null, error: error?.message ?? 'not saved' };
+      // Re-review 6: not known either way: the screen says so and reads the
+      // list again, instead of "try again" (which could add it twice).
+      return { file: null, error: error?.message ?? 'not saved', unconfirmed: true };
     }
     // The server said no (nothing saved): the file goes. A removal that
     // fails is tried once more (Codex 12-17 H6); still there, it stays as
