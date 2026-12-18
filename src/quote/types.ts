@@ -79,6 +79,8 @@ export interface ClientQuoteSnapshot {
   net: number;
   vatLabel: string;
   vat: number;
+  /** Codex r9 #5 (264): the effective tax rate (0 when exempt or reverse charge), compared at acceptance. */
+  vatRate?: number;
   total: number;
   /** The total as text, for notifications ("€1,200.00"). */
   totalLabel: string;

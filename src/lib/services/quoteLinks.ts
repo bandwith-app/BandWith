@@ -407,6 +407,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     net: totals.net,
     vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: forKey ? null : quote.currency }, defaults.country),
     vat: totals.vat,
+    vatRate: quote.vatExempt || quote.reverseCharge ? 0 : vatRate,
     total: totals.total,
     totalLabel: money(totals.total),
     deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...depositDue } : null,

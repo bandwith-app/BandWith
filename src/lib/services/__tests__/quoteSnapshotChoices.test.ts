@@ -115,6 +115,21 @@ describe('options the client can choose (point 8)', () => {
     expect(snap.discountNote).toMatch(/12\.35%/);
   });
 
+  // Codex r9 #5: the page carries the quote's effective tax rate (264 compares it on every acceptance without a
+  // choice; a taxed page with options from before 245 is repaired by publishing it again), in the content key too.
+  it('carries the effective tax rate, 0 when exempt or reverse charge', () => {
+    const base = { ...quote, quoteOptions: [], includeProposalSummary: false, vatExempt: false, reverseCharge: false };
+    expect(buildClientQuoteSnapshot({ ...base, vatRate: 8.875 }, 'en', { country: 'US' }).vatRate).toBe(8.875);
+    expect(buildClientQuoteSnapshot({ ...base, vatRate: 8.3125 }, 'en', { country: 'US' }).vatRate).toBe(8.313);
+    expect(buildClientQuoteSnapshot({ ...base, vatRate: 10, vatExempt: true }, 'en', { country: 'US' }).vatRate).toBe(0);
+    expect(buildClientQuoteSnapshot({ ...base, vatRate: 10, reverseCharge: true }, 'en', { country: 'US' }).vatRate).toBe(0);
+    expect(buildClientQuoteSnapshot({ ...quote, vatRate: 10 }, 'en', { country: 'US' }).vatRate).toBe(10);
+    // Both taxes round alike on a $30 fee, the key still tells them apart.
+    const tiny = { ...base, baseFee: 30, travelFee: 0, subtotal: 30 };
+    expect(buildClientQuoteSnapshot({ ...tiny, vatRate: 0.01 }, 'en', { country: 'US' }).contentKey)
+      .not.toBe(buildClientQuoteSnapshot({ ...tiny, vatRate: 0.012 }, 'en', { country: 'US' }).contentKey);
+  });
+
   // Run-4 #6: 10% and 10.01% can round to one discount on a small fee; still a new version.
   it('an option whose discount rate changed is a new version, even at the same amounts', () => {
     const small = (pct: number) => ({ ...opt('opt-2', '6pc Lineup', 6, 33, 0), discountPercent: pct, vatRate: 0 });
