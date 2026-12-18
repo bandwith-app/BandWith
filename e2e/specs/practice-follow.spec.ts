@@ -113,6 +113,34 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   return again;
 }
 
+type Probed = { __bwAudio?: HTMLMediaElement; __bwProbe?: boolean };
+/** Keeps the mini player's audio at hand (it isn't in the page), to say how it was when a check fails. */
+async function probeAudio(app: App) {
+  await app.page.evaluate(() => {
+    const w = window as unknown as Probed;
+    if (w.__bwProbe) return;
+    w.__bwProbe = true;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      w.__bwAudio = this;
+      return play.call(this);
+    };
+  });
+}
+
+/** The lit line is `line`; if not, the error says where the recording was and whether it was moving. */
+async function litIs(app: App, r: Locator, line: string | RegExp) {
+  try {
+    await expect(litLine(r)).toHaveAttribute('data-line', line, { timeout: 10_000 });
+  } catch (err) {
+    const audio = await app.page.evaluate(() => {
+      const a = (window as unknown as Probed).__bwAudio;
+      return a ? `audio at ${a.currentTime.toFixed(2)} s, readyState ${a.readyState}, seeking ${a.seeking}, paused ${a.paused}` : 'no audio';
+    });
+    throw new Error(`${(err as Error).message}\n${audio}`);
+  }
+}
+
 /** Where the recording is, as the mini player shows it ("0:23 / 0:40"). */
 async function playedSeconds(app: App): Promise<number> {
   const text = (await app.page.locator('.bw-mini-player').textContent()) ?? '';
@@ -135,6 +163,7 @@ async function inView(app: App, r: Locator, line: Locator) {
 test('@smoke Practice: the lyrics follow the recording, lit and in view, in every view', async ({ app }) => {
   test.slow();
   await serveTrack(app);
+  await probeAudio(app);
   let r = await practise(app, 'Ferry Lights');
   // The recording plays in the mini player: the reader's Pause is there.
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
@@ -145,12 +174,12 @@ test('@smoke Practice: the lyrics follow the recording, lit and in view, in ever
   // 0:30, past the tempo change (92 from 0:17): the Chorus's third sung line, lit and scrolled
   // into view. At one tempo (no tempo map) it would already be the fourth.
   r = await seek(app, r, 'Ferry Lights', 30);
-  await expect(litLine(r)).toHaveAttribute('data-line', '1:3', { timeout: 10_000 });
+  await litIs(app, r, '1:3');
   await inView(app, r, litLine(r));
   await app.check('practice, the recording followed');
   // Back to the Chorus's start: the 40 s file has room for the views below.
   r = await seek(app, r, 'Ferry Lights', 18);
-  await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 10_000 });
+  await litIs(app, r, /^1:/);
 
   // Each view: Lyrics & chords (the chord being played lights too, as in Stage), Lyrics, then the Chord chart.
   // The follow's scroll can fold the controls between the check and the tap: open them again and retry.
@@ -214,6 +243,7 @@ test('Practice: synced lines are followed as they were tapped, not estimated', a
     song.line_timing = { ...song.line_timing!, at: [0, 0, 8, 16, 24, 32, 32, 34, 36, 56] };
   });
   await serveTrack(app);
+  await probeAudio(app);
   let r = await practise(app, 'Ferry Lights');
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
   // 0:20: as tapped, the Chorus's third line; estimated (a line every two bars), its first, and

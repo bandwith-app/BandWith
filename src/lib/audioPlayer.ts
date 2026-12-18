@@ -59,6 +59,8 @@ const set = (patch: Partial<PlayerState>) => {
 };
 
 let audio: HTMLAudioElement | null = null;
+/** The recording stopped to wait for data, at this time (null: it isn't waiting). */
+let waiting: { at: number } | null = null;
 let loadToken = 0;
 
 const SHARE_DRIVE = () =>
@@ -132,11 +134,22 @@ const element = (): HTMLAudioElement => {
   audio = new Audio();
   audio.preload = 'auto';
   audio.setAttribute('playsinline', '');
-  audio.addEventListener('playing', () => set({ status: 'playing', error: null }));
+  audio.addEventListener('playing', () => {
+    waiting = null;
+    set({ status: 'playing', error: null });
+  });
   audio.addEventListener('pause', () => {
     if (state.status === 'playing') set({ status: 'paused' });
   });
-  audio.addEventListener('timeupdate', () => set({ position: audio!.currentTime }));
+  audio.addEventListener('timeupdate', () => {
+    // Moving on again after a wait (some browsers send no playing event): not waiting any more.
+    if (waiting && audio!.currentTime > waiting.at) waiting = null;
+    set({ position: audio!.currentTime });
+  });
+  // Waiting for data: Practice's follow holds still until the recording moves again.
+  audio.addEventListener('waiting', () => {
+    waiting = { at: audio!.currentTime };
+  });
   audio.addEventListener('durationchange', () => set({ duration: Number.isFinite(audio!.duration) ? audio!.duration : 0 }));
   audio.addEventListener('ended', () => set({ status: 'paused', position: 0 }));
   audio.addEventListener('error', () => {
@@ -169,6 +182,7 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
     a.load();
   }
   dropCopy();
+  waiting = null;
   set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
@@ -234,8 +248,9 @@ export function playerClock(): { trackId: string; position: number; playing: boo
     trackId: state.track.id,
     position: audio.currentTime,
     playing: state.status === 'playing' && !audio.paused,
-    // Waiting for data (HAVE_FUTURE_DATA not reached) or seeking: playing, but not moving.
-    stalled: audio.seeking || audio.readyState < 3,
+    // Seeking, or waiting for data: playing, but not moving. Not the readyState: after a seek some
+    // browsers keep it under HAVE_FUTURE_DATA while the recording plays on (CI's Chrome on Linux).
+    stalled: audio.seeking || (!!waiting && audio.currentTime <= waiting.at),
   };
 }
 
@@ -267,6 +282,7 @@ export function stopPlayer(): void {
     audio.removeAttribute('src');
     audio.load();
   }
+  waiting = null;
   set({ track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
 }
 
