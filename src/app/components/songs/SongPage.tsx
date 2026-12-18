@@ -28,7 +28,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { openLyrics } from '@/lib/lyrics';
+import { closeLyrics, openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
@@ -104,6 +104,17 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
     onClose();
     return true;
   });
+  // Another song tapped in the list while the reader shows this one (Practice):
+  // the reader sat over the new song's page, so the tap seemed to do nothing
+  // (owner 12-18, iPad landscape). The tapped song shows at once; the
+  // recording keeps playing in the mini player.
+  const reader = useLyricsDoc();
+  const shownId = React.useRef(song?.id ?? null);
+  React.useEffect(() => {
+    const was = shownId.current;
+    shownId.current = song?.id ?? null;
+    if (song && was && was !== song.id && reader?.songId && reader.songId !== song.id) closeLyrics();
+  }, [song, reader]);
   return createPortal(
     <AnimatePresence>
       {song && (
