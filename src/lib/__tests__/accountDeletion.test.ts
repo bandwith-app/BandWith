@@ -81,6 +81,7 @@ describe('delete-account: round 2', () => {
       { bucket: 'band-branding', prefix: 'b1' },
       { bucket: 'quotes', prefix: 'quotes/b1' },
       { bucket: 'avatars', prefix: 'quotes/b1' },
+      { bucket: 'band-files', prefix: 'b1' }, // Codex 12-17 H7
     ]));
   });
 
