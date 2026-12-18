@@ -242,25 +242,30 @@ export const removeOfflineItem = async (key: string): Promise<void> => {
   }
 };
 
-/** Every cached key starting with `prefix` (IndexedDB and the localStorage fallback). */
-export const listOfflineKeys = async (prefix: string): Promise<string[]> => {
+/**
+ * Every cached key starting with `prefix` (IndexedDB and the localStorage
+ * fallback). `strict`: IndexedDB not answering is an error, not an empty list
+ * (for a clean-up that must never take "can't read" for "nothing there").
+ */
+export const listOfflineKeys = async (prefix: string, opts: { strict?: boolean } = {}): Promise<string[]> => {
   const keys = new Set<string>();
   if (isIndexedDBAvailable()) {
     try {
       const db = await getDB();
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve, reject) => {
         try {
           const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAllKeys();
           req.onsuccess = () => {
             for (const k of req.result) if (typeof k === 'string' && k.startsWith(prefix)) keys.add(k);
             resolve();
           };
-          req.onerror = () => resolve();
-        } catch {
-          resolve();
+          req.onerror = () => reject(new Error('IndexedDB keys not read'));
+        } catch (e) {
+          reject(e);
         }
       });
-    } catch {
+    } catch (e) {
+      if (opts.strict) throw e;
       // Fall through to localStorage
     }
   }
@@ -269,8 +274,8 @@ export const listOfflineKeys = async (prefix: string): Promise<string[]> => {
       const k = localStorage.key(i);
       if (k && k.startsWith(prefix)) keys.add(k);
     }
-  } catch {
-    // Ignore
+  } catch (e) {
+    if (opts.strict) throw e;
   }
   return [...keys];
 };

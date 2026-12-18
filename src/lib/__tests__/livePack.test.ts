@@ -15,6 +15,7 @@ import {
   bandChartFile,
   type LivePackCandidate,
 } from '../livePack';
+import { packFilePath } from '../livePackFiles';
 
 const row = (over: Record<string, unknown> = {}, song: Record<string, unknown> = {}) => ({
   id: 'ss-1',
@@ -413,7 +414,7 @@ describe('bandChartFile identity', () => {
     expect(a.name).toBe('paper-boats.pdf');
     expect(b.name).toBe('paper-boats.pdf');
     expect(a.id).not.toBe(b.id);
-    expect(a.id.startsWith('chart-song1')).toBe(true);
+    expect(a.id.startsWith('chart2-song1-')).toBe(true);
     expect(bandChartFile('song1', a.ref).id).toBe(a.id);
   });
 
@@ -423,5 +424,14 @@ describe('bandChartFile identity', () => {
     const a = bandChartFile('song1', `${base}00000000-0000-4000-8000-0000000088eb-score.pdf`);
     const b = bandChartFile('song1', `${base}00000000-0000-4000-8000-000000043938-score.pdf`);
     expect(a.id).not.toBe(b.id);
+  });
+
+  // Round 5: an older build's id (`chart-<song>`) plus a file name that starts with the new digest
+  // spelled the new path, so the old bytes were taken for the new chart.
+  it('never shares a path with a chart an older build kept', () => {
+    const f = bandChartFile('song1', 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-score.pdf');
+    const digest = f.id.slice(f.id.lastIndexOf('-') + 1);
+    const legacy = packFilePath('u1', { id: 'chart-song1', name: `${digest}-score.pdf` });
+    expect(packFilePath('u1', f)).not.toBe(legacy);
   });
 });

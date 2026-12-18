@@ -72,18 +72,21 @@ export async function downloadPackFile(userId: string, file: LivePackFile): Prom
   }
 }
 
-/** Every file in the user's folder on the device (whatever pack, if any, points to it). */
+/**
+ * Every file in the user's folder on the device (whatever pack, if any,
+ * points to it). No folder: none. A folder that can't be read: an error.
+ */
 export async function listPackFiles(userId: string): Promise<Array<NonNullable<LivePackFile['local']>>> {
   if (!packFilesAvailable()) return [];
   const { Filesystem, Directory } = await fs();
+  const folder = { path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud };
   try {
-    const { files } = await Filesystem.readdir({ path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud });
-    return files
-      .filter((f) => f.type !== 'directory')
-      .map((f) => ({ path: `${DIR}/${userId}/${f.name}`, directory: Directory.LibraryNoCloud as string }));
+    await Filesystem.stat(folder);
   } catch {
     return []; // no folder yet
   }
+  const { files } = await Filesystem.readdir(folder);
+  return files.filter((f) => f.type !== 'directory').map((f) => ({ path: `${DIR}/${userId}/${f.name}`, directory: Directory.LibraryNoCloud as string }));
 }
 
 /** Space my kept files take (bytes). */
@@ -107,6 +110,20 @@ export async function removePackFiles(files: LivePackFile[]): Promise<void> {
   if (!packFilesAvailable()) return;
   const { Filesystem } = await fs();
   await Promise.all(files.filter((f) => f.local).map((f) => Filesystem.deleteFile(f.local as never).catch(() => undefined)));
+}
+
+/** "Delete all": the user's whole folder goes; when it can't, each file in it. */
+export async function removeUserPackFiles(userId: string): Promise<void> {
+  if (!packFilesAvailable()) return;
+  const { Filesystem, Directory } = await fs();
+  try {
+    await Filesystem.rmdir({ path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud, recursive: true });
+    return;
+  } catch {
+    /* no folder, or it wouldn't go: each file below */
+  }
+  const files = await listPackFiles(userId).catch(() => []);
+  await Promise.all(files.map((local) => Filesystem.deleteFile(local as never).catch(() => undefined)));
 }
 
 /** Sign-out: every kept file of every user on this device goes. */

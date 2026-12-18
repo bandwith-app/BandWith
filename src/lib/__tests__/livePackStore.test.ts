@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Live packs on the device (plan §3.1–3.2): kept per user and band in the
@@ -82,16 +82,34 @@ const files = vi.hoisted(() => ({
   onDisk: new Set<string>(),
   /** hasPackFile waits for this (a slow file check on the phone). */
   checkGate: null as Promise<void> | null,
+  /** Reading the user's folder waits for this. */
+  listGate: null as Promise<void> | null,
+  /** The user's folder can't be read or removed. */
+  folderFails: false,
 }));
 vi.mock('../livePackFiles', async (orig) => ({
   ...(await orig<typeof import('../livePackFiles')>()),
   packFilesAvailable: () => files.available,
   downloadPackFile: async () => {
     files.downloads++;
-    if (files.local) files.onDisk.add(files.local.path);
+    if (files.local) {
+      files.onDisk.add(files.local.path);
+      files.gone.delete(files.local.path);
+    }
     return files.local;
   },
-  listPackFiles: async () => [...files.onDisk].map((path) => ({ path, directory: 'LIBRARY_NO_CLOUD' })),
+  listPackFiles: async () => {
+    if (files.listGate) await files.listGate;
+    if (files.folderFails) throw new Error('folder not readable');
+    return [...files.onDisk].map((path) => ({ path, directory: 'LIBRARY_NO_CLOUD' }));
+  },
+  removeUserPackFiles: async () => {
+    if (files.folderFails) return;
+    const paths = [...files.onDisk];
+    files.removed.push(...paths);
+    files.onDisk.clear();
+    if (files.removeIsReal) paths.forEach((x) => files.gone.add(x));
+  },
   packFileTooBig: async () => (files.sizeChecks++, files.tooBig),
   removePackFiles: async (fs: Array<{ local?: { path: string } }>) => {
     const paths = fs.filter((f) => f.local).map((f) => f.local!.path);
@@ -120,6 +138,8 @@ import {
   readPackBySetlist,
   refreshPack,
   resetExtrasProbe,
+  resetFileRetries,
+  resetLivePackMemory,
   runLivePackPrefetch,
   savePackSongs,
   sweepPacks,
@@ -165,6 +185,7 @@ beforeEach(() => {
   asked.length = 0;
   for (const k of Object.keys(answers)) delete answers[k];
   resetExtrasProbe();
+  resetLivePackMemory();
   status.reported.length = 0;
   status.forgotten.length = 0;
   files.available = false;
@@ -175,9 +196,17 @@ beforeEach(() => {
   files.removeIsReal = false;
   files.onDisk.clear();
   files.checkGate = null;
+  files.listGate = null;
+  files.folderFails = false;
   keyAnswer.gate = null;
   // The events exist and are on, unless a test says otherwise (the privacy sweep reads them).
   answers.events = (q) => ({ data: ((q.filters.find((f) => f[1] === 'id')?.[2] as string[]) ?? []).map((id) => ({ id, status: 'confirmed' })), error: null });
+});
+
+// What a test started in the background (removing files no pack uses once its refreshes end)
+// finishes before the next test: it would otherwise remove that test's files of the same name.
+afterEach(async () => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 });
 
 /**
@@ -1187,14 +1216,18 @@ describe('round 8 (review #273)', () => {
       q.filters.some((f) => f[2] === 's1') ? { data: [row('ss2', 'song2', 'Harbor Lights')], error: null } : { data: [row('ss1', 'song1', 'Paper Boats')], error: null };
     const b = refreshPack({ userId: me, event: gig({ id: 'e2', event_type: 'rehearsal', setlist_id: 's2', event_date: inDays(4) }), withFiles: true });
     for (let i = 0; i < 50 && !asked.some((q) => q.table === 'rehearsal_notes'); i++) await new Promise((r) => setTimeout(r, 0));
-    // Meanwhile e1 drops the song: no saved pack points to the file, so it goes.
+    // Meanwhile e1 drops the song. Since round 5 (12-17) a file goes only once no refresh uses the
+    // files: e2's is still running with it, so it stays, and e2 keeps it (never a pack pointing to
+    // a file that is gone).
     await refreshPack({ userId: me, event: gig(), withFiles: true });
-    expect(files.gone.has(PATH)).toBe(true);
+    expect(files.gone.has(PATH)).toBe(false);
     open();
     await b;
+    await new Promise((r) => setTimeout(r, 0));
     const p2 = await readPack(me, 'b1', 'e2');
-    expect(p2?.personal.song1.files[0].local).toBeUndefined();
-    expect(isPackReady(p2)).toBe(false);
+    expect(p2?.personal.song1.files[0].local?.path).toBe(PATH);
+    expect(files.gone.has(PATH)).toBe(false);
+    expect(isPackReady(p2)).toBe(true);
   });
 
   it('7: the date on the server is coalesce(event_date, date)', async () => {
@@ -1222,7 +1255,7 @@ describe('the band chart in the pack (D-21)', () => {
     expect(asked.find((q) => q.table === 'setlist_songs')?.select).toContain('chart_url');
     let p = await readPack(me, 'b1', 'e1');
     expect(p?.bandCharts?.song1).toMatchObject({ name: 'paper-boats.pdf', ref: chartRef });
-    expect(p?.bandCharts?.song1?.id).toMatch(/^chart-song1-[0-9a-f]{32}$/);
+    expect(p?.bandCharts?.song1?.id).toMatch(/^chart2-song1-[0-9a-f]{32}$/);
     expect(p?.partial).toBe(true);
     const at = packFilePath(me, bandChartFile('song1', chartRef));
     files.local = { path: at, directory: 'LIBRARY_NO_CLOUD' };
@@ -1302,6 +1335,8 @@ describe('H13: a replaced band chart never opens the old copy', () => {
     expect(p?.bandCharts?.song1?.ref).toBe(ref2);
     expect(p?.bandCharts?.song1?.local?.path).toBe(NEW);
     expect(files.downloads).toBe(downloads + 1);
+    // The old copy goes once the event's refreshes have ended (round 5).
+    await new Promise((r) => setTimeout(r, 0));
     expect(files.removed).toContain(OLD);
     expect(isPackReady(p)).toBe(true);
   });
@@ -1325,6 +1360,7 @@ describe('H13: a replaced band chart never opens the old copy', () => {
     const p = await readPack(me, 'b1', 'e1');
     expect(files.downloads).toBe(downloads + 1);
     expect(p?.bandCharts?.song1?.local?.path).toBe(good.path);
+    await new Promise((r) => setTimeout(r, 0));
     expect(files.removed).toContain('live-pack/u1/chart-song1-paper-boats.pdf');
     expect((await bandChartFromPacks(me, 'song1', ref2))?.local?.path).toBe(good.path);
   });
@@ -1698,5 +1734,289 @@ describe('round 4: one claim per request, files and expiry', () => {
     const p = await refreshPack({ userId: me, event: gig({ event_type: 'rehearsal' }), occurrenceDate: inDays(4) });
     expect(p?.event.event_date).toBe(inDays(4));
     expect((await readPack(me, 'b1', 'e1'))?.event.event_date).toBe(inDays(4));
+  });
+});
+
+// Codex re-review 12-17 round 5 (rev2-livepack-REPORT.r5.md): one write order per event, files
+// removed only when nothing uses them, "Delete all" ends what was running.
+describe('round 5: write order, files and "Delete all"', () => {
+  // Each test starts with no pack (IndexedDB outlives localStorage.clear) and no file waiting for a try.
+  beforeEach(async () => {
+    resetFileRetries();
+    await clearOfflineCache();
+    files.removed.length = 0;
+  });
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const ticks = async (n = 10) => {
+    for (let i = 0; i < n; i++) await tick();
+  };
+  const gated = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    return { gate, release };
+  };
+  const P1 = { path: 'live-pack/u1/f1-chart.pdf', directory: 'LIBRARY_NO_CLOUD' };
+  const P2 = { path: 'live-pack/u1/f2-chart.pdf', directory: 'LIBRARY_NO_CLOUD' };
+  const f1 = { id: 'f1', song_id: 'song1', name: 'chart.pdf', kind: 'pdf', ref: 'r1', size: 10 };
+  const f2 = { id: 'f2', song_id: 'song1', name: 'chart.pdf', kind: 'pdf', ref: 'r2', size: 10 };
+  const one = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+  const full = (pack: unknown) => !!pack && isPackReady(pack as never);
+
+  it('1: a refresh that lost to newer songs while saving stores and reports nothing', async () => {
+    files.available = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const k = gated();
+    keyAnswer.gate = k.gate;
+    const base = keyAnswer.asks;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true, reread: true });
+    for (let i = 0; i < 20 && keyAnswer.asks < base + 1; i++) await tick();
+    // Its commit waits on the check right before saving; newer songs come meanwhile.
+    const c = gated();
+    files.checkGate = c.gate;
+    keyAnswer.gate = null;
+    k.release();
+    await ticks();
+    const mark = status.reported.length;
+    const newer = savePackSongs({ userId: me, event: gig(), songs: [songs[0], songs[1]] });
+    // The setlist can't be read again now.
+    answers.setlist_songs = () => ({ data: null, error: { message: 'offline' } });
+    files.checkGate = null;
+    c.release();
+    await Promise.all([a, newer]);
+    await ticks();
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs.map((s) => s.songId)).toEqual(['song1', 'song2']);
+    // Only the newer songs were ever reported ready (completed on them), never the older run's.
+    expect(status.reported.slice(mark).filter((r) => !r.endsWith(':partial'))).toEqual(p?.partial ? [] : [`e1@${p!.version}`]);
+  });
+
+  it('2: a replacement the device would not store keeps the stored pack and its file', async () => {
+    files.available = true;
+    files.removeIsReal = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    files.local = P2;
+    answers.song_personal_files = () => ({ data: [{ ...f2 }], error: null });
+    const real = window.localStorage.setItem.bind(window.localStorage);
+    const spy = vi.spyOn(window.localStorage, 'setItem').mockImplementation((key: string, v: string) => {
+      if (key.includes('live_pack:')) throw new DOMException('full', 'QuotaExceededError');
+      real(key, v);
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await ticks();
+    spy.mockRestore();
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.personal.song1?.files.map((f) => f.id)).toEqual(['f1']);
+    expect(files.gone.has(P1.path)).toBe(false);
+    expect(files.onDisk.has(P1.path)).toBe(true);
+  });
+
+  it('3: the old copies moving in never take the place of a download asked for meanwhile', async () => {
+    files.available = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    const k = gated();
+    keyAnswer.gate = k.gate;
+    const base = keyAnswer.asks;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true });
+    for (let i = 0; i < 20 && keyAnswer.asks < base + 1; i++) await tick();
+    localStorage.setItem('bw-setlist-songs:s1', JSON.stringify([songs[0]]));
+    const events = [{ eventId: 'e1', bandId: 'b1', date: inDays(3), eventType: 'gig', setlistId: 's1' }];
+    await migrateLegacySetlists(me, events, new Map([['e1', gig()]]), true);
+    keyAnswer.gate = null;
+    k.release();
+    const got = await a;
+    expect(got?.personal.song1?.files.map((f) => f.id)).toEqual(['f1']);
+    expect((await readPack(me, 'b1', 'e1'))?.personal.song1?.files.map((f) => f.id)).toEqual(['f1']);
+  });
+
+  it('4: a prefetch under way when "Delete all" runs downloads no other gig', async () => {
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    answers.setlist_songs = one;
+    const ev = (id: string, date: string) => ({ eventId: id, bandId: 'b1', date, eventType: 'gig', setlistId: 's1', row: gig({ id, event_date: date }) });
+    const k = gated();
+    keyAnswer.gate = k.gate;
+    const base = keyAnswer.asks;
+    const run = runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev('e1', inDays(1)), ev('e2', inDays(2))], online: true });
+    for (let i = 0; i < 50 && keyAnswer.asks < base + 1; i++) await tick();
+    const del = deleteAllPacks(me);
+    await tick();
+    keyAnswer.gate = null;
+    k.release();
+    await Promise.all([run, del]);
+    await ticks();
+    expect(await listPacks(me)).toEqual([]);
+  });
+
+  it('5: a refresh still reading my files when "Delete all" runs downloads nothing', async () => {
+    files.available = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    const m = gated();
+    answers.song_personal_files = () => m.gate.then(() => ({ data: [{ ...f1 }], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true });
+    await ticks();
+    const del = deleteAllPacks(me);
+    await ticks();
+    m.release();
+    await Promise.all([a, del]);
+    await ticks();
+    expect(files.downloads).toBe(0);
+    expect(files.onDisk.size).toBe(0);
+    expect(await readPack(me, 'b1', 'e1')).toBeNull();
+  });
+
+  it('6: "Delete all" removes the packs\' files even when the folder can\'t be read', async () => {
+    files.available = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(files.onDisk.has(P1.path)).toBe(true);
+    files.folderFails = true;
+    await deleteAllPacks(me);
+    expect(files.removed).toContain(P1.path);
+  });
+
+  it('7: a tidy-up that can\'t read the stored packs removes no file another gig uses', async () => {
+    files.available = true;
+    files.removeIsReal = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = (q) => ({
+      data: ((q.filters.find((f) => f[1] === 'song_id')?.[2] as string[]) ?? []).includes('song1') ? [{ ...f1 }] : [],
+      error: null,
+    });
+    // Two gigs with the same song: one file (B3).
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await refreshPack({ userId: me, event: gig({ id: 'e2', setlist_id: 's2' }), withFiles: true });
+    // e1's setlist no longer has the song; the store's keys can't be listed meanwhile.
+    answers.setlist_songs = () => ({ data: [row('ss2', 'song2', 'Harbor Lights')], error: null });
+    const spy = vi.spyOn(window.localStorage, 'key').mockImplementation(() => {
+      throw new Error('storage not readable');
+    });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await ticks();
+    spy.mockRestore();
+    expect(files.gone.has(P1.path)).toBe(false);
+    expect(isPackReady(await readPack(me, 'b1', 'e2'))).toBe(true);
+  });
+
+  it('8: a file the tidy-up is about to remove, downloaded again by another gig meanwhile, stays', async () => {
+    files.available = true;
+    files.removeIsReal = true;
+    files.local = P1;
+    answers.song_personal_files = (q) => ({
+      data: ((q.filters.find((f) => f[1] === 'song_id')?.[2] as string[]) ?? []).includes('song1') ? [{ ...f1 }] : [],
+      error: null,
+    });
+    answers.setlist_songs = one;
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    // e1 drops the song: its file is left over, and the tidy-up reading the folder is slow.
+    const l = gated();
+    files.listGate = l.gate;
+    answers.setlist_songs = () => ({ data: [row('ss2', 'song2', 'Harbor Lights')], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    await ticks();
+    // Another gig with that song downloads it meanwhile.
+    answers.setlist_songs = one;
+    const b = refreshPack({ userId: me, event: gig({ id: 'e2', setlist_id: 's2' }), withFiles: true });
+    await ticks();
+    files.listGate = null;
+    l.release();
+    await b;
+    await ticks();
+    expect(isPackReady(await readPack(me, 'b1', 'e2'))).toBe(true);
+    expect(files.gone.has(P1.path)).toBe(false);
+  });
+
+  it('9: the expiry sweep never removes a pack saved after it listed the keys', async () => {
+    await savePackSongs({ userId: me, event: gig(), songs });
+    const key = packKey(me, 'b1', 'e1');
+    const real = window.localStorage.getItem.bind(window.localStorage);
+    // Read as absent at that moment (being saved again).
+    const spy = vi.spyOn(window.localStorage, 'getItem').mockImplementation((k: string) => (k === key ? null : real(k)));
+    const swept = sweepPacks(me, ['b1']);
+    await tick();
+    spy.mockRestore();
+    await swept;
+    expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
+  });
+
+  it('10: two reloads in a row never drop what a full refresh was bringing', async () => {
+    answers.setlist_songs = one;
+    await refreshPack({ userId: me, event: gig(), songs: [songs[0]] });
+    const { gate, release } = gated();
+    let asks = 0;
+    const f9 = { id: 'f9', song_id: 'song1', name: 'new-chart.pdf', kind: 'pdf', ref: 'r9', size: 10 };
+    answers.song_personal_files = () => (++asks === 1 ? gate.then(() => ({ data: [f9], error: null })) : { data: [f9], error: null }) as never;
+    const a = refreshPack({ userId: me, event: gig(), songs: [songs[0]] });
+    await tick();
+    const o1 = packOpenedEvent({ userId: me, event: gig(), songs: [songs[0]], livePackOn: true, fullDue: false, allowFiles: true });
+    const o2 = packOpenedEvent({ userId: me, event: gig(), songs: [songs[0]], livePackOn: true, fullDue: false, allowFiles: true });
+    await tick();
+    release();
+    await Promise.all([a, o1, o2]);
+    await ticks();
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.personal.song1?.files.map((f) => f.id)).toEqual(['f9']);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  it('11: a download a reload overtook hands its caller the completed pack', async () => {
+    answers.setlist_songs = one;
+    const k = gated();
+    keyAnswer.gate = k.gate;
+    const base = keyAnswer.asks;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true });
+    for (let i = 0; i < 20 && keyAnswer.asks < base + 1; i++) await tick();
+    const o = packOpenedEvent({ userId: me, event: gig(), songs: [songs[0]], livePackOn: true, fullDue: false, allowFiles: true });
+    keyAnswer.gate = null;
+    k.release();
+    const [got] = await Promise.all([a, o]);
+    expect(full(got)).toBe(true);
+  });
+
+  // A run that lost completes on what the newer request brought, never its own (older) setlist.
+  it('a refresh that lost to another setlist completes on that setlist', async () => {
+    const { gate, release } = gated();
+    answers.song_personal_notes = () => gate.then(() => ({ data: [], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig(), songs: [songs[0]] });
+    await tick();
+    await savePackSongs({ userId: me, event: gig({ setlist_id: 's2' }), songs: [songs[1]] });
+    answers.song_personal_notes = () => ({ data: [], error: null });
+    release();
+    const got = await a;
+    expect(got?.setlistId).toBe('s2');
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.setlistId).toBe('s2');
+    expect(p?.songs.map((s) => s.songId)).toEqual(['song2']);
+  });
+
+  it('12: a refresh overtaken after the yes was taken back downloads nothing new', async () => {
+    files.available = true;
+    files.local = P1;
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    answers.setlist_songs = one;
+    const m = gated();
+    answers.song_personal_files = () => m.gate.then(() => ({ data: [{ ...f1 }], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true });
+    await ticks();
+    // The yes is taken back; the event is opened again without it.
+    writeChoice(me, { auto: false, events: [], wifiOnly: false });
+    const o = packOpenedEvent({ userId: me, event: gig(), songs: [songs[0]], livePackOn: true, fullDue: true, allowFiles: false });
+    await ticks();
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    m.release();
+    await Promise.all([a, o]);
+    await ticks();
+    expect(files.downloads).toBe(0);
   });
 });

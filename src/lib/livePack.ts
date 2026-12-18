@@ -304,16 +304,17 @@ const fnv = (s: string): string => {
 };
 
 /**
- * The pack's copy of a song's band chart: id `chart-<song id>-<SHA-256 of the
+ * The pack's copy of a song's band chart: id `chart2-<song id>-<SHA-256 of the
  * stored file's ref, 128 bits>`, named after it (`<band>/chart/<uuid>-<name>`
  * → `<name>`). A replaced chart is another file: its own id and path on the
  * device, so the old copy is never reused for it (Codex delta 12-17 H13; a
- * short fingerprint collided, round 4).
+ * short fingerprint collided, round 4). `chart2-`: no id an older build gave
+ * (`chart-…` plus any file name) can spell this path (round 5).
  */
 export const bandChartFile = (songId: string, ref: string): LivePackFile => {
   const last = ref.split('/').pop() || '';
   const name = last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '').replace(/^\d{10,}-/, '');
-  return { id: `chart-${songId}-${sha256Hex(ref).slice(0, 32)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
+  return { id: `chart2-${songId}-${sha256Hex(ref).slice(0, 32)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
 };
 
 /** My files an older pack gave up on (round 7's dead links). */
