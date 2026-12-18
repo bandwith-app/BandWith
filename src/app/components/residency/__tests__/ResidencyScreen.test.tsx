@@ -301,6 +301,22 @@ describe('ResidencyScreen', () => {
     await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
   });
 
+  // Round 8: the page reloads under an open editor (a newer key arrives with
+  // newer fees): the form still sends the key it was opened with.
+  it('editing all sends the defaults key the sheet was opened with, not a newer one', async () => {
+    svc.updateResidency.mockResolvedValue({ data: { nights: 2, changed: 1, kept: 0, kept_event_ids: [], plan_key: 'p1' }, error: null });
+    const { rerender } = render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    fireEvent.click(await screen.findByText('Edit all upcoming nights'));
+    svc.loadResidency.mockResolvedValue({ data: { ...adminData(), defaults_key: 'd2' }, error: null });
+    const loads = svc.loadResidency.mock.calls.length;
+    rerender(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada2" names={names} onClose={() => {}} today="2026-12-15" />);
+    await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
+    fireEvent.change(screen.getByLabelText('Fee per night for Leo Drums'), { target: { value: '225' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    await waitFor(() => expect(svc.updateResidency).toHaveBeenCalled());
+    expect(svc.updateResidency.mock.calls[0][1]).toMatchObject({ defaults_key: 'd1' });
+  });
+
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {
     svc.extendResidency.mockResolvedValue({ data: { event_ids: ['a', 'b'], nights: 2, last: '2027-01-09' }, error: null });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);

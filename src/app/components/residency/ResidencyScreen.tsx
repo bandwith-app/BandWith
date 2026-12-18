@@ -362,6 +362,9 @@ const EditUpcomingSheet: React.FC<{
     Object.fromEntries(data.members.map((m) => [m.user_id, feeOf(m.user_id) != null ? String(feeOf(m.user_id)) : ''])),
   );
   const [count, setCount] = useState<{ changed: number; kept: number; nights: number; plan_key?: string } | null>(null);
+  // Codex round 8 (#701): the key of the defaults this form was filled from,
+  // kept even if the page reloads under it.
+  const [openedKey] = useState(data.defaults_key ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sym = currencySymbol(s.currency || 'USD');
@@ -391,7 +394,7 @@ const EditUpcomingSheet: React.FC<{
     setError(null);
     // Codex round 6 (#701): the defaults this sheet was opened with; another
     // admin's save since then refuses the count, the sheet closes and reloads.
-    const r = await updateResidency(s.id, { ...c, ...(data.defaults_key ? { defaults_key: data.defaults_key } : {}) }, false, today);
+    const r = await updateResidency(s.id, { ...c, ...(openedKey ? { defaults_key: openedKey } : {}) }, false, today);
     setBusy(false);
     if (/plan_changed/.test(r.error?.message ?? '')) return onDone(residencyErrorText(r.error?.message));
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
@@ -400,7 +403,7 @@ const EditUpcomingSheet: React.FC<{
   const apply = async () => {
     setBusy(true);
     // Codex round 4 (#701): the plan the count showed, or nothing.
-    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key, ...(data.defaults_key ? { defaults_key: data.defaults_key } : {}) }, true, today);
+    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key, ...(openedKey ? { defaults_key: openedKey } : {}) }, true, today);
     setBusy(false);
     if (r.error || !r.data) {
       // Changed meanwhile (a payment, another admin's save): this form is

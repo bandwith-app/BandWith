@@ -175,13 +175,15 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       let nights = 0, changed = 0;
       const kept: string[] = [];
       const changedIds: string[] = [];
+      // Round 8, as 263: what changes on each night, in the key.
+      const bits: string[] = [];
       // Round 7, as 263 (H1): a night played is never one of the upcoming ones.
       for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x) && String(x.status || '').toLowerCase() !== 'completed').sort((a, b) => (a.event_date < b.event_date ? -1 : 1))) {
         nights++;
         let follows = false, own = false;
         if ('start_time' in c || 'end_time' in c) {
           if ((e.start_time ?? null) === (s.start_time ?? null) && (e.end_time ?? null) === (s.end_time ?? null)) {
-            if (e.start_time !== start || e.end_time !== end) { follows = true; if (apply) { e.start_time = start; e.end_time = end; } }
+            if (e.start_time !== start || e.end_time !== end) { follows = true; bits.push(`T:${e.id}`); if (apply) { e.start_time = start; e.end_time = end; } }
           } else own = true;
         }
         if ('night_fee' in c) {
@@ -189,7 +191,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
             if (Number(e.fee || 0) !== Number(c.night_fee || 0)) {
               // As 263 (H1): a night the venue paid keeps the fee it was paid.
               if (String(e.payment_status || '').toLowerCase() === 'paid') own = true;
-              else { follows = true; if (apply) e.fee = Number(c.night_fee || 0); }
+              else { follows = true; bits.push(`F:${e.id}`); if (apply) e.fee = Number(c.night_fee || 0); }
             }
           } else own = true;
         }
@@ -201,6 +203,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
               own = true;
             } else if (sameSet(rows.map((r) => r.user_id).sort(), oldIds)) {
               follows = true;
+              bits.push(`L:${e.id}`);
               if (apply) {
                 const all = ctx.table('event_members');
                 for (let i = all.length - 1; i >= 0; i--) if (all[i].event_id === e.id && !newIds.includes(all[i].user_id)) all.splice(i, 1);
@@ -214,7 +217,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
             const r = rows.find((x) => x.user_id === l.user_id);
             if (!r) continue;
             // As 263 (H1): a row with a payout is never edited.
-            if (Number(r.fee ?? 0) === Number(m.fee ?? 0) && (r.role ?? null) === (m.role ?? null) && !memberSettled(ctx, e.id, l.user_id)) { follows = true; if (apply) { r.fee = Number(l.fee ?? 0); r.role = l.role ?? null; } }
+            if (Number(r.fee ?? 0) === Number(m.fee ?? 0) && (r.role ?? null) === (m.role ?? null) && !memberSettled(ctx, e.id, l.user_id)) { follows = true; bits.push(`M:${e.id}:${l.user_id}`); if (apply) { r.fee = Number(l.fee ?? 0); r.role = l.role ?? null; } }
             else own = true;
           }
         }
@@ -232,7 +235,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         }
         ctx.persist();
       }
-      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}` }, error: null };
+      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}|${bits.join()}` }, error: null };
     }
     case 'bw_answer_gig_series':
     case 'bw_answer_gig_series_invite': {

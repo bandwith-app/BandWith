@@ -45,6 +45,7 @@
 //   R26 the editor's defaults and their key come from one snapshot.
 //   R27 same date, time and venue: the title tells them apart.
 //   R28 an extension confirms the first night it showed; another one is refused.
+//   R29 edit all's key covers what changes on each night: a payout undone since the count refuses it.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -667,6 +668,22 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const again = await as(ADA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1, $3) AS r`, [X.series_id, day(3), REQ]);
   ok(!again.error && again.rows[0]?.r?.last === day(3), `R28: …a retry returns it, adds nothing (${again.error ?? JSON.stringify(again.rows[0]?.r)})`);
   ok(!!(await as(MARTA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1) AS r`, [X.series_id, day(4)])).error, 'R28: …admins only');
+}
+
+// ── R29: a payout undone after the count changes what edit all does ─────────
+{
+  const Y = await create(everyDay('R29 residency', { start_date: day(1), end_date: day(2) }));
+  const [a] = Y.event_ids;
+  await db.query(`UPDATE events SET fee = 1234 WHERE id = $1`, [a]); // its own venue fee: kept either way
+  await pay(a, LEO);
+  const change = { night_fee: 900, lineup: lineup.filter((l) => l.user_id !== LEO).map((l) => (l.user_id === MARTA ? { ...l, fee: 300 } : l)) };
+  const pv = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [Y.series_id, change, TODAY])).rows[0]?.r;
+  // Leo's payout is undone: now he'd leave night a too.
+  await db.query(`UPDATE event_members SET paid_at = NULL WHERE event_id = $1 AND user_id = $2`, [a, LEO]);
+  await db.query(`DELETE FROM payout_receipts WHERE event_id = $1 AND user_id = $2`, [a, LEO]);
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [Y.series_id, { ...change, plan_key: pv?.plan_key }, TODAY]);
+  const leo = await count(`SELECT count(*) n FROM event_members WHERE event_id = $1 AND user_id = $2`, [a, LEO]);
+  ok(/residency_plan_changed/.test(r.error ?? '') && leo === 1, `R29: refused, Leo stays on that night (${r.error ?? 'saved'}, ${leo})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

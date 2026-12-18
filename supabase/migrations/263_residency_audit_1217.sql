@@ -74,7 +74,8 @@
 -- Round 8:
 --   · the editor's defaults and their key come from one snapshot (bw_gig_series_defaults);
 --   · same date, time and venue: the title names the night too;
---   · an extension confirms the first night it showed (bw_extend_gig_series_from).
+--   · an extension confirms the first night it showed (bw_extend_gig_series_from);
+--   · edit all's key covers what changes on each night (a payout undone since the count changes it).
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -368,6 +369,8 @@ DECLARE
   v_all_ids uuid[] := '{}';
   v_still text[];
   v_still_ids uuid[];
+  -- rev 8: what changes on each night (time, venue fee, lineup, a member's row), in the plan's key.
+  v_bits text[] := '{}';
   v_removed text[];
   m record;
   v_cnt int;
@@ -460,6 +463,7 @@ BEGIN
         IF n.start_time IS DISTINCT FROM v_start OR n.end_time IS DISTINCT FROM v_end THEN
           v_follows := true;
           v_time_ids := v_time_ids || n.id;
+          v_bits := v_bits || ('T:' || n.id);
           IF p_apply THEN UPDATE events SET start_time = v_start, end_time = v_end WHERE id = n.id; END IF;
         END IF;
       ELSE
@@ -474,6 +478,7 @@ BEGIN
             v_own := true;
           ELSE
             v_follows := true;
+            v_bits := v_bits || ('F:' || n.id);
             IF p_apply THEN UPDATE events SET fee = v_night_fee WHERE id = n.id; END IF;
           END IF;
         END IF;
@@ -491,6 +496,7 @@ BEGIN
         ELSE
           v_follows := true;
           v_lineup_ids := v_lineup_ids || n.id;
+          v_bits := v_bits || ('L:' || n.id);
           IF p_apply THEN
             DELETE FROM event_members em WHERE em.event_id = n.id AND NOT em.user_id = ANY (v_new_ids)
                AND NOT public.bw_series_member_settled(n.id, em.user_id);
@@ -514,6 +520,7 @@ BEGIN
         -- 263 (H1): a row with a payout is never edited (a new fee would drop its receipt).
         IF v_cnt > 0 AND NOT public.bw_series_member_settled(n.id, m.user_id) THEN
           v_follows := true;
+          v_bits := v_bits || ('M:' || n.id || ':' || m.user_id);
           IF p_apply THEN
             UPDATE event_members SET fee = coalesce(m.new_fee, 0), role = m.role WHERE event_id = n.id AND user_id = m.user_id;
             -- 263 (rev 4): the fee notice counts the rows whose fee really changed.
@@ -598,7 +605,8 @@ BEGIN
   END IF;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
     -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
-    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')));
+    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')
+                        || '|' || array_to_string(v_bits, ',')));
 END;
 $f$;
 
