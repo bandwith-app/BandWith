@@ -2,8 +2,8 @@ import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite } from '@/lib/s
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { isOfflineError } from './networkErrors';
 import {
-  enqueueMutation, forgetOwnAnswerRequest, getPendingMutations, isAnswerSending, isOtherAccountError, isTransientSyncError,
-  markAnswerSending, ownAnswerRequests, rememberOwnAnswerRequest, removeAnswerRequest, removeMutation,
+  answersLeftCount, enqueueMutation, forgetOwnAnswerRequest, getPendingMutations, isAnswerSending, isOtherAccountError, isTransientSyncError,
+  markAnswerSending, newerOtherAnswer, ownAnswerRequests, removeAnswerRequest, removeMutation, reserveOwnAnswerRequest,
   type AnswerRow, type DroppedMutation, type QueuedRsvp,
 } from './syncQueue';
 
@@ -76,7 +76,6 @@ const queue = async (
   owner: string, membershipId: string, status: QueuedRsvp['status'], meta: RsvpMeta, requestId: string, own: string[],
 ): Promise<RsvpOutcome> => {
   const payload: QueuedRsvp = { membershipId, status, ...meta, requestId, own: own.filter((x) => x !== requestId) };
-  await rememberOwnAnswerRequest(meta.eventId, requestId, owner);
   try {
     await enqueueMutation('rsvp', payload, undefined, { owner });
     return { kind: 'queued' };
@@ -119,20 +118,23 @@ export const sendOrQueueRsvp = async ({
   meta: RsvpMeta;
 }): Promise<RsvpOutcome> => {
   const eventId = meta.eventId;
-  // This phone's requests for the event begun before this one (rev3 #4 #5).
-  const own = await ownAnswerRequests(eventId, owner);
-  if (!online) return queue(owner, membershipId, status, meta, newAnswerRequestId(), own);
-  const waiting = await waitingFor(eventId, membershipId);
-  // The same answer kept from before, its reply never came: sent again as itself, so it gets its
-  // first reply (rev2 #10, rev3 #8), after a restart too.
-  const last = waiting[waiting.length - 1];
-  const again = !!last?.requestId && last.status === status && !isAnswerSending(last.requestId);
-  const requestId = again ? last!.requestId! : newAnswerRequestId();
+  // This phone's from now on, before anything is read (rev4 #1), placed after the ones begun before
+  // it in one step, in the order answers are given (rev5 #2): `own`, those before it (rev3 #4 #5).
+  let waiting: Waiting[] = [];
+  let again = false;
+  const { requestId, before: own } = await reserveOwnAnswerRequest(eventId, owner, async () => {
+    if (!online) return newAnswerRequestId();
+    waiting = await waitingFor(eventId, membershipId);
+    // The same answer kept from before, its reply never came: sent again as itself, so it gets its
+    // first reply (rev2 #10, rev3 #8), after a restart too.
+    const last = waiting[waiting.length - 1];
+    again = !!last?.requestId && last.status === status && !isAnswerSending(last.requestId);
+    return again ? last!.requestId! : newAnswerRequestId();
+  }, status);
+  if (!online) return queue(owner, membershipId, status, meta, requestId, own);
   // Older ones, waiting: dropped once this one is written (rev2 #8). Kept while it is on its way:
   // newer, they stay.
   const older = waiting.filter((w) => w.requestId !== requestId).map((w) => w.id);
-  // This phone's from now on, before the row is read (rev4 #1).
-  await rememberOwnAnswerRequest(eventId, requestId, owner);
   markAnswerSending(requestId, true);
   try {
     return await sendNow({ owner, membershipId, status, meta, requestId, own: own.filter((x) => x !== requestId), older, again });
@@ -167,7 +169,10 @@ const sendNow = async ({ owner, membershipId, status, meta, requestId, own, olde
   }
   const memberId = membershipId || row.data?.id || '';
   // The row as read now: written over it, or over this phone's earlier requests, nothing newer (rev3 #5).
-  const payload: QueuedRsvp = { ...meta, membershipId: memberId, status, seenAt: row.data?.responded_at ?? null, requestId, own };
+  // Written only over the row as the member saw it when answering (rev5 #3: a read after a newer
+  // answer from another device would take that one as seen); read now when the caller had none.
+  const seenAt = meta.seenAt !== undefined ? meta.seenAt : (row.data?.responded_at ?? null);
+  const payload: QueuedRsvp = { ...meta, membershipId: memberId, status, seenAt, requestId, own };
   // Kept before it goes (rev4 #6), for its account only (rev4 #2).
   let kept = true;
   try {
@@ -204,6 +209,9 @@ const sendNow = async ({ owner, membershipId, status, meta, requestId, own, olde
   const rowNow = member?.status ? { eventId, status: String(member.status) } : undefined;
   if ((result === 'saved' || result === 'unchanged') && member) {
     await forgetAnswers(older);
+    // Written, and an answer begun after it on this phone too: that one is what the admins hear and
+    // the screen shows (rev5 #8).
+    if (await newerOtherAnswer(eventId, own, requestId, status, owner)) return { kind: 'overtaken' };
     return { kind: 'sent', data: member, previous: r.data?.previous ?? null, unchanged: result === 'unchanged', requestId };
   }
   await notWritten(true);
@@ -271,7 +279,8 @@ export const queueOwnInviteAnswer = async (
   { owner, status, meta, membershipId }: { owner: string; status: QueuedRsvp['status']; meta: RsvpMeta; membershipId?: string },
 ): Promise<RsvpOutcome> =>
   // The row this phone has for it, if any: sent for that row only (265 'replaced' otherwise).
-  queue(owner, membershipId || '', status, meta, newAnswerRequestId(), await ownAnswerRequests(meta.eventId, owner));
+  reserveOwnAnswerRequest(meta.eventId, owner, newAnswerRequestId, status).then(({ requestId, before }) =>
+    queue(owner, membershipId || '', status, meta, requestId, before));
 
 /**
  * The answers that were waiting when an answer saved online was given (M5, rev2 #8): older, sent
@@ -286,6 +295,16 @@ export const forgetAnswers = async (ids: string[]): Promise<void> => {
       console.warn('[rsvpQueue] could not clear the answer waiting as', id, err);
     }
   }
+};
+
+/**
+ * The answers waiting now, for a lineup read begun at `since` (answersLeftCount()): null when an
+ * answer left the queue meanwhile (Codex rev5 of #703 #6). The read is from before that answer was
+ * sent or refused: it is read again rather than shown with answers that wait no more.
+ */
+export const waitingSince = async (since: number): Promise<QueuedRsvp[] | null> => {
+  const waiting = await pendingRsvps().catch(() => [] as QueuedRsvp[]);
+  return since === answersLeftCount() ? waiting : null;
 };
 
 /** The answers waiting for this invite now (ids), to clear once the one given now is saved. */

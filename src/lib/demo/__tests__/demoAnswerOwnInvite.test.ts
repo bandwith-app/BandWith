@@ -81,6 +81,21 @@ describe('demo: bw_answer_own_invite (265)', () => {
     expect((await answer('confirmed', { p_user: DEMO_USER.id })).data.result).toBe('saved');
   });
 
+  // Codex rev5 of #703 #11: a request id sent for another row never takes over that row's receipt.
+  it('rev5 #11: a request id is its row\'s: sent for another row, the first keeps its reply', async () => {
+    const { c, answer } = await setup();
+    const uid = DEMO_USER.id as string;
+    const band = (await c.from('band_members').select('*').eq('user_id', uid)).data[0].band_id;
+    const { data: ev2 } = await c.from('events')
+      .insert({ band_id: band, title: 'Late Set', event_type: 'gig', event_date: '2099-06-12', date: '2099-06-12', start_time: '21:00' })
+      .select().single();
+    await c.from('event_members').insert({ event_id: ev2.id, user_id: uid, status: 'pending' });
+    expect((await answer('confirmed', { p_request: 'r-1' })).data.result).toBe('saved');
+    await c.rpc('bw_answer_own_invite', { p_event: ev2.id, p_status: 'declined', p_day: '2099-06-12', p_start: '21:00', p_check_start: true, p_request: 'r-1' });
+    const again = await answer('confirmed', { p_request: 'r-1', p_check_seen: true, p_seen_at: null });
+    expect(again.data).toMatchObject({ result: 'saved', retry: true });
+  });
+
   it('not on the event: not_on_event', async () => {
     const { c, ev } = await setup();
     await c.from('event_members').delete().eq('event_id', ev.id);

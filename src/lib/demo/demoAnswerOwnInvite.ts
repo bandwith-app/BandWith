@@ -75,7 +75,8 @@ export function demoAnswerOwnInvite(args: Row, ctx: DemoAnswerCtx): { data: unkn
   const result = previous === status ? 'unchanged' : 'saved';
   m.status = status;
   m.responded_at = now;
-  if (req) requests.set(req, { member: String(m.id), result, previous, written: now });
+  // Never another member's receipt taken over (rev5 #11).
+  if (req && (!hit || hit.member === String(m.id))) requests.set(req, { member: String(m.id), result, previous, written: now });
   ctx.persist();
   return out(result, previous);
 }

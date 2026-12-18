@@ -114,6 +114,26 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
 };
 
 /**
+ * As getOfflineItem, but a read that failed throws instead of reading as missing (null: nothing
+ * stored). For a read-modify-write: a failed read taken as empty would write the rest away (Codex
+ * rev5 of #703 #1).
+ */
+export const getOfflineItemOrThrow = async <T>(key: string): Promise<T | null> => {
+  const fallback = readFallback<T>(key);
+  if (fallback.found) return fallback.value;
+  if (isIndexedDBAvailable()) {
+    const db = await getDB();
+    return await new Promise<T | null>((resolve, reject) => {
+      const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+      req.onerror = () => reject(req.error || new Error(`Failed to read ${key}`));
+    });
+  }
+  const raw = localStorage.getItem(key);
+  return raw ? (JSON.parse(raw) as T) : null;
+};
+
+/**
  * localStorage copy of a write IndexedDB refused: `{ [FALLBACK_MARK]: 1, v }`.
  * Older builds wrote the bare value; that is still read, after IndexedDB.
  */

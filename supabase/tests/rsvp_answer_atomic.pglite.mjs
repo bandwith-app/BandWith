@@ -454,6 +454,20 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok(replaced?.result === 'replaced' && replaced?.member?.status === 'pending', `replaced: the row comes back (${JSON.stringify(replaced)})`);
 }
 
+// (a) 9. A request id is its member's (Codex rev5 of #703 #11): another member sending it (an
+//     admin sees it in a notice) answers for themselves and takes over nothing.
+{
+  const ev = await gig();
+  const mine = await answer(MAX, ev, 'confirmed', { request: req(50) });
+  const theirs = await answer(LEO, ev, 'maybe', { request: req(50) });
+  ok(mine?.result === 'saved' && theirs?.result === 'saved', `both answers written (${mine?.result}, ${theirs?.result})`);
+  const max = await status(ev, MAX);
+  const receipt = await one('SELECT member_id FROM event_answer_requests WHERE id = $1', [req(50)]);
+  ok(receipt?.member_id === max.id, `the receipt stays the first member's (${receipt?.member_id})`);
+  const again = await answer(MAX, ev, 'confirmed', { request: req(50), checkSeen: true, seenAt: null });
+  ok(again?.result === 'saved' && again?.retry === true, `its member sending it again: its first reply (${JSON.stringify(again?.result)})`);
+}
+
 // (c) The admins' notice of an answer: once per admin and request (rev4 #7).
 {
   const ev = await gig();

@@ -127,7 +127,8 @@ import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
-import { pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { answersLeftCount } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
@@ -961,6 +962,9 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     if (!masterEventsList?.length) return;
     const fetchAllMembers = async () => {
+      // An answer that leaves the queue while this is read (sent, refused): read again, not shown
+      // with the answers that waited when it began (Codex rev5 of #703 #6).
+      const since = answersLeftCount();
       // Resolve names from band members already in memory
       const bandNameMap: Record<string, string> = {};
       realBand?.members?.forEach((m: any) => {
@@ -1003,9 +1007,6 @@ export default function AuthenticatedApp() {
         .map(e => e.id)
         .filter(id => id && !String(id).startsWith('offline_'));
 
-      // Answers given with no signal show as given until they are sent (C-14).
-      const waiting = await pendingRsvps().catch(() => []);
-
       if (dbEventIds.length === 0) {
         if (Object.keys(pendingMap).length > 0) {
           setEventMembersMap(prev => ({ ...prev, ...pendingMap }));
@@ -1020,9 +1021,17 @@ export default function AuthenticatedApp() {
         .select('event_id, user_id, status, id, responded_at')
         .in('event_id', dbEventIds);
 
+      // Answers given with no signal show as given until they are sent (C-14): as they wait now.
+      const waitingNow = async () => {
+        const waiting = await waitingSince(since);
+        if (!waiting) setMembersRefreshKey((k) => k + 1);
+        return waiting;
+      };
       if (error) {
         console.error('event_members query failed:', error.message);
         const cached = await getOfflineItem<Record<string, { name: string; userId: string; fee?: number; status?: string }[]>>(membersMapCacheKey);
+        const waiting = await waitingNow();
+        if (!waiting) return;
         setEventMembersMap(prev => withWaitingAnswers({ ...(cached || {}), ...prev, ...pendingMap }, waiting, user?.id));
         return; // Keep previous/cached map rather than overwriting with empty
       }
@@ -1036,6 +1045,8 @@ export default function AuthenticatedApp() {
         const row = feeOf(em.event_id, em.user_id);
         map[em.event_id].push({ name: bandNameMap[em.user_id] || 'Member', userId: em.user_id, fee: row?.fee ?? undefined, status: em.status, paidAt: row ? row.paid_at : undefined, memberId: em.id, respondedAt: em.responded_at ?? null });
       });
+      const waiting = await waitingNow();
+      if (!waiting) return;
       setEventMembersMap(withWaitingAnswers(map, waiting, user?.id));
       setOfflineItem(membersMapCacheKey, map).catch(() => {});
     };
@@ -3990,7 +4001,8 @@ export default function AuthenticatedApp() {
         date: at.date,
         startTime: at.time ?? null,
         previousStatus: mine?.status,
-        seenAt: mine?.respondedAt ?? null,
+        // As this phone has the row (undefined: no copy of it; sent at once, it is read then).
+        seenAt: mine ? mine.respondedAt ?? null : undefined,
         invitedAt: n.created_at || undefined,
         series: at.series,
       },
@@ -4029,7 +4041,8 @@ export default function AuthenticatedApp() {
     if (at.source !== 'event' || !at.date || !user?.id) throw new InviteResponseError(t('No connection. Try again when you are online.'));
     const { mine, meta } = inviteAnswerMeta(n, at);
     // For the account signed in now, kept in its queue only (rev4 #2).
-    const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta });
+    // Kept, it is checked against the row as this phone has it (none: never answered).
+    const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null } });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
     showInviteAnswerKept(eventId, status);
     return true;

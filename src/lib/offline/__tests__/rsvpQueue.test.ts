@@ -388,9 +388,9 @@ describe('with 265 on the server', () => {
     expect(out.kind).toBe('refused');
     expect((out as any).error.code).toBe('BW_RSVP_DATE_MOVED');
     expect(mocks.answerOwnInvite).toHaveBeenCalledWith('ev1', 'confirmed', expect.objectContaining({ day: '2099-06-12', start: '21:00', memberId: 'm1' }));
-    // rev3 #5: online too, over the row as read just before it (not the screen's copy).
+    // rev3 #5: the row is read just before it; rev5 #3: written over the row as the member saw it.
     expect(mocks.readOwnAnswerRow).toHaveBeenCalledWith('ev1', { memberId: 'm1' });
-    expect(mocks.answerOwnInvite.mock.calls[0][2].seenAt).toBeNull();
+    expect(mocks.answerOwnInvite.mock.calls[0][2].seenAt).toBe(seen.seenAt);
     expect(await r.pendingRsvps()).toHaveLength(0);
   });
 
@@ -423,7 +423,8 @@ describe('with 265 on the server', () => {
     await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: false, meta: seen }); // newer, while on its way
     const newer = (await r.pendingRsvps())[0];
     release();
-    expect((await going).kind).toBe('sent');
+    // Written, but the no given after it is what the admins hear (rev5 #8).
+    expect((await going).kind).toBe('overtaken');
     const left = await r.pendingRsvps();
     expect(left).toHaveLength(1);
     expect(left[0].requestId).toBe(newer.requestId);
@@ -602,6 +603,115 @@ describe('with 265 on the server', () => {
     rpc('saved');
     const res = await q.processSyncQueue();
     expect(res.rsvpsSent).toEqual([expect.objectContaining({ requestId: kept.requestId })]);
+  });
+
+  // rev5 #1: the queue could not be read while an online answer kept its copy: read as empty, the
+  // unsent changes before it were written away.
+  it('rev5 #1: a queue that can\'t be read is not written over by an online answer', async () => {
+    await q.enqueueMutation('update_event', { eventId: 'ev9', updates: { title: 'Late set' } });
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm2', status: 'declined', online: false, meta: { ...seen, eventId: 'ev2' } });
+    const key = q.getOfflineQueueKey('u1');
+    const realGet = localStorage.getItem.bind(localStorage);
+    const spy = vi.spyOn(localStorage, 'getItem').mockImplementation((k: string) => {
+      if (k === key) throw new Error('read failed');
+      return realGet(k);
+    });
+    rpc('saved');
+    try {
+      await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+      expect(spy).toHaveBeenCalledWith(key);
+    } finally {
+      spy.mockRestore();
+    }
+    const left = await q.getPendingMutations();
+    expect(left.map((m) => m.type).sort()).toEqual(['rsvp', 'update_event']);
+  });
+
+  // rev5 #2: a no begun offline, then a Going begun online before the no was kept: the Going is the
+  // later answer, sent; the no is not taken as newer.
+  it('rev5 #2: answers begun together keep the order they were given in', async () => {
+    rpc('saved');
+    const no = r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: false, meta: seen });
+    const going = r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    expect((await no).kind).toBe('queued');
+    expect((await going).kind).toBe('sent');
+    // Replayed after it, the no is older: nothing more is said or written over the Going.
+    rpc('stale', { member: { id: 'm1', status: 'confirmed' } });
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toEqual([]);
+    expect(res.rsvpsSent).toEqual([]);
+  });
+
+  // rev5 #3: the row read just before sending came back after another device's answer: the answer
+  // is checked against the row as the member saw it, not that one.
+  it('rev5 #3: an answer sent at once is written only over the row as the member saw it', async () => {
+    mocks.readOwnAnswerRow.mockResolvedValueOnce({ data: { id: 'm1', responded_at: '2099-06-02T09:00:00+00:00', created_at: null, status: 'declined' }, error: null });
+    rpc('stale', { member: { id: 'm1', status: 'declined' } });
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    expect(mocks.answerOwnInvite.mock.calls[0][2].seenAt).toBe(seen.seenAt);
+  });
+
+  // rev5 #7: a Going kept offline, then a no sent online whose copy was kept, the app closed before
+  // its reply: only the no goes on replay (the Going would tell the admins Going, then dropped out).
+  it('rev5 #7: on replay only the latest answer to an invite is sent', async () => {
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: false, meta: { ...seen, previousStatus: 'pending' } });
+    const [going] = await r.pendingRsvps();
+    // The no's copy, kept before it went (as sendNow keeps it), the Going among the ones before it.
+    await q.rememberOwnAnswerRequest('ev1', 'r-no', 'u1');
+    await q.enqueueMutation('rsvp', { ...seen, membershipId: 'm1', status: 'declined', requestId: 'r-no', own: [going.requestId] }, undefined, { owner: 'u1', keepOthers: true });
+    rpc('saved', { member: { id: 'm1', status: 'declined' }, previous: 'pending' });
+    const res = await q.processSyncQueue();
+    expect(mocks.answerOwnInvite).toHaveBeenCalledTimes(1);
+    expect(mocks.answerOwnInvite.mock.calls[0][1]).toBe('declined');
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ status: 'declined', previousStatus: 'pending' })]);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
+  // rev5 #8: a Going whose reply is slow, then a no saved first: the Going's late "saved" is not
+  // told (the admins would hear Going last); the same answer twice is still told once.
+  it('rev5 #8: a late reply for an answer given again since is not told', async () => {
+    let release!: () => void;
+    mocks.answerOwnInvite.mockImplementationOnce(() => new Promise((res) => {
+      release = () => res({ data: { result: 'saved', member: { id: 'm1', status: 'confirmed' }, previous: 'pending' }, error: null });
+    }));
+    const going = r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    await vi.waitFor(() => expect(mocks.answerOwnInvite).toHaveBeenCalledTimes(1));
+    rpc('saved', { member: { id: 'm1', status: 'declined' }, previous: 'confirmed' });
+    expect((await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: true, meta: seen })).kind).toBe('sent');
+    release();
+    expect((await going).kind).toBe('overtaken');
+  });
+
+  it('rev5 #8: the same answer given twice: the first is told, the second is unchanged', async () => {
+    let release!: () => void;
+    mocks.answerOwnInvite.mockImplementationOnce(() => new Promise((res) => {
+      release = () => res({ data: { result: 'saved', member: { id: 'm1', status: 'confirmed' }, previous: 'pending' }, error: null });
+    }));
+    const first = r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    await vi.waitFor(() => expect(mocks.answerOwnInvite).toHaveBeenCalledTimes(1));
+    rpc('unchanged', { previous: 'confirmed' });
+    expect((await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: true, meta: seen })).kind).toBe('sent');
+    release();
+    expect(await first).toMatchObject({ kind: 'sent', unchanged: false });
+  });
+
+  // rev5 #5: another account signed in while the pass ran: its result says whose it is.
+  it('rev5 #5: a pass says the account it sent for', async () => {
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: false, meta: seen });
+    rpc('saved');
+    expect((await q.processSyncQueue()).owner).toBe('u1');
+  });
+
+  // rev5 #6: a lineup read begun before a replay that refused a waiting no is read again, not shown
+  // with the no that waits no more.
+  it('rev5 #6: the waiting answers of a read begun before an answer left the queue are not used', async () => {
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: false, meta: seen });
+    const since = q.answersLeftCount();
+    expect(await r.waitingSince(since)).toHaveLength(1);
+    rpc('stale', { member: { id: 'm1', status: 'confirmed' } });
+    await q.processSyncQueue();
+    expect(await r.waitingSince(since)).toBeNull();
+    expect(await r.waitingSince(q.answersLeftCount())).toEqual([]);
   });
 });
 

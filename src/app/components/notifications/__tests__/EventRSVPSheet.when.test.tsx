@@ -112,6 +112,26 @@ describe('EventRSVPSheet: the day and time answered for', () => {
 // too), conflicts only from the member's calendar: a gig they declined that night is no conflict.
 describe('EventRSVPSheet: conflicts from the calendar only', () => {
   const declinedThatNight = { id: 2, eventId: 'e2', title: 'Harbor Gala', status: 'CONFIRMED', date: '2026-12-19', time: '19:00', timeSet: true, band_id: 'b1' };
+  // Codex rev5 of #703 #4: a residency's first night is still on this phone, deleted on the server.
+  // The series answer doesn't check the night shown: it is read from the server first.
+  it('a residency night in the phone\'s calendar is read on send: deleted, nothing is sent', async () => {
+    const residency = { ...invite, data: { ...invite.data, residency: true, series_id: 's1', event_ids: ['e1', 'e2'] } } as unknown as Notification;
+    eventRow.mockReset().mockResolvedValue({ data: null, error: null });
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.');
+    expect(onAccept).not.toHaveBeenCalled();
+    cleanup();
+    // Still on, as shown: sent.
+    eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-19', start_time: '21:00:00', is_recurring: false }, error: null });
+    render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-19', source: 'event' })));
+  });
+
   it('the invite\'s day from every event; a declined gig the same night is not "already booked"', () => {
     render(<EventRSVPSheet notification={invite} calendarEvents={[]} inviteEvents={[...moved, declinedThatNight]} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     expect(screen.getAllByText(formatDayShort('2026-12-19')).length).toBeGreaterThan(0);

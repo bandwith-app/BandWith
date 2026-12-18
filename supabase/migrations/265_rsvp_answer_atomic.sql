@@ -246,8 +246,11 @@ BEGIN
   IF p_request IS NOT NULL THEN
     INSERT INTO event_answer_requests AS r (id, member_id, result, previous, written_at)
     VALUES (p_request, m.id, v_result, m.status, v_now)
-    ON CONFLICT (id) DO UPDATE SET member_id = EXCLUDED.member_id, result = EXCLUDED.result,
-                                   previous = EXCLUDED.previous, written_at = EXCLUDED.written_at, created_at = now();
+    ON CONFLICT (id) DO UPDATE SET result = EXCLUDED.result, previous = EXCLUDED.previous,
+                                   written_at = EXCLUDED.written_at, created_at = now()
+     -- Only the member's own receipt: an id of someone else's (seen in a notice) is never taken
+     -- over (Codex rev5 of #703 #11).
+     WHERE r.member_id = EXCLUDED.member_id;
   END IF;
   -- Kept 90 days (an answer waits on a phone far less).
   DELETE FROM event_answer_requests WHERE created_at < now() - interval '90 days';

@@ -22,6 +22,7 @@ import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeToShow } from '@/lib/inviteFee';
 import { inviteWhen, type InviteWhen } from '@/lib/inviteWhen';
+import { residencyInviteAnswer } from '@/lib/residency';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -239,7 +240,27 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
       // read came back, it is read now, and sent only if it is what the sheet shows; else the sheet
       // shows it and the member answers again (rev3 #2).
       let at = when;
-      if (at.source !== 'event' && online && needsFetch) {
+      // A residency is answered for its nights from the series (250), which doesn't check the night
+      // shown: that night is read from the server first, never taken from the phone's copy (Codex
+      // rev5 of #703 #4: deleted since, it would answer for nights the member never saw).
+      const residency = online && choice !== 'maybe' && !!residencyInviteAnswer(data, choice);
+      if (residency) {
+        const row = await readEvent();
+        const fresh = row ? inviteWhen(data, undefined, row) : null;
+        if (!fresh || fresh.source !== 'event') {
+          setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+          return;
+        }
+        const hhmm = (x: string | null | undefined) => (x ? x.slice(0, 5) : null);
+        // The time only when both have one (a night with no time set keeps a default on the row).
+        if (fresh.date !== when.date || (!!fresh.time && !!when.time && hhmm(fresh.time) !== hhmm(when.time))) {
+          setFetched(row);
+          setError(t('The date changed. Check it and answer again.'));
+          return;
+        }
+        at = fresh;
+      }
+      if (at.source !== 'event' && online && needsFetch && !residency) {
         const row = await readEvent();
         if (row) {
           setFetched(row);

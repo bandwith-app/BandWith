@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { processSyncQueue, subscribeToSyncQueue, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
+import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
 import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
@@ -61,6 +61,9 @@ export const useNetworkStatus = (
       (msg) => onSyncSuccessRef.current?.(msg),
       force ? { force: true } : undefined
     );
+    // Another account signed in while the pass ran: what it sent is not this account's to show,
+    // roll back or tell the admins about (Codex rev5 of #703 #5).
+    if (result.owner !== undefined && result.owner !== offlineQueueUser()) return result;
     if (result.droppedMutations.length > 0) onSyncDroppedRef.current?.(result.droppedMutations);
     if (result.rsvpsSent?.length) onRsvpsSentRef.current?.(result.rsvpsSent);
     // Last: the server's answer wins over the one rolled back above.
