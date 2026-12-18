@@ -40,6 +40,23 @@ describe('demo client: Confirm as Gig and Final balance (264)', () => {
     expect((await c.from('events').select('status').eq('id', ev.id).single()).data.status).toBe('confirmed');
   });
 
+  // As 264: confirming a date whose quote is not accepted accepts it with the date; Event Detail's
+  // "Revert to quote" (no record) puts the date on hold and the quote back to sent.
+  it('confirm accepts the date\'s quote; Revert to quote puts it back to sent', async () => {
+    const ev = (await c.from('events').select('id, band_id').eq('title', 'Jazz Club Night').single()).data;
+    await c.from('events').update({ status: 'tentative' }).eq('id', ev.id);
+    const quoteId = '00000000-0000-4000-8000-00000000c0de';
+    await c.from('quotes').insert({ id: quoteId, band_id: ev.band_id, status: 'sent', sent_at: new Date().toISOString(), client_name: 'Jordan Lee',
+      event_name: 'Jazz Club Night', converted_to_event_id: ev.id });
+    const res = await c.rpc('bw_event_confirm_as_gig', { p_event_id: ev.id });
+    expect(res.data).toMatchObject({ confirmed: true, changed: true });
+    expect((await c.from('quotes').select('status').eq('id', quoteId).single()).data.status).toBe('accepted');
+    const back = await c.rpc('bw_event_unconfirm_gig', { p_event_id: ev.id });
+    expect(back.data).toMatchObject({ undone: true });
+    expect((await c.from('events').select('status').eq('id', ev.id).single()).data.status).toBe('tentative');
+    expect((await c.from('quotes').select('status, response_type').eq('id', quoteId).single()).data).toEqual({ status: 'sent', response_type: null });
+  });
+
   const balance = { v: 1, currency: 'USD', total: 3600, received: [], other: 0, amount: 3600, amountLabel: '$3,600.00', cash: 'Cash on the day' };
   const expectOf = async () => {
     const l = (await c.from('quote_links').select('version, accepted_version, status, token, balance_version, balance_paid_at').eq('quote_id', wedding).single()).data;

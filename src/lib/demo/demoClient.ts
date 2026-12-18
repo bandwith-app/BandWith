@@ -642,7 +642,10 @@ class DemoQuery implements PromiseLike<Result> {
         for (const r of rows) demoPlanWrite(this.name, { ...r, ...this.payload }, r);
         for (const r of rows) {
           const before = { ...r };
-          Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
+          // A write always moves the stamp on (as the DB's trigger does), even in the same millisecond,
+          // so a 264 Undo taken before it sees the change.
+          const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
+          Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           if (this.name === 'rehearsal_notes') guardNote(r, before);
@@ -2908,53 +2911,86 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         })(),
       );
     }
-    // 264 (Codex r10 #10): "Confirm as Gig" in one step, with the record its
-    // own Undo needs; the Undo only while the date is as that confirm left it.
+    // 264 (Codex r10 #10): "Confirm as Gig" in one step, as bw_event_confirm_as_gig:
+    // an accepted quote confirms through 168's step; otherwise the date's quotes
+    // are accepted with it. The record its own Undo needs comes back.
     case 'bw_event_confirm_as_gig': {
       const g = table('events').find((e) => e.id === args.p_event_id);
       if (!g || !isDemoAdmin(g.band_id)) {
-        error = { message: 'Not allowed', code: '42501' };
+        error = { message: 'Only band admins can confirm a gig', code: '42501' };
         break;
       }
       const st = String(g.status || '').toLowerCase();
-      if (st === 'confirmed' || st === 'completed') {
-        data = { event_id: g.id, confirmed: true, event_type: g.event_type || 'gig', changed: false };
+      const type = !g.event_type || g.event_type === 'quote' || g.event_type === 'rehearsal' ? 'gig' : g.event_type;
+      if (!['tentative', 'quoted', 'quote'].includes(st)) {
+        data = { event_id: g.id, confirmed: st === 'confirmed' || st === 'completed', event_type: type, changed: false };
         break;
       }
-      if (st !== 'tentative') {
-        data = { event_id: g.id, confirmed: false, event_type: g.event_type || 'gig', changed: false };
-        break;
-      }
-      const quotesOf = () => table('quotes').filter((q) => q.converted_to_event_id === g.id || q.id === g.quote_id)
-        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null }));
-      const before = quotesOf();
+      const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
+      const ofDate = (q: Row) => own(q) || (q.band_id === g.band_id && q.id === g.quote_id);
+      const accepted = table('quotes').find((q) => ofDate(q) && String(q.status || '').toLowerCase() === 'accepted');
+      const now = new Date().toISOString();
+      const before = table('quotes').filter((q) => own(q) && String(q.status || '').toLowerCase() !== 'accepted')
+        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null }));
       g.status = 'confirmed';
-      g.updated_at = new Date().toISOString();
+      g.event_type = type;
+      g.updated_at = now;
+      if (!accepted) {
+        for (const q of table('quotes').filter(own)) {
+          q.status = 'accepted';
+          q.responded_at = now;
+          q.response_type = 'accepted';
+        }
+      }
+      const after = table('quotes').filter(ofDate)
+        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null, accepted_at: q.accepted_at ?? null }));
       persist();
-      data = { event_id: g.id, confirmed: true, event_type: g.event_type || 'gig', changed: true, undo: { at: g.updated_at, quotes: before, after: quotesOf() } };
+      data = { event_id: g.id, confirmed: true, event_type: type, quote_id: accepted?.id ?? null, changed: true,
+        undo: { event_status: st, at: now, quotes: accepted ? [] : before, after } };
       break;
     }
+    // 264: its Undo (with the confirm's record) or Event Detail's "Revert to quote" (none).
     case 'bw_event_unconfirm_gig': {
       const g = table('events').find((e) => e.id === args.p_event_id);
       if (!g || !isDemoAdmin(g.band_id)) {
-        error = { message: 'Not allowed', code: '42501' };
+        error = { message: 'Only band admins can change a gig', code: '42501' };
         break;
       }
       const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Record<string, any> | null;
-      const now = table('quotes').filter((q) => q.converted_to_event_id === g.id || q.id === g.quote_id);
-      const quoteMoved = (u?.after ?? []).some((a: Record<string, any>) => {
-        const q = now.find((r) => r.id === a.id);
-        return !q || (q.status ?? null) !== a.status || (q.responded_at ?? null) !== a.responded_at;
-      });
-      if (String(g.status || '').toLowerCase() !== 'confirmed' || (u && u.at && u.at !== g.updated_at) || quoteMoved) {
+      if (String(g.status || '').toLowerCase() !== 'confirmed' || (u && (u.at ?? null) !== (g.updated_at ?? null))) {
+        data = { event_id: g.id, undone: false };
+        break;
+      }
+      const quotes = table('quotes');
+      if (u && Array.isArray(u.after) && u.after.some((a: Row) => {
+        const q = quotes.find((r) => r.id === a.id && r.band_id === g.band_id);
+        return !q || (q.status ?? null) !== a.status || (q.responded_at ?? null) !== a.responded_at
+          || (q.response_type ?? null) !== a.response_type || (q.accepted_at ?? null) !== a.accepted_at;
+      })) {
         data = { event_id: g.id, undone: false, changed: true };
         break;
       }
-      g.status = 'tentative';
+      const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
+      const linkAccepted = (q: Row) => table('quote_links').some((l) => l.quote_id === q.id && l.status === 'accepted');
+      const isAccepted = (q: Row) => String(q.status || '').toLowerCase() === 'accepted';
       g.updated_at = new Date().toISOString();
-      for (const b of (u?.quotes ?? []) as Record<string, any>[]) {
-        const q = now.find((r) => r.id === b.id);
-        if (q) q.status = b.status;
+      if (u) {
+        g.status = ['quoted', 'quote'].includes(u.event_status) ? u.event_status : 'tentative';
+        for (const b of (Array.isArray(u.quotes) ? u.quotes : []) as Row[]) {
+          const q = quotes.find((r) => r.id === b.id);
+          if (!q || !own(q) || !isAccepted(q) || linkAccepted(q)) continue;
+          if (!['draft', 'sent', 'viewed', 'declined', 'expired', 'negotiating', 'archived'].includes(String(b.status || '').toLowerCase())) continue;
+          q.status = b.status;
+          q.responded_at = b.responded_at;
+          q.response_type = b.response_type;
+        }
+      } else {
+        g.status = 'tentative';
+        for (const q of quotes.filter((r) => own(r) && isAccepted(r) && !linkAccepted(r))) {
+          q.status = q.viewed_at ? 'viewed' : q.sent_at ? 'sent' : 'draft';
+          q.responded_at = null;
+          q.response_type = null;
+        }
       }
       persist();
       data = { event_id: g.id, undone: true };
