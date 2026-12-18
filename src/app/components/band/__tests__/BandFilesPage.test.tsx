@@ -52,7 +52,12 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
     svc.generation++;
     return { file, error: null };
   },
-  deleteBandFile: async (f: { id: string }) => (svc.deleted.push(f.id), { error: null }),
+  deleteBandFile: async (f: { id: string }) => {
+    svc.deleted.push(f.id);
+    svc.files = svc.files.filter((x) => x.id !== f.id);
+    svc.generation++;
+    return { error: null };
+  },
   renameBandFile: async (id: string, name: string) => (svc.renamed.push(`${id}:${name}`), { error: null }),
 }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({
@@ -367,6 +372,32 @@ describe('Band files (D-20)', () => {
     await act(async () => {});
     expect(screen.getByText('Stage plot (revised).pdf')).toBeTruthy();
     expect(screen.queryByText('Stage plot.pdf')).toBeNull();
+  });
+
+  // Codex re-review 18 (12-17): a file uploaded and then deleted here while
+  // a refresh was out does not come back with that refresh.
+  it('a file uploaded and deleted during a refresh stays deleted', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'A.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('A.pdf')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete A.pdf' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(svc.deleted).toEqual(['new-A.pdf']));
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(svc.lists).toBe(4));
+    await act(async () => {});
+    expect(screen.queryByText('A.pdf')).toBeNull();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {

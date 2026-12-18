@@ -80,6 +80,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const reads = useRef(0);
   // Uploads confirmed on this screen, in order (re-review 17).
   const confirmed = useRef<BandFile[]>([]);
+  // Files deleted on this screen (re-review 18): never merged back.
+  const gone = useRef(new Set<string>());
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -100,7 +102,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       const r = await listBandFiles(bandId, userId);
       if (n !== reads.current || !alive.current) return null;
       if (!r.stale || tries >= 3) {
-        const missing = confirmed.current.slice(since).filter((f) => !r.files.some((x) => x.id === f.id));
+        const missing = confirmed.current.slice(since).filter((f) => !gone.current.has(f.id) && !r.files.some((x) => x.id === f.id));
         return missing.length ? { ...r, files: [...missing.reverse(), ...r.files] } : r;
       }
     }
@@ -198,7 +200,11 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     const r = await deleteBandFile(deleting);
     setBusy(false);
     if (r.error) setError(t('{name} wasn’t deleted. Check your connection and try again.', { name: deleting.name }));
-    else setFiles((x) => x.filter((f) => f.id !== deleting.id));
+    else {
+      // Gone here for good: no later answer brings it back (re-review 18).
+      gone.current.add(deleting.id);
+      setFiles((x) => x.filter((f) => f.id !== deleting.id));
+    }
     setDeleting(null);
   };
 

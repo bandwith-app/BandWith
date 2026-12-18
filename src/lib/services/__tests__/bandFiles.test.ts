@@ -359,4 +359,15 @@ describe('band files service (D-20)', () => {
     release();
     expect((await older).stale).toBe(true);
   });
+
+  // Codex re-review 18 (12-17): a read asked before a file was deleted is
+  // stale too (it may still list the file).
+  it('list: a read made before a delete is stale', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b1', 'u1');
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
+    release();
+    expect((await older).stale).toBe(true);
+  });
 });

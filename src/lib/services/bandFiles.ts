@@ -63,12 +63,12 @@ export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (
 // Per user and band: sign-out and leaving the band clear it with the rest (offline/storage).
 const listKey = (userId: string | null | undefined, bandId: string) => getCacheKey(userId, bandId, 'band_files');
 
-// Re-review 13/14: every list read (from any screen) and every file added
-// starts a new generation per person and band; a read answering after a
+// Re-review 13/14/18: every list read (from any screen) and every file
+// added or deleted starts a new generation for the band; a read answering after a
 // newer one began is stale: it leaves the device's copy alone.
 const listGenerations = new Map<string, number>();
-const nextListGeneration = (userId: string | null | undefined, bandId: string) => {
-  const key = listKey(userId ?? '', bandId);
+const nextListGeneration = (bandId: string) => {
+  const key = bandId;
   const n = (listGenerations.get(key) ?? 0) + 1;
   listGenerations.set(key, n);
   return () => listGenerations.get(key) !== n;
@@ -83,7 +83,7 @@ export async function listBandFiles(
   bandId: string,
   userId?: string | null,
 ): Promise<{ files: BandFile[]; cached: boolean; error: string | null; stale?: true }> {
-  const superseded = nextListGeneration(userId, bandId);
+  const superseded = nextListGeneration(bandId);
   const { data, error, count } = await supabase
     .from('band_files')
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
@@ -132,7 +132,7 @@ export async function uploadBandFile(
       // goes with the band.
       const found = await findRow(path);
       if (found) {
-        nextListGeneration(userId, bandId);
+        nextListGeneration(bandId);
         return { file: found, error: null };
       }
       // Re-review 6: not known either way: the screen says so and reads the
@@ -147,7 +147,7 @@ export async function uploadBandFile(
     await removeStored(path);
     return { file: null, error: error?.message ?? 'not saved' };
   }
-  nextListGeneration(userId, bandId);
+  nextListGeneration(bandId);
   return { file: data as BandFile, error: null };
 }
 
@@ -227,7 +227,7 @@ async function stillStored(path: string): Promise<boolean> {
  * tried again; a file already gone is no error, so a retry after a failed
  * row delete finishes it.
  */
-export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'>): Promise<{ error: string | null }> {
+export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band_id?: string }): Promise<{ error: string | null }> {
   if (file.ref.startsWith(REF_PREFIX)) {
     const left = await removeStored(file.ref.slice(REF_PREFIX.length));
     if (left) return { error: left };
@@ -235,6 +235,8 @@ export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'>): Promis
   const { data, error } = await supabase.from('band_files').delete().eq('id', file.id).select('id');
   if (error) return { error: error.message };
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
+  // Reads asked before it may still list it (re-review 18).
+  if (file.band_id) nextListGeneration(file.band_id);
   return { error: null };
 }
 
