@@ -1,0 +1,159 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+/*
+ * Codex re-audit 12-18, item 8: a Song info save that also writes a new status keeps the sheet busy
+ * until the status is written, and its late completion never closes an editor opened since (Band
+ * notes with unsaved text, or the same sheet opened again). Made-up song (New York).
+ */
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
+  useOptionalBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
+vi.mock('@/lib/services/songs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/songs')>()),
+  getSongUsage: vi.fn(async () => ({ setlists: [], gigs: [] })),
+  getBandGenres: vi.fn(async () => []),
+}));
+vi.mock('@/lib/liveV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/liveV2')>()),
+  useLiveV2: () => false,
+}));
+vi.mock('@/lib/services/lineTimings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/lineTimings')>()),
+  loadLineSync: vi.fn(async () => ({ source: null })),
+}));
+const edit = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock('@/lib/songEdit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/songEdit')>()),
+  saveSongEdit: edit.save,
+}));
+
+import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
+import { SongInfoSheet } from '../SongSectionSheets';
+import type { Song } from '@/lib/services/songs';
+
+const song = {
+  id: 'song-1',
+  band_id: 'band-1',
+  title: 'Brooklyn Nights',
+  artist: 'Velvet Static',
+  key: 'Bb',
+  bpm: 96,
+  time_signature: '4/4',
+  duration_seconds: 214,
+  status: 'ready',
+  priority: 'normal',
+  lyrics: 'Lights on the bridge',
+  notes: 'Watch the ending',
+} as unknown as Song;
+
+/** A status write that answers only when the test says so (a slow connection). */
+const slowStatus = () => {
+  let answer: (ok: boolean) => void = () => {};
+  const fn = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+  return { fn, answer: (ok: boolean) => answer(ok) };
+};
+
+const props = (over: Partial<SongPageProps> = {}): SongPageProps => ({
+  song,
+  isAdmin: true,
+  pane: false,
+  onClose: vi.fn(),
+  onPlay: vi.fn(),
+  onOpenChart: vi.fn(),
+  onSuggestChange: vi.fn(),
+  onSetStatus: vi.fn(),
+  onDelete: vi.fn(),
+  onOpenExternal: vi.fn(),
+  ...over,
+});
+
+/** Song info: Ready → Learning, Save; waits until the song itself is saved and the status write is out. */
+const saveLearning = async (status: ReturnType<typeof slowStatus>) => {
+  const sheet = await screen.findByTestId('song-info-sheet');
+  fireEvent.click(await within(sheet).findByRole('button', { name: 'Learning' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(status.fn).toHaveBeenCalled());
+  return sheet;
+};
+
+afterEach(() => {
+  cleanup();
+  edit.save.mockReset();
+});
+
+describe('re-audit #8: a slow status write after a Song info save', () => {
+  it('the sheet stays busy (Save disabled, no close) until the status is written', async () => {
+    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+    const status = slowStatus();
+    const onClose = vi.fn();
+    render(<SongInfoSheet song={song} open onClose={onClose} onSaved={vi.fn()} onSetStatus={status.fn} />);
+    const sheet = await saveLearning(status);
+    await act(async () => {});
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('the fields are locked while saving: nothing typed then is dropped by the close (audit c, #8)', async () => {
+    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+    const status = slowStatus();
+    render(<SongInfoSheet song={song} open onClose={vi.fn()} onSaved={vi.fn()} onSetStatus={status.fn} />);
+    const sheet = await saveLearning(status);
+    await act(async () => {});
+    const fields = [...sheet.querySelectorAll('input, textarea, select, button')].filter((el) => !el.closest('[aria-hidden="true"]'));
+    expect(fields.length).toBeGreaterThan(4);
+    const open = fields.filter((el) => !el.matches(':disabled')).map((el) => el.getAttribute('aria-label') || el.textContent || el.tagName);
+    expect(open).toEqual([]);
+    expect(within(sheet).getByRole('textbox', { name: /Song title/ }).matches(':disabled')).toBe(true);
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(within(sheet).getByRole('textbox', { name: /Song title/ }).matches(':disabled')).toBe(false));
+  });
+
+  it('Band notes opened meanwhile stays open with its unsaved text', { timeout: 30000 }, async () => {
+    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+    const status = slowStatus();
+    const onSaved = vi.fn();
+    render(<SongPage {...props({ onSetStatus: status.fn, onSaved })} />);
+    fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Edit song info' }));
+    await saveLearning(status);
+    // A deep link (the chord editor, a Ready-for-Live warning) opens Band notes while the status is on its way.
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_SONG_SECTION, { detail: { id: 'song-1', section: 'notes' } }));
+    });
+    const notes = await screen.findByTestId('song-notes-sheet');
+    const box = within(notes).getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'Watch the ending, then vamp on the bridge' } });
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning' })));
+    await act(async () => {});
+    expect(screen.getByTestId('song-notes-sheet')).toBeTruthy();
+    expect((within(screen.getByTestId('song-notes-sheet')).getByRole('textbox') as HTMLTextAreaElement).value).toBe(
+      'Watch the ending, then vamp on the bridge',
+    );
+  });
+
+  it('the same sheet closed and opened again meanwhile: the old save does not close the new opening', async () => {
+    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+    const status = slowStatus();
+    const onClose = vi.fn();
+    const onSaved = vi.fn();
+    const { rerender } = render(<SongInfoSheet song={song} open onClose={onClose} onSaved={onSaved} onSetStatus={status.fn} />);
+    await saveLearning(status);
+    // The page closed the sheet (another song, then back) and opened it again.
+    rerender(<SongInfoSheet song={song} open={false} onClose={onClose} onSaved={onSaved} onSetStatus={status.fn} />);
+    rerender(<SongInfoSheet song={song} open onClose={onClose} onSaved={onSaved} onSetStatus={status.fn} />);
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    await act(async () => {});
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

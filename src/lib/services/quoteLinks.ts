@@ -997,6 +997,93 @@ export const recipientChangedAt = (activity: QuoteActivity[]): string | null =>
 export const awaitingNewRecipient = (link: Pick<QuoteLinkRow, 'status'> | null | undefined, activity: QuoteActivity[]) =>
   !!link && link.status === 'draft' && activity.some((a) => a.kind === 'link_rotated' && a.body === 'recipient_changed');
 
+/** The date and times of a quote's gig (re-audit #1, final audit 12-18). */
+export interface QuoteGigSchedule {
+  date: string | null;
+  start: string | null;
+  end: string | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The quote's gig, as the database picks it (168's bw_quote_gig_id: the
+ * converted event first, else the oldest with this quote), with its date and
+ * times (246: event_date or the older date, start_time or time). Null with
+ * no gig, or when it can't be read (the quote's own schedule is used; 266
+ * still answers "stale" to a page behind the gig).
+ */
+export async function getQuoteGigSchedule(
+  quote: Partial<Pick<Quote, 'id' | 'convertedToEventId'>>,
+  bandId: string,
+): Promise<QuoteGigSchedule | null> {
+  const id = String(quote.id || '');
+  const conv = quote.convertedToEventId && UUID_RE.test(quote.convertedToEventId) ? quote.convertedToEventId : null;
+  if (!UUID_RE.test(id) || !UUID_RE.test(bandId)) return null;
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id, event_date, date, start_time, time, end_time, created_at')
+      .eq('band_id', bandId)
+      .or(conv ? `quote_id.eq.${id},id.eq.${conv}` : `quote_id.eq.${id}`);
+    if (error || !Array.isArray(data) || !data.length) return null;
+    type Row = { id: string; event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null; created_at?: string | null };
+    const rows = [...(data as Row[])].sort((a, b) =>
+      Number(b.id === conv) - Number(a.id === conv) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+    const e = rows[0];
+    return { date: e.event_date || e.date || null, start: e.start_time || e.time || null, end: e.end_time || null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Re-audit #1, round 3 (final audit 12-18): the quote and its gig disagree on a
+ * date or time the quote sets (a gig moved on its own in Event Detail, or a
+ * quote moved whose gig failed to follow). Neither wins: 266 answers "stale"
+ * and nothing is published until the admin makes them match (saving the
+ * quote moves its gig). A gig with no date, start or end says nothing, and a
+ * quote with no start time ignores the gig's 8 PM default.
+ */
+export function gigScheduleConflict(quote: Partial<Quote>, gig: QuoteGigSchedule | null): boolean {
+  if (!gig) return false;
+  const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
+  return (
+    (!!quote.eventDate && !!gig.date && gig.date.slice(0, 10) !== quote.eventDate.slice(0, 10)) ||
+    (!!quote.eventTimeStart && !!gig.start && hm(gig.start) !== hm(quote.eventTimeStart)) ||
+    (!!quote.eventTimeEnd && !!gig.end && hm(gig.end) !== hm(quote.eventTimeEnd))
+  );
+}
+
+/** The error of a publish refused because the quote and its gig disagree (round 3). */
+export const GIG_MISMATCH = 'BW_GIG_MISMATCH';
+export const isGigMismatchError = (e: unknown): boolean => (e as { code?: string } | null)?.code === GIG_MISMATCH;
+const gigMismatchError = () =>
+  Object.assign(new Error("The gig's date or time no longer matches this quote."), { code: GIG_MISMATCH });
+
+/**
+ * Re-audit #5 (final audit 12-18): the date and times the client accepted (the
+ * accepted page, 187's accepted_snapshot), which resharing an accepted quote
+ * keeps in its message and PDF, whatever the gig says now. Null when not read.
+ */
+export async function getAcceptedSchedule(quoteId: string): Promise<QuoteGigSchedule | null> {
+  try {
+    const { data, error } = await supabase.from('quote_links').select('accepted_snapshot').eq('quote_id', quoteId).maybeSingle();
+    const snap = (data as { accepted_snapshot?: Record<string, unknown> | null } | null)?.accepted_snapshot;
+    if (error || !snap || typeof snap !== 'object') return null;
+    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    return { date: str(snap.date), start: str(snap.start), end: str(snap.end) };
+  } catch {
+    return null;
+  }
+}
+
+/** The quote with the accepted page's date and times (re-audit #5). */
+export function withAcceptedSchedule<T extends Partial<Quote>>(quote: T, accepted: QuoteGigSchedule | null): T {
+  if (!accepted) return quote;
+  return { ...quote, eventDate: accepted.date ?? '', eventTimeStart: accepted.start ?? '', eventTimeEnd: accepted.end ?? undefined };
+}
+
 /**
  * A sent quote was edited: publish the new version on the client's page,
  * with its PDF, in the language the client already got. Returns the new
@@ -1024,7 +1111,10 @@ export async function republishClientQuote(
       import('@/lib/services/pricing'),
       import('@/lib/services/quotePdf'),
     ]);
-    const settings = await getBandPricing(bandId);
+    // Re-audit #1, round 3: a quote whose gig disagrees with it is not published (266 would
+    // answer "stale"): the admin makes them match first.
+    const [settings, gig] = await Promise.all([getBandPricing(bandId), getQuoteGigSchedule(quote, bandId)]);
+    if (gigScheduleConflict(quote, gig)) return { data: null, error: gigMismatchError(), previous: link.version };
     // The client's language (the snapshot below), maybe not the app's.
     await loadLocale(link.lang);
     let pdfUrl: string | null = null;

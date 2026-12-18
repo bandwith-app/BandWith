@@ -3589,6 +3589,9 @@ const dict: Dictionary = {
   "Dates": "Datas",
   "Your answer is for all {n} nights.": "Sua resposta vale para as {n} noites.",
   "The dates changed. Check them and answer again.": "As datas mudaram. Confira e responda de novo.",
+  "Your pay changed. Check it and answer again.": "Seu cachê mudou. Confira e responda de novo.",
+  "You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.": "Você disse que não pode nessas noites, então «Vou» não está disponível aqui. Peça a um admin para te adicionar de novo.",
+  "Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.": "«Vou» vale para as noites que você não recusou. Para as {n} em que disse que não pode, peça a um admin para te adicionar de novo.",
   "The time changed. Check it and answer again.": "O horário mudou. Confira e responda de novo.",
   "Possible gig – keep the date free": "Possível show – deixe a data livre",
   "Time not set yet": "Horário ainda não definido",
@@ -6603,6 +6606,11 @@ const dict: Dictionary = {
   "Another admin already answered this request.": "Outro admin já respondeu a esta solicitação.",
   "This request ended: its invite was used or cancelled.": "Esta solicitação foi encerrada: o convite foi usado ou cancelado.",
   "This date was already confirmed as a gig.": "Esta data já estava confirmada como show.",
+  "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Este orçamento e o seu show têm datas ou horários diferentes. Abra o orçamento e salve os certos (o show acompanha), depois envie de novo.",
+  "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Não foi possível ler a moeda deste show, então nada foi enviado. Verifique sua conexão e tente de novo.",
+  "Asked for another musician’s spot on this gig.": "Chamado para a vaga de outro músico neste show.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Já disse sim para essa vaga. Cancele primeiro esse pedido para chamá-lo para esta.",
+  "Ask for this spot instead": "Chamar para esta vaga",
 };
 
 export default dict;

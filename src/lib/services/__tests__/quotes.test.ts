@@ -21,7 +21,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 // Import after mocking
-import { createQuote, deleteQuote, appQuoteToDbRecord, appMusiciansToDb, quoteUpdateRecord } from '../quotes';
+import { createQuote, deleteQuote, duplicateQuote, appQuoteToDbRecord, appMusiciansToDb, quoteUpdateRecord } from '../quotes';
 
 const BAND_ID = '11111111-1111-4111-8111-111111111111';
 const QUOTE_ID = '22222222-2222-4222-8222-222222222222';
@@ -103,6 +103,33 @@ describe('Quote Service', () => {
       expect(error?.message).toContain('rls violation');
       expect(table.delete).toHaveBeenCalled();
       expect(table.deleteEq).toHaveBeenCalledWith('id', QUOTE_ID);
+    });
+  });
+
+  // Re-audit #7 (final audit 12-18): the copy of a quote whose gig was deleted is a new booking,
+  // not a retired one (268's gig_retired_at would hide its "create the gig" and "Date confirmed" cards).
+  describe('duplicateQuote', () => {
+    it('does not copy gig_retired_at, the status or the gig link', async () => {
+      mockRpc.mockResolvedValue({ data: 'BW-2026-0011', error: null });
+      const original = {
+        id: QUOTE_ID, band_id: BAND_ID, quote_number: 'BW-2026-0004', status: 'accepted', client_name: 'Riverside Events',
+        converted_to_event_id: '33333333-3333-4333-8333-333333333333', gig_retired_at: '2026-12-18T15:00:00Z', total: 4200,
+        band: { id: BAND_ID, name: 'The Hudson Horns' },
+      };
+      const insert = vi.fn().mockReturnValue({ select: () => ({ single: () => Promise.resolve({ data: { id: 'new' }, error: null }) }) });
+      mockFrom.mockImplementation((table: string) =>
+        table === 'quote_musicians'
+          ? { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }
+          : { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: original, error: null }) }) }), insert },
+      );
+
+      const { error } = await duplicateQuote(QUOTE_ID);
+
+      expect(error).toBeNull();
+      const row = insert.mock.calls[0][0];
+      expect(row).not.toHaveProperty('gig_retired_at');
+      expect(row).not.toHaveProperty('converted_to_event_id');
+      expect(row).toMatchObject({ status: 'draft', client_name: 'Riverside Events', quote_number: 'BW-2026-0011' });
     });
   });
 

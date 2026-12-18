@@ -50,7 +50,7 @@ import {
   isUuid,
   gigFromAcceptedQuote,
 } from '@/lib/services/quotes';
-import { republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
+import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
@@ -321,7 +321,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // emailing it by itself on Send to client.
         republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
-          if (pubError) notify(t('The client page could not be updated. Try again.'), 'error');
+          // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
+          if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.'), 'error');
+          else if (pubError) notify(t('The client page could not be updated. Try again.'), 'error');
           else if (newRecipient) notify(t('New client, new link: the old one no longer works. Send the quote to the new client.'), 'success');
           else if (version && version > 1) notify(t('The client’s page now shows version {n}.', { n: version }), 'success');
           const step = shareStepAfterEdit(opts, republished);

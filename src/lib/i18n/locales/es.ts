@@ -3589,6 +3589,9 @@ const dict: Dictionary = {
   "Dates": "Fechas",
   "Your answer is for all {n} nights.": "Tu respuesta vale para las {n} noches.",
   "The dates changed. Check them and answer again.": "Las fechas cambiaron. Revísalas y responde de nuevo.",
+  "Your pay changed. Check it and answer again.": "Tu pago cambió. Revísalo y responde de nuevo.",
+  "You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.": "Dijiste que no puedes en estas noches, así que «Voy» no está disponible aquí. Pide a un admin que te vuelva a añadir.",
+  "Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.": "«Voy» vale para las noches que no rechazaste. Para las {n} en las que dijiste que no puedes, pide a un admin que te vuelva a añadir.",
   "The time changed. Check it and answer again.": "La hora cambió. Revísala y responde de nuevo.",
   "Possible gig – keep the date free": "Posible concierto – reserva la fecha",
   "Time not set yet": "Hora aún sin decidir",
@@ -6603,6 +6606,11 @@ const dict: Dictionary = {
   "Another admin already answered this request.": "Otro admin ya respondió a esta solicitud.",
   "This request ended: its invite was used or cancelled.": "Esta solicitud terminó: su invitación se usó o se canceló.",
   "This date was already confirmed as a gig.": "Esta fecha ya estaba confirmada como concierto.",
+  "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Abre el presupuesto y guarda las correctas (el concierto se ajusta) y vuelve a enviarlo.",
+  "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "No se pudo leer la moneda de este concierto, así que no se envió nada. Revisa tu conexión y vuelve a intentarlo.",
+  "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",
+  "Ask for this spot instead": "Pedir para este puesto",
 };
 
 export default dict;

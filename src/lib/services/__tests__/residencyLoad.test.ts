@@ -10,10 +10,15 @@ vi.mock('@/lib/supabase', () => {
       { series_id: 's1', user_id: 'u-ada', role: 'Vocals' },
       { series_id: 's1', user_id: 'u-leo', role: 'Drums' },
     ],
-    events: [{ id: 'e1', event_date: '2026-12-19', start_time: '21:00', end_time: '23:30', status: 'confirmed', title: 'Blue Note', venue_name: 'Blue Note', setlist_id: null }],
+    events: [
+      { id: 'e1', event_date: '2026-12-19', start_time: '21:00', end_time: '23:30', status: 'confirmed', title: 'Blue Note', venue_name: 'Blue Note', setlist_id: null },
+      // Leo was taken off this Friday (final total audit 12-18 #12).
+      { id: 'e2', event_date: '2026-12-26', start_time: '21:00', end_time: '23:30', status: 'confirmed', title: 'Blue Note', venue_name: 'Blue Note', setlist_id: null },
+    ],
     event_members: [
       { event_id: 'e1', user_id: 'u-ada', status: 'confirmed', role: 'Vocals' },
       { event_id: 'e1', user_id: 'u-leo', status: 'confirmed', role: 'Drums' },
+      { event_id: 'e2', user_id: 'u-ada', status: 'confirmed', role: 'Vocals' },
     ],
     deputy_requests: [],
   };
@@ -77,5 +82,13 @@ describe('loadResidency: the fees', () => {
     const r = await loadResidency('s1', { admin: false, userId: 'u-leo' });
     expect(r.error).toBeNull();
     expect(r.data?.nights).toHaveLength(1);
+  });
+
+  // Final total audit 12-18 #12: a night they were taken off is not theirs to answer.
+  it('members see only the nights they are on; admins every night', async () => {
+    const member = await loadResidency('s1', { admin: false, userId: 'u-leo' });
+    expect(member.data?.nights.map((n) => n.id)).toEqual(['e1']);
+    const admin = await loadResidency('s1', { admin: true, userId: 'u-ada' });
+    expect(admin.data?.nights.map((n) => n.id)).toEqual(['e1', 'e2']);
   });
 });

@@ -75,14 +75,21 @@ const review = {
     titleManuallyEdited: true,
   },
 };
-const createdWith = async (musicians: number) => {
+let lastCreated: any = null;
+const createdWith = async (musicians: number, afterPricing = false) => {
   const onCreate = vi.fn(async () => true);
   render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review as any} currentUserId="me" bandMembers={roster} />);
+  if (afterPricing) {
+    await waitFor(() => expect(getBandPricing).toHaveBeenCalled(), { timeout: 5000 });
+    // The price list itself, then its fees in the form (a bare flush raced it under load).
+    await act(async () => { const runs = vi.mocked(getBandPricing).mock.results; await runs[runs.length - 1]?.value; });
+  }
   // The core lineup comes with the price list: wait until the summary shows it (a fixed delay flaked on CI).
   // (Also in the next-step line once others are on it: any match will do.)
   await waitFor(() => expect(screen.getAllByText(new RegExp(`${musicians} musicians`)).length).toBeGreaterThan(0), { timeout: 5000 });
   fireEvent.click(screen.getByText('Create gig'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+  lastCreated = (onCreate.mock.calls[0] as unknown[])[0];
   return (((onCreate.mock.calls[0] as unknown[])[0] as any).members as { memberId: string }[]).map(m => m.memberId);
 };
 
@@ -100,6 +107,14 @@ describe('a new gig’s lineup', () => {
     rememberGigLineup('band-1', ['bm-2', 'bm-4']);
     expect(await createdWith(2)).toEqual(['bm-2', 'bm-4']);
     expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1')!)).toEqual(['bm-2', 'bm-4']);
+  });
+
+  // Final audit #2: you were not on the last gig, so your fee is not in this one's total.
+  it('the last gig’s lineup without you pays only who plays', async () => {
+    rememberGigLineup('band-1', ['bm-2', 'bm-4']);
+    expect(await createdWith(2, true)).toEqual(['bm-2', 'bm-4']);
+    expect(lastCreated.details.pay).toBe('500');
+    expect(lastCreated.members.map((m: { fee: string }) => m.fee)).toEqual(['250', '250']);
   });
 
   it('an untouched new gig still just closes once the usual lineup has arrived', async () => {

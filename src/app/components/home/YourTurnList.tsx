@@ -2,14 +2,19 @@ import React from 'react';
 import { Calendar, FileText, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
-import { useT, dateName } from '@/lib/i18n';
-import { money } from '@/lib/currency';
+import { useT, dateName, intlLocale } from '@/lib/i18n';
+import { currencySymbol, money } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
+
 import { parseLocalDate } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+
+/** An amount in the gig's own currency (final total audit #4); none known: the band's. */
+const gigMoney = (n: number, currency?: string): string => (currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto'));
 
 /**
  * Part U (U2.1): Home's "Your turn · n". One row per thing waiting on the
@@ -21,7 +26,8 @@ import { useCardOpen } from '@/app/hooks/useCardOpen';
 export interface YourTurnHandlers {
   onOpenEvent: (eventId: string, date?: string) => void;
   onOpenHold: (eventId: string) => void;
-  onPay: (eventId: string) => void;
+  /** With the gig's date: My money opens on its year (final total audit #13). */
+  onPay: (eventId: string, date?: string) => void;
   onVote: (pollId: string) => void;
   onBuildPoll: (pollId: string) => void;
   onFollowUp: (quoteId: string) => void;
@@ -125,7 +131,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
           meta: [t('Until the client has paid in full'), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
           tone: 'muted',
           action: t('Open', { context: 'verb' }),
-          onAction: () => h.onPay(item.eventId),
+          onAction: () => h.onPay(item.eventId, item.date ?? undefined),
         };
       }
       return isAdmin
@@ -133,42 +139,42 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             icon: <Wallet />,
             title: t('Payouts due'),
             meta: [
-              t('{amount} to {count}', { amount: money(item.total, 'auto'), count: item.people }),
+              t('{amount} to {count}', { amount: gigMoney(item.total, item.currency), count: item.people }),
               [item.title, shortDate(item.date)].filter(Boolean).join(', '),
             ]
               .filter(Boolean)
               .join(' · '),
             tone: 'muted',
             action: t('Pay'),
-            onAction: () => h.onPay(item.eventId),
+            onAction: () => h.onPay(item.eventId, item.date ?? undefined),
           }
         : {
             icon: <Wallet />,
-            title: t("You're owed {amount}", { amount: money(item.total, 'auto') }),
+            title: t("You're owed {amount}", { amount: gigMoney(item.total, item.currency) }),
             meta: [item.title, shortDate(item.date)].filter(Boolean).join(', '),
             tone: 'muted',
             action: t('Open', { context: 'verb' }),
-            onAction: () => h.onPay(item.eventId),
+            onAction: () => h.onPay(item.eventId, item.date ?? undefined),
           };
     case 'received':
       return {
         icon: <Wallet />,
-        title: t('{amount} sent to you', { amount: money(item.amount, 'auto') }),
+        title: t('{amount} sent to you', { amount: gigMoney(item.amount, item.currency) }),
         meta: [item.reminder ? t('Still waiting for your “Received”') : '', [item.title, shortDate(item.date)].filter(Boolean).join(', ')]
           .filter(Boolean)
           .join(' · '),
         tone: 'muted',
         action: t('Confirm'),
-        onAction: () => h.onPay(item.eventId),
+        onAction: () => h.onPay(item.eventId, item.date ?? undefined),
       };
     case 'unconfirmed':
       return {
         icon: <Wallet />,
         title: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
-        meta: [money(item.total, 'auto'), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+        meta: [gigMoney(item.total, item.currency), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
         tone: 'muted',
         action: t('Open', { context: 'verb' }),
-        onAction: () => h.onPay(item.eventId),
+        onAction: () => h.onPay(item.eventId, item.date ?? undefined),
       };
     case 'vote':
       return {

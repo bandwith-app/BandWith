@@ -9,6 +9,7 @@ const rpcCalls: Array<[string, unknown]> = [];
 
 const tableResult: { value: { data: unknown; error: unknown } } = { value: { data: null, error: null } };
 const tableCalls: unknown[][] = [];
+const inResult: { value: { data: unknown; error: unknown } } = { value: { data: [], error: null } };
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -19,6 +20,11 @@ vi.mock('@/lib/supabase', () => ({
     // member_payout_prefs (221): from(...).select(...).eq(...).maybeSingle()
     from: (name: string) => ({
       select: (cols: string) => ({
+        // events (final total audit #4): from('events').select('id, currency').in('id', ids)
+        in: (col: string, v: string[]) => {
+          tableCalls.push([name, cols, col, v]);
+          return Promise.resolve(inResult.value);
+        },
         eq: (col: string, v: string) => ({
           maybeSingle: () => {
             tableCalls.push([name, cols, col, v]);
@@ -54,6 +60,7 @@ beforeEach(() => {
   rpcCalls.length = 0;
   tableCalls.length = 0;
   tableResult.value = { data: null, error: null };
+  inResult.value = { data: [], error: null };
 });
 
 describe('reading the payouts of a gig', () => {
@@ -146,6 +153,32 @@ describe('a musician statement', () => {
     const res = await getMemberStatement('b1', 'u1', '2026-01-01', '2026-12-31');
     expect(rpcCalls[0]).toEqual(['bw_member_statement', { p_band_id: 'b1', p_user_id: 'u1', p_from: '2026-01-01', p_to: '2026-12-31' }]);
     expect(res.data).toEqual([{ eventId: 'e1', title: 'Hudson Valley Wedding', date: '2026-12-06', venue: 'Glenwood Manor', fee: 250, paidAt: 'T', method: 'zelle', paidOn: '2026-11-28', note: null }]);
+  });
+
+  // Final total audit #4: each gig says the currency its fee is in.
+  it('each gig comes with its own currency', async () => {
+    rpcResults.bw_member_statement = {
+      data: [
+        { event_id: 'e1', title: 'Hudson Valley Wedding', event_date: '2026-12-06', venue: null, fee: 300, paid_at: null },
+        { event_id: 'e2', title: 'Brooklyn Bowl', event_date: '2026-12-08', venue: null, fee: 200, paid_at: null },
+      ],
+      error: null,
+    };
+    rpcResults.bw_payout_receipts = missing;
+    inResult.value = { data: [{ id: 'e1', currency: 'eur' }, { id: 'e2', currency: 'USD' }], error: null };
+    const res = await getMemberStatement('b1', 'u1', '2026-01-01', '2026-12-31');
+    expect(tableCalls).toContainEqual(['events', 'id, currency', 'id', ['e1', 'e2']]);
+    expect(res.error).toBeNull();
+    expect(res.data.map((r) => [r.eventId, r.currency])).toEqual([['e1', 'EUR'], ['e2', 'USD']]);
+  });
+
+  it('a failed currency read fails the statement (no mixed totals)', async () => {
+    rpcResults.bw_member_statement = { data: [{ event_id: 'e1', title: 'Gig', event_date: '2026-12-06', venue: null, fee: 300, paid_at: null }], error: null };
+    rpcResults.bw_payout_receipts = missing;
+    inResult.value = { data: null, error: { message: 'network' } };
+    const res = await getMemberStatement('b1', 'u1', '2026-01-01', '2026-12-31');
+    expect(res.error).toBeTruthy();
+    expect(res.data).toEqual([]);
   });
 
   it('says so when the database has no statements yet', async () => {

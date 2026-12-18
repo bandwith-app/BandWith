@@ -47,7 +47,7 @@ export function usePayoutsStatus(
     since.setDate(since.getDate() - LOOKBACK_DAYS);
     const { data: gigs, error: gigsError } = await supabase
       .from('events')
-      .select('id, band_id, title, event_type, status, event_date, start_time, end_time')
+      .select('id, band_id, title, event_type, status, event_date, start_time, end_time, currency')
       .eq('band_id', bandId)
       // Gigs are saved with their kind (club, wedding…), not 'gig'.
       .or(`event_type.is.null,event_type.not.in.(${NOT_GIG_TYPES.join(',')})`)

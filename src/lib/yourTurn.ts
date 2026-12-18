@@ -31,11 +31,12 @@ export type TurnItem =
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
-  | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string }
+  // currency: the gig's own (final total audit #4); absent: the band's.
+  | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
   // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
-  | { kind: 'received'; id: string; eventId: string; title: string; date: string | null; amount: number; reminder: boolean; sortKey: string }
+  | { kind: 'received'; id: string; eventId: string; title: string; date: string | null; amount: number; reminder: boolean; sortKey: string; currency?: string }
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
-  | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string }
+  | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string; currency?: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
   /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
   | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
@@ -75,9 +76,9 @@ export interface YourTurnInput {
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
-  payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean }>;
+  payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
-  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean }>;
+  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string }>;
   polls?: Array<{
     id: string;
     title?: string | null;
@@ -200,6 +201,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       people: p.payouts.length,
       locked: !!p.locked,
       sortKey: day(p.date) || '0000',
+      ...(p.currency ? { currency: p.currency } : {}),
     });
   }
 
@@ -211,7 +213,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       if (!a.overdue || a.userId === userId) continue;
       let item = late.get(a.eventId);
       if (!item) {
-        item = { kind: 'unconfirmed', id: `unconfirmed-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, total: 0, userIds: [], sortKey: a.paidAt };
+        item = { kind: 'unconfirmed', id: `unconfirmed-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, total: 0, userIds: [], sortKey: a.paidAt, ...(a.currency ? { currency: a.currency } : {}) };
         late.set(a.eventId, item);
       }
       item.total = Math.round((item.total + a.fee) * 100) / 100;
@@ -221,7 +223,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   } else {
     for (const a of input.awaiting ?? []) {
       if (a.userId !== userId) continue;
-      items.push({ kind: 'received', id: `received-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, amount: a.fee, reminder: a.overdue, sortKey: a.paidAt });
+      items.push({ kind: 'received', id: `received-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, amount: a.fee, reminder: a.overdue, sortKey: a.paidAt, ...(a.currency ? { currency: a.currency } : {}) });
     }
   }
 

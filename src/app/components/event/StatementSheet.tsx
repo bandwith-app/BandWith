@@ -4,7 +4,7 @@ import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/
 import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
-import { statementRange, statementStatus, statementTotals, type StatementPeriod, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementPeriod, type StatementRow } from '@/lib/payouts';
 import { getMemberStatement, type PayoutNote } from '@/lib/services/payouts';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { usePayoutWords } from './payoutWords';
@@ -78,7 +78,8 @@ export const StatementGigList: React.FC<{
                   </span>
                 )}
               </span>
-              <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
+              {/* Final total audit #4: the fee in its gig's own currency. */}
+              <span className="bw-label-md tabular-nums shrink-0">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
             </span>
             {((status === 'sent' && onConfirm) || (canFlag && !flaggedAt)) && (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
@@ -187,6 +188,8 @@ export const StatementSheet: React.FC<{
   }, [open, bandId, userId, range, t]);
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
+  // Final total audit #4: one total per currency, never € and $ added up.
+  const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
   const download = async () => {
     if (!rows || !musician || !range || making) return;
     setMaking(true);
@@ -253,17 +256,17 @@ export const StatementSheet: React.FC<{
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
                 <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
-                <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.paid)}</span>
+                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
               </div>
               {totals.sent > 0 && (
                 <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
                   <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
-                  <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.sent)}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                 </div>
               )}
               <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
                 <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
-                <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
+                <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
               </div>
             </div>
             {rows.length === 0 ? (

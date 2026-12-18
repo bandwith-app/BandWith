@@ -46,12 +46,17 @@ export function monthlyOccurrence(startYmd: string, monthsAhead: number): string
  * included), up to `until` and at most `maxCount`, as local-noon Dates (noon,
  * so a daylight-saving change never moves the day). Unknown rules: none.
  *
+ * With `fromYmd` (final audit 12-18 #19), `maxCount` counts only the dates
+ * on or after it (a list's "next N"), and the rule's own `count` (repeats
+ * after the first) still counts from the start: a series running for years
+ * keeps its next dates. Without it, `maxCount` counts every repeat.
+ *
  * The cut-off day is included, to its last minute in local time: `rule.until`
  * as written ("2027-01-21" is that local day, not its UTC midnight, which is
  * the day before west of Greenwich and before noon everywhere), else the
  * local day of `until`.
  */
-export function repeatDates(startYmd: string, rule: RepeatRule, until: Date, maxCount: number): Date[] {
+export function repeatDates(startYmd: string, rule: RepeatRule & { count?: unknown }, until: Date, maxCount: number, fromYmd?: string): Date[] {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(startYmd || '');
   if (!m) return [];
   const year = Number(m[1]);
@@ -92,11 +97,16 @@ export function repeatDates(startYmd: string, rule: RepeatRule, until: Date, max
     Array.isArray(skipList) ? skipList.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)) : [],
   );
   const out: Date[] = [];
-  for (let k = 1, made = 0; made < maxCount; k++) {
+  const counted = Number(rule?.count);
+  // The rule's own count, from the start; else as many as the cut-off allows.
+  const total = fromYmd === undefined ? maxCount : Number.isFinite(counted) && counted >= 1 ? Math.floor(counted) : Infinity;
+  for (let k = 1, made = 0; made < total && out.length < maxCount; k++) {
     const d = nth(k);
     if (!d || d > endOfDay) break;
     made++;
-    if (!skip.has(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)) out.push(d);
+    const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (fromYmd !== undefined && day < fromYmd) continue;
+    if (!skip.has(day)) out.push(d);
   }
   return out;
 }

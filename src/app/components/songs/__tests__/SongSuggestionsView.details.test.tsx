@@ -54,7 +54,10 @@ describe('a key / tempo / length suggestion, for the admin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(m.review).toHaveBeenCalled());
     expect(m.save.mock.calls[0][1]).toMatchObject({ key: 'C', bpm: '96' });
-    expect(m.review).toHaveBeenCalledWith(suggestion, 'accept', expect.objectContaining({ applied: { notes: 'Capo 2' }, edited: true }));
+    // Marked handled with nothing to write (migration 267): never the notes as they were when the admin
+    // opened it, which would overwrite notes another admin saved since (Codex final audit 12-18, #8).
+    expect(m.review).toHaveBeenCalledWith(suggestion, 'accept', expect.objectContaining({ applied: {}, edited: true }));
+    expect(JSON.stringify((m.review.mock.calls[0] as unknown[])[2])).not.toContain('Capo 2');
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 

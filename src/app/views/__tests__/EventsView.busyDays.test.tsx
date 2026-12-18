@@ -137,6 +137,35 @@ describe("Calendar: a day you can't make", () => {
     expect(grid.querySelectorAll('tbody tr')).toHaveLength(3);
   });
 
+  // Final total audit 12-18 #11: the Gigs filter hides rehearsals from the grid, never from
+  // Who's free: a member at a rehearsal is not free that day.
+  it("Who's free counts events the calendar filter hides", async () => {
+    const member = (user_id: string, full_name: string) => ({ user_id, is_active: true, profile: { full_name, email: `${user_id}@example.com` } });
+    bandCtx.value = { bands: [{ id: 'b1', name: 'Hudson Line', members: [member('me', 'Sam Ortiz'), member('a', 'Alex Rivera')] }] };
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const rehearsal = { id: 41, eventId: 'r1', band_id: 'b1', title: 'Weekly rehearsal', status: 'REHEARSAL', eventType: 'rehearsal', date: today, time: '19:00', location: 'Studio', price: '0', members: [], bookedUserIds: ['a'] } as any;
+    render(
+      <EventsView
+        eventFilter="GIGS"
+        setEventFilter={() => {}}
+        eventSearch=""
+        setEventSearch={() => {}}
+        eventView="calendar"
+        groupedEvents={[]}
+        allEvents={[]}
+        rawEvents={[rehearsal]}
+        onEventClick={() => {}}
+        bands={[{ id: 'b1', name: 'Hudson Line' }]}
+        currentUserId="me"
+        onShowToast={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    await screen.findByTestId('who-is-free');
+    const label = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    expect(screen.getByLabelText(new RegExp(`^Alex[^,]*, ${label}: Rehearsal`))).toBeTruthy();
+  });
+
   it("Who's free is not offered without band members to compare", () => {
     renderCalendar();
     expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();

@@ -56,6 +56,46 @@ beforeEach(() => {
   from.mockClear();
 });
 
+// Final total audit #4: €300 and $200 are two totals, never "$500".
+// Final total audit #13: in January, Confirm on a December payout opens last year.
+describe('My money opened on a gig', () => {
+  it('opens on the year of the gig it was opened for', async () => {
+    render(<MyMoneySheet {...props} today="2027-01-05" focusEventId="a" focusDate="2026-12-20" />);
+    await waitFor(() => expect(getMemberStatement).toHaveBeenCalled());
+    expect(getMemberStatement.mock.calls[0]).toEqual(['b1', 'me', '2026-01-01', '2026-12-31']);
+    expect(screen.getByRole('button', { name: '2026' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('a gig of this year, or none: this year', async () => {
+    render(<MyMoneySheet {...props} today="2027-01-05" />);
+    await waitFor(() => expect(getMemberStatement).toHaveBeenCalled());
+    expect(getMemberStatement.mock.calls[0]).toEqual(['b1', 'me', '2027-01-01', '2027-12-31']);
+  });
+});
+
+describe('My money in two currencies', () => {
+  const mixed = [
+    { eventId: 'e', title: 'Lisbon Jazz Night', date: '2026-10-02', venue: null, fee: 300, paidAt: null, method: null, paidOn: null, note: null, currency: 'EUR' },
+    { eventId: 'u', title: 'Brooklyn Bowl', date: '2026-10-09', venue: null, fee: 200, paidAt: null, method: null, paidOn: null, note: null, currency: 'USD' },
+  ];
+
+  it('the totals and each gig keep € and $ apart', async () => {
+    getMemberStatement.mockResolvedValue({ data: mixed, error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Lisbon Jazz Night');
+    const total = screen.getByTestId('my-money-total');
+    expect(within(total).getByLabelText('€300')).toBeTruthy();
+    expect(within(total).getByTestId('my-money-total-other').textContent).toBe('$200');
+    expect(within(total).queryByLabelText(/500/)).toBeNull();
+    const due = screen.getByTestId('my-money-due').textContent || '';
+    expect(due).toContain('€300');
+    expect(due).toContain('$200');
+    const items = within(screen.getByRole('list', { name: 'Gigs' })).getAllByRole('listitem');
+    expect(items[0].textContent).toContain('€300');
+    expect(items[1].textContent).toContain('$200');
+  });
+});
+
 describe('My money', () => {
   it('this year: the year total, paid, due and what is coming up', async () => {
     render(<MyMoneySheet {...props} />);

@@ -132,7 +132,7 @@ interface HomeViewProps {
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   onOpenQuote?: (quoteId: string) => void;
   /** Members: "My money", their own pay in this band (a gig to show first). */
-  onOpenMyMoney?: (eventId?: string) => void;
+  onOpenMyMoney?: (eventId?: string, date?: string) => void;
   /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
 }
@@ -423,7 +423,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const freq = (rule.freq || rule.frequency || e.recurrence || 'weekly').toLowerCase();
         const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
         const maxCount = rule.count || 24;
-        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount)) {
+        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, todayStr)) {
           const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
           if (occDate >= todayStr && occDate !== d && !isSkippedOccurrence(e, occDate)) {
             expandedList.push({
@@ -632,7 +632,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
     onOpenHold: (id) => setHoldSheetId(id),
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
-    onPay: (id) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id) : (onReviewPayouts ?? onSelectEvent)?.(id)),
+    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
       const poll = activePolls.find((p) => p.id === pollId);
       if (poll) onOpenPoll?.(poll);
