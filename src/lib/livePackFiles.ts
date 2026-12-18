@@ -74,6 +74,12 @@ export async function downloadPackFile(userId: string, file: LivePackFile, maySt
   }
 }
 
+/** Capacitor's "does not exist" (OS-PLUG-FILE-0008 on iOS and Android; the web build's message). */
+export function isMissing(e: unknown): boolean {
+  const err = e as { code?: unknown; message?: unknown } | null;
+  return err?.code === 'OS-PLUG-FILE-0008' || /does not exist/i.test(String(err?.message ?? ''));
+}
+
 /**
  * Every file in the user's folder on the device (whatever pack, if any,
  * points to it). No folder: none. A folder that can't be read: an error.
@@ -84,8 +90,9 @@ export async function listPackFiles(userId: string): Promise<Array<NonNullable<L
   const folder = { path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud };
   try {
     await Filesystem.stat(folder);
-  } catch {
-    return []; // no folder yet
+  } catch (e) {
+    if (isMissing(e)) return []; // no folder yet
+    throw e; // can't tell what is there
   }
   const { files } = await Filesystem.readdir(folder);
   return files.filter((f) => f.type !== 'directory').map((f) => ({ path: `${DIR}/${userId}/${f.name}`, directory: Directory.LibraryNoCloud as string }));

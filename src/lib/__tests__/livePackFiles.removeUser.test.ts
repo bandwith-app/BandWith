@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Codex re-review 12-17 round 6 (#11): "Delete all" never reports the folder gone when it may not be.
-const fsState = vi.hoisted(() => ({ rmdirFails: false, readdirFails: false, deleteFails: false, folder: true, deleted: [] as string[] }));
+const fsState = vi.hoisted(() => ({ rmdirFails: false, readdirFails: false, deleteFails: false, statFails: false, folder: true, deleted: [] as string[] }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { LibraryNoCloud: 'LIBRARY_NO_CLOUD' },
@@ -11,7 +11,8 @@ vi.mock('@capacitor/filesystem', () => ({
       if (fsState.rmdirFails) throw new Error('rmdir failed');
     },
     stat: async () => {
-      if (!fsState.folder) throw new Error('does not exist');
+      if (fsState.statFails) throw Object.assign(new Error('I/O error'), { code: 'OS-PLUG-FILE-0005' });
+      if (!fsState.folder) throw Object.assign(new Error("'stat' failed because file does not exist."), { code: 'OS-PLUG-FILE-0008' });
       return { size: 0 };
     },
     readdir: async () => {
@@ -30,7 +31,7 @@ import { removeUserPackFiles } from '../livePackFiles';
 
 describe('removeUserPackFiles', () => {
   beforeEach(() => {
-    Object.assign(fsState, { rmdirFails: false, readdirFails: false, deleteFails: false, folder: true, deleted: [] });
+    Object.assign(fsState, { rmdirFails: false, readdirFails: false, deleteFails: false, statFails: false, folder: true, deleted: [] });
   });
 
   it('the folder goes at once when it can', async () => {
@@ -59,5 +60,13 @@ describe('removeUserPackFiles', () => {
     fsState.rmdirFails = true;
     fsState.deleteFails = true;
     await expect(removeUserPackFiles('u1')).rejects.toThrow();
+  });
+
+  // Round 7 #8: only a folder surely missing is "nothing there".
+  it('the folder won\'t go and can\'t be looked at: an error, not "done"', async () => {
+    fsState.rmdirFails = true;
+    fsState.statFails = true;
+    await expect(removeUserPackFiles('u1')).rejects.toThrow();
+    expect(fsState.deleted).toEqual([]);
   });
 });

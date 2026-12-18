@@ -133,7 +133,8 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
  * absent; any read error throws.
  */
 export const getOfflineItemStrict = async <T>(key: string): Promise<T | null> => {
-  const fallback = readFallback<T>(key);
+  // A newer copy kept in localStorage that can't be read: an error (never the older IndexedDB one).
+  const fallback = readFallback<T>(key, true);
   if (fallback.found) return fallback.value;
   if (indexedDBUnreachable()) throw new Error('IndexedDB not reachable');
   if (isIndexedDBAvailable()) {
@@ -162,13 +163,15 @@ type FallbackRow = { [FALLBACK_MARK]: 1; v: unknown };
 const isFallbackRow = (x: unknown): x is FallbackRow =>
   !!x && typeof x === 'object' && (x as Record<string, unknown>)[FALLBACK_MARK] === 1 && 'v' in (x as object);
 
-function readFallback<T>(key: string): { found: boolean; value: T | null } {
+/** `strict`: a copy that can't be read throws (see getOfflineItemStrict). */
+function readFallback<T>(key: string, strict = false): { found: boolean; value: T | null } {
   try {
     const raw = localStorage.getItem(key);
     if (!raw || !raw.includes(FALLBACK_MARK)) return { found: false, value: null };
     const parsed: unknown = JSON.parse(raw);
     return isFallbackRow(parsed) ? { found: true, value: (parsed.v ?? null) as T | null } : { found: false, value: null };
-  } catch {
+  } catch (e) {
+    if (strict) throw e;
     return { found: false, value: null };
   }
 }
@@ -199,8 +202,12 @@ const WRITE_DEADLINE_MS = 8000;
 /** Writes to one key run one after the other, so an older one never lands last (it would also drop a newer fallback copy). */
 const writeChains = new Map<string, Promise<unknown>>();
 
-export const setOfflineItem = <T>(key: string, value: T): Promise<boolean> => {
-  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value));
+/**
+ * `ok`: asked right before each write starts (IndexedDB, then the
+ * localStorage fallback): false, nothing is written (false returned).
+ */
+export const setOfflineItem = <T>(key: string, value: T, ok: () => boolean = () => true): Promise<boolean> => {
+  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, ok));
   const settled = run.catch(() => {});
   writeChains.set(key, settled);
   void settled.then(() => {
@@ -209,11 +216,12 @@ export const setOfflineItem = <T>(key: string, value: T): Promise<boolean> => {
   return run;
 };
 
-const writeOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
+const writeOfflineItem = async <T>(key: string, value: T, ok: () => boolean): Promise<boolean> => {
   const hasIndexedDB = isIndexedDBAvailable();
   if (hasIndexedDB) {
     try {
       const db = await getDB();
+      if (!ok()) return false;
       await new Promise<void>((resolve, reject) => {
         const deadline = setTimeout(() => reject(new Error('IndexedDB write timed out')), WRITE_DEADLINE_MS);
         const done = (fn: () => void) => () => {
@@ -242,6 +250,8 @@ const writeOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
 
   // Fallback to localStorage: marked only when IndexedDB holds an older
   // value it would otherwise answer with; with no IndexedDB, the bare value.
+  // Still wanted? (A newer write may have come while IndexedDB refused this one.)
+  if (!ok()) return false;
   try {
     const row: FallbackRow | T = hasIndexedDB ? { [FALLBACK_MARK]: 1, v: value } : value;
     localStorage.setItem(key, JSON.stringify(row));
