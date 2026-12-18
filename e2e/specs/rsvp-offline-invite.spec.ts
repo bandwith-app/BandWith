@@ -81,8 +81,11 @@ test.describe('member, no signal', () => {
     await app.page.context().setOffline(true);
     const sheet = sheetOf(app);
     await sheet.getByRole('radio', { name: app.t('GOING'), exact: true }).click();
-    await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
-    await expect(sheet.getByText(app.t('No connection. Try again when you are online.'))).toBeVisible();
+    // #701 (263): offline, the sheet says why and Send waits for signal; nothing is kept.
+    await expect(sheet.getByTestId('rsvp-offline-refusal')).toHaveText(
+      app.t("No signal. Answer this residency when you're back online: it covers all its nights at once."),
+    );
+    await expect(sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true })).toBeDisabled();
     expect(await queued(app)).toEqual([]);
     await app.page.context().setOffline(false);
   });
