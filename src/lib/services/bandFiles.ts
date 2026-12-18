@@ -76,6 +76,7 @@ export async function listBandFiles(bandId: string, userId?: string | null): Pro
   if (!error) {
     const files = (data as BandFile[] | null) ?? [];
     if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
+    await retryCleanup(bandId).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
@@ -96,9 +97,9 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
   if (error || !data) {
-    // Codex 12-17 H6: a removal that fails is tried once more, never ignored.
-    const left = (await removeStored(path)) && (await removeStored(path));
-    if (left) console.warn('band-files: upload not taken back out', path, left);
+    // Codex 12-17 H6: a removal that fails is tried once more, then kept on
+    // this device and tried again the next time the band's files load.
+    if (!(await takeBackOut(path)) && !(await takeBackOut(path))) keepForCleanup(path);
     return { file: null, error: error?.message ?? 'not saved' };
   }
   return { file: data as BandFile, error: null };
@@ -128,6 +129,60 @@ async function removeStored(path: string): Promise<string | null> {
   } catch (e) {
     return e instanceof Error && e.message ? e.message : 'not removed';
   }
+}
+
+// Uploads whose row didn't save and whose file couldn't be taken back out
+// yet (re-review 2, 12-17): kept here, not per user, so any admin of the
+// band on this device finishes them. After a month they're dropped (264:
+// a file with no row is readable by the band's admins only).
+const CLEANUP_KEY = 'bw-band-files-cleanup-v1';
+const CLEANUP_DAYS = 30;
+type PendingCleanup = { path: string; at: number };
+const readCleanup = (): PendingCleanup[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLEANUP_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((p) => p && typeof p.path === 'string' && typeof p.at === 'number') : [];
+  } catch {
+    return [];
+  }
+};
+const writeCleanup = (list: PendingCleanup[]) => {
+  try {
+    if (list.length) localStorage.setItem(CLEANUP_KEY, JSON.stringify(list.slice(-50)));
+    else localStorage.removeItem(CLEANUP_KEY);
+  } catch {
+    /* storage blocked: the next upload failure is tried again on its own */
+  }
+};
+function keepForCleanup(path: string) {
+  console.warn('band-files: upload not taken back out yet', path);
+  writeCleanup([...readCleanup().filter((p) => p.path !== path), { path, at: Date.now() }]);
+}
+
+/**
+ * An upload whose row didn't save, taken back out. Only when no row names
+ * it: an insert whose answer was lost may have saved, and then the file is
+ * the band's. True when settled (removed, already gone, or the band's).
+ */
+async function takeBackOut(path: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.from('band_files').select('id').eq('ref', `${REF_PREFIX}${path}`).limit(1);
+    if (error) return false;
+    if ((data as unknown[] | null)?.length) return true;
+  } catch {
+    return false;
+  }
+  return !(await removeStored(path));
+}
+
+/** The band's kept uploads, tried again; settled and month-old ones leave the list. */
+async function retryCleanup(bandId: string) {
+  const mine = readCleanup().filter((p) => p.path.startsWith(`${bandId}/`));
+  if (!mine.length) return;
+  const settled = new Set<string>();
+  for (const p of mine) if (await takeBackOut(p.path)) settled.add(p.path);
+  const since = Date.now() - CLEANUP_DAYS * 24 * 60 * 60 * 1000;
+  writeCleanup(readCleanup().filter((p) => !settled.has(p.path) && p.at > since));
 }
 
 /** Whether the file is still in the bucket; true when it can't be told. */

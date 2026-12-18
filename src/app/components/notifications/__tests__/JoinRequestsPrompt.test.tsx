@@ -207,4 +207,34 @@ describe('join requests for admins (E-14)', () => {
     await settle();
     expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull();
   });
+
+  // Codex re-review 2 (12-17, item 6): one request without a band name must
+  // not hide another the inbox card fully names.
+  it('the band lookup failing still offers the requests their cards name', async () => {
+    requestRows = [
+      { id: 'r0', band_id: 'b2', user_id: 'kim', accepted_email: 'kim@example.com', status: 'pending', expires_at: null, created_at: '2026-12-15T10:00:00Z' },
+      ...requestRows,
+    ];
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /kim@example\.com/ })).toBeNull();
+  });
+
+  it('the unnamed one comes once the band lookup works again', async () => {
+    requestRows = [
+      { id: 'r0', band_id: 'b2', user_id: 'kim', accepted_email: 'kim@example.com', status: 'pending', expires_at: null, created_at: '2026-12-15T10:00:00Z' },
+      ...requestRows,
+    ];
+    bandRows = [...bandRows, { id: 'b2', name: 'Harbor Lights' }];
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    const heading = screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' });
+    bandsError = null;
+    fireEvent.click(within(heading.closest('section')!).getByRole('button', { name: 'Decide later' }));
+    await settle();
+    expect(screen.getByRole('heading', { name: 'kim@example.com wants to join Harbor Lights' })).toBeTruthy();
+  });
 });

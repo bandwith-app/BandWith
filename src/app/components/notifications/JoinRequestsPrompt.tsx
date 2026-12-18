@@ -44,8 +44,8 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * Re-review 12-17: expired rows are left out by the server, before the
  * page limit, so they can't fill it; `skip` (put off or gone this session)
  * pages on to the next ones. A request whose band has no name to show
- * (band lookup failed, no inbox card) is never offered: Approve must say
- * which band.
+ * (band lookup failed, no inbox card) is not offered until it has one:
+ * Approve must say which band.
  */
 export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
   let q = supabase
@@ -94,7 +94,10 @@ export async function loadJoinRequestCards(userId: string, skip: string[] = []):
     };
   });
   const cards = all.filter((c) => c.card.bandName);
-  if (bands.error && cards.length < all.length) throw bands.error;
+  // Re-review 2: the named ones still come; an unnamed one waits for a
+  // load whose band lookup works (it is never skipped). Nothing named at
+  // all: the failure is thrown and the list on screen stays.
+  if (bands.error && !cards.length && all.length) throw bands.error;
   // Stable: oldest first within unread, then within the rest.
   return [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card);
 }

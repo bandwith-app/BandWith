@@ -18,6 +18,8 @@ const db = vi.hoisted(() => ({
   // an empty list; `stored` says whether the object is still there.
   refuse: false,
   stored: true,
+  // Re-review 2 (12-17): the row lookup by ref before a rollback removal.
+  refLookup: { data: [] as unknown[] | null, error: null as null | { message: string } },
   rowDelete: { data: [{ id: 'f1' }] as unknown[] | null, error: null as null | { message: string } },
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
@@ -26,6 +28,7 @@ vi.mock('../../supabase', () => {
     const c: any = {
       select: () => c,
       eq: () => c,
+      limit: () => Promise.resolve(db.refLookup),
       order: () => Promise.resolve(db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null }),
       insert: () => c,
       delete: () => {
@@ -69,6 +72,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
+    refLookup: { data: [], error: null },
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -175,5 +179,41 @@ describe('band files service (D-20)', () => {
     db.refuse = true;
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
     expect(db.removed.length).toBe(2);
+  });
+
+  // Codex re-review 2 (12-17, H6): a rollback that failed twice is kept on
+  // this device and retried, not left to a console warning.
+  it('upload rollback: failed twice, kept, and taken out the next time the files are listed', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'Failed to fetch' };
+    db.removeErrors = [{ message: 'Storage is down' }, { message: 'Storage is down' }];
+    expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    const orphan = db.uploaded[0];
+    expect(db.removed.length).toBe(2);
+    db.removed = [];
+    await listBandFiles('b1', 'u1');
+    expect(db.removed).toEqual([[orphan]]);
+    db.removed = [];
+    await listBandFiles('b1', 'u1');
+    expect(db.removed).toEqual([]);
+  });
+
+  it('upload rollback: a row that did save (its answer was lost) keeps the file', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'Failed to fetch' };
+    db.refLookup = { data: [{ id: 'saved' }], error: null };
+    expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    expect(db.removed).toEqual([]);
+  });
+
+  it('upload rollback: the row lookup failing removes nothing now and retries later', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'Failed to fetch' };
+    db.refLookup = { data: null, error: { message: 'Failed to fetch' } };
+    expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    expect(db.removed).toEqual([]);
+    db.refLookup = { data: [], error: null };
+    await listBandFiles('b1', 'u1');
+    expect(db.removed).toEqual([[db.uploaded[0]]]);
   });
 });

@@ -886,7 +886,8 @@ const storage = {
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
     copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
     update: async (path: string) => ({ data: { path }, error: null }),
-    remove: async () => ({ data: [], error: null }),
+    // As Storage: the objects it removed (nothing is stored in the demo, so all of them).
+    remove: async (paths: string[]) => ({ data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null }),
     list: async () => ({ data: [], error: null }),
     download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
