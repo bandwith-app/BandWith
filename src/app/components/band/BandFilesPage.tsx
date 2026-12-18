@@ -83,22 +83,34 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
     if (!list?.length || !bandId || !userId) return;
     setError(null);
     setBusy(true);
+    // Every file's problem stays on screen, not only the last one's (re-review 7).
+    const problems: string[] = [];
     let reread = false;
     for (const f of Array.from(list)) {
       const problem = bandFileProblem(f, t);
       if (problem) {
-        setError(`${f.name}: ${problem}`);
+        problems.push(`${f.name}: ${problem}`);
+        setError(problems.join(' '));
         continue;
       }
       const r = await uploadBandFile(bandId, f, userId);
       if (r.unconfirmed) {
         // Its row may have saved: read the list again rather than invite a second copy.
         reread = true;
-        setError(t('We couldn’t confirm {name} was added. Check the list before adding it again.', { name: f.name }));
-      } else if (r.error || !r.file) setError(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
+        problems.push(t('We couldn’t confirm {name} was added. Check the list before adding it again.', { name: f.name }));
+      } else if (r.error || !r.file) problems.push(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
       else setFiles((x) => [r.file!, ...x]);
+      if (problems.length) setError(problems.join(' '));
     }
-    if (reread) await load();
+    if (reread) {
+      // Only a list the server answered replaces the one on screen; the
+      // cached one is older than the files just added.
+      const r = await listBandFiles(bandId, userId);
+      if (!r.error) {
+        setFiles(r.files);
+        setCached(false);
+      }
+    }
     setBusy(false);
     if (input.current) input.current.value = '';
   };

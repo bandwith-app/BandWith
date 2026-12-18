@@ -16,11 +16,13 @@ const svc = vi.hoisted(() => ({
   opened: [] as string[],
   lists: 0,
   unconfirmed: false,
+  // Re-review 7: per file name, how its upload ends.
+  outcome: {} as Record<string, 'unconfirmed' | 'failed'>,
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
   listBandFiles: async () => (svc.lists++, { files: svc.files, cached: !!svc.cachedError, error: svc.cachedError }),
-  uploadBandFile: async (_b: string, f: File) => svc.unconfirmed ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
+  uploadBandFile: async (_b: string, f: File) => svc.outcome[f.name] === 'failed' ? (svc.uploaded.push(f.name), { file: null, error: 'denied' }) : svc.unconfirmed || svc.outcome[f.name] === 'unconfirmed' ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
     svc.uploaded.push(f.name),
     { file: { id: 'new', band_id: 'b1', name: f.name, mime: 'application/pdf', size: f.size, ref: 'sb://band-files/b1/x', uploaded_by: 'u1', created_at: '2026-12-15T15:00:00Z' }, error: null }
   ),
@@ -43,7 +45,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {} });
   who.role = 'member';
 });
 afterEach(() => reportNetworkStatus(true));
@@ -93,6 +95,36 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByText(/wasn’t added/)).toBeNull();
     await waitFor(() => expect(svc.lists).toBeGreaterThan(before));
     expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+  });
+
+  // Codex re-review 7 (12-17): the re-read after an unconfirmed upload
+  // must not drop a file added in the same batch when it falls back to the
+  // cached list; and every file's problem stays on screen.
+  it('a re-read that only gets the cached list keeps the files just added', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.outcome = { 'B.pdf': 'unconfirmed' };
+    svc.cachedError = 'Failed to fetch';
+    const a = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    const b = new File(['%PDF'], 'B.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [a, b] } });
+    expect(await screen.findByText('We couldn’t confirm B.pdf was added. Check the list before adding it again.')).toBeTruthy();
+    await waitFor(() => expect(svc.lists).toBeGreaterThan(1));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
+  });
+
+  it('every file that had a problem is named, the unconfirmed one too', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.outcome = { 'B.pdf': 'unconfirmed', 'C.pdf': 'failed' };
+    const b = new File(['%PDF'], 'B.pdf', { type: 'application/pdf' });
+    const c = new File(['%PDF'], 'C.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [b, c] } });
+    const alert = await screen.findByText(/C\.pdf wasn’t added/);
+    expect(alert.textContent).toContain('We couldn’t confirm B.pdf was added. Check the list before adding it again.');
   });
 
   it('a file type the band can’t share is refused before upload', async () => {
