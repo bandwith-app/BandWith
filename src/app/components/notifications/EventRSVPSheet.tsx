@@ -14,13 +14,15 @@ import { RailSheet } from '@/lib/railActions';
 import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
 import { usePeekingScroll } from '@/app/components/ui/PeekingScrollContainer';
 import type { Notification } from '@/lib/services/notifications';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { currencySymbol, useCurrency } from '@/lib/currency';
+import { useOptionalBand } from '@/lib/BandContext';
+import { notificationBandId } from '@/lib/notificationRouting';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
 import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
-import { inviteFeeToShow } from '@/lib/inviteFee';
+import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { inviteWhen, type InviteWhen } from '@/lib/inviteWhen';
 import { residencyInviteAnswer } from '@/lib/residency';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
@@ -87,7 +89,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // opened them (the bell) when it closes.
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(sheetRef, true);
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: activeCurrency } = useCurrency(); // re-render money labels when the band currency changes
+  const bandsForCurrency = useOptionalBand()?.bands;
   const [isSubmitting, setIsSubmitting] = useState(false);
   // An older "maybe" preselects nothing: the member picks a firm answer.
   const [choice, setChoice] = useState<RsvpStatus | null>(initialStatus === 'maybe' ? null : initialStatus ?? null);
@@ -225,8 +228,46 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     currentUserId,
   );
 
+  // Re-audit #4 (final audit 12-18): an invite whose data has no currency (residency
+  // invites) reads the gig's stored one, which members may read (never its fee): a
+  // residency made in EUR stays in EUR after the band prices in GBP.
+  // Round 3: never a guessed symbol. Until it is read ('reading') or when it can't be
+  // ('failed'), the fee shows no amount; back online, it is read again.
+  const ownCurrency = /^[A-Za-z]{3}$/.test(String(data.currency ?? '').trim());
+  const [gigCurrency, setGigCurrency] = useState<{ code: string | null } | 'reading' | 'failed'>('reading');
+  const [currencyTry, setCurrencyTry] = useState(0);
+  useEffect(() => {
+    setGigCurrency('reading');
+    if (!eventId || ownCurrency) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data: row, error } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
+        if (!alive) return;
+        setGigCurrency(error ? 'failed' : { code: (row as { currency?: string | null } | null)?.currency || null });
+      } catch {
+        if (alive) setGigCurrency('failed');
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [eventId, ownCurrency, currencyTry]);
+  useEffect(() => {
+    if (gigCurrency !== 'failed') return;
+    const again = () => setCurrencyTry((n) => n + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [gigCurrency]);
+  const gigCode = typeof gigCurrency === 'object' ? gigCurrency.code : null;
+  const currencyKnown = ownCurrency || !eventId || typeof gigCurrency === 'object';
+
   // Members see only their own fee, never the gig total.
   const memberFee = inviteFeeToShow(data);
+  // The inviting band's currency, not the selected band's (final audit #16; as the notification detail, i18n #9).
+  const feeSymbol = currencySymbol(
+    inviteFeeCurrency(gigCode ? { ...data, currency: gigCode } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
+  );
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);
 
   const loadInTime = matchedEvent?.loadInTime as string | undefined;
@@ -475,7 +516,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             <SheetKV
               icon={<CurrencyIcon className="w-4 h-4" />}
               k={t('Your fee')}
-              v={`${sym()}${memberFee.toLocaleString(intlLocale())}`}
+              v={currencyKnown ? `${feeSymbol}${memberFee.toLocaleString(intlLocale())}` : '…'}
             />
           )}
         </div>

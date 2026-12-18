@@ -107,6 +107,8 @@ export interface DeputyRequest {
   replaces_user_id: string | null;
   role: string | null;
   fee_offered: number | null;
+  /** The gig's currency when the request was made (178); the fee is in it. */
+  currency?: string | null;
   token: string;
   status: DeputyRequestStatus;
   reply_note: string | null;
@@ -143,6 +145,32 @@ export async function openDeputyRequest(o: {
   return { data: row, error };
 }
 
+/**
+ * The gig's currency, the one a new request stores (178: events.currency),
+ * so its fee is written in it (re-audit #2). `error` when it couldn't be
+ * read: the sheet asks to try again instead of guessing (round 3).
+ */
+export async function getEventCurrency(eventId: string): Promise<{ data: string | null; error: unknown }> {
+  try {
+    const { data, error } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
+    if (error) return { data: null, error };
+    return { data: (data as { currency?: string | null } | null)?.currency || null, error: null };
+  } catch (e) {
+    return { data: null, error: e };
+  }
+}
+
+/** The currency a request stored when it was made (178), for its message (round 3). */
+export async function getDeputyRequestCurrency(requestId: string): Promise<{ data: string | null; error: unknown }> {
+  try {
+    const { data, error } = await supabase.from('deputy_requests').select('currency').eq('id', requestId).maybeSingle();
+    if (error) return { data: null, error };
+    return { data: (data as { currency?: string | null } | null)?.currency || null, error: null };
+  } catch (e) {
+    return { data: null, error: e };
+  }
+}
+
 /** The gig's requests, newest first, with what changed since each answer. */
 /** Who covers whom on a gig (253, audit 12-15 D-17): name and part, no fee, for the lineup and the admins. */
 export interface BookedSub {
@@ -161,7 +189,7 @@ export async function listBookedSubs(eventId: string) {
 export async function listDeputyRequests(eventId: string) {
   const { data, error } = await supabase
     .from('deputy_requests')
-    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, token, status, reply_note, responded_at, created_at, closed_reason')
+    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, currency, token, status, reply_note, responded_at, created_at, closed_reason')
     .eq('event_id', eventId)
     .order('created_at', { ascending: false });
   const rows = (data || []) as DeputyRequest[];

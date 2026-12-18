@@ -772,7 +772,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       return fees;
     }
     if (isEditing) return {};
-    if (currentUserMemberId) {
+    // Only who is on the starting lineup gets a fee (final audit #2: the last gig's lineup may leave you out).
+    if (currentUserMemberId && selectedMembers.includes(currentUserMemberId)) {
       const m = MEMBERS.find(mem => mem.id === currentUserMemberId || mem.user_id === currentUserMemberId);
       const defaultRate =
         m?.fee && parseFloat(m.fee) > 0 ? m.fee : String(DEFAULT_BAND_PRICING.core_member_rate);
@@ -938,9 +939,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return 'var(--accent-gig-fg)';
   }, [modalCategory]);
 
+  // Only who plays is paid: a fee left behind for someone off the lineup is not counted (final audit #2).
   const totalPayout = useMemo(
-    () => Object.values(memberFees).reduce((acc, fee) => acc + (parseFloat(fee) || 0), 0),
-    [memberFees]
+    () => selectedMembers.reduce((acc, id) => acc + (parseFloat(memberFees[id] ?? '') || 0), 0),
+    [memberFees, selectedMembers]
   );
 
   const grandTotalFee = useMemo(

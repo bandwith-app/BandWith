@@ -3596,7 +3596,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <AskDeputySheet
           open={!!deputyFor}
           onClose={() => setDeputyFor(null)}
-          formatFee={(n) => formatCurrencyExact(n)}
           onRequestsChange={() => void loadDeputyRequests()}
           member={
             deputyFor && {

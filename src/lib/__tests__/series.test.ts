@@ -22,6 +22,12 @@ describe('seriesUpcomingDates', () => {
     expect(seriesUpcomingDates(s, '2026-12-16')).toEqual(['2026-12-22', '2026-12-29', '2027-01-05']);
   });
 
+  // Final audit 12-18 #19.
+  it('a weekly series running since January 2024 still has its next dates', () => {
+    const s = weekly({ date: '2024-01-02' });
+    expect(seriesUpcomingDates(s, '2026-12-16', 2)).toEqual(['2026-12-22', '2026-12-29']);
+  });
+
   it('a series that starts years ahead still lists its dates', () => {
     const s = weekly({ date: '2099-01-06' });
     expect(seriesUpcomingDates(s, '2026-12-16', 3)).toEqual(['2099-01-06', '2099-01-13', '2099-01-20']);
@@ -41,16 +47,66 @@ describe('collapseSeries', () => {
     expect(out[0].id).toBe('7-occ-2026-12-22');
   });
 
-  it('a moved date shows on its own, with the date it came from; a cancelled date too', () => {
+  it('a moved date shows on its own; a cancelled date too (which one moved is not guessed, final audit #20)', () => {
     const series = weekly({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2026-12-22', '2027-01-05'] } });
     const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2026-12-24', parentEventId: 'series-1' };
     const out = collapseSeries([series, moved], '2026-12-16');
     const byKind = (k: string) => out.filter((e) => e.seriesException?.kind === k);
-    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2026-12-24', seriesException: { kind: 'moved', fromDate: '2026-12-22' } })]);
-    expect(byKind('cancelled')).toEqual([expect.objectContaining({ date: '2027-01-05', id: '7-cancelled-2027-01-05' })]);
+    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2026-12-24', seriesException: { kind: 'moved', fromDate: undefined } })]);
+    expect(byKind('cancelled').map((e) => e.id)).toEqual(['7-cancelled-2026-12-22', '7-cancelled-2027-01-05']);
     // The series itself: once, on Dec 29 (Dec 22 moved).
     expect(out.filter((e) => e.seriesNext)).toHaveLength(1);
     expect(out.find((e) => e.seriesNext)!.date).toBe('2026-12-29');
+  });
+
+  // Final audit 12-18 #20: Jan 4 moved to Jan 14, Jan 11 cancelled on its own.
+  // The row keeps no original date: with a cancelled date among the deleted
+  // ones the app can't tell which one moved, so it names none.
+  it('a move and a cancellation: no guessed "instead of"; both deleted dates show as off', () => {
+    const series = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04', '2027-01-11'] } });
+    const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-14', parentEventId: 'series-1' };
+    const out = collapseSeries([series, moved], '2026-12-16');
+    const byKind = (k: string) => out.filter((e) => e.seriesException?.kind === k);
+    expect(byKind('moved')).toEqual([expect.objectContaining({ id: 9, date: '2027-01-14', seriesException: { kind: 'moved', fromDate: undefined } })]);
+    expect(byKind('cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
+  });
+
+  // Final re-audit 12-18 #6: Jan 4 moved to Jan 14, Jan 11 cancelled, then
+  // Jan 4 restored. One moved row and one deleted date (Jan 11), but Jan 14
+  // never replaced Jan 11: equal counts prove nothing. With no stored
+  // original date, every deleted date shows as off and no "instead of".
+  it('restored after a move: equal counts never hide a cancellation or name a date', () => {
+    const series = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-11'] } });
+    const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-14', parentEventId: 'series-1' };
+    const out = collapseSeries([series, moved], '2026-12-16');
+    expect(out.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-11']);
+    expect(out.find((e) => e.seriesException?.kind === 'moved')?.seriesException).toEqual({ kind: 'moved', fromDate: undefined });
+    // Two moved rows, two deleted dates: the same, nothing guessed.
+    const two = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04', '2027-01-11'] } });
+    const back: SeriesSource = { id: 10, eventId: 'one-off-2', date: '2027-01-05', parentEventId: 'series-1' };
+    const out2 = collapseSeries([two, moved, back], '2026-12-16');
+    expect(out2.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
+    expect(out2.filter((e) => e.seriesException?.kind === 'moved').map((e) => (e.seriesException as { fromDate?: string }).fromDate)).toEqual([undefined, undefined]);
+  });
+
+  // Final re-audit 12-18 (c) #7: Jan 4 moved to Jan 14 ("Only this date"),
+  // then moved back to Jan 4 at its time. The series keeps Jan 4 deleted,
+  // but the rehearsal is on: no DATE CANCELLED card beside it.
+  it('a date moved back to its own day and time is not shown as cancelled', () => {
+    const series = weekly({ date: '2027-01-04', time: '19:00', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04'] } });
+    const back: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-04', time: '19:00', parentEventId: 'series-1' };
+    const out = collapseSeries([series, back], '2026-12-16');
+    expect(out.filter((e) => e.seriesException?.kind === 'cancelled')).toEqual([]);
+    expect(out.filter((e) => e.date === '2027-01-04')).toHaveLength(1);
+    // Cancelled one-off, another time, or another series: the date stays off.
+    for (const other of [
+      { ...back, status: 'cancelled' },
+      { ...back, time: '21:00' },
+      { ...back, parentEventId: 'series-2' },
+    ]) {
+      const kept = collapseSeries([series, other], '2026-12-16');
+      expect(kept.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-04']);
+    }
   });
 
   it('leaves one-off events alone and drops past ones', () => {

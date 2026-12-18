@@ -62,6 +62,26 @@ describe('repeatDates (recurring rehearsals)', () => {
     expect(d.getHours()).toBe(12);
   });
 
+  // Final audit 12-18 #19: a weekly rehearsal since January 2024 vanished
+  // from Home after 24 repeats and from the calendar after 104.
+  it('with a from date, the limit counts dates from there; an explicit count still counts from the start', () => {
+    const rule = { frequency: 'weekly', interval: 1 };
+    const got = repeatDates('2024-01-04', rule, new Date(2027, 3, 30), 3, '2026-12-18').map(ymd);
+    expect(got).toEqual(['2026-12-24', '2026-12-31', '2027-01-07']);
+    // 10 repeats after the first: all in early 2024, none from December 2026.
+    expect(repeatDates('2024-01-04', { ...rule, count: 10 }, new Date(2027, 3, 30), 3, '2026-12-18')).toEqual([]);
+    expect(repeatDates('2024-01-04', { ...rule, count: 10 }, new Date(2027, 3, 30), 50, '2024-01-01')).toHaveLength(10);
+  });
+
+  it('Home, the lists and the calendar never cap a long series from its first date', () => {
+    // Lists: the limit counts from today.
+    for (const src of [homeView, app]) {
+      for (const m of src.matchAll(/repeatDates\(([^()]*)\)/g)) expect(m[1].replace(/\{[^}]*\}/g, 'rule').split(',').length, m[0]).toBe(5);
+    }
+    // The month grid: its end date bounds it, the rule's own count only.
+    expect(eventsView).not.toMatch(/maxCount = rule\.count \|\| 104/);
+  });
+
   it('every calendar expansion uses it (no month stepping from the previous date)', () => {
     for (const src of [eventsView, homeView, app]) {
       expect(src).not.toMatch(/cursor\.setMonth\(/);

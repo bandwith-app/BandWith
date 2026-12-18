@@ -24,6 +24,9 @@ export interface SeriesSource {
   recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
   /** A one-off made from a series date ("Only this date"): the series' id. */
   parentEventId?: string;
+  /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
+  time?: string;
+  status?: string;
 }
 
 export type SeriesException = { kind: 'moved'; fromDate?: string } | { kind: 'cancelled' };
@@ -58,16 +61,14 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   const horizon = new Date(from.getFullYear() + 2, 11, 31);
   const out: string[] = [];
   if (start >= todayYmd && !skip.has(start)) out.push(start);
-  for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
+  // From today (final audit 12-18 #19): a series running for years keeps its next dates.
+  for (const d of repeatDates(start, rule, horizon, max, todayYmd)) {
     if (out.length >= max) break;
     const day = ymd(d);
     if (day >= todayYmd && !isSkippedOccurrence(ev, day)) out.push(day);
   }
   return out;
 }
-
-const daysBetween = (a: string, b: string) =>
-  Math.abs(new Date(`${a}T12:00:00`).getTime() - new Date(`${b}T12:00:00`).getTime()) / 86_400_000;
 
 /**
  * Each series once, on its next date; its moved and cancelled dates on their
@@ -76,38 +77,17 @@ const daysBetween = (a: string, b: string) =>
  */
 export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: string, nextCount = 3): SeriesEntry<T>[] {
   const out: SeriesEntry<T>[] = [];
-  // One-offs moved out of a series, by the series' id.
-  const movedBySeries = new Map<string, T[]>();
-  for (const ev of events) {
-    if (ev.parentEventId) {
-      const list = movedBySeries.get(ev.parentEventId) || [];
-      list.push(ev);
-      movedBySeries.set(ev.parentEventId, list);
-    }
-  }
-  // Which deleted date each moved one-off came from: the nearest one.
-  const movedFrom = new Map<T, string>();
-  const pairedSkips = new Map<string, Set<string>>();
-  for (const ev of events) {
-    if (!isSeries(ev) || !ev.eventId) continue;
-    const skips = skippedDates(ev.recurrence_rule);
-    const used = new Set<string>();
-    for (const child of movedBySeries.get(ev.eventId) || []) {
-      const to = dayOf(child.date);
-      if (!to) continue;
-      let best: string | null = null;
-      for (const s of skips) {
-        if (used.has(s)) continue;
-        if (best === null || daysBetween(s, to) < daysBetween(best, to)) best = s;
-      }
-      if (best) {
-        used.add(best);
-        movedFrom.set(child, best);
-      }
-    }
-    pairedSkips.set(ev.eventId, used);
-  }
-
+  // Which deleted date a moved one-off came from is not stored (final audit
+  // 12-18 #20), and equal counts prove nothing: a restore after a move and a
+  // cancel leaves one moved row and one cancelled date (re-audit #6). So no
+  // "instead of", and every deleted date shows as off.
+  // Except a date a live one-off of the same series sits on, at the same
+  // time: moved there and back, it is on, not cancelled (re-audit c #7).
+  const hhmm = (t?: string) => (t || '').slice(0, 5);
+  const live = (ev: T) => !['cancelled', 'canceled'].includes(String(ev.status ?? '').trim().toLowerCase());
+  const backOn = (series: T, day: string) =>
+    events.some((c) => c.parentEventId && c.parentEventId === series.eventId && live(c)
+      && dayOf(c.date) === day && hhmm(c.time) === hhmm(series.time));
   for (const ev of events) {
     const day = dayOf(ev.date);
     if (isSeries(ev)) {
@@ -120,16 +100,15 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
           seriesNext: next,
         });
       }
-      const used = (ev.eventId && pairedSkips.get(ev.eventId)) || new Set<string>();
       for (const s of skippedDates(ev.recurrence_rule)) {
-        if (s < todayYmd || used.has(s)) continue;
+        if (s < todayYmd || backOn(ev, s)) continue;
         out.push({ ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
       }
       continue;
     }
     if (day && day < todayYmd) continue;
     if (ev.parentEventId) {
-      out.push({ ...ev, seriesException: { kind: 'moved', fromDate: movedFrom.get(ev) } });
+      out.push({ ...ev, seriesException: { kind: 'moved' } });
       continue;
     }
     out.push(ev);

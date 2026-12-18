@@ -16,6 +16,8 @@ import {
   latestRequestByDeputy,
   listDeputies,
   listDeputyRequests,
+  getEventCurrency,
+  getDeputyRequestCurrency,
   openDeputyRequest,
   pingDeputyRequest,
   rankDeputies,
@@ -25,8 +27,11 @@ import {
   type DeputyRequest,
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
+import { amountField } from '@/lib/amount';
+import { currencySymbol, getActiveCurrency, getActiveSymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
 
 export interface DeputyRequestContext {
   bandId: string;
@@ -80,12 +85,21 @@ export const AskDeputySheet: React.FC<{
   /** The member being replaced. */
   member: { userId?: string | null; name: string; role?: string | null; fee?: number | null } | null;
   onManage?: () => void;
-  /** Money in the band's currency. */
+  /** Overrides how money is written (otherwise with cents, in the request's currency). */
   formatFee?: (n: number) => string;
   /** After a request is created or cancelled. */
   onRequestsChange?: () => void;
-}> = ({ open, onClose, ctx, member, onManage, formatFee = (n) => String(n), onRequestsChange }) => {
+}> = ({ open, onClose, ctx, member, onManage, formatFee, onRequestsChange }) => {
   const t = useT();
+  // Re-audit #2 (final audit 12-18): a fee is written in its request's currency, the
+  // gig's (what 178 stores), not the band's today. Round 3: shown beside the field
+  // and the usual fees, and never guessed: until it is read (undefined) or when it
+  // couldn't be ('failed') no fee amount is shown and nothing is sent.
+  const [gigCurrency, setGigCurrency] = React.useState<string | null | undefined | 'failed'>(undefined);
+  const knownCurrency = gigCurrency !== undefined && gigCurrency !== 'failed';
+  const shownCode = knownCurrency ? (gigCurrency || getActiveCurrency()) : null;
+  const money = (n: number, currency?: string | null) =>
+    formatFee ? formatFee(n) : moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
   const [deputies, setDeputies] = React.useState<Deputy[] | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
@@ -100,11 +114,15 @@ export const AskDeputySheet: React.FC<{
   // The fee offered for this gig (audit 12-15 D-14): the admin's choice, empty =
   // each sub's usual fee. Never the replaced member's own fee (members see only theirs).
   const [feeText, setFeeText] = React.useState('');
-  const offered = React.useMemo(() => {
-    const n = Number(feeText.replace(',', '.').replace(/[^\d.]/g, ''));
-    return feeText.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
-  }, [feeText]);
-  const feeFor = (d: Deputy) => offered ?? (d.default_fee && d.default_fee > 0 ? d.default_fee : null);
+  // Read as people write amounts ("1,200", "1.250,00"); only an empty field means
+  // the usual fee, and text that is not an amount sends nothing (final audit #3).
+  const fee = React.useMemo(() => amountField(feeText), [feeText]);
+  const feeFor = (d: Deputy) => (fee.empty ? (d.default_fee && d.default_fee > 0 ? d.default_fee : null) : fee.value);
+  const feeInvalid = () => {
+    if (!fee.invalid) return false;
+    setError(t('Use a number, like 150.'));
+    return true;
+  };
 
   const loadRequests = React.useCallback(async () => {
     const { data, error: e } = await listDeputyRequests(ctx.eventId);
@@ -125,6 +143,10 @@ export const AskDeputySheet: React.FC<{
       setDeputies(e ? [] : data);
     });
     void loadRequests();
+    setGigCurrency(undefined);
+    void getEventCurrency(ctx.eventId).then(({ data: c, error: ce }) => {
+      if (alive) setGigCurrency(ce ? 'failed' : c);
+    });
     // Back from WhatsApp / Mail: the deputy may have answered meanwhile.
     const onVisible = () => {
       if (document.visibilityState === 'visible') void loadRequests();
@@ -134,7 +156,7 @@ export const AskDeputySheet: React.FC<{
       alive = false;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [open, ctx.bandId, loadRequests]);
+  }, [open, ctx.bandId, ctx.eventId, loadRequests]);
 
   const ranked = React.useMemo(() => rankDeputies(deputies || [], member?.role), [deputies, member?.role]);
   const latest = React.useMemo(() => latestRequestByDeputy(requests), [requests]);
@@ -145,6 +167,25 @@ export const AskDeputySheet: React.FC<{
     setError(null);
     const req = latest[d.id];
     const mode = deputyMessageMode(req);
+    // A new request (none yet, or the last one cancelled) goes out with its own fee and part,
+    // never the cancelled one's (final audit #4); a live request keeps what it was sent with.
+    const fresh = !req || req.status === 'cancelled';
+    if (fresh && feeInvalid()) return;
+    // Round 3: the gig's currency, read again if it wasn't; never guessed.
+    let currency: string | null;
+    if (gigCurrency !== undefined && gigCurrency !== 'failed') currency = gigCurrency;
+    else {
+      setBusy(d.id);
+      const { data: c, error: ce } = await getEventCurrency(ctx.eventId);
+      setBusy(null);
+      if (ce) {
+        setGigCurrency('failed');
+        setError(t('Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.'));
+        return;
+      }
+      currency = c;
+      setGigCurrency(c);
+    }
     const feeNumber = feeFor(d);
     // A browser blocks pop-ups opened after an await: open the tab now.
     const popup = !Capacitor.isNativePlatform() && via === 'whatsapp' ? window.open('', '_blank') : null;
@@ -166,6 +207,12 @@ export const AskDeputySheet: React.FC<{
       }
       if (deputyRequestsUnavailable(e)) setNoLinks(true);
       token = data?.token ?? null;
+      // Round 3: the message says the currency the new request stored (178), read back;
+      // unreadable, the gig's read above is what the server stored with it.
+      if (data?.id) {
+        const stored = await getDeputyRequestCurrency(data.id);
+        if (!stored.error && stored.data) currency = stored.data;
+      }
     }
     const gig = {
       deputyName: d.name,
@@ -175,8 +222,11 @@ export const AskDeputySheet: React.FC<{
       timeLabel: ctx.timeLabel,
       loadInLabel: ctx.loadInLabel,
       venue: mode === 'request' ? ctx.venue : ctx.venueFull || ctx.venue,
-      role: req?.role ?? role,
-      fee: req?.fee_offered != null ? formatFee(req.fee_offered) : feeNumber ? formatFee(feeNumber) : null,
+      role: fresh ? role : (req.role ?? role),
+      // Re-audit #2: a request already out says what it stores (no fee stored: no fee line), never the fee typed now.
+      fee: fresh
+        ? feeNumber != null ? money(feeNumber, currency) : null
+        : req.fee_offered != null ? money(req.fee_offered, req.currency || currency) : null,
       link: token ? deputyReplyUrl(token) : null,
     };
     const text = mode === 'recap' ? deputyRecapText(gig) : mode === 'update' ? deputyUpdateText(gig) : deputyRequestText(gig);
@@ -205,6 +255,7 @@ export const AskDeputySheet: React.FC<{
     if (busy) return;
     setError(null);
     const req = latest[d.id];
+    if ((!req || req.status === 'cancelled') && feeInvalid()) return;
     setBusy(d.id);
     type Outcome = 'sent' | 'throttled' | 'closed' | 'not_linked';
     const outcome: Outcome | null = await (async () => {
@@ -297,6 +348,11 @@ export const AskDeputySheet: React.FC<{
             onChange={(e) => setFeeText(e.target.value)}
             placeholder={t("Each sub's usual fee")}
             hint={t('Sent with new requests. Empty: each sub gets their usual fee.')}
+            trailing={
+              shownCode ? (
+                <span data-testid="deputy-fee-currency" className="bw-label-sm text-white/70">{`${currencySymbol(shownCode)} ${shownCode}`}</span>
+              ) : undefined
+            }
           />
         )}
         {error && (
@@ -338,7 +394,7 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">
                         {d.instrument?.trim() && <InstrumentIcon instrumentId={d.instrument} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                         <span className="truncate">
-                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
+                          {[instrumentText(d.instrument), d.default_fee ? (knownCurrency ? t('usual fee {fee}', { fee: money(d.default_fee, shownCode) }) : null) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
                         </span>
                       </span>
                     </span>

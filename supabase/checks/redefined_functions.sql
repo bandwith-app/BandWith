@@ -30,7 +30,8 @@
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
--- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264.
+-- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
+-- 264 → 266, 197 → 267, 246 → 268.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -93,8 +94,14 @@ FROM (VALUES
   ('bw_update_gig_series', '263', '250', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('bw_end_gig_series', '263', '250', 'PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id'),
+  -- 268 re-creates 246's Home cards without a cancelled or deleted gig (246 → 268, hard: its
+  -- guard raises without 246); 246's lines stay, so the marker is 268's own.
+  ('bw_my_quote_reminders', '268', '246', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
+  -- 267 re-creates 197's suggestion review: a details suggestion handled with '{}' writes no notes
+  -- (197 → 267, hard: its guard raises without 197's bw_song_files_claim_for).
+  ('bw_review_song_suggestion', '267', '197', 'IF p_applied = ''{}''::jsonb THEN'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,
   -- 243 re-creates 241's with the store events, 244 re-creates 243's with one payment,
   -- one plan (240 → 241 → 243 → 244, soft: each keeps the earlier lines, so the marker
@@ -156,7 +163,8 @@ FROM (VALUES
   -- one as its wrapper (187 → 245, hard: its guard raises without 187). 261 re-creates both from
   -- 245's (245 → 261, hard): the six-argument one checks the stored option, and both say so in a line.
   -- 264 re-creates both from 261's (261 → 264, hard): a price, and the quote's tax and deposit.
-  ('bw_quote_link_respond', '264', '183, 187, 245, 261', '264: a choosable option needs its price, and the quote''s tax and deposit as they are now.'),
+  -- 266 re-creates both from 264's (264 → 266, hard): the page's date and times are the quote's.
+  ('bw_quote_link_respond', '266', '183, 187, 245, 261, 264', '266: the page''s date and times must still be the quote''s.'),
   -- 264 (Codex delta 12-17) re-creates 253's booked subs (active members only) and 254's three
   -- payout notices (the gig's currency): 253 → 264 and 254 → 264, hard (its guard raises without them).
   ('bw_event_booked_subs', '264', '253', 'OR (public.bw_is_band_member(v_band, auth.uid())'),

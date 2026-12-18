@@ -486,7 +486,9 @@ export const SuggestionDetail: React.FC<{
     const kept = kind === 'accept' && isLyrics && text && s.proposed.lyrics != null ? keepVoiceParts(text.before, s.proposed.lyrics) : null;
     const applied =
       kind === 'apply'
-        ? { notes: song?.notes ?? null }
+        ? // Saved in Song info already: handled, nothing written here (267). Never the notes as
+          // opened: another admin's notes saved since would be lost (Codex final audit 12-18, #8).
+          {}
         : kind === 'edit' && text
         ? s.kind === 'note'
           ? { notes: edited }

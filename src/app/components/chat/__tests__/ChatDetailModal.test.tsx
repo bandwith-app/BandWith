@@ -745,6 +745,130 @@ describe('ChatDetailModal', () => {
     const quotes = [...document.querySelectorAll('.bg-black')].map((el) => el.textContent);
     expect(quotes.some((q) => q?.includes('message 0'))).toBe(true);
   });
+
+  // Final audit 12-18 #18: the author deletes the message being replied to.
+  it('the reply drops the deleted words, in the composer and in the sent bubble', async () => {
+    openComposer();
+    latest = range(0, 3);
+    svc.sendMessage.mockImplementation(async (_c: string, content: string, _t: string, replyTo?: string) => ({
+      data: { ...msg(300, 'me'), content, reply_to_id: replyTo },
+      error: null,
+    }));
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    expect(screen.getByText(/Replying to/)).toBeTruthy();
+    act(() => rt.opts?.onDeleted?.('m0'));
+    await settle();
+    // The reply goes with it (its box slides away, as on Cancel): what is
+    // sent next quotes nothing, and no bubble brings the words back.
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    expect(input.placeholder).toBe('Write a message…');
+    fireEvent.change(input, { target: { value: 'ok then' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await settle();
+    expect(screen.getByText('ok then')).toBeTruthy();
+    const calls = svc.sendMessage.mock.calls;
+    expect(calls[calls.length - 1]?.[3]).toBeUndefined();
+    expect([...document.querySelectorAll('.bg-black')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
+  });
+
+  // Final re-audit 12-18 #5: deleted while the connection was down; the
+  // refresh on reconnect brings the tombstone and the reply goes with it.
+  it('a reconnect that brings the deletion clears the reply in the composer', async () => {
+    openComposer();
+    latest = range(0, 3);
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    await act(async () => { rt.opts?.onStatus?.('SUBSCRIBED'); });
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    expect(input().placeholder).toBe('Write a reply…');
+    latest = [{ ...msg(0), deleted: true, content: '' }, ...range(1, 3)];
+    await act(async () => { rt.opts?.onStatus?.('CHANNEL_ERROR'); });
+    await act(async () => { rt.opts?.onStatus?.('SUBSCRIBED'); });
+    await settle();
+    expect(input().placeholder).toBe('Write a message…');
+  });
+
+  // Final re-audit 12-18 #5: deleted while the reply was being sent; the
+  // saved row comes back without its quote and the old words must not.
+  it('a reply saved after its quote was deleted shows "Message deleted", not the words', async () => {
+    openComposer();
+    latest = range(0, 3);
+    let answer: (v: unknown) => void = () => {};
+    svc.sendMessage.mockImplementation(() => new Promise((r) => { answer = r; }));
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'sounds good' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await settle();
+    act(() => rt.opts?.onDeleted?.('m0'));
+    await settle();
+    await act(async () => { answer({ data: { ...msg(310, 'me'), content: 'sounds good', reply_to_id: 'm0' }, error: null }); });
+    await settle();
+    const quotes = [...document.querySelectorAll('.bg-black')];
+    expect(quotes.some((el) => el.textContent?.includes('message 0'))).toBe(false);
+    expect(quotes.some((el) => el.textContent?.includes('Message deleted'))).toBe(true);
+  });
+
+  // Final re-audit 12-18 #9: the first try reached the database but its
+  // answer failed; the quote was deleted meanwhile. Sending the same text
+  // again keeps its client id, so the server keeps one copy.
+  it('resending after the quoted message was deleted keeps the client id', async () => {
+    openComposer();
+    latest = range(0, 3);
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('upstream request timeout') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: 'count me in' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle();
+    expect(input().value).toBe('count me in');
+    expect(input().placeholder).toBe('Write a reply…');
+    act(() => rt.opts?.onDeleted?.('m0'));
+    await settle();
+    expect(input().placeholder).toBe('Write a message…');
+    svc.sendMessage.mockResolvedValueOnce({ data: { ...msg(320, 'me'), content: 'count me in', reply_to_id: 'm0' }, error: null });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle();
+    const calls = svc.sendMessage.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1][4]).toBe(calls[0][4]);
+  });
+
+  // The same text sent after a deliberate Cancel of a live quote is a new
+  // message (the identity is kept only when the app removed the quote).
+  it('resending after cancelling a live quote gets a new client id', async () => {
+    openComposer();
+    latest = range(0, 3);
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('upstream request timeout') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: 'count me in' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }));
+    await settle();
+    svc.sendMessage.mockResolvedValueOnce({ data: { ...msg(321, 'me'), content: 'count me in' }, error: null });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle();
+    const calls = svc.sendMessage.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1][4]).not.toBe(calls[0][4]);
+  });
 });
 
 // Main's decision (#291 r4): offline the chat fails open. The last answer

@@ -80,7 +80,10 @@ const EditSheet: React.FC<{
         }
       >
         <div className="flex flex-col gap-4" data-testid={testId}>
-          {children}
+          {/* Locked while saving (the status write included): an edit typed then would be dropped by the close (Codex audit c 12-18, #8). */}
+          <fieldset disabled={saving} aria-busy={saving || undefined} className="contents">
+            {children}
+          </fieldset>
           {error && <FormError>{error}</FormError>}
         </div>
       </BwSheet>
@@ -102,31 +105,50 @@ const EditSheet: React.FC<{
   );
 };
 
-/** Saves a patch, then closes; the page and the lists get the saved song. */
-function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () => void) {
+/**
+ * Saves a patch, then closes; the page and the lists get the saved song.
+ * The sheet stays busy until the whole save is done (the status written in `after` included), and a
+ * save that ends after the sheet was closed or opened again closes nothing: the editor open by then
+ * (another section, or a new opening of this one) keeps its unsaved text (Codex re-audit 12-18, #8).
+ */
+function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () => void, open: boolean) {
   const t = useT();
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const run = async (patch: SongEditPatch, opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<void> | void }) => {
+  /** Bumped at every opening and closing (and song switch): a save only acts on the opening it started in. */
+  const opening = React.useRef(0);
+  React.useEffect(() => {
+    opening.current += 1;
+  }, [open, song.id]);
+  const run = async (
+    patch: SongEditPatch,
+    /** after: runs once saved; the song it returns (if any) is the one handed back (a status written there). */
+    opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<Song | void> | Song | void },
+  ) => {
+    const mine = opening.current;
+    const same = () => opening.current === mine;
     setSaving(true);
     setError(null);
-    const res = await saveSongEdit(song, patch, opts);
-    setSaving(false);
-    if (res.error) {
-      setError(userMessage(res.error, t('Could not save the song.')));
+    try {
+      const res = await saveSongEdit(song, patch, opts);
+      if (res.error) {
+        if (same()) setError(userMessage(res.error, t('Could not save the song.')));
+        return res;
+      }
+      if (res.conflict !== undefined) return res;
+      if (res.stale) {
+        if (same()) setError(t('Someone changed this song while you were editing. Close it and open it again to get the latest version, then save again.'));
+        return res;
+      }
+      if (res.saved) {
+        const after = await opts?.after?.(res.saved);
+        onSaved(after || res.saved);
+      }
+      if (same()) onClose();
       return res;
+    } finally {
+      setSaving(false);
     }
-    if (res.conflict !== undefined) return res;
-    if (res.stale) {
-      setError(t('Someone changed this song while you were editing. Close it and open it again to get the latest version, then save again.'));
-      return res;
-    }
-    if (res.saved) {
-      await opts?.after?.(res.saved);
-      onSaved(res.saved);
-    }
-    onClose();
-    return res;
   };
   return { saving, setSaving, error, setError, run };
 }
@@ -139,7 +161,7 @@ export const SongInfoSheet: React.FC<{
   onClose: () => void;
   onSaved: (song: Song) => void;
   /** Ready / Learning, as the repertoire sets it (its own write and notices). Without it, no status row (a suggestion's review sets it). */
-  onSetStatus?: (song: Song, status: Song['status']) => void;
+  onSetStatus?: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
   /** Values to start from instead of the song's (a member's key / tempo / length suggestion). */
   initial?: SongDetails | null;
   overline?: string;
@@ -154,7 +176,7 @@ export const SongInfoSheet: React.FC<{
   const [bandGenres, setBandGenres] = React.useState<string[]>([]);
   const [newGenre, setNewGenre] = React.useState('');
   const [status, setStatus] = React.useState<Song['status']>('ready');
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
 
   React.useEffect(() => {
     if (!open) return;
@@ -199,7 +221,15 @@ export const SongInfoSheet: React.FC<{
     }
     void save.run(
       { title, artist, key, bpm, durationSeconds: duration ?? 0, genres: allGenres },
-      { after: (saved) => (onSetStatus && status !== song.status ? onSetStatus(saved, status) : undefined) },
+      {
+        // The status is written by the repertoire (its own write and notices); the song handed back
+        // carries it, or the page and the list would put the old one back (Codex final audit 12-18, #17).
+        after: async (saved) => {
+          if (!onSetStatus || status === song.status) return;
+          const ok = await onSetStatus(saved, status);
+          return ok === false ? saved : { ...saved, status };
+        },
+      },
     );
   };
 
@@ -293,7 +323,7 @@ export const SongLyricsSheet: React.FC<{
   const baseRef = React.useRef<string | null>(null);
   const lyricsField = useVoiceSafeText(lyrics, setLyrics);
   const voiceHints = useVoiceSuggestions(lyrics, voiceHintOff);
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
 
   const fill = (s: Song) => {
     setLyrics(s.lyrics || '');
@@ -355,7 +385,9 @@ export const SongLyricsSheet: React.FC<{
         ...(chartTouched ? { chordChart: { value: chart } } : {}),
         key,
       },
-      { lyricsBase: baseRef.current, ...(analyzed && chartTouched ? { chartBase: chartBaseRef.current } : {}) },
+      // Any chart change (analyzed, imported, transposed, removed) lands only over the chart the sheet
+      // opened with: another admin's chart saved meanwhile is never overwritten (Codex final audit 12-18, #9).
+      { lyricsBase: baseRef.current, ...(chartTouched ? { chartBase: chartBaseRef.current } : {}) },
     );
     if (res.conflict !== undefined) setConflict({ stored: res.conflict });
   };
@@ -597,7 +629,7 @@ export const SongFilesSheet: React.FC<{
   const [bpm, setBpm] = React.useState('');
   const pickFor = React.useRef<'audio' | 'chart'>('audio');
   const fileInput = React.useRef<HTMLInputElement>(null);
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
   const stored = splitChordsLink(song.notes);
 
   React.useEffect(() => {
@@ -727,7 +759,7 @@ export const SongNotesSheet: React.FC<{
   const t = useT();
   const stored = splitChordsLink(song.notes);
   const [notes, setNotes] = React.useState('');
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
   React.useEffect(() => {
     if (open) {
       setNotes(stored.notes);

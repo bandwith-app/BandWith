@@ -6602,6 +6602,8 @@ const dict: Dictionary = {
   "Another admin already answered this request.": "Un altro admin ha già risposto a questa richiesta.",
   "This request ended: its invite was used or cancelled.": "Questa richiesta è chiusa: il suo invito è stato usato o annullato.",
   "This date was already confirmed as a gig.": "Questa data era già confermata come gig.",
+  "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Questo preventivo e il suo gig hanno date o orari diversi. Apri il preventivo e salva quelli giusti (il gig si adegua), poi invialo di nuovo.",
+  "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Impossibile leggere la valuta di questo gig, quindi non è stato inviato nulla. Controlla la connessione e riprova.",
 };
 
 export default dict;

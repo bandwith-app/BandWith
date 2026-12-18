@@ -90,7 +90,8 @@ export interface SongPageProps {
   /** Open on a section's sheet or a Get-ready-for-Live step. */
   openAt?: { section?: SongSection | 'live'; step?: LiveStep } | null;
   onSuggestChange: (song: Song) => void;
-  onSetStatus: (song: Song, status: Song['status']) => void;
+  /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
+  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
 }
@@ -161,6 +162,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const [optionsOpen, setOptionsOpen] = React.useState(false);
   /** The section sheet open (admins), and the Live step brought into view. */
   const [editing, setEditing] = React.useState<SongSection | null>(null);
+  /** A sheet closes only itself: a late save never closes the section opened since (Codex re-audit 12-18, #8). */
+  const closeSheet = (section: SongSection) => () => setEditing((open) => (open === section ? null : open));
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(null);
   // The page shows what a section just saved, before the list catches up.
   const [local, setLocal] = React.useState<Song>(song);
@@ -541,10 +544,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       />
       {isAdmin && (
         <>
-          <SongInfoSheet song={current} open={editing === 'info'} onClose={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} />
-          <SongLyricsSheet song={current} open={editing === 'lyrics'} onClose={() => setEditing(null)} onSaved={saved} />
-          <SongFilesSheet song={current} open={editing === 'files'} onClose={() => setEditing(null)} onSaved={saved} />
-          <SongNotesSheet song={current} open={editing === 'notes'} onClose={() => setEditing(null)} onSaved={saved} />
+          <SongInfoSheet song={current} open={editing === 'info'} onClose={closeSheet('info')} onSaved={saved} onSetStatus={onSetStatus} />
+          <SongLyricsSheet song={current} open={editing === 'lyrics'} onClose={closeSheet('lyrics')} onSaved={saved} />
+          <SongFilesSheet song={current} open={editing === 'files'} onClose={closeSheet('files')} onSaved={saved} />
+          <SongNotesSheet song={current} open={editing === 'notes'} onClose={closeSheet('notes')} onSaved={saved} />
         </>
       )}
     </PersonalLayerScope>
