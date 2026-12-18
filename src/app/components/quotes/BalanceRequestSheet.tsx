@@ -393,7 +393,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (now) setLink(now);
     // Codex r9 #6: the link moved right after (shared again, turned off, another balance): the message would
     // carry a dead link. Nothing goes out; a pending send is put back.
-    if (!now || now.token !== pub.data.token || !!now.revoked_at || (now.balance_version ?? 0) !== pub.data.balance_version) {
+    // Codex r10 #5: or marked paid meanwhile (no request for money already received).
+    if (!now || now.token !== pub.data.token || !!now.revoked_at || (now.balance_version ?? 0) !== pub.data.balance_version || !!now.balance_paid_at) {
       if (isPending) await undoQuoteBalanceSend(quoteId, pub.data.balance_version);
       quoteMoved();
       return null;

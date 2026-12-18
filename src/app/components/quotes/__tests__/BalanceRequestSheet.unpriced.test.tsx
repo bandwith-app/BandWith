@@ -148,7 +148,7 @@ describe('Final balance for a package with an option that has no price', () => {
   // token the server returned; the clipboard write confirms the send, a failed one puts it back.
   const sentNow = { token: 'b'.repeat(64), balance_version: 3, changed: true, recorded: true, pending: true, kind: 'balance_requested' };
   /** The server's publish: the link now has the token and balance version it returned (or another, `after`). */
-  const published = (after: Partial<typeof link> = {}) => async () => {
+  const published = (after: Partial<Record<keyof typeof link, unknown>> = {}) => async () => {
     mocks.state.mockResolvedValue({ data: { link: { ...link, token: sentNow.token, balance_version: 3, ...after }, activity: [] }, error: null });
     return { data: sentNow, error: null };
   };
@@ -204,6 +204,22 @@ describe('Final balance for a package with an option that has no price', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
     );
+    await waitFor(() => expect(mocks.undo.mock.calls).toEqual([['q-1', 3]]));
+    expect(writeText).not.toHaveBeenCalled();
+    expect(mocks.markSent).not.toHaveBeenCalled();
+  });
+
+  // Codex r10 #5: marked paid between the publish and the re-read: no payment request goes out, the send is put back.
+  it('Copy: the balance was marked paid right after the publish: nothing copied, the send put back', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockImplementation(published({ balance_paid_at: '2099-06-01T10:00:00Z' }));
+    mocks.undo.mockResolvedValue({ data: true, error: null });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    const writeText = vi.fn(async (_: string) => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(copy);
     await waitFor(() => expect(mocks.undo.mock.calls).toEqual([['q-1', 3]]));
     expect(writeText).not.toHaveBeenCalled();
     expect(mocks.markSent).not.toHaveBeenCalled();
