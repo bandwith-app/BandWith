@@ -231,6 +231,31 @@ describe('Final balance for a package with an option that has no price', () => {
     await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
   });
 
+  // Codex r10 #4: WhatsApp's final confirmation refused (another admin's balance meanwhile): WhatsApp never opens
+  // with the old message; the window is closed and the sheet says why.
+  it('WhatsApp: a refused final confirmation opens nothing', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockImplementation(published());
+    mocks.markSent.mockResolvedValue({ data: null, error: new Error('BW_BALANCE_CHANGED: another balance was published meanwhile') });
+    const win = { close: vi.fn(), opener: {}, location: { href: '' } };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    try {
+      render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+      const wa = await screen.findByRole('button', { name: /^whatsapp$/i });
+      await waitFor(() => expect((wa as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(wa);
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Someone changed the balance meanwhile, so this send was not recorded. Check the balance and send it again.',
+      );
+      expect(mocks.markSent.mock.calls).toEqual([['q-1', 'sent', 'whatsapp', 3, false]]);
+      expect(win.close).toHaveBeenCalled();
+      expect(win.location.href).toBe('');
+      expect(mocks.open).not.toHaveBeenCalled();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   it('Copy: the clipboard refused it, so the send is put back (not recorded as sent)', async () => {
     mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
     mocks.publish.mockImplementation(published());

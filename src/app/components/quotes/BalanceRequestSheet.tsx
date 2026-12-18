@@ -525,7 +525,24 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         pending?.close();
         return;
       }
-      if (r.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'whatsapp', r.version, false);
+      if (r.pending) {
+        // Codex r10 #4: confirmed before the message is handed over; refused (another balance meanwhile) or
+        // failed, nothing opens and the pending send is not left as sent.
+        const confirmed = await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'whatsapp', r.version, false);
+        if (confirmed.error) {
+          pending?.close();
+          if (!isBalanceChangedError(confirmed.error)) await undoQuoteBalanceSend(quoteId, r.version);
+          const state = await getQuoteLinkState(quoteId);
+          if (state.data?.link) setLink(state.data.link);
+          say(
+            isBalanceChangedError(confirmed.error)
+              ? t('Someone changed the balance meanwhile, so this send was not recorded. Check the balance and send it again.')
+              : t('The client page could not be updated. Try again.'),
+            'error',
+          );
+          return;
+        }
+      }
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message(r.token))}`;
       if (pending) {
         try {
