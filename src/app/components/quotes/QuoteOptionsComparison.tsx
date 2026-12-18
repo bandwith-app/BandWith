@@ -8,7 +8,7 @@ import { getLocale, intlLocale, useT } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { MiniNumber } from './MiniNumber';
-import { firstOptionBelowExtras } from '@/lib/quoteOptionFloor';
+import { firstOptionBelowExtras, firstUnpricedOption } from '@/lib/quoteOptionFloor';
 
 /** The PDF's comparison page has room for four columns. */
 export const MAX_QUOTE_OPTIONS = 4;
@@ -80,6 +80,8 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
         {options.map((opt, idx) => {
           const letter = optionLetter(idx);
           const belowExtras = firstOptionBelowExtras([opt], minGrossFee) === 0;
+          // Codex delta 12-17 (B1): an emptied fee reads 0, which is no price (the wizard won't save it).
+          const unpriced = firstUnpricedOption([opt]) === 0;
           const name = builtinText(opt.name || opt.label) ?? '';
           const caption = taxCaption(opt);
           const diff = difference(opt, idx);
@@ -167,7 +169,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                     label={t('Gross fee for option {letter}', { letter })}
                     prefix={currencySymbol}
                     value={opt.grossFee}
-                    aria-invalid={belowExtras ? true : undefined}
+                    aria-invalid={belowExtras || unpriced ? true : undefined}
                     aria-describedby={belowExtras ? `${opt.id}-below-extras` : undefined}
                     onChange={e => onUpdate(opt.id, { grossFee: Math.max(0, parseFloat(e.target.value) || 0) })}
                   />

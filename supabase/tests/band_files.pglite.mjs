@@ -8,11 +8,17 @@
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node band_files.pglite.mjs <repo> [255-file]
 //   node band_files.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//
+// Then 264's read policy on the bucket (Codex delta 12-17 H6): a member reads
+// an object only while its band_files row exists, an admin of the band reads
+// every object of it, an outsider never. With /dev/null as the 264 file
+// (fourth argument) that section fails.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/255_band_files.sql`;
+const F264 = process.argv[4] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -155,6 +161,33 @@ try {
   ok(true, 'runs a second time');
 } catch (e) {
   ok(false, `runs a second time: ${e.message}`);
+}
+
+// ── 264 (H6): a member reads an object only while its row exists ──
+{
+  const src = readFileSync(F264, 'utf8');
+  const at = src.indexOf('CREATE INDEX IF NOT EXISTS band_files_ref_idx');
+  if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n  );\n', at) + 5));
+  // A file whose row was deleted while its storage removal failed (an orphan), and one still listed.
+  await as(ADMIN, `INSERT INTO storage.objects (bucket_id, name) VALUES ('band-files', '${BAND}/orphan.pdf'), ('band-files', '${BAND}/w9.pdf')`);
+  await as(ADMIN, `INSERT INTO public.band_files (band_id, name, ref) VALUES ('${BAND}', 'W-9.pdf', '${REF(BAND, 'w9.pdf')}')`);
+  const seen = async (who) => (await as(who, `SELECT name FROM storage.objects WHERE bucket_id = 'band-files' ORDER BY name`)).rows.map((x) => x.name);
+  let names = await seen(MEMBER);
+  ok(!names.includes(`${BAND}/orphan.pdf`), `264: a member can't read an object with no row (${names.join(', ')})`);
+  ok(names.includes(`${BAND}/w9.pdf`), '264: a member reads an object with its row');
+  names = await seen(ADMIN);
+  ok(names.includes(`${BAND}/orphan.pdf`) && names.includes(`${BAND}/w9.pdf`), `264: an admin reads both (${names.join(', ')})`);
+  r = await as(ADMIN, `DELETE FROM storage.objects WHERE bucket_id = 'band-files' AND name = '${BAND}/orphan.pdf' RETURNING name`);
+  ok(!r.error && r.rows.length === 1, '264: and can still clean the orphan up (delete … returning)');
+  for (const [who, name] of [[OUTSIDER, "another band's admin"], [OTHER_MEMBER, "another band's member"], [SUB, 'a sub'], [LEFT, 'someone who left']]) {
+    ok((await seen(who)).length === 0, `264: ${name} reads none of them`);
+  }
+  try {
+    if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n  );\n', at) + 5));
+    ok(true, '264: its part runs a second time');
+  } catch (e) {
+    ok(false, `264: its part runs a second time: ${e.message}`);
+  }
 }
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');

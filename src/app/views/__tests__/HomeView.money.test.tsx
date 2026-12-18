@@ -100,4 +100,33 @@ describe('Home money', () => {
     });
     expect(screen.getByTestId('home-personal-revenue').textContent).toMatch(/400\. Not in revenue/);
   });
+
+  // Codex delta 12-17 (M1): a USD band's euros are never added into REVENUE; they show apart, in euros.
+  it('admin: a gig in another currency is shown apart, in its own currency', () => {
+    role.isAdmin = true;
+    renderHome({
+      isAdmin: true,
+      dashboardData: {
+        upcomingEvents: [],
+        recentQuotes: [],
+        eventStats: { totalEvents: 2, confirmedEvents: 0, totalRevenue: 1000, upcomingEvents: 0, otherRevenue: { EUR: 1000, GBP: 250.5 } },
+        quoteStats: { totalQuotes: 0, pendingQuotes: 0, acceptedQuotes: 0, totalPipeline: 0, acceptedRevenue: 0 },
+      },
+    });
+    expect(screen.getByTestId('home-other-currencies').textContent).toBe('Not in the totals above, in other currencies: €1,000 · £250.50.');
+  });
+
+  it('member: the same for their own pay; nothing when all of it is in the band’s currency', () => {
+    renderHome({
+      isAdmin: false,
+      dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 250, confirmedFee: 0, pendingFee: 0, revenueChange: 0, confirmedCount: 0, year: 2026, otherPay: { EUR: 200 } } },
+    });
+    expect(screen.getByTestId('home-other-currencies').textContent).toMatch(/€200\.$/);
+    cleanup();
+    renderHome({
+      isAdmin: false,
+      dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 250, confirmedFee: 0, pendingFee: 0, revenueChange: 0, confirmedCount: 0, year: 2026, otherPay: {} } },
+    });
+    expect(screen.queryByTestId('home-other-currencies')).toBeNull();
+  });
 });

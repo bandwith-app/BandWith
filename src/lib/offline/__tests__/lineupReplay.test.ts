@@ -17,6 +17,11 @@ const query = (table: string) => {
   const done = () => {
     mocks.calls.push(call);
     if (table === 'event_members' && call.chain.some((x) => x.m === 'select')) return { data: mocks.server, error: null };
+    // A delete takes them off the server's lineup (a later read no longer has them).
+    if (table === 'event_members' && call.chain.some((x) => x.m === 'delete')) {
+      const ids = (call.chain.find((x) => x.m === 'in')?.a[1] ?? []) as string[];
+      mocks.server = mocks.server.filter((r) => !ids.includes(r.user_id));
+    }
     return { data: null, error: null };
   };
   const q: any = new Proxy({}, {
@@ -101,6 +106,28 @@ describe('offline lineup / fee edit replay', () => {
     });
     await q.processSyncQueue();
     expect(deletedIds()).toEqual(['u2']);
+  });
+
+  // Final audit #14: a new date and the drummer taken off in one edit. The update first asked the
+  // whole lineup again (258's trigger), the drummer included, then removed them: an invitation and
+  // a removal notice. Who was taken off leaves before the date is saved.
+  it('a member taken off with a new date leaves before the date is saved', async () => {
+    const events = await import('@/lib/services/events');
+    vi.mocked(events.updateEvent).mockImplementation(async () => {
+      mocks.calls.push({ table: 'events', chain: [{ m: 'update', a: [] }] });
+      return { data: {}, error: null } as never;
+    });
+    await q.enqueueMutation('update_event', {
+      eventId: 'e1',
+      updates: { event_date: '2026-12-20' },
+      extras: { lineup: [{ user_id: 'u1', role: 'Vocals', fee: 150, status: 'pending' }, { user_id: 'u2', role: 'Bass', fee: 250, status: 'pending' }], lineupBase: ['u1', 'u2', 'drummer'] },
+    });
+    const res = await q.processSyncQueue();
+    expect(res.synced).toBe(1);
+    const order = mocks.calls.map((c) => (c.table === 'events' ? 'update' : has(c, 'delete') ? 'delete' : null)).filter(Boolean);
+    expect(order[0]).toBe('delete');
+    expect(order).toContain('update');
+    expect(deletedIds()).toEqual(['drummer']);
   });
 
   it('someone another admin removed meanwhile is not put back by a fee edit', async () => {

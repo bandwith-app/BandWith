@@ -33,6 +33,21 @@
 //      quote's total and currency, and only then.
 // With /dev/null as a fourth argument (after the 245 file) 261 is not loaded
 // and section 8 fails.
+//
+// Then 264 (Codex delta 12-17 B1, B2), its two respond functions on top:
+//   9. an option with no price (0, or no grossFee) can't be accepted (BWQ02,
+//      nothing written); an option priced with tax while the quote is now
+//      VAT exempt, or with a deposit while the quote has none, answers
+//      "stale" and writes nothing; an option priced as the quote is now is
+//      accepted, and the quote records the total the page showed.
+// Rev 2 (Codex's second pass): a page published before 261 (no 'src') with
+// other numbers than the stored option answers "stale" and keeps nothing;
+// 8.875% tax keeps its three decimals (quotes.vat_rate numeric(6,3)) and the
+// band records the client's total and deposit to the cent; Event Detail's
+// "Confirm as Gig" (bw_event_confirm_as_gig) confirms an accepted quote's date
+// at its accepted total and currency, a not-accepted one as before, never a
+// cancelled one, for signed-in users only.
+// With /dev/null as a fifth argument 264 is not loaded and section 9 fails.
 import { PGlite } from '@electric-sql/pglite';
 import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
 import { readFileSync } from 'node:fs';
@@ -40,15 +55,22 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const UNDER = process.argv[3] ?? `${REPO}/supabase/migrations/245_quote_client_option_choice.sql`;
 const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
+const F264 = process.argv[5] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const mig = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** Every definition of one function in 261 (its file redefines functions of four areas; here the quote ones). */
-const from261 = (name) => {
-  const src = readFileSync(F261, 'utf8');
+const from261 = (name, file = F261) => {
+  const src = readFileSync(file, 'utf8');
   const out = [];
   for (let i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`); i >= 0; i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`, i + 1)) {
     out.push(src.slice(i, src.indexOf('\n$$;', i) + 4));
   }
   return out.join('\n');
+};
+/** The part of a migration between two of its lines ('' when the file has none). */
+const part = (file, from, to) => {
+  const src = readFileSync(file, 'utf8');
+  const i = src.indexOf(from);
+  return i < 0 ? '' : src.slice(i, src.indexOf(to, i));
 };
 const SETUP = `
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -71,13 +93,17 @@ CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, client_name text,
   base_fee numeric DEFAULT 0, custom_items jsonb DEFAULT '[]', total numeric DEFAULT 0, deposit_amount numeric DEFAULT 0,
   travel_fee numeric DEFAULT 0, sound_fee numeric DEFAULT 0, presentation jsonb, options jsonb, subtotal numeric DEFAULT 0,
   discount_type varchar(20) DEFAULT 'none', discount_value numeric DEFAULT 0, discount_amount numeric DEFAULT 0,
-  net_amount numeric DEFAULT 0, vat_rate numeric DEFAULT 0, vat_amount numeric DEFAULT 0, vat_exempt boolean DEFAULT false,
+  net_amount numeric DEFAULT 0, vat_rate numeric(5,2) DEFAULT 0, vat_amount numeric DEFAULT 0, vat_exempt boolean DEFAULT false,
   reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage integer);
 CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid NOT NULL REFERENCES public.quotes(id) ON DELETE CASCADE,
   user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
-CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, payment_status varchar,
-  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now());
+CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, event_type text, payment_status varchar,
+  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now());
+-- 002's update_updated_at on events (live).
+CREATE FUNCTION public.test_events_touch() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN NEW.updated_at := now(); RETURN NEW; END $t$;
+CREATE TRIGGER update_events_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.test_events_touch();
 CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text, fee numeric, paid_at timestamptz, role text, PRIMARY KEY (event_id, user_id));
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text,
   title varchar, body text, data jsonb, created_at timestamptz DEFAULT now());
@@ -167,7 +193,7 @@ const choice = (o) => {
     items: [{ label: 'MAIN BAND', detail: o.lineupLabel, amount: o.grossFee - 200 }, { label: 'TRAVEL & LOGISTICS', detail: null, amount: 200 }],
     subtotal: sub, discount: disc, discountNote: disc ? `Package Discount Applied (${o.discountPercent}%)` : null, net,
     vatLabel: 'Sales tax (10%)', vat, total, totalLabel: `$${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-    deposit: { percent: 30, amount: Math.round(total * 30) / 100 }, lineup: o.lineupLabel,
+    deposit: { percent: o.depositPercentage ?? 30, amount: Math.round(total * (o.depositPercentage ?? 30)) / 100 }, lineup: o.lineupLabel,
   };
 };
 const snapOf = (choosable = true) => JSON.stringify({
@@ -331,21 +357,24 @@ async function sentQuote({ choosable = true } = {}) {
   ok(fns.length === 2 && fns.every((f) => f.anon), `8: still two respond functions, both for anon (${fns.map((f) => f.sig).join('; ')})`);
 
   // A quote on a date on hold: lineup 3400 + travel 200, the hold at the quote's 3,960.
-  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false } = {}) => {
+  // deposit_percentage is integer here, as the repo's chain (004) has it; 264 §0 widens it (live: numeric(5,2) already).
+  // vat / dep: the quote's own rates (the wizard prices every option at them, run-4 #2).
+  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false, currency = 'usd', sent = true, travel = 200, srcFrom = null, vat = 10, dep = 30 } = {}) => {
     const Q = id(n++);
     const E = id(n++);
     await db.exec(`INSERT INTO quotes (id, band_id, client_name, client_email, status, converted_to_event_id, base_fee, travel_fee, subtotal,
                      discount_type, vat_rate, net_amount, vat_amount, total, deposit_percentage, deposit_amount, options, presentation, currency)
-                   VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', 3400, 200, 3600,
-                     'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', 'usd')`);
+                   VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', ${3600 - travel}, ${travel}, 3600,
+                     'none', ${vat}, 3600, 360, 3960, ${dep}, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', '${currency}')`);
     await db.exec(`INSERT INTO events (id, band_id, quote_id, status, payment_status, fee, currency) VALUES ('${E}', '${BAND}', '${Q}', 'tentative', 'pending', 3960, 'EUR')`);
     const snap = JSON.parse(snapOf(true));
     snap.options = page.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, id: o.id, choice: choice(o),
-      ...(src ? { src: { grossFee: o.grossFee, discountPercent: o.discountPercent, vatRate: o.vatRate, depositPercentage: o.depositPercentage } } : {}) }));
+      ...(src ? { src: (({ grossFee, discountPercent, vatRate, depositPercentage }) => ({ grossFee, discountPercent, vatRate, depositPercentage }))(
+        (srcFrom ?? page).find((x) => x.id === o.id) ?? o) } : {}) }));
     await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, JSON.stringify(snap)]));
-    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    if (sent) await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
     const l = await link(Q);
-    return { Q, E, T: l.token, version: l.version };
+    return { Q, E, T: l.token, version: l.version, snap };
   };
   const accept = (T, version, opt) =>
     tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, $3) v`, [T, version, opt])));
@@ -417,6 +446,500 @@ async function sentQuote({ choosable = true } = {}) {
     await db.exec(`UPDATE events SET fee = 5000 WHERE id = '${E}'`);
     await asAdmin(() => q(`SELECT public.bw_quote_confirm_gig($1) v`, [Q]));
     ok(Number((await event(E)).fee) === 5000, '8 (#2): a gig already confirmed keeps the fee the band set since');
+  }
+
+  // ---------------------------------------------------------------- 9. 264: a price, and the quote's tax and deposit
+  await db.exec(from261('bw_quote_link_respond', F264));
+  {
+    const fns = (await q(`SELECT p.oid::regprocedure::text AS sig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon
+                            FROM pg_proc p WHERE p.proname = 'bw_quote_link_respond'`)).rows;
+    ok(fns.length === 2 && fns.every((f) => f.anon), `9: still two respond functions, both for anon (${fns.map((f) => f.sig).join('; ')})`);
+  }
+  // B1: option B cleared to 0 (the editor turned an empty price into 0), or with no price at all.
+  for (const [what, zero] of [['at 0', { grossFee: 0, totalWithVat: 0 }], ['with no price', { grossFee: undefined, totalWithVat: 0 }]]) {
+    const ZERO = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-zero', discountPercent: 0, ...zero }];
+    const { Q, T, version } = await held({ stored: ZERO, page: ZERO.map((o) => ({ ...o, grossFee: o.grossFee ?? 0 })), src: true });
+    const res = await accept(T, version, 'opt-zero');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(res.code === 'BWQ02', `9 (B1): an option ${what} is refused with BWQ02 (${res.code || res.e || `accepted, quote at ${r.total}`})`);
+    ok(l.status === 'sent' && l.version === version && !l.accepted_snapshot && r.status !== 'accepted' && Number(r.total) === 3960,
+      `9 (B1): nothing written (${l.status}, v${l.version}, quote ${r.status}, ${r.total})`);
+    const fine = await accept(T, version, 'opt-1');
+    ok(!fine.e && (await link(Q)).status === 'accepted', `9 (B1): the priced option of that quote is still accepted (${fine.e || 'ok'})`);
+  }
+  // B2: option B priced with 10% tax and a 30% deposit; the quote is now VAT exempt, or has no deposit.
+  for (const [what, set] of [['VAT exempt', 'vat_exempt = true'], ['reverse charge', 'reverse_charge = true'], ['without a deposit', 'deposit_required = false']]) {
+    const { Q, T, version } = await held({ src: true });
+    await db.exec(`UPDATE quotes SET ${set} WHERE id = '${Q}'`);
+    const before = await quoteRow(Q);
+    const res = await accept(T, version, 'opt-2');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true, `9 (B2): an option priced before the quote went ${what}: "stale" (${res.e || `${res.r?.rows[0]?.v?.status}, quote ${r.total} vs page 4158`})`);
+    ok(l.status === 'sent' && l.version === version && r.status !== 'accepted' && Number(r.total) === Number(before.total),
+      `9 (B2): nothing written (${l.status}, v${l.version}, quote ${r.status}, ${r.total})`);
+  }
+  {
+    // Priced as the quote is now (exempt: no tax on the option): accepted at the page's total.
+    const EXEMPT = [OPTIONS[0], { ...OPTIONS[1], vatRate: 0, totalWithVat: 3780 }];
+    const { Q, T, version } = await held({ stored: EXEMPT, page: EXEMPT, src: true });
+    await db.exec(`UPDATE quotes SET vat_exempt = true WHERE id = '${Q}'`);
+    const res = await accept(T, version, 'opt-2');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(l.accepted_snapshot?.total) === 3780 && Number(r.total) === 3780,
+      `9 (B2): an option priced as the quote is now is accepted, the quote at the page's total (${res.e || res.r?.rows[0]?.v?.status}, page ${l.accepted_snapshot?.total}, quote ${r.total})`);
+  }
+
+  // ---------------------------------------------------------------- 9, rev 2 (Codex's second pass)
+  const accepted = async (Q) => Number((await q(`SELECT count(*)::int AS n FROM quote_activity WHERE quote_id = $1 AND kind = 'accepted'`, [Q])).rows[0].n);
+  // #1: a page published before 261 (no "src") with other numbers than the stored option.
+  for (const [what, page, stored] of [
+    ['shows 0 while the band saved 3,000',
+      { ...OPTIONS[1], id: 'opt-x', grossFee: 0, discountPercent: 0, totalWithVat: 0 },
+      { ...OPTIONS[1], id: 'opt-x', grossFee: 3000, discountPercent: 0, totalWithVat: 3300 }],
+    ['shows 3,300 and a 30% deposit while the band saved 20% tax and a 50% deposit',
+      { ...OPTIONS[1], id: 'opt-x', grossFee: 3000, discountPercent: 0, totalWithVat: 3300 },
+      { ...OPTIONS[1], id: 'opt-x', grossFee: 3000, discountPercent: 0, vatRate: 20, depositPercentage: 50, totalWithVat: 3600 }],
+  ]) {
+    const { Q, T, version } = await held({ stored: [OPTIONS[0], stored], page: [OPTIONS[0], page] });
+    const res = await accept(T, version, 'opt-x');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true,
+      `9 rev 2 (#1): a page without "src" that ${what}: "stale" (${res.e || `${res.r?.rows[0]?.v?.status}: page ${l.accepted_snapshot?.total}, band ${r.total} / ${r.deposit_amount}`})`);
+    ok(l.status === 'sent' && l.version === version && !l.accepted_snapshot && r.status !== 'accepted' && Number(r.total) === 3960 && (await accepted(Q)) === 0,
+      `9 rev 2 (#1): nothing of the acceptance is kept (${l.status}, v${l.version}, quote ${r.status}, ${r.total})`);
+  }
+  {
+    // Loop r3 #3: same numbers, no "src": the page can't show the rates it was
+    // priced at (8.88% and 8.875% can give one tax): "stale", nothing kept.
+    const { Q, T, version } = await held();
+    const res = await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 loop r3 (#3): a page without "src" is behind, even with the stored numbers (${res.e || res.r?.rows[0]?.v?.status || 'stale'})`);
+  }
+
+  // #2: 8.875% (New York City's sales tax, offered by the editor) on a 3,000 option with a 30% deposit.
+  await db.exec(part(F264, '-- 0. Rev 2 #2', '-- end of 0.') || 'SELECT 1');
+  {
+    const scale = (await q(`SELECT numeric_scale AS s FROM information_schema.columns WHERE table_name = 'quotes' AND column_name = 'vat_rate'`)).rows[0].s;
+    ok(scale === 3, `9 rev 2 (#2): quotes.vat_rate keeps three decimals (scale ${scale})`);
+    const NYC = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-nyc', grossFee: 3000, discountPercent: 0, vatRate: 8.875, totalWithVat: 3266.25 }];
+    const { Q, T, version } = await held({ stored: NYC, page: NYC, src: true, vat: 8.875 });
+    const res = await accept(T, version, 'opt-nyc');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(l.accepted_snapshot?.total) === 3266.25 && Number(r.total) === 3266.25
+        && Number(l.accepted_snapshot?.deposit?.amount) === 979.88 && Number(r.deposit_amount) === 979.88,
+      `9 rev 2 (#2): accepted at the client's 3,266.25 and 979.88 deposit (${res.e || res.r?.rows[0]?.v?.status || JSON.stringify(res.r?.rows[0]?.v?.stale)}: band ${r.total} / ${r.deposit_amount}, rate ${r.vat_rate})`);
+  }
+
+  // r3 #1: the same total and deposit, other terms: nothing is accepted.
+  {
+    // A page without "src": $3,000 + 10% tax on the page, $2,750 + 20% stored (both $3,300, $990 deposit).
+    const page = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-t', grossFee: 3000, discountPercent: 0, vatRate: 10, totalWithVat: 3300 }];
+    const stored = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-t', grossFee: 2750, discountPercent: 0, vatRate: 20, totalWithVat: 3300 }];
+    const { Q, T, version } = await held({ stored, page });
+    const res = await accept(T, version, 'opt-t');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r3 (#1): same total, other net and tax: "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: band net ${r.net_amount}, tax ${r.vat_amount})`);
+  }
+  {
+    // A page in dollars for a quote now in euros, same figures (with "src").
+    const { Q, T, version } = await held({ src: true, currency: 'eur' });
+    const res = await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r3 (#1): a page in USD for a quote in EUR: "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'})`);
+  }
+  // r3 #2: a 12.5% deposit (the band's default) is accepted to the cent.
+  {
+    const col = (await q(`SELECT data_type, numeric_scale AS s FROM information_schema.columns WHERE table_name = 'quotes' AND column_name = 'deposit_percentage'`)).rows[0];
+    ok(col.data_type === 'numeric' && col.s === 2, `9 r3 (#2): quotes.deposit_percentage keeps hundredths (${col.data_type}, scale ${col.s})`);
+    const HALF = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-h', grossFee: 3000, discountPercent: 0, vatRate: 10, depositPercentage: 12.5, totalWithVat: 3300 }];
+    const { Q, T, version } = await held({ stored: HALF, page: HALF, src: true, dep: 12.5 });
+    const res = await accept(T, version, 'opt-h');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(r.deposit_percentage) === 12.5 && Number(r.deposit_amount) === 412.5,
+      `9 r3 (#2): accepted with a 12.5% deposit of $412.50 (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}% = ${r.deposit_amount})`);
+  }
+
+  // Run-4 #2: an older proposal shared as it was: its options priced with no deposit (and another tax) while the quote asks 30% (10%).
+  for (const [what, change] of [['no deposit', { depositPercentage: 0 }], ['another tax rate', { vatRate: 8 }]]) {
+    const old = OPTIONS.map((o) => (o.id === 'opt-2' ? { ...o, ...change, totalWithVat: undefined } : o));
+    const { Q, T, version } = await held({ stored: old, page: old, src: true });
+    const res = await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && Number(r.deposit_percentage) === 30 && Number(r.vat_rate) === 10,
+      `9 run-4 (#2): an option at ${what} than the quote's own: "stale", the quote's rates kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}%, tax ${r.vat_rate})`);
+  }
+
+  // Run-4 #1: a page listing options without choices (before 245) is one offer: its terms must still be the quote's.
+  {
+    // r8 #6: a page that carries its tax rate (10%, the quote's); `rate` null: one made before 245, without it.
+    const plain = async (rate = 10) => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      if (rate != null) sn.vatRate = rate;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      const l = await link(h.Q);
+      return { ...h, T: l.token, version: l.version };
+    };
+    const a = await plain();
+    await db.exec(`UPDATE quotes SET vat_exempt = true, deposit_required = false, vat_amount = 0, total = 3600, deposit_amount = 0 WHERE id = '${a.Q}'`);
+    const res = await accept(a.T, a.version, null);
+    const r = await quoteRow(a.Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await link(a.Q)).status !== 'accepted',
+      `9 run-4 (#1): options without choices, VAT exempt and no deposit saved since: "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}, quote ${r.status})`);
+    const b = await plain();
+    const fine = await accept(b.T, b.version, null);
+    ok(!fine.e && fine.r?.rows[0]?.v?.status === 'accepted' && (await quoteRow(b.Q)).status === 'accepted',
+      `9 run-4 (#1): the same page matching its quote is accepted (${fine.e || fine.r?.rows[0]?.v?.status})`);
+    // Codex r7 #1: the same total and deposit, another breakdown (fee up, VAT exempt): $3,600 + $360 tax on the page, $3,960 + $0 on the quote.
+    const c = await plain();
+    await db.exec(`UPDATE quotes SET base_fee = 3760, subtotal = 3960, net_amount = 3960, vat_exempt = true, vat_amount = 0, total = 3960 WHERE id = '${c.Q}'`);
+    const cr = await accept(c.T, c.version, null);
+    const cq = await quoteRow(c.Q);
+    ok(!cr.e && cr.r?.rows[0]?.v?.stale === true && cq.status !== 'accepted' && (await link(c.Q)).status !== 'accepted',
+      `9 r7 (#1): options without choices, same total, other net and tax: "stale", nothing kept (${cr.e || cr.r?.rows[0]?.v?.status || 'stale'}, quote ${cq.status} ${cq.net_amount}/${cq.vat_amount})`);
+    // Codex r7 #2: the date was confirmed meanwhile in another currency (EUR 3,960, the quote in USD): refused (BWQ01), nothing kept.
+    const d = await plain();
+    await db.exec(`UPDATE events SET status = 'confirmed' WHERE id = '${d.E}'`);
+    const dr = await accept(d.T, d.version, null);
+    const dq = await quoteRow(d.Q);
+    ok(dr.code === 'BWQ01' && dq.status !== 'accepted' && (await link(d.Q)).status !== 'accepted',
+      `9 r7 (#2): options without choices on a date booked at other terms: BWQ01, nothing kept (${dr.code || dr.e || dr.r?.rows[0]?.v?.status}, quote ${dq.status})`);
+    // Codex r8 #6: the same amounts at another rate (the quote 8.875%, the page 8.88%), and a taxed page with no rate at all.
+    const f = await plain(8.88);
+    await db.exec(`UPDATE quotes SET vat_rate = 8.875 WHERE id = '${f.Q}'`);
+    const fr = await accept(f.T, f.version, null);
+    const g = await plain(null);
+    const gr = await accept(g.T, g.version, null);
+    ok(fr.r?.rows[0]?.v?.stale === true && gr.r?.rows[0]?.v?.stale === true && (await quoteRow(f.Q)).status !== 'accepted' && (await quoteRow(g.Q)).status !== 'accepted',
+      `9 r8 (#6): options without choices at another tax rate, or taxed with no rate on the page: "stale", nothing kept (${fr.e || (fr.r?.rows[0]?.v?.stale ? 'stale' : fr.r?.rows[0]?.v?.status)}, ${gr.e || (gr.r?.rows[0]?.v?.stale ? 'stale' : gr.r?.rows[0]?.v?.status)})`);
+  }
+
+  // Codex r9 #2: one offer (no options) behind its quote (a revised $5,060 saved, the new version not out), and a booked date with no fee.
+  {
+    const one = async () => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      sn.vatRate = 10; // as the app publishes it since r9 (r10 #3: a taxed page without it is behind)
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      const l = await link(h.Q);
+      return { ...h, T: l.token, version: l.version };
+    };
+    const a = await one();
+    await db.exec(`UPDATE quotes SET subtotal = 4600, net_amount = 4600, vat_amount = 460, total = 5060, deposit_amount = 1518 WHERE id = '${a.Q}';
+                   UPDATE events SET status = 'confirmed' , currency = 'USD' WHERE id = '${a.E}'`);
+    const ar = await accept(a.T, a.version, null);
+    const b = await one();
+    await db.exec(`UPDATE events SET status = 'confirmed', fee = NULL, currency = 'USD' WHERE id = '${b.E}'`);
+    const br = await accept(b.T, b.version, null);
+    ok(ar.r?.rows[0]?.v?.stale === true && (await quoteRow(a.Q)).status !== 'accepted' && br.code === 'BWQ01' && (await link(b.Q)).status !== 'accepted',
+      `9 r9 (#2): one offer behind its quote: "stale"; a booked date with no fee: BWQ01; nothing kept (${ar.e || (ar.r?.rows[0]?.v?.stale ? 'stale' : ar.r?.rows[0]?.v?.status)}, ${br.code || br.e || br.r?.rows[0]?.v?.status})`);
+  }
+  // Codex r10 #2: a one-offer page with no numeric total (its breakdown and label say $3,960) can't be compared:
+  // "stale" whether or not the quote was revised since; nothing kept.
+  {
+    const noTotal = async (revise) => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      delete sn.total;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      if (revise) await db.exec(`UPDATE quotes SET base_fee = 4400 WHERE id = '${h.Q}'`);
+      const l = await link(h.Q);
+      const r = await accept(l.token, l.version, null);
+      return { r, kept: (await quoteRow(h.Q)).status === 'accepted' || (await link(h.Q)).status === 'accepted' };
+    };
+    const a = await noTotal(true);
+    const b = await noTotal(false);
+    ok(a.r.r?.rows[0]?.v?.stale === true && !a.kept && b.r.r?.rows[0]?.v?.stale === true && !b.kept,
+      `9 r10 (#2): a page with no total: "stale", nothing kept (${a.r.e || (a.r.r?.rows[0]?.v?.stale ? 'stale' : a.r.r?.rows[0]?.v?.status)}, ${b.r.e || (b.r.r?.rows[0]?.v?.stale ? 'stale' : b.r.r?.rows[0]?.v?.status)})`);
+  }
+
+  // Codex r10 #3: a $30 one-offer page from an earlier build (no options, no vatRate, its label says 0.01%) while the
+  // quote keeps 0.012%: both taxes $0.00, but the page can't show its rate: "stale" (sent again before a yes).
+  {
+    const h = await held({ src: true });
+    await db.exec(`UPDATE quotes SET base_fee = 20, travel_fee = 10, vat_rate = 0.012 WHERE id = '${h.Q}'`);
+    const sn = JSON.parse(snapOf(false));
+    delete sn.options;
+    Object.assign(sn, { items: [{ label: 'MAIN BAND', detail: '5 Musicians', amount: 30 }], subtotal: 30, net: 30, vat: 0, total: 30,
+      totalLabel: '$30.00', vatLabel: 'Sales tax (0.01%)', deposit: { percent: 30, amount: 9 } });
+    await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+    const l = await link(h.Q);
+    const r = await accept(l.token, l.version, null);
+    ok(r.r?.rows[0]?.v?.stale === true && (await quoteRow(h.Q)).status !== 'accepted',
+      `9 r10 (#3): an older one-offer page with no rate, the quote taxed: "stale" (${r.e || (r.r?.rows[0]?.v?.stale ? 'stale' : r.r?.rows[0]?.v?.status)})`);
+  }
+
+  // Codex r9 #4: a $30 offer at 0.01% while the quote keeps 0.012%: both taxes $0.00 (183's trigger agrees), the rates differ.
+  // The same page at the quote's own 0.012% is accepted (a missing key is not read as 0%).
+  {
+    const tiny = async (pageRate) => {
+      const h = await held({ src: true });
+      await db.exec(`UPDATE quotes SET base_fee = 20, travel_fee = 10, vat_rate = 0.012 WHERE id = '${h.Q}'`);
+      const sn = JSON.parse(snapOf(false));
+      Object.assign(sn, { items: [{ label: 'MAIN BAND', detail: '5 Musicians', amount: 30 }], subtotal: 30, net: 30, vat: 0, total: 30,
+        totalLabel: '$30.00', deposit: { percent: 30, amount: 9 }, vatRate: pageRate });
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      const l = await link(h.Q);
+      return { ...h, r: await accept(l.token, l.version, null), row: await quoteRow(h.Q) };
+    };
+    const off = await tiny(0.01);
+    const same = await tiny(0.012);
+    ok(Number(off.row.vat_amount) === 0 && Number(off.row.total) === 30 && off.r.r?.rows[0]?.v?.stale === true && off.row.status !== 'accepted'
+       && same.r.r?.rows[0]?.v?.status === 'accepted',
+      `9 r9 (#4): the rates differ though both taxes are $0.00: "stale"; the same rate: accepted (${off.row.vat_amount}/${off.row.total}, ${off.r.e || (off.r.r?.rows[0]?.v?.stale ? 'stale' : off.r.r?.rows[0]?.v?.status)}, ${same.r.e || (same.r.r?.rows[0]?.v?.stale ? 'stale' : same.r.r?.rows[0]?.v?.status)})`);
+  }
+
+  // Codex r8 #5: an accepted quote shared again as one offer (no options): its yes on a date booked in another currency is refused too.
+  {
+    const one = async (eventCurrency) => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      sn.vatRate = 10; // as the app publishes it since r9 (r10 #3: a taxed page without it is behind)
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      await db.exec(`UPDATE events SET status = 'confirmed', currency = '${eventCurrency}' WHERE id = '${h.E}'`);
+      const l = await link(h.Q);
+      return { ...h, T: l.token, version: l.version };
+    };
+    const e = await one('EUR');
+    const er = await accept(e.T, e.version, null);
+    const usd = await one('USD');
+    const ur = await accept(usd.T, usd.version, null);
+    ok(er.code === 'BWQ01' && (await link(e.Q)).status !== 'accepted' && !ur.e && ur.r?.rows[0]?.v?.status === 'accepted',
+      `9 r8 (#5): one offer on a date booked at EUR 3,960: BWQ01, nothing kept; booked at USD 3,960: accepted (${er.code || er.e || er.r?.rows[0]?.v?.status}, ${ur.e || ur.r?.rows[0]?.v?.status})`);
+  }
+
+  // r4 #5: a page without "src" whose deposit rate differs although the amounts round alike.
+  {
+    const TINY = (pct) => [OPTIONS[0], { ...OPTIONS[1], id: 'opt-s', grossFee: 30, discountPercent: 0, vatRate: 10, depositPercentage: pct, totalWithVat: 33 }];
+    const { Q, T, version } = await held({ stored: TINY(30.01), page: TINY(30), travel: 0, src: true, srcFrom: TINY(30.01) });
+    const res = await accept(T, version, 'opt-s');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r4 (#5): 30% on the page, 30.01% stored ($9.90 both): "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}%)`);
+  }
+
+  // #3, #8: Event Detail's "Confirm as Gig", one server step.
+  await db.exec(part(F264, '-- 7. Rev 2 #3 #8', '-- end of 7.') || 'SELECT 1');
+  const confirmAs = (E) => tryIt(asAdmin(() => q(`SELECT public.bw_event_confirm_as_gig($1) v`, [E])));
+  {
+    // The client accepted option B (4,158 in USD) after the admin opened the date (3,960 in EUR).
+    const { E, T, version } = await held({ src: true });
+    await accept(T, version, 'opt-2');
+    const res = await confirmAs(E);
+    const e = await q(`SELECT status, fee, currency, event_type FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.confirmed === true && e.status === 'confirmed' && Number(e.fee) === 4158 && e.currency === 'USD' && e.event_type === 'gig',
+      `9 rev 2 (#3): an accepted quote's date is confirmed at the accepted total and currency (${res.e || `${e.status}, ${e.fee} ${e.currency}, ${e.event_type}`})`);
+  }
+  {
+    // Shown as a quote by an older status name: still the accepted price.
+    const { E, T, version } = await held({ src: true });
+    await accept(T, version, 'opt-2');
+    await db.exec(`UPDATE events SET status = 'quoted', event_type = 'wedding' WHERE id = '${E}'`);
+    const res = await confirmAs(E);
+    const e = await q(`SELECT status, fee, event_type FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && e.status === 'confirmed' && Number(e.fee) === 4158 && e.event_type === 'wedding',
+      `9 rev 2 (#3): from "quoted" too, the type kept (${res.e || `${e.status}, ${e.fee}, ${e.event_type}`})`);
+  }
+  {
+    // r3 #3: the client can still choose a price on their page: no confirm at
+    // the date's fee (their choice would set another one afterwards).
+    const { Q, E, T, version } = await held({ src: true });
+    const res = await confirmAs(E);
+    const e1 = await q(`SELECT status, fee FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(res.code === 'BWQ10' && e1.status === 'tentative' && (await quoteRow(Q)).status !== 'accepted',
+      `9 r3 (#3): an open offer with options is not confirmed over (${res.code || res.e || `${e1.status}, ${e1.fee}`})`);
+    // The client chooses; then the date confirms at their price.
+    await accept(T, version, 'opt-2');
+    const after = await confirmAs(E);
+    const e2 = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!after.e && e2.status === 'confirmed' && Number(e2.fee) === 4158 && e2.currency === 'USD',
+      `9 r3 (#3): after the client's choice the date confirms at it (${after.e || `${e2.status}, ${e2.fee} ${e2.currency}`})`);
+  }
+  {
+    // Not accepted, the link turned off (agreed by phone): confirmed at the date's own fee, its quote marked accepted (as the app did).
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    const res = await confirmAs(E);
+    const e = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && e.status === 'confirmed' && Number(e.fee) === 3960 && e.currency === 'EUR' && (await quoteRow(Q)).status === 'accepted',
+      `9 rev 2 (#3): a date whose quote is not accepted (no offer open) is confirmed as before (${res.e || `${e.status}, ${e.fee} ${e.currency}`})`);
+  }
+  {
+    // r4 #1: confirmed while the link was still a draft, sent afterwards: the
+    // client's choice can't move a booked gig's price.
+    const { Q, E, T, version } = await held({ src: true, sent: false });
+    const res = await confirmAs(E);
+    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    const pick = await accept(T, (await link(Q)).version, 'opt-2');
+    const e = await event(E);
+    const r = await quoteRow(Q);
+    ok(!res.e && pick.code === 'BWQ01' && e.status === 'confirmed' && Number(e.fee) === 3960 && e.currency === 'EUR'
+        && Number(r.total) === 3960 && (await link(Q)).status !== 'accepted',
+      `9 r4 (#1): a booked gig is not repriced by a later choice (${pick.code || pick.e || 'accepted'}: gig ${e.fee} ${e.currency}, quote ${r.total} ${r.currency})`);
+  }
+  {
+    // r4 #1: the link turned off, the date confirmed, a new link sent.
+    const { Q, E, snap } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    await confirmAs(E);
+    // A new link (183's rotate: a new address, turned on again), the offer published and sent on it.
+    const rot = await tryIt(asAdmin(() => q(`SELECT public.bw_quote_link_rotate($1)`, [Q])));
+    const pub = await tryIt(asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, JSON.stringify(snap)])));
+    await tryIt(asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q])));
+    const l = await link(Q);
+    ok(!rot.e && !pub.e && !l.revoked_at, `9 r4 (#1): a new link is live (${rot.e || pub.e || 'ok'})`);
+    const pick = await accept(l.token, l.version, 'opt-2');
+    const e = await event(E);
+    ok(pick.code === 'BWQ01', `9 r4 (#1): nor through a new link (${pick.code || pick.e || 'accepted'}: gig ${e.fee} ${e.currency})`);
+    ok(Number(e.fee) === 3960 && e.currency === 'EUR' && Number((await quoteRow(Q)).total) === 3960, `9 r4 (#1): gig and quote agree (${e.fee} ${e.currency})`);
+  }
+  // Each case leaves the other field matching the choice (4,158 USD), so only the missing one decides.
+  for (const [what, set] of [['no fee', "fee = NULL, currency = 'USD'"], ['no currency', 'fee = 4158, currency = NULL']]) {
+    // Loop r3 #4: a booked gig with ${what} can't show the choice matches it.
+    const { Q, E, T } = await held({ src: true, sent: false });
+    await db.exec(`UPDATE events SET ${set} WHERE id = '${E}'`);
+    await confirmAs(E);
+    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    const pick = await accept(T, (await link(Q)).version, 'opt-2');
+    ok(pick.code === 'BWQ01' && Number((await quoteRow(Q)).total) === 3960,
+      `9 loop r3 (#4): a booked gig with ${what}: the choice is refused (${pick.code || pick.e || 'accepted'})`);
+  }
+  {
+    // Loop r3 #6: a date already confirmed (or played) by another device: nothing done, no Undo.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'; UPDATE events SET status = 'completed' WHERE id = '${E}'`);
+    const res = await confirmAs(E);
+    const v = res.r?.rows[0]?.v;
+    ok(!res.e && v?.confirmed === true && v?.changed === false && (await event(E)).status === 'completed',
+      `9 loop r3 (#6): "changed": false when this call did nothing (${res.e || JSON.stringify(v)})`);
+    const { E: E2, Q: Q2 } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q2}'`);
+    const fresh = await confirmAs(E2);
+    ok(fresh.r?.rows[0]?.v?.changed === true, `9 loop r3 (#6): "changed": true when it confirmed (${fresh.e || JSON.stringify(fresh.r?.rows[0]?.v)})`);
+  }
+  {
+    // Loop r3 #7: an offer past its "valid until" can't be accepted: it doesn't hold the date.
+    const { Q, E, T, version } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET snapshot = snapshot || '{"validUntil": "2026-01-02"}'::jsonb WHERE quote_id = '${Q}'`);
+    const view = await accept(T, version, 'opt-2');
+    const res = await confirmAs(E);
+    const e = await event(E);
+    ok(view.r?.rows[0]?.v?.expired === true && !res.e && e.status === 'confirmed',
+      `9 loop r3 (#7): an expired offer doesn't stop "Confirm as Gig" (${res.code || res.e || e.status}; page expired ${view.r?.rows[0]?.v?.expired})`);
+  }
+  // Run-4 #4: Undo after "Confirm as Gig" is one server step, and never takes back the client's own yes.
+  const undo = (E) => tryIt(asAdmin(() => q(`SELECT public.bw_event_unconfirm_gig($1) v`, [E])));
+  {
+    const { Q, E, T, version } = await held({ src: true });
+    await accept(T, version, 'opt-2');
+    await confirmAs(E);
+    const res = await undo(E);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.undone === true && e.status === 'tentative' && r.status === 'accepted' && r.response_type === 'accepted',
+      `9 run-4 (#4): Undo puts the date back on hold, the client's acceptance stays (${res.e || `${e.status}, quote ${r.status}`})`);
+    const again = await confirmAs(E);
+    const e2 = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!again.e && e2.status === 'confirmed' && Number(e2.fee) === 4158 && e2.currency === 'USD',
+      `9 run-4 (#4): confirmed again at the client's price (${again.e || `${e2.status}, ${e2.fee} ${e2.currency}`})`);
+  }
+  {
+    // Marked accepted by the band (link turned off): Undo takes it back to Sent / Viewed.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    await confirmAs(E);
+    const res = await undo(E);
+    const r = await quoteRow(Q);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && e.status === 'tentative' && r.status === 'sent' && r.response_type === null,
+      `9 run-4 (#4): the band's own "accepted" goes back to Sent (${res.e || `${e.status}, quote ${r.status}`})`);
+    // A gig played or cancelled since is not touched.
+    await confirmAs(E);
+    await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${E}'`);
+    const late = await undo(E);
+    const r2 = await quoteRow(Q);
+    ok(!late.e && late.r?.rows[0]?.v?.undone === false && r2.status === 'accepted',
+      `9 run-4 (#4): a date no longer confirmed: nothing undone (${late.e || `${JSON.stringify(late.r?.rows[0]?.v)}, quote ${r2.status}`})`);
+    const anon = await tryIt(asAnon(() => q(`SELECT public.bw_event_unconfirm_gig($1) v`, [E])));
+    const g = (await q(`SELECT has_function_privilege('anon', 'public.bw_event_unconfirm_gig(uuid, jsonb)', 'EXECUTE') a,
+                               has_function_privilege('authenticated', 'public.bw_event_unconfirm_gig(uuid, jsonb)', 'EXECUTE') u`)).rows[0];
+    ok(!!anon.e && g.a === false && g.u === true, `9 run-4 (#4): Undo for signed-in admins only (${JSON.stringify(g)})`);
+  }
+  // Codex r7 #6 #7: the toast's Undo passes what its confirm returned: only that confirm, only what it changed.
+  const confirmUndo = async (E) => (await confirmAs(E)).r?.rows[0]?.v?.undo;
+  const undoWith = (E, u) => tryIt(asAdmin(() => q(`SELECT public.bw_event_unconfirm_gig($1, $2::jsonb) v`, [E, JSON.stringify(u)])));
+  {
+    // Accepted by phone (the band's own "accepted", no client link): the confirm didn't change it, nor does its Undo.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'; UPDATE quotes SET status = 'accepted', accepted_at = now(), response_type = 'accepted' WHERE id = '${Q}'`);
+    const u = await confirmUndo(E);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.undone === true && e.status === 'tentative' && r.status === 'accepted' && r.response_type === 'accepted',
+      `9 r7 (#6): Undo keeps a quote accepted before the confirm (${res.e || `${e.status}, quote ${r.status}`})`);
+  }
+  {
+    // Declined before (link off), then confirmed by the band: Undo gives it back "declined", as recorded.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now(), status = 'declined' WHERE quote_id = '${Q}'; UPDATE quotes SET status = 'declined', response_type = 'declined', responded_at = '2026-12-01T15:00:00Z' WHERE id = '${Q}'`);
+    const u = await confirmUndo(E);
+    const mid = await quoteRow(Q);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    ok(mid.status === 'accepted' && !res.e && r.status === 'declined' && r.response_type === 'declined' && new Date(r.responded_at).toISOString() === '2026-12-01T15:00:00.000Z',
+      `9 r7 (#6): Undo restores the status the confirm recorded (${res.e || `${mid.status} -> ${r.status}, ${r.response_type}`})`);
+  }
+  {
+    // Confirmed, reverted, confirmed again (another admin): the first toast's Undo does nothing.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    const first = await confirmUndo(E);
+    await undo(E);
+    await confirmAs(E);
+    const late = await undoWith(E, first);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!late.e && late.r?.rows[0]?.v?.undone === false && e.status === 'confirmed' && (await quoteRow(Q)).status === 'accepted',
+      `9 r7 (#7): an older confirm's Undo leaves a newer confirm alone (${late.e || `${JSON.stringify(late.r?.rows[0]?.v)}, ${e.status}`})`);
+  }
+  {
+    // Codex r8 #4: confirmed by A; B then takes the client's yes by phone on the quote (the date stays confirmed,
+    // its updated_at unchanged). A's Undo does nothing: the phone acceptance stands.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    const u = await confirmUndo(E);
+    await db.exec(`UPDATE quotes SET accepted_at = now(), responded_at = now(), response_type = 'phone' WHERE id = '${Q}'`);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.undone === false && e.status === 'confirmed' && r.status === 'accepted' && r.response_type === 'phone' && !!r.accepted_at,
+      `9 r8 (#4): a phone acceptance after the confirm stands, Undo does nothing (${res.e || `${JSON.stringify(res.r?.rows[0]?.v)}, ${e.status}, quote ${r.status} ${r.response_type}`})`);
+  }
+  {
+    // #8: a cancelled date stays cancelled, and says so.
+    const { E } = await held({ src: true });
+    await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${E}'`);
+    const res = await confirmAs(E);
+    const e = await q(`SELECT status, fee FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.confirmed === false && e.status === 'cancelled' && Number(e.fee) === 3960,
+      `9 rev 2 (#8): a cancelled date is not brought back (${res.e || `${JSON.stringify(res.r?.rows[0]?.v)}, ${e.status}`})`);
+    const anon = await tryIt(asAnon(() => q(`SELECT public.bw_event_confirm_as_gig($1) v`, [E])));
+    ok(!!anon.e, `9 rev 2 (#8): not for the client's page (${anon.e ? 'refused' : 'ran'})`);
+    const grants = (await q(`SELECT has_function_privilege('anon', 'public.bw_event_confirm_as_gig(uuid)', 'EXECUTE') a,
+                                    has_function_privilege('authenticated', 'public.bw_event_confirm_as_gig(uuid)', 'EXECUTE') u`)).rows[0];
+    ok(grants.a === false && grants.u === true, `9 rev 2 (#8): signed-in users only (${JSON.stringify(grants)})`);
   }
 }
 

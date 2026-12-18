@@ -17,10 +17,12 @@ import type { Notification } from '@/lib/services/notifications';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
-import { findCalendarEvent, findEventConflicts } from '@/lib/eventConflicts';
+import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeToShow } from '@/lib/inviteFee';
+import { inviteWhen, type InviteWhen } from '@/lib/inviteWhen';
+import { residencyInviteAnswer } from '@/lib/residency';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -34,17 +36,26 @@ export type RsvpStatus = 'confirmed' | 'maybe' | 'declined';
 
 export interface EventRSVPSheetProps {
   notification: Notification;
-  /** GOING. The optional note is also saved by the sheet itself (event_members.notes). */
-  onAccept: (note?: string) => Promise<void>;
+  /**
+   * GOING. The optional note is also saved by the sheet itself (event_members.notes).
+   * `shown`: the day and time the sheet showed, the ones the answer is for (H12).
+   */
+  onAccept: (note?: string, shown?: InviteWhen) => Promise<void>;
   /** CAN'T MAKE IT. */
-  onDecline: (note?: string) => Promise<void>;
+  onDecline: (note?: string, shown?: InviteWhen) => Promise<void>;
   /**
    * Optional single handler for both answers (GOING / CAN'T MAKE IT). When
    * given it is used instead of onAccept / onDecline. Maybe is no longer offered.
    */
-  onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
+  onRespond?: (status: RsvpStatus, note?: string, shown?: InviteWhen) => Promise<void>;
   onClose: () => void;
+  /** The user's calendar (not declined, theirs): for schedule conflicts only (Codex rev4 of #703 #8). */
   calendarEvents?: any[];
+  /**
+   * Every event on this phone, a declined one or one a no given offline hid too (rev3 #11): for the
+   * invite's own day and time. Absent: calendarEvents.
+   */
+  inviteEvents?: any[];
   currentUserId?: string;
   /** Answer to preselect (e.g. the member's current status). */
   initialStatus?: RsvpStatus;
@@ -63,6 +74,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   onRespond,
   onClose,
   calendarEvents = [],
+  inviteEvents,
   currentUserId,
   initialStatus,
 }) => {
@@ -92,47 +104,117 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const data = notification.data || {};
   const eventId = data.event_id as string | undefined;
   // Calendar items keep a numeric `id` and the UUID in `eventId`.
-  const matchedEvent = useMemo<any>(() => findCalendarEvent(calendarEvents, eventId), [calendarEvents, eventId]);
+  const matchedEvent = useMemo<any>(() => findCalendarEvent(inviteEvents ?? calendarEvents, eventId), [inviteEvents, calendarEvents, eventId]);
 
   const matchedStatus = String(matchedEvent?.status || '').toUpperCase();
   const eventType =
     (data.event_type as string) ||
     (matchedStatus === 'REHEARSAL' ? 'rehearsal' : matchedStatus === 'QUOTE' || matchedStatus === 'QUOTED' ? 'quote' : 'gig');
   const eventTitle = (data.event_title as string) || matchedEvent?.title || notification.title;
-  // An invite whose notification and calendar entry lack the details (the
-  // gig isn't in this member's calendar yet): read them from the event
-  // itself, public columns only (no fee or client), instead of "TBD".
-  const [fetched, setFetched] = useState<{ date?: string; time?: string; venue?: string; address?: string } | null>(null);
-  const needsFetch = !!eventId && !matchedEvent && !(data.event_date && data.venue);
+  // An invite whose gig isn't in this member's calendar yet: read it from the event itself,
+  // public columns only (no fee or client), instead of "TBD", and for the day and time as they
+  // are now, not the notification's copy (H12).
+  type Fetched = { date?: string; time?: string | null; venue?: string; address?: string; is_recurring?: boolean; recurrence_rule?: unknown };
+  const [fetched, setFetched] = useState<Fetched | null>(null);
+  const needsFetch = !!eventId && !matchedEvent;
+  /** The event as it is now (null: not readable, or no signal). */
+  const readEvent = async (): Promise<Fetched | null> => {
+    if (!eventId) return null;
+    try {
+      const { data: row } = await supabase
+        .from('events')
+        .select('event_date, date, start_time, time, venue_name, venue, venue_address, address, venue_city, is_recurring, recurrence_rule')
+        .eq('id', eventId)
+        .maybeSingle();
+      if (!row) return null;
+      const r = row as Record<string, any>;
+      return {
+        date: r.event_date || r.date || undefined,
+        // null: read, and none set (an answer is checked against it).
+        time: r.start_time || r.time || null,
+        venue: r.venue_name || r.venue || r.venue_city || undefined,
+        address: r.venue_address || r.address || undefined,
+        is_recurring: !!r.is_recurring,
+        recurrence_rule: r.recurrence_rule ?? undefined,
+      };
+    } catch {
+      /* offline: the sheet keeps what the notification had */
+      return null;
+    }
+  };
   useEffect(() => {
     if (!needsFetch || !eventId) return;
     let alive = true;
-    void (async () => {
-      try {
-        const { data: row } = await supabase
-          .from('events')
-          .select('event_date, date, start_time, time, venue_name, venue, venue_address, address, venue_city')
-          .eq('id', eventId)
-          .maybeSingle();
-        if (!alive || !row) return;
-        const r = row as Record<string, string | null>;
-        setFetched({
-          date: r.event_date || r.date || undefined,
-          time: r.start_time || r.time || undefined,
-          venue: r.venue_name || r.venue || r.venue_city || undefined,
-          address: r.venue_address || r.address || undefined,
-        });
-      } catch {
-        /* offline: the sheet keeps what the notification had */
-      }
-    })();
+    void readEvent().then((row) => {
+      if (alive && row) setFetched(row);
+    });
     return () => {
       alive = false;
     };
   }, [needsFetch, eventId]);
 
-  const eventDate = (data.event_date as string) || matchedEvent?.date || fetched?.date;
-  const eventTime = (data.event_time as string) || matchedEvent?.time || fetched?.time;
+  // One version of the day and time, shown and answered for (H12): the live event before the
+  // notification's copy, which keeps the date it was sent with after the gig moves.
+  // A residency night read on send that differs from the phone's copy: shown from then on, so the
+  // member answers for it (Codex rev6 of #703 #8).
+  const [serverWhen, setServerWhen] = useState<InviteWhen | null>(null);
+  const when = serverWhen ?? inviteWhen(data, matchedEvent, fetched);
+  const eventDate = when.date;
+  const eventTime = when.time;
+
+  // A residency invite answers all its nights at once (263: the invite's event_ids). Every night is
+  // shown, conflicts are checked on each, and the sheet says the answer covers them all (final
+  // audit #5: one date shown, "No schedule conflicts" with a booking on night two).
+  const nightIds = useMemo(() => residencyInviteAnswer(data, 'confirmed')?.eventIds ?? [], [data]);
+  const manyNights = nightIds.length > 1;
+  const [readNightsRows, setReadNightsRows] = useState<Night[] | null>(null);
+  const [serverNights, setServerNights] = useState<Night[] | null>(null);
+  /** The invite's nights as the server has them now (null: not readable, or no signal). */
+  const readNights = async (): Promise<Night[] | null> => {
+    try {
+      const { data: rows, error: readErr } = await supabase
+        .from('events')
+        .select('id, event_date, date, start_time, time')
+        .in('id', nightIds);
+      if (readErr || !rows) return null;
+      return (rows as Record<string, any>[]).map((r) => ({
+        id: String(r.id),
+        date: r.event_date || r.date || undefined,
+        time: r.start_time || r.time || null,
+      }));
+    } catch {
+      return null;
+    }
+  };
+  // Nights not on this phone: read once, to show them.
+  const nightsOnPhone = useMemo(
+    () => nightIds.map((id) => findCalendarEvent(inviteEvents ?? calendarEvents, id)),
+    [nightIds, inviteEvents, calendarEvents],
+  );
+  const missingNight = manyNights && nightsOnPhone.some((e, i) => !e && nightIds[i] !== eventId);
+  useEffect(() => {
+    if (!missingNight) return;
+    let alive = true;
+    void readNights().then((rows) => {
+      if (alive && rows) setReadNightsRows(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [missingNight, nightIds.join(',')]);
+  const nights = useMemo<Night[]>(() => {
+    if (!manyNights) return [];
+    if (serverNights) return sortNights(serverNights);
+    return sortNights(
+      nightIds.map((id, i): Night => {
+        if (id === eventId) return { id, date: eventDate, time: eventTime ?? null };
+        const ev = nightsOnPhone[i];
+        if (ev?.date) return { id, date: String(ev.date).slice(0, 10), time: ev.timeSet === false ? null : ev.time || null };
+        const read = readNightsRows?.find((r) => r.id === id);
+        return read ?? { id };
+      }),
+    );
+  }, [manyNights, serverNights, nightIds, nightsOnPhone, readNightsRows, eventId, eventDate, eventTime]);
   const venue = (data.venue as string) || matchedEvent?.location || fetched?.venue;
   const venueAddress = (data.venue_address as string) || matchedEvent?.venueAddress || fetched?.address;
 
@@ -149,13 +231,23 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   const loadInTime = matchedEvent?.loadInTime as string | undefined;
   const soundcheckTime = matchedEvent?.soundcheckTime as string | undefined;
-  const showTime = matchedEvent?.time as string | undefined;
+  const showTime = matchedEvent && eventTime ? eventTime : undefined;
 
-  // Calendar conflict: another active event on the same date.
-  const conflictEvent = useMemo<any>(
-    () => findEventConflicts(calendarEvents, { eventId, date: eventDate })[0] ?? null,
-    [calendarEvents, eventDate, eventId],
-  );
+  // Calendar conflict: another active event on the same date; a residency's, on any of its nights
+  // (its own nights are no conflict).
+  const conflict = useMemo<{ event: any; date?: string } | null>(() => {
+    if (!manyNights) {
+      const event = findEventConflicts(calendarEvents, { eventId, date: eventDate })[0];
+      return event ? { event } : null;
+    }
+    for (const n of nights) {
+      const event = findEventConflicts(calendarEvents, { eventId: n.id, date: n.date })
+        .find((e: any) => !nightIds.some((id) => isSameCalendarEvent(e, id)));
+      if (event) return { event, date: n.date };
+    }
+    return null;
+  }, [calendarEvents, eventDate, eventId, manyNights, nights, nightIds]);
+  const conflictEvent = conflict?.event ?? null;
 
   const isRehearsal = eventType === 'rehearsal';
   const isQuote = eventType === 'quote';
@@ -177,7 +269,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         const start = formatTime12(conflictEvent.time);
         const end = formatTime12(conflictEvent.endTime);
         const when = start ? (end ? `${start} – ${end}` : start) : t('same day');
-        return `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        const line = `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        return conflict?.date ? `${formatDayShort(conflict.date)} · ${line}` : line;
       })()
     : '';
 
@@ -216,9 +309,69 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           return;
         }
       }
-      if (onRespond) await onRespond(choice, trimmed || undefined);
-      else if (choice === 'confirmed') await onAccept(trimmed || undefined);
-      else await onDecline(trimmed || undefined);
+      // Answered only for a day read from the event (Codex rev2 of #703 #1): sent before the first
+      // read came back, it is read now, and sent only if it is what the sheet shows; else the sheet
+      // shows it and the member answers again (rev3 #2).
+      let at = when;
+      // A residency is answered for its nights from the series (250), which doesn't check the night
+      // shown: that night is read from the server first, never taken from the phone's copy (Codex
+      // rev5 of #703 #4: deleted since, it would answer for nights the member never saw).
+      const residency = online && choice !== 'maybe' && !!residencyInviteAnswer(data, choice);
+      if (residency) {
+        const row = await readEvent();
+        const fresh = row ? inviteWhen(data, undefined, row) : null;
+        if (!fresh || fresh.source !== 'event') {
+          setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+          return;
+        }
+        const hhmm = (x: string | null | undefined) => (x ? x.slice(0, 5) : null);
+        // The time too, a time first known now included (Time TBD shown: rev6 #6).
+        if (fresh.date !== when.date || hhmm(fresh.time) !== hhmm(when.time)) {
+          setServerWhen(fresh);
+          setError(fresh.date !== when.date ? t('The date changed. Check it and answer again.') : t('The time changed. Check it and answer again.'));
+          return;
+        }
+        at = fresh;
+        // Every night, as shown: one moved, deleted or first known now is shown, then answered.
+        if (manyNights) {
+          const freshNights = await readNights();
+          if (!freshNights) {
+            setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+            return;
+          }
+          if (nightsKey(freshNights) !== nightsKey(nights)) {
+            setServerNights(freshNights);
+            setError(t('The dates changed. Check them and answer again.'));
+            return;
+          }
+        }
+      }
+      if (at.source !== 'event' && online && needsFetch && !residency) {
+        const row = await readEvent();
+        if (row) {
+          setFetched(row);
+          at = inviteWhen(data, matchedEvent, row);
+          const hhmm = (x: string | null | undefined) => (x ? x.slice(0, 5) : null);
+          if (at.date !== when.date) {
+            setError(t('The date changed. Check it and answer again.'));
+            return;
+          }
+          if (hhmm(at.time) !== hhmm(when.time)) {
+            setError(t('The time changed. Check it and answer again.'));
+            return;
+          }
+        }
+      }
+      // Online, nothing is sent for a day not read from the event: neither answer, a residency's
+      // neither (Codex rev4 of #703 #3). Offline, the answer is kept only for one read before
+      // (the caller says "No connection" otherwise).
+      if (at.source !== 'event' && online) {
+        setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+        return;
+      }
+      if (onRespond) await onRespond(choice, trimmed || undefined, at);
+      else if (choice === 'confirmed') await onAccept(trimmed || undefined, at);
+      else await onDecline(trimmed || undefined, at);
     } catch (err: any) {
       console.error('RSVP action error:', err);
       setError(err?.message || t('Could not send your RSVP. Please try again.'));
@@ -284,7 +437,21 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             <span className="bw-label-xs text-sheet-foreground/70">{label}</span>
             <span className="bw-label-md [overflow-wrap:anywhere]">{eventTitle}</span>
           </div>
-          <SheetKV icon={<Calendar className="w-4 h-4" />} k={t('Date')} v={dateLabel} />
+          {manyNights ? (
+            <SheetKV
+              icon={<Calendar className="w-4 h-4" />}
+              k={t('Dates')}
+              v={
+                <span className="flex flex-col items-end gap-0.5" data-testid="rsvp-nights">
+                  {nights.map((n) => (
+                    <span key={n.id}>{formatDayShort(n.date) || t('Date TBD')}</span>
+                  ))}
+                </span>
+              }
+            />
+          ) : (
+            <SheetKV icon={<Calendar className="w-4 h-4" />} k={t('Date')} v={dateLabel} />
+          )}
           <SheetKV icon={<Clock className="w-4 h-4" />} k={t('Time')} v={timeLabel} />
           {schedule && <SheetKV k={t('Timings')} v={schedule} />}
           <SheetKV
@@ -312,6 +479,12 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             />
           )}
         </div>
+
+        {manyNights && (
+          <p className="bw-body-sm px-1" data-testid="rsvp-nights-scope">
+            {t('Your answer is for all {n} nights.', { n: nightIds.length })}
+          </p>
+        )}
 
         {/* Schedule conflict: one line */}
         <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
@@ -397,6 +570,16 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     </>
   );
 };
+
+/** One night of a residency invite: its day and start time (null: none set). */
+type Night = { id: string; date?: string; time?: string | null };
+const sortNights = (ns: Night[]): Night[] => [...ns].sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')) || a.id.localeCompare(b.id));
+/** The nights as compared on send: ids, days and start times (HH:MM). */
+const nightsKey = (ns: Night[]): string =>
+  [...ns]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((n) => `${n.id}|${String(n.date ?? '').slice(0, 10)}|${n.time ? n.time.slice(0, 5) : ''}`)
+    .join(',');
 
 /** Key/value row on the dark sheet. */
 const SheetKV: React.FC<{ k: string; v: React.ReactNode; icon?: React.ReactNode }> = ({ k, v, icon }) => (

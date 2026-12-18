@@ -106,6 +106,16 @@
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
 -- 263 (Codex delta 12-17 and its re-review: residencies; a line of each function it re-creates or adds,
 -- keeping 250's, 260's and 261's lines, and its trigger bw_event_series_band),
+-- 264 (Codex delta 12-17, B1 B2 H4 H5 M1 M2 and rev 2: a line of each body it re-creates, 261's respond,
+-- 253's booked subs, 254's three payout notices, and its new bw_payout_note_money,
+-- bw_event_confirm_as_gig and bw_trg_join_requests_follow_invite; the read policy of notifications,
+-- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
+-- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog;
+-- r3: 256's bw_decide_join_request re-created, the delete trigger on band_invitations, the deposit's scale),
+-- 265 (Codex delta 12-17 H12, M5, Codex rev2 of #703: an answer is written only for the date the member
+-- saw, on the row answered, never over a newer one; a line of the answer RPC and of the trigger that
+-- refreshes who hadn't answered, its table of requests already written, and the index that keeps
+-- an answer's notice to one per admin),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -309,6 +319,20 @@ marker(m, f, txt) AS (VALUES
   ('263', 'bw_extend_gig_series_from', 'RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);'),
   ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
+  ('264', 'bw_quote_link_respond', '264: a choosable option needs its price, and the quote''s tax and deposit as they are now.'),
+  ('264', 'bw_event_booked_subs', 'OR (public.bw_is_band_member(v_band, auth.uid())'),
+  ('264', 'bw_trg_payout_sent', 'public.bw_payout_note_money(NEW.fee, v_band, NEW.event_id)'),
+  ('264', 'bw_trg_payout_received', 'public.bw_payout_note_money(v_fee, v_band, NEW.event_id)'),
+  ('264', 'bw_flag_payout', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
+  ('264', 'bw_payout_note_money', 'RETURN public.bw_payout_note_amount(p_amount, p_band_id);'),
+  ('264', 'bw_event_confirm_as_gig', 'v_res := public.bw_quote_confirm_gig(v_quote);'),
+  ('264', 'bw_event_unconfirm_gig', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', true);'),
+  ('264', 'bw_quote_balance_publish_checked', '264: the balance published only on the link its sheet read.'),
+  ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
+  ('264', 'bw_email_invite_sweep', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
+  ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
+  ('265', 'bw_answer_own_invite', 'WHERE r.member_id = EXCLUDED.member_id;'),
+  ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -388,7 +412,9 @@ source(m, pr) AS (VALUES
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
-  ('263', '#701')
+  ('263', '#701'),
+  ('264', '#704'),
+  ('265', '#703')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -740,7 +766,52 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_series_band' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
                         AND c.column_name = 'currency' AND c.column_default IS NULL),
-          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default')
+          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default'),
+  -- 264 (Codex delta 12-17): five bodies (markers above), the admins' notices for current admins only, residency summaries untranslated.
+  ('264', EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'notifications_select_own' AND pl.polrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'join_request') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'series_summary') > 0)
+          AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select' AND pl.polrelid = to_regclass('storage.objects')
+                      AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'band_files') > 0)
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_note_money')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_confirm_as_gig')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_follow' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND NOT has_column_privilege('authenticated', 'public.notifications', 'data', 'UPDATE')
+          AND has_column_privilege('authenticated', 'public.notifications', 'read', 'UPDATE')
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                      AND c.column_name = 'vat_rate' AND c.numeric_scale = 3)
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                      AND c.column_name = 'deposit_percentage' AND c.numeric_scale >= 2)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, 'BWQ10') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_gone' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_follow' AND tg.tgrelid = to_regclass('public.band_invitations')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'expiry_notified_at') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'This date is already booked at other terms') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'round(q.deposit_percentage, 2)') > 0)
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_unconfirm_gig')
+          -- by oid: an earlier 264 (unconfirm with one argument) reads false, not an error
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_event_unconfirm_gig(uuid,jsonb)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'round(public.bw_quote_num(v_link.snapshot ->> ''net''), 2)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, '''undo''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_unconfirm_gig' AND strpos(src, 'Codex r8 #4') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r8 #5') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'v_link.snapshot ->> ''vatRate''') > 0)
+          AND to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_balance_publish_checked' AND strpos(src, 'public.bw_quote_balance_mark_sent(') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_balance_publish_checked' AND strpos(src, 'p_expect ->> ''basis''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r9 #2') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r10 #2') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r10 #3') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE'), false),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon); r7: the respond compares a page without choices in full and refuses it on a booked date, the confirm returns its undo record, bw_quote_balance_publish_checked (no anon); r8: it works the balance out again and records the send in the same transaction; r9: the gig fee only on the basis picked, every one-offer acceptance against the quote; r10: a page with no total or (taxed) no rate is behind'),
+  -- 265 (Codex delta 12-17 H12, M5, rev2 of #703): the answer for what the member saw; open invitations follow a new date.
+  ('265', to_regclass('public.event_answer_requests') IS NOT NULL
+          AND to_regclass('public.notifications_answer_request_once') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_own_invite')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_invite_refresh_text')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_000_invite_refresh' AND tg.tgrelid = to_regclass('public.events')),
+          'table event_answer_requests, index notifications_answer_request_once, functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

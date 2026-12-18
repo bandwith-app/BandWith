@@ -17,7 +17,8 @@ import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { parseLocalDate } from '@/lib/dates';
 import { useEventDrafts, type EventDraft } from '@/lib/wizardDrafts';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo';
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
@@ -56,6 +57,8 @@ interface DashboardData {
     revenueChange?: number;
     /** This year's fees of the admin's own personal gigs: never in totalRevenue (A-1). */
     personalRevenue?: number;
+    /** This year's band gigs in other currencies, per currency: never in totalRevenue (Codex delta 12-17 M1). */
+    otherRevenue?: Record<string, number>;
   } | null;
   quoteStats: {
     totalQuotes: number;
@@ -72,6 +75,8 @@ interface DashboardData {
     confirmedCount: number;
     /** The year PLAYED counts (lib/homeMoney). */
     year?: number;
+    /** Own pay on band gigs in other currencies, per currency: never in the tiles (Codex delta 12-17 M1). */
+    otherPay?: Record<string, number>;
   } | null;
   upcomingEvents: any[];
   recentQuotes: any[];
@@ -326,6 +331,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? (dashboardData?.eventStats?.confirmedEvents || 0)
     : (memberStats?.confirmedCount || 0);
   const personalRevenue = dashboardData?.eventStats?.personalRevenue || 0;
+  // Codex delta 12-17 (M1): money in another currency than the band's is never added to the tiles.
+  const otherMoney = Object.entries((isAdmin ? dashboardData?.eventStats?.otherRevenue : memberStats?.otherPay) || {})
+    .filter(([, v]) => v > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
+    .join(' · ');
   const quotesCount = dashboardData?.quoteStats?.totalQuotes || 0;
   const quotesPipeline = dashboardData?.quoteStats?.totalPipeline || 0;
   const rehearsalCount = upcomingRehearsals.length;
@@ -912,6 +923,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           // A-1: the admin's own personal gigs, apart from the band's revenue.
           <p className="col-span-2 -mt-4 bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
             {t('Your personal gigs this year: {amount}. Not in revenue.', { amount: shortMoney(personalRevenue) })}
+          </p>
+        )}
+        {!isSolo && otherMoney && (
+          <p className="col-span-2 -mt-4 bw-body-sm text-muted-foreground" data-testid="home-other-currencies">
+            {t('Not in the totals above, in other currencies: {amounts}.', { amounts: otherMoney })}
           </p>
         )}
       </div>

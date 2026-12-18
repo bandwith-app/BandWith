@@ -17,6 +17,7 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -597,6 +598,11 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
+        // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
+        if (this.name === 'notifications' && rows.some((r) => r.data?.answer_request != null
+          && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
+        }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
@@ -642,7 +648,10 @@ class DemoQuery implements PromiseLike<Result> {
         for (const r of rows) demoPlanWrite(this.name, { ...r, ...this.payload }, r);
         for (const r of rows) {
           const before = { ...r };
-          Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
+          // A write always moves the stamp on (as the DB's trigger does), even in the same millisecond,
+          // so a 264 Undo taken before it sees the change.
+          const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
+          Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           if (this.name === 'rehearsal_notes') guardNote(r, before);
@@ -773,6 +782,17 @@ const auth = {
   refreshSession: async () => ({ data: { session: isSignedIn() ? makeSession() : null, user: DEMO_USER }, error: null }),
   onAuthStateChange: (cb: AuthListener) => {
     listeners.add(cb);
+    // As supabase-js: every new listener is told the session there is now (INITIAL_SESSION). The
+    // offline queue learns its account from it: without it, answers kept or sent from the demo were
+    // refused as another account's (WebKit e2e, #703).
+    setTimeout(() => {
+      if (!listeners.has(cb)) return;
+      try {
+        cb('INITIAL_SESSION', isSignedIn() ? makeSession() : null);
+      } catch (e) {
+        console.error('[demo] auth listener failed', e);
+      }
+    }, 0);
     return { data: { subscription: { id: uuid(), callback: cb, unsubscribe: () => listeners.delete(cb) } } };
   },
   // Any email/password opens the demo account.
@@ -1541,6 +1561,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
+    case 'bw_answer_own_invite': {
+      const r = demoAnswerOwnInvite(args, { table, persist, uid: demoUid() });
+      data = r.data;
+      error = r.error;
+      break;
+    }
     // 246: a quote accepted, Home's cards (admins: create the gig; members: Date confirmed).
     case 'bw_my_quote_reminders':
       data = demoQuoteReminders();
@@ -2833,15 +2860,164 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'The client link is turned off', code: '22023' };
         break;
       }
+      // 185: sent for another balance than the one there now: nothing recorded.
+      if (args.p_balance_version != null && Number(args.p_balance_version) !== Number(l.balance_version || 0)) {
+        error = { message: 'BW_BALANCE_CHANGED: another balance was published meanwhile', code: 'P0001' };
+        break;
+      }
+      // 185: a pending send confirmed (Copy / WhatsApp / email delivered): recorded already.
+      const pend = l.balance_send_pending as Record<string, any> | null | undefined;
+      if (args.p_pending === false && pend && pend.version === l.balance_version) {
+        l.balance_send_pending = null;
+        persist();
+        data = pend.kind;
+        break;
+      }
       const now = new Date().toISOString();
       const kind = args.p_kind === 'reminded' && l.balance_sent_at ? 'balance_reminded' : 'balance_requested';
-      table('quote_activity').push({ id: uuid(), quote_id: l.quote_id, band_id: l.band_id, kind, channel: args.p_channel ?? null, version: l.balance_version, body: String(l.balance.amountLabel || '').slice(0, 60), created_at: now });
+      const activityId = uuid();
+      const before = { sent_at: l.balance_sent_at ?? null, sent: l.balance_sent ?? null };
+      table('quote_activity').push({ id: activityId, quote_id: l.quote_id, band_id: l.band_id, kind, channel: args.p_channel ?? null, version: l.balance_version, body: String(l.balance.amountLabel || '').slice(0, 60), created_at: now });
       l.balance_sent_at ||= now;
       // 185: what the client has now is the balance just sent.
       l.balance_sent = l.balance;
+      l.balance_send_pending = args.p_pending === true ? { version: l.balance_version, kind, activity_id: activityId, before } : null;
       l.updated_at = now;
       persist();
       data = kind;
+      break;
+    }
+    // 185: a pending send that did not go out is put back (the page as before it).
+    case 'bw_quote_balance_send_failed': {
+      const l = table('quote_links').find((x) => x.quote_id === args.p_quote_id);
+      const pend = l?.balance_send_pending as Record<string, any> | null | undefined;
+      if (!l || !pend || pend.version !== Number(args.p_balance_version) || Number(l.balance_version || 0) !== pend.version) {
+        data = false;
+        break;
+      }
+      const rows = table('quote_activity');
+      const at = rows.findIndex((r) => r.id === pend.activity_id);
+      if (at >= 0) rows.splice(at, 1);
+      l.balance_sent_at = pend.before?.sent_at ?? null;
+      l.balance_sent = pend.before?.sent ?? null;
+      l.balance_send_pending = null;
+      l.updated_at = new Date().toISOString();
+      persist();
+      data = true;
+      break;
+    }
+    // 264 (Codex r10 #10): Final balance only on the link its sheet read, and
+    // the send recorded with it. The demo keeps the app's amount (the database
+    // works it out again from the quote, its deposit and its payments).
+    case 'bw_quote_balance_publish_checked': {
+      const l = table('quote_links').find((x) => x.quote_id === args.p_quote_id);
+      const x = (args.p_expect || {}) as Record<string, any>;
+      if (!l) {
+        error = { message: 'Publish the quote first', code: 'P0002' };
+        break;
+      }
+      if (x.token !== l.token || Number(x.version) !== Number(l.version) || x.status !== l.status
+          || Number(x.balance_version ?? 0) !== Number(l.balance_version ?? 0) || !!x.paid !== !!l.balance_paid_at) {
+        error = { message: 'BW_QUOTE_CHANGED: the quote or its balance changed since this sheet read it', code: 'P0001' };
+        break;
+      }
+      const send = args.p_send && typeof args.p_send === 'object' ? (args.p_send as Record<string, any>) : null;
+      return chainable(
+        (async () => {
+          const pub: any = await rpcOnline('bw_quote_balance_publish', { p_quote_id: args.p_quote_id, p_balance: args.p_balance });
+          if (pub.error || !send) return pub;
+          const sent: any = await rpcOnline('bw_quote_balance_mark_sent', {
+            p_quote_id: args.p_quote_id, p_kind: send.kind, p_channel: send.channel, p_balance_version: pub.data.balance_version, p_pending: send.pending ?? null,
+          });
+          if (sent.error) return sent;
+          const token = table('quote_links').find((r) => r.quote_id === args.p_quote_id)?.token ?? pub.data.token;
+          return { ...pub, data: { ...pub.data, token, kind: sent.data, pending: send.pending === true } };
+        })(),
+      );
+    }
+    // 264 (Codex r10 #10): "Confirm as Gig" in one step, as bw_event_confirm_as_gig:
+    // an accepted quote confirms through 168's step; otherwise the date's quotes
+    // are accepted with it. The record its own Undo needs comes back.
+    case 'bw_event_confirm_as_gig': {
+      const g = table('events').find((e) => e.id === args.p_event_id);
+      if (!g || !isDemoAdmin(g.band_id)) {
+        error = { message: 'Only band admins can confirm a gig', code: '42501' };
+        break;
+      }
+      const st = String(g.status || '').toLowerCase();
+      const type = !g.event_type || g.event_type === 'quote' || g.event_type === 'rehearsal' ? 'gig' : g.event_type;
+      if (!['tentative', 'quoted', 'quote'].includes(st)) {
+        data = { event_id: g.id, confirmed: st === 'confirmed' || st === 'completed', event_type: type, changed: false };
+        break;
+      }
+      const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
+      const ofDate = (q: Row) => own(q) || (q.band_id === g.band_id && q.id === g.quote_id);
+      const accepted = table('quotes').find((q) => ofDate(q) && String(q.status || '').toLowerCase() === 'accepted');
+      const now = new Date().toISOString();
+      const before = table('quotes').filter((q) => own(q) && String(q.status || '').toLowerCase() !== 'accepted')
+        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null }));
+      g.status = 'confirmed';
+      g.event_type = type;
+      g.updated_at = now;
+      if (!accepted) {
+        for (const q of table('quotes').filter(own)) {
+          q.status = 'accepted';
+          q.responded_at = now;
+          q.response_type = 'accepted';
+        }
+      }
+      const after = table('quotes').filter(ofDate)
+        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null, accepted_at: q.accepted_at ?? null }));
+      persist();
+      data = { event_id: g.id, confirmed: true, event_type: type, quote_id: accepted?.id ?? null, changed: true,
+        undo: { event_status: st, at: now, quotes: accepted ? [] : before, after } };
+      break;
+    }
+    // 264: its Undo (with the confirm's record) or Event Detail's "Revert to quote" (none).
+    case 'bw_event_unconfirm_gig': {
+      const g = table('events').find((e) => e.id === args.p_event_id);
+      if (!g || !isDemoAdmin(g.band_id)) {
+        error = { message: 'Only band admins can change a gig', code: '42501' };
+        break;
+      }
+      const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Record<string, any> | null;
+      if (String(g.status || '').toLowerCase() !== 'confirmed' || (u && (u.at ?? null) !== (g.updated_at ?? null))) {
+        data = { event_id: g.id, undone: false };
+        break;
+      }
+      const quotes = table('quotes');
+      if (u && Array.isArray(u.after) && u.after.some((a: Row) => {
+        const q = quotes.find((r) => r.id === a.id && r.band_id === g.band_id);
+        return !q || (q.status ?? null) !== a.status || (q.responded_at ?? null) !== a.responded_at
+          || (q.response_type ?? null) !== a.response_type || (q.accepted_at ?? null) !== a.accepted_at;
+      })) {
+        data = { event_id: g.id, undone: false, changed: true };
+        break;
+      }
+      const own = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id);
+      const linkAccepted = (q: Row) => table('quote_links').some((l) => l.quote_id === q.id && l.status === 'accepted');
+      const isAccepted = (q: Row) => String(q.status || '').toLowerCase() === 'accepted';
+      g.updated_at = new Date().toISOString();
+      if (u) {
+        g.status = ['quoted', 'quote'].includes(u.event_status) ? u.event_status : 'tentative';
+        for (const b of (Array.isArray(u.quotes) ? u.quotes : []) as Row[]) {
+          const q = quotes.find((r) => r.id === b.id);
+          if (!q || !own(q) || !isAccepted(q) || linkAccepted(q)) continue;
+          if (!['draft', 'sent', 'viewed', 'declined', 'expired', 'negotiating', 'archived'].includes(String(b.status || '').toLowerCase())) continue;
+          q.status = b.status;
+          q.responded_at = b.responded_at;
+          q.response_type = b.response_type;
+        }
+      } else {
+        g.status = 'tentative';
+        for (const q of quotes.filter((r) => own(r) && isAccepted(r) && !linkAccepted(r))) {
+          q.status = q.viewed_at ? 'viewed' : q.sent_at ? 'sent' : 'draft';
+          q.responded_at = null;
+          q.response_type = null;
+        }
+      }
+      persist();
+      data = { event_id: g.id, undone: true };
       break;
     }
     case 'bw_quote_balance_mark_paid': {

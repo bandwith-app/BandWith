@@ -31,7 +31,12 @@ const link = {
 };
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
-  getQuoteLinkState: vi.fn(async () => ({ data: { link, activity: [] }, error: null })),
+  // As the server: after a publish the link carries its token and balance version (Codex r9 #6 checks them).
+  getQuoteLinkState: vi.fn(async () => {
+    const last = mocks.publish.mock.results[mocks.publish.mock.results.length - 1];
+    const pub = last ? (await last.value)?.data : null;
+    return { data: { link: pub ? { ...link, token: pub.token, balance_version: pub.balance_version } : link, activity: [] }, error: null };
+  }),
   getBalanceGig: vi.fn(async () => ({
     data: { id: 'evt-1', status: 'confirmed', currency: 'EUR', event_date: '2099-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending' },
     error: null,

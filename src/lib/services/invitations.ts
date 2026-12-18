@@ -47,6 +47,7 @@ export type InviteErrorCode =
   | 'invite_expired'
   | 'invite_email_mismatch'
   | 'join_request_exists'
+  | 'join_request_not_found'
   | 'not_band_admin'
   | 'not_authenticated'
   | 'invalid_code'
@@ -72,6 +73,9 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       return t('This invite was sent to a different email. Sign in with {email} to join.', { email: email || t('that email') });
     case 'join_request_exists':
       return t('Someone else already asked to join with this invite. Ask your band admin for your own.');
+    case 'join_request_not_found':
+      // Run-4 #7: its invitation was cancelled (deleted with its requests).
+      return t('This request ended: its invite was used or cancelled.');
     case 'not_band_admin':
       return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':
@@ -90,6 +94,7 @@ function toInviteError(error: { message?: string } | null | undefined): InviteEr
     'invite_expired',
     'invite_email_mismatch',
     'join_request_exists',
+    'join_request_not_found',
     'not_band_admin',
     'not_authenticated',
   ];

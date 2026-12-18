@@ -1,0 +1,97 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react';
+
+// Codex delta 12-17. B2: an option keeps the tax and deposit of when it was
+// made; the quote saved VAT exempt with no deposit must not carry options
+// that still add tax and ask a deposit (the client's page would show them).
+// B1: an option with no price is never saved. Made-up client (New York).
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] }, refreshMembers: vi.fn() }),
+  useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
+}));
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const pricing = vi.hoisted(() => ({ load: null as null | (() => Promise<unknown>) }));
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown>;
+  return { ...real, getBandPricing: vi.fn(async () => (pricing.load ? pricing.load() : real.DEFAULT_BAND_PRICING)) };
+});
+// The time wheel: its value settles from scrolling, with no input event.
+const picker = vi.hoisted(() => ({ props: [] as Array<{ value: string; onChange: (v: string) => void }> }));
+vi.mock('@/app/components/ui/TimePicker', () => ({
+  TimePicker: (p: { value: string; onChange: (v: string) => void }) => {
+    picker.props.push(p);
+    return null;
+  },
+}));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteCreationWizard } from '../QuoteCreationWizard';
+import { handleBackFromStack } from '@/lib/backStack';
+import type { QuotePackageOption } from '@/app/data/quotes';
+
+afterEach(cleanup);
+
+const option = (id: string, grossFee: number): QuotePackageOption => ({
+  id, name: `${id} lineup`, label: `${id} lineup`, lineupLabel: '5 Musicians', musiciansCount: 5,
+  instrumentsSummary: '', instrumentsDetail: '', instrumentsText: '',
+  // Priced earlier with 20% tax and a 30% deposit.
+  grossFee, discountPercent: 0, discountAmount: 0, netSubtotal: grossFee, vatRate: 20, vatAmount: grossFee * 0.2,
+  totalWithVat: grossFee * 1.2, depositPercentage: 30, depositAmount: grossFee * 1.2 * 0.3,
+});
+
+const quote = (options: QuotePackageOption[]) => ({
+  id: 'q1', quoteNumber: 'Q-2026-0042', status: 'DRAFT' as const,
+  clientName: 'Maya Chen', clientEmail: 'maya@example.com', eventName: 'Chen wedding', eventType: 'wedding' as const,
+  eventDate: '2027-06-12', eventTimeStart: '19:00', venueName: 'The Loft, Brooklyn', venueCity: 'Brooklyn', guestCount: 120,
+  // The quote now: VAT exempt, no deposit.
+  vatRate: 20, vatExempt: true, depositRequired: false, depositPercentage: 30,
+  includeProposalSummary: true, quoteOptions: options,
+});
+
+/** Edit the client's name, then Back → Save (the editor's save path). */
+const saveEdited = async (options: QuotePackageOption[]) => {
+  const onCreate = vi.fn();
+  render(<QuoteCreationWizard initialData={quote(options) as never} onClose={vi.fn()} onCreate={onCreate} />);
+  await screen.findByText('Editing', undefined, { timeout: 10_000 });
+  fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
+  act(() => {
+    handleBackFromStack();
+  });
+  const sheet = (await screen.findByText('Save your changes?')).closest('[role="dialog"]') as HTMLElement;
+  fireEvent.click(within(sheet).getByRole('button', { name: /^save/i }));
+  return onCreate;
+};
+
+describe('quote options follow the quote’s tax and deposit (Codex delta 12-17 B2)', () => {
+  it('an option priced with tax and a deposit is saved without them on a VAT-exempt quote with no deposit', async () => {
+    const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 2500)]);
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = (onCreate.mock.calls[0][0] as { quoteOptions: QuotePackageOption[] }).quoteOptions;
+    expect(saved.map((o) => [o.vatRate, o.vatAmount, o.totalWithVat, o.depositPercentage, o.depositAmount])).toEqual([
+      [0, 0, 2000, 0, 0],
+      [0, 0, 2500, 0, 0],
+    ]);
+    // Its own words stay.
+    expect(saved[1]).toMatchObject({ id: 'opt-2', name: 'opt-2 lineup', lineupLabel: '5 Musicians', grossFee: 2500 });
+  }, 20_000);
+});
+
+describe('an option with no price is not saved (Codex delta 12-17 B1)', () => {
+  it('Save stops and names the option', async () => {
+    const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 0)]);
+    expect(await screen.findByText('Option B has no price. Enter its fee to save.')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onCreate).not.toHaveBeenCalled();
+  }, 20_000);
+});
