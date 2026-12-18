@@ -623,6 +623,46 @@ async function sentQuote({ choosable = true } = {}) {
       `9 r8 (#6): options without choices at another tax rate, or taxed with no rate on the page: "stale", nothing kept (${fr.e || (fr.r?.rows[0]?.v?.stale ? 'stale' : fr.r?.rows[0]?.v?.status)}, ${gr.e || (gr.r?.rows[0]?.v?.stale ? 'stale' : gr.r?.rows[0]?.v?.status)})`);
   }
 
+  // Codex r9 #2: one offer (no options) behind its quote (a revised $5,060 saved, the new version not out), and a booked date with no fee.
+  {
+    const one = async () => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      const l = await link(h.Q);
+      return { ...h, T: l.token, version: l.version };
+    };
+    const a = await one();
+    await db.exec(`UPDATE quotes SET subtotal = 4600, net_amount = 4600, vat_amount = 460, total = 5060, deposit_amount = 1518 WHERE id = '${a.Q}';
+                   UPDATE events SET status = 'confirmed' , currency = 'USD' WHERE id = '${a.E}'`);
+    const ar = await accept(a.T, a.version, null);
+    const b = await one();
+    await db.exec(`UPDATE events SET status = 'confirmed', fee = NULL, currency = 'USD' WHERE id = '${b.E}'`);
+    const br = await accept(b.T, b.version, null);
+    ok(ar.r?.rows[0]?.v?.stale === true && (await quoteRow(a.Q)).status !== 'accepted' && br.code === 'BWQ01' && (await link(b.Q)).status !== 'accepted',
+      `9 r9 (#2): one offer behind its quote: "stale"; a booked date with no fee: BWQ01; nothing kept (${ar.e || (ar.r?.rows[0]?.v?.stale ? 'stale' : ar.r?.rows[0]?.v?.status)}, ${br.code || br.e || br.r?.rows[0]?.v?.status})`);
+  }
+  // Codex r9 #4: a $30 offer at 0.01% while the quote keeps 0.012%: both taxes $0.00 (183's trigger agrees), the rates differ.
+  // The same page at the quote's own 0.012% is accepted (a missing key is not read as 0%).
+  {
+    const tiny = async (pageRate) => {
+      const h = await held({ src: true });
+      await db.exec(`UPDATE quotes SET base_fee = 20, travel_fee = 10, vat_rate = 0.012 WHERE id = '${h.Q}'`);
+      const sn = JSON.parse(snapOf(false));
+      Object.assign(sn, { items: [{ label: 'MAIN BAND', detail: '5 Musicians', amount: 30 }], subtotal: 30, net: 30, vat: 0, total: 30,
+        totalLabel: '$30.00', deposit: { percent: 30, amount: 9 }, vatRate: pageRate });
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      const l = await link(h.Q);
+      return { ...h, r: await accept(l.token, l.version, null), row: await quoteRow(h.Q) };
+    };
+    const off = await tiny(0.01);
+    const same = await tiny(0.012);
+    ok(Number(off.row.vat_amount) === 0 && Number(off.row.total) === 30 && off.r.r?.rows[0]?.v?.stale === true && off.row.status !== 'accepted'
+       && same.r.r?.rows[0]?.v?.status === 'accepted',
+      `9 r9 (#4): the rates differ though both taxes are $0.00: "stale"; the same rate: accepted (${off.row.vat_amount}/${off.row.total}, ${off.r.e || (off.r.r?.rows[0]?.v?.stale ? 'stale' : off.r.r?.rows[0]?.v?.status)}, ${same.r.e || (same.r.r?.rows[0]?.v?.stale ? 'stale' : same.r.r?.rows[0]?.v?.status)})`);
+  }
+
   // Codex r8 #5: an accepted quote shared again as one offer (no options): its yes on a date booked in another currency is refused too.
   {
     const one = async (eventCurrency) => {

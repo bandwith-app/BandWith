@@ -10,7 +10,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ publish: vi.fn(), publishLink: vi.fn(), email: vi.fn(), open: vi.fn(), state: vi.fn(), paid: vi.fn(), markSent: vi.fn(), undo: vi.fn() }));
+const mocks = vi.hoisted(() => ({ publish: vi.fn(), publishLink: vi.fn(), email: vi.fn(), open: vi.fn(), state: vi.fn(), paid: vi.fn(), markSent: vi.fn(), undo: vi.fn(), fee: { v: 2000 } }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: mocks.open }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
@@ -21,7 +21,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
   getQuoteLinkState: mocks.state,
   getBalanceGig: vi.fn(async () => ({
-    data: { id: 'evt-1', status: 'confirmed', currency: 'USD', event_date: '2099-06-12', fee: 2000, deposit_amount: null, deposit_paid: false, payment_status: 'pending' },
+    data: { id: 'evt-1', status: 'confirmed', currency: 'USD', event_date: '2099-06-12', fee: mocks.fee.v, deposit_amount: null, deposit_paid: false, payment_status: 'pending' },
     error: null,
   })),
   publishQuoteLink: mocks.publishLink,
@@ -49,7 +49,8 @@ const link = {
 };
 
 beforeEach(() => {
-  for (const m of Object.values(mocks)) m.mockReset();
+  for (const m of Object.values(mocks)) if (typeof m === 'function') m.mockReset();
+  mocks.fee.v = 2000;
   mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
 });
 afterEach(() => cleanup());
@@ -139,7 +140,7 @@ describe('Final balance for a package with an option that has no price', () => {
       'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
     );
     expect(mocks.publish).toHaveBeenCalledTimes(1);
-    expect(mocks.publish.mock.calls[0][2]).toEqual({ version: 1, accepted_version: null, status: 'sent', token: link.token, balance_version: 0, paid: false });
+    expect(mocks.publish.mock.calls[0][2]).toEqual({ version: 1, accepted_version: null, status: 'sent', token: link.token, balance_version: 0, paid: false, basis: 'quote' });
     await new Promise((r) => setTimeout(r, 50));
     expect(writeText).not.toHaveBeenCalled();
   });
@@ -158,10 +159,29 @@ describe('Final balance for a package with an option that has no price', () => {
     fireEvent.click(copy);
     await waitFor(() => expect(mocks.markSent).toHaveBeenCalled());
     expect(mocks.publish.mock.calls[0][3]).toEqual({ kind: 'sent', channel: 'copy', pending: true });
+    // Codex r9 #1: the agreed total, on the quote's basis (the server never takes the gig's fee unasked).
+    expect(mocks.publish.mock.calls[0][2]).toMatchObject({ token: 'a'.repeat(64), basis: 'quote' });
     expect(writeText.mock.calls[0][0]).toContain('b'.repeat(64));
     expect(writeText.mock.calls[0][0]).not.toContain('a'.repeat(64));
     expect(mocks.markSent.mock.calls).toEqual([['q-1', 'sent', 'copy', 3, false]]);
     expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  // Codex r9 #1: the gig's fee is asked only when picked, and the server is told so.
+  it('Use the gig fee: the publish says the gig is the basis', async () => {
+    mocks.fee.v = 1800;
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: false });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    fireEvent.click(await screen.findByRole('button', { name: /use the gig fee/i }));
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async (_: string) => {}) } });
+    fireEvent.click(copy);
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalled());
+    expect(mocks.publish.mock.calls[0][2]).toMatchObject({ basis: 'gig' });
+    expect(mocks.publish.mock.calls[0][1]).toMatchObject({ total: 1800 });
   });
 
   it('Copy: the clipboard refused it, so the send is put back (not recorded as sent)', async () => {

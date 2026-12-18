@@ -757,6 +757,8 @@ export interface BalanceExpect {
   token: string;
   balance_version: number;
   paid: boolean;
+  /** Codex r9 #1: the total the sheet asks from: the agreed quote's, or the gig's fee (only when picked). */
+  basis?: 'quote' | 'gig';
 }
 
 export const balanceExpectOf = (link: QuoteLinkRow): BalanceExpect => ({

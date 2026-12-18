@@ -89,6 +89,10 @@
 --   · #5 #6 bw_quote_link_respond: every acceptance without a choice is
 --         refused (BWQ01) on a booked date whose fee or currency is not the
 --         page's; a page with options but no choices compares the tax rate too.
+--   Codex r9 (12-18): the balance on the basis the admin picked (the gig's
+--   fee only when picked) and to the cent; every acceptance without a choice
+--   compared with the stored quote and the booked date; the effective tax
+--   rate compared whenever the page carries it.
 --   · #4  bw_event_confirm_as_gig records its quotes as it left them, and
 --         bw_event_unconfirm_gig's Undo does nothing when any of them was
 --         answered or changed since (a later phone acceptance stands).
@@ -305,7 +309,11 @@ BEGIN
       -- still be the quote's (VAT exempt or no deposit saved since, the new
       -- version not in yet): otherwise the page is behind, nothing written.
       -- (The live one, a draft, matched its quote on 12-17.)
-      IF jsonb_typeof(v_link.snapshot -> 'options') = 'array' AND EXISTS (
+      -- Codex r9 #2: every acceptance without a choice (one offer too): the
+      -- page must still be the quote (a revised quote saved while its new
+      -- version was not out yet). Only what the page carries is compared (the
+      -- two open links on 12-18, both test bands, have no "total" or match).
+      IF v_link.snapshot ? 'total' AND EXISTS (
            SELECT 1 FROM public.quotes q
             WHERE q.id = v_link.quote_id
               AND (round(coalesce(q.total, 0), 2) <> round(coalesce(public.bw_quote_num(v_link.snapshot ->> 'total'), 0), 2)
@@ -321,12 +329,20 @@ BEGIN
                 OR (v_link.snapshot ? 'vat' AND round(coalesce(q.vat_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'vat'), 2))
                 OR (coalesce(q.deposit_required, true) AND nullif(v_link.snapshot #>> '{deposit,percent}', '') IS NOT NULL
                     AND round(coalesce(q.deposit_percentage, 0), 2) <> round(public.bw_quote_num(v_link.snapshot #>> '{deposit,percent}'), 2))
-                -- Codex r8 #6: and the tax rate (8.88% and 8.875% can give the
-                -- same tax). These pages, made before 245, carry no rate: a
-                -- taxed one goes out again (with its choices) before a yes.
-                OR (round(coalesce(q.vat_amount, 0), 2) <> 0
-                    AND (public.bw_quote_num(v_link.snapshot ->> 'vatRate') IS NULL
-                         OR round(coalesce(q.vat_rate, 0), 3) <> round(public.bw_quote_num(v_link.snapshot ->> 'vatRate'), 3))))) THEN
+                -- Codex r8 #6, r9 #4: and the effective tax rate (8.88% and 8.875%
+                -- can give the same tax; 0.01% and 0.012% both $0.00), when the
+                -- page carries it (the app does since r9). A page with options
+                -- made before 245 carries none: with a positive rate it goes
+                -- out again before a yes.
+                -- (bw_quote_num reads a missing value as 0: the key is checked.)
+                OR (nullif(trim(v_link.snapshot ->> 'vatRate'), '') IS NOT NULL
+                    AND CASE WHEN coalesce(q.vat_exempt, false) OR coalesce(q.reverse_charge, false) THEN 0
+                             ELSE round(coalesce(q.vat_rate, 0), 3) END
+                        <> round(public.bw_quote_num(v_link.snapshot ->> 'vatRate'), 3))
+                OR (jsonb_typeof(v_link.snapshot -> 'options') = 'array'
+                    AND nullif(trim(v_link.snapshot ->> 'vatRate'), '') IS NULL
+                    AND NOT coalesce(q.vat_exempt, false) AND NOT coalesce(q.reverse_charge, false)
+                    AND coalesce(q.vat_rate, 0) > 0))) THEN
         RETURN v_view || jsonb_build_object('stale', true);
       END IF;
       -- Codex r8 #5: any acceptance without a choice (an accepted quote
@@ -345,8 +361,10 @@ BEGIN
         RAISE EXCEPTION 'This date is already booked at other terms' USING ERRCODE = 'BWQ01';
       END IF;
       -- Codex r7 #2: nor against a date already booked (confirmed or played)
-      -- at another fee or currency, as for a chosen option (r4 #1).
-      IF jsonb_typeof(v_link.snapshot -> 'options') = 'array' AND EXISTS (
+      -- at another fee or currency, as for a chosen option (r4 #1); Codex r9
+      -- #2: for every acceptance without a choice (a booked date with no fee
+      -- or currency refuses too, as for a choice).
+      IF EXISTS (
            SELECT 1 FROM public.events e, public.quotes q
             WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND q.id = v_link.quote_id
               AND lower(coalesce(e.status, '')) IN ('confirmed', 'completed')
@@ -1298,15 +1316,19 @@ BEGIN
                 WHEN coalesce(v_e_dep, 0) > 0 THEN round(v_e_dep, 2) ELSE v_q_dep END;
   IF v_total IS NULL
      OR upper(coalesce(p_balance ->> 'currency', '')) IS DISTINCT FROM v_q_cur
-     -- the agreed total (the accepted page's too), or the gig's fee
-     OR NOT ((v_total = v_q_total
-              AND (v_link.status IS DISTINCT FROM 'accepted'
-                   OR public.bw_quote_num(v_link.accepted_snapshot ->> 'total') IS NULL
-                   OR round(public.bw_quote_num(v_link.accepted_snapshot ->> 'total'), 2) = v_q_total))
-             OR (coalesce(v_e_fee, 0) > 0 AND v_total = round(v_e_fee, 2)))
-     -- the deposit counted exactly when the gig has it as received
-     OR abs((v_received - v_other) - v_dep) > 0.01
-     OR round(coalesce(public.bw_quote_num(p_balance ->> 'amount'), -1), 2) <> round(greatest(v_total - (v_received - v_other) - v_other, 0), 2) THEN
+     -- Codex r9 #1: the total on the basis the admin picked: the agreed one
+     -- (the quote's, and the accepted page's too), or the gig's fee only when
+     -- "the gig's fee" was picked (p_expect.basis = 'gig').
+     OR NOT (CASE WHEN p_expect ->> 'basis' = 'gig'
+                 THEN coalesce(v_e_fee, 0) > 0 AND v_total = round(v_e_fee, 2)
+                 ELSE v_total = v_q_total
+                      AND (v_link.status IS DISTINCT FROM 'accepted'
+                           OR public.bw_quote_num(v_link.accepted_snapshot ->> 'total') IS NULL
+                           OR round(public.bw_quote_num(v_link.accepted_snapshot ->> 'total'), 2) = v_q_total) END)
+     -- Codex r9 #3: the deposit counted to the cent as the gig has it, and the
+     -- amount worked out from the locked rows, never from the sheet's figures.
+     OR round(v_received - v_other, 2) <> v_dep
+     OR round(coalesce(public.bw_quote_num(p_balance ->> 'amount'), -1), 2) <> round(greatest(v_total - v_dep - v_other, 0), 2) THEN
     RAISE EXCEPTION 'BW_QUOTE_CHANGED: the balance does not match the quote, its deposit or its payments now' USING ERRCODE = 'P0001';
   END IF;
 

@@ -1471,6 +1471,29 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
     ok(/BW_QUOTE_CHANGED/.test(paid.e || '') && (await link(Q3)).balance == null && (await gig(E3)).payment_status === 'paid',
       `r8 (#3): a gig marked paid meanwhile: refused, still paid (${paid.e || 'sent'})`);
   }
+  // ── r9 (Codex 12-18): the total on the basis the admin picked, the deposit to the cent.
+  {
+    // #1: the gig still says the old $1,000; the quote was revised to $1,200. A balance on the quote's basis at $1,000 is refused;
+    // the gig's fee is used only when the admin picked it.
+    const { Q, E } = await priced({ accepted: true });
+    await db.exec(`UPDATE events SET fee = 1000 WHERE id = '${E}'`);
+    const x = JSON.parse(await expectOf(Q));
+    await db.exec(`UPDATE quotes SET total = 1200 WHERE id = '${Q}'`);
+    const quoteBasis = await send(Q, bal({}), JSON.stringify(x), copySend);
+    const nothing = (await link(Q)).balance == null && (await requested(Q)) === 0;
+    const gigBasis = await send(Q, bal({}), JSON.stringify({ ...x, basis: 'gig' }), copySend);
+    ok(/BW_QUOTE_CHANGED/.test(quoteBasis.e || '') && nothing && !gigBasis.e && (await link(Q)).balance?.amount === 1000,
+      `r9 (#1): the gig's old fee only when picked: refused on the quote's basis, sent on the gig's (${quoteBasis.e ? 'refused' : 'sent'}, ${gigBasis.e || 'sent'})`);
+  }
+  {
+    // #3: the deposit counted a cent off ($300.01 for $300) would ask $699.99: refused.
+    const { Q, E } = await priced({ accepted: true });
+    await db.exec(`UPDATE events SET deposit_paid = true, deposit_amount = 300, payment_status = 'partial' WHERE id = '${E}'`);
+    const x = await expectOf(Q);
+    const cent = await send(Q, bal({ deposit: 300.01 }), x, copySend);
+    ok(/BW_QUOTE_CHANGED/.test(cent.e || '') && (await link(Q)).balance == null,
+      `r9 (#3): a deposit a cent off is refused (${cent.e ? 'refused' : 'sent'})`);
+  }
 }
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');

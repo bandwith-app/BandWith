@@ -361,7 +361,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const publishAndRecord = async (channel: QuoteChannel, pending: boolean | null = null): Promise<{ token: string; version: number; pending: boolean } | null> => {
     if (!link || (await linkMoved())) return null;
     const kind = plan.mode === 'remind' ? 'reminded' : 'sent';
-    const pub = await publishQuoteBalance(quoteId, await numberedBalance(), balanceExpectOf(link), { kind, channel, pending });
+    const pub = await publishQuoteBalance(
+      quoteId,
+      await numberedBalance(),
+      { ...balanceExpectOf(link), basis: basis === 'gig' && gigFee != null ? 'gig' : 'quote' },
+      { kind, channel, pending },
+    );
     if (pub.error || !pub.data) {
       if (isQuoteChangedError(pub.error)) quoteMoved();
       else say(t('The client page could not be updated. Try again.'), 'error');
