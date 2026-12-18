@@ -23,6 +23,7 @@ import {
   listBandFiles,
   renameBandFile,
   uploadBandFile,
+  withDeviceChanges,
   type BandFile,
 } from '@/lib/services/bandFiles';
 
@@ -43,7 +44,16 @@ export const BandFilesPage: React.FC = () => {
   return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
 };
 
+// One screen per band and user: a list read or upload still answering for
+// the band left behind lands on a screen that is gone (re-review 11).
 export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand }) => {
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const selected = useOptionalBand()?.selectedBand?.id ?? null;
+  const bandId = forBand ?? selected;
+  return <BandFilesScreen key={`${bandId ?? ''}:${userId ?? ''}`} bandId={forBand} />;
+};
+
+const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const band = useOptionalBand();
@@ -62,13 +72,55 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
   const [deleting, setDeleting] = useState<BandFile | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  // Which band's list is on screen: a refresh of it that fails (going
+  // offline) keeps it, as the cached list may miss files just added
+  // (re-review 10); a first load or another band takes the cached list.
+  const shown = useRef<string | null>(null);
+  // Only the newest list read lands (re-review 13/14): an older one, or one
+  // asked before a file was added, would take away what is on screen.
+  const reads = useRef(0);
+  // What this screen added, renamed and deleted, in order: replayed onto
+  // any list answer asked before it (re-review 17/18/19).
+  const changes = useRef<Array<(list: BandFile[]) => BandFile[]>>([]);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const readList = useCallback(async () => {
+    // A read made stale by a file added meanwhile (maybe from a screen
+    // closed before) is asked again, so the screen never stays blank; the
+    // third answer lands anyway. A newer read here, or this screen closing,
+    // ends it (re-review 15).
+    // An answer that lands gets this screen's changes made while it was
+    // asked (the third may be stale and miss them).
+    const since = changes.current.length;
+    for (let tries = 1; bandId && alive.current; tries++) {
+      const n = ++reads.current;
+      const r = await listBandFiles(bandId, userId);
+      if (n !== reads.current || !alive.current) return null;
+      if (!r.stale || tries >= 3) {
+        const later = changes.current.slice(since);
+        return later.length ? { ...r, files: later.reduce((list, change) => change(list), r.files) } : r;
+      }
+    }
+    return null;
+  }, [bandId, userId]);
   const load = useCallback(async () => {
     if (!bandId) return;
-    const r = await listBandFiles(bandId, userId);
-    setFiles(r.files);
+    const key = `${bandId}:${userId ?? ''}`;
+    const r = await readList();
+    if (!r) return;
+    if (!r.error || shown.current !== key) setFiles(r.files);
+    // A failed refresh keeps the list on screen, with what this device
+    // changed since (an upload from a screen closed before; re-review 23).
+    else setFiles((x) => withDeviceChanges(bandId, userId, x));
+    shown.current = key;
     setCached(!!r.error);
     setLoaded(true);
-  }, [bandId, userId]);
+  }, [bandId, userId, readList]);
   useEffect(() => {
     void load();
   }, [load, online]);
@@ -80,18 +132,48 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
   }, []);
 
   const pick = async (list: FileList | null) => {
-    if (!list?.length || !bandId || !userId) return;
+    // Adding waits for the first list read: its failing answer would
+    // otherwise replace a file just added (re-review 12).
+    if (!list?.length || !bandId || !userId || !loaded) return;
     setError(null);
     setBusy(true);
+    // Every file's problem stays on screen, not only the last one's (re-review 7).
+    const problems: string[] = [];
+    let reread = false;
     for (const f of Array.from(list)) {
       const problem = bandFileProblem(f, t);
       if (problem) {
-        setError(`${f.name}: ${problem}`);
+        problems.push(`${f.name}: ${problem}`);
+        setError(problems.join(' '));
         continue;
       }
       const r = await uploadBandFile(bandId, f, userId);
-      if (r.error || !r.file) setError(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
-      else setFiles((x) => [r.file!, ...x]);
+      if (r.unconfirmed) {
+        // Its row may have saved: read the list again rather than invite a second copy.
+        reread = true;
+        problems.push(t('We couldn’t confirm {name} was added. Check the list before adding it again.', { name: f.name }));
+      } else if (r.error || !r.file) problems.push(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
+      else {
+        // Listed once, even if a refresh already shows it (re-review 14).
+        // Reads asked before it landed come back stale and are asked again
+        // (re-review 16).
+        // A row a refresh already shows stays as shown (another admin may
+        // have renamed it; re-review 17).
+        const added = r.file;
+        const add = (list: BandFile[]) => (list.some((f) => f.id === added.id) ? list : [added, ...list]);
+        changes.current.push(add);
+        setFiles(add);
+      }
+      if (problems.length) setError(problems.join(' '));
+    }
+    if (reread) {
+      // Only a list the server answered replaces the one on screen; the
+      // cached one is older than the files just added.
+      const r = await readList();
+      if (r?.error === null) {
+        setFiles(r.files);
+        setCached(false);
+      } else if (r) setFiles((x) => withDeviceChanges(bandId, userId, x)); // re-review 24
     }
     setBusy(false);
     if (input.current) input.current.value = '';
@@ -106,23 +188,33 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
   const saveName = async () => {
     if (!renaming) return;
     setBusy(true);
-    const r = await renameBandFile(renaming.id, newName);
+    const r = await renameBandFile(renaming.id, newName, bandId ? { bandId, userId } : undefined);
     setBusy(false);
     if (r.error) {
       setError(t('The new name wasn’t saved. Check your connection and try again.'));
       return;
     }
-    setFiles((x) => x.map((f) => (f.id === renaming.id ? { ...f, name: newName.trim() } : f)));
+    const id = renaming.id;
+    const name = newName.trim();
+    const rename = (list: BandFile[]) => list.map((f) => (f.id === id ? { ...f, name } : f));
+    changes.current.push(rename);
+    setFiles(rename);
     setRenaming(null);
   };
 
   const remove = async () => {
     if (!deleting) return;
     setBusy(true);
-    const r = await deleteBandFile(deleting);
+    const r = await deleteBandFile(deleting, userId);
     setBusy(false);
     if (r.error) setError(t('{name} wasn’t deleted. Check your connection and try again.', { name: deleting.name }));
-    else setFiles((x) => x.filter((f) => f.id !== deleting.id));
+    else {
+      // Gone here for good: no later answer brings it back (re-review 18).
+      const id = deleting.id;
+      const drop = (list: BandFile[]) => list.filter((f) => f.id !== id);
+      changes.current.push(drop);
+      setFiles(drop);
+    }
     setDeleting(null);
   };
 
@@ -152,7 +244,7 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
         {isAdmin && (
           <div className="flex flex-col gap-2">
             <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
-            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy} loading={busy && !renaming && !deleting}>
+            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
               {t('Add files')}
             </PillButton>
           </div>

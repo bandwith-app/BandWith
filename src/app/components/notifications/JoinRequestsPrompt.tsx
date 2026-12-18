@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -15,7 +15,8 @@ import { useT } from '@/lib/i18n';
  * again. Same floating card as PendingInvitesPrompt.
  */
 export interface JoinRequestCard {
-  notificationId: string;
+  /** The inbox card that announced it, if this admin has one. */
+  notificationId: string | null;
   requestId: string;
   name: string;
   email: string;
@@ -30,39 +31,110 @@ interface JoinRequestsPromptProps {
   hidden?: boolean;
 }
 
-/** My unread join-request cards whose request is still waiting. */
-export async function loadJoinRequestCards(userId: string): Promise<JoinRequestCard[]> {
-  const { data } = await supabase
-    .from('notifications')
-    .select('id, data')
-    .eq('user_id', userId)
-    .eq('type', 'system')
-    .eq('read', false)
-    .eq('data->>kind', 'join_request')
-    .order('created_at', { ascending: true })
-    .limit(20);
-  const rows = (data ?? []) as Array<{ id: string; data: Record<string, string> | null }>;
-  const cards = rows
-    .map((r) => ({
-      notificationId: r.id,
-      requestId: r.data?.request_id ?? '',
-      name: r.data?.name ?? '',
-      email: r.data?.email ?? '',
-      bandName: r.data?.band_name ?? '',
-    }))
-    .filter((c) => c.requestId);
-  if (!cards.length) return [];
-  const { data: open } = await supabase
+type OpenRequest = { id: string; band_id: string; accepted_email: string | null; expires_at: string | null; created_at: string };
+type RequestNote = { id: string; read: boolean | null; data: Record<string, string> | null };
+
+/**
+ * Every request still waiting in a band I administer (Codex 12-17 M8: read
+ * from band_join_requests, whose RLS shows them to the band's active admins,
+ * so marking the inbox read or a handover never hides one). My own requests
+ * are not mine to answer. Its inbox card, read or not, gives the name; an
+ * unread card puts it first. A failed lookup throws (the list stays).
+ *
+ * Re-review 12-17: expired rows are left out by the server, before the
+ * page limit, so they can't fill it; `skip` (put off or gone this session)
+ * pages on to the next ones. A request whose band has no name to show
+ * (band lookup failed, no inbox card) is not offered until it has one:
+ * Approve must say which band. Re-review 3/4: a page with nothing to offer
+ * is looked past (keyset on created_at, id, for this load only, so the
+ * unnamed ones come back once the lookup works) until one has or the
+ * requests end; nothing named at all throws (the list stays).
+ */
+export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
+  let after: Cursor | null = null;
+  let failure: unknown = null;
+  for (;;) {
+    const page = await loadJoinRequestPage(userId, skip, after);
+    if (page.cards.length) return page.cards;
+    failure = page.bandsError ?? failure;
+    if (!page.last) break;
+    after = page.last;
+  }
+  if (failure) throw failure;
+  return [];
+}
+
+const PAGE = 20;
+type Cursor = { created_at: string; id: string };
+
+/** One page: its cards (named only), where a full page ends (null: no more), and a failed band lookup. */
+async function loadJoinRequestPage(
+  userId: string,
+  skip: string[],
+  after: Cursor | null,
+): Promise<{ cards: JoinRequestCard[]; last: Cursor | null; bandsError: unknown }> {
+  let q = supabase
     .from('band_join_requests')
-    .select('id, status, expires_at')
-    .in('id', cards.map((c) => c.requestId));
+    .select('id, band_id, accepted_email, expires_at, created_at')
+    .eq('status', 'pending')
+    .neq('user_id', userId);
+  // Not expired, and (past a page) after the cursor: one or=() so both hold.
+  const live = `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
+  const at = after ? JSON.stringify(after.created_at) : '';
+  q = after
+    ? q.or(`and(or(${live}),or(created_at.gt.${at},and(created_at.eq.${at},id.gt.${JSON.stringify(after.id)})))`)
+    : q.or(live);
+  if (skip.length) q = q.not('id', 'in', `(${skip.join(',')})`);
+  const { data, error } = await q.order('created_at', { ascending: true }).order('id', { ascending: true }).limit(PAGE);
+  if (error) throw error;
+  const read = (data ?? []) as OpenRequest[];
+  const end = read[read.length - 1];
+  const last = read.length === PAGE && end ? { created_at: end.created_at, id: end.id } : null;
   const now = Date.now();
-  const waiting = new Set(
-    ((open ?? []) as Array<{ id: string; status: string; expires_at: string | null }>)
-      .filter((r) => r.status === 'pending' && (!r.expires_at || new Date(r.expires_at).getTime() > now))
-      .map((r) => r.id),
-  );
-  return cards.filter((c) => waiting.has(c.requestId));
+  const open = read.filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
+  if (!open.length) return { cards: [], last, bandsError: null };
+
+  const [notes, bands] = await Promise.all([
+    supabase
+      .from('notifications')
+      .select('id, read, data')
+      .eq('user_id', userId)
+      .eq('type', 'system')
+      .eq('data->>kind', 'join_request')
+      .in('data->>request_id', open.map((r) => r.id)),
+    supabase.from('bands').select('id, name').in('id', [...new Set(open.map((r) => r.band_id))]),
+  ]);
+  const noteOf = new Map<string, RequestNote>();
+  for (const n of (notes.data ?? []) as RequestNote[]) {
+    const id = n.data?.request_id;
+    // The unread one wins when an admin has two cards for one request.
+    if (id && (!noteOf.has(id) || !n.read)) noteOf.set(id, n);
+  }
+  const bandName = new Map(((bands.data ?? []) as Array<{ id: string; name: string | null }>).map((b) => [b.id, b.name ?? '']));
+
+  const all = open.map((r) => {
+    const n = noteOf.get(r.id);
+    const email = n?.data?.email || r.accepted_email || '';
+    return {
+      unread: !!n && !n.read,
+      card: {
+        notificationId: n?.id ?? null,
+        requestId: r.id,
+        name: n?.data?.name || email,
+        email,
+        bandName: n?.data?.band_name || bandName.get(r.band_id) || '',
+      },
+    };
+  });
+  // Re-review 2: the named ones still come; an unnamed one waits for a
+  // load whose band lookup works (it is never skipped).
+  const cards = all.filter((c) => c.card.bandName);
+  // Stable: oldest first within unread, then within the rest.
+  return {
+    cards: [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card),
+    last,
+    bandsError: bands.error ?? null,
+  };
 }
 
 export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinRequestsPromptProps) {
@@ -72,9 +144,19 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
   const [busy, setBusy] = useState<'approve' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Put off or gone this session: the next load pages past them.
+  const skip = useRef<string[]>([]);
+  // Re-review 3: only the newest load lands, and never with a card taken
+  // away while it was on its way.
+  const generation = useRef(0);
   const load = useCallback(() => {
     if (!userId) return;
-    void loadJoinRequestCards(userId).then(setCards).catch(() => {});
+    const mine = ++generation.current;
+    void loadJoinRequestCards(userId, skip.current)
+      .then((list) => {
+        if (mine === generation.current) setCards(list.filter((c) => !skip.current.includes(c.requestId)));
+      })
+      .catch(() => {});
   }, [userId]);
 
   useEffect(() => {
@@ -90,6 +172,14 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
 
   const current = cards.find((c) => !later.includes(c.requestId));
 
+  /** This request is done for the session; the last one shown loads the next ones. */
+  const putAway = (requestId: string, remove: boolean) => {
+    skip.current = [...new Set([...skip.current, requestId])];
+    if (remove) setCards((list) => list.filter((c) => c.requestId !== requestId));
+    else setLater((l) => [...l, requestId]);
+    if (!cards.some((c) => c.requestId !== requestId && !later.includes(c.requestId))) load();
+  };
+
   const decide = async (approve: boolean) => {
     if (!current || busy) return;
     setBusy(approve ? 'approve' : 'decline');
@@ -102,11 +192,11 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
           : t('Request from {name} declined', { name: current.name }),
         approve ? 'success' : 'info',
       );
-      setCards((list) => list.filter((c) => c.requestId !== current.requestId));
+      putAway(current.requestId, true);
       onDecided?.(approve);
     } catch (e) {
       if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found')) {
-        setCards((list) => list.filter((c) => c.requestId !== current.requestId));
+        putAway(current.requestId, true);
         onToast?.(e.message, 'info');
       } else {
         setError(e instanceof InviteError ? e.message : t('We couldn’t answer the request. Try again.'));
@@ -146,7 +236,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
               variant="ghost"
               size="sm"
               icon={<X />}
-              onClick={() => setLater((l) => [...l, current.requestId])}
+              onClick={() => putAway(current.requestId, false)}
               className="text-sheet-foreground -mr-1 -mt-1"
             />
           </div>

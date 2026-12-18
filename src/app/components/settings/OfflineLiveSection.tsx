@@ -125,6 +125,8 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
   const [kept, setKept] = useState<{ count: number; bytes: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // "Delete all" said something stayed (a setlist or a file): told, and it can be tried again.
+  const [notAllGone, setNotAllGone] = useState(false);
 
   const alive = useAlive();
   const load = useCallback(async () => {
@@ -148,7 +150,11 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
   const deleteAll = async () => {
     if (!userId) return;
     setDeleting(true);
-    await deleteAllPacks(userId).catch(() => undefined);
+    const ok = await deleteAllPacks(userId).then(
+      () => true,
+      () => false,
+    );
+    setNotAllGone(!ok);
     setDeleting(false);
     setConfirming(false);
     void load();
@@ -210,9 +216,14 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
           <Tile>
             <Trash2 />
           </Tile>
-          <Text title={t('Space used')} hint={kept ? space : undefined} />
+          <Text title={t('Space used')} hint={kept && !notAllGone ? space : undefined} />
         </div>
-        {kept && kept.count > 0 &&
+        {notAllGone && (
+          <p role="alert" className="bw-body-sm text-destructive">
+            {t('Some offline files could not be deleted. Try again.')}
+          </p>
+        )}
+        {kept && (kept.count > 0 || notAllGone) &&
           (confirming ? (
             <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all offline setlists?')}>
               <p className="bw-body-md">{t('Delete all offline setlists?')}</p>
