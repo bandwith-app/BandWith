@@ -63,45 +63,65 @@ export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (
 // Per user and band: sign-out and leaving the band clear it with the rest (offline/storage).
 const listKey = (userId: string | null | undefined, bandId: string) => getCacheKey(userId, bandId, 'band_files');
 
-// Re-review 13/14/18/19: every list read (from any screen) and every file
-// added, renamed or deleted starts a new generation for the band; a read answering after a
-// newer one began is stale: it leaves the device's copy alone.
-const listGenerations = new Map<string, number>();
-const nextListGeneration = (bandId: string) => {
-  const key = bandId;
-  const n = (listGenerations.get(key) ?? 0) + 1;
-  listGenerations.set(key, n);
-  return () => listGenerations.get(key) !== n;
+// Re-review 13/14/18/19/21: every list read (from any screen) and every
+// file added, renamed or deleted starts a new generation for the band; a
+// read answering after a newer one began is stale: it leaves the device's
+// copy alone, and carries the changes made on this device while it was
+// asked (kept only while a read is out).
+type ListChange = (list: BandFile[]) => BandFile[];
+const bandLists = new Map<string, { generation: number; reading: number; changes: Array<{ at: number; change: ListChange }> }>();
+const listState = (bandId: string) => {
+  let state = bandLists.get(bandId);
+  if (!state) bandLists.set(bandId, (state = { generation: 0, reading: 0, changes: [] }));
+  return state;
+};
+const noteListChange = (bandId: string, change: ListChange) => {
+  const state = listState(bandId);
+  state.generation++;
+  if (state.reading) state.changes.push({ at: state.generation, change });
 };
 
 /**
  * The band's files, newest first. Offline (or when the server can't be
  * reached) the last list seen on this device, marked `cached`. `stale`: a
- * newer read began, or a file was added, before this one answered.
+ * newer read began, or a file was added, renamed or deleted, before this
+ * one answered; those changes are applied to its files.
  */
 export async function listBandFiles(
   bandId: string,
   userId?: string | null,
 ): Promise<{ files: BandFile[]; cached: boolean; error: string | null; stale?: true }> {
-  const superseded = nextListGeneration(bandId);
-  const { data, error, count } = await supabase
-    .from('band_files')
-    .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
-    .eq('band_id', bandId)
-    .order('created_at', { ascending: false });
+  const state = listState(bandId);
+  const began = ++state.generation;
+  state.reading++;
+  let answer: { data: unknown; error: { message: string } | null; count: number | null };
+  try {
+    answer = await supabase
+      .from('band_files')
+      .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
+      .eq('band_id', bandId)
+      .order('created_at', { ascending: false });
+  } finally {
+    state.reading--;
+  }
+  const { data, error, count } = answer;
+  const stale = state.generation !== began;
+  const later = state.changes.filter((c) => c.at > began).map((c) => c.change);
+  if (!state.reading) state.changes = [];
+  const replay = (list: BandFile[]) => later.reduce((acc, change) => change(acc), list);
   // Re-review 8/9: only a list is an answer. An empty-body 502 has message
   // '', an empty 404 no data and no error, a 404 with [] in it arrives as
   // [] with no count: all errors, never cached. An empty list counts only
   // when the server counted 0.
   if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
     const files = data as BandFile[];
-    if (superseded()) return { files, cached: false, error: null, stale: true };
+    if (stale) return { files: replay(files), cached: false, error: null, stale: true };
     if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
   const r = { files: kept ?? [], cached: !!kept, error: error?.message || 'error' };
-  return superseded() ? { ...r, stale: true } : r;
+  return stale ? { ...r, files: replay(r.files), stale: true } : r;
 }
 
 /** Admin: put the file in the band's folder, then its row. A failed row takes the file back out. */
@@ -132,7 +152,7 @@ export async function uploadBandFile(
       // goes with the band.
       const found = await findRow(path);
       if (found) {
-        nextListGeneration(bandId);
+        noteListChange(bandId, (list) => (list.some((f) => f.id === found.id) ? list : [found, ...list]));
         return { file: found, error: null };
       }
       // Re-review 6: not known either way: the screen says so and reads the
@@ -147,8 +167,9 @@ export async function uploadBandFile(
     await removeStored(path);
     return { file: null, error: error?.message || 'not saved' };
   }
-  nextListGeneration(bandId);
-  return { file: data as BandFile, error: null };
+  const row = data as BandFile;
+  noteListChange(bandId, (list) => (list.some((f) => f.id === row.id) ? list : [row, ...list]));
+  return { file: row, error: null };
 }
 
 /** Admin: a new name (the file stays where it is). With `bandId`, reads asked before it come back stale (re-review 19). */
@@ -158,7 +179,7 @@ export async function renameBandFile(fileId: string, name: string, bandId?: stri
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
   if (error) return { error: error.message || 'error' }; // an empty-body 502 has no words (re-review 20)
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
-  if (bandId) nextListGeneration(bandId);
+  if (bandId) noteListChange(bandId, (list) => list.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
   return { error: null };
 }
 
@@ -238,7 +259,7 @@ export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band
   if (error) return { error: error.message || 'error' };
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
   // Reads asked before it may still list it (re-review 18).
-  if (file.band_id) nextListGeneration(file.band_id);
+  if (file.band_id) noteListChange(file.band_id, (list) => list.filter((f) => f.id !== file.id));
   return { error: null };
 }
 

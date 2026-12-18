@@ -393,4 +393,24 @@ describe('band files service (D-20)', () => {
     db.rowDelete = { data: null, error: { message: '' } };
     expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeTruthy();
   });
+
+  // Codex re-review 21 (12-17): a stale answer carries the adds, renames and
+  // deletes made while it was asked, from any screen (one closed meanwhile).
+  it('list: a stale answer carries the changes made while it was asked', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b1', 'u1');
+    const up = await uploadBandFile('b1', new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' }), 'u1');
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeNull();
+    release();
+    const r = await older;
+    expect(r.stale).toBe(true);
+    expect(r.files.map((f) => f.name)).toEqual(['Stage plot.pdf', 'W-9 (2026).pdf']);
+    expect(r.files[0].id).toBe(up.file!.id);
+    db.listGate = new Promise<void>((res) => (release = res));
+    const again = listBandFiles('b1', 'u1');
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
+    release();
+    expect((await again).files.map((f) => f.id)).toEqual([]);
+  });
 });
