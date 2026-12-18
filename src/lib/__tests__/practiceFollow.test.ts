@@ -6,9 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline, playheadAt, withoutHolds } from '@/lib/playhead';
 import { followContext, followFrame } from '@/lib/followTempo';
-import { songTempo } from '@/lib/tempoMap';
-import { lyricsHash } from '@/lib/lineTiming';
-import { PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
+import { audioKey, songTempo } from '@/lib/tempoMap';
+import { lyricsHash, timingFromBars, validLineTiming } from '@/lib/lineTiming';
+import { normalizeLyrics } from '@/lib/songFormat';
+import { downbeatFor, PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt, timingForShown } from '@/lib/practiceFollow';
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_CHART as CHART, TEMPO_TEST_MAP } from '@/lib/demo/fixtures/tempoTestSong';
 import type { SongChart } from '@/lib/ireal';
 
@@ -154,5 +155,40 @@ describe('Codex 12-18: what Practice follows holds up', () => {
     const s = recordingPlayhead(null, { songId: 'x', bpm: 120, position: 4.5, playing: true }, NOW)!;
     expect(playheadAt(tl, s, NOW)).toMatchObject({ bar: 0, waiting: true });
     expect(playheadAt(withoutHolds(tl), s, NOW)).toMatchObject({ bar: 2, waiting: false });
+  });
+});
+
+describe('Codex 12-18 round 2', () => {
+  it('#1 playableChart: a chart whose meter or text the engine can’t read is left out too', () => {
+    const bad = (bar: object, top: object = {}) => ({ v: 1, source: 'ireal', title: 'x', ...top, sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'], ...bar }] }] }) as unknown as SongChart;
+    expect(playableChart(bad({ time: 3 }))).toBeNull();
+    expect(playableChart(bad({}, { time: 34 }))).toBeNull();
+    expect(playableChart(bad({ text: 7 }))).toBeNull();
+    expect(playableChart(bad({ time: '3/4' }))).not.toBeNull();
+  });
+
+  it('#3 bar 1 of a replaced recording is not the new one’s: with a tempo map of another file, from 0', () => {
+    const map = { v: 1, audio: audioKey('sb://song-files/old-take.m4a'), source: 'tap', segments: [{ at: 0, bpm: 120 }] };
+    expect(downbeatFor({ tempoMap: map, audio: 'sb://song-files/new-take.m4a', firstDownbeatMs: 5000 })).toBeNull();
+    expect(downbeatFor({ tempoMap: map, audio: 'sb://song-files/old-take.m4a', firstDownbeatMs: 5000 })).toBe(5000);
+    // No map to tell: bar 1 as saved.
+    expect(downbeatFor({ tempoMap: null, audio: 'sb://song-files/new-take.m4a', firstDownbeatMs: 5000 })).toBe(5000);
+  });
+
+  it('#4 lines synced on chords-over-words lyrics follow the reader’s merged lines', () => {
+    const raw = ['# Verse', 'C        G', 'Ferry lights across the water', 'F          C', 'Staten Island fading slow', '# Chorus', 'Am       F', 'Hold the rail and sing it'].join('\n');
+    const shown = normalizeLyrics(raw);
+    // Synced on the stored lyrics: each chord row then its sung line (bars 0, 0, 1, 1, 4, 4).
+    const timing = timingFromBars(raw, [0, 1, 0, 3, 0, 2], 4);
+    expect(validLineTiming(timing, raw)).not.toBeNull();
+    expect(validLineTiming(timing, shown)).toBeNull();
+    const mapped = timingForShown(timing, raw, shown);
+    const ok = validLineTiming(mapped, shown)!;
+    expect(ok).not.toBeNull();
+    // The sung lines keep their own starts (bars 0, 1, 4 → ticks 0, 4, 16).
+    expect(ok.at).toEqual([0, 4, 16]);
+    // Already right for what's shown, or not for these lyrics at all: as it was.
+    expect(timingForShown(timing, raw, raw)).toBe(timing);
+    expect(timingForShown({ v: 1, hash: 'nope', at: [0], mode: 'tap' }, raw, shown)).toEqual({ v: 1, hash: 'nope', at: [0], mode: 'tap' });
   });
 });

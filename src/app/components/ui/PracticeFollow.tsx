@@ -31,7 +31,7 @@ import { useT } from '@/lib/i18n';
 import type { LyricsDoc } from '@/lib/lyrics';
 import { songMeter } from '@/lib/meter';
 import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
-import { PRACTICE_CLIENT, playableChart, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
+import { downbeatFor, PRACTICE_CLIENT, playableChart, recordingPlayhead, songEndsAt, timingForShown } from '@/lib/practiceFollow';
 import { loadPracticeTiming, type PracticeTiming } from '@/lib/services/practiceTiming';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
@@ -96,8 +96,12 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     };
   }, [songId, audio, userId, timingKey]);
   const loaded = timing && timing.key === timingKey ? timing.t : null;
-  const downbeat = (loaded?.firstDownbeatMs ?? null) ?? ps?.firstDownbeatMs ?? null;
-  const lineTiming = loaded?.fresh ? loaded.lineTiming : ps?.lineTiming;
+  // Bar 1 as saved, unless it was set on a recording replaced since (its tempo map names another file).
+  const downbeat = downbeatFor({ tempoMap: loaded?.tempoMap, audio, firstDownbeatMs: (loaded?.firstDownbeatMs ?? null) ?? ps?.firstDownbeatMs ?? null });
+  // Synced on the lyrics as stored; the reader shows them merged (a chord row into its line).
+  const rawLyrics = doc?.lyrics ?? '';
+  const storedTiming = loaded?.fresh ? loaded.lineTiming : ps?.lineTiming;
+  const lineTiming = React.useMemo(() => timingForShown(storedTiming, rawLyrics, lyrics), [storedTiming, rawLyrics, lyrics]);
   const trackArrangement = loaded?.fresh ? loaded.trackArrangement : ps?.trackArrangement;
   // A stored chart with broken bars isn't followed (the lyrics are): it would throw while drawing.
   const chart = React.useMemo(() => playableChart(doc?.chart), [doc?.chart]);
@@ -205,13 +209,14 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     startClick(startAt);
   };
 
-  // Another song, the reader closed or opened without Practice (the mini player's Lyrics), or the
-  // recording starts playing: the tempo run stops.
+  // Another song, the reader closed or opened without Practice (the mini player's Lyrics): the tempo
+  // run stops. So it does when it isn't offered any more: the recording starts playing, or the
+  // follow is switched off for the app (follow_tempo) while it runs.
   const practising = !!ps;
   React.useEffect(() => stop, [songId, practising, stop]);
   React.useEffect(() => {
-    if (recording) stop();
-  }, [recording, stop]);
+    if (!tempoOffered) stop();
+  }, [tempoOffered, stop]);
   // The song's end: the click and the follow stop (a second after its last bar).
   const timeline = follow.ctx?.timeline ?? null;
   React.useEffect(() => {
@@ -226,12 +231,11 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const layers =
     typeof document === 'undefined' ? null : (
       <>
-        {practising && countState?.on && !recording && (
+        {tempoOffered && countState?.on && (
           <StageCountInOverlay key={countState.seq} state={countState} offset={0} title={doc?.title} accent={PRACTICE_ACCENT} canStop onStop={stop} big={opts.big} />
         )}
-        {practising &&
+        {tempoOffered &&
           clickState?.on &&
-          !recording &&
           // Over the reader (z 150), under the count-in (186); never takes a tap.
           createPortal(<StageClickFrame state={clickState} offset={0} accent={PRACTICE_ACCENT} zIndex={160} follow={clickFollow} />, document.body)}
       </>

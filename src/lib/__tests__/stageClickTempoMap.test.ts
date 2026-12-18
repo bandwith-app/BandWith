@@ -88,3 +88,24 @@ describe('A meter change at one BPM (Practice, Codex 12-18 #7)', () => {
     expect(clickBeatAt(click, 4_000, 0, f)).toMatchObject({ count: 2, downbeat: false });
   });
 });
+
+describe('The click and the timeline’s meters (Codex 12-18 round 2, #6)', () => {
+  it('4/4 → 6/8 at one BPM: the 6/8 bar is counted in its two dotted beats, its eighths are not beats', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'], time: '6/8' }, { chords: ['G'] }] }] };
+    // The song's own 4/4 (a time signature of its own: counted in beats, not ticks).
+    const tl = buildTimeline({ chart, bpm: 120, timeSignature: '4/4' })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    // Bar 2 (6/8) starts at 2 s: a dotted beat every half second, an eighth every 1/6 s.
+    expect(clickBeatAt(click, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true, onBeat: true });
+    expect(clickBeatAt(click, 2_170, 0, f)).toMatchObject({ count: 1, onBeat: false });
+    expect(clickBeatAt(click, 2_500, 0, f)).toMatchObject({ count: 2, onBeat: true });
+    expect(clickBeatAt(click, 3_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+
+  it('a click counted in 4 on a song that plays only 3/4 bars (an arrangement leaving out the 4/4 intro): the song’s bars', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '3/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 120 })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    expect(clickBeatAt(click, 1_500, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+});

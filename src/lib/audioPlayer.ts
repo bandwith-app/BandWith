@@ -163,6 +163,11 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   const a = element();
   const token = ++loadToken;
   a.pause();
+  // The file before goes now: if this one can't load, Play must not bring the old one back.
+  if (a.getAttribute('src')) {
+    a.removeAttribute('src');
+    a.load();
+  }
   dropCopy();
   set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
@@ -212,7 +217,8 @@ async function start(a: HTMLAudioElement, url: string, token: number): Promise<v
 
 export function togglePlay(): void {
   const a = audio;
-  if (!a || !state.track) return;
+  // A recording that couldn't load has nothing to play (the error says why).
+  if (!a || !state.track || state.status === 'error') return;
   if (a.paused) void a.play().catch(() => set({ status: 'paused' }));
   else a.pause();
 }

@@ -6,7 +6,7 @@
  *
  * Offline (no answer, or an error): the Live pack kept on this device for a
  * gig or rehearsal, for the same recording (its tempo map is checked against
- * the file again when used: tempoMapFor).
+ * the file again when used: tempoMapFor), the newest one that has it.
  */
 import { supabase } from '../supabase';
 import { listPacks } from '../livePackStore';
@@ -45,9 +45,11 @@ export async function loadPracticeTiming(args: { songId: string; audio: string |
   }
   if (!args.audio || !args.userId) return null;
   try {
-    for (const pack of await listPacks(args.userId)) {
-      const s = pack.songs?.find((x) => x.songId === args.songId && x.audio === args.audio && x.tempoMap);
-      if (s) return { tempoMap: s.tempoMap, firstDownbeatMs: downbeat(s.firstDownbeatMs), fresh: false };
+    // The newest pack with this song and this recording says how it is now (a map removed since: none).
+    const packs = [...(await listPacks(args.userId))].sort((a, b) => String(b.savedAt ?? '').localeCompare(String(a.savedAt ?? '')));
+    for (const pack of packs) {
+      const s = pack.songs?.find((x) => x.songId === args.songId && x.audio === args.audio);
+      if (s) return { tempoMap: s.tempoMap ?? null, firstDownbeatMs: downbeat(s.firstDownbeatMs), fresh: false };
     }
   } catch {
     // Nothing readable on the device.

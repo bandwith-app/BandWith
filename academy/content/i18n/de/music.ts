@@ -371,7 +371,7 @@ const music: AreaText = {
           type: "list",
           title: "Der Song läuft beim Üben mit",
           items: [
-            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme im Mini-Player läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, damit sie sichtbar bleiben, in allen drei Ansichten. Pause und weiter mit der Taste des Lesers; die Markierung geht mit der Aufnahme, auch wenn du sie im Mini-Player verschiebst oder den Song wechselst.",
+            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme im Mini-Player läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, damit sie sichtbar bleiben, in allen drei Ansichten. Pause und weiter mit der Taste des Lesers: Die Markierung geht mit der Aufnahme. Verschiebst du die Aufnahme im Mini-Player, wandert die Markierung mit (auf dem Telefon schließt du den Leser, um den Mini-Player zu erreichen, und tippst dann wieder auf **Üben**). Ein anderer Song im Player beendet sie.",
             "Der nächste Akkord wird kurz vor seinem Einsatz umrandet, wie in Live.",
             "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Du wirst eingezählt, dann folgt der Song seinem Tempo mit dem Beat-Licht am Bildschirmrand. **Stopp** beendet es.",
             "**Mitlaufende Markierung** unter dem Titel schaltet es aus und ein, dieselbe Wahl wie in Live. Ein Song ohne BPM kann nicht mitlaufen: Der Schalter sagt es. An die Band geht nichts.",

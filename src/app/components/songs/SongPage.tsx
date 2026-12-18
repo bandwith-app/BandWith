@@ -459,7 +459,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 <PillButton
                   variant="outline"
                   icon={playing ? <Pause className="w-[18px] h-[18px]" /> : current.audio_url ? <Play className="w-[18px] h-[18px]" /> : <ArrowUpRight className="w-[18px] h-[18px]" />}
-                  onClick={() => (isThisTrack ? togglePlay() : onPlay(current))}
+                  onClick={() => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current))}
                 >
                   {playing ? t('Pause') : current.audio_url ? t('Play the recording') : current.spotify_id ? t('Open in Spotify') : t('Open in YouTube')}
                 </PillButton>

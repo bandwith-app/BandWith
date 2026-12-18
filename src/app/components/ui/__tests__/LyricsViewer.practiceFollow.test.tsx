@@ -83,6 +83,8 @@ import { closeLyrics, openLyrics, type LyricsDoc } from '@/lib/lyrics';
 import { HIDE_HIGHLIGHT_KEY } from '@/app/components/dashboard/StageFollow';
 import { timingFromBars } from '@/lib/lineTiming';
 import { normalizeLyrics } from '@/lib/songFormat';
+import { audioKey } from '@/lib/tempoMap';
+import { __setAppFlagsForTest } from '@/lib/appFlags';
 import type { SongChart } from '@/lib/ireal';
 
 // 4/4 at 120, two bars a line (no timing), 24 s of recording: a line every 4 s. Verse 0, 4, 8, 12 s; Chorus 16, 20 s.
@@ -444,5 +446,46 @@ describe('Codex review 12-18: Practice holds up', () => {
     const i = Number(document.querySelector('[data-structure-section="0"] [data-follow-chord="now"]')!.getAttribute('data-chord'));
     expect(i).toBeGreaterThan(1);
     await waitFor(() => expect(tops[tops.length - 1]).toBe(100 + 80 + i * 150 - 600 / 3));
+  });
+});
+
+describe('Codex review 12-18, round 2', () => {
+  const beatLight = () => document.querySelector('body > div.pointer-events-none.fixed.inset-0');
+  afterEach(() => __setAppFlagsForTest({ follow_tempo: true }));
+
+  it('#3 bar 1 saved for the recording before (its tempo map names another file) is not used on the new one', async () => {
+    const old = { v: 1, audio: audioKey('https://example.com/old-take.mp3'), source: 'tap', segments: [{ at: 0, bpm: 120 }] };
+    timing.loadPracticeTiming.mockResolvedValue({ tempoMap: old, firstDownbeatMs: 5000, fresh: true });
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    // 4.5 s into the new file: the second line (from 4 s), not "before bar 1" (5 s on the old take).
+    playing(4.5);
+    // Once the timing has come (a moment after opening), still the second line.
+    await waitFor(() => expect(timing.loadPracticeTiming).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 300));
+    expect(litLine()).toBe('0:1');
+  });
+
+  it('#4 lines synced on chords-over-words lyrics are followed as tapped in the merged reader', async () => {
+    const raw = ['# Verse', 'C        G', 'Ferry lights across the water', 'F          C', 'Staten Island fading slow', 'Am       F', 'Every horn a little louder'].join('\n');
+    // As stored: chord row, line, chord row, line…; the second sung line from bar 2 (2 s), not bar 3.
+    timing.loadPracticeTiming.mockResolvedValue({ lineTiming: timingFromBars(raw, [0, 1, 0, 3, 0, 2], 4), fresh: true });
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { lyrics: raw })));
+    playing(2.3);
+    await waitFor(() => expect(litLine()).toBe('0:1'), { timeout: 1000 });
+  });
+
+  it('#7 the follow switched off by the band’s app settings mid-run: the BPM run and its beat light stop', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    await waitFor(() => expect(beatLight()).not.toBeNull());
+    act(() => __setAppFlagsForTest({ follow_tempo: false }));
+    await waitFor(() => expect(beatLight()).toBeNull());
+    expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull();
+    act(() => __setAppFlagsForTest({ follow_tempo: true }));
+    await new Promise((r) => setTimeout(r, 150));
+    expect(beatLight()).toBeNull();
   });
 });

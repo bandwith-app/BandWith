@@ -62,4 +62,21 @@ describe('loadPracticeTiming', () => {
     expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' })).toBeNull();
     expect(await loadPracticeTiming({ songId: 'song-1', audio: null, userId: 'me' })).toBeNull();
   });
+
+  it('offline: the newest pack with this recording decides, a tempo map removed since included (Codex round 2, #5)', async () => {
+    db.throws = true;
+    const OLD = { ...MAP, segments: [{ at: 0, bpm: 100 }] };
+    packs.listPacks.mockResolvedValue([
+      { savedAt: '2026-12-10T10:00:00Z', songs: [{ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', tempoMap: OLD, firstDownbeatMs: 5000 }] },
+      { savedAt: '2026-12-17T10:00:00Z', songs: [{ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', tempoMap: MAP, firstDownbeatMs: 1000 }] },
+      { savedAt: '2026-12-12T10:00:00Z', songs: [{ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', tempoMap: OLD, firstDownbeatMs: 5000 }] },
+    ]);
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' })).toEqual({ tempoMap: MAP, firstDownbeatMs: 1000, fresh: false });
+    // The newest pack has no map any more (removed): none, not an older one.
+    packs.listPacks.mockResolvedValue([
+      { savedAt: '2026-12-10T10:00:00Z', songs: [{ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', tempoMap: OLD, firstDownbeatMs: 5000 }] },
+      { savedAt: '2026-12-17T10:00:00Z', songs: [{ songId: 'song-1', audio: 'sb://song-files/ferry.m4a' }] },
+    ]);
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' })).toEqual({ tempoMap: null, firstDownbeatMs: null, fresh: false });
+  });
 });

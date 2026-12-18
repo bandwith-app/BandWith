@@ -16,8 +16,10 @@
  *
  * Pure: no React, no audio.
  */
-import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import { barStarts, buildTimeline, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import type { SongChart } from './ireal';
+import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
+import { audioKey, parseTempoMap } from './tempoMap';
 
 /** Who "sends" the Practice playhead (never sent anywhere: it stays on the device). */
 export const PRACTICE_CLIENT = 'practice';
@@ -94,12 +96,55 @@ export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
  * throw while the reader draws). Null otherwise: the lyrics are followed.
  */
 export function playableChart(chart: SongChart | null | undefined): SongChart | null {
-  if (!chart || !Array.isArray(chart.sections) || !chart.sections.length) return null;
+  if (!chart || !Array.isArray(chart.sections) || !chart.sections.length || !optional(chart.time, 'string')) return null;
   for (const sec of chart.sections) {
-    if (!sec || typeof sec !== 'object' || !Array.isArray(sec.bars)) return null;
-    for (const bar of sec.bars) if (!bar || typeof bar !== 'object' || !Array.isArray(bar.chords) || !bar.chords.every((c) => typeof c === 'string')) return null;
+    if (!sec || typeof sec !== 'object' || !Array.isArray(sec.bars) || !(sec.label === null || optional(sec.label, 'string'))) return null;
+    for (const bar of sec.bars) {
+      if (!bar || typeof bar !== 'object' || !Array.isArray(bar.chords) || !bar.chords.every((c) => typeof c === 'string')) return null;
+      if (!optional(bar.time, 'string') || !optional(bar.text, 'string')) return null;
+    }
+  }
+  // Whatever else the engine can't play out (it is the one that has to read it).
+  try {
+    buildTimeline({ chart, bpm: 120 });
+  } catch {
+    return null;
   }
   return chart;
+}
+
+const optional = (v: unknown, type: 'string') => v === undefined || typeof v === type;
+
+/**
+ * Bar 1 in the recording (songs.first_downbeat_ms), unless the song's tempo
+ * map says it was set on another file (the recording replaced since): then
+ * the new file is followed from its start.
+ */
+export function downbeatFor(song: { tempoMap?: unknown; audio?: string | null; firstDownbeatMs?: number | null }): number | null {
+  const m = parseTempoMap(song.tempoMap);
+  if (m && song.audio && m.audio !== audioKey(song.audio)) return null;
+  return song.firstDownbeatMs ?? null;
+}
+
+/**
+ * Line timing synced on the lyrics as stored, for the lyrics as the reader
+ * shows them (normalizeLyrics merges a chord row into the line under it):
+ * each line shown keeps the start of the same line as stored. As it was when
+ * it already fits what is shown, or isn't for these lyrics at all.
+ */
+export function timingForShown(timing: unknown, raw: string, shown: string): unknown {
+  if (raw === shown || validLineTiming(timing, shown)) return timing;
+  const t = validLineTiming(timing, raw);
+  if (!t) return timing;
+  const from = liveLines(raw);
+  const at: number[] = [];
+  let i = 0;
+  for (const line of liveLines(shown)) {
+    while (i < from.length && from[i].text !== line.text) i++;
+    if (i >= from.length) return timing;
+    at.push(t.at[i++]);
+  }
+  return { ...t, hash: lyricsHash(shown), at };
 }
 
 /** A song row → what Practice follows it with. */

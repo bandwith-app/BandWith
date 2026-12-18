@@ -403,6 +403,7 @@ export const LyricsViewer: React.FC = () => {
                     label={player.status === 'playing' ? tr('Pause') : tr('Play')}
                     variant="filled"
                     size="sm"
+                    disabled={player.status === 'error'}
                     icon={player.status === 'playing' ? <Pause /> : <Play />}
                     onClick={togglePlay}
                   />

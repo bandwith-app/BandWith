@@ -22,10 +22,10 @@ vi.mock('@/lib/services/songs', async (importOriginal) => ({
   getSongUsage: vi.fn(async () => ({ setlists: [], gigs: [] })),
 }));
 vi.mock('@/lib/lyrics', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/lyrics')>()), openLyrics: vi.fn() }));
-const loaded = vi.hoisted(() => ({ ref: 'https://example.com/old-take.mp3' }));
+const loaded = vi.hoisted(() => ({ ref: 'https://example.com/old-take.mp3', status: 'playing' as string }));
 vi.mock('@/lib/audioPlayer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/audioPlayer')>()),
-  usePlayer: () => ({ track: { id: 'song-1', title: 'Superstition' }, ref: loaded.ref, status: 'playing', position: 30, duration: 200, error: null, sourceUrl: null }),
+  usePlayer: () => ({ track: { id: 'song-1', title: 'Superstition' }, ref: loaded.ref, status: loaded.status, position: 30, duration: 200, error: null, sourceUrl: null }),
 }));
 
 import { SongPage, type SongPageProps } from '../SongPage';
@@ -49,6 +49,17 @@ const props = (): SongPageProps => ({
 afterEach(cleanup);
 
 describe('Practice and the recording in the mini player', () => {
+  it('its recording failed to load: Play the recording loads it again (the player has nothing left to play)', () => {
+    loaded.ref = 'https://example.com/new-take.mp3';
+    loaded.status = 'error';
+    const p = props();
+    render(<SongPage {...p} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Audio & files' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play the recording' }));
+    expect(p.onPlay).toHaveBeenCalledWith(song);
+    loaded.status = 'playing';
+  });
+
   it('another file of this song is playing: Practice plays the song’s recording', () => {
     loaded.ref = 'https://example.com/old-take.mp3';
     const p = props();

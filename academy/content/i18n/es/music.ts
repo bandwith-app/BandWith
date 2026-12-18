@@ -359,7 +359,7 @@ const music: AreaText = {
           type: "list",
           title: "La canción te sigue mientras practicas",
           items: [
-            "Abierto con **Practicar**, el lector sigue la canción mientras su grabación suena en el mini reproductor: la línea que se canta y el acorde que se toca se iluminan, y la canción se desplaza para mantenerlos a la vista, en las tres vistas. Pausa y reanuda con el botón del lector; el resaltado sigue a la grabación, también cuando la mueves o cambias de canción en el mini reproductor.",
+            "Abierto con **Practicar**, el lector sigue la canción mientras su grabación suena en el mini reproductor: la línea que se canta y el acorde que se toca se iluminan, y la canción se desplaza para mantenerlos a la vista, en las tres vistas. Pausa y reanuda con el botón del lector: el resaltado sigue a la grabación. Mueve la grabación en el mini reproductor y el resaltado se mueve con ella (en el teléfono, cierra el lector para llegar al mini reproductor y toca de nuevo **Practicar**). Otra canción en el reproductor lo detiene.",
             "El siguiente acorde recibe un contorno justo antes de llegar, como en Live.",
             "Una canción con BPM y sin grabación: toca **Tocar a … BPM, tras la cuenta** arriba. Primero la cuenta, luego la canción sigue su tempo con la luz del pulso alrededor de la pantalla. **Detener** la para.",
             "**Resaltado en movimiento** bajo el título lo apaga y lo enciende, la misma elección que en Live. Una canción sin BPM no se puede seguir: el interruptor lo dice. A la banda no le llega nada.",

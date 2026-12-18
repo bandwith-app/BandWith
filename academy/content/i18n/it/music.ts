@@ -371,7 +371,7 @@ const music: AreaText = {
           type: "list",
           title: "Il brano ti segue mentre ti eserciti",
           items: [
-            "Aperto con **Esercitati**, il lettore segue il brano mentre la registrazione suona nel mini player: la riga che si canta e l'accordo che si suona si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Pausa e riprendi con il pulsante del lettore; l'evidenziazione segue la registrazione, anche quando la sposti o cambi brano nel mini player.",
+            "Aperto con **Esercitati**, il lettore segue il brano mentre la registrazione suona nel mini player: la riga che si canta e l'accordo che si suona si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Pausa e riprendi con il pulsante del lettore: l'evidenziazione segue la registrazione. Sposta la registrazione nel mini player e l'evidenziazione si sposta con lei (sul telefono chiudi il lettore per raggiungere il mini player, poi tocca di nuovo **Esercitati**). Un altro brano nel player la ferma.",
             "L'accordo successivo ha un contorno poco prima di arrivare, come in Live.",
             "Un brano con il BPM e senza registrazione: tocca **Suona a … BPM, dopo il conteggio** in alto. Parte il conteggio, poi il brano segue il suo tempo con la luce del beat intorno allo schermo. **Stop** lo ferma.",
             "**Evidenziazione mobile** sotto il titolo lo spegne e lo riaccende, la stessa scelta di Live. Un brano senza BPM non può essere seguito: lo dice l'interruttore. Alla band non arriva niente.",

@@ -109,6 +109,13 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   return again;
 }
 
+/** Where the recording is, as the mini player shows it ("0:23 / 0:40"). */
+async function playedSeconds(app: App): Promise<number> {
+  const text = (await app.page.locator('.bw-mini-player').textContent()) ?? '';
+  const m = /(\d+):(\d\d)\s*\/\s*\d+:\d\d/.exec(text);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : Infinity;
+}
+
 /** The lit line sits inside what the reader shows of the song (it scrolled there). */
 async function inView(app: App, r: Locator, line: Locator) {
   const body = r.locator('.bw-reader-body');
@@ -201,8 +208,11 @@ test('Practice: synced lines are followed as they were tapped, not estimated', a
   await serveTrack(app);
   let r = await practise(app, 'Ferry Lights');
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
-  // 0:20: as tapped, the Chorus's third line; estimated (a line every two bars), still its first.
+  // 0:20: as tapped, the Chorus's third line; estimated (a line every two bars), its first, and
+  // its third only from 0:27 on. So it is checked while the recording is still before 0:26.
   r = await seek(app, r, 'Ferry Lights', 20);
-  await expect(litLine(r)).toHaveAttribute('data-line', '1:3', { timeout: 10_000 });
+  await expect
+    .poll(async () => ((await playedSeconds(app)) < 26 ? await litLine(r).getAttribute('data-line') : 'too late'), { timeout: 10_000 })
+    .toBe('1:3');
   await inView(app, r, litLine(r));
 });
