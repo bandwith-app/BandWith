@@ -580,9 +580,12 @@ async function sentQuote({ choosable = true } = {}) {
 
   // Run-4 #1: a page listing options without choices (before 245) is one offer: its terms must still be the quote's.
   {
-    const plain = async () => {
+    // r8 #6: a page that carries its tax rate (10%, the quote's); `rate` null: one made before 245, without it.
+    const plain = async (rate = 10) => {
       const h = await held({ src: true });
-      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, snapOf(false)]));
+      const sn = JSON.parse(snapOf(false));
+      if (rate != null) sn.vatRate = rate;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
       const l = await link(h.Q);
       return { ...h, T: l.token, version: l.version };
     };
@@ -610,6 +613,33 @@ async function sentQuote({ choosable = true } = {}) {
     const dq = await quoteRow(d.Q);
     ok(dr.code === 'BWQ01' && dq.status !== 'accepted' && (await link(d.Q)).status !== 'accepted',
       `9 r7 (#2): options without choices on a date booked at other terms: BWQ01, nothing kept (${dr.code || dr.e || dr.r?.rows[0]?.v?.status}, quote ${dq.status})`);
+    // Codex r8 #6: the same amounts at another rate (the quote 8.875%, the page 8.88%), and a taxed page with no rate at all.
+    const f = await plain(8.88);
+    await db.exec(`UPDATE quotes SET vat_rate = 8.875 WHERE id = '${f.Q}'`);
+    const fr = await accept(f.T, f.version, null);
+    const g = await plain(null);
+    const gr = await accept(g.T, g.version, null);
+    ok(fr.r?.rows[0]?.v?.stale === true && gr.r?.rows[0]?.v?.stale === true && (await quoteRow(f.Q)).status !== 'accepted' && (await quoteRow(g.Q)).status !== 'accepted',
+      `9 r8 (#6): options without choices at another tax rate, or taxed with no rate on the page: "stale", nothing kept (${fr.e || (fr.r?.rows[0]?.v?.stale ? 'stale' : fr.r?.rows[0]?.v?.status)}, ${gr.e || (gr.r?.rows[0]?.v?.stale ? 'stale' : gr.r?.rows[0]?.v?.status)})`);
+  }
+
+  // Codex r8 #5: an accepted quote shared again as one offer (no options): its yes on a date booked in another currency is refused too.
+  {
+    const one = async (eventCurrency) => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      await db.exec(`UPDATE events SET status = 'confirmed', currency = '${eventCurrency}' WHERE id = '${h.E}'`);
+      const l = await link(h.Q);
+      return { ...h, T: l.token, version: l.version };
+    };
+    const e = await one('EUR');
+    const er = await accept(e.T, e.version, null);
+    const usd = await one('USD');
+    const ur = await accept(usd.T, usd.version, null);
+    ok(er.code === 'BWQ01' && (await link(e.Q)).status !== 'accepted' && !ur.e && ur.r?.rows[0]?.v?.status === 'accepted',
+      `9 r8 (#5): one offer on a date booked at EUR 3,960: BWQ01, nothing kept; booked at USD 3,960: accepted (${er.code || er.e || er.r?.rows[0]?.v?.status}, ${ur.e || ur.r?.rows[0]?.v?.status})`);
   }
 
   // r4 #5: a page without "src" whose deposit rate differs although the amounts round alike.

@@ -86,6 +86,9 @@
 --         and balance its sheet read.
 --
 --   Codex r8 (12-18):
+--   · #5 #6 bw_quote_link_respond: every acceptance without a choice is
+--         refused (BWQ01) on a booked date whose fee or currency is not the
+--         page's; a page with options but no choices compares the tax rate too.
 --   · #4  bw_event_confirm_as_gig records its quotes as it left them, and
 --         bw_event_unconfirm_gig's Undo does nothing when any of them was
 --         answered or changed since (a later phone acceptance stands).
@@ -317,8 +320,29 @@ BEGIN
                 OR (v_link.snapshot ? 'net' AND round(coalesce(q.net_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'net'), 2))
                 OR (v_link.snapshot ? 'vat' AND round(coalesce(q.vat_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'vat'), 2))
                 OR (coalesce(q.deposit_required, true) AND nullif(v_link.snapshot #>> '{deposit,percent}', '') IS NOT NULL
-                    AND round(coalesce(q.deposit_percentage, 0), 2) <> round(public.bw_quote_num(v_link.snapshot #>> '{deposit,percent}'), 2)))) THEN
+                    AND round(coalesce(q.deposit_percentage, 0), 2) <> round(public.bw_quote_num(v_link.snapshot #>> '{deposit,percent}'), 2))
+                -- Codex r8 #6: and the tax rate (8.88% and 8.875% can give the
+                -- same tax). These pages, made before 245, carry no rate: a
+                -- taxed one goes out again (with its choices) before a yes.
+                OR (round(coalesce(q.vat_amount, 0), 2) <> 0
+                    AND (public.bw_quote_num(v_link.snapshot ->> 'vatRate') IS NULL
+                         OR round(coalesce(q.vat_rate, 0), 3) <> round(public.bw_quote_num(v_link.snapshot ->> 'vatRate'), 3))))) THEN
         RETURN v_view || jsonb_build_object('stale', true);
+      END IF;
+      -- Codex r8 #5: any acceptance without a choice (an accepted quote
+      -- shared again as one offer included): refused on a date already booked
+      -- (confirmed or played) whose recorded fee or currency is not the
+      -- page's.
+      IF EXISTS (
+           SELECT 1 FROM public.events e, public.quotes q
+            WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND q.id = v_link.quote_id
+              AND lower(coalesce(e.status, '')) IN ('confirmed', 'completed')
+              AND ((e.fee IS NOT NULL AND public.bw_quote_num(v_link.snapshot ->> 'total') IS NOT NULL
+                    AND round(e.fee, 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'total'), 2))
+                OR (nullif(trim(e.currency), '') IS NOT NULL
+                    AND upper(trim(e.currency)) <> upper(coalesce(nullif(trim(v_link.snapshot ->> 'currency'), ''),
+                                                                   nullif(trim(q.currency), ''), 'EUR'))))) THEN
+        RAISE EXCEPTION 'This date is already booked at other terms' USING ERRCODE = 'BWQ01';
       END IF;
       -- Codex r7 #2: nor against a date already booked (confirmed or played)
       -- at another fee or currency, as for a chosen option (r4 #1).
