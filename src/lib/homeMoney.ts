@@ -56,6 +56,24 @@ const addTo = (m: Record<string, number>, cur: string, c: number) => {
 const fromCents = (m: Record<string, number>) =>
   Object.fromEntries(Object.entries(m).filter(([, c]) => c !== 0).map(([k, c]) => [k, c / 100]));
 
+/**
+ * Fees in the band's currency (summed) and the others apart, per currency
+ * (Codex delta 12-17 M1, rev 2 #6: the dashboard's own sums too).
+ */
+export function feesByCurrency(
+  events: Array<{ fee?: number | null; currency?: string | null }>,
+  bandCurrency?: string | null,
+): { total: number; other: Record<string, number> } {
+  let total = 0;
+  const other: Record<string, number> = {};
+  for (const e of events) {
+    const cur = otherCurrency(e as MoneyEvent, bandCurrency);
+    if (cur) addTo(other, cur, cents(e.fee));
+    else total += cents(e.fee);
+  }
+  return { total: total / 100, other: fromCents(other) };
+}
+
 export interface BandMoneyStats {
   /** Confirmed gigs of the band from today on. */
   confirmedGigs: number;
@@ -144,6 +162,8 @@ export function memberPayStats(
     }
     const cur = e.band_id ? otherCurrency(e, opts.currency) : null;
     if (cur) {
+      // Its money apart, the gig itself still counted (Codex rev 2 #9).
+      if (status === 'confirmed' && d >= opts.today) comingUpCount++;
       if (status === 'confirmed' && (d >= opts.today || d.slice(0, 4) === year)) addTo(other, cur, cents(fee));
     } else if (status === 'pending') {
       pending += cents(fee);

@@ -36,6 +36,7 @@ import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
+import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
@@ -335,10 +336,11 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     };
   };
   const offered = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
-    // Codex delta 12-17 (B1): an option with no price (an emptied fee reads 0)
-    // is not offered: accepting it would record 0 for the client while the
-    // quote keeps its own total (the server refuses it too, 264).
-    .filter((o) => o && Number.isFinite(Number(o.totalWithVat)) && Math.round(n(o.grossFee) * 100) > 0)
+    // Every option of the package, as on the PDF (Codex rev 2 #7): one with no
+    // price is not dropped here (the rest would read as the base quote); a
+    // proposal with one is not sent at all (unpricedProposalOption), and the
+    // server refuses accepting it (264).
+    .filter((o) => o && Number.isFinite(Number(o.totalWithVat)))
     .slice(0, 6);
   // Choosable only when every option has its own id (two with one id would be one choice).
   const ids = offered.map((o) => String(o.id || '').trim());
@@ -934,6 +936,11 @@ export async function republishClientQuote(
   const link = state.data?.link;
   if (awaitingNewRecipient(link, state.data?.activity ?? [])) return { data: null, error: null, newRecipient: true };
   if (!link || link.status === 'draft' || link.status === 'accepted') return { data: null, error: null };
+  // Codex rev 2 #7: a package with an option that has no price is not published.
+  const unpriced = unpricedProposalOption(quote);
+  if (unpriced >= 0) {
+    return { data: null, error: new Error(`Option ${String.fromCharCode(65 + unpriced)} has no price`), previous: link.version };
+  }
   try {
     const [{ getBandPricing }, { generateQuotePdf, uploadQuotePdfForSharing }] = await Promise.all([
       import('@/lib/services/pricing'),

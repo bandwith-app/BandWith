@@ -203,7 +203,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget, unreadPollNotificationIds } from "@/lib/notificationRouting";
+import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, unreadPollNotificationIds } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -772,7 +772,7 @@ export default function AuthenticatedApp() {
   // UX audit W-11: money news for a band's admins leaves the inbox of someone
   // no longer admin there (the rows stay on the server). Not while bands load.
   const inboxNotifications = useMemo(
-    () => (bandsLoading || !realNotifications ? realNotifications : realNotifications.filter((n) => !isAdminOnlyNotice(n.type, n.data as Record<string, unknown>) || isAdminOfBand(notificationBandId(n)))),
+    () => (bandsLoading || !realNotifications ? realNotifications : realNotifications.filter((n) => shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfBand))),
     [bandsLoading, realNotifications, isAdminOfBand],
   );
 
@@ -2080,9 +2080,19 @@ export default function AuthenticatedApp() {
   // can show "No notifications yet" instead of not opening at all.
   const [inboxOpen, setInboxOpen] = useState(false);
   const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
-  // Kill switch live_pack off: its prompts leave the open inbox too (it shows a snapshot).
-  const shownSelectedNotifications = useSwitchedOffHidden(selectedNotifications);
-  const shownSelectedNotification = useSwitchedOffHidden(selectedNotification ? [selectedNotification] : NO_NOTIFICATIONS)[0] ?? null;
+  // The open inbox shows a snapshot: what the admin rule hides (an admin role
+  // handed over while it is open, Codex rev 2 #5) and, kill switch live_pack
+  // off, its prompts leave it too. Not while bands load.
+  const readerSelectedNotifications = useMemo(
+    () => (bandsLoading ? selectedNotifications : selectedNotifications.filter((n) => shownToReader(n, isAdminOfBand))),
+    [bandsLoading, selectedNotifications, isAdminOfBand],
+  );
+  const readerSelectedNotification = useMemo(
+    () => (selectedNotification && (bandsLoading || shownToReader(selectedNotification, isAdminOfBand)) ? [selectedNotification] : NO_NOTIFICATIONS),
+    [bandsLoading, selectedNotification, isAdminOfBand],
+  );
+  const shownSelectedNotifications = useSwitchedOffHidden(readerSelectedNotifications);
+  const shownSelectedNotification = useSwitchedOffHidden(readerSelectedNotification)[0] ?? null;
 
   // What the inbox shows now (the open snapshot too): each item with its hidden copies.
   const inboxShownRef = useRef<InboxRow[]>([]);
@@ -3666,11 +3676,7 @@ export default function AuthenticatedApp() {
 
     try {
       // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
-      const { eventType: nextEventType } = await confirmQuoteEventAsGig({
-        eventId: ev.eventId,
-        quoteId: ev.quoteId,
-        eventType: ev.eventType,
-      });
+      const { eventType: nextEventType } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -4835,7 +4841,8 @@ export default function AuthenticatedApp() {
         confirmedEvents: bandMoney.confirmedGigs,
         totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
         personalRevenue: bandMoney.personalRevenue,
-        otherRevenue: bandMoney.otherRevenue,
+        // Codex rev 2 #6: the fallback's own currencies apart too.
+        otherRevenue: bandEvents.length > 0 ? bandMoney.otherRevenue : (dashboardData?.eventStats?.otherRevenue || {}),
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
@@ -5330,6 +5337,7 @@ export default function AuthenticatedApp() {
             hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
+            isAdminOfBand={bandsLoading ? undefined : isAdminOfBand}
           />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"

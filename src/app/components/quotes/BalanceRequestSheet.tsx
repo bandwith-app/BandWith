@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT, intlLocale, LANGUAGES, loadLocale, localDecimal, useLocaleReady, type Locale } from '@/lib/i18n';
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
+import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { openExternal } from '@/lib/nativeFiles';
 import { todayLocal, parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
@@ -142,7 +143,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     const s = pricing ?? null;
     // No client link yet (the quote went out as a PDF, or was agreed by
     // phone): make it now, so WhatsApp and Copy can run inside the tap.
-    if (!row) {
+    // Codex rev 2 #7: not for a package with an option that has no price.
+    if (!row && unpricedProposalOption(quote) < 0) {
       const lang = docLanguageFor(quote.clientName);
       await loadLocale(lang);
       const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(quote, lang, s ?? {}), lang);

@@ -336,8 +336,12 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots', 'bw_trg_event_band_currency']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_band_currency' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
-    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_trg_join_requests_follow_invite']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('264', EXISTS \(SELECT 1 FROM pg_policy pl WHERE pl\.polname = 'notifications_select_own'/);
+    // Rev 2: the notifications UPDATE grant and quotes.vat_rate's scale are proven from the catalog.
+    expect(checkSql).toMatch(/NOT has_column_privilege\('authenticated', 'public\.notifications', 'data', 'UPDATE'\)/);
+    expect(checkSql).toMatch(/c\.column_name = 'vat_rate' AND c\.numeric_scale = 3/);
+    expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

@@ -20,6 +20,7 @@ export interface JoinRequestCard {
   name: string;
   email: string;
   bandName: string;
+  bandId?: string;
 }
 
 interface JoinRequestsPromptProps {
@@ -28,20 +29,25 @@ interface JoinRequestsPromptProps {
   onDecided?: (approved: boolean) => void;
   onToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   hidden?: boolean;
+  /**
+   * The current role (Codex rev 2 #5): a card already loaded leaves at once
+   * when its band's admin role is handed over (the server hides it from then on).
+   */
+  isAdminOfBand?: (bandId?: string) => boolean;
 }
 
 /** My unread join-request cards whose request is still waiting. */
 export async function loadJoinRequestCards(userId: string): Promise<JoinRequestCard[]> {
   const { data } = await supabase
     .from('notifications')
-    .select('id, data')
+    .select('id, band_id, data')
     .eq('user_id', userId)
     .eq('type', 'system')
     .eq('read', false)
     .eq('data->>kind', 'join_request')
     .order('created_at', { ascending: true })
     .limit(20);
-  const rows = (data ?? []) as Array<{ id: string; data: Record<string, string> | null }>;
+  const rows = (data ?? []) as Array<{ id: string; band_id?: string | null; data: Record<string, string> | null }>;
   const cards = rows
     .map((r) => ({
       notificationId: r.id,
@@ -49,6 +55,7 @@ export async function loadJoinRequestCards(userId: string): Promise<JoinRequestC
       name: r.data?.name ?? '',
       email: r.data?.email ?? '',
       bandName: r.data?.band_name ?? '',
+      bandId: r.band_id || r.data?.band_id || undefined,
     }))
     .filter((c) => c.requestId);
   if (!cards.length) return [];
@@ -65,7 +72,7 @@ export async function loadJoinRequestCards(userId: string): Promise<JoinRequestC
   return cards.filter((c) => waiting.has(c.requestId));
 }
 
-export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinRequestsPromptProps) {
+export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdminOfBand }: JoinRequestsPromptProps) {
   const t = useT();
   const [cards, setCards] = useState<JoinRequestCard[]>([]);
   const [later, setLater] = useState<string[]>([]);
@@ -88,7 +95,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
     };
   }, [load]);
 
-  const current = cards.find((c) => !later.includes(c.requestId));
+  const current = cards.find((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
 
   const decide = async (approve: boolean) => {
     if (!current || busy) return;

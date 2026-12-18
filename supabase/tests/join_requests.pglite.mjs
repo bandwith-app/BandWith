@@ -9,11 +9,18 @@
 //   mkdir -p /tmp/pg256 && cd /tmp/pg256 && npm init -y >/dev/null && npm i @electric-sql/pglite@0.5.15
 //   cp <repo>/supabase/tests/join_requests.pglite.mjs . && node join_requests.pglite.mjs <repo>
 //   node join_requests.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//
+// Then 264 (its trigger band_invitations_join_requests_follow): a pending
+// request ends with its invitation (accepted by the invited email: cancelled;
+// expired: expired), the admins' cards are read, an approved request stays
+// approved, and a request already decided is not touched. With /dev/null as a
+// fourth argument 264's trigger is not loaded and those checks fail.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/256_join_requests_open_signup.sql`;
+const F264 = process.argv[4] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -229,6 +236,55 @@ ok(titles['fr-declined'] === 'Lena P. ne pourra pas venir', `fr declined: calm (
 ok(titles['pt-declined'] === 'Lena P. não vai poder ir', `pt declined: calm (${titles['pt-declined']})`);
 ok(titles['fr-dropout'] === 'Lena P. se désiste', `a real drop out keeps its title (${titles['fr-dropout']})`);
 ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${titles['en-reader']})`);
+
+// ── 264: a pending request ends with its invitation (band-files round 2, item 4).
+{
+  const src = readFileSync(F264, 'utf8');
+  const at = src.indexOf('-- 8. Join requests end with their invitation');
+  if (at >= 0) {
+    const part = src.slice(at, src.indexOf('-- end of 8.', at));
+    await db.exec(part);
+    await db.exec(part); // runs twice
+  }
+  const U7 = id(7);
+  const U8 = id(8);
+  await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${U7}', 'noa.relay@example.com'), ('${U8}', 'eli.relay@example.com');
+    INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${U7}', 'Noa B.', 'en'), ('${U8}', 'Eli T.', 'en');
+    INSERT INTO band_invitations (id, band_id, email, role, status, invited_by, expires_at, token) VALUES
+      ('${id(310)}', '${BAND}', 'noa@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(210)}'),
+      ('${id(311)}', '${BAND}', 'eli@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(211)}'),
+      ('${id(312)}', '${BAND}', 'noa.b@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(212)}')`);
+  const status = async (req) => (await db.query(`SELECT status FROM band_join_requests WHERE id = $1`, [req])).rows[0]?.status;
+  const openCards = (req) => count(`SELECT count(*)::int AS n FROM notifications WHERE data->>'kind' = 'join_request' AND data->>'request_id' = '${req}' AND NOT read`);
+
+  // The invited email opens its own link (bw_accept_invitation): the other email's request ends.
+  r = await as(U7, `SELECT public.bw_request_join_with_invite('${id(210)}') AS j`);
+  const REQ_A = r.rows?.[0]?.j?.request_id;
+  ok(!!REQ_A && (await openCards(REQ_A)) === 2, `264: a request, a card for each admin (${r.error ?? (await openCards(REQ_A))})`);
+  await db.exec(`UPDATE band_invitations SET status = 'accepted', accepted_at = now() WHERE id = '${id(310)}'`);
+  ok((await status(REQ_A)) === 'cancelled', `264: the invitation accepted by its own email cancels the request (${await status(REQ_A)})`);
+  ok((await openCards(REQ_A)) === 0, `264: and the admins' cards are read (${await openCards(REQ_A)} open)`);
+  r = await as(ADMIN, `SELECT count(*)::int AS n FROM band_join_requests WHERE status = 'pending' AND id = '${REQ_A}'`);
+  ok(!r.error && r.rows[0].n === 0, '264: the admin no longer sees it waiting');
+
+  // Approving still ends approved (the trigger runs inside the approval, before the request's own update).
+  r = await as(U8, `SELECT public.bw_request_join_with_invite('${id(211)}') AS j`);
+  const REQ_B = r.rows?.[0]?.j?.request_id;
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_B}', true) AS d`);
+  ok(!r.error && r.rows[0].d.status === 'approved' && (await status(REQ_B)) === 'approved',
+    `264: an approved request stays approved (${r.error ?? (await status(REQ_B))})`);
+
+  // An invitation that expires: its request expires.
+  r = await as(U7, `SELECT public.bw_request_join_with_invite('${id(212)}') AS j`);
+  const REQ_C = r.rows?.[0]?.j?.request_id;
+  await db.exec(`UPDATE band_invitations SET status = 'expired' WHERE id = '${id(312)}'`);
+  ok((await status(REQ_C)) === 'expired' && (await openCards(REQ_C)) === 0, `264: an expired invitation expires its request (${await status(REQ_C)})`);
+  // A decided request is never touched again (another status change of its invitation).
+  await db.exec(`UPDATE band_invitations SET status = 'pending' WHERE id = '${id(311)}'; UPDATE band_invitations SET status = 'revoked' WHERE id = '${id(311)}'`);
+  ok((await status(REQ_B)) === 'approved', `264: a decided request keeps its answer (${await status(REQ_B)})`);
+  r = await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_trg_join_requests_follow_invite()', 'EXECUTE') AS a`).catch(() => ({ rows: [{ a: null }] }));
+  ok(r.rows[0].a === false, `264: the trigger function is nobody's to call (${r.rows[0].a})`);
+}
 
 // ── Grants: the app calls the two functions, anon none; helpers are nobody's.
 r = await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_request_join_with_invite(uuid)', 'EXECUTE') AS a,

@@ -1,7 +1,9 @@
 -- ============================================================================
 -- 264 · Codex delta review 12-17: quotes, money and privacy (B1, B2, H4, H5,
--- H6, M1, M2). Function bodies, two read policies, one index and one
--- trigger's WHEN; no table, column, grant or row changes.
+-- H6, M1, M2), with the fixes of Codex's second pass on them (rev 2).
+-- Function bodies, two read policies, one index, one trigger's WHEN, one new
+-- admin RPC, the UPDATE grant of notifications narrowed to the read state,
+-- and quotes.vat_rate widened to three decimals. No row changed.
 --
 --   · B1  bw_quote_link_respond (261): an option with no price (0 or none)
 --         can't be accepted ('BWQ02', nothing written). The client's record
@@ -30,9 +32,41 @@
 --         (250, data.series_summary = 'true') is already in the reader's
 --         language and skips the generic translator.
 --
+--   Rev 2 (Codex's second pass, 12-17):
+--   · #1 #2 bw_quote_link_respond: what the band records is what the client
+--         accepts, to the cent. After the quote takes the option, its total
+--         and deposit (183's totals trigger) are checked against the page's
+--         choice; a difference (a page published before 261, or one made from
+--         other numbers) answers "stale" and nothing of the acceptance is kept.
+--         The option's deposit percent keeps its decimals.
+--   · #2  quotes.vat_rate numeric(5,2) -> numeric(6,3): 8.875% (New York City's
+--         sales tax, offered by the editor) was stored as 8.88, so the band's
+--         total moved by cents from the client's. Widened only, every value
+--         kept (owner OK needed: a column type change).
+--   · #3 #8 bw_event_confirm_as_gig (new, signed-in users; owner OK needed:
+--         a new grant): Event Detail's "Confirm as Gig" in one transaction. The
+--         date's quotes are locked before the date (an acceptance's order), an
+--         accepted one goes through 168/261's bw_quote_confirm_gig (its total
+--         and currency) and must confirm this very date; only a date on hold
+--         is confirmed (a cancelled one stays cancelled).
+--   · #4  notifications: signed-in users update only read and read_at (owner
+--         OK needed: a grant change). Rewriting data, band_id or the recipient
+--         of an own row turned a hidden admin notice readable again.
+--   · join requests (band-files agent, round 2, item 4): a pending join
+--         request (256) ends with its invitation. 256's bw_decide_join_request
+--         wrote "cancelled"/"expired" and then raised, which rolled the write
+--         back, so the request and the admins' card stayed open for good. New
+--         trigger band_invitations_join_requests_follow (AFTER UPDATE OF status):
+--         an invitation that stops being pending expires (invitation expired)
+--         or cancels (any other end) its pending requests and marks the
+--         admins' join_request cards read. From now on only: production has no
+--         stranded request (12-17), so no row is changed here.
+--
 -- Hard order: 253, 254, 255, 261 and 262 before this one (the guard raises
--- without them); applied after it, their files would put the old bodies,
--- and 262 the old WHEN, back (redefined_functions.sql shows it).
+-- without them; 256's band_join_requests too; 168's bw_quote_confirm_gig and 071's bw_can_manage_event are
+-- live since before the release); applied after it, their files would put the
+-- old bodies, and 262 the old WHEN, back (redefined_functions.sql shows it).
+-- Apply it before the web build that calls bw_event_confirm_as_gig.
 -- ============================================================================
 
 BEGIN;
@@ -45,15 +79,31 @@ BEGIN
      OR to_regprocedure('public.bw_event_booked_subs(uuid)') IS NULL
      OR to_regprocedure('public.bw_flag_payout(uuid,text)') IS NULL
      OR to_regprocedure('public.bw_payout_note_amount(numeric,uuid)') IS NULL
+     OR to_regprocedure('public.bw_quote_confirm_gig(uuid)') IS NULL
+     OR to_regprocedure('public.bw_can_manage_event(uuid,uuid)') IS NULL
      OR to_regclass('public.band_files') IS NULL
+     OR to_regclass('public.band_join_requests') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select'
                       AND pl.polrelid = to_regclass('storage.objects'))
      OR NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'
                       AND tg.tgrelid = to_regclass('public.notifications')
                       AND strpos(pg_get_triggerdef(tg.oid), 'payout_received') > 0) THEN
-    RAISE EXCEPTION '264 needs 253, 254, 255, 261 and 262 first';
+    RAISE EXCEPTION '264 needs 253, 254, 255, 256, 261 and 262 first';
   END IF;
 END $$;
+
+-- 0. Rev 2 #2: three decimals of tax -----------------------------------------
+-- The editor offers 8.875% (New York City); numeric(5,2) kept 8.88, and the
+-- quote's total (183's trigger) moved by cents from the client's choice.
+-- Widened only: every stored value stays as it is.
+DO $$
+BEGIN
+  IF (SELECT c.numeric_scale FROM information_schema.columns c
+       WHERE c.table_schema = 'public' AND c.table_name = 'quotes' AND c.column_name = 'vat_rate') < 3 THEN
+    ALTER TABLE public.quotes ALTER COLUMN vat_rate TYPE numeric(6,3);
+  END IF;
+END $$;
+-- end of 0.
 
 -- 1. B1, B2 -----------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bw_quote_link_respond(
@@ -211,6 +261,9 @@ BEGIN
         jsonb_build_object('kind', 'accepted', 'eventTitle', v_title, 'ref', v_link.snapshot ->> 'ref',
                            'accepted_name', v_name, 'total', v_link.snapshot ->> 'totalLabel'));
     ELSE
+      -- 264 rev 2: the writes of an acceptance in a block of their own, so a
+      -- page behind the quote (below) leaves nothing written.
+      BEGIN
       -- The final version: the summary with the chosen option as its content.
       v_final := (v_link.snapshot - 'options')
         || coalesce((SELECT jsonb_object_agg(e.k, e.v)
@@ -263,11 +316,23 @@ BEGIN
                              ELSE q.vat_rate END,
              deposit_percentage = CASE WHEN v_gross > 0 AND v_qopt ? 'depositPercentage'
                                             AND coalesce(q.deposit_required, true)
-                                       THEN least(100, greatest(0, round(public.bw_quote_num(v_qopt ->> 'depositPercentage'))))::int
+                                       THEN least(100, greatest(0, round(public.bw_quote_num(v_qopt ->> 'depositPercentage'), 2)))
                                        ELSE q.deposit_percentage END,
              presentation = coalesce(CASE WHEN jsonb_typeof(q.presentation) = 'object' THEN q.presentation END, '{}'::jsonb)
                             || jsonb_build_object('acceptedOptionId', v_opt ->> 'id', 'includeProposalSummary', false)
        WHERE q.id = v_link.quote_id;
+      -- 264 rev 2 (Codex #1, #2): the band records what the client accepts, to
+      -- the cent: the total and deposit 183's trigger just computed against the
+      -- page's choice. A page published before 261 (no 'src') or made from
+      -- other numbers is behind: "stale", and the block's writes roll back.
+      IF EXISTS (
+           SELECT 1 FROM public.quotes q
+            WHERE q.id = v_link.quote_id
+              AND (round(coalesce(q.total, 0), 2) <> round(public.bw_quote_num(v_final ->> 'total'), 2)
+                OR CASE WHEN NOT coalesce(q.deposit_required, true) THEN 0 ELSE round(coalesce(q.deposit_amount, 0), 2) END
+                   <> round(coalesce(public.bw_quote_num(v_final #>> '{deposit,amount}'), 0), 2))) THEN
+        RAISE EXCEPTION 'The client''s page is behind the quote' USING ERRCODE = 'BWQ09';
+      END IF;
 
       PERFORM public.bw_quote_notify(v_link.quote_id, 'quote_accepted',
         coalesce(v_client, 'The client') || ' chose ' || coalesce(nullif(v_opt ->> 'label', ''), 'an option')
@@ -284,6 +349,9 @@ BEGIN
         PERFORM public.bw_dispatch_email('quote_final',
           jsonb_build_object('linkId', v_link.id, 'version', v_link.version + 1));
       END IF;
+      EXCEPTION WHEN SQLSTATE 'BWQ09' THEN
+        RETURN v_view || jsonb_build_object('stale', true);
+      END;
     END IF;
   ELSE
     UPDATE public.quote_links l
@@ -366,6 +434,13 @@ CREATE POLICY "notifications_select_own" ON public.notifications
   USING (user_id = auth.uid()
          AND (coalesce(data ->> 'kind', '') NOT IN ('payout_flagged', 'payout_received', 'join_request')
               OR (band_id IS NOT NULL AND public.bw_is_band_admin(band_id, auth.uid()))));
+
+-- Rev 2 #4: the read rule above trusts data.kind and band_id, so a recipient
+-- can't rewrite them: signed-in users update only the read state of their
+-- rows (the app's only update; servers use the service role).
+REVOKE UPDATE ON public.notifications FROM anon, authenticated;
+GRANT UPDATE (read, read_at) ON public.notifications TO authenticated;
+-- end of 3.
 
 -- 4. M1 ---------------------------------------------------------------------
 -- "$200", "€150", "200 CHF": the gig's currency; the band's (254's
@@ -589,6 +664,106 @@ CREATE POLICY bw_band_files_member_select ON storage.objects
     AND (public.bw_is_band_admin(((storage.foldername(name))[1])::uuid)
          OR EXISTS (SELECT 1 FROM public.band_files f WHERE f.ref = 'sb://band-files/' || storage.objects.name))
   );
+
+-- 7. Rev 2 #3 #8: Event Detail's "Confirm as Gig" ---------------------------
+CREATE OR REPLACE FUNCTION public.bw_event_confirm_as_gig(p_event_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+-- 264: Event Detail's "Confirm as Gig" in one step, an accepted quote at its price.
+DECLARE
+  v_band uuid;
+  v_quote_ref uuid;
+  v_status text;
+  v_type text;
+  v_quote uuid;
+  v_res jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR p_event_id IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
+    RAISE EXCEPTION 'Only band admins can confirm a gig' USING ERRCODE = '42501';
+  END IF;
+  SELECT e.band_id, e.quote_id INTO v_band, v_quote_ref FROM public.events e WHERE e.id = p_event_id;
+  -- The date's quotes first, then the date: an acceptance locks them in that
+  -- order (183, 187), so one waits for the other and reads what it wrote.
+  PERFORM 1 FROM public.quotes q
+    WHERE q.band_id = v_band
+      AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
+    ORDER BY q.id
+    FOR UPDATE;
+  SELECT lower(coalesce(e.status, '')), e.event_type INTO v_status, v_type
+    FROM public.events e WHERE e.id = p_event_id FOR UPDATE;
+  v_type := CASE WHEN v_type IS NULL OR v_type IN ('quote', 'rehearsal') THEN 'gig' ELSE v_type END;
+  -- Only a date on hold (the button's own state): a cancelled or a confirmed one stays as it is.
+  IF v_status NOT IN ('tentative', 'quoted', 'quote') THEN
+    RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', v_status IN ('confirmed', 'completed'), 'event_type', v_type);
+  END IF;
+  SELECT q.id INTO v_quote FROM public.quotes q
+   WHERE q.band_id = v_band
+     AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
+     AND lower(coalesce(q.status, '')) = 'accepted'
+     AND public.bw_quote_gig_id(q.id) = p_event_id
+   ORDER BY q.accepted_at DESC NULLS LAST, q.id
+   LIMIT 1;
+  IF v_quote IS NOT NULL THEN
+    -- 168/261's step: the accepted total and currency, from a date on hold.
+    IF v_status <> 'tentative' THEN
+      UPDATE public.events e SET status = 'tentative' WHERE e.id = p_event_id;
+    END IF;
+    v_res := public.bw_quote_confirm_gig(v_quote);
+    IF (v_res ->> 'event_id') IS DISTINCT FROM p_event_id::text OR NOT coalesce((v_res ->> 'confirmed')::boolean, false) THEN
+      RAISE EXCEPTION 'The gig could not be confirmed' USING ERRCODE = 'P0001';
+    END IF;
+    UPDATE public.events e SET event_type = v_type WHERE e.id = p_event_id;
+  ELSE
+    UPDATE public.events e SET status = 'confirmed', event_type = v_type WHERE e.id = p_event_id;
+    UPDATE public.quotes q
+       SET status = 'accepted', responded_at = now(), response_type = 'accepted'
+     WHERE q.band_id = v_band AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id);
+  END IF;
+  RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_event_confirm_as_gig(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_event_confirm_as_gig(uuid) TO authenticated;
+-- end of 7.
+
+-- 8. Join requests end with their invitation ---------------------------------
+CREATE OR REPLACE FUNCTION public.bw_trg_join_requests_follow_invite()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+-- 264: a pending join request ends with its invitation; the admins' cards with it.
+DECLARE
+  v_ids uuid[];
+BEGIN
+  IF OLD.status = 'pending' AND NEW.status IS DISTINCT FROM 'pending' THEN
+    WITH done AS (
+      UPDATE band_join_requests
+         SET status = CASE WHEN NEW.status = 'expired' THEN 'expired' ELSE 'cancelled' END,
+             decided_at = now()
+       WHERE invitation_id = NEW.id AND status = 'pending'
+      RETURNING id
+    )
+    SELECT array_agg(id) INTO v_ids FROM done;
+    IF v_ids IS NOT NULL THEN
+      UPDATE notifications SET read = true
+       WHERE type = 'system' AND data ->> 'kind' = 'join_request'
+         AND data ->> 'request_id' = ANY (SELECT unnest(v_ids)::text);
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.bw_trg_join_requests_follow_invite() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS band_invitations_join_requests_follow ON public.band_invitations;
+CREATE TRIGGER band_invitations_join_requests_follow
+  AFTER UPDATE OF status ON public.band_invitations
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_join_requests_follow_invite();
+-- end of 8.
 
 NOTIFY pgrst, 'reload schema';
 

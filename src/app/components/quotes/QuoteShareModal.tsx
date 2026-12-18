@@ -35,6 +35,8 @@ import {
 import { parseLocalDate } from '@/lib/dates';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { shareTotalLine } from './QuoteShareModal.parts';
+import { optionLetter } from './QuoteOptionsComparison';
+import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
@@ -331,7 +333,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emailWait, waitTick]);
   // "Send quote" (an explicit send from the wizard): the email, once ready.
-  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && settingsReady && pdfSettled;
+  // Codex rev 2 #7: a package with an option that has no price goes nowhere
+  // (link, email, PDF, summary) until its fee is entered.
+  const unpricedAt = unpricedProposalOption(quote);
+  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && unpricedAt < 0 && settingsReady && pdfSettled;
   useEffect(() => {
     if (!autoSendReady || autoSentRef.current) return;
     autoSentRef.current = true;
@@ -352,7 +357,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
-  const canShareLink = linkChecked && !link?.revoked && !stale && !recipientNow && settingsReady && !sending;
+  const canShareLink = linkChecked && !link?.revoked && !stale && unpricedAt < 0 && !recipientNow && settingsReady && !sending;
+  /** Nothing of this quote leaves the sheet (PDF channels, summary). */
+  const sendBlocked = stale || unpricedAt >= 0;
 
   /**
    * Publish this sheet's version, on the link and the version it read
@@ -722,7 +729,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
    * message, to attach the file there (Codex #281 r2).
    */
   const sharePdf = async (opts: { markAsSent: boolean; withText: boolean; channel?: 'whatsapp' | 'email' }) => {
-    if (!pdfResult) return;
+    if (!pdfResult || sendBlocked) return;
     try {
       const result = await shareFile(pdfResult.pdfBlob, pdfResult.fileName, {
         title: shareTitle,
@@ -745,7 +752,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   /** Download = open the PDF to look at, save or print it (Share opens the system sheet). */
   const handleDownload = async () => {
-    if (!pdfResult) return;
+    if (!pdfResult || sendBlocked) return;
     try {
       const result = await openFile(pdfResult.pdfBlob, pdfResult.fileName);
       if (result === 'downloaded') flash(t('PDF downloaded'));
@@ -761,6 +768,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const handleEmailShare = () => void sharePdf({ markAsSent: true, withText: true, channel: 'email' });
 
   const handleCopySummary = () => {
+    if (sendBlocked) return;
     const text = buildShareText();
     const done = () => {
       setCopiedSummary(true);
@@ -795,7 +803,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: t('Native share sheet'),
       icon: <Share2 />,
       onClick: handleNativeShare,
-      disabled: stale || isGenerating || !pdfResult,
+      disabled: sendBlocked || isGenerating || !pdfResult,
     },
     {
       key: 'whatsapp',
@@ -803,7 +811,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: t('Send the PDF file'),
       icon: isUploading ? <Loader2 className="animate-spin" /> : <MessageCircle />,
       onClick: handleWhatsAppShare,
-      disabled: stale || isGenerating || isUploading || !pdfResult,
+      disabled: sendBlocked || isGenerating || isUploading || !pdfResult,
     },
     {
       key: 'email',
@@ -811,7 +819,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: t('PDF as attachment'),
       icon: isUploading ? <Loader2 className="animate-spin" /> : <Mail />,
       onClick: handleEmailShare,
-      disabled: stale || isGenerating || isUploading || !pdfResult,
+      disabled: sendBlocked || isGenerating || isUploading || !pdfResult,
     },
     {
       key: 'download',
@@ -819,7 +827,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: Capacitor.isNativePlatform() ? t('Look at it, save or print it') : t('Save to your computer'),
       icon: <Download />,
       onClick: handleDownload,
-      disabled: stale || isGenerating || !pdfResult,
+      disabled: sendBlocked || isGenerating || !pdfResult,
     },
     {
       key: 'copy',
@@ -827,7 +835,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: t('Paste anywhere'),
       icon: copiedSummary ? <Check className="text-success" /> : <Copy />,
       onClick: handleCopySummary,
-      disabled: stale || isGenerating || isUploading || !pdfResult,
+      disabled: sendBlocked || isGenerating || isUploading || !pdfResult,
     },
   ];
 
@@ -1133,6 +1141,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   </div>
                 ) : stale ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}</p>
+                ) : unpricedAt >= 0 ? (
+                  <p role="alert" data-testid="quote-unpriced-option" className="bw-body-sm text-destructive">
+                    {t('Option {letter} has no price. Open the quote and enter its fee to send it.', { letter: optionLetter(unpricedAt) })}
+                  </p>
                 ) : linkError ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('The client link could not be prepared. Check your connection and reopen this screen.')}</p>
                 ) : (

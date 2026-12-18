@@ -951,44 +951,20 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
 
 /**
  * "Confirm as Gig" on a quote's date in the calendar (Event Detail). Codex
- * delta 12-17 (H8): a quote the client accepted goes through the shared step
- * first (bw_quote_confirm_gig, 168 / 261), so the gig takes the accepted total
- * and currency (an option the client chose changed them); a direct status
- * update would confirm it at the old fee, and the step only acts on a date
- * still tentative. A date with no accepted quote is confirmed as before and
- * its quote marked accepted. Returns the gig's event type.
+ * delta 12-17 (H8, rev 2 #3 #8): one server step, bw_event_confirm_as_gig
+ * (264). It locks the date's quotes before the date, so an acceptance that
+ * lands meanwhile is read, not missed; an accepted quote confirms through
+ * bw_quote_confirm_gig (the accepted total and currency) and must confirm this
+ * very date; a date whose quote is not accepted is confirmed as before; only a
+ * date on hold is confirmed (a cancelled one stays cancelled). Throws when the
+ * date was not confirmed. Returns the gig's event type.
  */
-export const confirmQuoteEventAsGig = async (ev: {
-  eventId: string;
-  quoteId?: string | null;
-  eventType?: string | null;
-}): Promise<{ eventType: string }> => {
-  const nextEventType = ev.eventType && ev.eventType !== 'quote' && ev.eventType !== 'rehearsal' ? ev.eventType : 'gig';
-  const { data: linked, error: linkedErr } = await supabase
-    .from('quotes')
-    .select('id, status')
-    .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}${ev.quoteId ? `,id.eq.${ev.quoteId}` : ''}`);
-  if (linkedErr) throw linkedErr;
-  const accepted = ((linked || []) as Array<{ id: string; status?: string | null }>).find(
-    (q) => String(q.status || '').toLowerCase() === 'accepted',
-  );
-  if (accepted) {
-    const { error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: accepted.id });
-    if (error) throw error;
-  }
-  const { error: eventErr } = await supabase
-    .from('events')
-    .update({ status: 'confirmed', event_type: nextEventType })
-    .eq('id', ev.eventId);
-  if (eventErr) throw eventErr;
-  if (!accepted) {
-    // Update linked quote if present
-    await supabase
-      .from('quotes')
-      .update({ status: 'accepted', responded_at: new Date().toISOString(), response_type: 'accepted' })
-      .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
-  }
-  return { eventType: nextEventType };
+export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{ eventType: string }> => {
+  const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
+  if (error) throw error;
+  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string };
+  if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
+  return { eventType: res.event_type || 'gig' };
 };
 
 export type DepositMethod = 'transfer' | 'cash' | 'other';

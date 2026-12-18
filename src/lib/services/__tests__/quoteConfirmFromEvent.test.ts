@@ -1,80 +1,52 @@
 /**
- * Codex delta 12-17 (H8): "Confirm as Gig" on a quote's date in Event Detail.
- * A $2,000 date on hold whose client accepted a $2,500 option must become a
- * gig at $2,500: the accepted quote goes through the shared step
- * (bw_quote_confirm_gig, which copies the accepted total and currency and
- * only acts on a date still tentative) before anything else touches the event.
+ * Codex delta 12-17 (H8, rev 2 #3 #8): "Confirm as Gig" on a quote's date in
+ * Event Detail. One server step (bw_event_confirm_as_gig, 264): the app no
+ * longer reads the quote and then writes the date in two requests (an
+ * acceptance landing between them left the gig at the old fee, and a second
+ * write after the confirm could bring a cancelled date back or report a
+ * failure after the confirm). Its answer must name this date, confirmed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const calls: string[] = [];
 const rpc = vi.fn();
-let quotes: Array<{ id: string; status: string }> = [];
-let quoteFilter = '';
-
-const chain = (table: string) => {
-  let op = 'select';
-  const q: any = {
-    select: () => q,
-    update: () => {
-      op = 'update';
-      return q;
-    },
-    eq: () => q,
-    or: (f: string) => {
-      if (table === 'quotes' && op === 'select') quoteFilter = f;
-      return q;
-    },
-    then: (res: (v: unknown) => void) => {
-      calls.push(`${table}.${op}`);
-      res(table === 'quotes' && op === 'select' ? { data: quotes, error: null } : { data: null, error: null });
-    },
-  };
-  return q;
-};
+const from = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
-  supabase: {
-    rpc: (fn: string, args: unknown) => {
-      calls.push(`rpc.${fn}`);
-      return rpc(fn, args);
-    },
-    from: (t: string) => chain(t),
-  },
+  supabase: { rpc: (fn: string, args: unknown) => rpc(fn, args), from: (t: string) => from(t) },
   getSafeUser: async () => ({ data: { user: null } }),
 }));
 
 import { confirmQuoteEventAsGig } from '../quotes';
 
 beforeEach(() => {
-  calls.length = 0;
-  quoteFilter = '';
   rpc.mockReset();
-  rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: true }, error: null });
+  from.mockReset();
 });
 
 describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
-  it('an accepted quote is confirmed through bw_quote_confirm_gig first (its total and currency), and the quote is left as accepted', async () => {
-    quotes = [{ id: 'q1', status: 'accepted' }];
-    const r = await confirmQuoteEventAsGig({ eventId: 'e1', quoteId: 'q1', eventType: 'wedding' });
-    expect(rpc).toHaveBeenCalledWith('bw_quote_confirm_gig', { p_quote_id: 'q1' });
-    expect(calls).toEqual(['quotes.select', 'rpc.bw_quote_confirm_gig', 'events.update']);
-    expect(quoteFilter).toBe('converted_to_event_id.eq.e1,id.eq.e1,id.eq.q1');
+  it('is one server call, and nothing else touches the date or the quote', async () => {
+    rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: true, event_type: 'wedding', quote_id: 'q1' }, error: null });
+    const r = await confirmQuoteEventAsGig({ eventId: 'e1' });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('bw_event_confirm_as_gig', { p_event_id: 'e1' });
+    expect(from).not.toHaveBeenCalled();
     expect(r.eventType).toBe('wedding');
   });
 
-  it('a date with no accepted quote is confirmed as before, its quote marked accepted', async () => {
-    quotes = [{ id: 'q1', status: 'sent' }];
-    const r = await confirmQuoteEventAsGig({ eventId: 'e1', eventType: 'quote' });
-    expect(rpc).not.toHaveBeenCalled();
-    expect(calls).toEqual(['quotes.select', 'events.update', 'quotes.update']);
-    expect(r.eventType).toBe('gig');
+  it('a date the server did not confirm (cancelled meanwhile) is an error, not a gig', async () => {
+    rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: false, event_type: 'gig' }, error: null });
+    await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow();
+    expect(from).not.toHaveBeenCalled();
   });
 
-  it('a failed confirm step stops before the event is touched', async () => {
-    quotes = [{ id: 'q1', status: 'ACCEPTED' }];
+  it('an answer about another date is an error', async () => {
+    rpc.mockResolvedValue({ data: { event_id: 'e2', confirmed: true, event_type: 'gig' }, error: null });
+    await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow();
+  });
+
+  it('a failed call throws before anything else', async () => {
     rpc.mockResolvedValue({ data: null, error: new Error('offline') });
-    await expect(confirmQuoteEventAsGig({ eventId: 'e1', quoteId: 'q1' })).rejects.toThrow('offline');
-    expect(calls).toEqual(['quotes.select', 'rpc.bw_quote_confirm_gig']);
+    await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow('offline');
+    expect(from).not.toHaveBeenCalled();
   });
 });

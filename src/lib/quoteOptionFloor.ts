@@ -34,3 +34,17 @@ export function firstUnpricedOption(options: readonly { grossFee?: number | null
     return !Number.isFinite(fee) || cents(fee) <= 0;
   });
 }
+
+/**
+ * Codex rev 2 #7: a saved proposal (the PDF's options and the client's page)
+ * with an option that has no price is not sent as it is: the option stays on
+ * the PDF and the page (dropping it from the page alone left the package for
+ * the base quote), and the band enters its fee first. The index, or -1.
+ */
+export function unpricedProposalOption(quote: {
+  includeProposalSummary?: boolean | null;
+  quoteOptions?: readonly { grossFee?: number | null }[] | null;
+}): number {
+  const options = quote.includeProposalSummary ? quote.quoteOptions || [] : [];
+  return options.length > 0 ? firstUnpricedOption(options) : -1;
+}

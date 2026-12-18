@@ -8,7 +8,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const decide = vi.fn();
-const notifRows = [{ id: 'n1', data: { kind: 'join_request', request_id: 'r1', name: 'Sam O.', email: 'x7k2pq9w@privaterelay.appleid.com', band_name: 'Velvet Static' } }];
+const notifRows = [{ id: 'n1', band_id: 'b-1', data: { kind: 'join_request', request_id: 'r1', name: 'Sam O.', email: 'x7k2pq9w@privaterelay.appleid.com', band_name: 'Velvet Static' } }];
 let requestRows = [{ id: 'r1', status: 'pending', expires_at: null as string | null }];
 
 function query(table: string) {
@@ -58,6 +58,14 @@ describe('join requests for admins (E-14)', () => {
     await settle();
     expect(decide).toHaveBeenCalledWith('r1', false);
     expect(onToast).toHaveBeenCalledWith('Request from Sam O. declined', 'info');
+  });
+
+  it('a card already loaded leaves once its admin role is handed over (Codex rev 2 #5)', async () => {
+    const view = render(<JoinRequestsPrompt userId="admin-1" isAdminOfBand={(b) => b === 'b-1'} />);
+    await settle();
+    expect(screen.getByText('With a different email (x7k2pq9w@privaterelay.appleid.com).')).toBeTruthy();
+    view.rerender(<JoinRequestsPrompt userId="admin-1" isAdminOfBand={() => false} />);
+    await waitFor(() => expect(screen.queryByText('With a different email (x7k2pq9w@privaterelay.appleid.com).')).toBeNull(), { timeout: 3000 });
   });
 
   it('a request already answered or expired shows no card', async () => {

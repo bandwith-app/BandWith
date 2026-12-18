@@ -4,7 +4,7 @@
  * extras). An option's fee is never below the extras.
  */
 import { describe, expect, it } from 'vitest';
-import { optionExtrasFloor, firstOptionBelowExtras, firstUnpricedOption } from '@/lib/quoteOptionFloor';
+import { optionExtrasFloor, firstOptionBelowExtras, firstUnpricedOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 
 describe('quote option floor', () => {
   it('the extras are the subtotal above the lineup fee', () => {
@@ -29,5 +29,14 @@ describe('quote option floor', () => {
     expect(firstUnpricedOption([{ grossFee: 0.001 }])).toBe(0);
     expect(firstUnpricedOption([{ grossFee: 3600 }, { grossFee: 4200 }])).toBe(-1);
     expect(firstUnpricedOption([])).toBe(-1);
+  });
+  // Codex rev 2 #7: a saved package with such an option is not sent.
+  it('a package (the PDF shows its options) with an option that has no price', () => {
+    expect(unpricedProposalOption({ includeProposalSummary: true, quoteOptions: [{ grossFee: 2500 }, { grossFee: 0 }] })).toBe(1);
+    expect(unpricedProposalOption({ includeProposalSummary: true, quoteOptions: [{ grossFee: 0 }] })).toBe(0);
+    expect(unpricedProposalOption({ includeProposalSummary: true, quoteOptions: [{ grossFee: 2500 }, { grossFee: 3100 }] })).toBe(-1);
+    // Not a package: the options are neither on the PDF nor on the page.
+    expect(unpricedProposalOption({ includeProposalSummary: false, quoteOptions: [{ grossFee: 0 }] })).toBe(-1);
+    expect(unpricedProposalOption({ includeProposalSummary: true, quoteOptions: null })).toBe(-1);
   });
 });

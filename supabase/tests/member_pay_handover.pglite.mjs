@@ -19,7 +19,8 @@
 // (M1: a EUR gig of a USD band says €), and the admins' private notices
 // (payout_flagged, payout_received, join_request) are read only by a current
 // admin of their band (H5: after a hand-over the old admin reads them no
-// more; their other notices stay). With /dev/null as a fifth argument 264 is
+// more; their other notices stay; rev 2 #4: and rewriting a notice's kind,
+// band, type or recipient is refused, marking it read is not). With /dev/null as a fifth argument 264 is
 // not loaded and those checks fail.
 //   node member_pay_handover.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
@@ -72,7 +73,7 @@ CREATE TABLE public.payout_receipts (event_id uuid NOT NULL, user_id uuid NOT NU
   confirmed_by uuid, amount numeric(10,2), PRIMARY KEY (event_id, user_id),
   FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE);
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255),
-  body text, data jsonb DEFAULT '{}', read boolean DEFAULT false, created_at timestamptz DEFAULT now());
+  body text, data jsonb DEFAULT '{}', read boolean DEFAULT false, read_at timestamptz, created_at timestamptz DEFAULT now());
 CREATE TABLE public.platform_switches (key text PRIMARY KEY, enabled boolean);
 CREATE TABLE public.plan_limits (plan text, key text, value integer);
 INSERT INTO public.platform_switches VALUES ('plans_enforced', true);
@@ -255,16 +256,20 @@ ok(r.rows?.[0]?.paid_by === null, 'unmarked: the sender goes');
 const kindsAs = async (user) => (await as(user, `SELECT coalesce(data ->> 'kind', type) AS k FROM public.notifications ORDER BY 1`)).rows.map((x) => x.k);
 {
   await db.exec('RESET ROLE;');
-  // 073's read policy, as live before 264.
+  // 073's read and update policies, as live before 264.
   await db.exec(`ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-    CREATE POLICY "notifications_select_own" ON public.notifications AS PERMISSIVE FOR SELECT TO public USING ((user_id = auth.uid()));`);
+    CREATE POLICY "notifications_select_own" ON public.notifications AS PERMISSIVE FOR SELECT TO public USING ((user_id = auth.uid()));
+    CREATE POLICY "notifications_update_own" ON public.notifications AS PERMISSIVE FOR UPDATE TO public
+      USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));`);
   const src = readFileSync(F264, 'utf8');
   for (const name of ['bw_payout_note_money', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout']) {
     const at = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
     if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n$$;', at) + 4));
   }
   const pol = src.indexOf('DROP POLICY IF EXISTS "notifications_select_own"');
-  if (pol >= 0) await db.exec(src.slice(pol, src.indexOf('\n\n', pol)));
+  // The policy and (rev 2 #4) the UPDATE grant narrowed to the read state.
+  const polEnd = src.indexOf('-- end of 3.', pol);
+  if (pol >= 0) await db.exec(src.slice(pol, polEnd >= 0 ? polEnd : src.indexOf('\n\n', pol)));
 
   // M1: a gig in Lisbon, in euros, for a USD band.
   await db.exec(`INSERT INTO public.events VALUES ('${LISBON}', '${BAND}', '${MIKE}', 'Lisbon festival', 'gig', 'confirmed', '2026-12-05', 1800, 'EUR');
@@ -350,6 +355,19 @@ ok(roles[JONAH] === 'admin' && roles[MIKE] === 'member', 'Jonah is the admin, Mi
     `264 (H5): after the hand-over Mike reads no payout or join-request notice of the band, his others stay (${k.join(', ')})`);
   const rows = Number((await db.query(`SELECT count(*)::int AS n FROM public.notifications WHERE user_id = $1 AND data ->> 'kind' IN ('join_request', 'payout_flagged', 'payout_received')`, [MIKE])).rows[0].n);
   ok(rows >= 3, `264 (H5): the rows stay (${rows})`);
+  // Rev 2 #4: rewriting his own rows' kind or band doesn't make them readable again.
+  for (const [what, set] of [['the kind', `data = '{}'::jsonb`], ['the band', 'band_id = NULL'], ['the type', `type = 'event_update'`], ['the recipient', `user_id = '${MIKE}'`]]) {
+    const w = await tryAs(MIKE, `UPDATE public.notifications SET ${set}`);
+    await db.exec('RESET ROLE;');
+    const after = await kindsAs(MIKE);
+    await db.exec('RESET ROLE;');
+    ok(!!w.error && !after.some((x) => ['join_request', 'payout_flagged', 'payout_received'].includes(x)),
+      `264 rev 2 (#4): Mike can't rewrite ${what} of his notices (${w.error || 'updated'}; reads ${after.join(', ')})`);
+  }
+  const markRead = await tryAs(MIKE, `UPDATE public.notifications SET read = true, read_at = now() WHERE type = 'event_update'`);
+  await db.exec('RESET ROLE;');
+  const readNow = Number((await db.query(`SELECT count(*)::int AS n FROM public.notifications WHERE user_id = $1 AND type = 'event_update' AND read`, [MIKE])).rows[0].n);
+  ok(!markRead.error && readNow > 0, `264 rev 2 (#4): marking his notices read still works (${markRead.error || readNow})`);
 }
 ok((await adminsOf(BAND)) === 1, 'one admin at commit, never zero');
 ok((await marksLeft()) === 0, 'no hand-over mark is left after the call');

@@ -104,10 +104,11 @@
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
 -- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
--- 264 (Codex delta 12-17, B1 B2 H4 H5 M1 M2: a line of each body it re-creates, 261's respond,
--- 253's booked subs, 254's three payout notices, and its new bw_payout_note_money; the read policy
--- of notifications, 255's read policy on the band-files bucket and 262's trigger, read with
--- pg_get_expr / pg_get_triggerdef),
+-- 264 (Codex delta 12-17, B1 B2 H4 H5 M1 M2 and rev 2: a line of each body it re-creates, 261's respond,
+-- 253's booked subs, 254's three payout notices, and its new bw_payout_note_money,
+-- bw_event_confirm_as_gig and bw_trg_join_requests_follow_invite; the read policy of notifications,
+-- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
+-- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -302,6 +303,8 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_trg_payout_received', 'public.bw_payout_note_money(v_fee, v_band, NEW.event_id)'),
   ('264', 'bw_flag_payout', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
   ('264', 'bw_payout_note_money', 'RETURN public.bw_payout_note_amount(p_amount, p_band_id);'),
+  ('264', 'bw_event_confirm_as_gig', 'v_res := public.bw_quote_confirm_gig(v_quote);'),
+  ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -731,8 +734,14 @@ FROM (VALUES
                       AND strpos(pg_get_triggerdef(tg.oid), 'series_summary') > 0)
           AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select' AND pl.polrelid = to_regclass('storage.objects')
                       AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'band_files') > 0)
-          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_note_money'),
-          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_note_money')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_confirm_as_gig')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_follow' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND NOT has_column_privilege('authenticated', 'public.notifications', 'data', 'UPDATE')
+          AND has_column_privilege('authenticated', 'public.notifications', 'read', 'UPDATE')
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                      AND c.column_name = 'vat_rate' AND c.numeric_scale = 3),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

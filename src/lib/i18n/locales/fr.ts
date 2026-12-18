@@ -6578,6 +6578,7 @@ const dict: Dictionary = {
   "At least {amount}: every option includes the extras on this quote.": "Au moins {amount} : chaque option inclut les extras de ce devis.",
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "L’option {letter} est inférieure aux extras de ce devis ({amount}). Augmentez son tarif pour enregistrer.",
   "Option {letter} has no price. Enter its fee to save.": "L’option {letter} n’a pas de prix. Saisissez son tarif pour enregistrer.",
+  "Option {letter} has no price. Open the quote and enter its fee to send it.": "L’option {letter} n’a pas de prix. Ouvrez le devis et saisissez son tarif pour l’envoyer.",
 };
 
 export default dict;
