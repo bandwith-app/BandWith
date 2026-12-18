@@ -214,5 +214,27 @@ describe('Codex 12-18 round 2', () => {
     const tl = buildTimeline({ lyrics: shown, bpm: 120, timeSignature: '4/4', lineTiming: ok })!;
     expect(tl.bars.length).toBe(7);
   });
+
+  it('round 4 #1 a one-chord intro (a heading in the reader) lends its time to no line: the verse starts as synced', () => {
+    const raw = ['# Intro', 'Am', '# Verse', 'Ferry lights across the water', 'Staten Island fading slow'].join('\n');
+    const shown = normalizeLyrics(raw);
+    // Tapped: the intro chord at 0, the sung lines at 4 s and 6 s (beats 8 and 12 at 120).
+    const timing = { v: 1, hash: lyricsHash(raw), at: [0, 8, 12], mode: 'tap' };
+    const ok = validLineTiming(timingForShown(timing, raw, shown), shown)!;
+    expect(ok).not.toBeNull();
+    expect(ok.at).toEqual([8, 12]);
+    // Bars per line: the intro's bars stay before the verse (the song keeps its length from there).
+    const byBars = validLineTiming(timingForShown(timingFromBars(raw, [2, 1, 4], 4), raw, shown), shown)!;
+    expect(byBars.at).toEqual([8, 12]);
+    expect(byBars.bars).toEqual([1, 4]);
+  });
+
+  it('round 4 #1 one chord over a sung line still joins it', () => {
+    const raw = ['# Verse', 'Am', 'Ferry lights across the water', 'Staten Island fading slow'].join('\n');
+    const shown = normalizeLyrics(raw);
+    const ok = validLineTiming(timingForShown(timingFromBars(raw, [1, 2, 4], 4), raw, shown), shown)!;
+    expect(ok.at).toEqual([0, 12]);
+    expect(ok.bars).toEqual([3, 4]);
+  });
 });
 

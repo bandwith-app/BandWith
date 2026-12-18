@@ -23,7 +23,7 @@ export interface PracticeTiming {
   fresh: boolean;
 }
 
-const COLUMNS = 'tempo_map, first_downbeat_ms, line_timing, track_arrangement';
+const COLUMNS = 'audio_url, tempo_map, first_downbeat_ms, line_timing, track_arrangement';
 
 const downbeat = (ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? ms : null);
 
@@ -32,6 +32,9 @@ export async function loadPracticeTiming(args: { songId: string; audio: string |
     const { data, error } = await supabase.from('songs').select(COLUMNS).eq('id', args.songId).maybeSingle();
     if (!error) {
       const row = (data ?? {}) as Record<string, unknown>;
+      // The song has another recording now (replaced since the song list was read): its bar 1, map and
+      // sections aren't this file's. The song list's own, then (Codex 12-18 round 4, #5).
+      if (args.audio && data && (row.audio_url ?? null) !== args.audio) return null;
       return {
         tempoMap: row.tempo_map ?? null,
         firstDownbeatMs: downbeat(row.first_downbeat_ms),

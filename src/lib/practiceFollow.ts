@@ -18,7 +18,7 @@
  */
 import { barStarts, buildTimeline, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import type { SongChart } from './ireal';
-import { lineWords, liveLines, lyricsHash, validLineTiming } from './lineTiming';
+import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
 import { parseLyrics } from './lyrics';
 import { normalizeLyrics } from './songFormat';
 import { audioKey, parseTempoMap } from './tempoMap';
@@ -139,25 +139,40 @@ export function timingForShown(timing: unknown, raw: string, shown: string): unk
   if (raw === shown || validLineTiming(timing, shown)) return timing;
   const t = validLineTiming(timing, raw);
   if (!t) return timing;
-  // Each stored line as the reader would draw it alone: a chord row over a sung line has no words
-  // (it joins the line below), nor has a chord row on its own (an intro: "[C] [G] [Am] [F]").
+  // Each stored line as the reader would draw it: a chord row over a sung line has no words (it
+  // joins the line below), nor has a chord row on its own (an intro: "[C] [G] [Am] [F]"). One that
+  // isn't a line at all there (one chord alone, "[Am]", reads as a heading) is gone.
   const sections = parseLyrics(raw);
-  const from = liveLines(raw).map((l) => lineWords(normalizeLyrics(sections[l.section]?.lines[l.line] ?? '')));
+  const from = liveLines(raw).map((l) => {
+    const lines = sections[l.section]?.lines ?? [];
+    const alone = liveLines(normalizeLyrics(lines[l.line] ?? ''));
+    const next = lines[l.line + 1];
+    const joins = !alone.length && !!next?.trim() && liveLines(normalizeLyrics(`${lines[l.line]}\n${next}`)).length === 1;
+    return { text: alone[0]?.text ?? '', gone: !alone.length && !joins };
+  });
   const bars = t.bars && t.bars.length === t.at.length ? t.bars : null;
-  const sum = (a: number[]) => a.reduce((n, b) => n + b, 0);
   const at: number[] = [];
   const outBars: number[] = [];
   let i = 0;
   for (const line of liveLines(shown)) {
-    // The stored lines left out before this one (the chord row it took in) start it and lend it their bars.
-    const first = i;
-    while (i < from.length && from[i] !== line.text) i++;
+    // The stored lines it took in (the chord row above it) start it and lend it their bars; a gone
+    // line's bars stay with the line before it.
+    let first = -1;
+    let own = 0;
+    for (; i < from.length && (from[i].gone || from[i].text !== line.text); i++) {
+      if (from[i].gone) {
+        if (bars && outBars.length) outBars[outBars.length - 1] += bars[i];
+      } else {
+        if (first < 0) first = i;
+        if (bars) own += bars[i];
+      }
+    }
     if (i >= from.length) return timing;
-    at.push(t.at[first]);
-    if (bars) outBars.push(sum(bars.slice(first, i + 1)));
+    at.push(t.at[first < 0 ? i : first]);
+    if (bars) outBars.push(own + bars[i]);
     i++;
   }
-  if (bars && outBars.length && i < from.length) outBars[outBars.length - 1] += sum(bars.slice(i));
+  if (bars && outBars.length) for (; i < from.length; i++) outBars[outBars.length - 1] += bars[i];
   return { ...t, hash: lyricsHash(shown), at, ...(bars ? { bars: outBars } : {}) };
 }
 

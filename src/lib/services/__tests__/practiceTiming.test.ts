@@ -37,9 +37,9 @@ beforeEach(() => {
 
 describe('loadPracticeTiming', () => {
   it('online: the tempo map, bar 1, the synced lines and the track sections, as saved now', async () => {
-    db.row = { tempo_map: MAP, first_downbeat_ms: 1000, line_timing: { v: 1, at: [0, 4] }, track_arrangement: { v: 1 } };
+    db.row = { audio_url: 'sb://song-files/ferry.m4a', tempo_map: MAP, first_downbeat_ms: 1000, line_timing: { v: 1, at: [0, 4] }, track_arrangement: { v: 1 } };
     const t = await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' });
-    expect(db.select).toBe('tempo_map, first_downbeat_ms, line_timing, track_arrangement');
+    expect(db.select).toBe('audio_url, tempo_map, first_downbeat_ms, line_timing, track_arrangement');
     expect(db.eq).toEqual([['id', 'song-1']]);
     expect(t).toEqual({ tempoMap: MAP, firstDownbeatMs: 1000, lineTiming: { v: 1, at: [0, 4] }, trackArrangement: { v: 1 }, fresh: true });
     expect(packs.listPacks).not.toHaveBeenCalled();
@@ -79,4 +79,13 @@ describe('loadPracticeTiming', () => {
     ]);
     expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' })).toEqual({ tempoMap: null, firstDownbeatMs: null, fresh: false });
   });
+
+  it('Codex round 4 #5: the song has another recording now (replaced since this list was read): none of its timing for this file', async () => {
+    db.row = { audio_url: 'sb://song-files/new-take.m4a', tempo_map: null, first_downbeat_ms: 5000, line_timing: null, track_arrangement: null };
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' })).toBeNull();
+    expect(packs.listPacks).not.toHaveBeenCalled();
+    // No recording followed (Play at the BPM): the lines as saved now, whatever the file.
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: null, userId: 'me' })).toMatchObject({ firstDownbeatMs: 5000, fresh: true });
+  });
 });
+

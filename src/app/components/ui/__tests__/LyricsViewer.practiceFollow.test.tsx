@@ -42,6 +42,8 @@ const player = vi.hoisted(() => {
   const pos = () => clock.at + (state.status === 'playing' && !state.stalled ? (performance.now() - clock.since) / 1000 : 0);
   return {
     listeners,
+    /** pausePlayer calls. */
+    pauses: 0,
     get: () => state,
     set: (patch: Partial<S>) => {
       if (patch.position != null) clock = { at: patch.position, since: performance.now() };
@@ -70,6 +72,7 @@ vi.mock('@/lib/audioPlayer', async () => {
     },
     togglePlay: () => player.set({ status: player.get().status === 'playing' ? 'paused' : 'playing' }),
     pausePlayer: () => {
+      player.pauses += 1;
       const st = player.get().status;
       if (st === 'playing') player.set({ status: 'paused' });
       else if (st === 'loading') player.set({ track: null, ref: null, status: 'idle', position: 0 });
@@ -514,6 +517,15 @@ describe('Codex review 12-18, round 3', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
     expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
     expect(player.get()).toMatchObject({ status: 'paused', track: { id: 'song-2' } });
+  });
+
+  it('round 4 #3 a recording asked to resume but still buffering ("paused" until it plays) is paused too', async () => {
+    act(() => player.set({ track: { id: 'song-2', title: 'Harbor Lights' }, ref: 'https://example.com/harbor.mp3', status: 'paused', position: 30, duration: 200 }));
+    const before = player.pauses;
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    expect(player.pauses).toBe(before + 1);
   });
 });
 

@@ -201,8 +201,9 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   }, []);
   const start = () => {
     if (!tempoOffered || !songId || !bpm) return;
-    // Another song's recording in the mini player (this one's would be the clock): it pauses, not two songs at once.
-    if (player.status === 'playing' || player.status === 'loading') pausePlayer();
+    // Another song's recording in the mini player (this one's would be the clock): it pauses, not two
+    // songs at once; one asked to resume and still buffering too ("paused" until it plays).
+    pausePlayer();
     if (countUi.forceable) {
       countUi.start();
       return;

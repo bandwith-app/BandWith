@@ -123,3 +123,14 @@ describe('The click set at another speed than the song’s bars (Codex 12-18 rou
     expect(clickBeatAt(click, 2_500, 0, f)).toMatchObject({ count: 2, downbeat: false });
   });
 });
+
+describe('A song slower than the click goes (Codex 12-18 round 4, #6)', () => {
+  it('24 BPM: the click is held at 30, so the light counts the song’s bars, downbeat on bar 2', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 24 })!;
+    const f = { timeline: tl, playhead: head({ bpm: 24 }), offset: 0 };
+    const held = { ...click, bpm: 30 };
+    // A beat is 2.5 s: bar 2 starts at 10 s.
+    expect(clickBeatAt(held, 10_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+});

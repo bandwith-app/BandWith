@@ -298,7 +298,8 @@ export function clickBeatAt(
   if (
     !tl.bars.some((b) => b.tempo != null) &&
     tl.bars.every((b) => clickMeterIs(b.meter, state)) &&
-    (ph.bpm == null || Math.abs(clickForSong(ph.bpm, tl.bars[0].meter).bpm - state.bpm) < 0.01)
+    // The song's own tick speed, not held to the click's 30–300 (a 24 BPM ballad: the click goes at 30).
+    (ph.bpm == null || Math.abs((tl.bars[0].meter.perTick ? ph.bpm : tickBpm(tl.bars[0].meter, ph.bpm)) - state.bpm) < 0.01)
   )
     return own();
   if (state.songId != null && ph.songId != null && state.songId !== ph.songId) return own();
