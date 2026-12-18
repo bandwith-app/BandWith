@@ -303,7 +303,7 @@ marker(m, f, txt) AS (VALUES
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
   ('263', 'bw_series_answer', 'v_today := public.bw_series_band_today(s.band_id);'),
-  ('263', 'bw_end_gig_series', '-- rev 12: every night of the series, whatever its date or status (a night'),
+  ('263', 'bw_end_gig_series', 'PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id'),
   ('263', 'bw_end_gig_series_preview', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
   ('263', 'bw_extend_gig_series', 'IF nullif(current_setting(''bw.extend_first'', true), '''') IS NOT NULL THEN'),
   ('263', 'bw_extend_gig_series_from', 'RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);'),

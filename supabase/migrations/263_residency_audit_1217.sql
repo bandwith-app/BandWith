@@ -793,9 +793,7 @@ BEGIN
   -- before deciding which are settled: a payment written now is seen, or waits.
   -- rev 12: every night of the series, whatever its date or status (a night
   -- moved across the cut meanwhile can't slip out of the plan and back).
-  PERFORM 1 FROM events e
-   WHERE e.series_id = s.id
-   ORDER BY e.id FOR UPDATE;
+  PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id FOR UPDATE;
   PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id
    WHERE e.series_id = s.id
    ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
