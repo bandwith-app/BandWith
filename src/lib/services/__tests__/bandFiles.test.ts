@@ -11,7 +11,7 @@ const db = vi.hoisted(() => ({
   insertError: null as null | { message: string; code?: string },
   // Re-review 10: what the insert answers instead of the saved row.
   insertResult: null as null | { data: unknown; error: null; status: number },
-  inserted: null as null | { ref: string },
+  inserted: null as null | { ref: string; name?: string },
   listError: null as null | { message: string },
   // Re-review 8 (12-17): what an empty-body error answers (502: message ''; 404: no data, no error).
   listResult: null as null | { data: unknown; error: null | { message: string }; count?: number | null },
@@ -34,6 +34,8 @@ const db = vi.hoisted(() => ({
   // Re-review 14: a list read held until released.
   listGate: null as null | Promise<void>,
   updateResult: null as null | { data: unknown; error: null | { message: string } },
+  // Re-review 22: the device's copy read held until released.
+  offlineGate: null as null | Promise<void>,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -48,7 +50,7 @@ vi.mock('../../supabase', () => {
         db.listGate = null;
         return gate ? gate.then(() => res) : Promise.resolve(res);
       },
-      insert: (row: { ref: string }) => ((db.inserted = row), c),
+      insert: (row: { ref: string; name?: string }) => ((db.inserted = row), c),
       update: () => {
         const u: any = { eq: () => u, select: () => Promise.resolve(db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
         return u;
@@ -63,7 +65,7 @@ vi.mock('../../supabase', () => {
           db.insertResult ??
             (db.insertError
               ? { data: null, error: db.insertError, status: db.insertError.code ? 403 : 0 }
-              : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: db.inserted?.ref }, error: null, status: 201 }),
+              : { data: { id: 'new', band_id: 'b1', name: db.inserted?.name ?? 'Stage plot.pdf', ref: db.inserted?.ref }, error: null, status: 201 }),
         ),
     };
     void table;
@@ -93,6 +95,19 @@ vi.mock('../../supabase', () => {
   };
 });
 
+vi.mock('../../offline/storage', async (orig) => {
+  const real = await orig<typeof import('../../offline/storage')>();
+  return {
+    ...real,
+    getOfflineItem: async (...args: Parameters<typeof real.getOfflineItem>) => {
+      const gate = db.offlineGate;
+      db.offlineGate = null;
+      if (gate) await gate;
+      return real.getOfflineItem(...args);
+    },
+  };
+});
+
 import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, renameBandFile, uploadBandFile } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
@@ -100,7 +115,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null,
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -412,5 +427,32 @@ describe('band files service (D-20)', () => {
     expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
     release();
     expect((await again).files.map((f) => f.id)).toEqual([]);
+  });
+
+  // Codex re-review 22 (12-17): this device's changes stay until a server
+  // list asked after them answers: a failed retry's cached list and a change
+  // landing while the cached list is read still carry them.
+  it('list: a failed read after a stale one still carries the upload', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const first = listBandFiles('b3', 'u1');
+    await uploadBandFile('b3', new File(['%PDF'], 'A.pdf', { type: 'application/pdf' }), 'u1');
+    release();
+    expect((await first).stale).toBe(true);
+    db.listError = { message: 'Failed to fetch' };
+    expect((await listBandFiles('b3', 'u1')).files.map((f) => f.name)).toContain('A.pdf');
+  });
+
+  it('list: an upload landing while the cached list is read is carried and marks it stale', async () => {
+    db.listError = { message: 'Failed to fetch' };
+    let release!: () => void;
+    db.offlineGate = new Promise<void>((r) => (release = r));
+    const read = listBandFiles('b4', 'u1');
+    await new Promise((r) => setTimeout(r, 0));
+    await uploadBandFile('b4', new File(['%PDF'], 'B.pdf', { type: 'application/pdf' }), 'u1');
+    release();
+    const r = await read;
+    expect(r.stale).toBe(true);
+    expect(r.files.map((f) => f.name)).toContain('B.pdf');
   });
 });
