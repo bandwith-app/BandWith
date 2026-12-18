@@ -21,6 +21,8 @@ export interface EventData {
   timeSet?: boolean;
   location: string;
   price: string;
+  /** events.currency: the currency the fee was stored in (final total audit #1). */
+  currency?: string;
   members: string[];
   color: string;
   notes?: string;

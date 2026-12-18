@@ -16,6 +16,8 @@ export interface EventItem {
   timeSet?: boolean;
   location: string;
   price: string;
+  /** events.currency: the currency the fee was stored in (final total audit #1). */
+  currency?: string;
   members: string[];
   memberUserIds?: string[];
 /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */

@@ -68,7 +68,7 @@ import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { FIT, FitText } from '@/app/components/bw/FitText';
-import { getActiveCurrency, getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
+import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel } from '@/app/components/band/AskDeputySheet';
@@ -246,15 +246,15 @@ const formatEventDateFull = (dateStr: string): string => {
 
 const formatEventTime = (timeStr?: string): string => formatTime12(timeStr);
 
-const formatCurrencyExact = (price?: string | number): string => {
-  if (price === undefined || price === null || price === '') return `${sym()}0`;
+const formatCurrencyExactIn = (symbol: string, price?: string | number): string => {
+  if (price === undefined || price === null || price === '') return `${symbol}0`;
   const raw = typeof price === 'number' ? price : parseFloat(String(price).replace(/[^0-9.]/g, ''));
   if (isNaN(raw)) return String(price);
-  return `${sym()}${Math.round(raw).toLocaleString(intlLocale())}`;
+  return `${symbol}${Math.round(raw).toLocaleString(intlLocale())}`;
 };
 
 /** Fee & payouts with expenses (F2): cents when there are some (mileage), whole dollars otherwise. */
-const formatMoneyCents = (amount: number): string => moneyWithCents(amount, sym(), intlLocale());
+const formatMoneyCentsIn = (symbol: string, amount: number): string => moneyWithCents(amount, symbol, intlLocale());
 
 type EventCategory = 'rehearsal' | 'gig' | 'quote' | 'draft';
 type ActiveSheetType = 'fee' | 'setlist' | 'lineup' | 'notes' | null;
@@ -427,6 +427,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useEffect(() => setPatched({}), [eventProp]);
   const event = useMemo<EventData>(() => ({ ...eventProp, ...patched }), [eventProp, patched]);
   useCurrency(); // re-render money labels when the band currency changes
+  // Final total audit #1: the gig's money is in the currency it was stored in
+  // (events.currency), not the band's current one; older rows fall back to it.
+  const eventCurrency = /^[A-Za-z]{3}$/.test(String(event.currency || '')) ? String(event.currency).toUpperCase() : getActiveCurrency();
+  const eventSymbol = currencySymbol(eventCurrency);
+  const formatCurrencyExact = (price?: string | number): string => formatCurrencyExactIn(eventSymbol, price);
+  const formatMoneyCents = (amount: number): string => formatMoneyCentsIn(eventSymbol, amount);
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -2741,7 +2747,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {goingCount > 0 && bandFeeNum > 0 && (
                       <KeyValueRow
                         label={t('Split between {count} going', { count: goingCount })}
-                        value={t('{amount} EACH', { amount: money(bandFeeNum / goingCount, 'auto') })}
+                        value={t('{amount} EACH', { amount: formatMoneyCents(bandFeeNum / goingCount) })}
                         muted
                       />
                     )}
@@ -3841,7 +3847,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   name: payoutMember.name,
                   pref: payoutPrefs[payoutMember.userId] ?? null,
                   amount: Number(payoutMember.fee) || 0,
-                  currency: getActiveCurrency(),
+                  currency: eventCurrency,
                   // "Hudson Valley Wedding · Dec 6": what the musician reads in their payment app.
                   note: payNote(event.title, hasHeroDate ? shortDay(String(event.date).slice(0, 10), intlLocale()) : null),
                 }

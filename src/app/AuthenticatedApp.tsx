@@ -279,6 +279,8 @@ const eventToEventItem = (event: Event): EventItem => {
     timeSet: !!eventStartTime(event as { start_time?: string | null; time?: string | null }),
     location: event.venue_name || event.venue_city || "TBD",
     price: event.fee?.toString() || "0",
+    // Final total audit #1: payouts and pay links use the gig's stored currency.
+    currency: event.currency || undefined,
     members: [],
     color:
       (status === "REHEARSAL") ? "bg-accent-rehearsal text-white"
