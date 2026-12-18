@@ -7,6 +7,9 @@ import {
   formatQuoteMoney,
   totalsForQuote,
   calculateDepositAmount,
+  normalizedQuoteOption,
+  quoteDepositPercent,
+  roundPercent,
   DEFAULT_DEPOSIT_RATE,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
@@ -239,7 +242,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const mainBandFee = optionOverride
     ? Math.max(0, (Number(optionOverride.grossFee) || 0) - optionExtrasFloor({ subtotal: Number(quote.subtotal) || 0, lineupBase: Number(quote.baseFee) || 0 }))
     : quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
-  const vatRate = optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
+  const vatRate = roundPercent(optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
   const quoteTotals = totalsForQuote(
     {
       subtotal: quote.subtotal,
@@ -258,15 +261,15 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const discountPct = optionOverride
     ? optionOverride.discountPercent
     : quote.discountType === 'percentage'
-      ? Math.min(100, Math.max(0, quote.discountValue || 0))
+      ? Math.min(100, Math.max(0, roundPercent(quote.discountValue || 0, 2)))
       : 0;
   const hasDiscount = discountAmount > 0;
   const netTotal = optionOverride ? optionOverride.netSubtotal : quoteTotals.net;
   const vatAmount = optionOverride ? optionOverride.vatAmount : quoteTotals.vat;
   const total = optionOverride ? optionOverride.totalWithVat : quoteTotals.total;
-  const depositPct = optionOverride
+  const depositPct = roundPercent(optionOverride
     ? optionOverride.depositPercentage
-    : quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE;
+    : quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE, 2);
   const depositAmount = optionOverride ? optionOverride.depositAmount : calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
@@ -891,8 +894,10 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   // Spacer gap between lineup & financials
   y += 22;
 
-  const vatRate = quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
-  const depositPct = quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE;
+  // Run-4 #5: the rates as the quote keeps them (as on each option's page).
+  const vatRate = roundPercent(quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
+  // Codex r7 #8: the deposit the quote really asks (none when it asks none), as on each option's page.
+  const depositPct = quoteDepositPercent(quote, settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE);
 
   drawCompRow(
     tr('Gross Fee'),
@@ -935,7 +940,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
       borderWidth: 3,
     }
   );
-  drawCompRow(
+  if (depositPct > 0) drawCompRow(
     tr('Advance Deposit ({percent}%)', { percent: depositPct }),
     options.map((o) => formatMoney(o.depositAmount, sym)),
     {
@@ -966,9 +971,17 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   const validityDays = quote.validityDays || settings.default_validity_days || 30;
   const bandTerms = quote.paymentTermsText || settings.default_payment_terms;
   // The built-in default follows the document language; terms the band wrote are used as written.
-  const paymentTerms =
-    (bandTerms && bandTerms === DEFAULT_BAND_PRICING.default_payment_terms ? tr(bandTerms) : bandTerms) ||
-    tr('{deposit}% initial deposit upon booking; {balance}% balance due before event', { deposit: depositPct, balance: 100 - depositPct });
+  // Codex r7 #8: the built-in text (30% / 70%) only when the quote asks 30%; otherwise
+  // the terms follow its real deposit (or none). Terms the band wrote stay as written.
+  // Codex r8 #9: with the built-in's own deadline (the balance on the event date) at any deposit.
+  const builtIn = !bandTerms || bandTerms === DEFAULT_BAND_PRICING.default_payment_terms;
+  const paymentTerms = !builtIn
+    ? bandTerms
+    : depositPct <= 0
+      ? tr('No deposit; full payment due on the event date.')
+      : depositPct === 30 && bandTerms
+        ? tr(bandTerms)
+        : tr('{deposit}% deposit upon booking; {balance}% balance due on event date.', { deposit: depositPct, balance: Math.round((100 - depositPct) * 100) / 100 });
 
   const travelSummary =
     quote.travelMode === 'separate' && (quote.travelFee || 0) > 0
@@ -1055,7 +1068,8 @@ export async function generateQuotePdf(
   ]);
 
   const sheets: Sheet[] = [];
-  const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions : [];
+  // Codex loop r3 #2: the rates as kept and the amounts from them (as the client's page).
+  const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions.map(normalizedQuoteOption) : [];
 
   if (quote.includeProposalSummary && options.length > 0) {
     // One quote per package option, then the summary that compares them.

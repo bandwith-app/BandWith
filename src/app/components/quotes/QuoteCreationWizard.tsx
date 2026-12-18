@@ -59,6 +59,7 @@ import {
   calculateTotalsFromSubtotal,
   calculateDepositAmount,
   formatQuoteMoney,
+  roundPercent,
 } from '@/lib/services/quoteMath';
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
@@ -89,7 +90,7 @@ import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, q
 import { MiniNumber } from './MiniNumber';
 import { NumberPickButton } from '@/app/components/ui/NumberPicker';
 import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison, optionLetter } from './QuoteOptionsComparison';
-import { firstOptionBelowExtras, optionExtrasFloor } from '@/lib/quoteOptionFloor';
+import { firstOptionBelowExtras, firstUnpricedOption, optionExtrasFloor } from '@/lib/quoteOptionFloor';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -722,7 +723,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [discountType, setDiscountType] = useState<'none' | 'percentage' | 'fixed'>(
     initialData?.discountType || 'none'
   );
-  const [discountValue, setDiscountValue] = useState(initialData?.discountValue || 0);
+  const [discountInput, setDiscountValue] = useState(initialData?.discountValue || 0);
+  // Codex r10 #9: a percentage at the precision quoteMath prices it (2 decimals), shown and saved as used.
+  const discountValue = discountType === 'percentage' ? roundPercent(discountInput, 2) : discountInput;
   const [discountReason] = useState(initialData?.discountReason || '');
   const [validityDays, setValidityDays] = useState(initialData?.validityDays || 30);
   const [depositRequired, setDepositRequired] = useState(
@@ -1202,7 +1205,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [travelPending, pricingLoaded, travelDistanceKm, pricingSettings, computeTravelFeeForDistance]);
 
   // Totals
-  const vatRate = useMemo(() => {
+  const vatRateRaw = useMemo(() => {
     if (vatExempt || reverseCharge) return 0;
     if (customVatRate !== null) return customVatRate;
     if (pricingSettings.default_vat_rate !== undefined && pricingSettings.default_vat_rate >= 0) {
@@ -1225,6 +1228,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     customVatRate,
     pricingSettings.default_vat_rate,
   ]);
+  // Codex r10 #9: the rate at the precision quoteMath prices it (3 decimals), shown and saved as used.
+  const vatRate = roundPercent(vatRateRaw, 3);
 
   const musiciansTotal = useMemo(() => {
     return selectedMusicians.reduce((sum, m) => sum + (m.fee || 0), 0);
@@ -1709,6 +1714,35 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     setQuoteOptions(prev => prev.filter(o => o.id !== id));
   };
 
+  // Codex delta 12-17 (B2): every option priced with the quote's tax and deposit
+  // as they are now. An option keeps the numbers of when it was made or last
+  // edited; VAT exempt or "no deposit" switched on later would otherwise go out
+  // on the client's page with the old tax and deposit.
+  const pricedQuoteOptions = useMemo(
+    () =>
+      quoteOptions.map(opt => ({
+        ...opt,
+        ...computePackageOption(
+          opt.id,
+          opt.name || opt.label || '',
+          opt.musiciansCount,
+          opt.instrumentsText || opt.instrumentsDetail || '',
+          Number(opt.grossFee) || 0,
+          opt.discountPercent
+        ),
+        // Only the money follows the quote; the option's own words stay.
+        name: opt.name,
+        label: opt.label,
+        lineupLabel: opt.lineupLabel,
+        instrumentsSummary: opt.instrumentsSummary,
+        instrumentsDetail: opt.instrumentsDetail,
+        instrumentsText: opt.instrumentsText,
+        setsCount: opt.setsCount,
+        setDurationMinutes: opt.setDurationMinutes,
+      })),
+    [quoteOptions, computePackageOption]
+  );
+
   // A save is running: the buttons show a spinner and a second tap does nothing.
   const [submitting, setSubmitting] = useState(false);
   /** The quote as Save would write it now. */
@@ -1803,7 +1837,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       quoteDescription: quoteDescription.trim() || undefined,
       showBankDetailsOnPdf,
       includeProposalSummary,
-      quoteOptions: includeProposalSummary ? quoteOptions : undefined,
+      quoteOptions: includeProposalSummary ? pricedQuoteOptions : undefined,
       sentAt: initialData?.sentAt,
       createdAt: initialData?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -1818,10 +1852,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // its own, so editing saves at once.
   const [pendingCreate, setPendingCreate] = useState<{ share: boolean; send: boolean; bandId: string } | null>(null);
   // Why the quote couldn't be saved: offline (no list), or a list that is taking too long.
-  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route' | 'option'>(false);
+  const [pricingMissing, setPricingMissing] = useState<false | 'offline' | 'slow' | 'route' | 'option' | 'unpriced'>(false);
   // Codex audit 12-17 (02 #7): no option below the extras every option includes.
   const optionExtras = optionExtrasFloor({ subtotal: totals.subtotal, lineupBase: lineupBaseAmount });
-  const optionBelowExtras = includeProposalSummary ? firstOptionBelowExtras(quoteOptions, optionExtras) : -1;
+  const optionBelowExtras = includeProposalSummary ? firstOptionBelowExtras(pricedQuoteOptions, optionExtras) : -1;
+  // Codex delta 12-17 (B1): no option without a price (an emptied fee reads 0).
+  const optionUnpriced = includeProposalSummary ? firstUnpricedOption(pricedQuoteOptions) : -1;
   // A new quote waits for the band's list; an edit only when a distance waits to be priced.
   const waitsForPricing = (!isEditing || travelPending !== null || venuePending !== null) && !pricingLoaded;
   const pricingUnavailable = waitsForPricing && pricingOffline;
@@ -1833,6 +1869,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const travelBusy = travelPending !== null || venuePending !== null || isCalculatingDistance;
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    if (optionUnpriced >= 0) {
+      setPricingMissing('unpriced');
+      return;
+    }
     if (optionBelowExtras >= 0) {
       setPricingMissing('option');
       return;
@@ -1939,7 +1979,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [pricingMissing]);
   const pricingMissingNotice = (
     <FormError>
-      {pricingMissing === 'option'
+      {pricingMissing === 'unpriced'
+        ? t('Option {letter} has no price. Enter its fee to save.', { letter: optionLetter(Math.max(0, optionUnpriced)) })
+        : pricingMissing === 'option'
         ? t('Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.', {
             letter: optionLetter(Math.max(0, optionBelowExtras)),
             amount: formatQuoteMoney(optionExtras, currencySymbol, intlLocale()),
@@ -3128,7 +3170,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
         {includeProposalSummary && (
           <QuoteOptionsComparison
-            options={quoteOptions}
+            options={pricedQuoteOptions}
             currencySymbol={currencySymbol}
             taxCaption={opt =>
               opt.vatAmount > 0
@@ -3636,6 +3678,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // An option below the extras can't be saved or sent (audit 12-17): the
   // preview stops at the same check, so no PDF of it is drawn.
   const openSendPreview = () => {
+    if (optionUnpriced >= 0) {
+      setPricingMissing('unpriced');
+      return;
+    }
     if (optionBelowExtras >= 0) {
       setPricingMissing('option');
       return;

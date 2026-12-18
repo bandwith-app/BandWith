@@ -133,3 +133,12 @@ describe('inviteToBand', () => {
     );
   });
 });
+
+// Run-4 #7: a request deleted with its invitation is an answer, not a server failure.
+describe('decideJoinRequest: a request that is gone', () => {
+  it('maps join_request_not_found to its own code', async () => {
+    const { decideJoinRequest } = await import('../invitations');
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'join_request_not_found', code: 'P0002' } });
+    await expect(decideJoinRequest('r1', true)).rejects.toMatchObject({ code: 'join_request_not_found' });
+  });
+});

@@ -21,6 +21,7 @@ export interface JoinRequestCard {
   name: string;
   email: string;
   bandName: string;
+  bandId?: string;
 }
 
 interface JoinRequestsPromptProps {
@@ -29,6 +30,12 @@ interface JoinRequestsPromptProps {
   onDecided?: (approved: boolean) => void;
   onToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   hidden?: boolean;
+  /**
+   * The current role in the card's band (Codex rev 2 #5, r3 #4): a card
+   * already loaded leaves at once when that band's admin role is handed over
+   * or the band is left (the server hides it from then on).
+   */
+  isAdminOfBand?: (bandId?: string) => boolean;
 }
 
 type OpenRequest = { id: string; band_id: string; accepted_email: string | null; expires_at: string | null; created_at: string };
@@ -123,6 +130,7 @@ async function loadJoinRequestPage(
         name: n?.data?.name || email,
         email,
         bandName: n?.data?.band_name || bandName.get(r.band_id) || '',
+        bandId: r.band_id,
       },
     };
   });
@@ -137,7 +145,7 @@ async function loadJoinRequestPage(
   };
 }
 
-export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinRequestsPromptProps) {
+export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdminOfBand }: JoinRequestsPromptProps) {
   const t = useT();
   const [cards, setCards] = useState<JoinRequestCard[]>([]);
   const [later, setLater] = useState<string[]>([]);
@@ -170,7 +178,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
     };
   }, [load]);
 
-  const current = cards.find((c) => !later.includes(c.requestId));
+  const current = cards.find((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
 
   /** This request is done for the session; the last one shown loads the next ones. */
   const putAway = (requestId: string, remove: boolean) => {
@@ -185,7 +193,23 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
     setBusy(approve ? 'approve' : 'decline');
     setError(null);
     try {
-      await decideJoinRequest(current.requestId, approve);
+      const status = await decideJoinRequest(current.requestId, approve);
+      // Codex r3 #9: ended meanwhile (the invitation was used, expired or
+      // cancelled; another admin answered): the card goes, and the toast says
+      // what happened, never "joined".
+      if (status !== (approve ? 'approved' : 'declined')) {
+        setCards((list) => list.filter((c) => c.requestId !== current.requestId));
+        onToast?.(
+          status === 'expired'
+            ? t('This request expired with its invite.')
+            : status === 'approved' || status === 'declined'
+              ? t('Another admin already answered this request.')
+              : t('This request ended: its invite was used or cancelled.'),
+          'info',
+        );
+        if (status === 'approved') onDecided?.(true);
+        return;
+      }
       onToast?.(
         approve
           ? t('{name} joined {band}', { name: current.name, band: current.bandName })
@@ -195,7 +219,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
       putAway(current.requestId, true);
       onDecided?.(approve);
     } catch (e) {
-      if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found')) {
+      if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found' || e.code === 'join_request_not_found')) {
         putAway(current.requestId, true);
         onToast?.(e.message, 'info');
       } else {

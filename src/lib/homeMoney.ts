@@ -11,6 +11,12 @@
  * not), the same number My money shows as "Gigs played · {year}". Only
  * gigs of this band (no band: the personal gigs of a solo account), only
  * their own fee from the line-up (event_members.fee), never the gig's fee.
+ *
+ * Currency (Codex delta 12-17 M1): a band gig in another currency than the
+ * band's (a EUR gig of a USD band) is never added to the totals; its money is
+ * kept per currency apart (`otherRevenue`, `otherPay`) for Home to show on its
+ * own line. A personal gig is counted as before (its currency column can be
+ * the old EUR default).
  */
 
 export interface MoneyEvent {
@@ -21,6 +27,7 @@ export interface MoneyEvent {
   event_date?: string | null;
   fee?: number | string | null;
   created_by?: string | null;
+  currency?: string | null;
 }
 
 export interface LineupEntry {
@@ -33,6 +40,55 @@ const day = (d?: string | null) => (!d ? '' : d.includes('T') ? d.split('T')[0] 
 const isGig = (e: MoneyEvent) => (e.event_type || '').toLowerCase() !== 'rehearsal';
 const isBooked = (e: MoneyEvent) => ['confirmed', 'completed'].includes((e.status || '').toLowerCase());
 const cents = (n: unknown) => Math.round((Number(n) || 0) * 100);
+const iso = (c?: string | null) => {
+  const v = String(c || '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(v) ? v : null;
+};
+/** The band gig's currency when it is not the band's (both known); else null. */
+const otherCurrency = (e: MoneyEvent, bandCurrency?: string | null) => {
+  const band = iso(bandCurrency);
+  const own = iso(e.currency);
+  return band && own && own !== band ? own : null;
+};
+const addTo = (m: Record<string, number>, cur: string, c: number) => {
+  m[cur] = (m[cur] || 0) + c;
+};
+const fromCents = (m: Record<string, number>) =>
+  Object.fromEntries(Object.entries(m).filter(([, c]) => c !== 0).map(([k, c]) => [k, c / 100]));
+
+/**
+ * Fees in the band's currency (summed) and the others apart, per currency
+ * (Codex delta 12-17 M1, rev 2 #6: the dashboard's own sums too).
+ */
+export function feesByCurrency(
+  events: Array<{ fee?: number | null; currency?: string | null }>,
+  bandCurrency?: string | null,
+): { total: number; other: Record<string, number> } {
+  let total = 0;
+  const other: Record<string, number> = {};
+  for (const e of events) {
+    const cur = otherCurrency(e as MoneyEvent, bandCurrency);
+    if (cur) addTo(other, cur, cents(e.fee));
+    else total += cents(e.fee);
+  }
+  return { total: total / 100, other: fromCents(other) };
+}
+
+/**
+ * Codex r3 #6: Home's fallback to the dashboard's own sums (event list empty
+ * or not loaded): only sums made in the band's currency of now. A cache from
+ * before (no currency) or from another currency (the band changed it), or
+ * sums made without knowing the currency, show nothing rather than a total
+ * that mixes or relabels currencies.
+ */
+export function dashboardRevenueFallback(
+  stats: { totalRevenue?: number | null; otherRevenue?: Record<string, number> | null; currency?: string | null } | null | undefined,
+  currency: string | null | undefined,
+): { totalRevenue: number; otherRevenue: Record<string, number> } {
+  const made = iso(stats?.currency);
+  if (!stats || !made || made !== iso(currency)) return { totalRevenue: 0, otherRevenue: {} };
+  return { totalRevenue: Number(stats.totalRevenue) || 0, otherRevenue: stats.otherRevenue || {} };
+}
 
 export interface BandMoneyStats {
   /** Confirmed gigs of the band from today on. */
@@ -42,14 +98,20 @@ export interface BandMoneyStats {
   /** This year's fees of the viewer's own personal gigs (never in `revenue`). */
   personalRevenue: number;
   personalGigs: number;
+  /** This year's fees of the band's gigs in other currencies, per currency (never in `revenue`). */
+  otherRevenue: Record<string, number>;
 }
 
-export function bandMoneyStats(events: MoneyEvent[], opts: { bandId: string | null | undefined; userId?: string | null; today: string }): BandMoneyStats {
+export function bandMoneyStats(
+  events: MoneyEvent[],
+  opts: { bandId: string | null | undefined; userId?: string | null; today: string; currency?: string | null },
+): BandMoneyStats {
   const year = opts.today.slice(0, 4);
   let confirmedGigs = 0;
   let revenue = 0;
   let personal = 0;
   let personalGigs = 0;
+  const other: Record<string, number> = {};
   for (const e of events) {
     if (!isGig(e) || !isBooked(e)) continue;
     const d = day(e.event_date);
@@ -65,9 +127,12 @@ export function bandMoneyStats(events: MoneyEvent[], opts: { bandId: string | nu
     }
     if (opts.bandId && e.band_id !== opts.bandId) continue;
     if (d && d >= opts.today) confirmedGigs++;
-    if (thisYear) revenue += cents(e.fee);
+    if (!thisYear) continue;
+    const cur = otherCurrency(e, opts.currency);
+    if (cur) addTo(other, cur, cents(e.fee));
+    else revenue += cents(e.fee);
   }
-  return { confirmedGigs, revenue: revenue / 100, personalRevenue: personal / 100, personalGigs };
+  return { confirmedGigs, revenue: revenue / 100, personalRevenue: personal / 100, personalGigs, otherRevenue: fromCents(other) };
 }
 
 export interface MemberPayStats {
@@ -79,18 +144,21 @@ export interface MemberPayStats {
   /** Own fee on gigs still waiting for the member's yes. */
   pending: number;
   year: number;
+  /** Own fee coming up and played this year on the band's gigs in other currencies, per currency (never in the totals). */
+  otherPay: Record<string, number>;
 }
 
 export function memberPayStats(
   events: MoneyEvent[],
   lineups: Record<string, LineupEntry[] | undefined>,
-  opts: { bandId: string | null | undefined; userId: string; today: string },
+  opts: { bandId: string | null | undefined; userId: string; today: string; currency?: string | null },
 ): MemberPayStats {
   const year = opts.today.slice(0, 4);
   let comingUp = 0;
   let comingUpCount = 0;
   let played = 0;
   let pending = 0;
+  const other: Record<string, number> = {};
   for (const e of events) {
     if (!isGig(e) || !isBooked(e)) continue;
     // This band's gigs; with no band (solo account) the personal ones.
@@ -108,7 +176,12 @@ export function memberPayStats(
       fee = Number(e.fee) || 0;
       status = 'confirmed';
     }
-    if (status === 'pending') {
+    const cur = e.band_id ? otherCurrency(e, opts.currency) : null;
+    if (cur) {
+      // Its money apart, the gig itself still counted (Codex rev 2 #9).
+      if (status === 'confirmed' && d >= opts.today) comingUpCount++;
+      if (status === 'confirmed' && (d >= opts.today || d.slice(0, 4) === year)) addTo(other, cur, cents(fee));
+    } else if (status === 'pending') {
       pending += cents(fee);
     } else if (status === 'confirmed') {
       if (d >= opts.today) {
@@ -119,5 +192,5 @@ export function memberPayStats(
       }
     }
   }
-  return { comingUp: comingUp / 100, comingUpCount, played: played / 100, pending: pending / 100, year: Number(year) };
+  return { comingUp: comingUp / 100, comingUpCount, played: played / 100, pending: pending / 100, year: Number(year), otherPay: fromCents(other) };
 }

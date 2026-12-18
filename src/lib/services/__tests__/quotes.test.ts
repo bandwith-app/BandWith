@@ -155,6 +155,15 @@ describe('Quote Service', () => {
   });
 
   describe('appQuoteToDbRecord', () => {
+    // Codex r3 #2: quotes.deposit_percentage is numeric(5,2) (live). A 12.5%
+    // deposit stored as 13 gave the quote another deposit than its options
+    // and its page, so the client's acceptance came back "stale".
+    it('keeps a deposit percentage with decimals (12.5% stays 12.5%)', () => {
+      const rec = appQuoteToDbRecord({ status: 'SENT', clientName: 'Emma', subtotal: 3000, depositRequired: true, depositPercentage: 12.5 }, BAND_ID);
+      expect(rec.deposit_percentage).toBe(12.5);
+      expect(appQuoteToDbRecord({ status: 'SENT', clientName: 'Emma', depositPercentage: 33.333 }, BAND_ID).deposit_percentage).toBe(33.33);
+    });
+
     it('stores VAT as a rate and a percentage discount as a percentage (not as amounts)', () => {
       const rec = appQuoteToDbRecord(
         {

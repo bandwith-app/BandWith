@@ -6,13 +6,19 @@
 // (status + closed, left unchanged by 253), then the migration. Failing first: with /dev/null as the
 // migration two subs both get the spot.
 //
-//   cd <dir with @electric-sql/pglite@0.5.15> && node subs_first_yes_booked.pglite.mjs <repo> [253-file]
+//   cd <dir with @electric-sql/pglite@0.5.15> && node subs_first_yes_booked.pglite.mjs <repo> [253-file] [264-file]
 //   node subs_first_yes_booked.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//
+// Then 264 (Codex delta 12-17 H4), its bw_event_booked_subs on top: a member
+// who left the band keeps their lineup row (231) but no longer reads who
+// covers whom; the admins and the current lineup still do. With /dev/null as
+// the 264 file (fourth argument) that section fails.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`;
+const F264 = process.argv[4] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -53,6 +59,9 @@ CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid
 CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
 CREATE FUNCTION public.bw_event_deputy_hidden(p_event_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT false; $f$;
 CREATE FUNCTION public.bw_deputy_event_snapshot(p_event_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $f$ SELECT '{}'::jsonb; $f$;
 CREATE FUNCTION public.bw_notify(p_user_ids uuid[], p_band_id uuid, p_type text, p_title text, p_body text, p_data jsonb DEFAULT '{}'::jsonb,
@@ -199,6 +208,24 @@ r = await as(OUTSIDER, `SELECT deputy_name FROM bw_event_booked_subs($1)`, [GIG]
 ok(!r.error && r.rows.length === 0, `someone outside the band sees nothing (${r.error ?? r.rows.length})`);
 r = await as(null, `SELECT deputy_name FROM bw_event_booked_subs($1)`, [GIG]);
 ok(!!r.error, 'anon cannot call it');
+
+// 264 (Codex delta 12-17 H4): the drummer leaves the band; their lineup row stays (231).
+{
+  const src = readFileSync(F264, 'utf8');
+  const start = src.indexOf('CREATE OR REPLACE FUNCTION public.bw_event_booked_subs(');
+  if (start >= 0) await db.exec(src.slice(start, src.indexOf('\n$$;', start) + 4));
+  await db.exec(`UPDATE band_members SET is_active = false WHERE user_id = '${DRUMMER}'`);
+  r = await as(DRUMMER, `SELECT deputy_name FROM bw_event_booked_subs($1)`, [GIG]);
+  ok(!r.error && r.rows.length === 0, `264: a former member on the gig's old lineup sees nothing (${r.error ?? JSON.stringify(r.rows)})`);
+  r = await as(ADMIN, `SELECT deputy_name FROM bw_event_booked_subs($1)`, [GIG]);
+  ok(!r.error && r.rows.length === 1, `264: an admin still does (${r.error ?? r.rows.length})`);
+  await db.exec(`UPDATE band_members SET is_active = true WHERE user_id = '${DRUMMER}'`);
+  r = await as(DRUMMER, `SELECT deputy_name FROM bw_event_booked_subs($1)`, [GIG]);
+  ok(!r.error && r.rows.length === 1, `264: and a current member on the lineup too (${r.error ?? r.rows.length})`);
+  const grants = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_event_booked_subs(uuid)', 'EXECUTE') a,
+                                         has_function_privilege('anon', 'public.bw_event_booked_subs(uuid)', 'EXECUTE') n`)).rows[0];
+  ok(grants.a === true && grants.n === false, `264: grants as 253 (${JSON.stringify(grants)})`);
+}
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);
