@@ -76,7 +76,6 @@ export async function listBandFiles(bandId: string, userId?: string | null): Pro
   if (!error) {
     const files = (data as BandFile[] | null) ?? [];
     if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
-    await retryCleanup(bandId).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
@@ -97,9 +96,10 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
   if (error || !data) {
-    // Codex 12-17 H6: a removal that fails is tried once more, then kept on
-    // this device and tried again the next time the band's files load.
-    if (!(await takeBackOut(path)) && !(await takeBackOut(path))) keepForCleanup(path);
+    // Codex 12-17 H6: a removal that fails is tried once more. Still there:
+    // the next admin who opens the band's files sweeps it
+    // (sweepBandFileOrphans); until then only admins can read it (264).
+    if (!(await takeBackOut(path))) await takeBackOut(path);
     return { file: null, error: error?.message ?? 'not saved' };
   }
   return { file: data as BandFile, error: null };
@@ -131,58 +131,63 @@ async function removeStored(path: string): Promise<string | null> {
   }
 }
 
-// Uploads whose row didn't save and whose file couldn't be taken back out
-// yet (re-review 2, 12-17): kept here, not per user, so any admin of the
-// band on this device finishes them. After a month they're dropped (264:
-// a file with no row is readable by the band's admins only).
-const CLEANUP_KEY = 'bw-band-files-cleanup-v1';
-const CLEANUP_DAYS = 30;
-type PendingCleanup = { path: string; at: number };
-const readCleanup = (): PendingCleanup[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(CLEANUP_KEY) || '[]');
-    return Array.isArray(v) ? v.filter((p) => p && typeof p.path === 'string' && typeof p.at === 'number') : [];
-  } catch {
-    return [];
-  }
-};
-const writeCleanup = (list: PendingCleanup[]) => {
-  try {
-    if (list.length) localStorage.setItem(CLEANUP_KEY, JSON.stringify(list.slice(-50)));
-    else localStorage.removeItem(CLEANUP_KEY);
-  } catch {
-    /* storage blocked: the next upload failure is tried again on its own */
-  }
-};
-function keepForCleanup(path: string) {
-  console.warn('band-files: upload not taken back out yet', path);
-  writeCleanup([...readCleanup().filter((p) => p.path !== path), { path, at: Date.now() }]);
-}
-
 /**
  * An upload whose row didn't save, taken back out. Only when no row names
  * it: an insert whose answer was lost may have saved, and then the file is
- * the band's. True when settled (removed, already gone, or the band's).
+ * the band's. 'removed' (or already gone), 'band' (a row names it), or
+ * null when not settled.
  */
-async function takeBackOut(path: string): Promise<boolean> {
+async function takeBackOut(path: string): Promise<'removed' | 'band' | null> {
   try {
     const { data, error } = await supabase.from('band_files').select('id').eq('ref', `${REF_PREFIX}${path}`).limit(1);
-    if (error) return false;
-    if ((data as unknown[] | null)?.length) return true;
+    if (error) return null;
+    if ((data as unknown[] | null)?.length) return 'band';
   } catch {
-    return false;
+    return null;
   }
-  return !(await removeStored(path));
+  return (await removeStored(path)) ? null : 'removed';
 }
 
-/** The band's kept uploads, tried again; settled and month-old ones leave the list. */
-async function retryCleanup(bandId: string) {
-  const mine = readCleanup().filter((p) => p.path.startsWith(`${bandId}/`));
-  if (!mine.length) return;
-  const settled = new Set<string>();
-  for (const p of mine) if (await takeBackOut(p.path)) settled.add(p.path);
-  const since = Date.now() - CLEANUP_DAYS * 24 * 60 * 60 * 1000;
-  writeCleanup(readCleanup().filter((p) => !settled.has(p.path) && p.at > since));
+/** An object with no row is swept only once its upload is this old (a row may still be on its way). */
+const ORPHAN_AGE_MS = 60 * 60 * 1000;
+const LIST_PAGE = 1000;
+
+/**
+ * Admin, in the background: the band's stored files that no row names
+ * (an upload whose row didn't save and whose rollback failed), older than
+ * an hour, taken out (re-review 2, 12-17). Storage itself is the record,
+ * so any admin on any device finishes it, and nothing is kept on the
+ * device. A failed lookup removes nothing. Members can't list them (264).
+ */
+export async function sweepBandFileOrphans(bandId: string): Promise<{ removed: number; error: string | null }> {
+  try {
+    const rows = await supabase.from('band_files').select('ref').eq('band_id', bandId).order('created_at', { ascending: true });
+    if (rows.error) return { removed: 0, error: rows.error.message };
+    const named = new Set(((rows.data ?? []) as Array<{ ref: string }>).map((r) => r.ref));
+    const old = Date.now() - ORPHAN_AGE_MS;
+    const orphans: string[] = [];
+    for (let offset = 0; ; offset += LIST_PAGE) {
+      const { data, error } = await supabase.storage
+        .from(BAND_FILES_BUCKET)
+        .list(bandId, { limit: LIST_PAGE, offset, sortBy: { column: 'name', order: 'asc' } });
+      if (error) return { removed: 0, error: error.message };
+      const page = (data ?? []) as Array<{ id?: string | null; name: string; created_at?: string | null }>;
+      for (const o of page) {
+        const at = o.created_at ? Date.parse(o.created_at) : NaN;
+        // A folder has no id; a fresh upload may still get its row.
+        if (!o.id || !(at < old)) continue;
+        const path = `${bandId}/${o.name}`;
+        if (!named.has(`${REF_PREFIX}${path}`)) orphans.push(path);
+      }
+      if (page.length < LIST_PAGE) break;
+    }
+    let removed = 0;
+    // Each one checked again by its row before it goes.
+    for (const path of orphans) if ((await takeBackOut(path)) === 'removed') removed++;
+    return { removed, error: null };
+  } catch (e) {
+    return { removed: 0, error: e instanceof Error ? e.message : 'error' };
+  }
 }
 
 /** Whether the file is still in the bucket; true when it can't be told. */

@@ -45,9 +45,32 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * page limit, so they can't fill it; `skip` (put off or gone this session)
  * pages on to the next ones. A request whose band has no name to show
  * (band lookup failed, no inbox card) is not offered until it has one:
- * Approve must say which band.
+ * Approve must say which band. Re-review 3: a full page with nothing to
+ * offer is looked past (for this load only, so the unnamed ones come back
+ * once the lookup works); nothing named at all throws (the list stays).
  */
 export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
+  const passed: string[] = [];
+  let failure: unknown = null;
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
+    const page = await loadJoinRequestPage(userId, [...skip, ...passed]);
+    if (page.cards.length) return page.cards;
+    failure = page.bandsError ?? failure;
+    if (page.ids.length < PAGE) break;
+    passed.push(...page.ids);
+  }
+  if (failure) throw failure;
+  return [];
+}
+
+const PAGE = 20;
+const MAX_PAGES = 5;
+
+/** One page: its cards (named only), every id it read, and a failed band lookup. */
+async function loadJoinRequestPage(
+  userId: string,
+  skip: string[],
+): Promise<{ cards: JoinRequestCard[]; ids: string[]; bandsError: unknown }> {
   let q = supabase
     .from('band_join_requests')
     .select('id, band_id, accepted_email, expires_at')
@@ -55,11 +78,13 @@ export async function loadJoinRequestCards(userId: string, skip: string[] = []):
     .neq('user_id', userId)
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   if (skip.length) q = q.not('id', 'in', `(${skip.join(',')})`);
-  const { data, error } = await q.order('created_at', { ascending: true }).limit(20);
+  const { data, error } = await q.order('created_at', { ascending: true }).limit(PAGE);
   if (error) throw error;
+  const read = (data ?? []) as OpenRequest[];
+  const ids = read.map((r) => r.id);
   const now = Date.now();
-  const open = ((data ?? []) as OpenRequest[]).filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
-  if (!open.length) return [];
+  const open = read.filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
+  if (!open.length) return { cards: [], ids, bandsError: null };
 
   const [notes, bands] = await Promise.all([
     supabase
@@ -93,13 +118,15 @@ export async function loadJoinRequestCards(userId: string, skip: string[] = []):
       },
     };
   });
-  const cards = all.filter((c) => c.card.bandName);
   // Re-review 2: the named ones still come; an unnamed one waits for a
-  // load whose band lookup works (it is never skipped). Nothing named at
-  // all: the failure is thrown and the list on screen stays.
-  if (bands.error && !cards.length && all.length) throw bands.error;
+  // load whose band lookup works (it is never skipped).
+  const cards = all.filter((c) => c.card.bandName);
   // Stable: oldest first within unread, then within the rest.
-  return [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card);
+  return {
+    cards: [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card),
+    ids,
+    bandsError: bands.error ?? null,
+  };
 }
 
 export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinRequestsPromptProps) {
@@ -111,9 +138,17 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden }: JoinR
 
   // Put off or gone this session: the next load pages past them.
   const skip = useRef<string[]>([]);
+  // Re-review 3: only the newest load lands, and never with a card taken
+  // away while it was on its way.
+  const generation = useRef(0);
   const load = useCallback(() => {
     if (!userId) return;
-    void loadJoinRequestCards(userId, skip.current).then(setCards).catch(() => {});
+    const mine = ++generation.current;
+    void loadJoinRequestCards(userId, skip.current)
+      .then((list) => {
+        if (mine === generation.current) setCards(list.filter((c) => !skip.current.includes(c.requestId)));
+      })
+      .catch(() => {});
   }, [userId]);
 
   useEffect(() => {

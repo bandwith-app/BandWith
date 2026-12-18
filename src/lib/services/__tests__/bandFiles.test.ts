@@ -21,6 +21,9 @@ const db = vi.hoisted(() => ({
   // Re-review 2 (12-17): the row lookup by ref before a rollback removal.
   refLookup: { data: [] as unknown[] | null, error: null as null | { message: string } },
   rowDelete: { data: [{ id: 'f1' }] as unknown[] | null, error: null as null | { message: string } },
+  // Re-review 3 (12-17): what Storage lists in the band's folder.
+  objects: [] as Array<{ id: string | null; name: string; created_at: string | null }>,
+  listCalls: 0,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -56,6 +59,7 @@ vi.mock('../../supabase', () => {
             if (error) return { data: null, error };
             return db.refuse ? { data: [], error: null } : { data: [{ name: paths[0] }], error: null };
           },
+          list: async () => (db.listCalls++, { data: db.objects, error: null }),
           info: async () =>
             db.stored ? { data: { name: 'x' }, error: null } : { data: null, error: { message: 'Object not found', statusCode: '404' } },
           createSignedUrl: async () => ({ data: { signedUrl: 'https://signed.example/x' }, error: null }),
@@ -65,14 +69,14 @@ vi.mock('../../supabase', () => {
   };
 });
 
-import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, uploadBandFile } from '../bandFiles';
+import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, sweepBandFileOrphans, uploadBandFile } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
 
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null },
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -181,20 +185,44 @@ describe('band files service (D-20)', () => {
     expect(db.removed.length).toBe(2);
   });
 
-  // Codex re-review 2 (12-17, H6): a rollback that failed twice is kept on
-  // this device and retried, not left to a console warning.
-  it('upload rollback: failed twice, kept, and taken out the next time the files are listed', async () => {
-    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+  // Codex re-review 3 (12-17, H6, 8, 9): nothing kept on the device; the
+  // file list never waits for cleanup; an admin's sweep finds what's left.
+  it('upload rollback: failed twice, nothing is kept on the device and the list does not wait for cleanup', async () => {
+    const file = new File(['%PDF'], 'Alex Hart W-9.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
     db.removeErrors = [{ message: 'Storage is down' }, { message: 'Storage is down' }];
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
-    const orphan = db.uploaded[0];
     expect(db.removed.length).toBe(2);
+    expect(localStorage.length).toBe(0);
     db.removed = [];
     await listBandFiles('b1', 'u1');
-    expect(db.removed).toEqual([[orphan]]);
-    db.removed = [];
-    await listBandFiles('b1', 'u1');
+    expect(db.removed).toEqual([]);
+    expect(db.listCalls).toBe(0);
+  });
+
+  it('admin sweep: an hour-old file no row names goes; the band\'s files, fresh uploads and folders stay', async () => {
+    const old = '2026-12-01T09:00:00Z';
+    db.objects = [
+      { id: 'o1', name: 'f1-w-9.pdf', created_at: old }, // the row's file
+      { id: 'o2', name: 'lost-alex-hart-w-9.pdf', created_at: old }, // a rollback that failed
+      { id: 'o3', name: 'uploading-now.pdf', created_at: new Date().toISOString() }, // its row may be on its way
+      { id: null, name: 'some-folder', created_at: null },
+    ];
+    expect(await sweepBandFileOrphans('b1')).toEqual({ removed: 1, error: null });
+    expect(db.removed).toEqual([['b1/lost-alex-hart-w-9.pdf']]);
+  });
+
+  it('admin sweep: the rows not read removes nothing', async () => {
+    db.objects = [{ id: 'o2', name: 'lost.pdf', created_at: '2026-12-01T09:00:00Z' }];
+    db.listError = { message: 'Failed to fetch' };
+    expect((await sweepBandFileOrphans('b1')).error).toBeTruthy();
+    expect(db.removed).toEqual([]);
+  });
+
+  it('admin sweep: a row that turns up by ref keeps the file', async () => {
+    db.objects = [{ id: 'o2', name: 'late-row.pdf', created_at: '2026-12-01T09:00:00Z' }];
+    db.refLookup = { data: [{ id: 'late' }], error: null };
+    expect(await sweepBandFileOrphans('b1')).toEqual({ removed: 0, error: null });
     expect(db.removed).toEqual([]);
   });
 
@@ -206,14 +234,11 @@ describe('band files service (D-20)', () => {
     expect(db.removed).toEqual([]);
   });
 
-  it('upload rollback: the row lookup failing removes nothing now and retries later', async () => {
+  it('upload rollback: the row lookup failing removes nothing (the sweep decides later)', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
     db.refLookup = { data: null, error: { message: 'Failed to fetch' } };
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
     expect(db.removed).toEqual([]);
-    db.refLookup = { data: [], error: null };
-    await listBandFiles('b1', 'u1');
-    expect(db.removed).toEqual([[db.uploaded[0]]]);
   });
 });

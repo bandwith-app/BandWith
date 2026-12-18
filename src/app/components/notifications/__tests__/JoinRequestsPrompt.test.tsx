@@ -15,6 +15,8 @@ let bandRows: Row[] = [];
 const pick = (r: Row, col: string) => (col.startsWith('data->>') ? r.data?.[col.slice(7)] : r[col]);
 
 let bandsError: null | { message: string } = null;
+// Re-review 3: the next band_join_requests read answers late (read now, delivered on release).
+let holdNext: null | { wait: Promise<void> } = null;
 
 // A small PostgREST: eq / neq / in / not.in / or(is.null, gt) filters on
 // the rows (data->>key too), order + limit applied after the filters.
@@ -27,7 +29,13 @@ function query(table: string) {
     if (table === 'bands' && bandsError) return Promise.resolve({ data: null, error: bandsError });
     let rows = all().filter((r) => filters.every((f) => f(r)));
     if (orderBy) rows = [...rows].sort((a, b) => String(a[orderBy!]).localeCompare(String(b[orderBy!])));
-    return Promise.resolve({ data: rows.slice(0, max), error: null });
+    const out = { data: rows.slice(0, max), error: null };
+    if (table === 'band_join_requests' && holdNext) {
+      const h = holdNext;
+      holdNext = null;
+      return h.wait.then(() => out);
+    }
+    return Promise.resolve(out);
   };
   const orPart = (r: Row, part: string) => {
     const [col, op, ...rest] = part.split('.');
@@ -71,6 +79,7 @@ describe('join requests for admins (E-14)', () => {
     requestRows = [{ id: 'r1', band_id: 'b1', user_id: 'sam', accepted_email: 'x7k2pq9w@privaterelay.appleid.com', status: 'pending', expires_at: null, created_at: '2026-12-16T10:00:00Z' }];
     bandRows = [{ id: 'b1', name: 'Velvet Static' }];
     bandsError = null;
+    holdNext = null;
   });
 
   it('shows who wants in and with which email; Approve lets them in', async () => {
@@ -236,5 +245,38 @@ describe('join requests for admins (E-14)', () => {
     fireEvent.click(within(heading.closest('section')!).getByRole('button', { name: 'Decide later' }));
     await settle();
     expect(screen.getByRole('heading', { name: 'kim@example.com wants to join Harbor Lights' })).toBeTruthy();
+  });
+
+  // Codex re-review 3 (12-17, item 4): a refresh that answers late must
+  // not bring back a card taken away meanwhile.
+  it('a late refresh does not restore a request whose invite is gone', async () => {
+    const { InviteError } = await import('@/lib/services/invitations');
+    decide.mockRejectedValue(new InviteError('invite_not_found', 'This invite is no longer valid.'));
+    render(<JoinRequestsPrompt userId="admin-1" onToast={vi.fn()} />);
+    await settle();
+    let release!: () => void;
+    holdNext = { wait: new Promise<void>((r) => { release = r; }) };
+    await act(async () => { window.dispatchEvent(new Event('bw:refresh-invites')); });
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    await act(async () => { release(); });
+    await settle();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+    await settle();
+    expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull();
+  });
+
+  // Codex re-review 3 (12-17, item 6): a full page of requests without a
+  // band name must not hide a named one behind it.
+  it('a page of unnamed requests (band lookup failed) does not hide a named one after it', async () => {
+    const unnamed = Array.from({ length: 20 }, (_, i) => ({
+      id: `x${String(i).padStart(2, '0')}`, band_id: 'b2', user_id: `u${i}`, accepted_email: `x${i}@example.com`,
+      status: 'pending', expires_at: null, created_at: `2026-12-15T10:${String(i).padStart(2, '0')}:00Z`,
+    }));
+    requestRows = [...unnamed, ...requestRows];
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
   });
 });
