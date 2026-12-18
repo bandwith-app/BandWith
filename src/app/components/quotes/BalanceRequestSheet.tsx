@@ -389,7 +389,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       isPending = !!sent.pending;
     }
     const state = await getQuoteLinkState(quoteId);
-    if (state.data?.link) setLink(state.data.link);
+    const now = state.data?.link;
+    if (now) setLink(now);
+    // Codex r9 #6: the link moved right after (shared again, turned off, another balance): the message would
+    // carry a dead link. Nothing goes out; a pending send is put back.
+    if (!now || now.token !== pub.data.token || !!now.revoked_at || (now.balance_version ?? 0) !== pub.data.balance_version) {
+      if (isPending) await undoQuoteBalanceSend(quoteId, pub.data.balance_version);
+      quoteMoved();
+      return null;
+    }
     return { token: pub.data.token, version: pub.data.balance_version, pending: isPending };
   };
 
@@ -461,6 +469,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // WhatsApp and Copy run inside the tap (iOS blocks popups and the clipboard after an await).
   const sendVia = (channel: 'whatsapp' | 'copy') => {
     if (!canSend || !link || link.revoked_at || busy) return;
+    // Codex r9 #7: one send at a time (a second tap would overwrite the pending one).
+    setBusy(channel);
     // Codex r7 #4: published and recorded first; the clipboard or WhatsApp
     // gets the message only once that worked (started inside the tap, as the
     // share sheet does: iOS keeps the clipboard write and the window for it).
@@ -483,7 +493,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         }
         return ready.then((v) => navigator.clipboard.writeText(v));
       })();
-      void copied.then(
+      void copied
+        .then(
         async () => {
           const r = await job;
           if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
@@ -500,10 +511,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           }
           say(t('Could not copy the link.'), 'error');
         },
-      );
+      )
+        .finally(() => setBusy(null));
       return;
     }
-    const job = publishAndRecord('whatsapp');
+    // Codex r9 #6: pending until the message is handed over, so a link that moved meanwhile can be put back.
+    const job = publishAndRecord('whatsapp', true);
     const phone = (quote.clientPhone || '').replace(/[^0-9+]/g, '').replace(/^\+/, '');
     // On the web the window opens in the tap and gets its address after the publish (closed if nothing went out).
     const pending = !Capacitor.isNativePlatform() ? window.open('', '_blank') : null;
@@ -512,6 +525,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         pending?.close();
         return;
       }
+      if (r.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'whatsapp', r.version, false);
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message(r.token))}`;
       if (pending) {
         try {
@@ -522,7 +536,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         pending.location.href = url;
       } else await openExternal(url);
       say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
-    });
+    }).finally(() => setBusy(null));
   };
 
   // 08 #8: the preview shows the draft with its own key; nothing reaches the
@@ -710,7 +724,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         {plan.mode === 'remind' ? t('Send a reminder') : primaryLabel}
       </PillButton>
     ) : asking ? (
-      <PillButton variant="primary" disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')}>
+      <PillButton variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')}>
         {t('Share on WhatsApp')}
       </PillButton>
     ) : undefined;
@@ -939,6 +953,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                       <PillButton
                         size="md"
                         variant="outline"
+                        loading={busy === 'whatsapp'}
                         disabled={!canSend}
                         icon={<MessageCircle className="w-4 h-4" />}
                         onClick={() => sendVia('whatsapp')}
@@ -949,6 +964,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     <PillButton
                       size="md"
                       variant="outline"
+                      loading={busy === 'copy'}
                       disabled={!canSend || !link}
                       icon={<Copy className="w-4 h-4" />}
                       onClick={() => sendVia('copy')}

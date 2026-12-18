@@ -147,9 +147,14 @@ describe('Final balance for a package with an option that has no price', () => {
   // Codex r8 #3 #7 #8: one server call publishes and records (pending for Copy); the message carries the
   // token the server returned; the clipboard write confirms the send, a failed one puts it back.
   const sentNow = { token: 'b'.repeat(64), balance_version: 3, changed: true, recorded: true, pending: true, kind: 'balance_requested' };
+  /** The server's publish: the link now has the token and balance version it returned (or another, `after`). */
+  const published = (after: Partial<typeof link> = {}) => async () => {
+    mocks.state.mockResolvedValue({ data: { link: { ...link, token: sentNow.token, balance_version: 3, ...after }, activity: [] }, error: null });
+    return { data: sentNow, error: null };
+  };
   it('Copy: recorded with the publish as pending, confirmed once copied, with the token the server returned', async () => {
     mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
-    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.publish.mockImplementation(published());
     mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: false });
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     const copy = await screen.findByRole('button', { name: /copy link/i });
@@ -171,7 +176,7 @@ describe('Final balance for a package with an option that has no price', () => {
   it('Use the gig fee: the publish says the gig is the basis', async () => {
     mocks.fee.v = 1800;
     mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
-    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.publish.mockImplementation(published());
     mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: false });
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.click(await screen.findByRole('button', { name: /use the gig fee/i }));
@@ -184,9 +189,51 @@ describe('Final balance for a package with an option that has no price', () => {
     expect(mocks.publish.mock.calls[0][1]).toMatchObject({ total: 1800 });
   });
 
+  // Codex r9 #6: the link moved right after the publish (another admin shared it again): the copy is
+  // dropped and the pending send put back; the dead token never reaches the clipboard.
+  it('Copy: the link changed right after the publish: nothing copied, the send put back', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockImplementation(published({ token: 'c'.repeat(64) }));
+    mocks.undo.mockResolvedValue({ data: true, error: null });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    const writeText = vi.fn(async (_: string) => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(copy);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
+    );
+    await waitFor(() => expect(mocks.undo.mock.calls).toEqual([['q-1', 3]]));
+    expect(writeText).not.toHaveBeenCalled();
+    expect(mocks.markSent).not.toHaveBeenCalled();
+  });
+
+  // Codex r9 #7: a second tap while the first copy runs does nothing (one publish, one pending send).
+  it('Copy: a second tap while it runs is ignored', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    let release: () => void = () => {};
+    mocks.publish.mockImplementation(async () => {
+      await new Promise<void>((r) => { release = r; });
+      return published()();
+    });
+    mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: false });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async (_: string) => {}) } });
+    fireEvent.click(copy);
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /copy link/i }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(mocks.publish).toHaveBeenCalledTimes(1);
+    release();
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
+  });
+
   it('Copy: the clipboard refused it, so the send is put back (not recorded as sent)', async () => {
     mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
-    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.publish.mockImplementation(published());
     mocks.undo.mockResolvedValue({ data: true, error: null });
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     const copy = await screen.findByRole('button', { name: /copy link/i });
