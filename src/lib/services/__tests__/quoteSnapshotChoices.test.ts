@@ -57,6 +57,16 @@ describe('options the client can choose (point 8)', () => {
     expect(b.lineup).toMatch(/6/);
   });
 
+  // Codex audit 12-17 (02 #3), with migration 261: the option says which stored
+  // numbers it was made from, so the server accepts it only while they are the same.
+  it('each option carries the stored numbers it was made from', () => {
+    const snap = buildClientQuoteSnapshot(quote, 'en', {});
+    expect(snap.options![1].src).toEqual({ grossFee: 4200, discountPercent: 10, vatRate: 10, depositPercentage: 30 });
+    expect(snap.options![0].src).toEqual({ grossFee: 3000, discountPercent: 0, vatRate: 10, depositPercentage: 30 });
+    const noDeposit = { ...quote, quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, depositPercentage: undefined })) } as unknown as Partial<Quote>;
+    expect(buildClientQuoteSnapshot(noDeposit, 'en', {}).options![1].src).toEqual({ grossFee: 4200, discountPercent: 10, vatRate: 10 });
+  });
+
   it('the lineup row moves by the difference, the extras stay (as the server does)', () => {
     const b = buildClientQuoteSnapshot(quote, 'en', {}).options![1].choice!;
     expect(b.items[0].amount).toBe(4000);

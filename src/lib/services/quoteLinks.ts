@@ -346,7 +346,19 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     total: n(o.totalWithVat),
     // Outside the content key: the choices follow from the options above,
     // so a quote published before 245 keeps its version.
-    ...(choosable && !forKey ? { id: ids[i], choice: choiceOf(o) } : {}),
+    ...(choosable && !forKey
+      ? {
+          id: ids[i],
+          choice: choiceOf(o),
+          // 261 (audit 12-17 02 #3): the stored numbers this choice was made from.
+          src: {
+            grossFee: Math.round(n(o.grossFee) * 100) / 100,
+            discountPercent: n(o.discountPercent),
+            vatRate: n(o.vatRate),
+            ...(typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? { depositPercentage: o.depositPercentage } : {}),
+          },
+        }
+      : {}),
   }));
 
   return {

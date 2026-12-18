@@ -106,3 +106,34 @@ describe('a deleted date of a repeating rehearsal (Codex #297 round 3)', () => {
     expect(rows[0]).toMatchObject({ free: 4, total: 5 });
   });
 });
+
+// Codex audit 12-17 (01 #12), the same rule as migration 261's bw_band_free_slots:
+// a day a member marked busy is busy from its midnight.
+describe('freeSlotsFromRows: the night before a marked busy day', () => {
+  const marked: MemberCommitment[] = [{ user_id: 'a', event_date: '2026-12-19', busy_day: true }];
+  const on = (q: { start?: string; end?: string; slotMinutes?: number }) =>
+    freeSlotsFromRows(M, marked, { from: '2026-12-18', to: '2026-12-18', ...q });
+
+  it('Friday 11 PM–1 AM meets a Saturday marked busy', () => {
+    expect(on({ start: '23:00', end: '01:00' })[0]).toMatchObject({ day: '2026-12-18', free: 4, total: 5 });
+  });
+  it('Friday as a whole day, or an evening that ends by midnight, stays free', () => {
+    expect(on({})[0]).toMatchObject({ free: 5 });
+    expect(on({ start: '20:00', end: '23:59' })[0]).toMatchObject({ free: 5 });
+  });
+  it('by the hour, only the slot after midnight is short', () => {
+    expect(on({ start: '22:00', end: '01:00', slotMinutes: 60 }).map((r) => [r.slotStart, r.free])).toEqual([
+      ['22:00', 5],
+      ['23:00', 5],
+      ['00:00', 4],
+    ]);
+  });
+  it('the marked day itself is busy all day, as before', () => {
+    expect(freeSlotsFromRows(M, marked, { from: '2026-12-19', to: '2026-12-19' })[0]).toMatchObject({ free: 4 });
+    expect(freeSlotsFromRows(M, marked, { from: '2026-12-19', to: '2026-12-19', start: '10:00', end: '11:00' })[0]).toMatchObject({ free: 4 });
+  });
+  it('a personal all-day event is not a marked day: the night before stays free', () => {
+    const personal: MemberCommitment[] = [{ user_id: 'a', event_date: '2026-12-19', answer: null }];
+    expect(freeSlotsFromRows(M, personal, { from: '2026-12-18', to: '2026-12-18', start: '23:00', end: '01:00' })[0]).toMatchObject({ free: 5 });
+  });
+});

@@ -6107,6 +6107,7 @@ const dict: Dictionary = {
   "{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.": "{amount} ont été envoyés et attendent le « Reçu » du musicien. Ils comptent comme payés une fois confirmés.",
   "{name} has not said how they want to be paid yet. Pay them as you agreed, then mark it here.": "{name} n’a pas encore indiqué comment recevoir son cachet. Paie comme convenu, puis marque-le ici.",
   "A payout can be closed 30 days after it was sent.": "Un paiement peut être clôturé 30 jours après son envoi.",
+  "The musician says this payout hasn’t arrived. Send it again before you close it.": "Le musicien dit que ce paiement n’est pas arrivé. Renvoyez-le avant de le clôturer.",
   "Not confirmed in 30 days": "Non confirmé depuis 30 jours",
   "Closed by an admin, not confirmed": "Clôturé par un admin, non confirmé",
   "Close the payout of {name}": "Clôturer le paiement de {name}",

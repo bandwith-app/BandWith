@@ -23,13 +23,33 @@
 //   cp <repo>/supabase/tests/quote_option_choice.pglite.mjs . && node quote_option_choice.pglite.mjs <repo>
 //
 // With /dev/null as a third argument 245 is not loaded and its checks fail.
+//
+// Then 261 (Codex audit 12-17, 02 #2 #3 #7), its two functions on top:
+//   8. an option below the quote's extras can't be accepted (BWQ02, nothing
+//      written); an option whose stored numbers differ from the page's
+//      ('src') answers "stale" and writes nothing, the same numbers accept,
+//      a page without 'src' is accepted as before; an option gone from the
+//      quote is refused; the date on hold is confirmed at the accepted
+//      quote's total and currency, and only then.
+// With /dev/null as a fourth argument (after the 245 file) 261 is not loaded
+// and section 8 fails.
 import { PGlite } from '@electric-sql/pglite';
 import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const UNDER = process.argv[3] ?? `${REPO}/supabase/migrations/245_quote_client_option_choice.sql`;
+const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
 const mig = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
+/** Every definition of one function in 261 (its file redefines functions of four areas; here the quote ones). */
+const from261 = (name) => {
+  const src = readFileSync(F261, 'utf8');
+  const out = [];
+  for (let i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`); i >= 0; i = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`, i + 1)) {
+    out.push(src.slice(i, src.indexOf('\n$$;', i) + 4));
+  }
+  return out.join('\n');
+};
 const SETUP = `
 CREATE ROLE anon; CREATE ROLE authenticated;
 CREATE SCHEMA auth; CREATE SCHEMA vault; CREATE SCHEMA net; CREATE SCHEMA extensions;
@@ -57,7 +77,7 @@ CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid
   user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, payment_status varchar,
-  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), created_at timestamptz DEFAULT now());
+  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now());
 CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text, fee numeric, paid_at timestamptz, role text, PRIMARY KEY (event_id, user_id));
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text,
   title varchar, body text, data jsonb, created_at timestamptz DEFAULT now());
@@ -300,6 +320,104 @@ async function sentQuote({ choosable = true } = {}) {
   ok(shapes.every((x) => !x.e), `6: two, four and five named arguments all resolve (${shapes.map((x) => x.e || 'ok').join(', ')})`);
   const helper = (await q(`SELECT has_function_privilege('anon', 'public.bw_quote_snapshot_choosable(jsonb)', 'EXECUTE') a`).catch(() => ({ rows: [{ a: null }] }))).rows[0].a;
   ok(helper === false, `6: the helper is not callable by anon (${helper})`);
+}
+
+// ---------------------------------------------------------------- 8. 261: the stored option, the gig's price
+{
+  await db.exec(from261('bw_quote_link_respond'));
+  await db.exec(from261('bw_quote_confirm_gig'));
+  const fns = (await q(`SELECT p.oid::regprocedure::text AS sig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon
+                          FROM pg_proc p WHERE p.proname = 'bw_quote_link_respond'`)).rows;
+  ok(fns.length === 2 && fns.every((f) => f.anon), `8: still two respond functions, both for anon (${fns.map((f) => f.sig).join('; ')})`);
+
+  // A quote on a date on hold: lineup 3400 + travel 200, the hold at the quote's 3,960.
+  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false } = {}) => {
+    const Q = id(n++);
+    const E = id(n++);
+    await db.exec(`INSERT INTO quotes (id, band_id, client_name, client_email, status, converted_to_event_id, base_fee, travel_fee, subtotal,
+                     discount_type, vat_rate, net_amount, vat_amount, total, deposit_percentage, deposit_amount, options, presentation, currency)
+                   VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', 3400, 200, 3600,
+                     'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', 'usd')`);
+    await db.exec(`INSERT INTO events (id, band_id, quote_id, status, payment_status, fee, currency) VALUES ('${E}', '${BAND}', '${Q}', 'tentative', 'pending', 3960, 'EUR')`);
+    const snap = JSON.parse(snapOf(true));
+    snap.options = page.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, id: o.id, choice: choice(o),
+      ...(src ? { src: { grossFee: o.grossFee, discountPercent: o.discountPercent, vatRate: o.vatRate, depositPercentage: o.depositPercentage } } : {}) }));
+    await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, JSON.stringify(snap)]));
+    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    const l = await link(Q);
+    return { Q, E, T: l.token, version: l.version };
+  };
+  const accept = (T, version, opt) =>
+    tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, $3) v`, [T, version, opt])));
+  const event = (E) => q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((r) => r.rows[0]);
+
+  // 02 #7: an option below the extras (200 of travel).
+  {
+    const LOW = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-low', grossFee: 150, discountPercent: 0, totalWithVat: 165 }];
+    const { Q, T, version } = await held({ stored: LOW, page: LOW });
+    const res = await accept(T, version, 'opt-low');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(res.code === 'BWQ02', `8 (#7): an option below the quote's extras is refused with BWQ02 (${res.code || res.e || `accepted at ${r.total}, page 165`})`);
+    ok(l.status === 'sent' && l.version === version && r.status !== 'accepted' && Number(r.base_fee) === 3400,
+      `8 (#7): nothing written (${l.status}, v${l.version}, quote ${r.status}, lineup fee ${r.base_fee})`);
+    const fine = await accept(T, version, 'opt-1');
+    ok(!fine.e && (await link(Q)).status === 'accepted', `8 (#7): the other option of that quote is still accepted (${fine.e || 'ok'})`);
+  }
+
+  // 02 #3: the band saved option B at 4,600 while the page still shows 4,200.
+  {
+    const NOW = [OPTIONS[0], { ...OPTIONS[1], grossFee: 4600, totalWithVat: 4554 }];
+    const { Q, T, version } = await held({ stored: NOW, page: OPTIONS, src: true });
+    const res = await accept(T, version, 'opt-2');
+    const l = await link(Q);
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true, `8 (#3): the page is behind the stored option: "stale" (${res.e || JSON.stringify(res.r?.rows[0]?.v?.stale)})`);
+    ok(l.status === 'sent' && l.version === version && r.status !== 'accepted' && Number(r.total) === 3960,
+      `8 (#3): nothing accepted at a price the client did not see (${l.status}, quote ${r.status}, ${r.total})`);
+    for (const [key, value] of [['discountPercent', 5], ['vatRate', 0], ['depositPercentage', 50]]) {
+      const other = await held({ stored: [OPTIONS[0], { ...OPTIONS[1], [key]: value }], page: OPTIONS, src: true });
+      const x = await accept(other.T, other.version, 'opt-2');
+      ok(!x.e && x.r?.rows[0]?.v?.stale === true, `8 (#3): a different ${key} is "stale" too (${x.e || x.r?.rows[0]?.v?.stale})`);
+    }
+  }
+  {
+    const { Q, T, version } = await held({ src: true });
+    const res = await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(r.total) === 4158,
+      `8 (#3): the page's numbers are the stored ones: accepted at that price (${res.e || res.r?.rows[0]?.v?.status}, ${r.total})`);
+  }
+  {
+    const { Q, T, version } = await held();
+    const res = await accept(T, version, 'opt-2');
+    ok(!res.e && (await link(Q)).status === 'accepted', `8 (#3): a page published before 261 (no "src") is accepted as before (${res.e || 'ok'})`);
+  }
+  {
+    const { Q, T, version } = await held({ stored: [OPTIONS[0]], page: OPTIONS, src: true });
+    const res = await accept(T, version, 'opt-2');
+    ok(res.code === 'BWQ02' && (await link(Q)).status === 'sent', `8 (#3): an option gone from the quote is refused, nothing written (${res.code || res.e || 'accepted'})`);
+  }
+
+  // 02 #2: the date on hold is confirmed at the accepted quote's price.
+  {
+    const { Q, E, T, version } = await held({ src: true });
+    const early = await tryIt(asAdmin(() => q(`SELECT public.bw_quote_confirm_gig($1) v`, [Q])));
+    const e0 = await event(E);
+    ok(!early.e && e0.status === 'confirmed' && Number(e0.fee) === 3960 && e0.currency === 'EUR',
+      `8 (#2): a quote not accepted yet: confirmed as before, the fee untouched (${early.e || `${e0.status}, ${e0.fee} ${e0.currency}`})`);
+    await db.exec(`UPDATE events SET status = 'tentative' WHERE id = '${E}'`);
+    await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    const res = await tryIt(asAdmin(() => q(`SELECT public.bw_quote_confirm_gig($1) v`, [Q])));
+    const e1 = await event(E);
+    ok(!res.e && res.r?.rows[0]?.v?.confirmed === true && e1.status === 'confirmed', `8 (#2): the gig is confirmed (${res.e || e1.status})`);
+    ok(Number(r.total) === 4158 && Number(e1.fee) === 4158 && e1.currency === 'USD',
+      `8 (#2): at the accepted option's total and the quote's currency (quote ${r.total}, gig ${e1.fee} ${e1.currency})`);
+    await db.exec(`UPDATE events SET fee = 5000 WHERE id = '${E}'`);
+    await asAdmin(() => q(`SELECT public.bw_quote_confirm_gig($1) v`, [Q]));
+    ok(Number((await event(E)).fee) === 5000, '8 (#2): a gig already confirmed keeps the fee the band set since');
+  }
 }
 
 // ---------------------------------------------------------------- 7. needs 187

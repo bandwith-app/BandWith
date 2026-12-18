@@ -73,7 +73,8 @@ export function prepareOutcome(error: { message?: string } | null | undefined): 
 /**
  * Where a band's files are, for a band that goes with the account. Older
  * builds saved quote PDFs to avatars/quotes/<bandId>/ when the quotes bucket
- * failed (Codex review #282, round 2): those go too.
+ * failed (Codex review #282, round 2): those go too. The band's shared
+ * files (255, band-files/<bandId>/) too (Codex 12-17 H7).
  */
 export function bandFolders(bandId: string): { bucket: string; prefix: string }[] {
   return [
@@ -81,6 +82,7 @@ export function bandFolders(bandId: string): { bucket: string; prefix: string }[
     { bucket: 'band-branding', prefix: bandId },
     { bucket: 'quotes', prefix: `quotes/${bandId}` },
     { bucket: 'avatars', prefix: `quotes/${bandId}` },
+    { bucket: 'band-files', prefix: bandId },
   ];
 }
 

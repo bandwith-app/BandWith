@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -331,6 +331,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('260', to_regclass\('public\.gig_series_requests'\) IS NOT NULL/);
     expect(checkSql).toMatch(/proname IN \('bw_create_gig_series', 'bw_extend_gig_series'\)\) = 2/);
     for (const fn of ['bw_create_gig_series', 'bw_extend_gig_series']) expect(markers.some((k) => k.m === '260' && k.fn === fn)).toBe(true);
+    // 261 (Codex audit 12-17): function bodies only, a line of each of the four.
+    expect(checkSql).toMatch(/\('261', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_close_unconfirmed_payout' AND strpos\(src, 'BW223'\) > 0\)/);
+    for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots', 'bw_trg_event_band_currency']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_band_currency' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -533,8 +537,9 @@ END $do$;`;
     // 195 redefines it from 095 only when the live body doesn't read
     // skip_dates yet, so after 178 it is skipped (Codex triage, 11-23: the
     // two bodies are NOT the same).
-    expect(final('bw_band_free_slots')).toBe('248');
-    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195']);
+    // 261 (Codex audit 12-17) re-creates 248's with the night before a marked day.
+    expect(final('bw_band_free_slots')).toBe('261');
+    expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.replaces).toEqual(['178', '195', '248']);
     expect(rows.find((r) => r.fn === 'bw_band_free_slots')?.mark).toContain('member_busy_days');
     expect(SAME_BODY.has('bw_band_free_slots')).toBe(false);
     expect(final('bw_chat_preview')).toBe('192');
@@ -550,8 +555,9 @@ END $do$;`;
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
     for (const fn of ['bw_quote_link_view', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
-    // 245 (point 8) re-creates 187's respond with the client's option.
-    expect(final('bw_quote_link_respond')).toBe('245');
+    // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two.
+    expect(final('bw_quote_link_respond')).toBe('261');
+    expect(final('bw_close_unconfirmed_payout')).toBe('261');
     expect(final('bw_live_pack_window_events')).toBe('178');
     expect(final('bw_trg_dispatch_push')).toBe('178');
     expect(final('bw_stage_key')).toBe('191');

@@ -10,11 +10,18 @@
 // marked day is counted free.
 //
 //   cd <dir with @electric-sql/pglite> && node member_busy_days.pglite.mjs <repo> [248-file]
+//
+// Then 261's bw_band_free_slots (Codex audit 12-17, 01 #12): a marked day is
+// busy from its midnight, so the night before's window past midnight counts
+// that member busy; the day before as a whole, and its evening, do not.
+// With /dev/null as a fourth argument (after the 248 file) 261 is not loaded
+// and those checks fail.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/248_member_busy_days.sql`;
+const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
 const migration = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function's definition, as its migration writes it ($$ or $function$). */
 const fnFrom = (file, name) => {
@@ -121,6 +128,25 @@ await as(SAM, `INSERT INTO member_busy_days (user_id, day) VALUES ($1, '2099-03-
 ok((await freeOn(ADA, '2099-03-10', '20:00', '22:00')) === '2/3', 'busy twice is still one member busy');
 await as(STRANGER, `INSERT INTO member_busy_days (user_id, day) VALUES ($1, '2099-03-12')`, [STRANGER]);
 ok((await freeOn(ADA, '2099-03-12')) === '2/3', "another band's member doesn't change this band's count");
+
+// ── 261: the night before a marked day ──────────────────────────────────────
+{
+  const src = readFileSync(F261, 'utf8');
+  const at = src.indexOf('CREATE OR REPLACE FUNCTION public.bw_band_free_slots(');
+  if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n$$;', at) + 4));
+  // Marta marked the 12th. The 11th, 11 PM–1 AM, runs into it.
+  const late = await freeOn(ADA, '2099-03-11', '23:00', '01:00');
+  ok(late === '2/3', `261: the 11th 11 PM–1 AM meets Marta's 12th (${late})`);
+  ok((await freeOn(ADA, '2099-03-11')) === '3/3', `261: the 11th as a whole day stays free (${await freeOn(ADA, '2099-03-11')})`);
+  ok((await freeOn(ADA, '2099-03-11', '20:00', '23:59')) === '3/3', '261: an evening that ends before midnight stays free');
+  ok((await freeOn(ADA, '2099-03-12', '23:00', '01:00')) === '2/3', '261: the marked day itself is busy as before');
+  const slots = await as(ADA, `SELECT slot_start::text AS s, free_count AS f FROM bw_band_free_slots($1, '2099-03-11', '2099-03-11', '22:00', '01:00', 60, NULL) ORDER BY free_count DESC, slot_start`, [BAND]);
+  const bySlot = Object.fromEntries(slots.rows.map((x) => [x.s.slice(0, 5), x.f]));
+  ok(bySlot['22:00'] === 3 && bySlot['23:00'] === 3 && bySlot['00:00'] === 2, `261: by the hour, only the slot after midnight is short (${JSON.stringify(bySlot)})`);
+  ok((await freeOn(ADA, '2099-03-10', '20:00', '22:00')) === '2/3' && (await freeOn(ADA, '2099-03-12')) === '2/3', '261: the counts above are unchanged');
+  const grants = (await db.query(`SELECT has_function_privilege('authenticated', p.oid, 'EXECUTE') a, has_function_privilege('anon', p.oid, 'EXECUTE') n FROM pg_proc p WHERE p.proname = 'bw_band_free_slots'`)).rows;
+  ok(grants.length === 1 && grants[0].a === true && grants[0].n === false, `261: one function, its grants as 248 left them (${JSON.stringify(grants)})`);
+}
 
 // ── Taking it back ──────────────────────────────────────────────────────────
 r = await as(SAM, `DELETE FROM member_busy_days WHERE user_id = $1`, [MARTA]);
