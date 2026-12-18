@@ -25,8 +25,11 @@ import {
   type DeputyRequest,
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
+import { amountField } from '@/lib/amount';
+import { getActiveSymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
 
 export interface DeputyRequestContext {
   bandId: string;
@@ -84,7 +87,7 @@ export const AskDeputySheet: React.FC<{
   formatFee?: (n: number) => string;
   /** After a request is created or cancelled. */
   onRequestsChange?: () => void;
-}> = ({ open, onClose, ctx, member, onManage, formatFee = (n) => String(n), onRequestsChange }) => {
+}> = ({ open, onClose, ctx, member, onManage, formatFee = (n) => moneyWithCents(n, getActiveSymbol(), intlLocale()), onRequestsChange }) => {
   const t = useT();
   const [deputies, setDeputies] = React.useState<Deputy[] | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
@@ -100,11 +103,15 @@ export const AskDeputySheet: React.FC<{
   // The fee offered for this gig (audit 12-15 D-14): the admin's choice, empty =
   // each sub's usual fee. Never the replaced member's own fee (members see only theirs).
   const [feeText, setFeeText] = React.useState('');
-  const offered = React.useMemo(() => {
-    const n = Number(feeText.replace(',', '.').replace(/[^\d.]/g, ''));
-    return feeText.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
-  }, [feeText]);
-  const feeFor = (d: Deputy) => offered ?? (d.default_fee && d.default_fee > 0 ? d.default_fee : null);
+  // Read as people write amounts ("1,200", "1.250,00"); only an empty field means
+  // the usual fee, and text that is not an amount sends nothing (final audit #3).
+  const fee = React.useMemo(() => amountField(feeText), [feeText]);
+  const feeFor = (d: Deputy) => (fee.empty ? (d.default_fee && d.default_fee > 0 ? d.default_fee : null) : fee.value);
+  const feeInvalid = () => {
+    if (!fee.invalid) return false;
+    setError(t('Use a number, like 150.'));
+    return true;
+  };
 
   const loadRequests = React.useCallback(async () => {
     const { data, error: e } = await listDeputyRequests(ctx.eventId);
@@ -145,6 +152,10 @@ export const AskDeputySheet: React.FC<{
     setError(null);
     const req = latest[d.id];
     const mode = deputyMessageMode(req);
+    // A new request (none yet, or the last one cancelled) goes out with its own fee and part,
+    // never the cancelled one's (final audit #4); a live request keeps what it was sent with.
+    const fresh = !req || req.status === 'cancelled';
+    if (fresh && feeInvalid()) return;
     const feeNumber = feeFor(d);
     // A browser blocks pop-ups opened after an await: open the tab now.
     const popup = !Capacitor.isNativePlatform() && via === 'whatsapp' ? window.open('', '_blank') : null;
@@ -175,8 +186,8 @@ export const AskDeputySheet: React.FC<{
       timeLabel: ctx.timeLabel,
       loadInLabel: ctx.loadInLabel,
       venue: mode === 'request' ? ctx.venue : ctx.venueFull || ctx.venue,
-      role: req?.role ?? role,
-      fee: req?.fee_offered != null ? formatFee(req.fee_offered) : feeNumber ? formatFee(feeNumber) : null,
+      role: fresh ? role : (req.role ?? role),
+      fee: !fresh && req.fee_offered != null ? formatFee(req.fee_offered) : feeNumber != null ? formatFee(feeNumber) : null,
       link: token ? deputyReplyUrl(token) : null,
     };
     const text = mode === 'recap' ? deputyRecapText(gig) : mode === 'update' ? deputyUpdateText(gig) : deputyRequestText(gig);
@@ -205,6 +216,7 @@ export const AskDeputySheet: React.FC<{
     if (busy) return;
     setError(null);
     const req = latest[d.id];
+    if ((!req || req.status === 'cancelled') && feeInvalid()) return;
     setBusy(d.id);
     type Outcome = 'sent' | 'throttled' | 'closed' | 'not_linked';
     const outcome: Outcome | null = await (async () => {

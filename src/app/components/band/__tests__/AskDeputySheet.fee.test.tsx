@@ -18,6 +18,9 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   deputyRequestsUnavailable: () => false,
 }));
 
+const opened = vi.hoisted(() => ({ urls: [] as string[] }));
+vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
+
 import { AskDeputySheet } from '../AskDeputySheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Brooklyn Bowl', dateLabel: 'Fri, Jan 15' };
@@ -60,5 +63,65 @@ describe('the admin reads why a request closed (253)', () => {
     expect(deputyStatusLabel({ status: 'cancelled', closed_reason: 'covered' })).toBe('Covered by another sub');
     expect(deputyStatusLabel({ status: 'cancelled', closed_reason: null })).toBe('Request cancelled');
     expect(deputyStatusLabel({ status: 'available' })).toBe('Available');
+  });
+});
+
+// Final audit #3: the fee typed is read as people write amounts; an empty field
+// is the only way to the sub's usual fee, and text that is not an amount sends nothing.
+describe('Find a sub: the fee typed (final audit #3)', () => {
+  beforeEach(() => {
+    list.mockReset().mockResolvedValue({ data: [sub], error: null });
+    listRequests.mockReset().mockResolvedValue({ data: [], error: null });
+    open.mockReset().mockResolvedValue({ data: { id: 'r1', token: 't'.repeat(64) }, error: null });
+  });
+  const offer = async (typed: string) => {
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    fireEvent.change(await screen.findByLabelText('Fee offered'), { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: /Ask in the app/ }));
+  };
+
+  it.each([
+    ['1,200', 1200],
+    ['1.250,00', 1250],
+    ['1,250.50', 1250.5],
+    ['0', 0],
+  ])('"%s" offers %s', async (typed, fee) => {
+    await offer(typed);
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    expect(open.mock.calls[0][0].fee).toBe(fee);
+  });
+
+  it('text that is not an amount sends no request and says so', async () => {
+    await offer('12 bucks');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
+// Final audit #4: a new request after a cancelled one goes out with its own fee, to the cent.
+describe('Find a sub: a new request after a cancelled one (final audit #4)', () => {
+  const withEmail = { ...sub, email: 'alex@example.com' };
+  const cancelled = {
+    id: 'r0', token: 'c'.repeat(64), event_id: 'e1', deputy_id: 'd1', deputy_name: 'Alex Rivera', status: 'cancelled',
+    role: 'Old part', fee_offered: 150, created_at: '2099-01-01T00:00:00Z', responded_at: null, changes: [],
+  };
+  beforeEach(() => {
+    opened.urls.length = 0;
+    list.mockReset().mockResolvedValue({ data: [withEmail], error: null });
+    listRequests.mockReset().mockResolvedValue({ data: [cancelled], error: null });
+    open.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'n'.repeat(64) }, error: null });
+  });
+
+  it('the message offers the new fee, cents kept, not the cancelled request\'s', async () => {
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    fireEvent.change(await screen.findByLabelText('Fee offered'), { target: { value: '200.50' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Email/ }));
+    await waitFor(() => expect(opened.urls.length).toBe(1));
+    expect(open.mock.calls[0][0].fee).toBe(200.5);
+    const body = decodeURIComponent(opened.urls[0]);
+    expect(body).toContain('200.50');
+    expect(body).not.toContain('150');
+    expect(body).not.toContain('Old part');
+    expect(body).toContain('n'.repeat(64));
   });
 });
