@@ -49,4 +49,15 @@ describe("a residency invite's answer covers the invite's nights only", () => {
     await expect(respondToOwnResidencyInvite('s1', ['n1'], [], '2026-12-17', 'notif-1')).rejects.toBeInstanceOf(InviteResponseError);
     expect(db.markRead).not.toHaveBeenCalled();
   });
+
+  // Final total audit 12-18 #5: 263 confirms only nights still waiting. A Going for nights the
+  // member had all declined changed nothing: said so, never a silent success.
+  it('Going that confirms no night throws with the reason; a partial one returns the counts', async () => {
+    db.rpc.mockResolvedValue({ data: { nights: 3, in: 0, out: 3 }, error: null });
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2', 'n3'], [], '2026-12-17')).rejects.toThrow(
+      'You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.',
+    );
+    db.rpc.mockResolvedValue({ data: { nights: 3, in: 2, out: 1 }, error: null });
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2', 'n3'], [], '2026-12-17')).resolves.toEqual({ nights: 3, in: 2, out: 1 });
+  });
 });

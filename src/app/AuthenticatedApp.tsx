@@ -5961,8 +5961,10 @@ export default function AuthenticatedApp() {
                 // A newer answer given since on this phone stands: nothing more here.
                 if (answer.kind === 'overtaken') return setRsvpNotification(null);
                 const { changed, requestId } = answer;
-                // Update eventMembersMap so the event card is immediately confirmed
-                setEventMembersMap(prev => {
+                // Update eventMembersMap so the event card is immediately confirmed. Not for a
+                // residency: its nights declined before stay declined (263), so the members are
+                // read again below instead of guessed (final total audit 12-18 #5).
+                if (!series) setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
                   return {
                     ...prev,

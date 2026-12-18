@@ -31,6 +31,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { residencyOfflineRefusal } from '@/lib/residency';
+import { declinedNights, invitePay, invitePayKey, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 
@@ -172,31 +173,21 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const manyNights = nightIds.length > 1;
   const [readNightsRows, setReadNightsRows] = useState<Night[] | null>(null);
   const [serverNights, setServerNights] = useState<Night[] | null>(null);
-  /** The invite's nights as the server has them now (null: not readable, or no signal). */
-  const readNights = async (): Promise<Night[] | null> => {
-    try {
-      const { data: rows, error: readErr } = await supabase
-        .from('events')
-        .select('id, event_date, date, start_time, time')
-        .in('id', nightIds);
-      if (readErr || !rows) return null;
-      return (rows as Record<string, any>[]).map((r) => ({
-        id: String(r.id),
-        date: r.event_date || r.date || undefined,
-        time: r.start_time || r.time || null,
-      }));
-    } catch {
-      return null;
-    }
-  };
+  /**
+   * The invite's nights as the server has them now (null: not readable, or no signal): days,
+   * times, and the member's own fee, currency and answer on each (final total audit 12-18 #5–#7).
+   */
+  const readNights = (): Promise<Night[] | null> => readInviteNights(nightIds, currentUserId);
   // Nights not on this phone: read once, to show them.
   const nightsOnPhone = useMemo(
     () => nightIds.map((id) => findCalendarEvent(inviteEvents ?? calendarEvents, id)),
     [nightIds, inviteEvents, calendarEvents],
   );
   const missingNight = manyNights && nightsOnPhone.some((e, i) => !e && nightIds[i] !== eventId);
+  // Read once for every residency invite: a night not on this phone, and the pay and answers the
+  // invite's copy can't tell (final total audit 12-18 #5, #7).
   useEffect(() => {
-    if (!missingNight) return;
+    if (!manyNights) return;
     let alive = true;
     void readNights().then((rows) => {
       if (alive && rows) setReadNightsRows(rows);
@@ -204,16 +195,18 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     return () => {
       alive = false;
     };
-  }, [missingNight, nightIds.join(',')]);
+  }, [manyNights, nightIds.join(','), currentUserId]);
   const nights = useMemo<Night[]>(() => {
     if (!manyNights) return [];
     if (serverNights) return sortNights(serverNights);
     return sortNights(
       nightIds.map((id, i): Night => {
-        if (id === eventId) return { id, date: eventDate, time: eventTime ?? null };
-        const ev = nightsOnPhone[i];
-        if (ev?.date) return { id, date: String(ev.date).slice(0, 10), time: ev.timeSet === false ? null : ev.time || null };
         const read = readNightsRows?.find((r) => r.id === id);
+        // The pay and the member's answer only come from the read (the phone's copy has neither).
+        const extra = read ? { fee: read.fee, currency: read.currency, status: read.status } : {};
+        if (id === eventId) return { id, date: eventDate, time: eventTime ?? null, ...extra };
+        const ev = nightsOnPhone[i];
+        if (ev?.date) return { id, date: String(ev.date).slice(0, 10), time: ev.timeSet === false ? null : ev.time || null, ...extra };
         return read ?? { id };
       }),
     );
@@ -265,9 +258,23 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // Members see only their own fee, never the gig total.
   const memberFee = inviteFeeToShow(data);
   // The inviting band's currency, not the selected band's (final audit #16; as the notification detail, i18n #9).
-  const feeSymbol = currencySymbol(
-    inviteFeeCurrency(gigCode ? { ...data, currency: gigCode } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
-  );
+  const feeCode = inviteFeeCurrency(gigCode ? { ...data, currency: gigCode } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency);
+  const feeSymbol = currencySymbol(feeCode);
+  // A residency's nights as read (final total audit 12-18): each its own start time when they
+  // differ (#6), the pay as it is now, night by night when it differs (#7), and the nights the
+  // member already said they can't make (#5).
+  const timesDiffer = manyNights && nightTimesDiffer(nights);
+  const pay = manyNights ? invitePay(nights) : null;
+  const shownPay = nights.map((n) => ({
+    id: n.id,
+    fee: n.fee !== undefined ? n.fee : memberFee,
+    currency: n.currency !== undefined ? n.currency : feeCode,
+  }));
+  const answersKnown = manyNights && nights.length > 0 && nights.every((n) => n.status !== undefined);
+  const declinedCount = answersKnown ? declinedNights(nights) : 0;
+  const allDeclined = answersKnown && declinedCount === nights.length;
+  const moneyText = (fee: number | null, code: string | null) =>
+    fee != null && fee > 0 ? `${currencySymbol(code || feeCode)}${fee.toLocaleString(intlLocale())}` : '—';
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);
 
   const loadInTime = matchedEvent?.loadInTime as string | undefined;
@@ -385,6 +392,19 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             setError(t('The dates changed. Check them and answer again.'));
             return;
           }
+          // The pay too (final total audit 12-18 #7): lowered since the invite, the member sees it first.
+          if (invitePayKey(freshNights) !== invitePayKey(shownPay)) {
+            setServerNights(freshNights);
+            setError(t('Your pay changed. Check it and answer again.'));
+            return;
+          }
+          // Every night already declined: Going would change nothing (#5).
+          if (choice === 'confirmed' && freshNights.length > 0 && declinedNights(freshNights) === freshNights.length) {
+            setServerNights(freshNights);
+            setChoice(null);
+            setError(t('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.'));
+            return;
+          }
         }
       }
       if (at.source !== 'event' && online && needsFetch && !residency) {
@@ -485,7 +505,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               v={
                 <span className="flex flex-col items-end gap-0.5" data-testid="rsvp-nights">
                   {nights.map((n) => (
-                    <span key={n.id}>{formatDayShort(n.date) || t('Date TBD')}</span>
+                    <span key={n.id}>
+                      {formatDayShort(n.date) || t('Date TBD')}
+                      {timesDiffer ? ` · ${(n.time && formatTime12(n.time)) || t('TBD')}` : ''}
+                      {String(n.status ?? '').toLowerCase() === 'declined' ? ` · ${t("Can't make it")}` : ''}
+                    </span>
                   ))}
                 </span>
               }
@@ -493,8 +517,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           ) : (
             <SheetKV icon={<Calendar className="w-4 h-4" />} k={t('Date')} v={dateLabel} />
           )}
-          <SheetKV icon={<Clock className="w-4 h-4" />} k={t('Time')} v={timeLabel} />
-          {schedule && <SheetKV k={t('Timings')} v={schedule} />}
+          {/* Nights at different times: each date carries its own (final total audit 12-18 #6). */}
+          {!timesDiffer && <SheetKV icon={<Clock className="w-4 h-4" />} k={t('Time')} v={timeLabel} />}
+          {schedule && !timesDiffer && <SheetKV k={t('Timings')} v={schedule} />}
           <SheetKV
             icon={<MapPin className="w-4 h-4" />}
             k={t('Venue')}
@@ -512,11 +537,27 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               </span>
             }
           />
-          {memberFee != null && (
+          {pay?.kind === 'each' ? (
             <SheetKV
               icon={<CurrencyIcon className="w-4 h-4" />}
               k={t('Your fee')}
-              v={currencyKnown ? `${feeSymbol}${memberFee.toLocaleString(intlLocale())}` : '…'}
+              v={
+                <span className="flex flex-col items-end gap-0.5" data-testid="rsvp-night-fees">
+                  {pay.nights.map((n) => (
+                    <span key={n.id}>{`${formatDayShort(n.date) || t('Date TBD')} · ${moneyText(n.fee, n.currency)}`}</span>
+                  ))}
+                </span>
+              }
+            />
+          ) : pay?.kind === 'one' ? (
+            pay.fee != null && pay.fee > 0 && (
+              <SheetKV icon={<CurrencyIcon className="w-4 h-4" />} k={t('Your fee')} v={<span data-testid="rsvp-fee">{moneyText(pay.fee, pay.currency)}</span>} />
+            )
+          ) : memberFee != null && (
+            <SheetKV
+              icon={<CurrencyIcon className="w-4 h-4" />}
+              k={t('Your fee')}
+              v={<span data-testid="rsvp-fee">{currencyKnown ? `${feeSymbol}${memberFee.toLocaleString(intlLocale())}` : '…'}</span>}
             />
           )}
         </div>
@@ -524,6 +565,14 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         {manyNights && (
           <p className="bw-body-sm px-1" data-testid="rsvp-nights-scope">
             {t('Your answer is for all {n} nights.', { n: nightIds.length })}
+          </p>
+        )}
+        {/* A no stays a no here (263 confirms only nights still waiting): said before Going is picked (#5). */}
+        {declinedCount > 0 && (
+          <p className="bw-body-sm px-1" data-testid="rsvp-declined-note">
+            {allDeclined
+              ? t('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.')
+              : t('Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.', { n: declinedCount })}
           </p>
         )}
 
@@ -580,7 +629,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || (c.value === 'confirmed' && allDeclined)}
                   onClick={() => setChoice(c.value)}
                   className={cn(
                     'flex items-center justify-center gap-2 min-h-14 px-3 rounded-full text-center transition-colors cursor-pointer',
@@ -612,8 +661,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   );
 };
 
-/** One night of a residency invite: its day and start time (null: none set). */
-type Night = { id: string; date?: string; time?: string | null };
+/** One night of a residency invite: its day and start time (null: none set), and, once read, the pay and the member's answer. */
+type Night = InviteNight;
 const sortNights = (ns: Night[]): Night[] => [...ns].sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')) || a.id.localeCompare(b.id));
 /** The nights as compared on send: ids, days and start times (HH:MM). */
 const nightsKey = (ns: Night[]): string =>
