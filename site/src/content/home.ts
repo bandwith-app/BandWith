@@ -12,7 +12,7 @@ import { DEFINITION, HOME_ANSWERS } from './answers';
 import { PAGES } from './pages';
 import { answerHtml } from './store';
 import {
-  AGENCY_DAY, ASK, BANDS, CHAPTERS, PADS, PAD_SHOT, PAGE_FEEDS, PAGE_MSG, PAGE_SONGS, PLANS_HOME, SAT, SIX, SRC, SRC_ON, ST, WORDS,
+  AGENCY_DAY, ASK, BANDS, CHAPTERS, PADS, PAD_SHOT, PAGE_FEEDS, PAGE_MSG, PAGE_SONGS, PLANS_HOME, ROLE, SAT, SIX, SRC, SRC_ON, ST, WORDS,
   allAbout, freeOn, mmss, patchRows, planUnit, type Ask, type Tool,
 } from './homeData';
 
@@ -23,7 +23,7 @@ const i = (n: string) => `<i data-i="${n}"></i>`;
 export const heroPick = () => WORDS.map((w, k) => `<button type="button" aria-pressed="${k === 0}">${esc(w[0])}</button>`).join('');
 
 export const sixThread = () => SIX.map(([, who, q, a]) =>
-  `<li><div class="q"><span class="av" aria-hidden="true">${esc(who[0])}</span><p><small>${esc(who)}</small> <span>${esc(q)}</span></p></div><div class="a"><p>${esc(a)}</p></div></li>`,
+  `<li><div class="q"><span class="av" aria-hidden="true">${esc(who[0])}</span><p><small><span>${esc(who)}</span> <span class="role">${esc(ROLE[who])}</span></small> <span>${esc(q)}</span></p></div><div class="a"><small class="ab">In BandWith</small><p>${esc(a)}</p></div></li>`,
 ).join('');
 export const sixWhen = () => SIX.map(([w]) => `<li>${esc(w)}</li>`).join('');
 
@@ -50,7 +50,7 @@ export function padsKit() {
 export function patchRig() {
   const src = SRC.map((s, k) => `<button type="button" aria-pressed="${!!SRC_ON[k]}"><span>${esc(s[0])}<small>${esc(s[1])}</small></span><i class="sw"></i><i class="jack"></i></button>`).join('');
   const dst = patchRows(SRC_ON).map((r) => `<li><i class="jack"></i><span>${esc(r[0])}</span><div class="sl"><b>${esc(r[1])}</b></div></li>`).join('');
-  return `<svg id="cab" aria-hidden="true"></svg><div class="src" role="group" aria-label="In your app">${src}</div><ul class="dst" aria-live="polite">${dst}</ul>`;
+  return `<svg id="cab" aria-hidden="true"></svg><div class="src" role="group" aria-label="In your app"><p class="col">You change</p>${src}</div><div class="dcol"><p class="col">Who finds out</p><ul class="dst" aria-live="polite">${dst}</ul></div>`;
 }
 
 export const pageFeeds = () => PAGE_FEEDS.map((x) => `<li>${esc(x)}</li>`).join('');
