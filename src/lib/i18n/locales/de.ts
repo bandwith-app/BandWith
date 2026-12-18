@@ -6580,6 +6580,9 @@ const dict: Dictionary = {
   "Option {letter} has no price. Enter its fee to save.": "Option {letter} hat keinen Preis. Gib ihre Gage ein, um zu speichern.",
   "Option {letter} has no price. Open the quote and enter its fee to send it.": "Option {letter} hat keinen Preis. Öffne das Angebot und gib ihre Gage ein, um es zu senden.",
   "The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.": "Der Kunde kann auf seiner Seite noch eine Option wählen. Warte auf seine Wahl oder deaktiviere zuerst den Link des Angebots.",
+  "This request expired with its invite.": "Diese Anfrage ist mit ihrer Einladung abgelaufen.",
+  "Another admin already answered this request.": "Ein anderer Admin hat diese Anfrage schon beantwortet.",
+  "This request ended: its invite was used or cancelled.": "Diese Anfrage ist beendet: Ihre Einladung wurde verwendet oder storniert.",
 };
 
 export default dict;
