@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { feesByCurrency } from '@/lib/homeMoney';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
@@ -694,19 +695,117 @@ export const inviteToEvent = async (
  */
 export const getEventWhen = async (
   eventId: string
-): Promise<{ data: { date: string | null; startTime: string | null } | null; error: Error | null }> => {
+): Promise<{
+  data: { date: string | null; startTime: string | null; isRecurring?: boolean; recurrenceRule?: unknown } | null;
+  error: Error | null;
+}> => {
   try {
     const { data, error } = await supabase
       .from('events')
-      .select('event_date, date, start_time')
+      .select('event_date, date, start_time, time, is_recurring, recurrence_rule')
       .eq('id', eventId)
       .maybeSingle();
     if (error) throw error;
     if (!data) return { data: null, error: null };
-    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null };
-    return { data: { date: row.event_date || row.date || null, startTime: row.start_time ?? null }, error: null };
+    const row = data as { event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; is_recurring?: boolean | null; recurrence_rule?: unknown };
+    // The repeat, for an answer given on a later date of a repeating rehearsal (M4).
+    return {
+      // The start time as the server reads it: coalesce(start_time, "time") (rev2 #12).
+      data: { date: row.event_date || row.date || null, startTime: row.start_time || row.time || null, isRecurring: !!row.is_recurring, recurrenceRule: row.recurrence_rule ?? null },
+      error: null,
+    };
   } catch (error: any) {
     return { data: null, error };
+  }
+};
+
+/**
+ * What the member saw when answering, and which answer this is (265, Codex delta 12-17 H12 / M4 /
+ * M5, Codex rev2 of #703).
+ * - `day`: the date shown (a date of a repeating rehearsal); `start`: the start time shown (null:
+ *   none set; undefined: not kept, an answer queued by an older build: not checked).
+ * - `requestId`: this answer's id; sent again after a lost reply, it gets the same reply.
+ * - `memberId`: the row answered (Event Detail); `invitedAt`: when the invitation answered was made
+ *   (the inbox). Another row since (removed, invited again): 'replaced'.
+ * - `seenAt` (an answer kept on the phone): the row's responded_at when the phone read it (null:
+ *   none); undefined: not checked. `own`: this phone's earlier requests for the event.
+ */
+export interface OwnAnswerWhen {
+  day?: string | null;
+  start?: string | null;
+  requestId?: string;
+  memberId?: string;
+  invitedAt?: string;
+  seenAt?: string | null;
+  /** This phone's requests for the event begun before this one. */
+  own?: string[];
+  /** The account that gave the answer (265: another one signed in since answers nothing). */
+  user?: string;
+  /** The series as the member saw it (265: another cadence or first date is 'moved'). */
+  series?: SeriesSeen;
+}
+
+export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' | 'other_user' | 'not_on_event';
+
+/**
+ * The user's own row as it is now (265: an answer sent at once is written over this, or over the
+ * phone's own earlier requests, nothing else). By row id (Event Detail) or by event and user.
+ */
+export const readOwnAnswerRow = async (
+  eventId: string,
+  by: { memberId?: string; userId?: string },
+): Promise<{ data: { id: string; responded_at: string | null; created_at: string | null; status?: string | null } | null; error: any }> => {
+  try {
+    let q: any = supabase.from('event_members').select('id, status, responded_at, created_at');
+    q = by.memberId ? q.eq('id', by.memberId) : q.eq('event_id', eventId).eq('user_id', by.userId ?? '');
+    const { data, error } = await q.maybeSingle();
+    if (error) return { data: null, error };
+    return { data: data ? { id: data.id, status: data.status ?? null, responded_at: data.responded_at ?? null, created_at: data.created_at ?? null } : null, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
+/** 265's RPC is not on this database yet: the caller answers the way it did before. */
+const isMissingRpc = (error: any): boolean =>
+  error?.code === 'PGRST202' || error?.code === '42883' || /could not find the function/i.test(String(error?.message || ''));
+
+/**
+ * The user's own answer, written by the server only if the event is still what they saw, on the
+ * row they answered, and (kept on the phone) over nothing newer (265's bw_answer_own_invite).
+ * `missing`: the RPC isn't there yet.
+ */
+export const answerOwnInvite = async (
+  eventId: string,
+  status: 'confirmed' | 'declined' | 'maybe',
+  when: OwnAnswerWhen = {},
+): Promise<{
+  data: { result: OwnAnswerResult; member?: EventMember; previous?: string | null; retry?: boolean } | null;
+  error: any;
+  missing?: boolean;
+}> => {
+  try {
+    const { data, error } = await supabase.rpc('bw_answer_own_invite', {
+      p_event: eventId,
+      p_status: status,
+      p_day: when.day ? when.day.slice(0, 10) : null,
+      p_start: when.start ?? null,
+      p_check_start: when.start !== undefined,
+      p_request: when.requestId ?? null,
+      p_member: when.memberId || null,
+      p_invited_at: when.invitedAt || null,
+      p_check_seen: when.seenAt !== undefined,
+      p_seen_at: when.seenAt ?? null,
+      p_own: when.own?.length ? when.own : null,
+      p_user: when.user || null,
+      p_series: when.series ?? null,
+    });
+    if (error) return { data: null, error, missing: isMissingRpc(error) };
+    const out = (data || {}) as { result?: OwnAnswerResult; member?: EventMember; previous?: string | null; retry?: boolean };
+    if (!out.result) return { data: null, error: new Error('BW_RSVP_REFUSED') };
+    return { data: { result: out.result, member: out.member, previous: out.previous ?? null, retry: !!out.retry }, error: null };
+  } catch (error: any) {
+    return { data: null, error, missing: isMissingRpc(error) };
   }
 };
 

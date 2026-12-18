@@ -52,6 +52,8 @@ export interface EventData {
   /** A one-off made from one date of a series ("Only this date"): the series' id (events.parent_event_id). */
   parentEventId?: string;
   memberUserIds?: string[];
+  /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */
+  bookedUserIds?: string[];
   memberFeeMap?: Record<string, string>;
   /** DB financial/contact fields (events table) */
   paymentStatus?: 'pending' | 'partial' | 'paid' | 'tbd';

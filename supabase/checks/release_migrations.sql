@@ -112,6 +112,10 @@
 -- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
 -- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog;
 -- r3: 256's bw_decide_join_request re-created, the delete trigger on band_invitations, the deposit's scale),
+-- 265 (Codex delta 12-17 H12, M5, Codex rev2 of #703: an answer is written only for the date the member
+-- saw, on the row answered, never over a newer one; a line of the answer RPC and of the trigger that
+-- refreshes who hadn't answered, its table of requests already written, and the index that keeps
+-- an answer's notice to one per admin),
 -- 266 (final audit 12-18 #1: 264's respond with the page's date and times checked against the quote,
 -- and re-audit #1 against its gig once it has one; a line of both respond functions),
 -- 267 (Codex final audit 12-18, songs #8: a details suggestion handled without writing the notes;
@@ -334,6 +338,8 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
   ('264', 'bw_email_invite_sweep', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
   ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
+  ('265', 'bw_answer_own_invite', 'WHERE r.member_id = EXCLUDED.member_id;'),
+  ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
@@ -420,6 +426,7 @@ source(m, pr) AS (VALUES
   ('261', '#683'),
   ('263', '#701'),
   ('264', '#704'),
+  ('265', '#703'),
   ('266', '#709'),
   ('267', '#709'),
   ('268', '#709')
@@ -812,8 +819,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r10 #2') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r10 #3') > 0)
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE'), false),
-          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon); r7: the respond compares a page without choices in full and refuses it on a booked date, the confirm returns its undo record, bw_quote_balance_publish_checked (no anon); r8: it works the balance out again and records the send in the same transaction; r9: the gig fee only on the basis picked, every one-offer acceptance against the quote; r10: a page with no total or (taxed) no rate is behind')
-,
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon); r7: the respond compares a page without choices in full and refuses it on a booked date, the confirm returns its undo record, bw_quote_balance_publish_checked (no anon); r8: it works the balance out again and records the send in the same transaction; r9: the gig fee only on the basis picked, every one-offer acceptance against the quote; r10: a page with no total or (taxed) no rate is behind'),
+  -- 265 (Codex delta 12-17 H12, M5, rev2 of #703): the answer for what the member saw; open invitations follow a new date.
+  ('265', to_regclass('public.event_answer_requests') IS NOT NULL
+          AND to_regclass('public.notifications_answer_request_once') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_own_invite')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_invite_refresh_text')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_000_invite_refresh' AND tg.tgrelid = to_regclass('public.events')),
+          'table event_answer_requests, index notifications_answer_request_once, functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text'),
   -- 266 (final audit 12-18 #1): the respond's date check (markers above).
   ('266', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'final audit #1') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'coalesce(e.event_date, e.date, q.event_date)') > 0),

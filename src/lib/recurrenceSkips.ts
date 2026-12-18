@@ -99,6 +99,24 @@ export function occurrenceOn<T extends Repeating>(event: T, date?: string | null
 }
 
 /**
+ * True when the series still has a rehearsal on `date` (M4): its first date or one of its
+ * repeats (same steps as occurrenceOn), not deleted on its own. An event that does not repeat:
+ * only its own date.
+ */
+export function occursOn(event: Repeating, date: string | null | undefined): boolean {
+  const day = dayOf(date);
+  const base = dayOf(event.date);
+  if (!DAY.test(day) || !DAY.test(base)) return false;
+  const rule = event.recurrence_rule as Record<string, any> | null | undefined;
+  if (!event.is_recurring || !rule) return day === base;
+  if (skippedDates(rule).has(day) || day < base) return false;
+  if (day === base) return true;
+  const after = Number(rule.count) > 0 ? Number(rule.count) : 1100;
+  const [y, m, d] = day.split('-').map(Number);
+  return repeatDates(base, rule, new Date(y, m - 1, d), after).some((x) => ymd(x) === day);
+}
+
+/**
  * A rule rewritten from the cadence (wizard, overview card) on top of the
  * stored one (Codex #297 B2): the cadence keys are replaced, every other key
  * (skip_dates, until, count, keys a newer build added) stays. null (the

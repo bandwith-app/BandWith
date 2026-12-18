@@ -43,6 +43,14 @@ export function shiftWeek(day: string, weeks: number): string {
 
 const NOT_BOOKING = new Set(['CANCELLED', 'DRAFT', 'DECLINED', 'QUOTE']);
 
+/**
+ * Who a band date books (final audit #15): its lineup without those who said they can't make it.
+ * A member who declined is free that day, here and in the server's count.
+ */
+export function bookedUserIds(members: readonly { userId: string; status?: string | null }[]): string[] {
+  return members.filter((m) => String(m.status || '').toLowerCase() !== 'declined').map((m) => m.userId);
+}
+
 const kindOf = (e: GridEvent): 'gig' | 'rehearsal' | null => {
   const status = String(e.status || '').toUpperCase();
   if (NOT_BOOKING.has(status)) return null;

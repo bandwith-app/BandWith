@@ -1007,6 +1007,22 @@ export const notifyEventPendingConfirmations = async (
   }
 };
 
+/**
+ * The admins' notices of one answer, each admin once (265's notifications_answer_request_once,
+ * Codex rev4 of #703 #7): inserted again for the same request (a reply replayed, two tabs, a pass
+ * after a crash) they are already there, and nothing more is sent.
+ */
+const insertAnswerNotices = async (rows: Record<string, any>[], answerRequest?: string): Promise<{ error: any }> => {
+  const { error } = await supabase
+    .from('notifications')
+    .insert(answerRequest ? rows.map((r) => ({ ...r, data: { ...(r.data || {}), answer_request: answerRequest } })) : rows);
+  if (error && answerRequest && (error as { code?: string }).code === '23505') return { error: null };
+  return { error };
+};
+
+/** The answer a notice is for (265's request id): told once. */
+export interface AnswerNoticeOnce { answerRequest?: string }
+
 // Notify admin when a member responds to an event
 export const notifyEventResponse = async (
   adminIds: string[],
@@ -1016,7 +1032,8 @@ export const notifyEventResponse = async (
   eventType: string,
   memberName: string,
   response: 'confirmed' | 'declined' | 'tentative',
-  alternativeDate?: string
+  alternativeDate?: string,
+  once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const config = EVENT_TYPE_CONFIG[eventType] || EVENT_TYPE_CONFIG.other;
@@ -1056,9 +1073,7 @@ export const notifyEventResponse = async (
       read: false,
     }));
     
-    const { error } = await supabase
-      .from('notifications')
-      .insert(notifications);
+    const { error } = await insertAnswerNotices(notifications, once.answerRequest);
     
     if (error) throw error;
     
@@ -1118,11 +1133,12 @@ export const notifyAdminsOfAnswer = async (
   memberName: string,
   memberUserId: string,
   response: 'confirmed' | 'tentative',
+  once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
-    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response);
+    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response, undefined, once);
   } catch (error: any) {
     return { error };
   }
@@ -1142,6 +1158,7 @@ export const notifyMemberDeclined = async (
   memberName: string,
   memberUserId: string,
   note?: string,
+  once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
@@ -1151,7 +1168,7 @@ export const notifyMemberDeclined = async (
     const title = `${memberName} can't make ${eventTitle}${day ? ` · ${day}` : ''}`;
     const trimmed = (note || '').trim();
     const body = trimmed ? `"${trimmed}"` : `${memberName} can't make "${eventTitle}".`;
-    const { error } = await supabase.from('notifications').insert(recipients.map((adminId) => ({
+    const { error } = await insertAnswerNotices(recipients.map((adminId) => ({
       user_id: adminId,
       type: 'member_dropped_out' as NotificationType,
       title,
@@ -1167,7 +1184,7 @@ export const notifyMemberDeclined = async (
         subtitle: `Gig · ${eventTitle}`,
       },
       read: false,
-    })));
+    })), once.answerRequest);
     if (error) throw error;
     return { error: null };
   } catch (error: any) {
@@ -1183,7 +1200,8 @@ export const notifyMemberDroppedOut = async (
   eventTitle: string,
   eventDate: string | undefined,
   memberName: string,
-  memberUserId: string
+  memberUserId: string,
+  once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
@@ -1212,7 +1230,7 @@ export const notifyMemberDroppedOut = async (
       read: false,
     }));
 
-    await supabase.from('notifications').insert(notifications);
+    await insertAnswerNotices(notifications, once.answerRequest);
 
 
     return { error: null };

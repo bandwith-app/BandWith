@@ -82,6 +82,7 @@
 261 #683 fix/audit-1217-db dc43a680
 263 #701 fix/residency-audit-1217 7a413f08
 264 #704 fix/quotes-privacy-audit-1217 27232a8d
+265 #703 fix/offline-rsvp-audit-1217 a89c1794
 266 #709 fix/final-audit-1218 6e85aaf3
 267 #709 fix/final-audit-songs 6ce4e67e
 268 #709 fix/final-audit-1218 aec97081

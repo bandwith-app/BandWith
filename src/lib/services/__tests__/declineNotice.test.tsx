@@ -94,7 +94,8 @@ describe('the app picks the notice from the answer before (B-13)', () => {
     const start = src.indexOf('const tellAdminsOfAnswer');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('\n  };\n', start));
-    expect(body).toMatch(/declineNotice\(r\.previousStatus\) === "dropout" \? notifyMemberDroppedOut : notifyMemberDeclined/);
-    expect(body).not.toMatch(/^\s*await notifyMemberDroppedOut\(/m);
+    // Each with the answer's request, told once (Codex rev4 of #703 #7).
+    expect(body).toMatch(/if \(declineNotice\(r\.previousStatus\) === "dropout"\) \{\s*await notifyMemberDroppedOut\([^;]*\{ answerRequest: r\.requestId \}\);\s*\} else \{\s*await notifyMemberDeclined\([^;]*\{ answerRequest: r\.requestId \}\);/);
+    expect(body.match(/notifyMemberDroppedOut\(/g)).toHaveLength(1);
   });
 });

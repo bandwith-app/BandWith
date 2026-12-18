@@ -718,7 +718,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       Object.values(eventDatesMap)
         .flat()
         .filter((e) => !(e as { draftOf?: unknown }).draftOf)
-        .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.memberUserIds })),
+        .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.bookedUserIds })),
     [eventDatesMap],
   );
 
