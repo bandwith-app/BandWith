@@ -61,7 +61,7 @@ import {
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
-import { residencyInviteAnswer } from "@/lib/residency";
+import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -4033,8 +4033,9 @@ export default function AuthenticatedApp() {
    */
   const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen): Promise<boolean> => {
     if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
-    // A residency is one answer for all its nights (250): it needs signal (Codex rev3 of #703 #1).
-    if (isResidencyInvite(n.data)) throw new InviteResponseError(t('No connection. Try again when you are online.'));
+    // A residency is one answer for all its nights: it needs signal (Codex rev3 of #703 #1, delta 12-17 H11).
+    const residencyRefusal = residencyOfflineRefusal(n.data);
+    if (residencyRefusal) throw new InviteResponseError(residencyRefusal);
     const eventId = n.data?.event_id as string;
     const at = shown ?? inviteWhen(n.data, inviteEventsRef.current.find((e) => e.eventId === eventId));
     // Only for a day and time read from the event (the calendar on this phone), never the
@@ -5908,11 +5909,11 @@ export default function AuthenticatedApp() {
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
                 // and the admins are not told about an answer that isn't there.
-                // A residency is one answer for all its nights (250), which tells the admins itself.
+                // A residency is one answer for the invite's nights (263), which tells the admins itself.
                 // Only for dates read from the event, as any answer (Codex rev4 of #703 #3).
                 const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
                 if (series && shown?.source !== 'event') throw new InviteResponseError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
                 const answer = series
                   ? { kind: 'sent' as const, changed: false, previous: null, requestId: undefined }
                   : await respondToOwnInvite(eventId, user.id, 'confirmed', shown, inviteAnswerMeta(rsvpNotification, shown ?? { source: 'none' }).meta);
@@ -5956,10 +5957,10 @@ export default function AuthenticatedApp() {
               if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined', shown)) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
-                // A residency: out for the invite's nights in one answer (250), which tells the admins itself.
+                // A residency: out for the invite's nights in one answer (263), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
                 if (series && shown?.source !== 'event') throw new InviteResponseError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
                 const answer = series
                   ? { kind: 'sent' as const, changed: false, previous: null, requestId: undefined }
                   : await respondToOwnInvite(eventId, user.id, 'declined', shown, inviteAnswerMeta(rsvpNotification, shown ?? { source: 'none' }).meta);

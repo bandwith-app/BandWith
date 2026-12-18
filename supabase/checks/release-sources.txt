@@ -80,4 +80,5 @@
 259 #682 fix/audit-1217-db-259 7fe19357
 260 #684 fix/audit-1217-db-260 8669ed53
 261 #683 fix/audit-1217-db dc43a680
+263 #701 fix/residency-audit-1217 7a413f08
 265 #703 fix/offline-rsvp-audit-1217 a89c1794

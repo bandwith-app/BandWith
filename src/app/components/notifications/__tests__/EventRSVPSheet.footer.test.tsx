@@ -106,5 +106,22 @@ describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
     expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(false);
   });
+
+  // Codex re-review 12-17 (#701 rev 2): a residency's answer is never kept
+  // for later, so the sheet must not promise it, and Send waits for signal.
+  it("a residency invite says it can't be answered offline, and Send is off", () => {
+    const residency = { ...invite, data: { ...invite.data, residency: true, series_id: 's1', event_ids: ['e1', 'e2'] } } as unknown as Notification;
+    render(<EventRSVPSheet notification={residency} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    act(() => reportNetworkStatus(false));
+    expect(screen.queryByText(/still sent when you’re back online/)).toBeNull();
+    const refusal = screen.getByTestId('rsvp-offline-refusal');
+    expect(refusal.textContent).toBe("No signal. Answer this residency when you're back online: it covers all its nights at once.");
+    // In the fixed footer, by Send, not in the scroller (where a short screen hides it).
+    expect(screen.getByTestId('rsvp-footer').contains(refusal)).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => reportNetworkStatus(true));
+    expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });
 

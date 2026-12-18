@@ -104,6 +104,8 @@
 -- checks the stored option, the close that refuses a flagged payout, the confirm at the accepted
 -- quote's price, the free slots that count the night before a marked day. It keeps 245's and 248's lines.
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
+-- 263 (Codex delta 12-17 and its re-review: residencies; a line of each function it re-creates or adds,
+-- keeping 250's, 260's and 261's lines, and its trigger bw_event_series_band),
 -- 265 (Codex delta 12-17 H12, M5, Codex rev2 of #703: an answer is written only for the date the member
 -- saw, on the row answered, never over a newer one; a line of the answer RPC and of the trigger that
 -- refreshes who hadn't answered, its table of requests already written, and the index that keeps
@@ -296,6 +298,21 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
+  ('263', 'bw_series_notify', 'IF v_args ? ''removed_list'' THEN'),
+  ('263', 'bw_update_gig_series', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
+  ('263', 'bw_gig_series_defaults', 'INTO v_band, v FROM gig_series s WHERE s.id = p_series_id;'),
+  ('263', 'bw_series_defaults_text', 'SELECT jsonb_build_array(s.start_time, s.end_time, s.night_fee,'),
+  ('263', 'bw_series_end_plan_key', 'e.venue_name, e.title, p.cancel) ORDER BY p.event_id), ''[]''::jsonb))::text)'),
+  ('263', 'bw_series_labels', 'AND (o.title IS NOT DISTINCT FROM e.title OR coalesce(btrim(o.venue_name), '''') <> coalesce(btrim(e.venue_name), '''')))'),
+  ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
+  ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
+  ('263', 'bw_series_answer', 'v_today := public.bw_series_band_today(s.band_id);'),
+  ('263', 'bw_end_gig_series', 'PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id'),
+  ('263', 'bw_end_gig_series_preview', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
+  ('263', 'bw_extend_gig_series', 'IF nullif(current_setting(''bw.extend_first'', true), '''') IS NOT NULL THEN'),
+  ('263', 'bw_extend_gig_series_from', 'RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);'),
+  ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
+  ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
   ('265', 'bw_answer_own_invite', 'WHERE r.member_id = EXCLUDED.member_id;'),
   ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
@@ -377,6 +394,7 @@ source(m, pr) AS (VALUES
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
+  ('263', '#701'),
   ('265', '#703')
 ),
 marked(m, ok, fns) AS (
@@ -720,6 +738,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, '{src,grossFee}') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_band_currency' AND tg.tgrelid = to_regclass('public.events')),
           'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events'),
+  -- 263 (Codex delta 12-17): residency bodies (the proof is their lines, markers above), the invite
+  -- answer, the series-band trigger, and events.currency without a default.
+  ('263', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_gig_series_invite')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_end_gig_series_preview')
+          AND to_regprocedure('public.bw_end_gig_series(uuid, date, text)') IS NOT NULL
+          AND (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_end_gig_series') = 1
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_series_band' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
+                        AND c.column_name = 'currency' AND c.column_default IS NULL),
+          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default'),
   -- 265 (Codex delta 12-17 H12, M5, rev2 of #703): the answer for what the member saw; open invitations follow a new date.
   ('265', to_regclass('public.event_answer_requests') IS NOT NULL
           AND to_regclass('public.notifications_answer_request_once') IS NOT NULL

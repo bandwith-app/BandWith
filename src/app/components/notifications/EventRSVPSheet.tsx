@@ -28,6 +28,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
+import { residencyOfflineRefusal } from '@/lib/residency';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 
@@ -224,6 +225,10 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   };
 
   const online = useOnline();
+  // Codex re-review 12-17 (#701 rev 2): a residency's answer is never kept for
+  // later (it covers all its nights at once), so offline the sheet says so
+  // instead of promising to send it, and Send waits for signal.
+  const offlineRefusal = online ? null : residencyOfflineRefusal(notification.data);
   const handleSend = async () => {
     if (isSubmitting || !choice) return;
     setIsSubmitting(true);
@@ -411,7 +416,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           onChange={(e) => setNote(e.target.value)}
           disabled={isSubmitting || !online}
         />
-        {!online && (
+        {!online && !offlineRefusal && (
           <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
             {t('Notes need internet: you’re offline. Your answer is still sent when you’re back online.')}
           </p>
@@ -421,6 +426,12 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         {/* Answers + Send: a fixed footer, outside the scroller */}
         <div data-testid="rsvp-footer" className="shrink-0 flex flex-col gap-3 pt-3">
           {error && <FormError>{error}</FormError>}
+          {/* In the footer, next to the Send it turns off, so it shows on every screen. */}
+          {offlineRefusal && !error && (
+            <p className="bw-body-sm text-sheet-foreground/80" role="status" data-testid="rsvp-offline-refusal">
+              {offlineRefusal}
+            </p>
+          )}
           <div role="radiogroup" aria-label={t('Your answer')} className="grid grid-cols-2 gap-2">
             {CHOICES.map((c) => {
               const on = choice === c.value;
@@ -453,7 +464,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               );
             })}
           </div>
-          <PillButton onClick={handleSend} loading={isSubmitting} disabled={!choice}>
+          <PillButton onClick={handleSend} loading={isSubmitting} disabled={!choice || !!offlineRefusal}>
             {isSubmitting ? t('Sending…') : t('Send RSVP')}
           </PillButton>
         </div>

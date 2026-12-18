@@ -135,6 +135,10 @@ export interface ResidencyChanges {
   end_time?: string | null;
   night_fee?: number | null;
   lineup?: ResidencyLineupRow[];
+  /** The count's plan_key, sent with the change: 263 does that plan or nothing (`residency_plan_changed`). */
+  plan_key?: string;
+  /** The defaults' key the editor was opened with (LoadedResidency.defaults_key): another admin's save since refuses it. */
+  defaults_key?: string;
 }
 
 export interface ResidencyUpdateCount {
@@ -145,6 +149,8 @@ export interface ResidencyUpdateCount {
   /** Nights edited on their own: they keep their values. */
   kept: number;
   kept_event_ids: string[];
+  /** What this count showed, to confirm the change with (263, Codex round 4). */
+  plan_key?: string;
 }
 
 /** "All upcoming nights": apply = false only counts, for the confirmation. */
@@ -161,9 +167,53 @@ export async function answerResidency(seriesId: string, cantMakeEventIds: string
   return { data: data as { nights: number; in: number; out: number }, error: null };
 }
 
-/** End early: the nights after lastNight are cancelled, the ones up to it kept. */
-export async function endResidency(seriesId: string, lastNight: string): Promise<Result<{ cancelled: number }>> {
-  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight });
+/**
+ * One invite's answer (263, Codex delta 12-17 H10): only the invite's nights
+ * (`eventIds`, its data.event_ids) change; those in `cant` are out, the others
+ * still waiting are in. The whole series is answerResidency.
+ */
+export async function answerResidencyInvite(
+  seriesId: string,
+  eventIds: string[],
+  cantMakeEventIds: string[],
+  today: string,
+): Promise<Result<{ nights: number; in: number; out: number }>> {
+  const { data, error } = await supabase.rpc('bw_answer_gig_series_invite', {
+    p_series_id: seriesId,
+    p_event_ids: eventIds,
+    p_cant: cantMakeEventIds,
+    p_today: today,
+  });
+  if (error) return fail(error);
+  return { data: data as { nights: number; in: number; out: number }, error: null };
+}
+
+/** What end early does (263): the nights cancelled (their ids go back with the confirmation), and the dates after the last night that stay on. */
+export interface ResidencyEndPlan {
+  cancelled: number;
+  kept_dates: string[];
+  /** Each night after the cut with its date and whether it's cancelled, as one key: sent with the confirmation. */
+  plan_key: string;
+}
+
+/** End early, as the server would do it now (263's bw_end_gig_series_preview): the sheet's count. */
+export async function previewEndResidency(seriesId: string, lastNight: string): Promise<Result<ResidencyEndPlan>> {
+  const { data, error } = await supabase.rpc('bw_end_gig_series_preview', { p_series_id: seriesId, p_last_night: lastNight });
+  if (error) return fail(error);
+  const d = (data || {}) as Partial<ResidencyEndPlan>;
+  return {
+    data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String), plan_key: String(d.plan_key ?? '') },
+    error: null,
+  };
+}
+
+/**
+ * End early: the plan the admin confirmed (the preview's plan_key) is done,
+ * and only if it is unchanged (`residency_plan_changed` otherwise: nothing
+ * changes, the sheet counts again).
+ */
+export async function endResidency(seriesId: string, lastNight: string, planKey: string): Promise<Result<{ cancelled: number }>> {
+  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_plan_key: planKey });
   if (error) return fail(error);
   return { data: data as { cancelled: number }, error: null };
 }
@@ -173,8 +223,12 @@ export async function extendResidency(
   seriesId: string,
   until: { endDate?: string | null; count?: number | null },
   requestId?: string,
+  /** The first night the sheet showed (263 rev 8): another one on the server is refused (`residency_plan_changed`). */
+  first?: string,
 ): Promise<Result<{ event_ids: string[]; nights: number; last: string }>> {
-  const { data, error } = await rpcOnce('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId);
+  const { data, error } = first
+    ? await rpcOnce('bw_extend_gig_series_from', { p_series_id: seriesId, p_first: first, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId)
+    : await rpcOnce('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId);
   if (error) return fail(error);
   return { data: data as { event_ids: string[]; nights: number; last: string }, error: null };
 }
@@ -202,6 +256,10 @@ export interface LoadedResidency {
   members: GigSeriesMember[];
   fees: GigSeriesFees | null;
   nights: ResidencyNightRow[];
+  /** The band's time zone (null: New York), for the band's today. */
+  time_zone: string | null;
+  /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults), sent with edit all. */
+  defaults_key?: string | null;
 }
 
 /** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
@@ -210,16 +268,22 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   if (error) return fail(error);
   if (!s) return fail({ message: 'residency_not_found' });
   const series = { ...(s as any), weekdays: ((s as any).weekdays || []).map(Number) } as GigSeries;
-  const [m, f, ev] = await Promise.all([
+  const [m, f, ev, band] = await Promise.all([
     supabase.from('gig_series_members').select('series_id, user_id, role').eq('series_id', seriesId),
     getGigSeriesFees([seriesId]),
     supabase
       .from('events')
       .select('id, event_date, start_time, end_time, status, title, venue_name, setlist_id')
       .eq('series_id', seriesId)
+      // Codex re-review 12-17 (H3): only the series' own band's nights.
+      .eq('band_id', series.band_id)
       .order('event_date', { ascending: true }),
+    // Codex round 4 (#701): the band's today, as the server counts it.
+    supabase.from('bands').select('time_zone').eq('id', series.band_id).maybeSingle(),
   ]);
   if (m.error) return fail(m.error);
+  // Codex round 6 (#701): a band that can't be read is an error, never New York's today.
+  if ((band as any)?.error) return fail((band as any).error);
   if (ev.error) return fail(ev.error);
   // Admins edit the fees from here: blank fees would save as $0 on every upcoming night.
   if (opts.admin && f.error) return fail(f.error);
@@ -270,7 +334,24 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     fee: moneyOf.get(r.id)?.fee ?? null,
     paid: moneyOf.get(r.id)?.paid ?? null,
   }));
-  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights }, error: null };
+  const timeZone = ((band as any)?.data?.time_zone as string | null | undefined) ?? null;
+  let members = (m.data || []) as GigSeriesMember[];
+  let fees = f.data?.[0] ?? null;
+  let defaultsKey: string | null = null;
+  if (opts.admin) {
+    // Codex round 6, 7 (#701): edit all carries the defaults it was opened
+    // with; its times, fees and lineup come with their key from one snapshot.
+    const d = await supabase.rpc('bw_gig_series_defaults', { p_series_id: seriesId });
+    if (d.error) return fail(d.error);
+    const snap = (d.data || {}) as { key?: string; start_time?: string | null; end_time?: string | null; night_fee?: number | null; members?: { user_id: string; role: string | null; fee: number | null }[] };
+    const people = snap.members ?? [];
+    defaultsKey = snap.key ?? null;
+    series.start_time = snap.start_time ?? null;
+    series.end_time = snap.end_time ?? null;
+    members = people.map((p) => ({ series_id: seriesId, user_id: p.user_id, role: p.role ?? null })) as GigSeriesMember[];
+    fees = { series_id: seriesId, night_fee: snap.night_fee == null ? null : Number(snap.night_fee), fees: people.map((p) => ({ user_id: p.user_id, fee: p.fee == null ? null : Number(p.fee) })) } as GigSeriesFees;
+  }
+  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
