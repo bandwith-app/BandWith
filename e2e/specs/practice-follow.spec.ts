@@ -84,7 +84,9 @@ async function controls(app: App, r: Locator) {
  * recording moved, and Practice opened again (the recording plays on). Returns the reader.
  */
 async function seek(app: App, r: Locator, title: string, s: number): Promise<Locator> {
-  const bar = app.page.locator('.bw-mini-player').getByRole('slider', { name: app.t('Position') });
+  const player = app.page.locator('.bw-mini-player');
+  const bar = player.getByRole('slider', { name: app.t('Position') });
+  const pause = player.getByRole('button', { name: app.t('Pause'), exact: true });
   await expect.poll(async () => Number((await bar.getAttribute('max')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(30);
   const reachable = await bar.evaluate((el) => {
     const b = el.getBoundingClientRect();
@@ -92,16 +94,18 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   });
   if (reachable) {
     await bar.fill(String(s));
+    // A slow runner may have let the recording reach its end meanwhile: it plays again from the bar.
+    if (!(await pause.isVisible())) await player.getByRole('button', { name: app.t('Play'), exact: true }).click();
     return r;
   }
   // The follow may have folded the header (and Close with it) away.
   await controls(app, r);
   await closeButton(app, r).click();
   await expect(r).toHaveCount(0);
-  // Paused while the reader opens again: on a slow runner the recording would play on past the
-  // song's end before the reader is back (CI, duo-open: 2.4 s), and nothing would be lit.
-  const player = app.page.locator('.bw-mini-player');
-  await player.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  // Paused while the reader opens again (unless it already reached its end): on a slow runner the
+  // recording would play on past the song's end before the reader is back, and nothing would be lit.
+  if (await pause.isVisible()) await pause.click({ timeout: 2_000 }).catch(() => undefined);
+  await expect(pause).toHaveCount(0);
   await bar.fill(String(s));
   // Practice rests above the mini player (Duo Laptop pose: the player sat on it), so it takes the tap.
   await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
@@ -113,32 +117,88 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   return again;
 }
 
-type Probed = { __bwAudio?: HTMLMediaElement; __bwProbe?: boolean };
-/** Keeps the mini player's audio at hand (it isn't in the page), to say how it was when a check fails. */
-async function probeAudio(app: App) {
+/**
+ * The recording's clock, run by the test: the page's audio never really plays (headless Linux
+ * buffers and stalls at random, CI #708), it moves on a steady clock from where it is put.
+ * Play, pause, a seek, the end and timeupdate reach the player as the browser sends them; the
+ * file itself (the hum) is still loaded, for its length. A real stall is covered by
+ * src/lib/__tests__/audioPlayer.clock.test.ts.
+ */
+async function steadyClock(app: App) {
   await app.page.evaluate(() => {
-    const w = window as unknown as Probed;
-    if (w.__bwProbe) return;
-    w.__bwProbe = true;
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      w.__bwAudio = this;
-      return play.call(this);
+    type Clock = { base: number; since: number | null; tick: number | null };
+    const clocks = new WeakMap<HTMLMediaElement, Clock>();
+    const proto = HTMLAudioElement.prototype;
+    const of = (a: HTMLMediaElement): Clock => {
+      let c = clocks.get(a);
+      if (!c) clocks.set(a, (c = { base: 0, since: null, tick: null }));
+      return c;
+    };
+    const end = (a: HTMLMediaElement) => (Number.isFinite(a.duration) && a.duration > 0 ? a.duration : Infinity);
+    const now = (a: HTMLMediaElement) => {
+      const c = of(a);
+      return Math.min(end(a), c.since === null ? c.base : c.base + (performance.now() - c.since) / 1000);
+    };
+    const stop = (a: HTMLMediaElement) => {
+      const c = of(a);
+      c.base = now(a);
+      c.since = null;
+      if (c.tick !== null) window.clearInterval(c.tick);
+      c.tick = null;
+    };
+    Object.defineProperty(proto, 'currentTime', {
+      configurable: true,
+      get(this: HTMLMediaElement) {
+        return now(this);
+      },
+      set(this: HTMLMediaElement, v: number) {
+        const c = of(this);
+        c.base = Math.max(0, Math.min(end(this), v));
+        if (c.since !== null) c.since = performance.now();
+        this.dispatchEvent(new Event('seeking'));
+        this.dispatchEvent(new Event('seeked'));
+        this.dispatchEvent(new Event('timeupdate'));
+      },
+    });
+    Object.defineProperty(proto, 'paused', {
+      configurable: true,
+      get(this: HTMLMediaElement) {
+        return of(this).since === null;
+      },
+    });
+    Object.defineProperty(proto, 'seeking', { configurable: true, get: () => false });
+    Object.defineProperty(proto, 'readyState', { configurable: true, get: () => 4 });
+    proto.play = function (this: HTMLMediaElement) {
+      const c = of(this);
+      if (c.since === null) {
+        if (now(this) >= end(this)) c.base = 0;
+        c.since = performance.now();
+        this.dispatchEvent(new Event('play'));
+        this.dispatchEvent(new Event('playing'));
+        c.tick = window.setInterval(() => {
+          this.dispatchEvent(new Event('timeupdate'));
+          if (now(this) >= end(this)) {
+            stop(this);
+            this.dispatchEvent(new Event('pause'));
+            this.dispatchEvent(new Event('ended'));
+          }
+        }, 250);
+      }
+      return Promise.resolve();
+    };
+    // Another file (or none): back to its start, as a browser does.
+    const load = proto.load;
+    proto.load = function (this: HTMLMediaElement) {
+      stop(this);
+      of(this).base = 0;
+      load.call(this);
+    };
+    proto.pause = function (this: HTMLMediaElement) {
+      if (of(this).since === null) return;
+      stop(this);
+      this.dispatchEvent(new Event('pause'));
     };
   });
-}
-
-/** The lit line is `line`; if not, the error says where the recording was and whether it was moving. */
-async function litIs(app: App, r: Locator, line: string | RegExp) {
-  try {
-    await expect(litLine(r)).toHaveAttribute('data-line', line, { timeout: 10_000 });
-  } catch (err) {
-    const audio = await app.page.evaluate(() => {
-      const a = (window as unknown as Probed).__bwAudio;
-      return a ? `audio at ${a.currentTime.toFixed(2)} s, readyState ${a.readyState}, seeking ${a.seeking}, paused ${a.paused}` : 'no audio';
-    });
-    throw new Error(`${(err as Error).message}\n${audio}`);
-  }
 }
 
 /** Where the recording is, as the mini player shows it ("0:23 / 0:40"). */
@@ -163,7 +223,7 @@ async function inView(app: App, r: Locator, line: Locator) {
 test('@smoke Practice: the lyrics follow the recording, lit and in view, in every view', async ({ app }) => {
   test.slow();
   await serveTrack(app);
-  await probeAudio(app);
+  await steadyClock(app);
   let r = await practise(app, 'Ferry Lights');
   // The recording plays in the mini player: the reader's Pause is there.
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
@@ -174,12 +234,12 @@ test('@smoke Practice: the lyrics follow the recording, lit and in view, in ever
   // 0:30, past the tempo change (92 from 0:17): the Chorus's third sung line, lit and scrolled
   // into view. At one tempo (no tempo map) it would already be the fourth.
   r = await seek(app, r, 'Ferry Lights', 30);
-  await litIs(app, r, '1:3');
+  await expect(litLine(r)).toHaveAttribute('data-line', '1:3', { timeout: 10_000 });
   await inView(app, r, litLine(r));
   await app.check('practice, the recording followed');
   // Back to the Chorus's start: the 40 s file has room for the views below.
   r = await seek(app, r, 'Ferry Lights', 18);
-  await litIs(app, r, /^1:/);
+  await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 10_000 });
 
   // Each view: Lyrics & chords (the chord being played lights too, as in Stage), Lyrics, then the Chord chart.
   // The follow's scroll can fold the controls between the check and the tap: open them again and retry.
@@ -243,7 +303,7 @@ test('Practice: synced lines are followed as they were tapped, not estimated', a
     song.line_timing = { ...song.line_timing!, at: [0, 0, 8, 16, 24, 32, 32, 34, 36, 56] };
   });
   await serveTrack(app);
-  await probeAudio(app);
+  await steadyClock(app);
   let r = await practise(app, 'Ferry Lights');
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
   // 0:20: as tapped, the Chorus's third line; estimated (a line every two bars), its first, and
