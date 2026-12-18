@@ -62,6 +62,7 @@ import {
 import type { EventMember, Event } from "@/lib/services/events";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
+import { bookedUserIds } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -1096,6 +1097,7 @@ export default function AuthenticatedApp() {
             return parts.map(p => p[0]).join('').toUpperCase().slice(0, 2);
           });
           item.memberUserIds = members.map(m => m.userId);
+          item.bookedUserIds = bookedUserIds(members);
         }
         item.band_id = e.band_id || undefined;
         item.band_name = e.band_id && bandLookup[e.band_id] ? bandLookup[e.band_id] : (!e.band_id ? 'Personal' : realBand?.name || undefined);
