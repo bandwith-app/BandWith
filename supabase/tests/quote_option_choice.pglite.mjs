@@ -48,6 +48,12 @@
 // at its accepted total and currency, a not-accepted one as before, never a
 // cancelled one, for signed-in users only.
 // With /dev/null as a fifth argument 264 is not loaded and section 9 fails.
+//
+// Then 266 (final audit 12-18 #1), its respond on top:
+//  10. a page showing another date, start or end time than the quote (moved
+//      while its new version was not out) answers "stale" and keeps nothing,
+//      an option chosen or one offer; the page as the quote is accepted.
+// With /dev/null as a sixth argument 266 is not loaded and section 10 fails.
 import { PGlite } from '@electric-sql/pglite';
 import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
 import { readFileSync } from 'node:fs';
@@ -56,6 +62,7 @@ const REPO = process.argv[2];
 const UNDER = process.argv[3] ?? `${REPO}/supabase/migrations/245_quote_client_option_choice.sql`;
 const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
 const F264 = process.argv[5] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
+const F266 = process.argv[6] ?? `${REPO}/supabase/migrations/266_quote_page_date_1218.sql`;
 const mig = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** Every definition of one function in 261 (its file redefines functions of four areas; here the quote ones). */
 const from261 = (name, file = F261) => {
@@ -94,7 +101,8 @@ CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, client_name text,
   travel_fee numeric DEFAULT 0, sound_fee numeric DEFAULT 0, presentation jsonb, options jsonb, subtotal numeric DEFAULT 0,
   discount_type varchar(20) DEFAULT 'none', discount_value numeric DEFAULT 0, discount_amount numeric DEFAULT 0,
   net_amount numeric DEFAULT 0, vat_rate numeric(5,2) DEFAULT 0, vat_amount numeric DEFAULT 0, vat_exempt boolean DEFAULT false,
-  reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage integer);
+  reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage integer,
+  event_date date, event_time_start time, event_time_end time);
 CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid NOT NULL REFERENCES public.quotes(id) ON DELETE CASCADE,
   user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
@@ -940,6 +948,42 @@ async function sentQuote({ choosable = true } = {}) {
     const grants = (await q(`SELECT has_function_privilege('anon', 'public.bw_event_confirm_as_gig(uuid)', 'EXECUTE') a,
                                     has_function_privilege('authenticated', 'public.bw_event_confirm_as_gig(uuid)', 'EXECUTE') u`)).rows[0];
     ok(grants.a === false && grants.u === true, `9 rev 2 (#8): signed-in users only (${JSON.stringify(grants)})`);
+  }
+
+  // ---------------------------------------------------------------- 10. 266: the page's date and times are the quote's
+  await db.exec(from261('bw_quote_link_respond', F266) || 'SELECT 1');
+  {
+    // A quote for Friday 8-11:30 PM, its page published; then (move) the quote saved again
+    // before its new page went out. choosable: option B chosen; otherwise one offer.
+    const dated = async ({ choosable, move = null }) => {
+      const h = await held({ src: true });
+      await db.exec(`UPDATE quotes SET event_date = '2027-01-15', event_time_start = '20:00', event_time_end = '23:30' WHERE id = '${h.Q}'`);
+      let sn = h.snap;
+      if (!choosable) {
+        sn = JSON.parse(snapOf(false));
+        delete sn.options;
+        sn.vatRate = 10;
+      }
+      Object.assign(sn, { date: '2027-01-15', start: '20:00', end: '23:30' });
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      if (move) await db.exec(`UPDATE quotes SET ${move} WHERE id = '${h.Q}'`);
+      const l = await link(h.Q);
+      const r = await accept(l.token, l.version, choosable ? 'opt-2' : null);
+      const v = r.r?.rows[0]?.v;
+      const kept = (await quoteRow(h.Q)).status === 'accepted' || (await link(h.Q)).status === 'accepted' || (await accepted(h.Q)) > 0;
+      return { stale: v?.stale === true, ok: v?.status === 'accepted', kept, label: r.e || (v?.stale ? 'stale' : v?.status) };
+    };
+    const day = await dated({ choosable: true, move: `event_date = '2027-01-16'` });
+    const start = await dated({ choosable: true, move: `event_time_start = '21:00'` });
+    const end = await dated({ choosable: false, move: `event_time_end = NULL` });
+    const oneDay = await dated({ choosable: false, move: `event_date = '2027-01-16'` });
+    ok(day.stale && !day.kept && start.stale && !start.kept && end.stale && !end.kept && oneDay.stale && !oneDay.kept,
+      `10 (#1): a page for Friday while the quote says Saturday (or 9 PM, or no end): "stale", nothing kept (${day.label}, ${start.label}, ${end.label}, ${oneDay.label})`);
+    const same = await dated({ choosable: true });
+    const sameOne = await dated({ choosable: false });
+    ok(same.ok && sameOne.ok, `10 (#1): the page as the quote is accepted, an option or one offer (${same.label}, ${sameOne.label})`);
+    const undated = await dated({ choosable: true, move: `event_date = NULL, event_time_start = NULL, event_time_end = NULL` });
+    ok(undated.stale && !undated.kept, `10 (#1): a dated page for a quote without a date is behind too (${undated.label})`);
   }
 }
 
