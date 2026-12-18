@@ -59,6 +59,7 @@ import {
   calculateTotalsFromSubtotal,
   calculateDepositAmount,
   formatQuoteMoney,
+  roundPercent,
 } from '@/lib/services/quoteMath';
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
@@ -722,7 +723,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [discountType, setDiscountType] = useState<'none' | 'percentage' | 'fixed'>(
     initialData?.discountType || 'none'
   );
-  const [discountValue, setDiscountValue] = useState(initialData?.discountValue || 0);
+  const [discountInput, setDiscountValue] = useState(initialData?.discountValue || 0);
+  // Codex r10 #9: a percentage at the precision quoteMath prices it (2 decimals), shown and saved as used.
+  const discountValue = discountType === 'percentage' ? roundPercent(discountInput, 2) : discountInput;
   const [discountReason] = useState(initialData?.discountReason || '');
   const [validityDays, setValidityDays] = useState(initialData?.validityDays || 30);
   const [depositRequired, setDepositRequired] = useState(
@@ -1202,7 +1205,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   }, [travelPending, pricingLoaded, travelDistanceKm, pricingSettings, computeTravelFeeForDistance]);
 
   // Totals
-  const vatRate = useMemo(() => {
+  const vatRateRaw = useMemo(() => {
     if (vatExempt || reverseCharge) return 0;
     if (customVatRate !== null) return customVatRate;
     if (pricingSettings.default_vat_rate !== undefined && pricingSettings.default_vat_rate >= 0) {
@@ -1225,6 +1228,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     customVatRate,
     pricingSettings.default_vat_rate,
   ]);
+  // Codex r10 #9: the rate at the precision quoteMath prices it (3 decimals), shown and saved as used.
+  const vatRate = roundPercent(vatRateRaw, 3);
 
   const musiciansTotal = useMemo(() => {
     return selectedMusicians.reduce((sum, m) => sum + (m.fee || 0), 0);
