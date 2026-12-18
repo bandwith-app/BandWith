@@ -3,6 +3,7 @@ import { t } from '@/lib/i18n';
 import { respondToEventInvite } from './events';
 import { answerResidencyInvite } from './residency';
 import { residencyErrorText } from '@/lib/residency';
+import { markAsRead } from './notifications';
 
 /** The answer was not saved; the message is translated and safe to show. */
 export class InviteResponseError extends Error {}
@@ -41,9 +42,21 @@ export const respondToOwnInvite = async (
  * delta 12-17 H10: only those nights), which also tells the admins once.
  * Throws InviteResponseError when nothing was saved.
  */
-export const respondToOwnResidencyInvite = async (seriesId: string, eventIds: string[], cant: string[], today: string): Promise<void> => {
+export const respondToOwnResidencyInvite = async (
+  seriesId: string,
+  eventIds: string[],
+  cant: string[],
+  today: string,
+  notificationId?: string,
+): Promise<void> => {
   const r = await answerResidencyInvite(seriesId, eventIds, cant, today);
-  if (r.error || !r.data) throw new InviteResponseError(residencyErrorText(r.error?.message));
+  if (r.error || !r.data) {
+    // Codex round 4 (#701): nothing left to answer (its nights were cancelled
+    // or changed) is final: the invite is closed, or the launch pop-up asks
+    // for it again forever. Any other failure leaves it to answer.
+    if (notificationId && /invite_gone/.test(r.error?.message ?? '')) await markAsRead(notificationId);
+    throw new InviteResponseError(residencyErrorText(r.error?.message));
+  }
 };
 
 /** The user's answer on an event: 'confirmed', 'declined', … ; null when not on it, undefined when unknown (offline). */

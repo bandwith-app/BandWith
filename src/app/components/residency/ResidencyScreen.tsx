@@ -18,6 +18,7 @@ import { clockLabel } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import {
+  bandToday,
   daysUntil,
   residencyDayText,
   residencyDaysText,
@@ -62,8 +63,9 @@ const day = (s: string) => new Date(`${s}T00:00:00`);
 
 export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, today: todayProp }) => {
   const t = useT();
-  const today = todayProp ?? todayLocal();
   const [data, setData] = useState<LoadedResidency | null>(null);
+  // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
+  const today = todayProp ?? (data ? bandToday(data.time_zone) : todayLocal());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
   const [busy, setBusy] = useState(false);
@@ -261,8 +263,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           nights={nights.filter(live)}
           today={today}
           onClose={() => setSheet(null)}
-          onConfirm={async (last, cancelIds) => {
-            const r = await endResidency(s.id, last, cancelIds);
+          onConfirm={async (last, planKey) => {
+            const r = await endResidency(s.id, last, planKey);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
             onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
@@ -354,7 +356,7 @@ const EditUpcomingSheet: React.FC<{
   const [lineup, setLineup] = useState<Record<string, string>>(() =>
     Object.fromEntries(data.members.map((m) => [m.user_id, feeOf(m.user_id) != null ? String(feeOf(m.user_id)) : ''])),
   );
-  const [count, setCount] = useState<{ changed: number; kept: number; nights: number } | null>(null);
+  const [count, setCount] = useState<{ changed: number; kept: number; nights: number; plan_key?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sym = currencySymbol(s.currency || 'USD');
@@ -389,9 +391,18 @@ const EditUpcomingSheet: React.FC<{
   };
   const apply = async () => {
     setBusy(true);
-    const r = await updateResidency(s.id, changes(), true, today);
+    // Codex round 4 (#701): the plan the count showed, or nothing.
+    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key }, true, today);
     setBusy(false);
-    if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
+    if (r.error || !r.data) {
+      setError(residencyErrorText(r.error?.message));
+      // Changed meanwhile (a payment made or undone): count again.
+      if (/plan_changed/.test(r.error?.message ?? '')) {
+        const again = await updateResidency(s.id, changes(), false, today);
+        if (!again.error && again.data) setCount(again.data);
+      }
+      return;
+    }
     onDone(r.data.changed === 0 ? t('Saved for nights added later.') : t('{n} upcoming nights updated.', { n: r.data.changed }));
   };
 
@@ -478,7 +489,7 @@ const EndSheet: React.FC<{
   nights: ResidencyNightRow[];
   today: string;
   onClose: () => void;
-  onConfirm: (last: string, cancelIds: string[]) => Promise<string | null>;
+  onConfirm: (last: string, planKey: string) => Promise<string | null>;
 }> = ({ seriesId, nights, today, onClose, onConfirm }) => {
   const t = useT();
   const all = nights.map((n) => n.date).sort();
@@ -532,7 +543,7 @@ const EndSheet: React.FC<{
         <PillButton variant="danger" loading={busy || (!plan && !error)} disabled={!plan || after === 0} onClick={async () => {
             if (!plan) return;
             setBusy(true);
-            const err = await onConfirm(last, plan.cancel_ids);
+            const err = await onConfirm(last, plan.plan_key);
             setBusy(false);
             setError(err);
             if (err) setRound((n) => n + 1);

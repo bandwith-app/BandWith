@@ -51,6 +51,13 @@
 --   · the end notice says which nights stay on, never that they're paid
 --     (the venue's payment is for admins only);
 --   · "off the lineup" names the nights, and the ones a musician still plays.
+-- Round 4:
+--   · end early's key covers each night's date and decision (a night moved
+--     meanwhile is a new plan), bw_end_gig_series(uuid, date, text);
+--   · edit all applies only the plan its count showed (plan_key in the
+--     changes; residency_plan_changed otherwise), so "Save for nights added
+--     later" never changes a night that became editable meanwhile;
+--   · the fee notice counts only the rows whose fee changed.
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -118,6 +125,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
    WHERE e.series_id = p_series AND e.band_id = p_band AND e.event_date > p_cut
      AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
    ORDER BY e.event_date;
+$f$;
+
+-- 263 (rev 4): the plan the admin confirms, as one key: every night after the
+-- cut with its date and whether it's cancelled (a night moved, paid or
+-- unpaid meanwhile gives another key).
+CREATE OR REPLACE FUNCTION public.bw_series_end_plan_key(p_series uuid, p_band uuid, p_cut date)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
+    FROM public.bw_series_end_plan(p_series, p_band, p_cut) p;
 $f$;
 
 -- 263's notice texts, then 250's (bw_series_text) for every other key.
@@ -239,6 +255,9 @@ DECLARE
   v_nights int := 0;
   v_changed int := 0;
   v_kept uuid[] := '{}';
+  v_changed_ids uuid[] := '{}';
+  v_fee_hits uuid[] := '{}';
+  v_plan jsonb;
   v_time_ids uuid[] := '{}';
   v_lineup_ids uuid[] := '{}';
   v_all_ids uuid[] := '{}';
@@ -276,6 +295,15 @@ BEGIN
      WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
        AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
      ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
+    -- 263 (rev 4): the plan the admin confirmed (the count's plan_key), now
+    -- that nothing can change under it: a payment undone or made meanwhile
+    -- gives another plan, so nothing is saved and the sheet asks again.
+    IF c ? 'plan_key' THEN
+      v_plan := public.bw_update_gig_series(p_series_id, c - 'plan_key', false, p_today);
+      IF (v_plan ->> 'plan_key') IS DISTINCT FROM (c ->> 'plan_key') THEN
+        RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
+      END IF;
+    END IF;
   END IF;
   v_start := CASE WHEN c ? 'start_time' THEN nullif(c ->> 'start_time', '')::time ELSE s.start_time END;
   v_end := CASE WHEN c ? 'end_time' THEN nullif(c ->> 'end_time', '')::time ELSE s.end_time END;
@@ -362,13 +390,15 @@ BEGIN
           v_follows := true;
           IF p_apply THEN
             UPDATE event_members SET fee = coalesce(m.new_fee, 0), role = m.role WHERE event_id = n.id AND user_id = m.user_id;
+            -- 263 (rev 4): the fee notice counts the rows whose fee really changed.
+            IF coalesce(m.new_fee, 0) <> coalesce(m.old_fee, 0) THEN v_fee_hits := v_fee_hits || m.user_id; END IF;
           END IF;
         ELSIF EXISTS (SELECT 1 FROM event_members em WHERE em.event_id = n.id AND em.user_id = m.user_id) THEN
           v_own := true;
         END IF;
       END LOOP;
     END IF;
-    IF v_follows THEN v_changed := v_changed + 1; END IF;
+    IF v_follows THEN v_changed := v_changed + 1; v_changed_ids := v_changed_ids || n.id; END IF;
     IF v_own THEN v_kept := v_kept || n.id; END IF;
   END LOOP;
 
@@ -386,10 +416,7 @@ BEGIN
     IF v_lineup THEN
       FOR m IN SELECT l.user_id, l.fee FROM public.bw_series_lineup(s.band_id, v_new) l JOIN gig_series_members gm ON gm.series_id = s.id AND gm.user_id = l.user_id
                WHERE l.fee IS DISTINCT FROM gm.fee AND l.user_id <> auth.uid() LOOP
-        SELECT count(*) INTO v_cnt FROM event_members em JOIN events e ON e.id = em.event_id
-         WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today AND em.user_id = m.user_id
-           AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
-           AND coalesce(em.fee, 0) = coalesce(m.fee, 0);
+        v_cnt := coalesce(cardinality(array_positions(v_fee_hits, m.user_id)), 0);
         IF v_cnt > 0 THEN
           PERFORM public.bw_series_notify(m.user_id, s.band_id, 'fee_changed', 'fee.title', 'fee.body',
             jsonb_build_object('title', s.title, 'n', v_cnt, 'fee_amount', coalesce(m.fee, 0), 'currency', coalesce(s.currency, 'USD')),
@@ -437,7 +464,9 @@ BEGIN
      WHERE id = s.id;
     PERFORM public.bw_series_bulk(s.id, false);
   END IF;
-  RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept));
+  RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
+    -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
+    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',')));
 END;
 $f$;
 
@@ -541,7 +570,6 @@ DECLARE
   v_cut date;
   v_cancel int;
   v_kept date[];
-  v_ids uuid[];
 BEGIN
   SELECT * INTO s FROM gig_series WHERE id = p_series_id;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
@@ -551,22 +579,24 @@ BEGIN
     RAISE EXCEPTION 'residency_until' USING ERRCODE = '22023';
   END IF;
   v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
-  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}'),
-         coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}')
-    INTO v_cancel, v_kept, v_ids
+  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
+    INTO v_cancel, v_kept
     FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
-  -- The ids go back with the confirmation: end early cancels exactly these, or nothing.
-  RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept), 'cancel_ids', to_jsonb(v_ids));
+  -- The plan's key goes back with the confirmation: end early does exactly this, or nothing.
+  RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept),
+                            'plan_key', public.bw_series_end_plan_key(s.id, s.band_id, v_cut));
 END;
 $f$;
 
--- 263 (rev 3): end early takes the nights the admin confirmed (the preview's
--- cancel_ids) and cancels them only if the plan is still the same; otherwise
+-- 263 (rev 3, 4): end early takes the plan the admin confirmed (the
+-- preview's plan_key: each night after the cut, its date and whether it's
+-- cancelled) and does it only if the plan is still the same; otherwise
 -- nothing changes and the sheet asks again. The two-argument version is
 -- dropped (no client calls it: residencies are in no store build, and the
 -- web build calls this one).
 DROP FUNCTION IF EXISTS public.bw_end_gig_series(uuid, date);
-CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date, p_cancel_ids uuid[])
+DROP FUNCTION IF EXISTS public.bw_end_gig_series(uuid, date, uuid[]);
+CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date, p_plan_key text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   s gig_series%ROWTYPE;
@@ -607,9 +637,10 @@ BEGIN
          coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
     INTO v_ids, v_kept
     FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
-  -- 263 (rev 3): only what the admin confirmed (a payment undone or made
-  -- meanwhile changes the plan: nothing is cancelled, the sheet asks again).
-  IF p_cancel_ids IS NULL OR NOT (v_ids @> p_cancel_ids AND p_cancel_ids @> v_ids) THEN
+  -- 263 (rev 3, 4): only what the admin confirmed (a payment undone or made,
+  -- a night moved meanwhile changes the plan: nothing is cancelled, the sheet
+  -- asks again).
+  IF p_plan_key IS DISTINCT FROM public.bw_series_end_plan_key(s.id, s.band_id, v_cut) THEN
     RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
   END IF;
   -- The last night kept up to the cut (the notice's), and the latest night
@@ -728,15 +759,15 @@ ALTER TABLE public.events ALTER COLUMN currency DROP DEFAULT;
 
 -- ── Grants ──────────────────────────────────────────────────────────────────
 REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_member_settled(uuid, uuid),
-  public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date),
+  public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date), public.bw_series_end_plan_key(uuid, uuid, date),
   public.bw_series_text_263(text, text, jsonb),
   public.bw_series_answer(uuid, uuid[], uuid[], date), public.bw_trg_event_series_band(),
   public.bw_trg_event_band_currency()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, uuid[]) FROM PUBLIC, anon;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, uuid[]) TO authenticated;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

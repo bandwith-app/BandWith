@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Codex delta 12-17 H10: an invite's answer names the nights it covers, and
 // goes to 263's bw_answer_gig_series_invite, which changes only those nights.
 // (250's whole-series answer confirmed every other waiting night of the series.)
-const db = vi.hoisted(() => ({ rpc: vi.fn() }));
+const db = vi.hoisted(() => ({ rpc: vi.fn(), markRead: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => db.rpc(...a) } }));
+vi.mock('@/lib/services/notifications', () => ({ markAsRead: (...a: unknown[]) => db.markRead(...a) }));
 
 import { respondToOwnResidencyInvite, InviteResponseError } from '../inviteResponse';
 
-beforeEach(() => db.rpc.mockReset());
+beforeEach(() => { db.rpc.mockReset(); db.markRead.mockReset(); db.markRead.mockResolvedValue({ error: null }); });
 
 describe("a residency invite's answer covers the invite's nights only", () => {
   it('declining "2 more nights" sends those 2 nights as the scope and as out', async () => {
@@ -34,6 +35,18 @@ describe("a residency invite's answer covers the invite's nights only", () => {
 
   it('a refused answer throws, so the sheet says nothing was saved', async () => {
     db.rpc.mockResolvedValue({ data: null, error: { message: 'residency_not_member' } });
-    await expect(respondToOwnResidencyInvite('s1', ['n1'], [], '2026-12-17')).rejects.toBeInstanceOf(InviteResponseError);
+    await expect(respondToOwnResidencyInvite('s1', ['n1'], [], '2026-12-17', 'notif-1')).rejects.toBeInstanceOf(InviteResponseError);
+  });
+
+  // Codex round 4 (#701): an invite with nothing left to answer is closed
+  // (read), or the launch pop-up asks for it again forever.
+  it('an invite with no nights left is marked read; any other refusal leaves it to answer', async () => {
+    db.rpc.mockResolvedValue({ data: null, error: { message: 'residency_invite_gone' } });
+    await expect(respondToOwnResidencyInvite('s1', ['n9'], [], '2026-12-17', 'notif-9')).rejects.toBeInstanceOf(InviteResponseError);
+    expect(db.markRead).toHaveBeenCalledWith('notif-9');
+    db.markRead.mockClear();
+    db.rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    await expect(respondToOwnResidencyInvite('s1', ['n1'], [], '2026-12-17', 'notif-1')).rejects.toBeInstanceOf(InviteResponseError);
+    expect(db.markRead).not.toHaveBeenCalled();
   });
 });

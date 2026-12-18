@@ -86,6 +86,7 @@ const adminData = (): LoadedResidency => ({
     night('n4', '2027-01-01', { status: 'cancelled' }),
     night('n5', '2027-01-02'),
   ],
+  time_zone: 'America/New_York',
 });
 
 const names = { 'u-ada': 'Ada Admin', 'u-leo': 'Leo Drums' };
@@ -184,21 +185,21 @@ describe('ResidencyScreen', () => {
 
   it('ending early cancels the nights after the last one played, after a confirmation that counts them', async () => {
     svc.endResidency.mockResolvedValue({ data: { cancelled: 2 }, error: null });
-    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 2, kept_dates: [], cancel_ids: ['n3', 'n5'] }, error: null });
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 2, kept_dates: [], plan_key: 'k-n3-n5' }, error: null });
     const onNotify = vi.fn();
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} onNotify={onNotify} today="2026-12-21" />);
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.change(screen.getByLabelText('Last night played'), { target: { value: '2026-12-25' } });
     await waitFor(() => expect(svc.previewEndResidency).toHaveBeenLastCalledWith('s1', '2026-12-25'));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel 2 nights' }));
-    // Round 3: the nights confirmed go with it, so only those are cancelled.
-    await waitFor(() => expect(svc.endResidency).toHaveBeenCalledWith('s1', '2026-12-25', ['n3', 'n5']));
+    // Round 3, 4: the plan confirmed goes with it, so only that is done.
+    await waitFor(() => expect(svc.endResidency).toHaveBeenCalledWith('s1', '2026-12-25', 'k-n3-n5'));
     expect(onNotify).toHaveBeenCalledWith('2 nights cancelled. The band was told.');
   });
 
   it('ending early never offers a cutoff that would cancel a night already played (Codex delta 12-17 H2)', async () => {
     // Today Dec 27: Dec 19, 25 and 26 are played; Jan 2 is the only night ahead.
-    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: [], cancel_ids: ['n5'] }, error: null });
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: [], plan_key: 'k-n5' }, error: null });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-27" />);
     fireEvent.click(await screen.findByText('End early'));
     const picker = screen.getByLabelText('Last night played') as HTMLSelectElement;
@@ -211,7 +212,7 @@ describe('ResidencyScreen', () => {
   // Codex re-review 12-17 (#701 rev 2): a night already paid after the last
   // one stays on. The sheet counts what the server will do and names it.
   it("ending early shows the server's count and names a paid night that stays on", async () => {
-    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02'], cancel_ids: ['n3'] }, error: null });
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02'], plan_key: 'k-n3' }, error: null });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.change(screen.getByLabelText('Last night played'), { target: { value: '2026-12-25' } });
@@ -227,14 +228,51 @@ describe('ResidencyScreen', () => {
   // or undone): nothing is cancelled, the sheet says so and counts again.
   it('ending early asks again when the nights changed meanwhile', async () => {
     svc.previewEndResidency
-      .mockResolvedValueOnce({ data: { cancelled: 1, kept_dates: ['2027-01-02'], cancel_ids: ['n3'] }, error: null })
-      .mockResolvedValue({ data: { cancelled: 2, kept_dates: [], cancel_ids: ['n3', 'n5'] }, error: null });
+      .mockResolvedValueOnce({ data: { cancelled: 1, kept_dates: ['2027-01-02'], plan_key: 'k-n3' }, error: null })
+      .mockResolvedValue({ data: { cancelled: 2, kept_dates: [], plan_key: 'k-n3-n5' }, error: null });
     svc.endResidency.mockResolvedValue({ data: null, error: { message: 'residency_plan_changed' } });
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel 1 night' }));
     expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Cancel 2 nights' })).toBeTruthy();
+  });
+
+  // Round 4: the band's today, not the phone's: an admin abroad (already
+  // Dec 26 there) still sees the band's Dec 25 as the last night played.
+  it("ending early counts from the band's today, not the phone's", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Dec 25, 1 PM UTC: Dec 25 in New York and for the phone, Dec 26 in Auckland.
+    vi.setSystemTime(new Date('2026-12-25T13:00:00Z'));
+    try {
+      svc.loadResidency.mockResolvedValue({ data: { ...adminData(), time_zone: 'Pacific/Auckland' }, error: null });
+      svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: [], plan_key: 'k-n5' }, error: null });
+      render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} />);
+      fireEvent.click(await screen.findByText('End early'));
+      const picker = screen.getByLabelText('Last night played') as HTMLSelectElement;
+      expect([...picker.options].map((o) => o.value)).toEqual(['2026-12-26', '2027-01-02']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Round 4: edit all sends the plan its count showed; a changed plan is
+  // refused, the sheet says so and counts again.
+  it('editing all upcoming nights confirms the plan it showed, and counts again when it changed', async () => {
+    svc.updateResidency
+      .mockResolvedValueOnce({ data: { nights: 2, changed: 0, kept: 2, kept_event_ids: ['n2', 'n3'], plan_key: 'p1' }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: 'residency_plan_changed' } })
+      .mockResolvedValueOnce({ data: { nights: 2, changed: 1, kept: 1, kept_event_ids: ['n3'], plan_key: 'p2' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    fireEvent.click(await screen.findByText('Edit all upcoming nights'));
+    fireEvent.change(screen.getByLabelText('Fee per night for Leo Drums'), { target: { value: '225' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save for nights added later' }));
+    expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
+    expect(svc.updateResidency.mock.calls[1][1]).toMatchObject({ plan_key: 'p1' });
+    expect(svc.updateResidency.mock.calls[1][2]).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Change 1 night' })).toBeTruthy();
+    expect(svc.updateResidency.mock.calls[2][2]).toBe(false);
   });
 
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {

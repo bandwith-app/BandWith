@@ -24,6 +24,10 @@
 //   R10 "off the lineup" names the nights, and those a musician still plays.
 //   R11 the series ends on its latest night still on, a night moved later too.
 //   R12 a new lineup is saved for later nights even when every night is kept.
+// Round 4:
+//   R13 end early's confirmation covers each night's date and decision, not ids only.
+//   R14 edit all applies only the plan it showed (a payment undone meanwhile: nothing).
+//   R15 a fee notice only for rows whose fee really changed.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -176,7 +180,7 @@ const pay = async (ev, u) => {
 const endEarly = async (uid, sid, last) => {
   const pv = await as(uid, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [sid, last]);
   if (pv.error) return pv;
-  return as(uid, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [sid, last, pv.rows[0]?.r?.cancel_ids ?? []]);
+  return as(uid, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [sid, last, pv.rows[0]?.r?.plan_key ?? '']);
 };
 const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE event_id = $1 AND user_id = $2`, [ev, u]);
 
@@ -342,7 +346,7 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
 // PGlite has one connection, so the race itself can't run here: the bodies
 // must lock the nights and their lineup rows (by id) before deciding.
 {
-  for (const fn of ['bw_update_gig_series(uuid, jsonb, boolean, date)', 'bw_end_gig_series(uuid, date, uuid[])']) {
+  for (const fn of ['bw_update_gig_series(uuid, jsonb, boolean, date)', 'bw_end_gig_series(uuid, date, text)']) {
     const def = (await one(`SELECT pg_get_functiondef(to_regprocedure($1)) d`, [`public.${fn}`]))?.d ?? '';
     const series = def.search(/FROM gig_series WHERE id = p_series_id FOR UPDATE/);
     const nights = def.search(/ORDER BY e\.id FOR UPDATE;/);
@@ -366,7 +370,7 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
     `R4: the preview counts 4 nights cancelled and the paid one kept (${pre.error ?? JSON.stringify(pv)})`);
   ok(!!(await as(MARTA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [G.series_id, day(0)])).error, 'R4: the preview is for admins only');
   await db.query(`DELETE FROM notifications`);
-  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [G.series_id, day(0), pv?.cancel_ids ?? []]);
+  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [G.series_id, day(0), pv?.plan_key ?? '']);
   ok(!r.error && r.rows[0]?.r?.cancelled === pv?.cancelled, `R4: end early does what the preview said (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
   ok((await one(`SELECT status FROM events WHERE id = $1`, [ids[2]])).status === 'confirmed', 'R4: the paid night stays on');
   const end = (await one(`SELECT to_char(end_date, 'YYYY-MM-DD') d FROM gig_series WHERE id = $1`, [G.series_id])).d;
@@ -384,11 +388,11 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const ids = H.event_ids;
   await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [ids[2]]);
   const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [H.series_id, day(0)])).rows[0]?.r;
-  ok(pv?.cancelled === 4 && (pv?.cancel_ids ?? []).length === 4 && !(pv?.cancel_ids ?? []).includes(ids[2]),
-    `R8: the preview gives the 4 nights it would cancel (${JSON.stringify(pv)})`);
+  ok(pv?.cancelled === 4 && typeof pv?.plan_key === 'string' && pv.plan_key.length > 0,
+    `R8: the preview counts the 4 nights it would cancel and gives the plan to confirm (${JSON.stringify(pv)})`);
   // Another admin undoes the venue's payment before the first one confirms.
   await db.query(`UPDATE events SET payment_status = 'pending' WHERE id = $1`, [ids[2]]);
-  let r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [H.series_id, day(0), pv?.cancel_ids ?? []]);
+  let r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [H.series_id, day(0), pv?.plan_key ?? '']);
   ok(/residency_plan_changed/.test(r.error ?? ''), `R8: the plan changed: nothing is cancelled, the sheet asks again (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
   ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND status = 'cancelled'`, [H.series_id]) === 0, 'R8: …no night was cancelled');
   r = await as(ADA, `SELECT bw_end_gig_series($1, $2) AS r`, [H.series_id, day(0)]);
@@ -398,6 +402,52 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   r = await endEarly(ADA, H.series_id, day(0));
   const end = (await one(`SELECT to_char(end_date, 'YYYY-MM-DD') d FROM gig_series WHERE id = $1`, [H.series_id])).d;
   ok(!r.error && end === day(8), `R11: the series ends on its latest night still on, moved past the old end (${r.error ?? end})`);
+}
+
+// ── R13: a night moved meanwhile changes the plan, even with the same ids ───
+{
+  const K = await create(everyDay('R13 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = K.event_ids; // a: day 1, cancellable; b: day 2, paid by the venue
+  await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [b]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [K.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([day(2)]), `R13: the preview keeps day 2 (${JSON.stringify(pv)})`);
+  // Another admin swaps the two nights' dates.
+  await db.query(`UPDATE events SET event_date = $2, date = $2 WHERE id = $1`, [a, day(2)]);
+  await db.query(`UPDATE events SET event_date = $2, date = $2 WHERE id = $1`, [b, day(1)]);
+  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [K.series_id, day(0), pv?.plan_key ?? '']);
+  ok(/residency_plan_changed/.test(r.error ?? ''), `R13: the dates changed: the sheet asks again (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(await count(`SELECT count(*) n FROM events WHERE series_id = $1 AND status = 'cancelled'`, [K.series_id]) === 0, 'R13: …and nothing is cancelled');
+}
+
+// ── R14: edit all applies the plan it showed, or nothing ────────────────────
+{
+  const L = await create(everyDay('R14 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = L.event_ids;
+  await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = ANY ($1)`, [[a, b]]);
+  const change = { night_fee: 850 };
+  const dry = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [L.series_id, change, TODAY])).rows[0]?.r;
+  ok(dry?.changed === 0 && dry?.kept === 2 && typeof dry?.plan_key === 'string', `R14: both venue-paid nights are kept (${JSON.stringify(dry)})`);
+  // Another admin undoes one payment before the first one saves.
+  await db.query(`UPDATE events SET payment_status = 'pending' WHERE id = $1`, [a]);
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [L.series_id, { ...change, plan_key: dry?.plan_key }, TODAY]);
+  ok(/residency_plan_changed/.test(r.error ?? ''), `R14: the plan changed: nothing is saved, the sheet asks again (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(Number((await one(`SELECT fee FROM events WHERE id = $1`, [a])).fee) === 1000, 'R14: …the night keeps its fee');
+  const again = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [L.series_id, change, TODAY])).rows[0]?.r;
+  const ok2 = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [L.series_id, { ...change, plan_key: again?.plan_key }, TODAY]);
+  ok(!ok2.error && ok2.rows[0]?.r?.changed === 1, `R14: confirmed again, the change applies (${ok2.error ?? JSON.stringify(ok2.rows[0]?.r)})`);
+}
+
+// ── R15: the fee notice counts only the rows whose fee changed ──────────────
+{
+  const N = await create(everyDay('R15 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = N.event_ids;
+  await db.query(`UPDATE event_members SET fee = 400 WHERE event_id = $1 AND user_id = $2`, [a, LEO]); // negotiated on its own
+  await pay(b, LEO); // paid at 200
+  await db.query(`DELETE FROM notifications`);
+  const l400 = lineup.map((l) => (l.user_id === LEO ? { ...l, fee: 400 } : l));
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [N.series_id, { lineup: l400 }, TODAY]);
+  const notes = await count(`SELECT count(*) n FROM notifications WHERE user_id = $1 AND type = 'fee_changed'`, [LEO]);
+  ok(!r.error && r.rows[0]?.r?.changed === 0 && notes === 0, `R15: no night's fee changed, so no "Your fee changed" (${r.error ?? `${JSON.stringify(r.rows[0]?.r)}, ${notes} notice(s)`})`);
 }
 
 // ── R10: "off the lineup" names the nights, and those still played ──────────

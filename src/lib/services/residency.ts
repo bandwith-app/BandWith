@@ -135,6 +135,8 @@ export interface ResidencyChanges {
   end_time?: string | null;
   night_fee?: number | null;
   lineup?: ResidencyLineupRow[];
+  /** The count's plan_key, sent with the change: 263 does that plan or nothing (`residency_plan_changed`). */
+  plan_key?: string;
 }
 
 export interface ResidencyUpdateCount {
@@ -145,6 +147,8 @@ export interface ResidencyUpdateCount {
   /** Nights edited on their own: they keep their values. */
   kept: number;
   kept_event_ids: string[];
+  /** What this count showed, to confirm the change with (263, Codex round 4). */
+  plan_key?: string;
 }
 
 /** "All upcoming nights": apply = false only counts, for the confirmation. */
@@ -186,7 +190,8 @@ export async function answerResidencyInvite(
 export interface ResidencyEndPlan {
   cancelled: number;
   kept_dates: string[];
-  cancel_ids: string[];
+  /** Each night after the cut with its date and whether it's cancelled, as one key: sent with the confirmation. */
+  plan_key: string;
 }
 
 /** End early, as the server would do it now (263's bw_end_gig_series_preview): the sheet's count. */
@@ -195,18 +200,18 @@ export async function previewEndResidency(seriesId: string, lastNight: string): 
   if (error) return fail(error);
   const d = (data || {}) as Partial<ResidencyEndPlan>;
   return {
-    data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String), cancel_ids: (d.cancel_ids ?? []).map(String) },
+    data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String), plan_key: String(d.plan_key ?? '') },
     error: null,
   };
 }
 
 /**
- * End early: the nights the admin confirmed (the preview's cancel_ids) are
- * cancelled, and only if the plan is unchanged (`residency_plan_changed`
- * otherwise: nothing changes, the sheet counts again).
+ * End early: the plan the admin confirmed (the preview's plan_key) is done,
+ * and only if it is unchanged (`residency_plan_changed` otherwise: nothing
+ * changes, the sheet counts again).
  */
-export async function endResidency(seriesId: string, lastNight: string, cancelIds: string[]): Promise<Result<{ cancelled: number }>> {
-  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_cancel_ids: cancelIds });
+export async function endResidency(seriesId: string, lastNight: string, planKey: string): Promise<Result<{ cancelled: number }>> {
+  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_plan_key: planKey });
   if (error) return fail(error);
   return { data: data as { cancelled: number }, error: null };
 }
@@ -245,6 +250,8 @@ export interface LoadedResidency {
   members: GigSeriesMember[];
   fees: GigSeriesFees | null;
   nights: ResidencyNightRow[];
+  /** The band's time zone (null: New York), for the band's today. */
+  time_zone: string | null;
 }
 
 /** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
@@ -253,7 +260,7 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   if (error) return fail(error);
   if (!s) return fail({ message: 'residency_not_found' });
   const series = { ...(s as any), weekdays: ((s as any).weekdays || []).map(Number) } as GigSeries;
-  const [m, f, ev] = await Promise.all([
+  const [m, f, ev, band] = await Promise.all([
     supabase.from('gig_series_members').select('series_id, user_id, role').eq('series_id', seriesId),
     getGigSeriesFees([seriesId]),
     supabase
@@ -263,6 +270,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       // Codex re-review 12-17 (H3): only the series' own band's nights.
       .eq('band_id', series.band_id)
       .order('event_date', { ascending: true }),
+    // Codex round 4 (#701): the band's today, as the server counts it.
+    supabase.from('bands').select('time_zone').eq('id', series.band_id).maybeSingle(),
   ]);
   if (m.error) return fail(m.error);
   if (ev.error) return fail(ev.error);
@@ -315,7 +324,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     fee: moneyOf.get(r.id)?.fee ?? null,
     paid: moneyOf.get(r.id)?.paid ?? null,
   }));
-  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights }, error: null };
+  const timeZone = ((band as any)?.data?.time_zone as string | null | undefined) ?? null;
+  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights, time_zone: timeZone }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */

@@ -42,3 +42,15 @@ describe('loadResidency', () => {
     expect(nights?.ops).toContainEqual(['eq', ['band_id', 'band-a']]);
   });
 });
+
+// Codex round 4 (#701): the page counts from the band's today, so it reads the band's zone.
+describe("loadResidency: the band's zone", () => {
+  it("reads the series' band's time zone", async () => {
+    calls.length = 0;
+    const r = await loadResidency('s1', { admin: true });
+    const band = calls.find((c) => c.table === 'bands');
+    expect(band?.ops).toContainEqual(['select', ['time_zone']]);
+    expect(band?.ops).toContainEqual(['eq', ['id', 'band-a']]);
+    expect(r.data).toHaveProperty('time_zone');
+  });
+});

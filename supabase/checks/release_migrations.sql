@@ -295,12 +295,12 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
   ('263', 'bw_series_notify', 'left(public.bw_series_text_263(p_title_key, v_lang, v_args), 250),'),
-  ('263', 'bw_update_gig_series', 'PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id'),
+  ('263', 'bw_update_gig_series', 'v_plan := public.bw_update_gig_series(p_series_id, c - ''plan_key'', false, p_today);'),
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
   ('263', 'bw_series_answer', 'RAISE EXCEPTION ''residency_invite_gone'' USING ERRCODE = ''P0002'';'),
-  ('263', 'bw_end_gig_series', 'IF p_cancel_ids IS NULL OR NOT (v_ids @> p_cancel_ids AND p_cancel_ids @> v_ids) THEN'),
-  ('263', 'bw_end_gig_series_preview', 'RETURN jsonb_build_object(''cancelled'', v_cancel, ''kept_dates'', to_jsonb(v_kept), ''cancel_ids'', to_jsonb(v_ids));'),
+  ('263', 'bw_end_gig_series', 'IF p_plan_key IS DISTINCT FROM public.bw_series_end_plan_key(s.id, s.band_id, v_cut) THEN'),
+  ('263', 'bw_end_gig_series_preview', '''plan_key'', public.bw_series_end_plan_key(s.id, s.band_id, v_cut));'),
   ('263', 'bw_extend_gig_series', '(SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id)'),
   ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
@@ -730,12 +730,12 @@ FROM (VALUES
   -- answer, the series-band trigger, and events.currency without a default.
   ('263', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_gig_series_invite')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_end_gig_series_preview')
-          AND to_regprocedure('public.bw_end_gig_series(uuid, date, uuid[])') IS NOT NULL
+          AND to_regprocedure('public.bw_end_gig_series(uuid, date, text)') IS NOT NULL
           AND (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_end_gig_series') = 1
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_series_band' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
                         AND c.column_name = 'currency' AND c.column_default IS NULL),
-          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, uuid[]) as its only signature, trigger bw_event_series_band on events, events.currency has no default')
+          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

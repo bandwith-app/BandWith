@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   RESIDENCY_MAX_NIGHTS,
+  bandToday,
   collapseResidencyNights,
   residencyDates,
   residencyDaysText,
@@ -114,5 +115,19 @@ describe('residency nights', () => {
   it('an extension continues the pattern after the last night', () => {
     const { dates } = residencyExtensionDates([5, 6], '2027-03-27', '2027-03-15', { count: 4 });
     expect(dates).toEqual(['2027-04-02', '2027-04-03', '2027-04-09', '2027-04-10']);
+  });
+});
+
+// Codex round 4 (#701): the residency page counts from the band's today (263's
+// bw_series_band_today), not the phone's: an admin abroad is a day ahead.
+describe('bandToday', () => {
+  const at = new Date('2026-12-18T02:00:00Z'); // Dec 17, 9 PM in New York
+  it("is the date in the band's zone", () => {
+    expect(bandToday('America/New_York', at)).toBe('2026-12-17');
+    expect(bandToday('Europe/Rome', at)).toBe('2026-12-18');
+  });
+  it('is New York when the zone is missing or not a zone (as 216)', () => {
+    expect(bandToday(null, at)).toBe('2026-12-17');
+    expect(bandToday('Mars/Base', at)).toBe('2026-12-17');
   });
 });

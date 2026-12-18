@@ -5786,7 +5786,7 @@ export default function AuthenticatedApp() {
                 // and the admins are not told about an answer that isn't there.
                 // A residency is one answer for the invite's nights (263), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal());
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
                 const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed');
                 // Update eventMembersMap so the event card is immediately confirmed
                 setEventMembersMap(prev => {
@@ -5825,7 +5825,7 @@ export default function AuthenticatedApp() {
                 // Saved first (see onAccept), then hide the declined event.
                 // A residency: out for the invite's nights in one answer (263), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal());
+                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
                 const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined');
                 setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
                 setEventMembersMap(prev => {

@@ -22,7 +22,8 @@ describe('a residency invite answered from the inbox (Codex audit 12-17 #2)', ()
     const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     const sheet = src.slice(src.indexOf('<EventRSVPSheet'), src.indexOf('</AnimatePresence>', src.indexOf('<EventRSVPSheet')));
     expect(sheet.match(/residencyInviteAnswer\(rsvpNotification\.data, '(confirmed|declined)'\)/g)?.length).toBe(2);
-    expect(sheet.match(/respondToOwnResidencyInvite\(series\.seriesId, series\.eventIds, series\.cant, todayLocal\(\)\)/g)?.length).toBe(2);
+    // Codex round 4 (#701): with the notification, closed when nothing is left to answer.
+    expect(sheet.match(/respondToOwnResidencyInvite\(series\.seriesId, series\.eventIds, series\.cant, todayLocal\(\), rsvpNotification\.id\)/g)?.length).toBe(2);
   });
   it('a residency invite is not kept on the phone without signal: the sheet says why (Codex delta 12-17 H11)', async () => {
     expect(residencyOfflineRefusal(invite)).toMatch(/back online/);
