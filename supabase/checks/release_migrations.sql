@@ -108,7 +108,8 @@
 -- 253's booked subs, 254's three payout notices, and its new bw_payout_note_money,
 -- bw_event_confirm_as_gig and bw_trg_join_requests_follow_invite; the read policy of notifications,
 -- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
--- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog),
+-- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog;
+-- r3: 256's bw_decide_join_request re-created, the delete trigger on band_invitations, the deposit's scale),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -305,6 +306,7 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_payout_note_money', 'RETURN public.bw_payout_note_amount(p_amount, p_band_id);'),
   ('264', 'bw_event_confirm_as_gig', 'v_res := public.bw_quote_confirm_gig(v_quote);'),
   ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
+  ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -740,8 +742,12 @@ FROM (VALUES
           AND NOT has_column_privilege('authenticated', 'public.notifications', 'data', 'UPDATE')
           AND has_column_privilege('authenticated', 'public.notifications', 'read', 'UPDATE')
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
-                      AND c.column_name = 'vat_rate' AND c.numeric_scale = 3),
-          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3)')
+                      AND c.column_name = 'vat_rate' AND c.numeric_scale = 3)
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                      AND c.column_name = 'deposit_percentage' AND c.numeric_scale >= 2)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, 'BWQ10') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_gone' AND tg.tgrelid = to_regclass('public.band_invitations')),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

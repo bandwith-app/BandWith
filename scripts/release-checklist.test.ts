@@ -336,11 +336,15 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots', 'bw_trg_event_band_currency']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_band_currency' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
-    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_trg_join_requests_follow_invite']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_trg_join_requests_follow_invite', 'bw_decide_join_request']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('264', EXISTS \(SELECT 1 FROM pg_policy pl WHERE pl\.polname = 'notifications_select_own'/);
     // Rev 2: the notifications UPDATE grant and quotes.vat_rate's scale are proven from the catalog.
     expect(checkSql).toMatch(/NOT has_column_privilege\('authenticated', 'public\.notifications', 'data', 'UPDATE'\)/);
     expect(checkSql).toMatch(/c\.column_name = 'vat_rate' AND c\.numeric_scale = 3/);
+    // Round 3: the deposit's two decimals, the open-choice refusal, the delete trigger.
+    expect(checkSql).toMatch(/c\.column_name = 'deposit_percentage' AND c\.numeric_scale >= 2/);
+    expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, 'BWQ10'\) > 0/);
+    expect(checkSql).toMatch(/tg\.tgname = 'band_invitations_join_requests_gone'/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
 
@@ -565,6 +569,8 @@ END $do$;`;
     // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's.
     expect(final('bw_quote_link_respond')).toBe('264');
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
+    // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
+    expect(final('bw_decide_join_request')).toBe('264');
     expect(final('bw_live_pack_window_events')).toBe('178');
     expect(final('bw_trg_dispatch_push')).toBe('178');
     expect(final('bw_stage_key')).toBe('191');

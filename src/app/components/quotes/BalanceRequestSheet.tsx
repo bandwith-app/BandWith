@@ -8,6 +8,7 @@ import { useT, intlLocale, LANGUAGES, loadLocale, localDecimal, useLocaleReady, 
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
+import { optionLetter } from './QuoteOptionsComparison';
 import { openExternal } from '@/lib/nativeFiles';
 import { todayLocal, parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
@@ -246,7 +247,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     today,
   };
   const plan = planBalance(facts);
-  const canSend = plan.canSend && !otherField.invalid;
+  // Codex r3 #11: every send needs the client's link (the balance is
+  // published on it). A package with an option that has no price gets none
+  // (rev 2 #7): nothing to send until its fee is entered, and the sheet says so.
+  const unpricedAt = unpricedProposalOption(quote);
+  const noLinkUnpriced = loaded && !loadError && !link && unpricedAt >= 0;
+  const canSend = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
 
   // Other payments: what the client was told before, unless typed again.
   const otherSeeded = useRef(false);
@@ -639,6 +645,11 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             </p>
           ) : (
             <>
+              {noLinkUnpriced && (
+                <p role="alert" data-testid="balance-unpriced-option" className="bw-body-sm text-destructive">
+                  {t('Option {letter} has no price. Open the quote and enter its fee to send it.', { letter: optionLetter(unpricedAt) })}
+                </p>
+              )}
               {/* The amount */}
               <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">

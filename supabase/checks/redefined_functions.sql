@@ -152,6 +152,9 @@ FROM (VALUES
   ('bw_trg_payout_sent', '264', '254', 'public.bw_payout_note_money(NEW.fee, v_band, NEW.event_id)'),
   ('bw_trg_payout_received', '264', '254', 'public.bw_payout_note_money(v_fee, v_band, NEW.event_id)'),
   ('bw_flag_payout', '264', '254', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
+  -- 264 (Codex r3) re-creates 256's join-request decision: the invitation locked before the request,
+  -- an ended invitation answered with its status (256 → 264, hard: 264's guard raises without 256).
+  ('bw_decide_join_request', '264', '256', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),
