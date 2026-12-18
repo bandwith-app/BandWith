@@ -11,7 +11,7 @@ const db = vi.hoisted(() => ({
   insertError: null as null | { message: string; code?: string },
   listError: null as null | { message: string },
   // Re-review 8 (12-17): what an empty-body error answers (502: message ''; 404: no data, no error).
-  listResult: null as null | { data: unknown; error: null | { message: string } },
+  listResult: null as null | { data: unknown; error: null | { message: string }; count?: number | null },
   removed: [] as string[][],
   uploaded: [] as string[],
   // H6 (Codex 12-17): the order of the delete's steps, and storage failing.
@@ -36,7 +36,7 @@ vi.mock('../../supabase', () => {
       select: () => c,
       eq: () => c,
       limit: () => Promise.resolve(db.refLookup),
-      order: () => Promise.resolve(db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null }),
+      order: () => Promise.resolve(db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null, count: db.rows.length }),
       insert: () => c,
       delete: () => {
         db.steps.push('row');
@@ -267,5 +267,21 @@ describe('band files service (D-20)', () => {
     await new Promise((r) => setTimeout(r, 20));
     db.listResult = { data: null, error: { message: '' } };
     expect((await listBandFiles('b1', 'u1')).files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
+
+  // Codex re-review 9 (12-17): a 404 whose body is [] reaches the client
+  // as 200, [] and no count: not "the band has no files".
+  it('list: an empty list with no count (a 404 with [] in it) is an error and keeps the cache', async () => {
+    expect((await listBandFiles('b1', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    db.listResult = { data: [], error: null, count: null };
+    const r = await listBandFiles('b1', 'u1');
+    expect(r.error).toBeTruthy();
+    expect(r.files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
+
+  it('list: an empty list the server counted (0) is a band with no files', async () => {
+    db.listResult = { data: [], error: null, count: 0 };
+    expect(await listBandFiles('b1', 'u1')).toEqual({ files: [], cached: false, error: null });
   });
 });

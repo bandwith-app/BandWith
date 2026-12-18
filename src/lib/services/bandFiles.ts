@@ -68,14 +68,16 @@ const listKey = (userId: string | null | undefined, bandId: string) => getCacheK
  * reached) the last list seen on this device, marked `cached`.
  */
 export async function listBandFiles(bandId: string, userId?: string | null): Promise<{ files: BandFile[]; cached: boolean; error: string | null }> {
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from('band_files')
-    .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
+    .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
     .eq('band_id', bandId)
     .order('created_at', { ascending: false });
-  // Re-review 8: only a list is an answer. An empty-body 502 has message
-  // '', an empty 404 no data and no error: both are errors, never cached.
-  if (!error && Array.isArray(data)) {
+  // Re-review 8/9: only a list is an answer. An empty-body 502 has message
+  // '', an empty 404 no data and no error, a 404 with [] in it arrives as
+  // [] with no count: all errors, never cached. An empty list counts only
+  // when the server counted 0.
+  if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
     const files = data as BandFile[];
     if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
     return { files, cached: false, error: null };
