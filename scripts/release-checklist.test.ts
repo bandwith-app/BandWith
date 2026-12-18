@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -209,6 +209,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 268 re-creates 246's reminder RPC (final audit 12-18 #10): its guard raises without 246.
     before('246', '268');
     expect(checklist).toMatch(/\*\*246 → 268\*\*, \*\*hard\*\*/);
+    // 269 re-creates 265's answer RPC (final total audit 12-18 #9): its guard raises without 265.
+    before('265', '269');
+    expect(checklist).toMatch(/\*\*265 → 269\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -349,6 +352,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_my_quote_reminders', 'bw_trg_quote_gig_retired', 'bw_trg_quote_new_not_retired']) expect(markers.some((k) => k.m === '268' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tgname = 'bw_quote_new_not_retired' AND tg\.tgrelid = to_regclass\('public\.quotes'\)/);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_quote_gig_retired' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    // 269 (final total audit 12-18 #9): 265's answer RPC re-created, a cancelled event answers cancelled.
+    expect(markers.some((k) => k.m === '269' && k.fn === 'bw_answer_own_invite')).toBe(true);
+    expect(checkSql).toMatch(/\('269', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_answer_own_invite' AND strpos\(src, 'final total audit 12-18 #9'\) > 0\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

@@ -745,7 +745,9 @@ export interface OwnAnswerWhen {
   series?: SeriesSeen;
 }
 
-export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' | 'other_user' | 'not_on_event';
+// 'cancelled' (269): the event was cancelled, nothing written; final, as 'not_on_event' (both
+// queues end it as refused).
+export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' | 'other_user' | 'not_on_event' | 'cancelled';
 
 /**
  * The user's own row as it is now (265: an answer sent at once is written over this, or over the
