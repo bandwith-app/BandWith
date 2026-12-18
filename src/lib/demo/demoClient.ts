@@ -1717,6 +1717,45 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         }));
       break;
     }
+    // As bw_decide_join_request (256): an admin approves or declines a request
+    // to join with another email; an ended or expired invitation closes it.
+    case 'bw_decide_join_request': {
+      const req = table('band_join_requests').find((r) => r.id === args.p_request_id);
+      if (!req) {
+        error = { message: 'join_request_not_found', code: 'P0002' };
+        break;
+      }
+      if (req.status !== 'pending') {
+        data = { status: req.status };
+        break;
+      }
+      const inv = table('band_invitations').find((r) => r.id === req.invitation_id);
+      const now = Date.now();
+      if (!inv || inv.status !== 'pending') {
+        req.status = 'cancelled';
+        persist();
+        error = { message: 'invite_not_found', code: 'P0002' };
+        break;
+      }
+      if ((inv.expires_at && Date.parse(String(inv.expires_at)) <= now) || (req.expires_at && Date.parse(String(req.expires_at)) <= now)) {
+        inv.status = 'expired';
+        req.status = 'expired';
+        persist();
+        error = { message: 'invite_expired', code: 'P0001' };
+        break;
+      }
+      if (args.p_approve) {
+        const members = table('band_members');
+        const m = members.find((r) => r.band_id === inv.band_id && r.user_id === req.user_id);
+        if (m) Object.assign(m, { is_active: true, left_at: null, role: m.role === 'admin' ? 'admin' : inv.role ?? 'member' });
+        else members.push({ id: uuid(), band_id: inv.band_id, user_id: req.user_id, role: inv.role ?? 'member', is_active: true, left_at: null, joined_at: new Date(now).toISOString() });
+        inv.status = 'accepted';
+      }
+      req.status = args.p_approve ? 'approved' : 'declined';
+      persist();
+      data = { status: req.status, band_id: req.band_id };
+      break;
+    }
     case 'bw_cancel_invitation': {
       const rows = table('band_invitations');
       const i = rows.findIndex((r) => r.id === args.p_invitation_id && r.status !== 'accepted');
