@@ -1456,9 +1456,18 @@ async function prefetchOnce({
   // The rows this run holds are as they were when it started: an event asked for (opened, saved,
   // removed) since then is that request's, never refreshed here from an older row (round 8 #1).
   const startedAt = seqs;
-  const askedSince = (eventId: string) => {
-    const o = orderOf(userId, eventId);
-    return Math.max(o.wrote, o.announced) > startedAt;
+  /**
+   * The event row to refresh `e` from: its own when nothing was asked for since this run started;
+   * null to skip it (that request does its own refresh). A setlist a push said changed is still
+   * read again, on the newest request's event, when that request kept the same setlist (round 8
+   * #9: an open answered with older songs never cancels the reread).
+   */
+  const rowFor = (e: { eventId: string; row: Record<string, unknown> }): { row: Record<string, unknown>; date?: string } | null => {
+    const o = orderOf(userId, e.eventId);
+    if (Math.max(o.wrote, o.announced) <= startedAt) return { row: e.row };
+    const l = o.latest;
+    if (!force.includes(e.eventId) || o.removed || !l || String(l.event.setlist_id ?? '') !== String(e.row.setlist_id ?? '')) return null;
+    return { row: l.event, date: l.occurrenceDate };
   };
   // Every refresh tries my failed files again at once (see FILE_RETRY_MS).
   resetFileRetries();
@@ -1498,11 +1507,12 @@ async function prefetchOnce({
         const fresh = now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
         if (fresh && !force.includes(e.eventId)) continue;
         if (generation !== generationOf(userId)) break;
-        if (askedSince(e.eventId)) continue;
+        const r = rowFor(e);
+        if (!r) continue;
         await refreshPack({
           userId,
-          event: e.row,
-          occurrenceDate: serverDates.get(e.eventId) ?? prev.event.event_date,
+          event: r.row,
+          occurrenceDate: r.date ?? serverDates.get(e.eventId) ?? prev.event.event_date,
           withFiles: false,
           unknownTitle,
           partial: true,
@@ -1525,8 +1535,9 @@ async function prefetchOnce({
     if (fresh && !force.includes(e.eventId)) continue;
     if (!go()) break;
     // The yes asked again right before (taken back while the lineup was asked about: #13).
-    if (!packAllowed(readChoice(userId), e.eventId) || askedSince(e.eventId)) continue;
-    const pack = await refreshPack({ userId, event: e.row, occurrenceDate: date, withFiles: true, unknownTitle, reread: force.includes(e.eventId) });
+    const r = rowFor(e);
+    if (!packAllowed(readChoice(userId), e.eventId) || !r) continue;
+    const pack = await refreshPack({ userId, event: r.row, occurrenceDate: r.date ?? date, withFiles: true, unknownTitle, reread: force.includes(e.eventId) });
     if (pack) done++;
   }
   return done;

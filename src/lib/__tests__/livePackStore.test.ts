@@ -2613,4 +2613,23 @@ describe('round 8: real-use items', () => {
     await ticks();
     expect(files.downloads).toBe(0);
   });
+
+  it('9: a push\'s reread still happens when an open with older songs (same setlist) came meanwhile', async () => {
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    const corrected = { ...row('ss1', 'song1', 'Paper Boats'), song: { ...row('ss1', 'song1', 'Paper Boats').song, lyrics: 'corrected words' } };
+    answers.setlist_songs = () => ({ data: [corrected], error: null });
+    const g = gated();
+    const events = answers.events;
+    answers.events = (q) => g.gate.then(() => events(q)) as never;
+    const ev = { eventId: 'e1', bandId: 'b1', date: inDays(1), eventType: 'gig', setlistId: 's1', row: gig({ event_date: inDays(1) }) };
+    const run = runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev], online: true, force: ['e1'] });
+    await ticks();
+    // An event read started before the push answers now, with the older words.
+    await packOpenedEvent({ userId: me, event: gig({ event_date: inDays(1) }), songs: [{ ...songs[0], lyrics: 'old words' }], livePackOn: true, fullDue: false, allowFiles: false });
+    g.release();
+    await run;
+    await ticks();
+    expect((await readPack(me, 'b1', 'e1'))?.songs[0].lyrics).toBe('corrected words');
+  });
 });
+
