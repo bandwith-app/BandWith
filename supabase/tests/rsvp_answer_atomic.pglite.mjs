@@ -1,11 +1,14 @@
-// Migration 265 (Codex delta 12-17 H12, M5): an answer is for the date the member saw.
+// Migration 265 (Codex delta 12-17 H12, M4, M5; Codex rev2 of #703): an answer is for what the
+// member saw.
 //
 // (a) bw_answer_own_invite writes the caller's own answer only if the event is still on the day
-//     and at the start time they saw (a later date of a repeating rehearsal: the series' first
-//     date, and that date still on), else 'moved'; an older answer kept on a phone never
-//     overwrites a newer one ('stale'); own row only, as 233's update policy.
+//     (a date of a repeating rehearsal, the first included) and at the start time they saw, else
+//     'moved'; only on the row they answered ('replaced'); an answer kept on a phone only if the
+//     row hasn't changed since the phone read it, except by that phone ('stale', no clocks);
+//     a request sent again gets its first reply; own row only, as 233's update policy.
 // (b) A date change refreshes the open invitation of who hadn't answered yet, in place (no new
-//     row, no push); 258's new question for who had said yes stays as 258 writes it.
+//     row, no push), current band members only, never a residency's; 258's new question for who
+//     had said yes stays as 258 writes it.
 //
 // PGlite with the schema of 258's suite (date_change_reask.pglite.mjs), 258 itself, and
 // stand-ins for 178's bw_event_quote_hidden, 182's bw_calendar_is_occurrence, 216's
@@ -185,28 +188,34 @@ const invite = (ev, u, day = FUTURE, time = '21:00') => db.query(
    VALUES ($1, $2, 'event_invite', 'New Gig', 'Ada Admin scheduled "Harbor Lights" for Fri, Jun 12 at 21:00.',
            jsonb_build_object('event_id', $3::text, 'event_title', 'Harbor Lights', 'event_date', $4::text, 'event_time', $5::text, 'requires_rsvp', true), $3::uuid, 'event')`,
   [u, BAND, ev, day, time]);
-const answer = async (uid, ev, status, o = {}) => {
-  const r = await as(uid, 'SELECT public.bw_answer_own_invite($1, $2, $3, $4, $5, $6, $7) AS r',
-    [ev, status, o.day ?? null, o.start ?? null, o.checkStart ?? false, o.occurrence ?? null, o.at ?? null]);
+const SIG = 'uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]';
+const answer = async (uid, ev, st, o = {}) => {
+  const r = await as(uid, 'SELECT public.bw_answer_own_invite($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS r',
+    [ev, st, o.day === undefined ? FUTURE : o.day, o.start === undefined ? '21:00' : o.start, o.checkStart ?? true,
+     o.request ?? null, o.member ?? null, o.invitedAt ?? null, o.checkSeen ?? false, o.seenAt ?? null, o.own ?? null]);
   return r.error ? { error: r.error } : r.rows[0]?.r;
 };
-const status = async (ev, u) => (await one('SELECT status, responded_at FROM event_members WHERE event_id = $1 AND user_id = $2', [ev, u]));
+const status = async (ev, u) => (await one('SELECT id, status, responded_at, responded_at::text AS seen, created_at, created_at::text AS made FROM event_members WHERE event_id = $1 AND user_id = $2', [ev, u]));
 const notes = async (ev, u, type) => (await db.query('SELECT * FROM notifications WHERE reference_id = $1 AND user_id = $2 AND type = $3 ORDER BY created_at, title', [ev, u, type])).rows;
+const req = (n) => id(70000 + n);
 
 await db.exec(readFileSync(MIG258, 'utf8'));
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e) { ok(false, `265 runs: ${e.message}`); }
 
-// (a) 1. The day and time the member saw: written.
+// (a) 1. The day and time the member saw: written. The same status again still moves responded_at.
 {
   const ev = await gig();
-  const r = await answer(MAX, ev, 'confirmed', { day: FUTURE, start: '21:00', checkStart: true });
+  const r = await answer(MAX, ev, 'confirmed');
   ok(r?.result === 'saved' && r?.previous === 'pending' && r?.member?.status === 'confirmed' && r?.member?.user_id === MAX,
      `an answer for the day and time as they are: saved (${JSON.stringify(r)})`);
   ok((await status(ev, MAX)).status === 'confirmed', '…on the member\'s own row');
   ok(r?.member && !('fee' in r.member), 'the row comes back without the fee');
-  const again = await answer(MAX, ev, 'confirmed', { day: FUTURE });
-  ok(again?.result === 'unchanged', `the same answer again: unchanged (${again?.result})`);
-  const t = await answer(MAX, ev, 'declined', { day: FUTURE, start: '21:00:00', checkStart: true });
+  const before = (await status(ev, MAX)).seen;
+  const again = await answer(MAX, ev, 'confirmed');
+  const after = (await status(ev, MAX)).seen;
+  ok(again?.result === 'unchanged' && again?.previous === 'confirmed', `the same answer again: unchanged (${again?.result})`);
+  ok((await one('SELECT $1::timestamptz > $2::timestamptz AS a', [after, before])).a, 'rev2 #4: …and it still moves responded_at (a newer answer, the same status)');
+  const t = await answer(MAX, ev, 'declined', { start: '21:00:00' });
   ok(t?.result === 'saved', `the time read back with seconds is the same time (${t?.result})`);
 }
 
@@ -214,50 +223,104 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
 {
   const ev = await gig();
   await as(ADA, "UPDATE events SET event_date = '2099-06-13', start_time = '21:00' WHERE id = $1", [ev]);
-  const r = await answer(MAX, ev, 'confirmed', { day: FUTURE, start: '21:00', checkStart: true });
+  const r = await answer(MAX, ev, 'confirmed');
   ok(r?.result === 'moved' && r?.date === '2099-06-13' && r?.start_time === '21:00', `a yes for the old day: moved (${JSON.stringify(r)})`);
   ok((await status(ev, MAX)).status === 'pending', '…and nothing is written');
   await as(ADA, "UPDATE events SET start_time = '20:00' WHERE id = $1", [ev]);
-  const t = await answer(MAX, ev, 'confirmed', { day: '2099-06-13', start: '21:00', checkStart: true });
+  const t = await answer(MAX, ev, 'confirmed', { day: '2099-06-13' });
   ok(t?.result === 'moved', `a yes for the old start time: moved (${t?.result})`);
-  const noTime = await answer(MAX, ev, 'confirmed', { day: '2099-06-13', start: '21:00', checkStart: false });
-  ok(noTime?.result === 'saved', `the time not known to the caller is not checked (${noTime?.result})`);
+  ok((await answer(MAX, ev, 'confirmed', { day: '2099-06-13', start: null }))?.result === 'moved', 'no start time seen, one set now: moved');
+  const legacy = await answer(MAX, ev, 'confirmed', { day: '2099-06-13', checkStart: false });
+  ok(legacy?.result === 'saved', `an answer kept by an older build (no time kept): the day only (${legacy?.result})`);
   const ev2 = await gig({ start_time: null });
-  ok((await answer(MAX, ev2, 'confirmed', { day: FUTURE, start: null, checkStart: true }))?.result === 'saved', 'no start time seen, none set: saved');
+  ok((await answer(MAX, ev2, 'confirmed', { start: null }))?.result === 'saved', 'no start time seen, none set: saved');
+  ok((await answer(LEO, ev2, 'confirmed', { day: null, start: null }))?.result === 'moved', 'rev2 #1: no day known: never written');
+  // rev2 #12: a row with only the older "time" column.
+  const old = await gig({ start_time: null });
+  await db.query(`UPDATE events SET "time" = '19:00' WHERE id = $1`, [old]);
+  ok((await answer(MAX, old, 'confirmed', { start: '19:00' }))?.result === 'saved', 'rev2 #12: a row with only "time": its time is the start time');
+  ok((await answer(LEO, old, 'confirmed', { start: null }))?.result === 'moved', '…and "no time" for it is a different time');
 }
 
-// (a) 3. A later date of a repeating rehearsal: the first date, and that date still on.
+// (a) 3. A repeating rehearsal: the day seen is one of its dates (the first included).
 {
   const WEEKLY = { frequency: 'weekly', interval: 1 };
   const occ = '2099-07-03';
   const ev = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: WEEKLY });
-  ok((await answer(MAX, ev, 'confirmed', { day: FUTURE, occurrence: occ }))?.result === 'saved', 'the date answered on is one of the series: saved');
+  ok((await answer(MAX, ev, 'confirmed', { day: occ }))?.result === 'saved', 'a later date of the series: saved');
+  ok((await answer(LEO, ev, 'confirmed', { day: FUTURE }))?.result === 'saved', 'its first date: saved');
+  ok((await answer(MARTA, ev, 'declined', { day: '2099-07-04' }))?.result === 'moved', 'a day that is not one of its dates: moved');
+  const firstGone = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: { ...WEEKLY, skip_dates: [FUTURE] } });
+  ok((await answer(MAX, firstGone, 'confirmed', { day: FUTURE }))?.result === 'moved', 'rev2 #3: its first date deleted on its own: moved');
   const gone = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: { ...WEEKLY, skip_dates: [occ] } });
-  ok((await answer(MAX, gone, 'confirmed', { day: FUTURE, occurrence: occ }))?.result === 'moved', 'that date deleted on its own: moved');
+  ok((await answer(MAX, gone, 'confirmed', { day: occ }))?.result === 'moved', 'that date deleted on its own: moved');
   const ended = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: { ...WEEKLY, until: '2099-06-26' } });
-  ok((await answer(MAX, ended, 'confirmed', { day: FUTURE, occurrence: occ }))?.result === 'moved', 'the series now ends before it: moved');
+  ok((await answer(MAX, ended, 'confirmed', { day: occ }))?.result === 'moved', 'the series now ends before it: moved');
   const moved = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: WEEKLY, event_date: '2099-06-13' });
-  ok((await answer(MAX, moved, 'confirmed', { day: FUTURE, occurrence: occ }))?.result === 'moved', 'the series moved to another weekday: moved');
+  ok((await answer(MAX, moved, 'confirmed', { day: occ }))?.result === 'moved', 'the series moved to another weekday: moved');
   const single = await gig();
-  ok((await answer(MAX, single, 'confirmed', { day: FUTURE, occurrence: '2099-06-19' }))?.result === 'moved', 'not repeating: only its own day');
+  ok((await answer(MAX, single, 'confirmed', { day: '2099-06-19' }))?.result === 'moved', 'not repeating: only its own day');
 }
 
-// (a) 4. An older answer kept on a phone doesn't overwrite a newer one (M5).
+// (a) 4. An answer kept on a phone: only over the row the phone read (M5, rev2 #4 #8).
 {
   const ev = await gig();
-  ok((await answer(MAX, ev, 'declined', { day: FUTURE }))?.result === 'saved', 'a no given online now');
-  const old = await answer(MAX, ev, 'confirmed', { day: FUTURE, at: new Date(Date.now() - 3600_000).toISOString() });
-  ok(old?.result === 'stale' && old?.member?.status === 'declined', `a yes from an hour ago, sent later: stale (${old?.result})`);
+  const seen = (await status(ev, MAX)).seen; // never answered: null
+  ok((await answer(MAX, ev, 'declined', { request: req(1) }))?.result === 'saved', 'another device: a no, online');
+  const late = await answer(MAX, ev, 'confirmed', { checkSeen: true, seenAt: seen, request: req(2) });
+  ok(late?.result === 'stale' && late?.member?.status === 'declined', `a yes kept on a phone that read the row before: stale (${late?.result})`);
   ok((await status(ev, MAX)).status === 'declined', '…the newer answer stays');
-  const future = await answer(MAX, ev, 'confirmed', { day: FUTURE, at: new Date(Date.now() + 86400_000).toISOString() });
-  const row = await status(ev, MAX);
-  ok(future?.result === 'saved' && new Date(row.responded_at).getTime() <= Date.now() + 1000, 'a clock ahead never stamps the future');
-  const first = await gig();
-  ok((await answer(MAX, first, 'confirmed', { day: FUTURE, at: new Date(Date.now() - 3600_000).toISOString() }))?.result === 'saved',
-     'an answer kept on a phone with nothing newer: saved');
+  const now = (await status(ev, MAX)).seen;
+  ok((await answer(MAX, ev, 'confirmed', { checkSeen: true, seenAt: now, request: req(3) }))?.result === 'saved', 'kept on a phone that read the row as it is: saved');
+  // The same status given again elsewhere is still newer (rev2 #4: unchanged → saved → declined).
+  const ev2 = await gig();
+  await answer(MAX, ev2, 'confirmed', { request: req(4) });
+  const read = (await status(ev2, MAX)).seen;
+  ok((await answer(MAX, ev2, 'confirmed', { request: req(5) }))?.result === 'unchanged', 'another device answers Going again');
+  ok((await answer(MAX, ev2, 'declined', { checkSeen: true, seenAt: read, request: req(6) }))?.result === 'stale',
+     'rev2 #4: a no kept from before it is stale, not written over the newer Going');
+  ok((await status(ev2, MAX)).status === 'confirmed', '…Going stays');
+  // The phone's own earlier request changed the row (its reply came, or not): not someone else.
+  const ev3 = await gig();
+  const read3 = (await status(ev3, MAX)).seen;
+  ok((await answer(MAX, ev3, 'confirmed', { request: req(7) }))?.result === 'saved', 'this phone: Going online');
+  ok((await answer(MAX, ev3, 'declined', { checkSeen: true, seenAt: read3, own: [req(7)], request: req(8) }))?.result === 'saved',
+     'then a no kept on the same phone, read before its own Going: saved (its own change)');
+  ok((await answer(MAX, ev3, 'confirmed', { checkSeen: true, seenAt: read3, own: [req(7)], request: req(9) }))?.result === 'stale',
+     '…but not over a change that is not the phone\'s (the no above, not in its list)');
+  ok((await answer(MAX, ev3, 'confirmed', { checkSeen: false }))?.result === 'saved', 'kept by an older build (nothing read kept): not checked');
 }
 
-// (a) 5. Who may answer: own row, a current band member, not a hidden quote.
+// (a) 5. Only the row the member answered (rev2 #7).
+{
+  const ev = await gig();
+  const row = await status(ev, MAX);
+  await db.query('DELETE FROM event_members WHERE id = $1', [row.id]);
+  await db.query(`INSERT INTO event_members (event_id, user_id, status, created_at) VALUES ($1, $2, 'pending', now() + interval '1 second')`, [ev, MAX]);
+  const r1 = await answer(MAX, ev, 'confirmed', { member: row.id });
+  ok(r1?.result === 'replaced' && (await status(ev, MAX)).status === 'pending', `removed and invited again: the old row's answer is not written (${r1?.result})`);
+  const r2 = await answer(MAX, ev, 'confirmed', { invitedAt: row.made });
+  ok(r2?.result === 'replaced', `the inbox: an invitation older than the row: replaced (${r2?.result})`);
+  const fresh = await status(ev, MAX);
+  ok((await answer(MAX, ev, 'confirmed', { member: fresh.id, invitedAt: new Date(Date.now() + 5000).toISOString() }))?.result === 'saved',
+     'the row and the invitation as they are: saved');
+}
+
+// (a) 6. A request sent again after its reply was lost: its first reply (rev2 #10).
+{
+  const ev = await gig();
+  const first = await answer(MAX, ev, 'confirmed', { request: req(20) });
+  const again = await answer(MAX, ev, 'confirmed', { request: req(20), checkSeen: true, seenAt: null });
+  ok(first?.result === 'saved' && again?.result === 'saved' && again?.previous === 'pending' && again?.retry === true,
+     `the same request again: saved, from pending, as the first time (${JSON.stringify(again)})`);
+  ok((await answer(MAX, ev, 'declined', { request: req(21) }))?.result === 'saved', 'then a newer answer');
+  const old = await answer(MAX, ev, 'confirmed', { request: req(20), checkSeen: true, seenAt: null, own: [] });
+  ok(old?.result === 'stale' && !old?.retry, `the first request again after it: not its old reply, stale (${old?.result})`);
+  const rows = await one('SELECT count(*)::int n FROM event_answer_requests WHERE id = $1', [req(20)]).catch(() => null);
+  ok(rows?.n === 1, 'one row per request');
+}
+
+// (a) 7. Who may answer: own row, a current band member, not a hidden quote.
 {
   const ev = await gig();
   ok((await answer(DEP, ev, 'confirmed'))?.result === 'not_on_event', 'not on the lineup: not_on_event');
@@ -268,12 +331,14 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok((await status(ev, MARTA)).status === 'confirmed', 'nobody else\'s row is touched');
   const bad = await answer(MAX, ev, 'removed');
   ok(!!bad?.error, 'only yes, no or maybe');
-  const anon = await as(null, 'SELECT public.bw_answer_own_invite($1, $2) AS r', [ev, 'confirmed']);
+  const anon = await as(null, `SELECT public.bw_answer_own_invite($1, $2, $3, $4) AS r`, [ev, 'confirmed', FUTURE, '21:00']);
   ok(!!anon.error, 'no account: refused');
-  ok((await one(`SELECT to_regprocedure('public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz)') IS NOT NULL AND has_function_privilege('authenticated', 'public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz)', 'EXECUTE') a`)).a,
+  ok((await one(`SELECT to_regprocedure('public.bw_answer_own_invite(${SIG})') IS NOT NULL AND has_function_privilege('authenticated', 'public.bw_answer_own_invite(${SIG})', 'EXECUTE') a`)).a,
      'signed-in users may call it');
-  ok((await one(`SELECT to_regprocedure('public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz)') IS NOT NULL AND NOT has_function_privilege('anon', 'public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz)', 'EXECUTE') a`)).a,
+  ok((await one(`SELECT to_regprocedure('public.bw_answer_own_invite(${SIG})') IS NOT NULL AND NOT has_function_privilege('anon', 'public.bw_answer_own_invite(${SIG})', 'EXECUTE') a`)).a,
      'anon may not');
+  const t = await as(MAX, 'SELECT count(*) FROM public.event_answer_requests');
+  ok(!!t.error, `the requests are the server's only (${t.error ?? 'readable'})`);
 }
 
 // (b) 6. A new date: the open invitation of who hadn't answered says it, in place.
@@ -300,6 +365,22 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok(day?.data?.event_time === null && /Can you make it\?/.test(day?.body ?? '') && !/ at /.test(day?.body ?? ''), `no start time: the day only (${day?.body})`);
   const marta2 = await notes(ev, MARTA, 'event_invite');
   ok(marta2.every((n) => n.data?.event_date === '2099-06-19'), 'a second move: who is now waiting to answer (Marta) gets her open invitations refreshed too');
+}
+
+// (b) 6b. Never a former member, never a residency's invitation (rev2 #6, #13).
+{
+  const ev = await gig();
+  await invite(ev, OUT);
+  await db.query(`INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type)
+                  VALUES ($1, $2, 'event_invite', 'New residency: Harbor Lights', 'Ada booked 3 nights at Harbor Lights.',
+                          jsonb_build_object('residency', true, 'series_id', $4::text, 'event_id', $3::text, 'event_ids', jsonb_build_array($3::text),
+                                             'event_date', $5::text, 'requires_rsvp', true), $3::uuid, 'event')`,
+                 [MAX, BAND, ev, SERIES, FUTURE]);
+  await as(ADA, "UPDATE events SET event_date = '2099-06-26' WHERE id = $1", [ev]);
+  const out = (await notes(ev, OUT, 'event_invite'))[0];
+  ok(out?.data?.event_date === FUTURE && !out?.data?.refreshed && !/2099|Jun 26/.test(out?.body ?? ''), `left the band: told nothing (${out?.body})`);
+  const res = (await notes(ev, MAX, 'event_invite'))[0];
+  ok(res?.data?.event_date === FUTURE && !res?.data?.refreshed && /3 nights/.test(res?.body ?? ''), `a residency's invitation: left as it is (${res?.body})`);
 }
 
 // (b) 7. Left alone: the end time, quotes, past days, someone who answered no.

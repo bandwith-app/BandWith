@@ -55,16 +55,20 @@ export interface QueuedRsvp {
   title?: string;
   bandId?: string;
   eventType?: 'gig' | 'rehearsal' | 'quote';
+  /** The day shown when answering: for a repeating rehearsal, the date answered on (265 checks it is still one). */
   date?: string;
-  /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17. */
+  /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17: not checked. */
   startTime?: string | null;
-  /**
-   * A later date of a repeating rehearsal the answer was given on (M4): `date` is then the
-   * series' first date, as the server keeps it, and this date must still be on.
-   */
-  occurrence?: string;
-  /** The answer before this one, to show again if the server refuses. */
+  /** The answer before this one, to show again if the server refuses (the admins are told the server's). */
   previousStatus?: string;
+  /** This answer's id (265): sent again after a lost reply, it gets the same reply. */
+  requestId?: string;
+  /** The row's responded_at as this phone read it when the member answered (null: none). Missing: not checked. */
+  seenAt?: string | null;
+  /** This phone's earlier requests for the event when the member answered: a change by them is not someone else's. */
+  own?: string[];
+  /** When the invitation answered from the inbox was made: a row made after it is another invitation. */
+  invitedAt?: string;
 }
 
 export interface SyncResult {
@@ -323,6 +327,41 @@ export const enqueueMutation = async (
   return id;
 };
 
+// ---------------------------------------------------------------------------
+// This phone's own answer requests, by event (265, Codex rev2 of #703 #8): an answer kept here
+// is written over a change made since the phone read the row only if that change was one of
+// these (an online answer whose reply came late or never), never over someone else's.
+const OWN_ANSWERS_PREFIX = 'bw:rsvp_own:';
+const OWN_ANSWERS_KEEP = 8;
+type OwnAnswers = Record<string, string[]>;
+
+/** This phone's answer requests for the event so far (best effort: [] when unreadable). */
+export const ownAnswerRequests = async (eventId: string): Promise<string[]> => {
+  if (!eventId) return [];
+  try {
+    const userId = await resolveUser();
+    const all = await getOfflineItem<OwnAnswers>(`${OWN_ANSWERS_PREFIX}${userId ?? 'anon'}`);
+    return Array.isArray(all?.[eventId]) ? [...all![eventId]] : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Kept before the request goes out: from then on it may have changed the row. */
+export const rememberOwnAnswerRequest = async (eventId: string, requestId: string): Promise<void> => {
+  if (!eventId || !requestId) return;
+  try {
+    const userId = await resolveUser();
+    const key = `${OWN_ANSWERS_PREFIX}${userId ?? 'anon'}`;
+    const all = (await getOfflineItem<OwnAnswers>(key)) || {};
+    const list = (all[eventId] || []).filter((x) => x !== requestId);
+    all[eventId] = [...list, requestId].slice(-OWN_ANSWERS_KEEP);
+    await setOfflineItem(key, all);
+  } catch (err) {
+    console.warn('[SyncQueue] could not keep the answer request', err);
+  }
+};
+
 export const removeMutation = async (id: string): Promise<void> => {
   const userId = await resolveUser();
   await withQueueLock(async () => {
@@ -401,7 +440,7 @@ interface ExtrasLeft {
 }
 
 type ExecOutcome =
-  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean }
+  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null }
   | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft };
 
 /**
@@ -438,21 +477,27 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (mutation.type === 'rsvp') {
-    const { membershipId, status, eventId, date, startTime, occurrence } = (mutation.payload || {}) as QueuedRsvp;
-    const movedError = () => Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' });
-    // 265: checked and written by the server in one step (H12), and never over an answer given
-    // after this one (M5: an online answer made while this one waited).
+    const p = (mutation.payload || {}) as QueuedRsvp;
+    const { membershipId, status, eventId, date, startTime } = p;
+    const code = (c: string) => Object.assign(new Error(c), { code: c });
+    // 265: checked and written by the server in one step (H12), on the row answered, and only over
+    // the row as this phone read it, or over this phone's own later changes (M5, Codex rev2 #4 #7 #8).
     if (eventId) {
+      if (p.requestId) await rememberOwnAnswerRequest(eventId, p.requestId);
       const r = await eventsService.answerOwnInvite(eventId, status, {
-        day: date, start: startTime, occurrence, answeredAt: new Date(mutation.timestamp || Date.now()).toISOString(),
+        day: date ?? null, start: startTime, requestId: p.requestId, memberId: membershipId || undefined,
+        invitedAt: p.invitedAt, seenAt: p.seenAt, own: p.own,
       });
       if (!r.missing) {
         if (r.error) return { ok: false, error: r.error, refused: !isTransientSyncError(r.error) };
         const result = r.data?.result;
-        if (result === 'saved') return { ok: true };
-        // Already the answer, or a newer one is there: nothing to send, nobody to tell.
-        if (result === 'unchanged' || result === 'stale') return { ok: true, quiet: true };
-        if (result === 'moved') return { ok: false, error: movedError(), refused: true };
+        // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
+        if (result === 'saved') return { ok: true, previous: r.data?.previous ?? null };
+        // Already the answer: nothing to tell.
+        if (result === 'unchanged') return { ok: true, quiet: true };
+        if (result === 'moved') return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true };
+        // Someone answered since, or this is another invitation now (rev2 #5 #7): not sent, said so.
+        if (result === 'stale' || result === 'replaced') return { ok: false, error: code('BW_RSVP_SUPERSEDED'), refused: true };
         return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
       }
     }
@@ -464,10 +509,10 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (when.error) return { ok: false, error: when.error, refused: !isTransientSyncError(when.error) };
       if (!when.data) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
       const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
-      // A later date of a repeating rehearsal (M4): the series' first date is checked, and that date must still be on.
-      const gone = !!occurrence && !occursOn({ date: when.data.date, is_recurring: when.data.isRecurring, recurrence_rule: when.data.recurrenceRule }, occurrence);
-      const moved = gone || when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
-      if (moved) return { ok: false, error: movedError(), refused: true };
+      // The day answered for must still be one of its dates (M4: a repeating rehearsal's, the first included).
+      const gone = !occursOn({ date: when.data.date, is_recurring: when.data.isRecurring, recurrence_rule: when.data.recurrenceRule }, date);
+      const moved = gone || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
+      if (moved) return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true };
     }
     // An answer given offline from the inbox: its row is found now (Codex audit 12-17, 04 #8).
     let rowId = membershipId;
@@ -772,7 +817,10 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        if (mutation.type === 'rsvp' && !outcome.quiet) result.rsvpsSent.push(mutation.payload as QueuedRsvp);
+        if (mutation.type === 'rsvp' && !outcome.quiet) {
+          const sent = mutation.payload as QueuedRsvp;
+          result.rsvpsSent.push(outcome.previous !== undefined ? { ...sent, previousStatus: outcome.previous ?? undefined } : sent);
+        }
         if (mutation.type === 'create_event' && outcome.realId) {
           tempIdsOf(mutation).forEach((t) => tempIdMap.set(t, outcome.realId as string));
         }

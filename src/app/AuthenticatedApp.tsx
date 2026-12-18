@@ -128,7 +128,7 @@ import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/off
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { pendingRsvps, queueOwnInviteAnswer, sendOrQueueRsvp, unhideUnsentDeclines, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
-import { answerDay, inviteWhen, type InviteWhen } from "@/lib/inviteWhen";
+import { answeredDate, eventStartTime, inviteWhen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
@@ -272,8 +272,9 @@ const eventToEventItem = (event: Event): EventItem => {
     status,
     // As the server reads it: coalesce(event_date, date).
     date: event.event_date || event.date || new Date().toISOString().split("T")[0],
-    time: event.start_time || "19:00",
-    timeSet: !!event.start_time,
+    // The start time as the server reads it: coalesce(start_time, "time") (older rows have only "time": Codex rev2 of #703 #12).
+    time: eventStartTime(event as { start_time?: string | null; time?: string | null }) || "19:00",
+    timeSet: !!eventStartTime(event as { start_time?: string | null; time?: string | null }),
     location: event.venue_name || event.venue_city || "TBD",
     price: event.fee?.toString() || "0",
     members: [],
@@ -642,6 +643,9 @@ export default function AuthenticatedApp() {
         // The admin moved the date while this answer waited (Codex audit 12-17): it was for the old one.
         message: refusedRsvp.error === 'BW_RSVP_DATE_MOVED'
           ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: p.title || t('This event') })
+          // Answered since elsewhere, or invited again (265, Codex rev2 of #703 #5 #7): this one wasn't sent.
+          : refusedRsvp.error === 'BW_RSVP_SUPERSEDED'
+          ? t('Your answer to {title} wasn’t sent: the invitation changed since. Open it to answer again.', { title: p.title || t('this event') })
           : p.status === 'confirmed'
           ? t("Your yes to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') })
           : t("Your answer to {title} couldn't be sent: you may no longer be on it.", { title: p.title || t('this event') }),
@@ -911,7 +915,7 @@ export default function AuthenticatedApp() {
   useEffect(() => { refreshPresenceBands(); }, [presenceBandsKey]);
 
   // paidAt: the payout stamp when known (null = not paid yet; undefined = unknown).
-  const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null }[]>>({});
+  const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]>>({});
   const [membersRefreshKey, setMembersRefreshKey] = useState(0);
   const membersMapCacheKey = getCacheKey(user?.id, 'global', 'event_members_map');
 
@@ -1000,7 +1004,8 @@ export default function AuthenticatedApp() {
       // Simple query WITHOUT profile join to avoid FK/schema issues
       const { data, error } = await supabase
         .from('event_members')
-        .select('event_id, user_id, status')
+        // id and responded_at: the row an answer kept offline is for, as read (265, rev2 #4 #7).
+        .select('event_id, user_id, status, id, responded_at')
         .in('event_id', dbEventIds);
 
       if (error) {
@@ -1013,11 +1018,11 @@ export default function AuthenticatedApp() {
       // Fees: all rows for events this user manages, only their own otherwise (071).
       const { data: money } = await getEventMemberMoney(dbEventIds);
       const feeOf = moneyLookup(money);
-      const map: Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null }[]> = { ...pendingMap };
+      const map: Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]> = { ...pendingMap };
       data?.forEach((em: any) => {
         if (!map[em.event_id]) map[em.event_id] = [];
         const row = feeOf(em.event_id, em.user_id);
-        map[em.event_id].push({ name: bandNameMap[em.user_id] || 'Member', userId: em.user_id, fee: row?.fee ?? undefined, status: em.status, paidAt: row ? row.paid_at : undefined });
+        map[em.event_id].push({ name: bandNameMap[em.user_id] || 'Member', userId: em.user_id, fee: row?.fee ?? undefined, status: em.status, paidAt: row ? row.paid_at : undefined, memberId: em.id, respondedAt: em.responded_at ?? null });
       });
       setEventMembersMap(withWaitingAnswers(map, waiting, user?.id));
       setOfflineItem(membersMapCacheKey, map).catch(() => {});
@@ -3931,7 +3936,7 @@ export default function AuthenticatedApp() {
         if (r.previousStatus === "declined") return;
         // UX audit B-13: "dropped out" only after a Going; an invite never accepted is a calm decline.
         await (declineNotice(r.previousStatus) === "dropout" ? notifyMemberDroppedOut : notifyMemberDeclined)(
-          r.bandId || realBand?.id || "", r.eventId, r.title || "", r.occurrence || r.date || "", memberName, user.id
+          r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id
         );
       }
     } catch (pushErr) {
@@ -3949,8 +3954,12 @@ export default function AuthenticatedApp() {
     if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
     const eventId = n.data?.event_id as string;
     const ev = eventsRef.current.find((e) => e.eventId === eventId);
-    const previousStatus = (eventMembersMap[eventId] || []).find((m) => m.userId === user?.id)?.status;
+    const mine = (eventMembersMap[eventId] || []).find((m) => m.userId === user?.id);
+    const previousStatus = mine?.status;
     const at = shown ?? inviteWhen(n.data, ev);
+    // Only for a day and time read from the event (the calendar on this phone), never the
+    // notification's copy alone: the server could not check it (Codex rev2 of #703 #1).
+    if (at.source !== 'event' || !at.date) throw new InviteResponseError(t('No connection. Try again when you are online.'));
     const outcome = await queueOwnInviteAnswer({
       status,
       meta: {
@@ -3960,8 +3969,12 @@ export default function AuthenticatedApp() {
         eventType: ev ? eventTypeOf(ev) : ((n.data?.event_type as QueuedRsvp['eventType']) || 'gig'),
         // The day and time the sheet showed, checked as they are before it is sent (H12).
         date: at.date,
-        startTime: at.time,
+        startTime: at.time ?? null,
         previousStatus,
+        // The row as this phone read it, and the invitation answered: written over nothing newer,
+        // and not on a row made since (rev2 #4 #7).
+        seenAt: mine?.respondedAt ?? null,
+        invitedAt: n.created_at || undefined,
       },
     });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
@@ -3980,11 +3993,16 @@ export default function AuthenticatedApp() {
     return true;
   };
 
-  /** The event moved since the member opened it (265, H12): nothing was saved, they answer again. */
-  const rsvpMovedText = (outcome: { kind: string; error?: unknown }, title?: string): string | undefined =>
-    outcome.kind === 'refused' && (outcome.error as { code?: string } | undefined)?.code === 'BW_RSVP_DATE_MOVED'
-      ? t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: title || t('This event') })
-      : undefined;
+  /**
+   * Not written, and why (265): the event moved since the member opened it (H12), or the invitation
+   * changed (invited again, answered elsewhere: rev2 #5 #7). They answer again.
+   */
+  const rsvpMovedText = (outcome: { kind: string; error?: unknown }, title?: string): string | undefined => {
+    const code = outcome.kind === 'refused' ? (outcome.error as { code?: string } | undefined)?.code : undefined;
+    if (code === 'BW_RSVP_DATE_MOVED') return t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: title || t('This event') });
+    if (code === 'BW_RSVP_SUPERSEDED') return t('Your answer to {title} wasn’t sent: the invitation changed since. Open it to answer again.', { title: title || t('this event') });
+    return undefined;
+  };
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
@@ -4019,7 +4037,8 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "confirmed",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), ...answerDay(ev), startTime: ev.timeSet ? ev.time : null, previousStatus },
+      // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null },
     });
     if (outcome.kind === 'queued') {
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
@@ -4042,7 +4061,8 @@ export default function AuthenticatedApp() {
 
     // DB succeeded — confirm with success toast
     setSaveToast({ message: t("You're confirmed!"), type: 'success' });
-    await tellAdminsOfAnswer({ membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus });
+    // The answer it replaced on the server (rev2 #9), not this screen's.
+    await tellAdminsOfAnswer({ membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus });
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -4110,7 +4130,8 @@ export default function AuthenticatedApp() {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), ...answerDay(ev), startTime: ev.timeSet ? ev.time : null, previousStatus },
+      // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null },
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
@@ -4131,7 +4152,8 @@ export default function AuthenticatedApp() {
 
     // DB succeeded — confirm with success toast
     setSaveToast({ message: t('You dropped out of this event.'), type: 'success' });
-    await tellAdminsOfAnswer({ membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus });
+    // The answer it replaced on the server (rev2 #9), not this screen's.
+    await tellAdminsOfAnswer({ membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus });
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5599,7 +5621,9 @@ export default function AuthenticatedApp() {
 
                     // Nothing saved: say so and stop (no admin notice, inbox stays).
                     // Same answer as before: nothing is sent again.
-                    const { changed, previous } = await respondToOwnInvite(eventId, user.id, status);
+                    // The day and time as this phone's calendar has them (never the copy alone: H12).
+                    const shownHere = inviteWhen(notif?.data, eventsRef.current.find((e) => e.eventId === eventId));
+                    const { changed, previous } = await respondToOwnInvite(eventId, user.id, status, shownHere, { invitedAt: notif?.created_at || undefined });
 
                     if (changed && status === 'declined') {
                       // UX audit B-13: "dropped out" only after a Going.
@@ -5607,7 +5631,7 @@ export default function AuthenticatedApp() {
                         notif?.band_id || "",
                         eventId,
                         eventTitle,
-                        notif?.data?.event_date as string | undefined,
+                        answeredDate(shownHere, notif?.data),
                         memberName,
                         user.id
                       );
@@ -5797,7 +5821,7 @@ export default function AuthenticatedApp() {
                 // A residency is one answer for all its nights (250), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
                 if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
-                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed', shown);
+                const { changed } = series ? { changed: false } : await respondToOwnInvite(eventId, user.id, 'confirmed', shown, { invitedAt: rsvpNotification.created_at || undefined });
                 // Update eventMembersMap so the event card is immediately confirmed
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5836,7 +5860,7 @@ export default function AuthenticatedApp() {
                 // A residency: out for the invite's nights in one answer (250), which tells the admins itself.
                 const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
                 if (series) await respondToOwnResidencyInvite(series.seriesId, series.cant, todayLocal());
-                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined', shown);
+                const { changed, previous } = series ? { changed: false, previous: null } : await respondToOwnInvite(eventId, user.id, 'declined', shown, { invitedAt: rsvpNotification.created_at || undefined });
                 setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
                 setEventMembersMap(prev => {
                   const list = prev[eventId] || [];
@@ -5848,7 +5872,8 @@ export default function AuthenticatedApp() {
 
                 const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                 const eventTitle = (rsvpNotification.data?.event_title as string) || "Event";
-                const eventDate = (rsvpNotification.data?.event_date as string) || undefined;
+                // The date answered for, as the sheet showed it (rev2 #11), not the invitation's copy.
+                const eventDate = answeredDate(shown, rsvpNotification.data);
                 // UX audit B-13: a calm "can't make it" (with the note) unless they had said Going.
                 if (changed) {
                   if (declineNotice(previous) === 'dropout') await notifyMemberDroppedOut(rsvpNotification.band_id || "", eventId, eventTitle, eventDate, memberName, user.id);

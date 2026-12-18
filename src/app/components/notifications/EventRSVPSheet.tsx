@@ -105,30 +105,40 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // An invite whose gig isn't in this member's calendar yet: read it from the event itself,
   // public columns only (no fee or client), instead of "TBD", and for the day and time as they
   // are now, not the notification's copy (H12).
-  const [fetched, setFetched] = useState<{ date?: string; time?: string; venue?: string; address?: string } | null>(null);
+  type Fetched = { date?: string; time?: string | null; venue?: string; address?: string; is_recurring?: boolean; recurrence_rule?: unknown };
+  const [fetched, setFetched] = useState<Fetched | null>(null);
   const needsFetch = !!eventId && !matchedEvent;
+  /** The event as it is now (null: not readable, or no signal). */
+  const readEvent = async (): Promise<Fetched | null> => {
+    if (!eventId) return null;
+    try {
+      const { data: row } = await supabase
+        .from('events')
+        .select('event_date, date, start_time, time, venue_name, venue, venue_address, address, venue_city, is_recurring, recurrence_rule')
+        .eq('id', eventId)
+        .maybeSingle();
+      if (!row) return null;
+      const r = row as Record<string, any>;
+      return {
+        date: r.event_date || r.date || undefined,
+        // null: read, and none set (an answer is checked against it).
+        time: r.start_time || r.time || null,
+        venue: r.venue_name || r.venue || r.venue_city || undefined,
+        address: r.venue_address || r.address || undefined,
+        is_recurring: !!r.is_recurring,
+        recurrence_rule: r.recurrence_rule ?? undefined,
+      };
+    } catch {
+      /* offline: the sheet keeps what the notification had */
+      return null;
+    }
+  };
   useEffect(() => {
     if (!needsFetch || !eventId) return;
     let alive = true;
-    void (async () => {
-      try {
-        const { data: row } = await supabase
-          .from('events')
-          .select('event_date, date, start_time, time, venue_name, venue, venue_address, address, venue_city')
-          .eq('id', eventId)
-          .maybeSingle();
-        if (!alive || !row) return;
-        const r = row as Record<string, string | null>;
-        setFetched({
-          date: r.event_date || r.date || undefined,
-          time: r.start_time || r.time || undefined,
-          venue: r.venue_name || r.venue || r.venue_city || undefined,
-          address: r.venue_address || r.address || undefined,
-        });
-      } catch {
-        /* offline: the sheet keeps what the notification had */
-      }
-    })();
+    void readEvent().then((row) => {
+      if (alive && row) setFetched(row);
+    });
     return () => {
       alive = false;
     };
@@ -218,9 +228,19 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           return;
         }
       }
-      if (onRespond) await onRespond(choice, trimmed || undefined, when);
-      else if (choice === 'confirmed') await onAccept(trimmed || undefined, when);
-      else await onDecline(trimmed || undefined, when);
+      // Answered only for a day read from the event (Codex rev2 of #703 #1): sent before the first
+      // read came back, it is read now.
+      let at = when;
+      if (at.source !== 'event' && online && needsFetch) {
+        const row = await readEvent();
+        if (row) {
+          setFetched(row);
+          at = inviteWhen(data, matchedEvent, row);
+        }
+      }
+      if (onRespond) await onRespond(choice, trimmed || undefined, at);
+      else if (choice === 'confirmed') await onAccept(trimmed || undefined, at);
+      else await onDecline(trimmed || undefined, at);
     } catch (err: any) {
       console.error('RSVP action error:', err);
       setError(err?.message || t('Could not send your RSVP. Please try again.'));

@@ -1,33 +1,46 @@
 -- ============================================================================
--- 265 · An answer is for the date the member saw (Codex delta 12-17 H12, M5).
+-- 265 · An answer is for what the member saw (Codex delta 12-17 H12, M4, M5;
+-- Codex rev2 of #703).
 --
--- (a) bw_answer_own_invite: the member's own answer to an event, written only
---     if the event is still on the day and at the start time the member saw
---     (for a later date of a repeating rehearsal: the series' first date, and
---     that date still on). Checked and written in one step, with the event row
---     held, so a date change can't slip in between. It answers 'moved' and
---     writes nothing otherwise. An older answer (one kept on a phone with no
---     signal, sent later) never overwrites a newer one: 'stale'.
---     Same people as the direct update today (233's event_members_update_own):
---     the caller's own row, not on a quote hidden from them, a current member
---     of the event's band (or a personal gig).
---       result: 'saved' | 'unchanged' | 'moved' | 'stale' | 'not_on_event'
---       saved / unchanged / stale carry 'member' (the row, readable columns
---       only); moved carries the event's date and start time now.
+-- (a) bw_answer_own_invite: the member's own answer to an event, checked and
+--     written in one step with the event row held:
+--     · 'moved' unless the event is still on the day the member saw (for a
+--       repeating rehearsal: that day is still one of its dates, the first
+--       included) and at the start time they saw (coalesce(start_time,
+--       "time"), as 258 and the app read it; null: none set);
+--     · 'replaced' when the row is not the one the member answered: another
+--       row than p_member, or a row made after the invitation they answered
+--       (p_invited_at: removed and invited again, maybe with another fee);
+--     · 'stale' when an answer kept on a phone with no signal (p_check_seen)
+--       finds the row changed since the phone read it (p_seen_at: its
+--       responded_at then), unless that change was this phone's own (a write
+--       by one of p_own, the phone's earlier requests for this event). No
+--       clocks are compared: every answer moves responded_at, even one that
+--       repeats the status;
+--     · a request already written (p_request, the same answer sent again
+--       after its reply was lost) returns what it returned then, previous
+--       status included, so the admins are told once.
+--     Same people as the direct update (233's event_members_update_own): the
+--     caller's own row, not on a quote hidden from them, a current member of
+--     the event's band (or a personal gig).
+--       result: 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' |
+--               'not_on_event'; 'member' (readable columns only), 'previous'.
 -- (b) 258 asks again who had said yes or maybe; who hadn't answered yet kept
 --     the invitation with the old date and time. Their open invitation
 --     ('event_invite' for that event) now gets the new date, start time and
 --     text, in place: no new row, so no second push (they get the usual
---     "Gig updated" notice, as before). Same events as 258 (not quotes,
---     personal gigs, drafts, cancelled or completed events, past days, a
---     residency's "all upcoming nights"); for a repeating rehearsal, its next
---     date. The trigger runs before 258's ("000" < "00"), so the members 258
---     asks again (still yes / maybe at that point) and their new question are
---     left as 258 writes them.
+--     "Gig updated" notice, as before). Current band members only (as 258),
+--     never a residency's invitation (it is for all its nights, 250/263). Same
+--     events as 258 (not quotes, personal gigs, drafts, cancelled or completed
+--     events, past days, a residency's "all upcoming nights"); for a
+--     repeating rehearsal, its next date. The trigger runs before 258's
+--     ("000" < "00"), so the members 258 asks again (still yes / maybe at that
+--     point) and their new question are left as 258 writes them.
 --
--- Additive: two new functions (and one for the text), one new trigger, one
--- grant (authenticated may call bw_answer_own_invite). No table, column,
--- policy or data change; nothing past is touched. Safe to run more than once.
+-- Additive: one table (event_answer_requests, the requests already written,
+-- for the server only), two functions (and one for the text), one trigger,
+-- one grant (authenticated may call bw_answer_own_invite). No column, policy
+-- or data change; nothing past is touched. Safe to run more than once.
 -- Needs 178 (bw_event_quote_hidden), 182 (bw_calendar_next_occurrence,
 -- bw_calendar_is_occurrence), 216 (bw_band_time_zone), 250 (bw_series_lang,
 -- bw_series_date, gig_series_bulk_marks, events.series_id) and 258
@@ -58,35 +71,76 @@ BEGIN
     RAISE EXCEPTION '265 needs 258 (bw_reask_skips)';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                  WHERE table_schema = 'public' AND table_name = 'event_members' AND column_name = 'responded_at') THEN
-    RAISE EXCEPTION '265 needs event_members.responded_at';
+                  WHERE table_schema = 'public' AND table_name = 'event_members' AND column_name = 'responded_at')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = 'public' AND table_name = 'event_members' AND column_name = 'created_at')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = 'public' AND table_name = 'events' AND column_name = 'time') THEN
+    RAISE EXCEPTION '265 needs event_members.responded_at, event_members.created_at and events."time"';
   END IF;
 END
 $g$;
 
 -- ── (a) The member's answer, for what they saw ──────────────────────────────
--- p_day: the day the answer was given for (null: not checked); p_start with
--- p_check_start: the start time (null: the event had none); p_occurrence: a
--- later date of a repeating rehearsal (p_day is then its first date);
--- p_answered_at: when the member answered (null: now). Never later than now.
+-- The requests already written: a request sent again (its reply was lost)
+-- gets the same reply. The server's only: no grant, no policy.
+CREATE TABLE IF NOT EXISTS public.event_answer_requests (
+  id uuid PRIMARY KEY,
+  member_id uuid NOT NULL REFERENCES public.event_members(id) ON DELETE CASCADE,
+  result text NOT NULL,
+  previous text,
+  written_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS event_answer_requests_member_idx ON public.event_answer_requests (member_id);
+CREATE INDEX IF NOT EXISTS event_answer_requests_created_idx ON public.event_answer_requests (created_at);
+ALTER TABLE public.event_answer_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.event_answer_requests FROM PUBLIC, anon, authenticated;
+
+-- The member's row as they may read it (071's columns: no fee, no payout).
+CREATE OR REPLACE FUNCTION public.bw_own_answer_row(p_member uuid)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT jsonb_build_object('id', x.id, 'event_id', x.event_id, 'user_id', x.user_id, 'status', x.status,
+                            'responded_at', x.responded_at, 'created_at', x.created_at, 'decline_reason', x.decline_reason,
+                            'role', x.role, 'notes', x.notes)
+    FROM event_members x WHERE x.id = p_member;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_own_answer_row(uuid) FROM PUBLIC, anon, authenticated;
+
+-- An earlier draft of this file (never applied) had another signature.
+DROP FUNCTION IF EXISTS public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz);
+
+-- p_day: the day the member saw (a date of a repeating rehearsal). p_start:
+-- the start time they saw (null: none), checked unless p_check_start is false
+-- (an answer kept by an older build, which didn't keep it). p_request: this
+-- answer's id. p_member: the row they answered (Event Detail). p_invited_at:
+-- when the invitation they answered was made (the inbox). p_check_seen with
+-- p_seen_at: an answer kept on a phone, and the responded_at it read then.
+-- p_own: the phone's earlier requests for this event.
 CREATE OR REPLACE FUNCTION public.bw_answer_own_invite(
   p_event uuid,
   p_status text,
-  p_day date DEFAULT NULL,
-  p_start text DEFAULT NULL,
-  p_check_start boolean DEFAULT false,
-  p_occurrence date DEFAULT NULL,
-  p_answered_at timestamptz DEFAULT NULL)
+  p_day date,
+  p_start text,
+  p_check_start boolean DEFAULT true,
+  p_request uuid DEFAULT NULL,
+  p_member uuid DEFAULT NULL,
+  p_invited_at timestamptz DEFAULT NULL,
+  p_check_seen boolean DEFAULT false,
+  p_seen_at timestamptz DEFAULT NULL,
+  p_own uuid[] DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   v_uid uuid := auth.uid();
   v_status text := lower(btrim(coalesce(p_status, '')));
-  v_at timestamptz := least(coalesce(p_answered_at, now()), now());
   v_start text := CASE WHEN nullif(btrim(coalesce(p_start, '')), '') IS NULL THEN NULL
                        ELSE to_char(btrim(p_start)::time, 'HH24:MI') END;
+  v_own uuid[] := coalesce(p_own, '{}'::uuid[]) || CASE WHEN p_request IS NULL THEN '{}'::uuid[] ELSE ARRAY[p_request] END;
+  v_now timestamptz;
   e record;
   m record;
-  v_member jsonb;
+  q record;
+  v_result text;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'Not signed in' USING ERRCODE = '42501'; END IF;
   IF v_status NOT IN ('confirmed', 'declined', 'maybe') THEN
@@ -95,7 +149,7 @@ BEGIN
 
   -- The event as it is now, held until the answer is written: a date change
   -- made meanwhile waits for it, or went first and is what is checked.
-  SELECT ev.id, ev.band_id, coalesce(ev.event_date, ev.date) AS day, ev.start_time,
+  SELECT ev.id, ev.band_id, coalesce(ev.event_date, ev.date) AS day, coalesce(ev.start_time, ev."time") AS start,
          coalesce(ev.is_recurring, false) AND jsonb_typeof(ev.recurrence_rule) = 'object' AS repeats, ev.recurrence_rule
     INTO e
     FROM events ev WHERE ev.id = p_event
@@ -103,7 +157,7 @@ BEGIN
   IF NOT FOUND THEN RETURN jsonb_build_object('result', 'not_on_event'); END IF;
 
   -- The caller's own row, as event_members_update_own (233) lets them change it.
-  SELECT em.id, em.status::text AS status, em.responded_at
+  SELECT em.id, em.status::text AS status, em.responded_at, em.created_at
     INTO m
     FROM event_members em WHERE em.event_id = p_event AND em.user_id = v_uid
      FOR UPDATE;
@@ -112,43 +166,63 @@ BEGIN
     RETURN jsonb_build_object('result', 'not_on_event');
   END IF;
 
+  -- This request was written already and nothing came after it: the same reply.
+  IF p_request IS NOT NULL THEN
+    SELECT r.result, r.previous INTO q
+      FROM event_answer_requests r
+     WHERE r.id = p_request AND r.member_id = m.id AND r.written_at IS NOT DISTINCT FROM m.responded_at;
+    IF FOUND THEN
+      RETURN jsonb_build_object('result', q.result, 'previous', q.previous, 'retry', true,
+                                'member', public.bw_own_answer_row(m.id));
+    END IF;
+  END IF;
+
+  -- Not the row the member answered: removed and invited again since.
+  IF (p_member IS NOT NULL AND p_member IS DISTINCT FROM m.id)
+     OR (p_invited_at IS NOT NULL AND m.created_at > p_invited_at) THEN
+    RETURN jsonb_build_object('result', 'replaced');
+  END IF;
+
   -- Not the day / time the member saw: nothing is written, they answer again.
-  IF (p_day IS NOT NULL AND e.day IS DISTINCT FROM p_day)
-     OR (p_check_start AND to_char(e.start_time, 'HH24:MI') IS DISTINCT FROM v_start)
-     OR (p_occurrence IS NOT NULL AND NOT CASE
-           WHEN e.repeats THEN public.bw_calendar_is_occurrence(e.recurrence_rule, e.day, p_occurrence)
-           ELSE p_occurrence IS NOT DISTINCT FROM e.day END) THEN
-    RETURN jsonb_build_object('result', 'moved', 'date', e.day, 'start_time', to_char(e.start_time, 'HH24:MI'));
+  IF (CASE WHEN e.repeats THEN NOT coalesce(public.bw_calendar_is_occurrence(e.recurrence_rule, e.day, p_day), false)
+           ELSE e.day IS DISTINCT FROM p_day END)
+     OR (coalesce(p_check_start, true) AND to_char(e.start, 'HH24:MI') IS DISTINCT FROM v_start) THEN
+    RETURN jsonb_build_object('result', 'moved', 'date', e.day, 'start_time', to_char(e.start, 'HH24:MI'));
   END IF;
 
+  -- An answer kept on a phone: the row changed since the phone read it, and
+  -- not by this phone. A newer answer (another device, the admins) stays.
+  IF p_check_seen AND m.responded_at IS DISTINCT FROM p_seen_at
+     AND NOT EXISTS (SELECT 1 FROM event_answer_requests r
+                      WHERE r.id = ANY (v_own) AND r.member_id = m.id AND r.written_at IS NOT DISTINCT FROM m.responded_at) THEN
+    RETURN jsonb_build_object('result', 'stale', 'previous', m.status, 'member', public.bw_own_answer_row(m.id));
+  END IF;
+
+  -- Written, the same status too: every answer moves responded_at, so an
+  -- answer kept elsewhere from before it is seen as older. Always past the
+  -- row's last one, so no two writes of a row share it (it is what a phone
+  -- read, and what its own requests are known by).
+  v_now := greatest(clock_timestamp(), coalesce(m.responded_at, '-infinity'::timestamptz) + interval '1 microsecond');
   IF lower(btrim(coalesce(m.status, ''))) = v_status THEN
-    v_member := (SELECT jsonb_build_object('id', x.id, 'event_id', x.event_id, 'user_id', x.user_id, 'status', x.status,
-                        'responded_at', x.responded_at, 'created_at', x.created_at, 'decline_reason', x.decline_reason,
-                        'role', x.role, 'notes', x.notes)
-                   FROM event_members x WHERE x.id = m.id);
-    RETURN jsonb_build_object('result', 'unchanged', 'previous', m.status, 'member', v_member);
+    UPDATE event_members SET responded_at = v_now WHERE id = m.id;
+    v_result := 'unchanged';
+  ELSE
+    UPDATE event_members SET status = v_status, responded_at = v_now WHERE id = m.id;
+    v_result := 'saved';
   END IF;
-
-  -- A newer answer is there already (another screen, another device): an
-  -- older one kept on a phone doesn't overwrite it.
-  IF p_answered_at IS NOT NULL AND m.responded_at IS NOT NULL AND m.responded_at > v_at THEN
-    v_member := (SELECT jsonb_build_object('id', x.id, 'event_id', x.event_id, 'user_id', x.user_id, 'status', x.status,
-                        'responded_at', x.responded_at, 'created_at', x.created_at, 'decline_reason', x.decline_reason,
-                        'role', x.role, 'notes', x.notes)
-                   FROM event_members x WHERE x.id = m.id);
-    RETURN jsonb_build_object('result', 'stale', 'previous', m.status, 'member', v_member);
+  IF p_request IS NOT NULL THEN
+    INSERT INTO event_answer_requests AS r (id, member_id, result, previous, written_at)
+    VALUES (p_request, m.id, v_result, m.status, v_now)
+    ON CONFLICT (id) DO UPDATE SET member_id = EXCLUDED.member_id, result = EXCLUDED.result,
+                                   previous = EXCLUDED.previous, written_at = EXCLUDED.written_at, created_at = now();
   END IF;
-
-  UPDATE event_members SET status = v_status, responded_at = v_at WHERE id = m.id;
-  v_member := (SELECT jsonb_build_object('id', x.id, 'event_id', x.event_id, 'user_id', x.user_id, 'status', x.status,
-                      'responded_at', x.responded_at, 'created_at', x.created_at, 'decline_reason', x.decline_reason,
-                      'role', x.role, 'notes', x.notes)
-                 FROM event_members x WHERE x.id = m.id);
-  RETURN jsonb_build_object('result', 'saved', 'previous', m.status, 'member', v_member);
+  -- Kept 90 days (an answer waits on a phone far less).
+  DELETE FROM event_answer_requests WHERE created_at < now() - interval '90 days';
+  RETURN jsonb_build_object('result', v_result, 'previous', m.status, 'member', public.bw_own_answer_row(m.id));
 END;
 $f$;
-REVOKE ALL ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]) TO authenticated;
 
 -- ── (b) The open invitation of who hadn't answered, with the new date ───────
 CREATE OR REPLACE FUNCTION public.bw_invite_refresh_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)
@@ -236,6 +310,10 @@ BEGIN
          AND n.data ->> 'event_id' = NEW.id::text
          AND lower(btrim(coalesce(em.status::text, 'pending'))) IN ('pending', 'invited', '')
          AND em.user_id IS DISTINCT FROM auth.uid()
+         -- A current member of the band, as 258 (a former one is told nothing).
+         AND (NEW.band_id IS NULL OR public.bw_is_band_member(NEW.band_id, n.user_id))
+         -- A residency's invitation is for all its nights (250, 263): one night's edit leaves it.
+         AND NOT (coalesce(n.data ->> 'residency', '') = 'true' OR n.data ? 'event_ids')
     LOOP
       UPDATE notifications n
          SET data = coalesce(n.data, '{}'::jsonb) || jsonb_build_object(

@@ -17,6 +17,7 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -1540,6 +1541,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
+    case 'bw_answer_own_invite': {
+      const r = demoAnswerOwnInvite(args, { table, persist, uid: demoUid() });
+      data = r.data;
+      error = r.error;
+      break;
+    }
     // 246: a quote accepted, Home's cards (admins: create the gig; members: Date confirmed).
     case 'bw_my_quote_reminders':
       data = demoQuoteReminders();

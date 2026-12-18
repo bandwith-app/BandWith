@@ -8,7 +8,11 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const eventRow = vi.fn();
+vi.mock('@/lib/supabase', () => {
+  const chain: any = { select: () => chain, eq: () => chain, maybeSingle: () => eventRow() };
+  return { supabase: { from: () => chain } };
+});
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -52,6 +56,20 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     render(<EventRSVPSheet notification={invite} calendarEvents={moved} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
     fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
-    await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00' }));
+    await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00', source: 'event' }));
+  });
+
+  // Codex rev2 of #703 #1: not in the calendar, sent before the first read came back. The answer
+  // is for the event as read on send, never the notification's copy (the server could not check it).
+  it('not in the calendar: answered for the event as read, not the copy', async () => {
+    let release!: (v: unknown) => void;
+    eventRow.mockImplementationOnce(() => new Promise((res) => { release = res; }));
+    eventRow.mockResolvedValue({ data: { event_date: '2026-12-19', start_time: '21:00:00', is_recurring: false }, error: null });
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={invite} calendarEvents={[]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00:00', source: 'event' }));
+    release({ data: null, error: null });
   });
 });
