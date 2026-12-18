@@ -263,10 +263,18 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 }
 /* The mini player keeps playing over the song page and its reader (z 105/106
    here), so it stays above them (owner 12-02: hidden behind the song page on
-   an iPad held upright). A modal sheet still covers it. */
-[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-mini-player {
+   an iPad held upright). A modal sheet still covers it.
+   In landscape too (owner 12-18): Practice opens the reader in the detail
+   pane (z 102 on two panes) with the recording playing, and the player, which
+   spans the list and the detail, was cut where the reader began. So over any
+   hub and over the reader wherever it opens. */
+[data-bw-wide] body:has(:is(.bw-hub-shell, .bw-fold-reader)) .bw-mini-player {
   z-index: 107 !important;
 }
-[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
+[data-bw-wide] body:has(:is(.bw-hub-shell, .bw-fold-reader)):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
   z-index: 96 !important;
+}
+/* With the player over it, the reader's last lines scroll clear of it. */
+[data-bw-wide][data-bw-mini-player] .bw-fold-reader .bw-reader-body {
+  padding-bottom: max(4rem, var(--bw-mini-player-clear, 0px)) !important;
 }
