@@ -470,6 +470,17 @@ describe('Band files (D-20)', () => {
     expect(screen.getByText('The Loft load-in.pdf')).toBeTruthy();
   });
 
+  it('a failed re-read after an unconfirmed upload adds this device\'s changes too', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.device = [{ ...LOAD_IN, id: 'a1', name: 'Hoboken stage plot.pdf', ref: 'sb://band-files/b1/a1.pdf' }];
+    svc.outcome = { 'B.pdf': 'unconfirmed' };
+    svc.cachedError = 'Failed to fetch';
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'B.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('Hoboken stage plot.pdf')).toBeTruthy();
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);

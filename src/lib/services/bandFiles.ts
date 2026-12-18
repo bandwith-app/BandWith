@@ -72,12 +72,23 @@ const listKey = (userId: string | null | undefined, bandId: string) => getCacheK
 // goes once no read still out, nor the device's copy, needs it. A file
 // deleted here is never added back by a late upload answer.
 type ListChange = (list: BandFile[]) => BandFile[];
-type ListState = { generation: number; fresh: number; out: Set<number>; changes: Array<{ at: number; change: ListChange }>; deleted: Set<string> };
+// `out`: each read still out and the oldest change it needs; `renames`:
+// the newest rename asked per file (a late answer to an older one is
+// not replayed; re-review 24).
+type ListState = {
+  generation: number;
+  fresh: number;
+  out: Map<number, number>;
+  changes: Array<{ at: number; change: ListChange }>;
+  deleted: Set<string>;
+  renames: Map<string, number>;
+  asked: number;
+};
 const bandLists = new Map<string, ListState>();
 const listState = (userId: string | null | undefined, bandId: string) => {
   const key = `${userId ?? ''}|${bandId}`;
   let state = bandLists.get(key);
-  if (!state) bandLists.set(key, (state = { generation: 0, fresh: 0, out: new Set(), changes: [], deleted: new Set() }));
+  if (!state) bandLists.set(key, (state = { generation: 0, fresh: 0, out: new Map(), changes: [], deleted: new Set(), renames: new Map(), asked: 0 }));
   return state;
 };
 const noteListChange = (state: ListState, change: ListChange) => {
@@ -108,7 +119,7 @@ export async function listBandFiles(
 ): Promise<{ files: BandFile[]; cached: boolean; error: string | null; stale?: true }> {
   const state = listState(userId, bandId);
   const began = ++state.generation;
-  state.out.add(began);
+  state.out.set(began, began);
   try {
     const { data, error, count } = await supabase
       .from('band_files')
@@ -126,13 +137,17 @@ export async function listBandFiles(
       if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
       return { files, cached: false, error: null };
     }
+    // The device's copy is as old as the last fresh list now: it gets the
+    // changes since, kept until this read is done (re-review 24).
+    const copyFrom = state.fresh;
+    state.out.set(began, Math.min(began, copyFrom));
     const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
     // Measured after the copy is read: a change landing meanwhile counts.
-    const r = { files: replayAfter(state, state.fresh, kept ?? []), cached: !!kept, error: error?.message || 'error' };
+    const r = { files: replayAfter(state, copyFrom, kept ?? []), cached: !!kept, error: error?.message || 'error' };
     return state.generation !== began ? { ...r, stale: true } : r;
   } finally {
     state.out.delete(began);
-    const needed = Math.min(state.fresh, ...state.out);
+    const needed = Math.min(state.fresh, ...state.out.values());
     state.changes = state.changes.filter((c) => c.at > needed);
   }
 }
@@ -193,10 +208,13 @@ export async function renameBandFile(
 ): Promise<{ error: string | null }> {
   const clean = name.trim().slice(0, 200);
   if (!clean) return { error: 'empty' };
+  const state = list ? listState(list.userId, list.bandId) : null;
+  const ticket = state ? ++state.asked : 0;
+  state?.renames.set(fileId, ticket);
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
   if (error) return { error: error.message || 'error' }; // an empty-body 502 has no words (re-review 20)
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
-  if (list) noteListChange(listState(list.userId, list.bandId), (files) => files.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
+  if (state && state.renames.get(fileId) === ticket) noteListChange(state, (files) => files.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
   return { error: null };
 }
 

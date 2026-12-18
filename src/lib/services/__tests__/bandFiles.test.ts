@@ -38,6 +38,8 @@ const db = vi.hoisted(() => ({
   offlineGate: null as null | Promise<void>,
   // Re-review 23: the insert's answer held until released.
   insertGate: null as null | Promise<void>,
+  // Re-review 24: update answers held, one gate per call, in order.
+  updateGates: [] as Array<Promise<void> | null>,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -54,7 +56,8 @@ vi.mock('../../supabase', () => {
       },
       insert: (row: { ref: string; name?: string }) => ((db.inserted = row), c),
       update: () => {
-        const u: any = { eq: () => u, select: () => Promise.resolve(db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
+        const gate = db.updateGates.shift() ?? null;
+        const u: any = { eq: () => u, select: () => (gate ?? Promise.resolve()).then(() => db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
         return u;
       },
       delete: () => {
@@ -102,22 +105,24 @@ vi.mock('../../offline/storage', async (orig) => {
   return {
     ...real,
     getOfflineItem: async (...args: Parameters<typeof real.getOfflineItem>) => {
+      // The copy as read now, answered when released.
       const gate = db.offlineGate;
       db.offlineGate = null;
+      const value = await real.getOfflineItem(...args);
       if (gate) await gate;
-      return real.getOfflineItem(...args);
+      return value;
     },
   };
 });
 
-import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, renameBandFile, uploadBandFile } from '../bandFiles';
+import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, renameBandFile, uploadBandFile, withDeviceChanges } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
 
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null, insertGate: null,
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null, insertGate: null, updateGates: [],
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -491,5 +496,37 @@ describe('band files service (D-20)', () => {
     const r = await older;
     expect(r.stale).toBe(true);
     expect(r.files.map((f) => f.id)).not.toContain('f1');
+  });
+
+  // Codex re-review 24 (12-17).
+  it('list: an older failed read still gets a delete made after it began', async () => {
+    // The device's copy lists f1.
+    expect((await listBandFiles('b8', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    db.listError = { message: 'Failed to fetch' };
+    let release!: () => void;
+    db.offlineGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b8', 'u1');
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b8', ref: 'sb://band-files/b8/f1-w-9.pdf' }, 'u1')).error).toBeNull();
+    db.listError = null;
+    const rows = db.rows;
+    db.rows = [];
+    expect((await listBandFiles('b8', 'u1')).stale).toBeUndefined();
+    db.rows = rows;
+    release();
+    expect((await older).files.map((f) => f.id)).not.toContain('f1');
+  });
+
+  it('list: a late answer to an older rename never undoes a newer one', async () => {
+    let releaseOld!: () => void;
+    db.updateGates = [new Promise<void>((r) => (releaseOld = r)), null];
+    const scope = { bandId: 'b9', userId: 'u1' };
+    const first = renameBandFile('f1', 'A.pdf', scope);
+    expect((await renameBandFile('f1', 'B.pdf', scope)).error).toBeNull();
+    releaseOld();
+    expect((await first).error).toBeNull();
+    db.listError = { message: 'Failed to fetch' };
+    expect(withDeviceChanges('b9', 'u1', [{ id: 'f1', name: 'x' } as never]).map((f) => f.name)).toEqual(['B.pdf']);
   });
 });

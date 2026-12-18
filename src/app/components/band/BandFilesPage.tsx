@@ -173,7 +173,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       if (r?.error === null) {
         setFiles(r.files);
         setCached(false);
-      }
+      } else if (r) setFiles((x) => withDeviceChanges(bandId, userId, x)); // re-review 24
     }
     setBusy(false);
     if (input.current) input.current.value = '';
