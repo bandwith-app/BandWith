@@ -33,6 +33,7 @@ const db = vi.hoisted(() => ({
   listCalls: 0,
   // Re-review 14: a list read held until released.
   listGate: null as null | Promise<void>,
+  updateResult: null as null | { data: unknown; error: null | { message: string } },
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -49,7 +50,7 @@ vi.mock('../../supabase', () => {
       },
       insert: (row: { ref: string }) => ((db.inserted = row), c),
       update: () => {
-        const u: any = { eq: () => u, select: () => Promise.resolve({ data: [{ id: 'f1' }], error: null }) };
+        const u: any = { eq: () => u, select: () => Promise.resolve(db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
         return u;
       },
       delete: () => {
@@ -99,7 +100,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null,
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -382,5 +383,14 @@ describe('band files service (D-20)', () => {
     expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeNull();
     release();
     expect((await older).stale).toBe(true);
+  });
+
+  // Codex re-review 20 (12-17): an empty-body 502 has message '': still a
+  // failure, never read as success.
+  it('rename and delete: an error with no words is still an error', async () => {
+    db.updateResult = { data: null, error: { message: '' } };
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeTruthy();
+    db.rowDelete = { data: null, error: { message: '' } };
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeTruthy();
   });
 });

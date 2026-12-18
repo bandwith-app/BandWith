@@ -115,7 +115,7 @@ export async function uploadBandFile(
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
   const path = `${bandId}/${id}-${safeName(file.name)}`;
   const up = await supabase.storage.from(BAND_FILES_BUCKET).upload(path, file, { contentType: mime, upsert: false });
-  if (up.error) return { file: null, error: up.error.message };
+  if (up.error) return { file: null, error: up.error.message || 'not saved' };
   const { data, error, status } = await supabase
     .from('band_files')
     .insert({ band_id: bandId, name: file.name.slice(0, 200), mime, size: file.size, ref: `${REF_PREFIX}${path}`, uploaded_by: userId })
@@ -137,15 +137,15 @@ export async function uploadBandFile(
       }
       // Re-review 6: not known either way: the screen says so and reads the
       // list again, instead of "try again" (which could add it twice).
-      return { file: null, error: error?.message ?? 'not saved', unconfirmed: true };
+      return { file: null, error: error?.message || 'not saved', unconfirmed: true };
     }
     // The server said no (nothing saved): the file goes. A removal that
     // fails is tried once more (Codex 12-17 H6); still there, it stays as
     // above. Re-review 3: no sweep of such files, as it could take the file
     // of an upload whose row is still on its way.
-    if (!(await removeStored(path))) return { file: null, error: error?.message ?? 'not saved' };
+    if (!(await removeStored(path))) return { file: null, error: error?.message || 'not saved' };
     await removeStored(path);
-    return { file: null, error: error?.message ?? 'not saved' };
+    return { file: null, error: error?.message || 'not saved' };
   }
   nextListGeneration(bandId);
   return { file: data as BandFile, error: null };
@@ -156,7 +156,7 @@ export async function renameBandFile(fileId: string, name: string, bandId?: stri
   const clean = name.trim().slice(0, 200);
   if (!clean) return { error: 'empty' };
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
-  if (error) return { error: error.message };
+  if (error) return { error: error.message || 'error' }; // an empty-body 502 has no words (re-review 20)
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
   if (bandId) nextListGeneration(bandId);
   return { error: null };
@@ -235,7 +235,7 @@ export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band
     if (left) return { error: left };
   }
   const { data, error } = await supabase.from('band_files').delete().eq('id', file.id).select('id');
-  if (error) return { error: error.message };
+  if (error) return { error: error.message || 'error' };
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
   // Reads asked before it may still list it (re-review 18).
   if (file.band_id) nextListGeneration(file.band_id);
