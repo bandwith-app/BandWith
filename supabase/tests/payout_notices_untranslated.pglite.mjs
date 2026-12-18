@@ -24,6 +24,9 @@
 // checkout, else from origin/fix/residency-audit-1217, BW_263 for another
 // copy; skipped when none is found), 250's helpers, then 264's trigger. The
 // notice keeps 263's Spanish words; with /dev/null as the 264 file it fails.
+// Hub 12-18: then every notice 263 writes (fee, cancellation, end early, off
+// the lineup, time, answer, invite) in Spanish and Italian, each compared with
+// the same notice written with the translator off.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -252,6 +255,41 @@ ok(lineup?.title === 'Pago recibido', `the lineup's payment is still translated:
     const title = (await db.query(`SELECT public.bw_series_text('end.title', 'es', $1::jsonb) t`, [JSON.stringify(args)])).rows[0].t;
     ok(!!end && end.title === title.slice(0, 250) && /^Las 3 noches después de .+ quedan canceladas\. Siguen en pie: .+\.$/.test(end.body ?? ''),
       `263 then 264: the Spanish "end early" notice keeps 263's words ("${end?.title}" / "${end?.body}")`);
+
+    // Hub 12-18 (#701 Codex finding 3): every notice 263 writes, in Spanish and Italian, is stored exactly as
+    // 263's bw_series_notify writes it with the translator off: the fee change ($, not € "antes 0,00"), the
+    // cancellation and "end early" (the residency's name kept), off the lineup, the new time, an answer, the invite.
+    const S = 'Jueves de jazz';
+    const cases = [
+      ['fee', 'fee_changed', 'fee.title', 'fee.body', { title: S, n: 6, fee_amount: 225, currency: 'USD' }, { kind: 'residency_fee', new_fee: 225 }, false],
+      ['cancel', 'event_cancelled', 'end.title', 'end.body', { title: S, when_date: '2027-01-14', n: 3, date_list: [] }, { kind: 'residency_end' }, false],
+      ['end_kept', 'event_cancelled', 'end.title', 'end.body_kept', { title: S, when_date: '2027-01-14', n: 3, date_list: ['2027-01-07'] }, { kind: 'residency_end' }, false],
+      ['off', 'event_update', 'off.title', 'off.body_range_kept', { title: S, n: 2, from_date: '2027-01-21', to_date: '2027-01-28',
+        date_list: ['2027-02-04 21:00 · Blue Note'], removed_list: ['2027-01-21', '2027-01-28'] }, { kind: 'residency_off' }, false],
+      ['time', 'event_update', 'time.title', 'time.body', { title: S, n: 4, time: '21:30' }, { kind: 'residency_update' }, false],
+      ['answer', 'event_update', 'answer.title', 'answer.all', { name: 'Mike', title: S, in: 6, n: 6, date_list: [], from_date: '2027-01-07', to_date: '2027-02-11' },
+        { kind: 'residency_answer' }, false],
+      ['invite', 'event_invite', 'invite.title', 'invite.body', { title: S, creator: 'Mike', n: 6, venue: 'Blue Note', from_date: '2027-01-07', to_date: '2027-02-11',
+        fee_line_amount: 150, currency: 'USD' }, { residency: true, nights: 6, member_fee: 150, requires_rsvp: true }, true],
+    ];
+    const notify = (c, lang, ref) => db.query(`SELECT public.bw_series_notify($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, NULL, $8)`,
+      [MARTA, BAND, c[1], c[2], c[3], JSON.stringify(c[4]), JSON.stringify({ ...c[5], series_id: `m2-${c[0]}-${lang}-${ref ? 'ref' : 'live'}` }), c[6]]);
+    const stored = async (c, lang, ref) => (await notes(MARTA)).find((x) => x.data?.series_id === `m2-${c[0]}-${lang}-${ref ? 'ref' : 'live'}`);
+    for (const lang of ['es', 'it']) {
+      await db.exec(`UPDATE public.profiles SET preferred_language = '${lang}' WHERE id = '${MARTA}'`);
+      for (const c of cases) await notify(c, lang, false);
+      await db.exec(`ALTER TABLE public.notifications DISABLE TRIGGER bw_notifications_server_text`);
+      for (const c of cases) await notify(c, lang, true);
+      await db.exec(`ALTER TABLE public.notifications ENABLE TRIGGER bw_notifications_server_text`);
+      for (const c of cases) {
+        const live = await stored(c, lang, false);
+        const ref = await stored(c, lang, true);
+        const extra = c[0] === 'fee' ? /\$/.test(live?.title + live?.body) && !/€|antes|prima/.test(live?.body ?? '')
+          : ['cancel', 'end_kept'].includes(c[0]) ? (live?.title ?? '').includes(S) : true;
+        ok(!!live && !!ref && live.title === ref.title && live.body === ref.body && extra,
+          `263 then 264 (${lang}, ${c[0]}): stored as 263 wrote it ("${live?.title}" / "${live?.body}")`);
+      }
+    }
   }
 }
 
