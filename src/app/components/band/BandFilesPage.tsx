@@ -78,6 +78,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   // Only the newest list read lands (re-review 13/14): an older one, or one
   // asked before a file was added, would take away what is on screen.
   const reads = useRef(0);
+  // Uploads confirmed on this screen, in order (re-review 17).
+  const confirmed = useRef<BandFile[]>([]);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -90,11 +92,17 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     // closed before) is asked again, so the screen never stays blank; the
     // third answer lands anyway. A newer read here, or this screen closing,
     // ends it (re-review 15).
+    // An answer that lands keeps the uploads confirmed while it was asked
+    // (the third may be stale and miss them; re-review 17).
+    const since = confirmed.current.length;
     for (let tries = 1; bandId && alive.current; tries++) {
       const n = ++reads.current;
       const r = await listBandFiles(bandId, userId);
       if (n !== reads.current || !alive.current) return null;
-      if (!r.stale || tries >= 3) return r;
+      if (!r.stale || tries >= 3) {
+        const missing = confirmed.current.slice(since).filter((f) => !r.files.some((x) => x.id === f.id));
+        return missing.length ? { ...r, files: [...missing.reverse(), ...r.files] } : r;
+      }
     }
     return null;
   }, [bandId, userId]);
@@ -144,8 +152,11 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         // Listed once, even if a refresh already shows it (re-review 14).
         // Reads asked before it landed come back stale and are asked again
         // (re-review 16).
+        // A row a refresh already shows stays as shown (another admin may
+        // have renamed it; re-review 17).
         const added = r.file;
-        setFiles((x) => [added, ...x.filter((f) => f.id !== added.id)]);
+        confirmed.current.push(added);
+        setFiles((x) => (x.some((f) => f.id === added.id) ? x : [added, ...x]));
       }
       if (problems.length) setError(problems.join(' '));
     }

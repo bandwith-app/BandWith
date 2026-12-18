@@ -331,6 +331,44 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
   });
 
+  // Codex re-review 17 (12-17): a stale answer that lands anyway (the third)
+  // keeps the uploads confirmed meanwhile; and an upload a refresh already
+  // shows keeps the refreshed row (another admin may have renamed it).
+  it('a stale third answer keeps the uploads confirmed meanwhile', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'C.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('C.pdf')).toBeTruthy();
+    svc.files = [LOAD_IN];
+    svc.stale = 2;
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(svc.lists).toBe(5));
+    await act(async () => {});
+    expect(screen.getByText('C.pdf')).toBeTruthy();
+  });
+
+  it('an upload a refresh already shows keeps the refreshed row', async () => {
+    who.role = 'admin';
+    svc.files = [{ ...LOAD_IN, id: 'new-Stage plot.pdf', name: 'Stage plot (revised).pdf', ref: 'sb://band-files/b1/x' }, LOAD_IN];
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('Stage plot (revised).pdf');
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(svc.uploaded).toEqual(['Stage plot.pdf']));
+    await act(async () => {});
+    expect(screen.getByText('Stage plot (revised).pdf')).toBeTruthy();
+    expect(screen.queryByText('Stage plot.pdf')).toBeNull();
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);
