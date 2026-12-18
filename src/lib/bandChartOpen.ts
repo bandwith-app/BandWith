@@ -16,7 +16,8 @@ export async function openBandChart(userId: string | null | undefined, song: { i
   const online = getIsNetworkOnline();
   if (online && (await openSongResource(song.chart_url))) return 'opened';
   if (userId && packFilesAvailable()) {
-    const kept = await bandChartFromPacks(userId, song.id).catch(() => null);
+    // Only the copy of this chart (its stored file): one replaced since is not it (H13).
+    const kept = await bandChartFromPacks(userId, song.id, song.chart_url).catch(() => null);
     if (kept && (await openPackFile(kept))) return 'opened';
   }
   return online && getIsNetworkOnline() ? 'failed' : 'offline-missing';

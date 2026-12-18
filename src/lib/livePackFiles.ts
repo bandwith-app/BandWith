@@ -16,21 +16,31 @@ const fs = () => import('@capacitor/filesystem');
 export const packFilesAvailable = () => Capacitor.isNativePlatform();
 
 /** Where a file goes: live-pack/<user>/<file id>-<name>. */
+export const packFilePath = (userId: string, file: Pick<LivePackFile, 'id' | 'name'>) => `${DIR}/${userId}/${file.id}-${safeName(file.name || 'file')}`;
 const locOf = async (userId: string, file: Pick<LivePackFile, 'id' | 'name'>) => {
   const { Directory } = await fs();
-  return { path: `${DIR}/${userId}/${file.id}-${safeName(file.name || 'file')}`, directory: Directory.LibraryNoCloud as string };
+  return { path: packFilePath(userId, file), directory: Directory.LibraryNoCloud as string };
 };
 
-/** The file is on the device (its size > 0). */
-export async function hasPackFile(local: LivePackFile['local']): Promise<boolean> {
-  if (!local || !packFilesAvailable()) return false;
+/**
+ * Is the file on the device? 'there' (size > 0), 'gone' (surely not: missing
+ * or empty), 'unknown' (the check failed: it may well be there, so nothing
+ * that removes it or forgets it may follow from this).
+ */
+export async function packFileState(local: LivePackFile['local']): Promise<'there' | 'gone' | 'unknown'> {
+  if (!local || !packFilesAvailable()) return 'gone';
   try {
     const { Filesystem } = await fs();
     const st = await Filesystem.stat(local as never);
-    return st.size > 0;
-  } catch {
-    return false;
+    return st.size > 0 ? 'there' : 'gone';
+  } catch (e) {
+    return isMissing(e) ? 'gone' : 'unknown';
   }
+}
+
+/** The file is on the device (its size > 0). */
+export async function hasPackFile(local: LivePackFile['local']): Promise<boolean> {
+  return (await packFileState(local)) === 'there';
 }
 
 /** Download one of my files onto the device; null when it can't be (offline, link gone). */
@@ -53,7 +63,8 @@ export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK
   }
 }
 
-export async function downloadPackFile(userId: string, file: LivePackFile): Promise<LivePackFile['local'] | null> {
+/** `mayStart`: asked right before the transfer itself starts (false: none starts, null). */
+export async function downloadPackFile(userId: string, file: LivePackFile, mayStart: () => boolean = () => true): Promise<LivePackFile['local'] | null> {
   if (!packFilesAvailable()) return null;
   const loc = await locOf(userId, file);
   if (await hasPackFile(loc)) return loc;
@@ -64,11 +75,36 @@ export async function downloadPackFile(userId: string, file: LivePackFile): Prom
     const { FileTransfer } = await import('@capacitor/file-transfer');
     await Filesystem.mkdir({ path: `${DIR}/${userId}`, directory: loc.directory as never, recursive: true }).catch(() => undefined);
     const { uri } = await Filesystem.getUri(loc as never);
+    if (!mayStart()) return null;
     await FileTransfer.downloadFile({ url, path: uri });
     return (await hasPackFile(loc)) ? loc : null;
   } catch {
     return null;
   }
+}
+
+/** Capacitor's "does not exist" (OS-PLUG-FILE-0008 on iOS and Android; the web build's message). */
+export function isMissing(e: unknown): boolean {
+  const err = e as { code?: unknown; message?: unknown } | null;
+  return err?.code === 'OS-PLUG-FILE-0008' || /does not exist/i.test(String(err?.message ?? ''));
+}
+
+/**
+ * Every file in the user's folder on the device (whatever pack, if any,
+ * points to it). No folder: none. A folder that can't be read: an error.
+ */
+export async function listPackFiles(userId: string): Promise<Array<NonNullable<LivePackFile['local']>>> {
+  if (!packFilesAvailable()) return [];
+  const { Filesystem, Directory } = await fs();
+  const folder = { path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud };
+  try {
+    await Filesystem.stat(folder);
+  } catch (e) {
+    if (isMissing(e)) return []; // no folder yet
+    throw e; // can't tell what is there
+  }
+  const { files } = await Filesystem.readdir(folder);
+  return files.filter((f) => f.type !== 'directory').map((f) => ({ path: `${DIR}/${userId}/${f.name}`, directory: Directory.LibraryNoCloud as string }));
 }
 
 /** Space my kept files take (bytes). */
@@ -92,6 +128,25 @@ export async function removePackFiles(files: LivePackFile[]): Promise<void> {
   if (!packFilesAvailable()) return;
   const { Filesystem } = await fs();
   await Promise.all(files.filter((f) => f.local).map((f) => Filesystem.deleteFile(f.local as never).catch(() => undefined)));
+}
+
+/**
+ * "Delete all": the user's whole folder goes; when it can't, each file in it.
+ * Rejects when files may remain (the folder can't be read, or one won't go).
+ */
+export async function removeUserPackFiles(userId: string): Promise<void> {
+  if (!packFilesAvailable()) return;
+  const { Filesystem, Directory } = await fs();
+  try {
+    await Filesystem.rmdir({ path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud, recursive: true });
+    return;
+  } catch {
+    /* no folder, or it wouldn't go: each file below */
+  }
+  // No folder: nothing. A folder that can't be read: an error (listPackFiles).
+  const files = await listPackFiles(userId);
+  const results = await Promise.allSettled(files.map((local) => Filesystem.deleteFile(local as never)));
+  if (results.some((r) => r.status === 'rejected')) throw new Error('some offline files could not be removed');
 }
 
 /** Sign-out: every kept file of every user on this device goes. */

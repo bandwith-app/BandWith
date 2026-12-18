@@ -4426,6 +4426,7 @@ const dict: Dictionary = {
   "1 setlist · {size} MB": "1 Setlist · {size} MB",
   "{n} setlists · {size} MB": "{n} Setlists · {size} MB",
   "Nothing kept on this device": "Nichts auf diesem Gerät gespeichert",
+  "Some offline files could not be deleted. Try again.": "Einige Offline-Dateien konnten nicht gelöscht werden. Versuch es noch einmal.",
   "Downloading setlists ahead is paused for now. What is already on this device stays readable offline until 24 hours after its gig, or until you delete it.": "Das Vorab-Laden von Setlists ist vorerst pausiert. Was schon auf diesem Gerät ist, bleibt offline lesbar, bis 24 Stunden nach seinem Gig oder bis du es löschst.",
   "Updates to what is kept wait for Wi-Fi on this device": "Auf diesem Gerät warten Aktualisierungen des Gespeicherten auf WLAN",
   "Except 1 file it couldn’t download: {names}": "Außer 1 Datei, die nicht geladen werden konnte: {names}",

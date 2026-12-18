@@ -16,6 +16,7 @@ import { asSongChart, type SongChart } from './ireal';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { occurrenceOn } from './recurrenceSkips';
+import { sha256Hex } from './sha256';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -292,14 +293,28 @@ export const packFileList = (p: Pick<LivePack, 'personal' | 'bandCharts'> | null
   ...Object.values(p?.bandCharts ?? {}),
 ];
 
+/** FNV-1a, 32 bit, as 8 hex digits: a short, stable fingerprint. */
+const fnv = (s: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+};
+
 /**
- * The pack's copy of a song's band chart: id `chart-<song id>`, named after
- * the stored file (`<band>/chart/<uuid>-<name>` → `<name>`).
+ * The pack's copy of a song's band chart: id `chart2-<song id>-<SHA-256 of the
+ * stored file's ref, 128 bits>`, named after it (`<band>/chart/<uuid>-<name>`
+ * → `<name>`). A replaced chart is another file: its own id and path on the
+ * device, so the old copy is never reused for it (Codex delta 12-17 H13; a
+ * short fingerprint collided, round 4). `chart2-`: no id an older build gave
+ * (`chart-…` plus any file name) can spell this path (round 5).
  */
 export const bandChartFile = (songId: string, ref: string): LivePackFile => {
   const last = ref.split('/').pop() || '';
   const name = last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '').replace(/^\d{10,}-/, '');
-  return { id: `chart-${songId}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
+  return { id: `chart2-${songId}-${sha256Hex(ref).slice(0, 32)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
 };
 
 /** My files an older pack gave up on (round 7's dead links). */
@@ -312,16 +327,6 @@ export const unavailablePackFiles = (p: LivePack | null | undefined): LivePackFi
  */
 export const isPackReady = (p: LivePack | null | undefined): boolean =>
   !!p && !p.partial && p.songs.length > 0 && unavailablePackFiles(p).length === 0;
-
-/** FNV-1a, 32 bit, as 8 hex digits: a short, stable fingerprint. */
-const fnv = (s: string): string => {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-};
 
 /**
  * The pack's version: the setlist (order, sets, songs), each song's
