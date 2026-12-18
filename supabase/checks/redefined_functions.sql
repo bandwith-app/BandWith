@@ -91,7 +91,7 @@ FROM (VALUES
   ('bw_series_notify', '263', '250', 'IF v_args ? ''removed_list'' THEN'),
   ('bw_update_gig_series', '263', '250', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
-  ('bw_end_gig_series', '263', '250', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
+  ('bw_end_gig_series', '263', '250', '-- rev 12: every night of the series, whatever its date or status (a night'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,

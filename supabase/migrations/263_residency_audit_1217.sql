@@ -71,6 +71,9 @@
 --     time is shared too, in "off the lineup", end early's sheet and notice; the
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
+-- Round 12:
+--   · a night with no venue (named by its title) and one at that venue: the end time tells them apart;
+--   · end early locks every night of the series before reading its plan.
 -- Round 11:
 --   · edit all's key hashes the asked-for lineup and its parts as JSON (a role can't fake another entry);
 --   · the defaults' key keeps each field in its place (no start vs no end);
@@ -171,8 +174,9 @@ RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' 
                      || CASE WHEN e.end_time IS NOT NULL
                               AND EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                             AND o.start_time IS NOT DISTINCT FROM e.start_time
-                                            AND coalesce(btrim(o.venue_name), '') = coalesce(btrim(e.venue_name), '')
-                                            AND o.title IS NOT DISTINCT FROM e.title)
+                                            -- rev 12: named the same (a night with no venue goes by its title).
+                                            AND coalesce(nullif(btrim(o.venue_name), ''), o.title) IS NOT DISTINCT FROM coalesce(nullif(btrim(e.venue_name), ''), e.title)
+                                            AND (o.title IS NOT DISTINCT FROM e.title OR coalesce(btrim(o.venue_name), '') <> coalesce(btrim(e.venue_name), '')))
                              THEN '–' || left(e.end_time::text, 5) ELSE '' END, '') END,
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                AND o.start_time IS NOT DISTINCT FROM e.start_time)
@@ -785,19 +789,18 @@ BEGIN
   END IF;
   -- 263 (H2): never a night on or before the band's today, whatever is sent.
   v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
-  -- 263 (rev 2): the nights after it and their lineup rows are locked (by id)
+  -- 263 (rev 2): the nights and their lineup rows are locked (by id)
   -- before deciding which are settled: a payment written now is seen, or waits.
+  -- rev 12: every night of the series, whatever its date or status (a night
+  -- moved across the cut meanwhile can't slip out of the plan and back).
   PERFORM 1 FROM events e
-   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
-     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   WHERE e.series_id = s.id
    ORDER BY e.id FOR UPDATE;
   PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id
-   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
-     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   WHERE e.series_id = s.id
    ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
   PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id
-   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
-     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   WHERE e.series_id = s.id
    ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
   -- The band's own nights after it, not played, not paid, no payout (H1, H3):
   -- the same plan as the preview.

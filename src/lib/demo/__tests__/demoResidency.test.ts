@@ -116,6 +116,17 @@ describe('demo residencies (as 250)', () => {
     expect(again.plan_key).not.toBe(pre.plan_key);
   });
 
+  // Codex round 12 (#701), as 263 rev 12.
+  it('a night with no venue (named by its title) and one at that venue: the end time tells them apart', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const [a, b] = [db.events.find((e) => e.id === ids[27])!, db.events.find((e) => e.id === ids[28])!];
+    Object.assign(a, { venue_name: null, title: 'Blue Note', start_time: '21:00', end_time: '22:00', payment_status: 'paid' });
+    Object.assign(b, { event_date: a.event_date, venue_name: 'Blue Note', title: 'Blue Note', start_time: '21:00', end_time: '23:30' });
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { kept_dates: string[] };
+    expect(pre.kept_dates).toEqual([`${a.event_date} 21:00–22:00 · Blue Note`]);
+  });
+
   // Codex round 11 (#701), as 263 rev 11.
   it("end early's key keeps venue and title apart (a ':' can't move between them)", () => {
     const { db, ctx } = ctxFor('admin');

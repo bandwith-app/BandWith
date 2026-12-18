@@ -59,6 +59,9 @@
 //   R37 the asked-for lineup is hashed as JSON (a role can't fake another entry).
 //   R38 the defaults key keeps a missing start apart from a missing end.
 //   R39 end early's key keeps venue and title apart.
+// Round 12:
+//   R40 a night with no venue (named by its title) and one at that venue: the end time tells them apart.
+//   R41 end early locks every night of the series before reading its plan.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -841,6 +844,27 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   await db.query(`UPDATE events SET venue_name = 'Blue:Main', title = 'Late' WHERE id = $1`, [a]);
   const after = await key();
   ok(before && after && before !== after, `R39: Blue / Main:Late and Blue:Main / Late give different end keys (${before}, ${after})`);
+}
+
+// ── R40: a night with no venue (named by its title) vs one at that venue ────
+{
+  const V = await create(everyDay('Blue Note', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = V.event_ids;
+  await db.query(`UPDATE events SET venue_name = NULL, title = 'Blue Note', start_time = '21:00', end_time = '22:00', payment_status = 'paid' WHERE id = $1`, [a]);
+  await db.query(`UPDATE events SET event_date = $2, date = $2, venue_name = 'Blue Note', title = 'Blue Note', start_time = '21:00', end_time = '23:30' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [V.series_id, day(0)])).rows[0]?.r;
+  const both = (await one(`SELECT bw_series_labels($1, $1) l`, [[a, b]])).l;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} 21:00–22:00 · Blue Note`]) && new Set(both).size === 2,
+    `R40: the kept night is told apart by its end time (${JSON.stringify(pv?.kept_dates)}, ${JSON.stringify(both)})`);
+}
+
+// ── R41: end early locks every night of the series before reading its plan ──
+{
+  const def = (await one(`SELECT pg_get_functiondef('public.bw_end_gig_series(uuid, date, text)'::regprocedure) d`)).d;
+  const read = def.indexOf('FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;');
+  const locks = [...def.matchAll(/PERFORM 1 FROM (events e|event_members em|payout_notes pn)[\s\S]*?FOR UPDATE/g)].filter((m) => m.index < read);
+  ok(read > 0 && locks.length === 3 && locks.every((m) => !/event_date|status/.test(m[0])),
+    `R41: nights, lineup rows and notes of every night locked before the plan is read (${locks.length}, ${locks.map((m) => /event_date|status/.test(m[0])).join()})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────
