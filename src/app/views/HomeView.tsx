@@ -132,7 +132,7 @@ interface HomeViewProps {
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   onOpenQuote?: (quoteId: string) => void;
   /** Members: "My money", their own pay in this band (a gig to show first). */
-  onOpenMyMoney?: (eventId?: string) => void;
+  onOpenMyMoney?: (eventId?: string, date?: string) => void;
   /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
 }
@@ -632,7 +632,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
     onOpenHold: (id) => setHoldSheetId(id),
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
-    onPay: (id) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id) : (onReviewPayouts ?? onSelectEvent)?.(id)),
+    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
       const poll = activePolls.find((p) => p.id === pollId);
       if (poll) onOpenPoll?.(poll);

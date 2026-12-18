@@ -61,7 +61,7 @@ describe('Your turn', () => {
     expect(vote.className).not.toMatch(/bg-accent/);
 
     fireEvent.click(pay);
-    expect(h.onPay).toHaveBeenCalledWith('e1');
+    expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
     fireEvent.click(vote);
     expect(h.onVote).toHaveBeenCalledWith('poll1');
     fireEvent.click(within(list).getByRole('button', { name: 'Answer: Possible gig' }));

@@ -1607,8 +1607,8 @@ export default function AuthenticatedApp() {
     window.setTimeout(() => setFeeOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
   // "My money": the signed-in member's own pay in this band; a gig to show first.
-  const [myMoney, setMyMoney] = useState<{ eventId?: string } | null>(null);
-  const openMyMoney = useCallback((eventId?: string) => setMyMoney({ eventId }), []);
+  const [myMoney, setMyMoney] = useState<{ eventId?: string; date?: string } | null>(null);
+  const openMyMoney = useCallback((eventId?: string, date?: string) => setMyMoney({ eventId, date }), []);
 
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
@@ -5282,6 +5282,7 @@ export default function AuthenticatedApp() {
           today={todayLocal()}
           formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
           focusEventId={myMoney?.eventId ?? null}
+          focusDate={myMoney?.date ?? null}
         />
       )}
 

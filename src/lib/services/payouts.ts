@@ -192,6 +192,17 @@ export async function getMemberStatement(
   const receipts = await getPayoutReceipts(paidIds);
   if (receipts.error) return { data: [], error: receipts.error };
   const own = new Map(receipts.data.filter((r) => r.user_id === userId).map((r) => [r.event_id, r]));
+  // Final total audit #4: each fee in its gig's currency (events.currency is
+  // readable by the band); a failed read fails the statement, never mixes.
+  const eventIds = [...new Set((Array.isArray(data) ? (data as any[]) : []).map((r) => r?.event_id).filter(Boolean) as string[])];
+  const currencyOf = new Map<string, string>();
+  if (eventIds.length > 0) {
+    const cur = await supabase.from('events').select('id, currency').in('id', eventIds);
+    if (cur.error) return { data: [], error: new Error(cur.error.message) };
+    for (const e of (cur.data ?? []) as { id: string; currency: string | null }[]) {
+      if (e?.id && /^[A-Za-z]{3}$/.test(String(e.currency || ''))) currencyOf.set(e.id, String(e.currency).toUpperCase());
+    }
+  }
   const rows: StatementRow[] = (Array.isArray(data) ? data : []).map((r: any) => ({
     eventId: r.event_id,
     title: r.title || '',
@@ -205,6 +216,7 @@ export async function getMemberStatement(
     // Before 221 there are no receipts: left out, the payout reads as paid.
     ...(receipts.supported ? { receivedAt: r.paid_at ? own.get(r.event_id)?.received_at ?? null : null } : {}),
     ...(r.paid_at && own.get(r.event_id)?.by_admin ? { closedByAdmin: true } : {}),
+    ...(currencyOf.has(r.event_id) ? { currency: currencyOf.get(r.event_id) } : {}),
   }));
   return { data: rows, error: null };
 }
