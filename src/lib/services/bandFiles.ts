@@ -73,13 +73,15 @@ export async function listBandFiles(bandId: string, userId?: string | null): Pro
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .eq('band_id', bandId)
     .order('created_at', { ascending: false });
-  if (!error) {
-    const files = (data as BandFile[] | null) ?? [];
+  // Re-review 8: only a list is an answer. An empty-body 502 has message
+  // '', an empty 404 no data and no error: both are errors, never cached.
+  if (!error && Array.isArray(data)) {
+    const files = data as BandFile[];
     if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
-  return { files: kept ?? [], cached: !!kept, error: error.message ?? 'error' };
+  return { files: kept ?? [], cached: !!kept, error: error?.message || 'error' };
 }
 
 /** Admin: put the file in the band's folder, then its row. A failed row takes the file back out. */

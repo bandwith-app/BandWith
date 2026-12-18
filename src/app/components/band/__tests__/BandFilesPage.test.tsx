@@ -115,6 +115,22 @@ describe('Band files (D-20)', () => {
     expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
   });
 
+  it('a re-read whose error has no words still keeps the files just added', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.outcome = { 'B.pdf': 'unconfirmed' };
+    svc.cachedError = '';
+    svc.files = [];
+    const a = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    const b = new File(['%PDF'], 'B.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [a, b] } });
+    expect(await screen.findByText('We couldn’t confirm B.pdf was added. Check the list before adding it again.')).toBeTruthy();
+    await waitFor(() => expect(svc.lists).toBeGreaterThan(1));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);

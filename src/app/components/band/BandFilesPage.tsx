@@ -106,7 +106,7 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
       // Only a list the server answered replaces the one on screen; the
       // cached one is older than the files just added.
       const r = await listBandFiles(bandId, userId);
-      if (!r.error) {
+      if (r.error === null) {
         setFiles(r.files);
         setCached(false);
       }

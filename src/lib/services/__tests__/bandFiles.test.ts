@@ -10,6 +10,8 @@ const db = vi.hoisted(() => ({
   // connection has none and status 0 (it may have saved).
   insertError: null as null | { message: string; code?: string },
   listError: null as null | { message: string },
+  // Re-review 8 (12-17): what an empty-body error answers (502: message ''; 404: no data, no error).
+  listResult: null as null | { data: unknown; error: null | { message: string } },
   removed: [] as string[][],
   uploaded: [] as string[],
   // H6 (Codex 12-17): the order of the delete's steps, and storage failing.
@@ -34,7 +36,7 @@ vi.mock('../../supabase', () => {
       select: () => c,
       eq: () => c,
       limit: () => Promise.resolve(db.refLookup),
-      order: () => Promise.resolve(db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null }),
+      order: () => Promise.resolve(db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null }),
       insert: () => c,
       delete: () => {
         db.steps.push('row');
@@ -77,7 +79,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 
 beforeEach(() => {
   Object.assign(db, {
-    insertError: null, listError: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
+    insertError: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
     refLookup: { data: [], error: null }, objects: [], listCalls: 0,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
@@ -241,5 +243,29 @@ describe('band files service (D-20)', () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
     expect((await uploadBandFile('b1', file, 'u1')).unconfirmed).toBeFalsy();
+  });
+
+  // Codex re-review 8 (12-17): an empty-body error is still an error, and
+  // the cached list answers (never cached over).
+  it('list: a 502 with an empty body is an error with a message, and the cached list answers', async () => {
+    expect((await listBandFiles('b1', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    db.listResult = { data: null, error: { message: '' } };
+    const r = await listBandFiles('b1', 'u1');
+    expect(r.error).toBeTruthy();
+    expect(r.cached).toBe(true);
+    expect(r.files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
+
+  it('list: a 404 with an empty body (no data, no error) is an error too, and keeps the cache', async () => {
+    expect((await listBandFiles('b1', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    db.listResult = { data: null, error: null };
+    const r = await listBandFiles('b1', 'u1');
+    expect(r.error).toBeTruthy();
+    expect(r.files.map((f) => f.name)).toEqual(['W-9.pdf']);
+    await new Promise((r) => setTimeout(r, 20));
+    db.listResult = { data: null, error: { message: '' } };
+    expect((await listBandFiles('b1', 'u1')).files.map((f) => f.name)).toEqual(['W-9.pdf']);
   });
 });
