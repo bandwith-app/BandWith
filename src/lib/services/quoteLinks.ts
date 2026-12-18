@@ -997,6 +997,62 @@ export const recipientChangedAt = (activity: QuoteActivity[]): string | null =>
 export const awaitingNewRecipient = (link: Pick<QuoteLinkRow, 'status'> | null | undefined, activity: QuoteActivity[]) =>
   !!link && link.status === 'draft' && activity.some((a) => a.kind === 'link_rotated' && a.body === 'recipient_changed');
 
+/** The date and times of a quote's gig (re-audit #1, final audit 12-18). */
+export interface QuoteGigSchedule {
+  date: string | null;
+  start: string | null;
+  end: string | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The quote's gig, as the database picks it (168's bw_quote_gig_id: the
+ * converted event first, else the oldest with this quote), with its date and
+ * times (246: event_date or the older date, start_time or time). Null with
+ * no gig, or when it can't be read (the quote's own schedule is used; 266
+ * still answers "stale" to a page behind the gig).
+ */
+export async function getQuoteGigSchedule(
+  quote: Partial<Pick<Quote, 'id' | 'convertedToEventId'>>,
+  bandId: string,
+): Promise<QuoteGigSchedule | null> {
+  const id = String(quote.id || '');
+  const conv = quote.convertedToEventId && UUID_RE.test(quote.convertedToEventId) ? quote.convertedToEventId : null;
+  if (!UUID_RE.test(id) || !UUID_RE.test(bandId)) return null;
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id, event_date, date, start_time, time, end_time, created_at')
+      .eq('band_id', bandId)
+      .or(conv ? `quote_id.eq.${id},id.eq.${conv}` : `quote_id.eq.${id}`);
+    if (error || !Array.isArray(data) || !data.length) return null;
+    type Row = { id: string; event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null; created_at?: string | null };
+    const rows = [...(data as Row[])].sort((a, b) =>
+      Number(b.id === conv) - Number(a.id === conv) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+    const e = rows[0];
+    return { date: e.event_date || e.date || null, start: e.start_time || e.time || null, end: e.end_time || null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Re-audit #1 (final audit 12-18): the quote as its client's page and PDF must
+ * show it once it has a gig: the gig's date and times (a gig moved on its own
+ * in Event Detail leaves the quote's behind, and 266 answers "stale" to a
+ * page that isn't the gig's). As 266 reads it, only what the quote has
+ * counts: a quote with no start time got a gig at 8 PM by default.
+ */
+export function withGigSchedule<T extends Partial<Quote>>(quote: T, gig: QuoteGigSchedule | null): T {
+  if (!gig) return quote;
+  const date = quote.eventDate ? gig.date || quote.eventDate : quote.eventDate;
+  const start = quote.eventTimeStart ? (gig.start ? gig.start.slice(0, 5) : quote.eventTimeStart) : quote.eventTimeStart;
+  const end = quote.eventTimeEnd ? (gig.end ? gig.end.slice(0, 5) : quote.eventTimeEnd) : quote.eventTimeEnd;
+  if (date === quote.eventDate && start === quote.eventTimeStart && end === quote.eventTimeEnd) return quote;
+  return { ...quote, eventDate: date, eventTimeStart: start, eventTimeEnd: end };
+}
+
 /**
  * A sent quote was edited: publish the new version on the client's page,
  * with its PDF, in the language the client already got. Returns the new
@@ -1005,10 +1061,11 @@ export const awaitingNewRecipient = (link: Pick<QuoteLinkRow, 'status'> | null |
  * quote waits to be sent to the new one.
  */
 export async function republishClientQuote(
-  quote: Quote,
+  quoteIn: Quote,
   bandId: string,
   bandName: string,
 ): Promise<Result<number> & { newRecipient?: boolean; previous?: number }> {
+  let quote = quoteIn;
   const state = await getQuoteLinkState(quote.id);
   if (state.error) return { data: null, error: state.error };
   const link = state.data?.link;
@@ -1024,7 +1081,9 @@ export async function republishClientQuote(
       import('@/lib/services/pricing'),
       import('@/lib/services/quotePdf'),
     ]);
-    const settings = await getBandPricing(bandId);
+    // Re-audit #1: the page and the PDF show the gig's date and times.
+    const [settings, gig] = await Promise.all([getBandPricing(bandId), getQuoteGigSchedule(quote, bandId)]);
+    quote = withGigSchedule(quote, gig);
     // The client's language (the snapshot below), maybe not the app's.
     await loadLocale(link.lang);
     let pdfUrl: string | null = null;

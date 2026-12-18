@@ -9,7 +9,9 @@
 --         before the page was published again; a yes given meanwhile (or after
 --         that publish failed) was recorded on Friday's page while the band's
 --         notice said Saturday. The client reads "The quote was just updated"
---         and accepts the new version.
+--         and accepts the new version. Re-audit #1: once the quote has a
+--         gig, the gig's date and times (a gig moved on its own in Event
+--         Detail); the app publishes them, so the page catches up.
 --
 -- Function body only: same signature, grants and every line of 264's body
 -- (its markers stay true). No table, policy, grant or row changed. On
@@ -113,16 +115,24 @@ BEGIN
     -- quote's. A quote moved to another day or time is saved before its event
     -- and its page; while the new version is not out (or failed to go out),
     -- the old page is behind: "stale", nothing written, as for its money.
-    -- Compared with the quote (every edit saves it first, and sharing again
-    -- publishes it), not the gig: a gig moved on its own keeps the quote's
-    -- date, and the page could never catch up. A page with no date for a
-    -- dated quote (earlier builds) is behind too.
+    -- A page with no date for a dated quote (earlier builds) is behind too.
+    -- Re-audit #1: and the gig's, once the quote has one (as 246's notice
+    -- reads it): a gig moved on its own in Event Detail leaves the quote's
+    -- date behind, so the page is compared with the gig's date and times;
+    -- publishing again carries them (the app reads the gig's schedule). Only
+    -- what the quote has counts: a quote with no start time gets a gig at
+    -- 8 PM by default, which its page never showed.
     IF EXISTS (
-         SELECT 1 FROM public.quotes q
+         SELECT 1
+           FROM public.quotes q
+           LEFT JOIN public.events e ON e.id = public.bw_quote_gig_id(q.id)
           WHERE q.id = v_link.quote_id
-            AND (nullif(btrim(v_link.snapshot ->> 'date'), '') IS DISTINCT FROM to_char(q.event_date, 'YYYY-MM-DD')
-              OR left(nullif(btrim(v_link.snapshot ->> 'start'), ''), 5) IS DISTINCT FROM to_char(q.event_time_start, 'HH24:MI')
-              OR left(nullif(btrim(v_link.snapshot ->> 'end'), ''), 5) IS DISTINCT FROM to_char(q.event_time_end, 'HH24:MI'))) THEN
+            AND (nullif(btrim(v_link.snapshot ->> 'date'), '')
+                   IS DISTINCT FROM to_char(CASE WHEN q.event_date IS NOT NULL THEN coalesce(e.event_date, e.date, q.event_date) END, 'YYYY-MM-DD')
+              OR left(nullif(btrim(v_link.snapshot ->> 'start'), ''), 5)
+                   IS DISTINCT FROM to_char(CASE WHEN q.event_time_start IS NOT NULL THEN coalesce(e.start_time, e."time", q.event_time_start) END, 'HH24:MI')
+              OR left(nullif(btrim(v_link.snapshot ->> 'end'), ''), 5)
+                   IS DISTINCT FROM to_char(CASE WHEN q.event_time_end IS NOT NULL THEN coalesce(e.end_time, q.event_time_end) END, 'HH24:MI'))) THEN
       RETURN v_view || jsonb_build_object('stale', true);
     END IF;
 

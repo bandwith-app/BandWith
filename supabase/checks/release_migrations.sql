@@ -112,8 +112,8 @@
 -- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
 -- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog;
 -- r3: 256's bw_decide_join_request re-created, the delete trigger on band_invitations, the deposit's scale),
--- 266 (final audit 12-18 #1: 264's respond with the page's date and times checked against the quote;
--- a line of both respond functions),
+-- 266 (final audit 12-18 #1: 264's respond with the page's date and times checked against the quote,
+-- and re-audit #1 against its gig once it has one; a line of both respond functions),
 -- 267 (Codex final audit 12-18, songs #8: a details suggestion handled without writing the notes;
 -- a line of the review RPC it re-creates from 197),
 -- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
@@ -816,8 +816,8 @@ FROM (VALUES
 ,
   -- 266 (final audit 12-18 #1): the respond's date check (markers above).
   ('266', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'final audit #1') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'to_char(q.event_date, ''YYYY-MM-DD'')') > 0),
-          'bw_quote_link_respond: a page for another date, start or end time than the quote answers stale'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'coalesce(e.event_date, e.date, q.event_date)') > 0),
+          'bw_quote_link_respond: a page for another date, start or end time than the quote (its gig''s, once it has one) answers stale'),
   -- 267 (Codex final audit 12-18, songs #8): the review handles a details suggestion without writing the notes.
   ('267', EXISTS (SELECT 1 FROM body WHERE n = 'bw_review_song_suggestion' AND strpos(src, 'IF p_applied = ''{}''::jsonb THEN') > 0),
           'bw_review_song_suggestion handles p_applied ''{}'' without writing the notes'),

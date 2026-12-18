@@ -62,6 +62,9 @@ import {
   type QuoteContact,
   markQuoteLinkSent,
   publishQuoteLink,
+  getQuoteGigSchedule,
+  withGigSchedule,
+  type QuoteGigSchedule,
   quoteLinkUrl,
   rotateQuoteLink,
   sendQuoteEmail,
@@ -119,10 +122,16 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // don't stop its PDF or link. Codex r10 #8: the options stay with it (the
   // PDF names the chosen one's lineup and instruments); every check and the
   // client page read them only with the summary on.
-  const quote = useMemo(
+  const baseQuote = useMemo(
     () => (String(quoteIn.status || '').toUpperCase() === 'ACCEPTED' ? { ...quoteIn, includeProposalSummary: false } : quoteIn),
     [quoteIn],
   );
+  // Re-audit #1 (final audit 12-18): once the quote has a gig, its page, PDF and
+  // message show the gig's date and times (a gig moved on its own in Event
+  // Detail; 266 answers "stale" to a page behind it). Read with the pricing,
+  // before the PDF is made and before anything can be sent.
+  const [gig, setGig] = useState<QuoteGigSchedule | null>(null);
+  const quote = useMemo(() => withGigSchedule(baseQuote, gig), [baseQuote, gig]);
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [pdfResult, setPdfResult] = useState<QuotePdfGenerationResult | null>(null);
   const [activePageIndex, setActivePageIndex] = useState(0);
@@ -143,9 +152,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const sym = currencySymbol(quote.currency || 'EUR');
   const quoteRef = useRef(quote);
   quoteRef.current = quote;
+  const baseQuoteRef = useRef(baseQuote);
+  baseQuoteRef.current = baseQuote;
+  // The quote as given (the gig is read again with every PDF, below).
   const quoteKey = useMemo(() => {
-    try { return JSON.stringify(quote); } catch { return String(quote.id || ''); }
-  }, [quote]);
+    try { return JSON.stringify(baseQuote); } catch { return String(baseQuote.id || ''); }
+  }, [baseQuote]);
   const canUpload = isUuid(bandId);
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
@@ -199,10 +211,13 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setGenerateError(false);
     try {
       let loadedSettings = DEFAULT_BAND_PRICING;
+      let loadedGig: QuoteGigSchedule | null = null;
       if (bandId) {
-        loadedSettings = await getBandPricing(bandId);
+        [loadedSettings, loadedGig] = await Promise.all([getBandPricing(bandId), getQuoteGigSchedule(baseQuoteRef.current, bandId)]);
       }
       if (!alive.current) return;
+      setGig(loadedGig);
+      quoteRef.current = withGigSchedule(baseQuoteRef.current, loadedGig);
       setSettings(loadedSettings);
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.

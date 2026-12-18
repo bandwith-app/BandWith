@@ -381,6 +381,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 266 (final audit #1): 264's respond with the page's date and times checked against the quote.
     expect(markers.some((k) => k.m === '266' && k.fn === 'bw_quote_link_respond')).toBe(true);
     expect(checkSql).toMatch(/\('266', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'final audit #1'\) > 0\)/);
+    // Re-audit #1: and the gig's date and times once the quote has a gig.
+    expect(checkSql).toMatch(/strpos\(src, 'coalesce\(e\.event_date, e\.date, q\.event_date\)'\) > 0/);
     expect(checklist).toMatch(/\*\*264 → 266\*\*, \*\*hard\*\*/);
   });
 

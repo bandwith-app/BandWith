@@ -108,7 +108,7 @@ CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, event_type text, payment_status varchar,
   deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now());
+  updated_at timestamptz DEFAULT now(), event_date date, date date, start_time time, "time" time, end_time time);
 -- 002's update_updated_at on events (live).
 CREATE FUNCTION public.test_events_touch() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN NEW.updated_at := now(); RETURN NEW; END $t$;
 CREATE TRIGGER update_events_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.test_events_touch();
@@ -984,6 +984,47 @@ async function sentQuote({ choosable = true } = {}) {
     ok(same.ok && sameOne.ok, `10 (#1): the page as the quote is accepted, an option or one offer (${same.label}, ${sameOne.label})`);
     const undated = await dated({ choosable: true, move: `event_date = NULL, event_time_start = NULL, event_time_end = NULL` });
     ok(undated.stale && !undated.kept, `10 (#1): a dated page for a quote without a date is behind too (${undated.label})`);
+
+    // Re-audit #1: the quote's gig moved on its own in Event Detail (the quote keeps Friday).
+    // The page for Friday is behind; published again with the gig's date and times
+    // (as the app does), it is accepted: the answer never stays stuck.
+    const gigCase = async ({ quote = `event_date = '2027-01-15', event_time_start = '20:00', event_time_end = '23:30'`,
+      gig, page, republish = null, choosable = false }) => {
+      const h = await held({ src: true });
+      await db.exec(`UPDATE quotes SET ${quote} WHERE id = '${h.Q}'`);
+      await db.exec(`UPDATE events SET ${gig} WHERE id = '${h.E}'`);
+      let sn = h.snap;
+      if (!choosable) {
+        sn = JSON.parse(snapOf(false));
+        delete sn.options;
+        sn.vatRate = 10;
+      }
+      Object.assign(sn, page);
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      if (republish) {
+        Object.assign(sn, republish);
+        await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      }
+      const l = await link(h.Q);
+      const r = await accept(l.token, l.version, choosable ? 'opt-2' : null);
+      const v = r.r?.rows[0]?.v;
+      const kept = (await quoteRow(h.Q)).status === 'accepted' || (await link(h.Q)).status === 'accepted' || (await accepted(h.Q)) > 0;
+      return { stale: v?.stale === true, ok: v?.status === 'accepted', kept, label: r.e || (v?.stale ? 'stale' : v?.status) };
+    };
+    const FRI = { date: '2027-01-15', start: '20:00', end: '23:30' };
+    const SAT = { date: '2027-01-16', start: '21:00', end: '23:30' };
+    const moved = await gigCase({ gig: `event_date = '2027-01-16', start_time = '21:00', end_time = '23:30'`, page: FRI });
+    const movedOpt = await gigCase({ gig: `event_date = '2027-01-16', start_time = '20:00', end_time = '23:30'`, page: FRI, choosable: true });
+    ok(moved.stale && !moved.kept && movedOpt.stale && !movedOpt.kept,
+      `10 re-audit #1: the gig moved to Saturday, the page still Friday: "stale", nothing kept (${moved.label}, ${movedOpt.label})`);
+    const caught = await gigCase({ gig: `event_date = '2027-01-16', start_time = '21:00', end_time = '23:30'`, page: FRI, republish: SAT });
+    ok(caught.ok, `10 re-audit #1: published again with the gig's date and times, it is accepted (${caught.label})`);
+    const asQuote = await gigCase({ gig: `event_date = '2027-01-15', start_time = '20:00', end_time = '23:30'`, page: FRI });
+    ok(asQuote.ok, `10 re-audit #1: the gig as the quote: accepted (${asQuote.label})`);
+    // A quote with no start or end: its gig got 8 PM by default; the page never showed a time.
+    const noTime = await gigCase({ quote: `event_date = '2027-01-15', event_time_start = NULL, event_time_end = NULL`,
+      gig: `event_date = '2027-01-15', start_time = '20:00'`, page: { date: '2027-01-15', start: null, end: null } });
+    ok(noTime.ok, `10 re-audit #1: a quote without times, its gig at 8 PM by default: accepted (${noTime.label})`);
   }
 }
 
