@@ -112,6 +112,18 @@ describe('demo residencies (as 250)', () => {
     expect(pre.kept_dates).toEqual([`${a.event_date} 21:00 · Blue Note · Side Stage`]);
   });
 
+  it('same date, start, venue and title: the end time names the kept night', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const [a, b] = [db.events.find((e) => e.id === ids[27])!, db.events.find((e) => e.id === ids[28])!];
+    Object.assign(b, { event_date: a.event_date, end_time: '22:00', payment_status: 'paid' });
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { kept_dates: string[]; plan_key: string };
+    expect(pre.kept_dates).toEqual([`${a.event_date} 21:00–22:00 · Blue Note · Blue Note`]);
+    b.end_time = '23:00';
+    const again = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { plan_key: string };
+    expect(again.plan_key).not.toBe(pre.plan_key);
+  });
+
   it('an extension confirms the first night it showed', () => {
     const { db, ctx } = ctxFor('admin');
     const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };

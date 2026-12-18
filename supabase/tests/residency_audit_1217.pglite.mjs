@@ -46,6 +46,8 @@
 //   R27 same date, time and venue: the title tells them apart.
 //   R28 an extension confirms the first night it showed; another one is refused.
 //   R29 edit all's key covers what changes on each night: a payout undone since the count refuses it.
+// Round 9:
+//   R30 same date, start, venue and title: the end time tells them apart (label and end early's plan).
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -684,6 +686,20 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [Y.series_id, { ...change, plan_key: pv?.plan_key }, TODAY]);
   const leo = await count(`SELECT count(*) n FROM event_members WHERE event_id = $1 AND user_id = $2`, [a, LEO]);
   ok(/residency_plan_changed/.test(r.error ?? '') && leo === 1, `R29: refused, Leo stays on that night (${r.error ?? 'saved'}, ${leo})`);
+}
+
+// ── R30: same date, start, venue and title: the end time ────────────────────
+{
+  const Q = await create(everyDay('R30 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = Q.event_ids;
+  await db.query(`UPDATE events SET event_date = $2, date = $2, end_time = '22:00', payment_status = 'paid' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [Q.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} 21:00–22:00 · Blue Note · R30 residency`]),
+    `R30: the kept night is named with its end time (${JSON.stringify(pv?.kept_dates)})`);
+  await db.query(`UPDATE events SET end_time = '23:00' WHERE id = $1`, [b]);
+  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [Q.series_id, day(0), pv?.plan_key ?? '']);
+  ok(/residency_plan_changed/.test(r.error ?? ''), `R30: its end time changed meanwhile: the sheet asks again (${r.error ?? 'ran'})`);
+  void a;
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

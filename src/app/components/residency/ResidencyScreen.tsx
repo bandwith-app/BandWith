@@ -529,10 +529,11 @@ const EndSheet: React.FC<{
   const after = plan?.cancelled ?? 0;
   // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').
   const kept = (plan?.kept_dates ?? [])
-    // 'YYYY-MM-DD[ HH:MM][ · Venue]' (263 bw_series_labels): time and venue only when another night shares them.
+    // 'YYYY-MM-DD[ HH:MM[–HH:MM]][ · Venue[ · Title]]' (263 bw_series_labels): each part only when another night shares the rest.
     .map((d) => {
       const [first, ...venue] = d.slice(11).split(' · ');
-      const clock = /^\d\d:\d\d$/.test(first) ? clockLabel(first) : first || null;
+      const hours = /^(\d\d:\d\d)(?:–(\d\d:\d\d))?$/.exec(first);
+      const clock = hours ? [clockLabel(hours[1]), hours[2] ? clockLabel(hours[2]) : null].filter(Boolean).join(' – ') : first || null;
       return [[dateName(day(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }), clock].filter(Boolean).join(' '), ...venue].join(' · ');
     })
     .join(', ');

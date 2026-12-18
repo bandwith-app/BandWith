@@ -62,8 +62,10 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
       .filter(settled)
       .map((e) => {
         const same = after.filter((o) => o.id !== e.id && o.event_date === e.event_date);
-        const time = same.length && e.start_time ? String(e.start_time).slice(0, 5) : null;
         const sameTime = same.filter((o) => (o.start_time ?? null) === (e.start_time ?? null));
+        // Round 9: same venue and title too: its end time.
+        const twin = sameTime.some((o) => String(o.venue_name || '').trim() === String(e.venue_name || '').trim() && (o.title ?? null) === (e.title ?? null));
+        const time = same.length && e.start_time ? `${String(e.start_time).slice(0, 5)}${twin && e.end_time ? `–${String(e.end_time).slice(0, 5)}` : ''}` : null;
         const venue = sameTime.length ? String(e.venue_name || e.title || '') || null : null;
         // Round 7: same venue too: its title.
         const title = e.venue_name && sameTime.some((o) => String(o.venue_name || '').trim() === String(e.venue_name).trim()) ? String(e.title || '') || null : null;
@@ -71,7 +73,7 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
       })
       .sort(),
     // 263 (round 4, 5, 6): each night after the cut, its date, time, venue, title and decision.
-    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${e.venue_name ?? ''}:${e.title ?? ''}:${!settled(e)}`).sort().join(',')}`,
+    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${e.end_time ?? ''}:${e.venue_name ?? ''}:${e.title ?? ''}:${!settled(e)}`).sort().join(',')}`,
   };
 }
 

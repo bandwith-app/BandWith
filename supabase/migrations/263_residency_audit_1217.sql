@@ -71,6 +71,8 @@
 --     time is shared too, in "off the lineup", end early's sheet and notice; the
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
+-- Round 9:
+--   · same date, start, venue and title: the end time names the night, and is in end early's plan;
 -- Round 8:
 --   · the editor's defaults and their key come from one snapshot (bw_gig_series_defaults);
 --   · same date, time and venue: the title names the night too;
@@ -148,12 +150,18 @@ $f$;
 -- 263 (rev 7, 8): nights as notices and sheets name them: 'YYYY-MM-DD', plus
 -- its time when another night of p_context shares the date, plus its venue (or
 -- title) when one also shares the time, plus its title when one shares the
--- venue too.
+-- venue too; rev 9: its end time ('HH:MM–HH:MM') when one shares the title too.
 CREATE OR REPLACE FUNCTION public.bw_series_labels(p_ids uuid[], p_context uuid[])
 RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT coalesce(array_agg(e.event_date::text || coalesce(' ' || nullif(concat_ws(' · ',
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date)
-                THEN left(e.start_time::text, 5) END,
+                THEN left(e.start_time::text, 5)
+                     || CASE WHEN e.end_time IS NOT NULL
+                              AND EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
+                                            AND o.start_time IS NOT DISTINCT FROM e.start_time
+                                            AND coalesce(btrim(o.venue_name), '') = coalesce(btrim(e.venue_name), '')
+                                            AND o.title IS NOT DISTINCT FROM e.title)
+                             THEN '–' || left(e.end_time::text, 5) ELSE '' END END,
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                AND o.start_time IS NOT DISTINCT FROM e.start_time)
                 THEN coalesce(nullif(btrim(e.venue_name), ''), e.title) END,
@@ -212,8 +220,9 @@ $f$;
 -- unpaid meanwhile gives another key).
 CREATE OR REPLACE FUNCTION public.bw_series_end_plan_key(p_series uuid, p_band uuid, p_cut date)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  -- rev 5, 7: with each night's start time, venue and title (as the sheet names them).
+  -- rev 5, 7, 9: with each night's start and end time, venue and title (as the sheet names them).
   SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || coalesce(e.start_time::text, '')
+                                                       || ':' || coalesce(e.end_time::text, '')
                                                        || ':' || coalesce(e.venue_name, '') || ':' || coalesce(e.title, '')
                                                        || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
     FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id;
