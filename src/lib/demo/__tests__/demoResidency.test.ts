@@ -50,7 +50,8 @@ describe('demo residencies (as 250)', () => {
     expect(a.out).toBe(1);
     expect(db.event_members.find((r) => r.event_id === ids[4] && r.user_id === 'me')!.status).toBe('declined');
 
-    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancelled: number };
+    const plan = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancel_ids: string[] };
+    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26', p_cancel_ids: plan.cancel_ids }, ctx).data as { cancelled: number };
     expect(end.cancelled).toBe(9);
     const ext = demoResidencyRpc('bw_extend_gig_series', { p_series_id: sid, p_count: 4 }, ctx).data as { nights: number; event_ids: string[] };
     expect(ext.nights).toBe(4);
@@ -65,9 +66,12 @@ describe('demo residencies (as 250)', () => {
     const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
     const paid = db.events.find((e) => e.id === ids[27])!;
     paid.payment_status = 'paid';
-    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data;
-    expect(pre).toEqual({ cancelled: 8, kept_dates: [paid.event_date] });
-    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancelled: number };
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancelled: number; kept_dates: string[]; cancel_ids: string[] };
+    expect(pre).toMatchObject({ cancelled: 8, kept_dates: [paid.event_date] });
+    // Round 3: a plan that changed meanwhile cancels nothing.
+    expect(demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26', p_cancel_ids: pre.cancel_ids.slice(1) }, ctx).error?.message).toBe('residency_plan_changed');
+    expect(db.events.filter((e) => e.status === 'cancelled')).toHaveLength(0);
+    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26', p_cancel_ids: pre.cancel_ids }, ctx).data as { cancelled: number };
     expect(end.cancelled).toBe(8);
     expect(paid.status).toBe('confirmed');
     expect(db.gig_series.find((x) => x.id === sid)!.end_date).toBe(paid.event_date);

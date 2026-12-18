@@ -338,6 +338,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 263 (Codex delta 12-17): a line of each residency function it re-creates or adds, and its trigger.
     for (const fn of ['bw_series_notify', 'bw_update_gig_series', 'bw_answer_gig_series', 'bw_answer_gig_series_invite', 'bw_series_answer', 'bw_end_gig_series', 'bw_end_gig_series_preview', 'bw_extend_gig_series', 'bw_trg_event_series_band']) expect(markers.some((k) => k.m === '263' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_series_band' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    // 263 round 3: end early takes the confirmed nights; its two-argument signature is gone.
+    expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, uuid\[\]\)'\) IS NOT NULL/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

@@ -196,12 +196,16 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       const last = String(args.p_last_night || '');
       if (!last) return refuse('residency_until');
       const { cancel, kept } = endPlan(ctx, s, last);
-      if (name === 'bw_end_gig_series_preview') return { handled: true, data: { cancelled: cancel.length, kept_dates: kept }, error: null };
+      const ids = cancel.map((e) => String(e.id));
+      if (name === 'bw_end_gig_series_preview') return { handled: true, data: { cancelled: cancel.length, kept_dates: kept, cancel_ids: ids }, error: null };
+      // 263 (round 3): only the nights confirmed, or nothing.
+      const confirmed = (Array.isArray(args.p_cancel_ids) ? args.p_cancel_ids : null) as string[] | null;
+      if (!confirmed || confirmed.length !== ids.length || ids.some((id) => !confirmed.includes(id))) return refuse('residency_plan_changed', '40001');
       cancel.forEach((e) => { e.status = 'cancelled'; });
       s.status = 'ended';
-      // The latest night still on (a paid one after the cut stays on).
-      const end = [last, ...kept].sort().pop() as string;
-      s.end_date = !s.end_date || s.end_date > end ? end : s.end_date;
+      // The latest night still on (a kept one after the cut, a night moved later).
+      const on = ctx.table('events').filter((e) => e.series_id === s.id && e.band_id === s.band_id && live(e)).map((e) => String(e.event_date));
+      s.end_date = [last, ...on].sort().pop() as string;
       ctx.persist();
       return { handled: true, data: { cancelled: cancel.length, kept_dates: kept }, error: null };
     }

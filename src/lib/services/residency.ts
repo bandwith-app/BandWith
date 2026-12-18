@@ -182,10 +182,11 @@ export async function answerResidencyInvite(
   return { data: data as { nights: number; in: number; out: number }, error: null };
 }
 
-/** What end early does: the nights cancelled, and the dates after the last night kept because they are already paid (263). */
+/** What end early does (263): the nights cancelled (their ids go back with the confirmation), and the dates after the last night that stay on. */
 export interface ResidencyEndPlan {
   cancelled: number;
   kept_dates: string[];
+  cancel_ids: string[];
 }
 
 /** End early, as the server would do it now (263's bw_end_gig_series_preview): the sheet's count. */
@@ -193,12 +194,19 @@ export async function previewEndResidency(seriesId: string, lastNight: string): 
   const { data, error } = await supabase.rpc('bw_end_gig_series_preview', { p_series_id: seriesId, p_last_night: lastNight });
   if (error) return fail(error);
   const d = (data || {}) as Partial<ResidencyEndPlan>;
-  return { data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String) }, error: null };
+  return {
+    data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String), cancel_ids: (d.cancel_ids ?? []).map(String) },
+    error: null,
+  };
 }
 
-/** End early: the nights after lastNight are cancelled, the ones up to it kept (and any already paid). */
-export async function endResidency(seriesId: string, lastNight: string): Promise<Result<{ cancelled: number }>> {
-  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight });
+/**
+ * End early: the nights the admin confirmed (the preview's cancel_ids) are
+ * cancelled, and only if the plan is unchanged (`residency_plan_changed`
+ * otherwise: nothing changes, the sheet counts again).
+ */
+export async function endResidency(seriesId: string, lastNight: string, cancelIds: string[]): Promise<Result<{ cancelled: number }>> {
+  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_cancel_ids: cancelIds });
   if (error) return fail(error);
   return { data: data as { cancelled: number }, error: null };
 }

@@ -89,9 +89,9 @@ FROM (VALUES
   -- 263 re-creates 250's residency RPCs and notice helper (250 → 263, hard): settled and past
   -- nights, the band's own nights, former members, and the whole-series answer through 263's body.
   ('bw_series_notify', '263', '250', 'left(public.bw_series_text_263(p_title_key, v_lang, v_args), 250),'),
-  ('bw_update_gig_series', '263', '250', 'PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id'),
+  ('bw_update_gig_series', '263', '250', 'PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
-  ('bw_end_gig_series', '263', '250', 'CASE WHEN cardinality(v_kept) > 0 THEN ''end.body_kept'' ELSE ''end.body'' END,'),
+  ('bw_end_gig_series', '263', '250', 'IF p_cancel_ids IS NULL OR NOT (v_ids @> p_cancel_ids AND p_cancel_ids @> v_ids) THEN'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,

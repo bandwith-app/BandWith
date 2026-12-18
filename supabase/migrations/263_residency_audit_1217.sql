@@ -41,6 +41,16 @@
 --   · an invite's answer tells the admins about that invite's nights only,
 --     and an invite with no night left to answer is refused (no false
 --     success, no "in for 0 of 0").
+-- Round 3:
+--   · payout notes are locked with the lineup rows (a flag on an existing
+--     note takes no lock on its lineup row);
+--   · end early takes the nights the admin confirmed (the preview's
+--     cancel_ids) and cancels them only if the plan is unchanged
+--     (residency_plan_changed otherwise); its two-argument version is
+--     dropped; the series ends on its latest night still on;
+--   · the end notice says which nights stay on, never that they're paid
+--     (the venue's payment is for admins only);
+--   · "off the lineup" names the nights, and the ones a musician still plays.
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -116,27 +126,39 @@ RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
 DECLARE
   d constant jsonb := $j${
   "en": {
-    "end.body_kept": "The {n} nights after {when} are cancelled. Still on, as they're already paid: {dates}.",
+    "end.body_kept": "The {n} nights after {when} are cancelled. These nights stay on: {dates}.",
+    "off.body_range": "You're off the lineup for {n} upcoming nights, {from} – {to}.",
+    "off.body_range_kept": "You're off the lineup for {n} upcoming nights, {from} – {to}. You still play {dates}.",
     "answer.invite_all": "{name} is in for all {n} nights of {title} in the invite, {from} – {to}."
   },
   "it": {
-    "end.body_kept": "Le {n} serate dopo {when} sono annullate. Restano confermate, perché già pagate: {dates}.",
+    "end.body_kept": "Le {n} serate dopo {when} sono annullate. Restano confermate: {dates}.",
+    "off.body_range": "Non sei più nella formazione di {n} prossime serate, {from} – {to}.",
+    "off.body_range_kept": "Non sei più nella formazione di {n} prossime serate, {from} – {to}. Suoni ancora {dates}.",
     "answer.invite_all": "{name} c'è a tutte le {n} serate di {title} dell'invito, {from} – {to}."
   },
   "es": {
-    "end.body_kept": "Las {n} noches después de {when} quedan canceladas. Siguen en pie, porque ya están pagadas: {dates}.",
+    "end.body_kept": "Las {n} noches después de {when} quedan canceladas. Siguen en pie: {dates}.",
+    "off.body_range": "Ya no estás en la formación de {n} próximas noches, {from} – {to}.",
+    "off.body_range_kept": "Ya no estás en la formación de {n} próximas noches, {from} – {to}. Sigues tocando {dates}.",
     "answer.invite_all": "{name} está en las {n} noches de {title} de la invitación, {from} – {to}."
   },
   "fr": {
-    "end.body_kept": "Les {n} soirées après {when} sont annulées. Toujours prévues, car déjà payées : {dates}.",
+    "end.body_kept": "Les {n} soirées après {when} sont annulées. Toujours prévues : {dates}.",
+    "off.body_range": "Tu ne fais plus partie de la formation de {n} prochaines soirées, {from} – {to}.",
+    "off.body_range_kept": "Tu ne fais plus partie de la formation de {n} prochaines soirées, {from} – {to}. Tu joues toujours {dates}.",
     "answer.invite_all": "{name} est présent aux {n} soirées de {title} de l'invitation, {from} – {to}."
   },
   "de": {
-    "end.body_kept": "Die {n} Abende nach {when} sind abgesagt. Weiter geplant, weil schon bezahlt: {dates}.",
+    "end.body_kept": "Die {n} Abende nach {when} sind abgesagt. Weiter geplant: {dates}.",
+    "off.body_range": "Du bist an {n} kommenden Abenden nicht mehr im Line-up, {from} – {to}.",
+    "off.body_range_kept": "Du bist an {n} kommenden Abenden nicht mehr im Line-up, {from} – {to}. Du spielst weiterhin {dates}.",
     "answer.invite_all": "{name} ist an allen {n} Abenden von {title} aus der Einladung dabei, {from} – {to}."
   },
   "pt": {
-    "end.body_kept": "As {n} noites depois de {when} foram canceladas. Continuam de pé, porque já estão pagas: {dates}.",
+    "end.body_kept": "As {n} noites depois de {when} foram canceladas. Continuam de pé: {dates}.",
+    "off.body_range": "Você saiu da formação de {n} próximas noites, {from} – {to}.",
+    "off.body_range_kept": "Você saiu da formação de {n} próximas noites, {from} – {to}. Você ainda toca {dates}.",
     "answer.invite_all": "{name} está nas {n} noites de {title} do convite, {from} – {to}."
   }
 }$j$::jsonb;
@@ -219,6 +241,8 @@ DECLARE
   v_kept uuid[] := '{}';
   v_time_ids uuid[] := '{}';
   v_lineup_ids uuid[] := '{}';
+  v_all_ids uuid[] := '{}';
+  v_still date[];
   m record;
   v_cnt int;
 BEGIN
@@ -246,6 +270,12 @@ BEGIN
      WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
        AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
      ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
+    -- …and their payout notes: a flag on an existing note is an update that
+    -- takes no lock on its lineup row, so it is locked here too (rev 3).
+    PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id
+     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
+       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+     ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
   END IF;
   v_start := CASE WHEN c ? 'start_time' THEN nullif(c ->> 'start_time', '')::time ELSE s.start_time END;
   v_end := CASE WHEN c ? 'end_time' THEN nullif(c ->> 'end_time', '')::time ELSE s.end_time END;
@@ -268,6 +298,7 @@ BEGIN
              AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
            ORDER BY e.event_date LOOP
     v_nights := v_nights + 1;
+    v_all_ids := v_all_ids || n.id;
     v_own := false;
     v_follows := false;
     IF v_time THEN
@@ -367,8 +398,17 @@ BEGIN
       END LOOP;
       FOR m IN SELECT u AS user_id FROM unnest(v_old_ids) u WHERE NOT u = ANY (v_new_ids) AND u <> auth.uid() LOOP
         IF cardinality(v_lineup_ids) > 0 THEN
-          PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_update', 'off.title', 'off.body',
-            jsonb_build_object('title', s.title, 'n', cardinality(v_lineup_ids)),
+          -- 263 (rev 3): the nights they're off, and the upcoming ones they
+          -- still play (kept with a payout), so none is missed.
+          SELECT array_agg(e.event_date ORDER BY e.event_date) INTO v_still
+            FROM events e JOIN event_members em ON em.event_id = e.id AND em.user_id = m.user_id
+           WHERE e.id = ANY (v_all_ids) AND lower(coalesce(em.status, '')) <> 'declined';
+          PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_update', 'off.title',
+            CASE WHEN coalesce(cardinality(v_still), 0) > 0 THEN 'off.body_range_kept' ELSE 'off.body_range' END,
+            jsonb_build_object('title', s.title, 'n', cardinality(v_lineup_ids),
+                               'from_date', (SELECT min(event_date) FROM events WHERE id = ANY (v_lineup_ids)),
+                               'to_date', (SELECT max(event_date) FROM events WHERE id = ANY (v_lineup_ids)),
+                               'date_list', to_jsonb(coalesce(v_still, '{}'))),
             jsonb_build_object('kind', 'residency_off', 'series_id', s.id), NULL);
         END IF;
       END LOOP;
@@ -501,6 +541,7 @@ DECLARE
   v_cut date;
   v_cancel int;
   v_kept date[];
+  v_ids uuid[];
 BEGIN
   SELECT * INTO s FROM gig_series WHERE id = p_series_id;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
@@ -510,14 +551,22 @@ BEGIN
     RAISE EXCEPTION 'residency_until' USING ERRCODE = '22023';
   END IF;
   v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
-  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
-    INTO v_cancel, v_kept
+  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}'),
+         coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}')
+    INTO v_cancel, v_kept, v_ids
     FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
-  RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept));
+  -- The ids go back with the confirmation: end early cancels exactly these, or nothing.
+  RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept), 'cancel_ids', to_jsonb(v_ids));
 END;
 $f$;
 
-CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date)
+-- 263 (rev 3): end early takes the nights the admin confirmed (the preview's
+-- cancel_ids) and cancels them only if the plan is still the same; otherwise
+-- nothing changes and the sheet asks again. The two-argument version is
+-- dropped (no client calls it: residencies are in no store build, and the
+-- web build calls this one).
+DROP FUNCTION IF EXISTS public.bw_end_gig_series(uuid, date);
+CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date, p_cancel_ids uuid[])
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   s gig_series%ROWTYPE;
@@ -548,18 +597,29 @@ BEGIN
    WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
      AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
    ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
+  PERFORM 1 FROM payout_notes pn JOIN events e ON e.id = pn.event_id
+   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
   -- The band's own nights after it, not played, not paid, no payout (H1, H3):
   -- the same plan as the preview.
   SELECT coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}'),
          coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
     INTO v_ids, v_kept
     FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
-  -- The last night kept up to the cut (the notice's), and the last night
-  -- still on (the series' end: a paid night after the cut stays on).
+  -- 263 (rev 3): only what the admin confirmed (a payment undone or made
+  -- meanwhile changes the plan: nothing is cancelled, the sheet asks again).
+  IF p_cancel_ids IS NULL OR NOT (v_ids @> p_cancel_ids AND p_cancel_ids @> v_ids) THEN
+    RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
+  END IF;
+  -- The last night kept up to the cut (the notice's), and the latest night
+  -- still on after this (the series' end, a night moved later included).
   SELECT coalesce(max(e.event_date), p_last_night) INTO v_when FROM events e
    WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date <= v_cut
      AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled');
-  v_last := greatest(v_when, (SELECT max(d) FROM unnest(v_kept) d));
+  SELECT coalesce(max(e.event_date), v_when) INTO v_last FROM events e
+   WHERE e.series_id = s.id AND e.band_id = s.band_id AND NOT e.id = ANY (v_ids)
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled');
   PERFORM public.bw_series_bulk(s.id, true);
   FOR m IN SELECT DISTINCT em.user_id FROM event_members em
            WHERE em.event_id = ANY (v_ids) AND em.user_id <> auth.uid() AND lower(coalesce(em.status, '')) <> 'declined' LOOP
@@ -569,8 +629,7 @@ BEGIN
       jsonb_build_object('kind', 'residency_end', 'series_id', s.id), NULL);
   END LOOP;
   UPDATE events SET status = 'cancelled' WHERE id = ANY (v_ids);
-  UPDATE gig_series SET status = 'ended', ended_at = now(), end_date = least(coalesce(end_date, v_last), v_last),
-                        updated_at = now()
+  UPDATE gig_series SET status = 'ended', ended_at = now(), end_date = v_last, updated_at = now()
    WHERE id = s.id;
   PERFORM public.bw_series_bulk(s.id, false);
   RETURN jsonb_build_object('cancelled', cardinality(v_ids), 'kept_dates', to_jsonb(v_kept));
@@ -675,9 +734,9 @@ REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_membe
   public.bw_trg_event_band_currency()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date) FROM PUBLIC, anon;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date) TO authenticated;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, uuid[]) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

@@ -261,8 +261,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           nights={nights.filter(live)}
           today={today}
           onClose={() => setSheet(null)}
-          onConfirm={async (last) => {
-            const r = await endResidency(s.id, last);
+          onConfirm={async (last, cancelIds) => {
+            const r = await endResidency(s.id, last, cancelIds);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
             onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
@@ -392,7 +392,7 @@ const EditUpcomingSheet: React.FC<{
     const r = await updateResidency(s.id, changes(), true, today);
     setBusy(false);
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
-    onDone(t('{n} upcoming nights updated.', { n: r.data.changed }));
+    onDone(r.data.changed === 0 ? t('Saved for nights added later.') : t('{n} upcoming nights updated.', { n: r.data.changed }));
   };
 
   return (
@@ -400,7 +400,11 @@ const EditUpcomingSheet: React.FC<{
       {count ? (
         <div className="flex flex-col gap-4" data-testid="residency-edit-confirm">
           <p className="bw-label-md">
-            {count.changed === 1 ? t('1 upcoming night changes.') : t('{n} upcoming nights change.', { n: count.changed })}
+            {count.changed === 0
+              ? t('No upcoming night changes. The new values apply to nights added later.')
+              : count.changed === 1
+                ? t('1 upcoming night changes.')
+                : t('{n} upcoming nights change.', { n: count.changed })}
           </p>
           {count.kept > 0 && (
             <p className="bw-body-md text-muted-foreground">
@@ -411,8 +415,9 @@ const EditUpcomingSheet: React.FC<{
           )}
           <p className="bw-body-sm text-muted-foreground">{t('Each musician concerned gets one notice, not one per night.')}</p>
           {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-          <PillButton loading={busy} disabled={count.changed === 0} onClick={apply}>
-            {count.changed === 1 ? t('Change 1 night') : t('Change {n} nights', { n: count.changed })}
+          {/* Round 3: every night kept (paid, edited on its own) still saves the new values for the nights added later. */}
+          <PillButton loading={busy} onClick={apply}>
+            {count.changed === 0 ? t('Save for nights added later') : count.changed === 1 ? t('Change 1 night') : t('Change {n} nights', { n: count.changed })}
           </PillButton>
           <PillButton variant="outline" onClick={() => setCount(null)}>
             {t('Back')}
@@ -468,7 +473,13 @@ const EditUpcomingSheet: React.FC<{
 };
 
 // ── End early ───────────────────────────────────────────────────────────────
-const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today: string; onClose: () => void; onConfirm: (last: string) => Promise<string | null> }> = ({ seriesId, nights, today, onClose, onConfirm }) => {
+const EndSheet: React.FC<{
+  seriesId: string;
+  nights: ResidencyNightRow[];
+  today: string;
+  onClose: () => void;
+  onConfirm: (last: string, cancelIds: string[]) => Promise<string | null>;
+}> = ({ seriesId, nights, today, onClose, onConfirm }) => {
   const t = useT();
   const all = nights.map((n) => n.date).sort();
   // Codex delta 12-17 H2: only nights ahead can be cancelled, so the last night
@@ -482,10 +493,11 @@ const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today:
   // night already paid after the last one stays on), so the sheet shows its
   // count and names those nights, never a count of its own.
   const [plan, setPlan] = useState<ResidencyEndPlan | null>(null);
+  // Counted again after a refusal (round 3: the plan changed meanwhile).
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let current = true;
     setPlan(null);
-    setError(null);
     void previewEndResidency(seriesId, last).then((r) => {
       if (!current) return;
       if (r.error || !r.data) setError(residencyErrorText(r.error?.message));
@@ -494,7 +506,7 @@ const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today:
     return () => {
       current = false;
     };
-  }, [seriesId, last]);
+  }, [seriesId, last, round]);
   const after = plan?.cancelled ?? 0;
   const kept = (plan?.kept_dates ?? []).map((d) => dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })).join(', ');
   return (
@@ -502,7 +514,7 @@ const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today:
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
           {t('Last night played')}
-          <select value={last} onChange={(e) => setLast(e.target.value)} className="h-12 px-4 rounded-full bg-field border border-border bw-body-md text-foreground">
+          <select value={last} onChange={(e) => { setError(null); setLast(e.target.value); }} className="h-12 px-4 rounded-full bg-field border border-border bw-body-md text-foreground">
             {dates.map((d) => (
               <option key={d} value={d}>
                 {dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })}
@@ -513,11 +525,18 @@ const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today:
         {plan && (
           <p className="bw-body-md" aria-live="polite" data-testid="residency-end-summary">
             {after === 1 ? t('The 1 night after it is cancelled; the nights up to it are kept. The band is told once.') : t('The {n} nights after it are cancelled; the nights up to it are kept. The band is told once.', { n: after })}
-            {kept && ` ${t("Still on, as they're already paid: {dates}.", { dates: kept })}`}
+            {kept && ` ${t('These nights stay on: {dates}.', { dates: kept })}`}
           </p>
         )}
         {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-        <PillButton variant="danger" loading={busy || (!plan && !error)} disabled={!plan || after === 0} onClick={async () => { setBusy(true); setError(await onConfirm(last)); setBusy(false); }}>
+        <PillButton variant="danger" loading={busy || (!plan && !error)} disabled={!plan || after === 0} onClick={async () => {
+            if (!plan) return;
+            setBusy(true);
+            const err = await onConfirm(last, plan.cancel_ids);
+            setBusy(false);
+            setError(err);
+            if (err) setRound((n) => n + 1);
+          }}>
           {!plan ? t('End early') : after === 1 ? t('Cancel 1 night') : t('Cancel {n} nights', { n: after })}
         </PillButton>
       </div>
