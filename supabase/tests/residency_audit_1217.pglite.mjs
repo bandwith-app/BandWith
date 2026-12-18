@@ -34,6 +34,8 @@
 //   R18 an extension starts from the band's today, not the database's date.
 //   R19 two nights on one date: the kept one is named with its time, and its time is in the plan.
 //   R20 fees are saved to the cent: 200.001 is no change and no notice.
+// Round 6:
+//   R21 a lineup that isn't a list is refused, not read as "nobody".
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -548,6 +550,16 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const first = (await one(`SELECT to_char(event_date, 'YYYY-MM-DD') d FROM events WHERE id = $1`, [x.rows[0]?.r?.event_ids?.[0]]))?.d;
   ok(!x.error && first === bandDay, `R18: the first new night is the band's today (${x.error ?? `${first} vs ${bandDay}`})`);
   await db.query(`UPDATE bands SET time_zone = NULL WHERE id = $1`, [BAND]);
+}
+
+// ── R21: a lineup that isn't a list is refused (not read as "nobody") ──────
+{
+  const V = await create(everyDay('R21 residency', { start_date: day(1), end_date: day(2) }));
+  const before = await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1)`, [V.event_ids]);
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [V.series_id, { lineup: null }, TODAY]);
+  const after = await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1)`, [V.event_ids]);
+  const members = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1`, [V.series_id]);
+  ok(/residency_lineup/.test(r.error ?? '') && after === before && members === 3, `R21: {"lineup": null} is refused, nobody removed (${r.error ?? 'ran'}, ${before} → ${after}, ${members})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

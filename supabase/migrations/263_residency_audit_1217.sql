@@ -64,6 +64,7 @@
 --   · two nights on one date: the kept one is named with its time, and the
 --     time is part of end early's plan;
 --   · amounts are compared and saved to the cent.
+-- Round 6: a lineup that isn't a list is refused (rev 5 read it as empty).
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -343,6 +344,10 @@ BEGIN
   v_new_ids := v_old_ids;
   IF v_lineup THEN
     v_new := coalesce(c -> 'lineup', '[]'::jsonb);
+    -- 263 (rev 6): a lineup that isn't a list is refused (as 250's helper does), never read as "nobody".
+    IF jsonb_typeof(v_new) <> 'array' THEN
+      RAISE EXCEPTION 'residency_lineup' USING ERRCODE = '22023';
+    END IF;
     SELECT coalesce(jsonb_agg(CASE WHEN jsonb_typeof(x -> 'fee') = 'number'
                                      OR (jsonb_typeof(x -> 'fee') = 'string' AND btrim(x ->> 'fee') ~ '^-?[0-9]+(\.[0-9]+)?$')
                                    THEN jsonb_set(x, '{fee}', to_jsonb(round(btrim(x ->> 'fee')::numeric, 2))) ELSE x END ORDER BY o), '[]'::jsonb)

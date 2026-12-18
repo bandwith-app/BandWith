@@ -89,7 +89,7 @@ FROM (VALUES
   -- 263 re-creates 250's residency RPCs and notice helper (250 → 263, hard): settled and past
   -- nights, the band's own nights, former members, and the whole-series answer through 263's body.
   ('bw_series_notify', '263', '250', '|| CASE WHEN length(x) > 10 THEN '' '' || substr(x, 12, 5) ELSE '''' END, '', '' ORDER BY x)'),
-  ('bw_update_gig_series', '263', '250', 'v_defaults := concat_ws(''|'', s.start_time, s.end_time, s.night_fee,'),
+  ('bw_update_gig_series', '263', '250', 'RAISE EXCEPTION ''residency_lineup'' USING ERRCODE = ''22023'';'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('bw_end_gig_series', '263', '250', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).

@@ -295,7 +295,7 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
   ('263', 'bw_series_notify', '|| CASE WHEN length(x) > 10 THEN '' '' || substr(x, 12, 5) ELSE '''' END, '', '' ORDER BY x)'),
-  ('263', 'bw_update_gig_series', 'v_defaults := concat_ws(''|'', s.start_time, s.end_time, s.night_fee,'),
+  ('263', 'bw_update_gig_series', 'RAISE EXCEPTION ''residency_lineup'' USING ERRCODE = ''22023'';'),
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
   ('263', 'bw_series_answer', 'v_today := public.bw_series_band_today(s.band_id);'),
