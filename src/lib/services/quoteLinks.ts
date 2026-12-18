@@ -772,22 +772,47 @@ export const balanceExpectOf = (link: QuoteLinkRow): BalanceExpect => ({
 export const isQuoteChangedError = (e: unknown): boolean =>
   /BW_QUOTE_CHANGED/.test(String((e as { message?: string } | null)?.message ?? e ?? ''));
 
+/** Codex r8 #3: the send the checked publish records in its own transaction (185's mark sent). */
+export interface BalanceSend {
+  kind: 'sent' | 'reminded';
+  channel: QuoteChannel;
+  /** true: recorded ahead of a delivery the app confirms after (email, copy); null: recorded as sent. */
+  pending?: boolean | null;
+}
+
 export async function publishQuoteBalance(
   quoteId: string,
   balance: ClientBalance,
   expect?: BalanceExpect,
-): Promise<Result<{ token: string; balance_version: number; changed: boolean }>> {
+  send?: BalanceSend,
+): Promise<Result<{ token: string; balance_version: number; changed: boolean; recorded?: boolean; pending?: boolean; kind?: string | null }>> {
   const args = { p_quote_id: quoteId, p_balance: balance };
+  let checked = !!expect;
   let { data, error } = expect
-    ? await supabase.rpc('bw_quote_balance_publish_checked', { ...args, p_expect: expect })
+    ? await supabase.rpc('bw_quote_balance_publish_checked', {
+        ...args,
+        p_expect: expect,
+        ...(send ? { p_send: { kind: send.kind, channel: send.channel, pending: send.pending ?? null } } : {}),
+      })
     : await supabase.rpc('bw_quote_balance_publish', args);
-  // A database before 264: 185's publish, as before.
-  if (error && expect && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_balance_publish', args));
+  // A database before 264: 185's publish, as before (the caller records the send).
+  if (error && expect && missingParam(error)) {
+    checked = false;
+    ({ data, error } = await supabase.rpc('bw_quote_balance_publish', args));
+  }
   if (error) return { data: null, error: asError(error) };
-  const row = data as { token?: string; balance_version?: number; changed?: boolean } | null;
-  return row?.token
-    ? { data: { token: row.token, balance_version: Number(row.balance_version) || 1, changed: !!row.changed }, error: null }
-    : { data: null, error: new Error('No link') };
+  const row = data as { token?: string; balance_version?: number; changed?: boolean; kind?: string | null; pending?: boolean } | null;
+  if (!row?.token) return { data: null, error: new Error('No link') };
+  const recorded = checked && !!send && row.kind != null;
+  return {
+    data: {
+      token: row.token,
+      balance_version: Number(row.balance_version) || 1,
+      changed: !!row.changed,
+      ...(recorded ? { recorded: true, pending: row.pending === true, kind: row.kind ?? null } : {}),
+    },
+    error: null,
+  };
 }
 
 /**

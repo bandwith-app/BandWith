@@ -352,9 +352,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/strpos\(src, 'round\(q\.deposit_percentage, 2\)'\) > 0/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_event_unconfirm_gig\(uuid,jsonb\)'\), 'EXECUTE'\)/);
     // r7: the checked balance publish (new, signed-in users only) and the confirm's undo record.
-    expect(checkSql).toMatch(/to_regprocedure\('public\.bw_quote_balance_publish_checked\(uuid,jsonb,jsonb\)'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/to_regprocedure\('public\.bw_quote_balance_publish_checked\(uuid,jsonb,jsonb,jsonb\)'\) IS NOT NULL/);
     expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, '''undo'''\) > 0/);
     expect(markers.some((k) => k.m === '264' && k.fn === 'bw_quote_balance_publish_checked')).toBe(true);
+    // r8: the send recorded in the same transaction.
+    expect(checkSql).toMatch(/n = 'bw_quote_balance_publish_checked' AND strpos\(src, 'public\.bw_quote_balance_mark_sent\('\) > 0/);
     expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });

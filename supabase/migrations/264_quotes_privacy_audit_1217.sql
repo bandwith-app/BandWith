@@ -81,9 +81,16 @@
 --   · #6 #7 bw_event_confirm_as_gig returns what it changed; the toast's Undo
 --         (bw_event_unconfirm_gig(uuid, jsonb)) undoes only that confirm
 --         (the date unchanged since) and restores the recorded statuses.
---   · #3 #5 bw_quote_balance_publish_checked(uuid, jsonb, jsonb) (new,
---         signed-in users; owner OK needed: a new grant): Final balance
---         publishes only on the link and balance its sheet read.
+--   · #3 #5 bw_quote_balance_publish_checked (new, signed-in users; owner
+--         OK needed: a new grant): Final balance publishes only on the link
+--         and balance its sheet read.
+--
+--   Codex r8 (12-18):
+--   · #1 #2 #3 #7 bw_quote_balance_publish_checked(uuid, jsonb, jsonb, jsonb):
+--         the balance worked out again under the locks from the agreed total,
+--         the deposit as the gig has it and the other payments typed; sent
+--         only when it is the sheet's, recorded in the same transaction, and
+--         the token for the message read at the end.
 --
 -- Hard order: 253, 254, 255, 261 and 262 before this one (the guard raises
 -- without them; 256's band_join_requests too; 168's bw_quote_confirm_gig and 071's bw_can_manage_event are
@@ -1160,16 +1167,27 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_email_invite_sweep() FROM PUBLIC, anon, authenticated;
 -- end of 8.
 
--- 9. Codex r7 #3 #5: Final balance publishes only what its sheet read -------
--- 185's bw_quote_balance_publish(uuid, jsonb) stays as it is (older builds).
--- This new function takes what the sheet read (p_expect: the link's version,
--- status, accepted version, token, balance version and paid state) and
--- compares it under the quote's and the link's locks (185's order) before
--- publishing through 185's: a client's acceptance, another admin's balance or
--- "paid" since the sheet read them refuses it (BW_QUOTE_CHANGED), so a
--- balance worked out on old terms never reaches the client, and a paid gig is
--- never reopened by a stale sheet.
-CREATE OR REPLACE FUNCTION public.bw_quote_balance_publish_checked(p_quote_id uuid, p_balance jsonb, p_expect jsonb)
+-- 9. Codex r7 #3 #5, r8 #1 #2 #3 #7: Final balance, worked out and sent in one transaction
+-- 185's bw_quote_balance_publish(uuid, jsonb) and bw_quote_balance_mark_sent
+-- stay as they are (older builds). This new function takes the balance the
+-- sheet shows, what the sheet read (p_expect: the link's version, status,
+-- accepted version, token, balance version and paid state) and the send to
+-- record (p_send: kind, channel, pending). Under the quote's, the link's and
+-- the gig's locks (185's order) it:
+--   · compares what the sheet read (BW_QUOTE_CHANGED otherwise);
+--   · refuses a balance already paid (the sheet never asks for one);
+--   · works the balance out again from the rows as they are now: the agreed
+--     total (the quote's, and the accepted page's when there is one) or the
+--     gig's fee, in the quote's currency, less the deposit when the gig has it
+--     as received (its amount on the gig, else the quote's deposit), less the
+--     other payments the admin typed. The sheet's amount must be that one:
+--     a client's acceptance at another price, a deposit recorded or a fee
+--     changed meanwhile refuses it (BW_QUOTE_CHANGED), nothing written;
+--   · publishes through 185's publish and records the send through 185's
+--     mark sent in the same transaction (r8 #3: no payment can land between
+--     them), and returns the link's token as it is at the end (r8 #7: the
+--     message is made from that one, never from the sheet's copy).
+CREATE OR REPLACE FUNCTION public.bw_quote_balance_publish_checked(p_quote_id uuid, p_balance jsonb, p_expect jsonb, p_send jsonb DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1179,9 +1197,30 @@ AS $$
 DECLARE
   v_band uuid := public.bw_quote_admin_band(p_quote_id);
   v_link public.quote_links;
+  v_gig uuid;
+  v_q_total numeric;
+  v_q_cur text;
+  v_q_dep numeric;
+  v_e_fee numeric;
+  v_e_dep_paid boolean;
+  v_e_dep numeric;
+  v_e_pay text;
+  v_total numeric;
+  v_other numeric;
+  v_received numeric;
+  v_dep numeric;
+  v_res jsonb;
+  v_kind text;
+  v_token text;
 BEGIN
   PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
   SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
+  v_gig := public.bw_quote_gig_id(p_quote_id);
+  IF v_gig IS NOT NULL THEN
+    SELECT e.fee, coalesce(e.deposit_paid, false), e.deposit_amount, lower(coalesce(e.payment_status, ''))
+      INTO v_e_fee, v_e_dep_paid, v_e_dep, v_e_pay
+      FROM public.events e WHERE e.id = v_gig AND e.band_id = v_band FOR UPDATE;
+  END IF;
   IF jsonb_typeof(p_expect) = 'object' AND v_link.id IS NOT NULL AND (
        (p_expect ? 'version' AND v_link.version IS DISTINCT FROM (p_expect ->> 'version')::int)
     OR (p_expect ? 'accepted_version' AND v_link.accepted_version IS DISTINCT FROM (p_expect ->> 'accepted_version')::int)
@@ -1191,11 +1230,54 @@ BEGIN
     OR (p_expect ? 'paid' AND (v_link.balance_paid_at IS NOT NULL) IS DISTINCT FROM (p_expect ->> 'paid')::boolean)) THEN
     RAISE EXCEPTION 'BW_QUOTE_CHANGED: the quote or its balance changed since this sheet read it' USING ERRCODE = 'P0001';
   END IF;
-  RETURN public.bw_quote_balance_publish(p_quote_id, p_balance);
+  -- Paid (on the link or on the gig): nothing is asked any more.
+  IF v_link.balance_paid_at IS NOT NULL OR v_e_pay = 'paid' THEN
+    RAISE EXCEPTION 'BW_QUOTE_CHANGED: the balance was marked paid meanwhile' USING ERRCODE = 'P0001';
+  END IF;
+
+  -- r8 #1 #2: the amount, worked out again from the rows as they are now.
+  SELECT round(coalesce(q.total, 0), 2), upper(coalesce(nullif(trim(q.currency), ''), 'EUR')),
+         CASE WHEN NOT coalesce(q.deposit_required, true) THEN 0 ELSE round(coalesce(q.deposit_amount, 0), 2) END
+    INTO v_q_total, v_q_cur, v_q_dep
+    FROM public.quotes q WHERE q.id = p_quote_id;
+  v_total := round(public.bw_quote_num(p_balance ->> 'total'), 2);
+  v_other := round(greatest(coalesce(public.bw_quote_num(p_balance ->> 'other'), 0), 0), 2);
+  SELECT round(coalesce(sum(public.bw_quote_num(x ->> 'amount')), 0), 2) INTO v_received
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_balance -> 'received') = 'array' THEN p_balance -> 'received' ELSE '[]'::jsonb END) x;
+  v_dep := CASE WHEN NOT coalesce(v_e_dep_paid, false) THEN 0
+                WHEN coalesce(v_e_dep, 0) > 0 THEN round(v_e_dep, 2) ELSE v_q_dep END;
+  IF v_total IS NULL
+     OR upper(coalesce(p_balance ->> 'currency', '')) IS DISTINCT FROM v_q_cur
+     -- the agreed total (the accepted page's too), or the gig's fee
+     OR NOT ((v_total = v_q_total
+              AND (v_link.status IS DISTINCT FROM 'accepted'
+                   OR public.bw_quote_num(v_link.accepted_snapshot ->> 'total') IS NULL
+                   OR round(public.bw_quote_num(v_link.accepted_snapshot ->> 'total'), 2) = v_q_total))
+             OR (coalesce(v_e_fee, 0) > 0 AND v_total = round(v_e_fee, 2)))
+     -- the deposit counted exactly when the gig has it as received
+     OR abs((v_received - v_other) - v_dep) > 0.01
+     OR round(coalesce(public.bw_quote_num(p_balance ->> 'amount'), -1), 2) <> round(greatest(v_total - (v_received - v_other) - v_other, 0), 2) THEN
+    RAISE EXCEPTION 'BW_QUOTE_CHANGED: the balance does not match the quote, its deposit or its payments now' USING ERRCODE = 'P0001';
+  END IF;
+
+  v_res := public.bw_quote_balance_publish(p_quote_id, p_balance);
+  -- r8 #3: the send recorded in the same transaction (185's record).
+  IF jsonb_typeof(p_send) = 'object' THEN
+    v_kind := public.bw_quote_balance_mark_sent(
+      p_quote_id,
+      CASE WHEN p_send ->> 'kind' = 'reminded' THEN 'reminded' ELSE 'sent' END,
+      p_send ->> 'channel',
+      (v_res ->> 'balance_version')::int,
+      CASE WHEN jsonb_typeof(p_send -> 'pending') = 'boolean' THEN (p_send ->> 'pending')::boolean END);
+  END IF;
+  -- r8 #7: the token the message must carry, read at the end (the link is locked).
+  SELECT l.token INTO v_token FROM public.quote_links l WHERE l.quote_id = p_quote_id;
+  RETURN v_res || jsonb_build_object('token', v_token, 'kind', v_kind,
+                                     'pending', jsonb_typeof(p_send) = 'object' AND p_send ->> 'pending' = 'true');
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb, jsonb) TO authenticated;
 -- end of 9.
 
 NOTIFY pgrst, 'reload schema';

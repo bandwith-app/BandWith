@@ -10,7 +10,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ publish: vi.fn(), publishLink: vi.fn(), email: vi.fn(), open: vi.fn(), state: vi.fn(), paid: vi.fn() }));
+const mocks = vi.hoisted(() => ({ publish: vi.fn(), publishLink: vi.fn(), email: vi.fn(), open: vi.fn(), state: vi.fn(), paid: vi.fn(), markSent: vi.fn(), undo: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: mocks.open }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
@@ -28,6 +28,8 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   publishQuoteBalance: mocks.publish,
   sendQuoteBalanceEmail: mocks.email,
   markQuoteBalancePaid: mocks.paid,
+  markQuoteBalanceSent: mocks.markSent,
+  undoQuoteBalanceSend: mocks.undo,
 }));
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -140,5 +142,39 @@ describe('Final balance for a package with an option that has no price', () => {
     expect(mocks.publish.mock.calls[0][2]).toEqual({ version: 1, accepted_version: null, status: 'sent', token: link.token, balance_version: 0, paid: false });
     await new Promise((r) => setTimeout(r, 50));
     expect(writeText).not.toHaveBeenCalled();
+  });
+  // Codex r8 #3 #7 #8: one server call publishes and records (pending for Copy); the message carries the
+  // token the server returned; the clipboard write confirms the send, a failed one puts it back.
+  const sentNow = { token: 'b'.repeat(64), balance_version: 3, changed: true, recorded: true, pending: true, kind: 'balance_requested' };
+  it('Copy: recorded with the publish as pending, confirmed once copied, with the token the server returned', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: false });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    const writeText = vi.fn(async (_: string) => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(copy);
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalled());
+    expect(mocks.publish.mock.calls[0][3]).toEqual({ kind: 'sent', channel: 'copy', pending: true });
+    expect(writeText.mock.calls[0][0]).toContain('b'.repeat(64));
+    expect(writeText.mock.calls[0][0]).not.toContain('a'.repeat(64));
+    expect(mocks.markSent.mock.calls).toEqual([['q-1', 'sent', 'copy', 3, false]]);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it('Copy: the clipboard refused it, so the send is put back (not recorded as sent)', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockResolvedValue({ data: sentNow, error: null });
+    mocks.undo.mockResolvedValue({ data: true, error: null });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => { throw new Error('NotAllowedError'); }) } });
+    fireEvent.click(copy);
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not copy the link.');
+    expect(mocks.undo.mock.calls).toEqual([['q-1', 3]]);
+    expect(mocks.markSent).not.toHaveBeenCalled();
   });
 });

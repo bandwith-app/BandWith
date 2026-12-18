@@ -1359,7 +1359,17 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
   const f264 = readFileSync(process.env.BW_264 || `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`, 'utf8');
   const a = f264.indexOf('-- 9. Codex r7 #3 #5');
   const b = f264.indexOf('-- end of 9.');
+  // The money columns the checked publish reads (production has them).
+  await db.exec(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS total numeric, ADD COLUMN IF NOT EXISTS deposit_amount numeric,
+    ADD COLUMN IF NOT EXISTS deposit_required boolean DEFAULT true, ADD COLUMN IF NOT EXISTS deposit_percentage numeric;
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS fee numeric;`);
   if (a >= 0 && b > a) await db.exec(f264.slice(a, b));
+  /** A quote of $1,000 (deposit $300 asked), as quote() makes it. */
+  const priced = async (opts) => {
+    const r = await quote(opts);
+    await db.exec(`UPDATE quotes SET total = 1000, deposit_amount = 300, currency = 'USD' WHERE id = '${r.Q}'`);
+    return r;
+  };
   const expectOf = async (Q) => {
     const l = await link(Q);
     return JSON.stringify({ version: l.version, accepted_version: l.accepted_version, status: l.status, token: l.token,
@@ -1367,13 +1377,13 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
   };
   const pubX = (Q, amount, x) => tryIt(asAdmin(() => q(`SELECT public.bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb) r`, [Q, balance(amount), x])));
   {
-    const { Q } = await quote({ accepted: true });
+    const { Q } = await priced({ accepted: true });
     const fine = await pubX(Q, 1000, await expectOf(Q));
     ok(!fine.e && (await link(Q)).balance?.amount === 1000, `r7 (#3): the sheet's own link: published (${fine.e || 'ok'})`);
   }
   {
     // #3: accepted by phone, the link still "sent"; the client's page moves on (a new version) after the sheet read it.
-    const { Q } = await quote();
+    const { Q } = await priced();
     await db.exec(`UPDATE quotes SET status = 'accepted' WHERE id = '${Q}'`);
     const x = await expectOf(Q);
     await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, snap(1200)]));
@@ -1384,7 +1394,7 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
   }
   {
     // #5: another admin marked the balance paid after the sheet read it: a changed balance from the stale sheet is refused, the gig stays paid.
-    const { Q, E } = await quote({ accepted: true });
+    const { Q, E } = await priced({ accepted: true });
     await asAdmin(() => q(`SELECT public.bw_quote_balance_publish($1, $2::jsonb)`, [Q, balance(1000)]));
     await asAdmin(() => q(`SELECT public.bw_quote_balance_mark_sent($1, 'sent', 'copy')`, [Q]));
     const x = await expectOf(Q);
@@ -1394,9 +1404,72 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
     ok(/BW_QUOTE_CHANGED/.test(res.e || '') && l.balance?.amount === 1000 && !!l.balance_paid_at && (await gig(E)).payment_status === 'paid',
       `r7 (#5): paid since the sheet read it: refused, still paid (${res.e || 'published'}; ${(await gig(E)).payment_status})`);
     const anon = await tryIt(asAnon(() => q(`SELECT public.bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb)`, [Q, balance(1), x])));
-    const g = (await q(`SELECT has_function_privilege('anon', 'public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb)', 'EXECUTE') a,
-                               has_function_privilege('authenticated', 'public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb)', 'EXECUTE') u`)).rows[0];
+    const g = await q(`SELECT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE') a,
+                              has_function_privilege('authenticated', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE') u`).then((r) => r.rows[0]);
     ok(!!anon.e && g.a === false && g.u === true, `r7: the checked publish is for signed-in admins only (${JSON.stringify(g)})`);
+  }
+
+  // ── r8 (Codex 12-18): the balance worked out again under the locks, and sent in the same transaction.
+  const bal = ({ total = 1000, deposit = 0, other = 0, amount }) => JSON.stringify({ v: 1, currency: 'USD', total,
+    received: [...(deposit ? [{ label: 'Deposit received', amount: deposit }] : []), ...(other ? [{ label: 'Already paid', amount: other }] : [])],
+    other, amount: amount ?? total - deposit - other, amountLabel: `$${amount ?? total - deposit - other}`,
+    dueDate: '2099-06-01', reference: 'Q-2026-0042 · Balance', bank: null, stripeUrl: null, cash: 'Cash on the day', note: null });
+  const send = (Q, b, x, s) => tryIt(asAdmin(() => q(`SELECT public.bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb, $4::jsonb) r`, [Q, b, x, s]).then((r) => r.rows[0].r)));
+  const copySend = JSON.stringify({ kind: 'sent', channel: 'copy', pending: true });
+  const requested = (Q) => q(`SELECT count(*)::int c FROM quote_activity WHERE quote_id = $1 AND kind = 'balance_requested'`, [Q]).then((r) => r.rows[0].c);
+  {
+    // #1: the sheet worked out $1,000; the client accepted another price meanwhile (the quote is $1,200 now).
+    const { Q } = await priced({ accepted: true });
+    const x = await expectOf(Q);
+    await db.exec(`UPDATE quotes SET total = 1200 WHERE id = '${Q}'`);
+    const res = await send(Q, bal({}), x, copySend);
+    const l = await link(Q);
+    ok(/BW_QUOTE_CHANGED/.test(res.e || '') && l.balance == null && l.balance_sent_at == null && (await requested(Q)) === 0,
+      `r8 (#1): a balance on the old price is refused, nothing published or recorded (${res.e || 'sent'})`);
+    // The accepted page still says $1,000: no total fits both, so nothing goes out until the quote is opened again.
+    const right = await send(Q, bal({ total: 1200 }), x, copySend);
+    ok(/BW_QUOTE_CHANGED/.test(right.e || '') && (await link(Q)).balance == null,
+      `r8 (#1): the quote and the accepted page disagree: refused (${right.e || 'sent'})`);
+  }
+  {
+    // #2: another admin records the deposit after the sheet worked out the balance without it.
+    const { Q, E } = await priced({ accepted: true });
+    const x = await expectOf(Q);
+    await db.exec(`UPDATE events SET deposit_paid = true, deposit_amount = 300, payment_status = 'partial' WHERE id = '${E}'`);
+    const res = await send(Q, bal({}), x, copySend);
+    ok(/BW_QUOTE_CHANGED/.test(res.e || '') && (await link(Q)).balance == null && (await requested(Q)) === 0,
+      `r8 (#2): the deposit recorded meanwhile: the $1,000 balance is refused (${res.e || 'sent'})`);
+    const right = await send(Q, bal({ deposit: 300 }), x, copySend);
+    ok(!right.e && (await link(Q)).balance?.amount === 700, `r8 (#2): less the deposit as recorded: $700 sent (${right.e || 'ok'})`);
+    // The other payments the admin typed count too, the deposit still exactly the gig's.
+    const { Q: Q2, E: E2 } = await priced({ accepted: true, deposit: true });
+    const x2 = await expectOf(Q2);
+    const wrongDep = await send(Q2, bal({ deposit: 250, other: 100 }), x2, copySend);
+    const fine = await send(Q2, bal({ deposit: 300, other: 100 }), x2, copySend);
+    ok(/BW_QUOTE_CHANGED/.test(wrongDep.e || '') && !fine.e && (await link(Q2)).balance?.amount === 600 && (await gig(E2)).deposit_paid,
+      `r8 (#2): a deposit other than the gig's is refused; $1,000 - $300 - $100 = $600 sent (${wrongDep.e ? 'refused' : 'sent'}, ${fine.e || 'ok'})`);
+  }
+  {
+    // #3 #7: published and recorded in one call; the token returned is the link's at the end.
+    const { Q } = await priced({ accepted: true });
+    const x = await expectOf(Q);
+    const res = await send(Q, bal({}), x, copySend);
+    const l = await link(Q);
+    ok(!res.e && res.r?.kind === 'balance_requested' && res.r?.pending === true && res.r?.token === l.token
+       && l.balance_sent?.amount === 1000 && !!l.balance_sent_at && (await requested(Q)) === 1,
+      `r8 (#3 #7): one call publishes and records the send, and returns the link's token (${res.e || JSON.stringify({ kind: res.r?.kind, pending: res.r?.pending })})`);
+    // #8: the copy did not happen: 185's put-back clears that send.
+    const back = await tryIt(asAdmin(() => q(`SELECT public.bw_quote_balance_send_failed($1, $2) r`, [Q, res.r?.balance_version]).then((r) => r.rows[0].r)));
+    const lb = await link(Q);
+    ok(!back.e && back.r === true && lb.balance_sent == null && lb.balance_sent_at == null && (await requested(Q)) === 0,
+      `r8 (#8): a copy that failed is put back: nothing recorded as sent (${back.e || back.r})`);
+    // Paid on the gig only (another admin's "mark all paid"): refused too.
+    const { Q: Q3, E: E3 } = await priced({ accepted: true });
+    const x3 = await expectOf(Q3);
+    await db.exec(`UPDATE events SET payment_status = 'paid' WHERE id = '${E3}'`);
+    const paid = await send(Q3, bal({}), x3, copySend);
+    ok(/BW_QUOTE_CHANGED/.test(paid.e || '') && (await link(Q3)).balance == null && (await gig(E3)).payment_status === 'paid',
+      `r8 (#3): a gig marked paid meanwhile: refused, still paid (${paid.e || 'sent'})`);
   }
 }
 
