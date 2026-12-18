@@ -55,6 +55,10 @@
 //   R34 a change locks every night of the series before its plan check (a past night moved up can't slip in).
 //   R35 a change needs its count's key; "no lineup" and "an empty lineup" are different plans.
 //   R36 nights with no start time: the end time still tells them apart.
+// Round 11:
+//   R37 the asked-for lineup is hashed as JSON (a role can't fake another entry).
+//   R38 the defaults key keeps a missing start apart from a missing end.
+//   R39 end early's key keeps venue and title apart.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -800,6 +804,43 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [O.series_id, day(0)])).rows[0]?.r;
   ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} –22:00 · Blue Note · R36 residency`]),
     `R36: the kept night is named with its end time (${JSON.stringify(pv?.kept_dates)})`);
+}
+
+// ── R37: a lineup is hashed field by field (roles can't fake another entry) ─
+{
+  const Q = await create(everyDay('R37 residency', { start_date: day(1), end_date: day(2) }));
+  // Every night settled: no night follows either way, only the asked-for lineup tells the plans apart.
+  for (const ev of Q.event_ids) {
+    await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [ev]);
+    for (const l of lineup) await pay(ev, l.user_id);
+  }
+  const ask = async (lu) => (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [Q.series_id, { lineup: lu }, TODAY])).rows[0]?.r?.plan_key;
+  const two = await ask([{ user_id: ADA, role: 'X', fee: 1 }, { user_id: MARTA, role: 'Y', fee: 2 }]);
+  const one_ = await ask([{ user_id: ADA, role: `X:1.00,${MARTA}:Y`, fee: 2 }]);
+  ok(two && one_ && two !== one_, `R37: Ada + Marta and Ada alone with a crafted role give different keys (${two}, ${one_})`);
+}
+
+// ── R38: the defaults key keeps which time is missing ───────────────────────
+{
+  const S = await create(everyDay('R38 residency', { start_date: day(1), end_date: day(2) }));
+  const k = async () => (await asRaw(ADA, `SELECT bw_gig_series_defaults($1) ->> 'key' AS k`, [S.series_id])).rows[0]?.k;
+  await db.query(`UPDATE gig_series SET start_time = NULL, end_time = '21:00' WHERE id = $1`, [S.series_id]);
+  const endOnly = await k();
+  await db.query(`UPDATE gig_series SET start_time = '21:00', end_time = NULL WHERE id = $1`, [S.series_id]);
+  const startOnly = await k();
+  ok(endOnly && startOnly && endOnly !== startOnly, `R38: no start vs no end give different defaults keys (${endOnly}, ${startOnly})`);
+}
+
+// ── R39: end early's key keeps venue and title apart ────────────────────────
+{
+  const E = await create(everyDay('R39 residency', { start_date: day(1), end_date: day(2) }));
+  const [a] = E.event_ids;
+  const key = async () => (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [E.series_id, day(0)])).rows[0]?.r?.plan_key;
+  await db.query(`UPDATE events SET venue_name = 'Blue', title = 'Main:Late' WHERE id = $1`, [a]);
+  const before = await key();
+  await db.query(`UPDATE events SET venue_name = 'Blue:Main', title = 'Late' WHERE id = $1`, [a]);
+  const after = await key();
+  ok(before && after && before !== after, `R39: Blue / Main:Late and Blue:Main / Late give different end keys (${before}, ${after})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

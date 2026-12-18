@@ -295,7 +295,7 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
   ('263', 'bw_series_notify', 'IF v_args ? ''removed_list'' THEN'),
-  ('263', 'bw_update_gig_series', 'IF NOT (c ? ''plan_key'') OR (v_plan ->> ''plan_key'') IS DISTINCT FROM (c ->> ''plan_key'') THEN'),
+  ('263', 'bw_update_gig_series', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
   ('263', 'bw_gig_series_defaults', 'INTO v_band, v FROM gig_series s WHERE s.id = p_series_id;'),
   ('263', 'bw_series_labels', 'THEN nullif(coalesce(left(e.start_time::text, 5), '''')'),
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),

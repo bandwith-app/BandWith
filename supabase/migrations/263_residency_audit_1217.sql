@@ -71,6 +71,8 @@
 --     time is shared too, in "off the lineup", end early's sheet and notice; the
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
+-- Round 11:
+--   · edit all's key hashes the asked-for lineup and its parts as JSON (a role can't fake another entry);
 -- Round 10:
 --   · a change locks every night of the series before its plan check, and needs its count's key;
 --   · "no lineup" and "an empty lineup" are different plans;
@@ -620,15 +622,15 @@ BEGIN
     PERFORM public.bw_series_bulk(s.id, false);
   END IF;
   -- rev 9: what was asked for, as saved (a count for other amounts or other people gives another key).
-  v_asked := 'T' || CASE WHEN v_time THEN coalesce(v_start::text, '') || '-' || coalesce(v_end::text, '') ELSE '' END
-          || '|F' || CASE WHEN v_fee THEN v_night_fee::text ELSE '' END
-          -- rev 10: "no lineup" ('L-') and "an empty lineup" ('L[]') are different plans.
-          || '|L' || CASE WHEN v_lineup THEN '[' || coalesce((SELECT string_agg(l.user_id::text || ':' || coalesce(l.role, '') || ':' || coalesce(l.fee::text, ''), ',' ORDER BY l.user_id)
-                                                        FROM public.bw_series_lineup(s.band_id, v_new) l), '') || ']' ELSE '-' END;
+  -- rev 10: "no lineup" (null) and "an empty lineup" ([]) are different plans.
+  -- rev 11: as JSON, field by field (a role holding ':' or ',' can't pass for another entry).
+  v_asked := jsonb_build_array(CASE WHEN v_time THEN jsonb_build_array(v_start, v_end) END,
+                               CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,
+                               CASE WHEN v_lineup THEN coalesce((SELECT jsonb_agg(jsonb_build_array(l.user_id, l.role, l.fee) ORDER BY l.user_id)
+                                                                   FROM public.bw_series_lineup(s.band_id, v_new) l), '[]'::jsonb) END)::text;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
     -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
-    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')
-                        || '|' || array_to_string(v_bits, ',') || '|' || v_asked));
+    'plan_key', md5(jsonb_build_array(v_today, to_jsonb(v_changed_ids), to_jsonb(v_kept), v_defaults, to_jsonb(v_bits), v_asked)::text));
 END;
 $f$;
 
