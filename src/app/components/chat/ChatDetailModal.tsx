@@ -311,6 +311,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
   const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
+  /** The message a reply quotes, unless it was deleted meanwhile (final audit 12-18 #18). */
+  const replyStillThere = (reply?: Message | null): Message | null =>
+    reply && !reply.deleted && !messagesRef.current.some((m) => m.id === reply.id && m.deleted) ? reply : null;
 
   const handleEraseMessage = async () => {
     if (!eraseTarget) return;
@@ -685,7 +688,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       markRead();
     }, {
       onDeleted: (id) => {
-        if (live()) markErased(id);
+        if (!live()) return;
+        markErased(id);
+        // Final audit 12-18 #18: a reply to it in the composer goes too (as
+        // when you delete your own), so the deleted words don't come back.
+        if (replyingToRef.current?.id === id) {
+          replyingToRef.current = null;
+          setReplyingTo(null);
+        }
       },
       onStatus: (status) => {
         sync.onStatus(status);
@@ -845,7 +855,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // The text goes back into the composer, nothing is lost.
         setMessages(prev => prev.filter(m => m.id !== pending.id));
         setNewMessage(pending.content);
-        setReplyingTo(pending.reply_to ?? null);
+        setReplyingTo(replyStillThere(pending.reply_to));
         returnedRef.current = { chatId: sentFrom, content: pending.content, replyToId: pending.reply_to_id, clientId: pending.client_id ?? newClientId() };
       } else {
         setMessages(prev => markSendFailed(prev, pending.id, { reason: notSaved }));
@@ -947,7 +957,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
-          setReplyingTo(pending.reply_to ?? null);
+          setReplyingTo(replyStillThere(pending.reply_to));
           // Sent again as it is: same client id (the first insert may have
           // landed before the error), so the server keeps one copy.
           returnedRef.current = { chatId: sentFrom, content: pending.content, replyToId: pending.reply_to_id, clientId: pending.client_id ?? newClientId() };

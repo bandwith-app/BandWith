@@ -745,6 +745,33 @@ describe('ChatDetailModal', () => {
     const quotes = [...document.querySelectorAll('.bg-black')].map((el) => el.textContent);
     expect(quotes.some((q) => q?.includes('message 0'))).toBe(true);
   });
+
+  // Final audit 12-18 #18: the author deletes the message being replied to.
+  it('the reply drops the deleted words, in the composer and in the sent bubble', async () => {
+    openComposer();
+    latest = range(0, 3);
+    svc.sendMessage.mockImplementation(async (_c: string, content: string, _t: string, replyTo?: string) => ({
+      data: { ...msg(300, 'me'), content, reply_to_id: replyTo },
+      error: null,
+    }));
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    await settle();
+    expect(screen.getByText(/Replying to/)).toBeTruthy();
+    act(() => rt.opts?.onDeleted?.('m0'));
+    await settle();
+    // The reply goes with it (its box slides away, as on Cancel): what is
+    // sent next quotes nothing, and no bubble brings the words back.
+    const input = screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    expect(input.placeholder).toBe('Write a message…');
+    fireEvent.change(input, { target: { value: 'ok then' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await settle();
+    expect(screen.getByText('ok then')).toBeTruthy();
+    expect(svc.sendMessage.mock.calls.at(-1)?.[3]).toBeUndefined();
+    expect([...document.querySelectorAll('.bg-black')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
+  });
 });
 
 // Main's decision (#291 r4): offline the chat fails open. The last answer
