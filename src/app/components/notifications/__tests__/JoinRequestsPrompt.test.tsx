@@ -18,14 +18,26 @@ const pick = (r: Row, col: string) => (col.startsWith('data->>') ? r.data?.[col.
 function query(table: string) {
   const all = () => (table === 'notifications' ? notifRows : table === 'bands' ? bandRows : requestRows);
   const filters: Array<(r: Row) => boolean> = [];
-  const result = () => Promise.resolve({ data: all().filter((r) => filters.every((f) => f(r))), error: null });
+  let sortBy: string | null = null;
+  const result = (n?: number) => {
+    const rows = all().filter((r) => filters.every((f) => f(r)));
+    if (sortBy) rows.sort((a, b) => String(a[sortBy!]).localeCompare(String(b[sortBy!])));
+    return Promise.resolve({ data: n == null ? rows : rows.slice(0, n), error: null });
+  };
   const q: any = {
     select: () => q,
     eq: (c: string, v: unknown) => (filters.push((r) => pick(r, c) === v), q),
     neq: (c: string, v: unknown) => (filters.push((r) => pick(r, c) !== v), q),
     in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(pick(r, c))), q),
-    order: () => q,
-    limit: () => result(),
+    order: (c: string) => ((sortBy = c), q),
+    // not(col, 'in', '(a,b)') and or('expires_at.is.null,expires_at.gt.<iso>'), as the loader writes them.
+    not: (c: string, _op: string, list: string) => (filters.push((r) => !list.slice(1, -1).split(',').includes(pick(r, c))), q),
+    or: (expr: string) => {
+      const gt = expr.match(/expires_at\.gt\.(.+)$/)?.[1];
+      filters.push((r) => r.expires_at == null || (!!gt && r.expires_at > gt));
+      return q;
+    },
+    limit: (n: number) => result(n),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => result().then(res, rej),
   };
   return q;
@@ -63,6 +75,24 @@ describe('join requests for admins (E-14)', () => {
     expect(onDecided).toHaveBeenCalledWith(true);
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
   });
+
+  // Codex r8 #12: 20 requests put off ("Decide later") or run out never hide a newer applicant.
+  it('a newer applicant shows after 20 put off, and run-out requests take no room', async () => {
+    const old = Array.from({ length: 20 }, (_, i) => ({ id: `p${String(i).padStart(2, '0')}`, band_id: 'b1', user_id: `u${i}`, accepted_email: `u${i}@example.com`,
+      status: 'pending', expires_at: null, created_at: `2026-12-01T10:${String(i).padStart(2, '0')}:00Z` }));
+    const gone = old.map((r) => ({ ...r, id: `x${r.id}`, expires_at: '2026-12-02T00:00:00Z', created_at: r.created_at.replace('12-01', '11-30') }));
+    requestRows = [...gone, ...old, { id: 'r21', band_id: 'b1', user_id: 'zoe', accepted_email: 'zoe@example.com', status: 'pending', expires_at: null, created_at: '2026-12-17T09:00:00Z' }];
+    notifRows = [{ id: 'n21', user_id: 'admin-1', type: 'system', read: false, data: { kind: 'join_request', request_id: 'r21', name: 'Zoe Park', email: 'zoe@example.com', band_name: 'Velvet Static' } }];
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    for (let i = 0; i < 20; i++) {
+      // One card at a time (the one put off slides out first).
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Decide later' })).toHaveLength(1), { timeout: 3000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Decide later' }));
+      await settle();
+    }
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Zoe Park wants to join Velvet Static' })).toBeTruthy(), { timeout: 3000 });
+  }, 60_000);
 
   // Codex rev 2 #5, r3 #4: a card already loaded follows the role in its own band.
   it('a card already loaded leaves once its admin role is handed over or the band is left', async () => {

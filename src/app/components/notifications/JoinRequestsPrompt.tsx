@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -48,14 +48,18 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * are not mine to answer. Its inbox card, read or not, gives the name; an
  * unread card puts it first. A failed lookup throws (the list stays).
  */
-export async function loadJoinRequestCards(userId: string): Promise<JoinRequestCard[]> {
-  const { data, error } = await supabase
+export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
+  // Codex r8 #12: run-out requests and the ones put off ("Decide later") are
+  // left out before the 20-row window, so they never hide a newer applicant.
+  let query = supabase
     .from('band_join_requests')
     .select('id, band_id, accepted_email, expires_at')
     .eq('status', 'pending')
     .neq('user_id', userId)
-    .order('created_at', { ascending: true })
-    .limit(20);
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  const ids = skip.filter((x) => /^[0-9A-Za-z-]+$/.test(x));
+  if (ids.length) query = query.not('id', 'in', `(${ids.join(',')})`);
+  const { data, error } = await query.order('created_at', { ascending: true }).limit(20);
   if (error) throw error;
   const now = Date.now();
   const open = ((data ?? []) as OpenRequest[]).filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
@@ -105,9 +109,12 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
   const [busy, setBusy] = useState<'approve' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // The ones put off stay out of the next load too (Codex r8 #12).
+  const laterRef = useRef<string[]>([]);
+  laterRef.current = later;
   const load = useCallback(() => {
     if (!userId) return;
-    void loadJoinRequestCards(userId).then(setCards).catch(() => {});
+    void loadJoinRequestCards(userId, laterRef.current).then(setCards).catch(() => {});
   }, [userId]);
 
   useEffect(() => {
@@ -122,6 +129,11 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
   }, [load]);
 
   const current = cards.find((c) => !later.includes(c.requestId) && (!isAdminOfBand || isAdminOfBand(c.bandId)));
+  // Every loaded card put off: the next ones (past the window) come in.
+  const allPutOff = cards.length > 0 && cards.every((c) => later.includes(c.requestId));
+  useEffect(() => {
+    if (allPutOff) load();
+  }, [allPutOff, later.length, load]);
 
   const decide = async (approve: boolean) => {
     if (!current || busy) return;
