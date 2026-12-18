@@ -12,7 +12,7 @@ import { signupUrl } from './site';
 /** [word, the sentence's first line, the rest, the button, where it goes, the eight pad faces] */
 export type Word = [string, string, string, string, string, string[][]];
 export const WORDS: Word[] = [
-  ['a plan', 'The free app for gigging bands.', 'Dates, quotes, songs, subs and pay in one place, and the same setlist on every phone at the show.', 'Start free', signupUrl('site-hero'),
+  ['a plan', 'The free app for gigging bands.', 'Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.', 'Start free', signupUrl('site-hero'),
     [['Load-in', '4:30'], ['Songs', '18'], ['Lineup', '5 of 5'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Quote', '$5,200'], ['Deposit', 'Paid'], ['Keys', 'Dre W.'], ['MAY', '15']]],
   ['a page', 'Soon: your band’s own page, made by the app.', 'Clients will see if you’re free and write to you. The message will land in your band’s chat.', 'See what’s coming', '#page',
     [['Songs', '18'], ['Clips', '3'], ['On stage', '5'], ['Your page', 'Velvet', 'Static', '~Soul,', '~Motown', '~and pop'], ['Travels', '50 mi'], ['May 29', 'Free'], ['Answers', '1 day'], ['', '@link']]],
@@ -22,7 +22,8 @@ export const WORDS: Word[] = [
     [['Velvet Static', 'Free'], ['Gold Street', 'Free'], ['Night Shift', 'Hold'], ['Who’s free?', 'Sat', 'May 15'], ['Late Trains', 'Busy'], ['Uptown', 'Free'], ['Harbor Trio', 'Free'], ['', '@grid']]],
 ];
 
-/* one wedding, six questions: [when, who asks, the question, the answer] (the phone screens: look3d/app-ui.ts) */
+/* one wedding, six questions: [when, who asks, the question, the answer] (the phone screens: look3d/app-ui.ts).
+ * Every one is asked by a player in the band's own group chat, never by the client: the role says so (BetaBloom review 12-17). */
 export const SIX: [string, string, string, string][] = [
   ['March', 'Nico', 'Are we free on May 15?', 'All five are. The date goes on hold while you send the quote.'],
   ['March', 'Sara', 'Did Grace confirm or not?', 'She said yes from a link. The deposit is in.'],
@@ -33,6 +34,9 @@ export const SIX: [string, string, string, string][] = [
 ];
 
 /* the film: [second, chapter, tool page, the tool's name] */
+/** Who plays what in Velvet Static (the same five as the band page and the sub pads). */
+export const ROLE: Record<string, string> = { Nico: 'Drums', Sara: 'Vocals', Lena: 'Keys', Tom: 'Guitar', Leo: 'Bass' };
+
 export const CHAPTERS: [number, string, string, string][] = [
   [17, 'Book the gig', 'quotes-contracts', 'Quotes & contracts'],
   [50, 'The band', 'people', 'People'],
