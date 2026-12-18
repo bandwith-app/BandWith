@@ -54,7 +54,8 @@ await db.exec(`
   CREATE TABLE public.band_members (band_id uuid NOT NULL, user_id uuid NOT NULL, role public.user_role NOT NULL DEFAULT 'member',
     is_active boolean DEFAULT true, left_at timestamptz, instrument text, UNIQUE (band_id, user_id));
   CREATE TABLE public.band_invitations (id uuid PRIMARY KEY, band_id uuid NOT NULL, email text, role text, status text NOT NULL,
-    invited_by uuid, created_at timestamptz DEFAULT now(), expires_at timestamptz, token uuid, accepted_at timestamptz, accepted_by uuid);
+    invited_by uuid, created_at timestamptz DEFAULT now(), expires_at timestamptz, token uuid, accepted_at timestamptz, accepted_by uuid,
+    reminder_sent_at timestamptz, expiry_notified_at timestamptz);
   CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, band_id uuid,
     type text NOT NULL, title text, body text, data jsonb, read boolean DEFAULT false, priority text, created_at timestamptz DEFAULT now());
   CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
@@ -330,6 +331,50 @@ ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${
   const inv = def.indexOf('FROM band_invitations bi WHERE bi.id = v_inv_id FOR UPDATE');
   const req = def.indexOf('FROM band_join_requests r WHERE r.id = p_request_id FOR UPDATE');
   ok(inv > 0 && req > inv, `264 r3 (#10): invitation, then request (${inv}, ${req})`);
+
+  // Codex r4: an invitation sent again or with another role is a new one; the
+  // sweep's renewal is the same one; its last word ("expired" told) ends it.
+  const U10 = id(10);
+  await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${U10}', 'noor.relay@example.com'), ('${id(11)}', 'noor.h@example.com'),
+      ('${id(12)}', 'noor.i@example.com'), ('${id(13)}', 'noor.j@example.com');
+    INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${U10}', 'Noor A.', 'en'), ('${id(11)}', 'Noor H.', 'en'),
+      ('${id(12)}', 'Noor I.', 'en'), ('${id(13)}', 'Noor J.', 'en');
+    INSERT INTO band_invitations (id, band_id, email, role, status, invited_by, expires_at, token) VALUES
+      ('${id(316)}', '${BAND}', 'noor@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(216)}'),
+      ('${id(317)}', '${BAND}', 'noor.b@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(217)}'),
+      ('${id(318)}', '${BAND}', 'noor.c@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(218)}'),
+      ('${id(319)}', '${BAND}', 'noor.d@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(219)}')`);
+  const ask = async (token, who = U10) => (await as(who, `SELECT public.bw_request_join_with_invite('${token}') AS j`)).rows?.[0]?.j?.request_id;
+
+  // r4 #2: run out, then sent again to the invited email as admin (invite-member's upsert).
+  const REQ_G = await ask(id(216));
+  await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 hour' WHERE id = '${id(316)}';
+    UPDATE band_invitations SET role = 'admin', status = 'pending', expires_at = now() + interval '7 days',
+      reminder_sent_at = NULL, expiry_notified_at = NULL WHERE id = '${id(316)}'`);
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_G}', true) AS d`);
+  ok(!!REQ_G && (await status(REQ_G)) === 'cancelled' && (await openCards(REQ_G)) === 0 && !r.error && r.rows[0].d.status === 'cancelled'
+     && (await count(`SELECT count(*)::int AS n FROM band_members WHERE user_id = '${U10}'`)) === 0,
+    `264 r4 (#2): an invitation sent again as admin ends the old request, never approved into the new role (${await status(REQ_G)}, ${r.error ?? JSON.stringify(r.rows[0].d)})`);
+
+  // r4 #2: the role changed on a running invitation.
+  const REQ_H = await ask(id(217), id(11));
+  await db.exec(`UPDATE band_invitations SET role = 'admin' WHERE id = '${id(317)}'`);
+  ok(!!REQ_H && (await status(REQ_H)) === 'cancelled' && (await openCards(REQ_H)) === 0, `264 r4 (#2): another role ends the request (${await status(REQ_H)})`);
+
+  // The sweep's one renewal (230: reminder_sent_at set, a week more): the request waits as long.
+  const REQ_I = await ask(id(218), id(12));
+  await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 hour' WHERE id = '${id(318)}';
+    UPDATE band_join_requests SET expires_at = now() - interval '1 hour' WHERE id = '${REQ_I}';
+    UPDATE band_invitations SET reminder_sent_at = now(), expires_at = now() + interval '7 days' WHERE id = '${id(318)}'`);
+  const liveI = (await db.query(`SELECT status, expires_at > now() AS live FROM band_join_requests WHERE id = '${REQ_I}'`)).rows[0];
+  ok(liveI.status === 'pending' && liveI.live, `264 r4: the sweep's renewal keeps the request, a week more (${JSON.stringify(liveI)})`);
+
+  // r4 #6: run out and told (230's last pass sets expiry_notified_at, status stays pending).
+  const REQ_J = await ask(id(219), id(13));
+  await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 hour' WHERE id = '${id(319)}';
+    UPDATE band_invitations SET expiry_notified_at = now() WHERE id = '${id(319)}'`);
+  ok(!!REQ_J && (await status(REQ_J)) === 'expired' && (await openCards(REQ_J)) === 0,
+    `264 r4 (#6): the sweep's "expired" ends the request and its cards (${await status(REQ_J)}, ${await openCards(REQ_J)} open)`);
 }
 
 // ── Grants: the app calls the two functions, anon none; helpers are nobody's.

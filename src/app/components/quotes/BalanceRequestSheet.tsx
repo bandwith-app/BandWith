@@ -7,8 +7,6 @@ import { cn } from '@/app/components/ui/utils';
 import { useT, intlLocale, LANGUAGES, loadLocale, localDecimal, useLocaleReady, type Locale } from '@/lib/i18n';
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
-import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
-import { optionLetter } from './QuoteOptionsComparison';
 import { openExternal } from '@/lib/nativeFiles';
 import { todayLocal, parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
@@ -144,17 +142,28 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     const s = pricing ?? null;
     // No client link yet (the quote went out as a PDF, or was agreed by
     // phone): make it now, so WhatsApp and Copy can run inside the tap.
-    // Codex rev 2 #7: not for a package with an option that has no price.
-    if (!row && unpricedProposalOption(quote) < 0) {
+    // Codex r4 #7: the balance is asked on the agreed terms, so the page shows
+    // the quote as the band recorded it, without the package's choices (an
+    // option with no price, rev 2 #7, never goes out; nothing left to choose).
+    if (!row) {
       const lang = docLanguageFor(quote.clientName);
       await loadLocale(lang);
-      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(quote, lang, s ?? {}), lang);
+      const agreed = { ...quote, includeProposalSummary: false, quoteOptions: [] };
+      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang);
       if (made.data) {
         const again = await getQuoteLinkState(quoteId);
         row = again.data?.link ?? null;
       }
     }
     if (!alive.current) return;
+    // Codex r3 #11, r4 #3: sending, "Mark as paid" and Undo all work on the
+    // client's link (185 keeps the deposit before "paid" on it). None: the
+    // sheet can't do its job, so it says so and offers nothing.
+    if (!row) {
+      setLoadError(true);
+      setLoaded(true);
+      return;
+    }
     setSettings(s);
     setLink(row);
     setGig(g.data);
@@ -247,11 +256,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     today,
   };
   const plan = planBalance(facts);
-  // Codex r3 #11: every send needs the client's link (the balance is
-  // published on it). A package with an option that has no price gets none
-  // (rev 2 #7): nothing to send until its fee is entered, and the sheet says so.
-  const unpricedAt = unpricedProposalOption(quote);
-  const noLinkUnpriced = loaded && !loadError && !link && unpricedAt >= 0;
+  // Codex r3 #11: every send needs the client's link (the balance is published on it).
   const canSend = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
 
   // Other payments: what the client was told before, unless typed again.
@@ -482,7 +487,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const depositBeforePaid = useRef<boolean | null>(null);
   const setPaid = async (paid: boolean) => {
-    if (busy) return;
+    if (busy || !link) return;
     setBusy(paid ? 'paid' : 'undo');
     const res = await markQuoteBalancePaid(quoteId, paid);
     setBusy(null);
@@ -645,11 +650,6 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             </p>
           ) : (
             <>
-              {noLinkUnpriced && (
-                <p role="alert" data-testid="balance-unpriced-option" className="bw-body-sm text-destructive">
-                  {t('Option {letter} has no price. Open the quote and enter its fee to send it.', { letter: optionLetter(unpricedAt) })}
-                </p>
-              )}
               {/* The amount */}
               <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">

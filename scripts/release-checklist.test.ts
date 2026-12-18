@@ -345,6 +345,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/c\.column_name = 'deposit_percentage' AND c\.numeric_scale >= 2/);
     expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, 'BWQ10'\) > 0/);
     expect(checkSql).toMatch(/tg\.tgname = 'band_invitations_join_requests_gone'/);
+    // Round 4: a booked gig's price, and the follow trigger's columns.
+    expect(checkSql).toMatch(/strpos\(src, 'This date is already booked at other terms'\) > 0/);
+    expect(checkSql).toMatch(/strpos\(pg_get_triggerdef\(tg\.oid\), 'expiry_notified_at'\) > 0/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
 

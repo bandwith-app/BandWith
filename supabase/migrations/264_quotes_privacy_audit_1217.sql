@@ -343,9 +343,26 @@ BEGIN
                 OR (v_final ? 'discount' AND round(coalesce(q.discount_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'discount'), 2))
                 OR (v_final ? 'net' AND round(coalesce(q.net_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'net'), 2))
                 OR (v_final ? 'vat' AND round(coalesce(q.vat_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'vat'), 2))
+                -- r4 #5: the deposit's rate too (30% and 30.01% can round to one amount).
+                OR (coalesce(q.deposit_required, true) AND nullif(v_final #>> '{deposit,percent}', '') IS NOT NULL
+                    AND round(coalesce(q.deposit_percentage, 0), 2) <> round(public.bw_quote_num(v_final #>> '{deposit,percent}'), 2))
                 OR (nullif(trim(v_final ->> 'currency'), '') IS NOT NULL
                     AND upper(coalesce(nullif(trim(q.currency), ''), 'EUR')) <> upper(trim(v_final ->> 'currency'))))) THEN
         RAISE EXCEPTION 'The client''s page is behind the quote' USING ERRCODE = 'BWQ09';
+      END IF;
+      -- r4 #1: the date is already a gig (confirmed or played) at another fee
+      -- or currency (confirmed while the choice was still open: a draft link
+      -- sent later, a new link after the old one was turned off). The choice
+      -- can't change a booked gig's price: refused, nothing kept, and the
+      -- client's page says the date is no longer available (BWQ01).
+      IF EXISTS (
+           SELECT 1 FROM public.events e, public.quotes q
+            WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND q.id = v_link.quote_id
+              AND lower(coalesce(e.status, '')) IN ('confirmed', 'completed')
+              AND ((e.fee IS NOT NULL AND round(e.fee, 2) <> round(coalesce(q.total, 0), 2))
+                OR (nullif(trim(e.currency), '') IS NOT NULL
+                    AND upper(trim(e.currency)) <> upper(coalesce(nullif(trim(q.currency), ''), 'EUR'))))) THEN
+        RAISE EXCEPTION 'This date is already booked at other terms' USING ERRCODE = 'BWQ01';
       END IF;
 
       PERFORM public.bw_quote_notify(v_link.quote_id, 'quote_accepted',
@@ -784,9 +801,36 @@ BEGIN
       RETURNING id
     )
     SELECT array_agg(id) INTO v_ids FROM done;
-  ELSIF NEW.status = 'pending' AND NEW.expires_at IS DISTINCT FROM OLD.expires_at THEN
-    UPDATE band_join_requests SET expires_at = NEW.expires_at
-     WHERE invitation_id = NEW.id AND status = 'pending';
+  ELSIF NEW.status = 'pending' THEN
+    IF NEW.role IS DISTINCT FROM OLD.role
+       OR OLD.status IS DISTINCT FROM 'pending'
+       OR (NEW.expires_at IS DISTINCT FROM OLD.expires_at AND OLD.expires_at <= now()
+           AND NOT (OLD.reminder_sent_at IS NULL AND NEW.reminder_sent_at IS NOT NULL)) THEN
+      -- r4 #2: another role, or an ended / run-out invitation sent again: a
+      -- new invitation. Requests made on the old one end (never approved
+      -- into the new role).
+      WITH done AS (
+        UPDATE band_join_requests SET status = 'cancelled', decided_at = now()
+         WHERE invitation_id = NEW.id AND status = 'pending'
+        RETURNING id
+      )
+      SELECT array_agg(id) INTO v_ids FROM done;
+    ELSIF NEW.expires_at IS DISTINCT FROM OLD.expires_at THEN
+      -- The same invitation for longer (the sweep's one renewal, a resend
+      -- before it ran out): its requests wait as long.
+      UPDATE band_join_requests SET expires_at = NEW.expires_at
+       WHERE invitation_id = NEW.id AND status = 'pending';
+    ELSIF OLD.expiry_notified_at IS NULL AND NEW.expiry_notified_at IS NOT NULL
+          AND NEW.expires_at IS NOT NULL AND NEW.expires_at <= now() THEN
+      -- r4 #6: the sweep's last word (230: "expired" told, status left
+      -- pending): its requests expire with it.
+      WITH done AS (
+        UPDATE band_join_requests SET status = 'expired', decided_at = now()
+         WHERE invitation_id = NEW.id AND status = 'pending'
+        RETURNING id
+      )
+      SELECT array_agg(id) INTO v_ids FROM done;
+    END IF;
   END IF;
   IF v_ids IS NOT NULL THEN
     UPDATE notifications SET read = true
@@ -799,7 +843,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.bw_trg_join_requests_follow_invite() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS band_invitations_join_requests_follow ON public.band_invitations;
 CREATE TRIGGER band_invitations_join_requests_follow
-  AFTER UPDATE OF status, expires_at ON public.band_invitations
+  AFTER UPDATE OF status, expires_at, role, expiry_notified_at ON public.band_invitations
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_join_requests_follow_invite();
 DROP TRIGGER IF EXISTS band_invitations_join_requests_gone ON public.band_invitations;
 CREATE TRIGGER band_invitations_join_requests_gone

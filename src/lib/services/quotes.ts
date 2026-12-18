@@ -4,7 +4,7 @@ import type {
   QuoteMusician as AppQuoteMusician,
   QuoteStatus as AppQuoteStatus,
 } from '@/app/data/quotes';
-import { quoteMusicianFee, roundCents, totalsForQuote } from './quoteMath';
+import { quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
@@ -1090,7 +1090,7 @@ const intOrUndefined = (v?: number | null): number | undefined =>
 const num = (v?: number | null): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 /** A percentage to the hundredth, as numeric(5,2) keeps it (Codex r3 #2: a 12.5% deposit stays 12.5%). */
 const pctOrUndefined = (v?: number | null): number | undefined =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined;
+  typeof v === 'number' && Number.isFinite(v) ? roundPercent(v, 2) : undefined;
 
 /** Wizard fields with no column of their own, kept in `quotes.presentation` so the PDF can be rebuilt. */
 const PRESENTATION_KEYS = [
@@ -1145,7 +1145,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     billing_address: textOrUndefined(q.billingAddress),
     vat_number: textOrUndefined(q.vatNumber),
     fiscal_code: textOrUndefined(q.fiscalCode),
-    vat_rate: Math.max(0, num(q.vatRate)),
+    vat_rate: Math.max(0, roundPercent(num(q.vatRate), 3)),
     vat_exempt: Boolean(q.vatExempt),
     reverse_charge: Boolean(q.reverseCharge),
     currency: textOrUndefined(q.currency) || 'EUR',
@@ -1170,7 +1170,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
       quantity: ci.quantity || 1,
     })),
     discount_type: q.discountType || 'none',
-    discount_value: Math.max(0, num(q.discountValue)),
+    discount_value: Math.max(0, roundPercent(num(q.discountValue), 2)),
     discount_reason: textOrUndefined(q.discountReason),
     subtotal: totals.subtotal,
     discount_amount: totals.discount,

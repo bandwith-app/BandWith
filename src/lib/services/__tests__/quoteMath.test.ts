@@ -221,3 +221,16 @@ describe('quoteDepositPercent (detail, PDF and client page agree)', () => {
     expect(calculateDepositAmount(1234.5, quoteDepositPercent({ depositRequired: false }))).toBe(0);
   });
 });
+
+// Codex r4 #4: the rates the database keeps (deposit and discount to the
+// hundredth, tax to the thousandth), so every computation agrees with it.
+describe('rates as stored', () => {
+  it('a 33.333% deposit is 33.33% of the total', () => {
+    expect(calculateDepositAmount(4158, 33.333)).toBe(1385.86);
+  });
+  it('8.3125% tax is 8.313%; a 12.345% discount is 12.35%', () => {
+    const t = calculateTotalsFromSubtotal(10000, { discountType: 'percentage', discountValue: 12.345, vatRate: 8.3125 });
+    expect(t.discount).toBe(1235);
+    expect(t.vat).toBe(728.63);
+  });
+});

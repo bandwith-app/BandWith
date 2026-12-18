@@ -18,6 +18,7 @@ import { formatDistance } from '@/lib/units';
 import {
   calculateDepositAmount,
   calculateTotalsFromSubtotal,
+  roundPercent,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
   DEFAULT_VAT_RATE,
@@ -311,22 +312,24 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
    */
   const choiceOf = (o: NonNullable<Partial<Quote>['quoteOptions']>[number]): ClientQuoteChoice => {
     const gross = Math.round(n(o.grossFee) * 100) / 100;
-    const pct = Math.min(100, Math.max(0, n(o.discountPercent)));
-    const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: n(o.vatRate) });
+    // Codex r4 #4: the rates as the quote will keep them (2 decimals, tax 3).
+    const pct = Math.min(100, Math.max(0, roundPercent(n(o.discountPercent), 2)));
+    const optVat = roundPercent(n(o.vatRate), 3);
+    const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: optVat });
     const optLineup = lineupName(n(o.musiciansCount) || count, lang);
     const mainShift = Math.round((mainFee + gross - totals.subtotal) * 100) / 100;
     const rows: ClientQuoteItem[] =
       mainShift >= 0 && items.length > 0
         ? items.map((it, i) => (i === 0 ? { ...it, detail: optLineup, amount: mainShift } : it))
         : [{ label: tr('MAIN BAND'), detail: optLineup, amount: gross }];
-    const optDepositPct = typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct;
+    const optDepositPct = roundPercent(typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct, 2);
     return {
       items: rows,
       subtotal: t.subtotal,
       discount: t.discount,
       discountNote: t.discount > 0 ? tr('Package Discount Applied ({amount})', { amount: `${pct}%` }) : null,
       net: t.net,
-      vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate: n(o.vatRate), currency: forKey ? null : quote.currency }, defaults.country),
+      vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate: optVat, currency: forKey ? null : quote.currency }, defaults.country),
       vat: t.vat,
       total: t.total,
       totalLabel: money(t.total),

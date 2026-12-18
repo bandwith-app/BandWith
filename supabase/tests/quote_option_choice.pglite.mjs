@@ -354,21 +354,21 @@ async function sentQuote({ choosable = true } = {}) {
 
   // A quote on a date on hold: lineup 3400 + travel 200, the hold at the quote's 3,960.
   // deposit_percentage is integer here, as the repo's chain (004) has it; 264 §0 widens it (live: numeric(5,2) already).
-  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false, currency = 'usd' } = {}) => {
+  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false, currency = 'usd', sent = true, travel = 200 } = {}) => {
     const Q = id(n++);
     const E = id(n++);
     await db.exec(`INSERT INTO quotes (id, band_id, client_name, client_email, status, converted_to_event_id, base_fee, travel_fee, subtotal,
                      discount_type, vat_rate, net_amount, vat_amount, total, deposit_percentage, deposit_amount, options, presentation, currency)
-                   VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', 3400, 200, 3600,
+                   VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', ${3600 - travel}, ${travel}, 3600,
                      'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', '${currency}')`);
     await db.exec(`INSERT INTO events (id, band_id, quote_id, status, payment_status, fee, currency) VALUES ('${E}', '${BAND}', '${Q}', 'tentative', 'pending', 3960, 'EUR')`);
     const snap = JSON.parse(snapOf(true));
     snap.options = page.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, id: o.id, choice: choice(o),
       ...(src ? { src: { grossFee: o.grossFee, discountPercent: o.discountPercent, vatRate: o.vatRate, depositPercentage: o.depositPercentage } } : {}) }));
     await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, JSON.stringify(snap)]));
-    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    if (sent) await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
     const l = await link(Q);
-    return { Q, E, T: l.token, version: l.version };
+    return { Q, E, T: l.token, version: l.version, snap };
   };
   const accept = (T, version, opt) =>
     tryIt(asAnon(() => q(`SELECT public.bw_quote_link_respond($1, 'accept', 'Emma Carter', NULL, $2, $3) v`, [T, version, opt])));
@@ -560,6 +560,16 @@ async function sentQuote({ choosable = true } = {}) {
       `9 r3 (#2): accepted with a 12.5% deposit of $412.50 (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}% = ${r.deposit_amount})`);
   }
 
+  // r4 #5: a page without "src" whose deposit rate differs although the amounts round alike.
+  {
+    const TINY = (pct) => [OPTIONS[0], { ...OPTIONS[1], id: 'opt-s', grossFee: 30, discountPercent: 0, vatRate: 10, depositPercentage: pct, totalWithVat: 33 }];
+    const { Q, T, version } = await held({ stored: TINY(30.01), page: TINY(30), travel: 0 });
+    const res = await accept(T, version, 'opt-s');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r4 (#5): 30% on the page, 30.01% stored ($9.90 both): "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}%)`);
+  }
+
   // #3, #8: Event Detail's "Confirm as Gig", one server step.
   await db.exec(part(F264, '-- 7. Rev 2 #3 #8', '-- end of 7.') || 'SELECT 1');
   const confirmAs = (E) => tryIt(asAdmin(() => q(`SELECT public.bw_event_confirm_as_gig($1) v`, [E])));
@@ -605,6 +615,35 @@ async function sentQuote({ choosable = true } = {}) {
     const e = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
     ok(!res.e && e.status === 'confirmed' && Number(e.fee) === 3960 && e.currency === 'EUR' && (await quoteRow(Q)).status === 'accepted',
       `9 rev 2 (#3): a date whose quote is not accepted (no offer open) is confirmed as before (${res.e || `${e.status}, ${e.fee} ${e.currency}`})`);
+  }
+  {
+    // r4 #1: confirmed while the link was still a draft, sent afterwards: the
+    // client's choice can't move a booked gig's price.
+    const { Q, E, T, version } = await held({ src: true, sent: false });
+    const res = await confirmAs(E);
+    await asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q]));
+    const pick = await accept(T, (await link(Q)).version, 'opt-2');
+    const e = await event(E);
+    const r = await quoteRow(Q);
+    ok(!res.e && pick.code === 'BWQ01' && e.status === 'confirmed' && Number(e.fee) === 3960 && e.currency === 'EUR'
+        && Number(r.total) === 3960 && (await link(Q)).status !== 'accepted',
+      `9 r4 (#1): a booked gig is not repriced by a later choice (${pick.code || pick.e || 'accepted'}: gig ${e.fee} ${e.currency}, quote ${r.total} ${r.currency})`);
+  }
+  {
+    // r4 #1: the link turned off, the date confirmed, a new link sent.
+    const { Q, E, snap } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    await confirmAs(E);
+    // A new link (183's rotate: a new address, turned on again), the offer published and sent on it.
+    const rot = await tryIt(asAdmin(() => q(`SELECT public.bw_quote_link_rotate($1)`, [Q])));
+    const pub = await tryIt(asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, JSON.stringify(snap)])));
+    await tryIt(asAdmin(() => q(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email')`, [Q])));
+    const l = await link(Q);
+    ok(!rot.e && !pub.e && !l.revoked_at, `9 r4 (#1): a new link is live (${rot.e || pub.e || 'ok'})`);
+    const pick = await accept(l.token, l.version, 'opt-2');
+    const e = await event(E);
+    ok(pick.code === 'BWQ01', `9 r4 (#1): nor through a new link (${pick.code || pick.e || 'accepted'}: gig ${e.fee} ${e.currency})`);
+    ok(Number(e.fee) === 3960 && e.currency === 'EUR' && Number((await quoteRow(Q)).total) === 3960, `9 r4 (#1): gig and quote agree (${e.fee} ${e.currency})`);
   }
   {
     // #8: a cancelled date stays cancelled, and says so.

@@ -65,6 +65,21 @@ export const roundCents = (value: number): number => {
   return result === 0 ? 0 : result; // normalise -0
 };
 
+/**
+ * A percentage as the database keeps it (Codex r4 #4): round-half-up to
+ * `places` decimals, so the screen, the client's page and the stored quote
+ * compute from the same rate. Tax rates keep 3 (`quotes.vat_rate`
+ * numeric(6,3), 8.875%), discounts and deposits 2 (numeric(…,2)).
+ */
+export const roundPercent = (value: number, places: 2 | 3): number => {
+  const v = finite(value);
+  if (v === 0) return 0;
+  const f = places === 3 ? 1000 : 100;
+  const sign = v < 0 ? -1 : 1;
+  const r = (sign * Math.round(Number((Math.abs(v) * f).toFixed(6)))) / f;
+  return r === 0 ? 0 : r;
+};
+
 export const calculateQuoteTotals = ({
   lineItems,
   discountType,
@@ -81,14 +96,14 @@ export const calculateQuoteTotals = ({
   const rawDiscount = finite(discountValue);
   let discount = 0;
   if (discountType === 'percentage') {
-    discount = roundCents(subtotal * (clamp(rawDiscount, 0, 100) / 100));
+    discount = roundCents(subtotal * (clamp(roundPercent(rawDiscount, 2), 0, 100) / 100));
   } else if (discountType === 'fixed') {
     discount = roundCents(clamp(rawDiscount, 0, subtotal));
   }
   discount = clamp(discount, 0, subtotal);
 
   const net = roundCents(subtotal - discount);
-  const rate = vatExempt || reverseCharge ? 0 : Math.max(0, finite(vatRate));
+  const rate = vatExempt || reverseCharge ? 0 : Math.max(0, roundPercent(finite(vatRate), 3));
   const vat = roundCents(net * (rate / 100));
   const total = roundCents(net + vat);
 
@@ -153,12 +168,12 @@ export const quoteDepositPercent = (
   fallback?: number | null,
 ): number => {
   if (q.depositRequired === false) return 0;
-  return clamp(finite(q.depositPercentage ?? fallback ?? DEFAULT_DEPOSIT_RATE), 0, 100);
+  return clamp(roundPercent(finite(q.depositPercentage ?? fallback ?? DEFAULT_DEPOSIT_RATE), 2), 0, 100);
 };
 
 /** Deposit amount (cents-rounded) for a total and a deposit percentage clamped to [0, 100]. */
 export const calculateDepositAmount = (total: number, depositPercentage: number): number =>
-  roundCents(finite(total) * (clamp(finite(depositPercentage), 0, 100) / 100));
+  roundCents(finite(total) * (clamp(roundPercent(finite(depositPercentage), 2), 0, 100) / 100));
 
 /**
  * Money formatting shared by the wizard and the PDF: whole amounts without decimals,

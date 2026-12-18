@@ -746,8 +746,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
                       AND c.column_name = 'deposit_percentage' AND c.numeric_scale >= 2)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, 'BWQ10') > 0)
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_gone' AND tg.tgrelid = to_regclass('public.band_invitations')),
-          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_gone' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'band_invitations_join_requests_follow' AND tg.tgrelid = to_regclass('public.band_invitations')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'expiry_notified_at') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'This date is already booked at other terms') > 0),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

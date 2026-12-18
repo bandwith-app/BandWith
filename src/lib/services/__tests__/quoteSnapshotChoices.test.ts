@@ -53,6 +53,19 @@ describe('options the client can choose (point 8)', () => {
     expect(snap.options?.map((o) => o.id)).toEqual(['opt-1', 'opt-3']);
   });
 
+  // Codex r4 #4: rates finer than the quote keeps (deposit 33.333%, tax
+  // 8.3125%, discount 12.345%) are priced as they will be stored, so the
+  // server's own computation matches the page and the client can accept.
+  it('prices an option with the rates as the quote keeps them', () => {
+    const fine = { ...opt('opt-2', '6pc Lineup', 6, 4158, 12.345), vatRate: 8.3125, depositPercentage: 33.333 };
+    const c = buildClientQuoteSnapshot({ ...quote, quoteOptions: [quote.quoteOptions![0], fine] }, 'en', {}).options![1].choice!;
+    // 4158 less 12.35% = 3644.49; tax 8.313% = 302.97; total 3947.46; deposit 33.33% = 1315.69.
+    expect(c.discount).toBe(513.51);
+    expect(c.vat).toBe(302.97);
+    expect(c.total).toBe(3947.46);
+    expect(c.deposit).toMatchObject({ percent: 33.33, amount: 1315.69 });
+  });
+
   it('each option carries its id and what accepting it means', () => {
     const snap = buildClientQuoteSnapshot(quote, 'en', {});
     expect(snap.options?.map((o) => o.id)).toEqual(['opt-1', 'opt-2']);
