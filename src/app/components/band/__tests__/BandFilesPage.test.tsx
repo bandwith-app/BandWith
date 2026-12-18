@@ -26,6 +26,8 @@ const svc = vi.hoisted(() => ({
   uploadGate: null as null | Promise<void>,
   // Re-review 16: like the service, a file added makes reads begun before it stale.
   generation: 0,
+  // Re-review 23: this device's changes the service still carries.
+  device: [] as any[],
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
@@ -58,10 +60,11 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
     svc.generation++;
     return { error: null };
   },
-  renameBandFile: async (id: string, name: string, bandId?: string) => {
+  withDeviceChanges: (_b: string, _u: string | null, list: any[]) => [...svc.device.filter((f) => !list.some((x) => x.id === f.id)), ...list],
+  renameBandFile: async (id: string, name: string, scope?: { bandId: string }) => {
     svc.renamed.push(`${id}:${name}`);
     svc.files = svc.files.map((x) => (x.id === id ? { ...x, name } : x));
-    if (bandId) svc.generation++;
+    if (scope?.bandId) svc.generation++;
     return { error: null };
   },
 }));
@@ -84,7 +87,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null, generation: 0 });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null, generation: 0, device: [] });
   who.role = 'member';
   who.band = 'b1';
 });
@@ -453,6 +456,18 @@ describe('Band files (D-20)', () => {
     await act(async () => {});
     expect(screen.getByText('Load-in, The Loft.pdf')).toBeTruthy();
     expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
+  });
+
+  // Codex re-review 23 (12-17): a failed refresh of the list on screen
+  // still shows the changes this device made (an upload from a closed screen).
+  it('a failed refresh adds this device\'s changes to the list on screen', async () => {
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.device = [{ ...LOAD_IN, id: 'a1', name: 'Hoboken stage plot.pdf', ref: 'sb://band-files/b1/a1.pdf' }];
+    svc.cachedError = 'Failed to fetch';
+    act(() => reportNetworkStatus(false));
+    expect(await screen.findByText('Hoboken stage plot.pdf')).toBeTruthy();
+    expect(screen.getByText('The Loft load-in.pdf')).toBeTruthy();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {

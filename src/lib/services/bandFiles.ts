@@ -63,28 +63,37 @@ export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (
 // Per user and band: sign-out and leaving the band clear it with the rest (offline/storage).
 const listKey = (userId: string | null | undefined, bandId: string) => getCacheKey(userId, bandId, 'band_files');
 
-// Re-review 13/14/18/19/21/22: every list read (from any screen) and every
-// file added, renamed or deleted on this device starts a new generation
-// for the band. A read answering after a newer one began is stale: it
-// leaves the device's copy alone. The changes stay until a server list
-// asked after them answers fresh, and are applied to every other answer:
-// a stale one gets those made after it was asked, the device's copy (older
-// than all of them) gets them all.
+// Re-review 13/14/18/19/21/22/23: per person and band, every list read
+// (from any screen) and every file added, renamed or deleted on this
+// device starts a new generation. A read answering after a newer one began
+// is stale: it leaves the device's copy alone. Changes are applied to
+// answers that may miss them: a stale one gets those made after it was
+// asked, the device's copy those made after the last fresh list. A change
+// goes once no read still out, nor the device's copy, needs it. A file
+// deleted here is never added back by a late upload answer.
 type ListChange = (list: BandFile[]) => BandFile[];
-const bandLists = new Map<string, { generation: number; changes: Array<{ at: number; change: ListChange }> }>();
-const listState = (bandId: string) => {
-  let state = bandLists.get(bandId);
-  if (!state) bandLists.set(bandId, (state = { generation: 0, changes: [] }));
+type ListState = { generation: number; fresh: number; out: Set<number>; changes: Array<{ at: number; change: ListChange }>; deleted: Set<string> };
+const bandLists = new Map<string, ListState>();
+const listState = (userId: string | null | undefined, bandId: string) => {
+  const key = `${userId ?? ''}|${bandId}`;
+  let state = bandLists.get(key);
+  if (!state) bandLists.set(key, (state = { generation: 0, fresh: 0, out: new Set(), changes: [], deleted: new Set() }));
   return state;
 };
-const noteListChange = (bandId: string, change: ListChange) => {
-  const state = listState(bandId);
+const noteListChange = (state: ListState, change: ListChange) => {
   state.changes.push({ at: ++state.generation, change });
 };
-const replayAfter = (bandId: string, after: number, list: BandFile[]) =>
-  listState(bandId)
-    .changes.filter((c) => c.at > after)
-    .reduce((acc, c) => c.change(acc), list);
+const replayAfter = (state: ListState, after: number, list: BandFile[]) =>
+  state.changes.filter((c) => c.at > after).reduce((acc, c) => c.change(acc), list);
+const addRow = (state: ListState, row: BandFile) => {
+  if (!state.deleted.has(row.id)) noteListChange(state, (list) => (list.some((f) => f.id === row.id) ? list : [row, ...list]));
+};
+
+/** The list on screen with this device's changes since the last fresh list (re-review 23). */
+export const withDeviceChanges = (bandId: string, userId: string | null | undefined, list: BandFile[]) => {
+  const state = listState(userId, bandId);
+  return replayAfter(state, state.fresh, list);
+};
 
 /**
  * The band's files, newest first. Offline (or when the server can't be
@@ -97,29 +106,35 @@ export async function listBandFiles(
   bandId: string,
   userId?: string | null,
 ): Promise<{ files: BandFile[]; cached: boolean; error: string | null; stale?: true }> {
-  const state = listState(bandId);
+  const state = listState(userId, bandId);
   const began = ++state.generation;
-  const { data, error, count } = await supabase
-    .from('band_files')
-    .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
-    .eq('band_id', bandId)
-    .order('created_at', { ascending: false });
-  // Re-review 8/9: only a list is an answer. An empty-body 502 has message
-  // '', an empty 404 no data and no error, a 404 with [] in it arrives as
-  // [] with no count: all errors, never cached. An empty list counts only
-  // when the server counted 0.
-  if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
-    const files = data as BandFile[];
-    if (state.generation !== began) return { files: replayAfter(bandId, began, files), cached: false, error: null, stale: true };
-    // Fresh: every change so far is in it.
-    state.changes = [];
-    if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
-    return { files, cached: false, error: null };
+  state.out.add(began);
+  try {
+    const { data, error, count } = await supabase
+      .from('band_files')
+      .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
+      .eq('band_id', bandId)
+      .order('created_at', { ascending: false });
+    // Re-review 8/9: only a list is an answer. An empty-body 502 has message
+    // '', an empty 404 no data and no error, a 404 with [] in it arrives as
+    // [] with no count: all errors, never cached. An empty list counts only
+    // when the server counted 0.
+    if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
+      const files = data as BandFile[];
+      if (state.generation !== began) return { files: replayAfter(state, began, files), cached: false, error: null, stale: true };
+      state.fresh = began;
+      if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
+      return { files, cached: false, error: null };
+    }
+    const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
+    // Measured after the copy is read: a change landing meanwhile counts.
+    const r = { files: replayAfter(state, state.fresh, kept ?? []), cached: !!kept, error: error?.message || 'error' };
+    return state.generation !== began ? { ...r, stale: true } : r;
+  } finally {
+    state.out.delete(began);
+    const needed = Math.min(state.fresh, ...state.out);
+    state.changes = state.changes.filter((c) => c.at > needed);
   }
-  const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
-  // Measured after the copy is read: a change landing meanwhile counts.
-  const r = { files: replayAfter(bandId, 0, kept ?? []), cached: !!kept, error: error?.message || 'error' };
-  return state.generation !== began ? { ...r, stale: true } : r;
 }
 
 /** Admin: put the file in the band's folder, then its row. A failed row takes the file back out. */
@@ -150,7 +165,7 @@ export async function uploadBandFile(
       // goes with the band.
       const found = await findRow(path);
       if (found) {
-        noteListChange(bandId, (list) => (list.some((f) => f.id === found.id) ? list : [found, ...list]));
+        addRow(listState(userId, bandId), found);
         return { file: found, error: null };
       }
       // Re-review 6: not known either way: the screen says so and reads the
@@ -166,18 +181,22 @@ export async function uploadBandFile(
     return { file: null, error: error?.message || 'not saved' };
   }
   const row = data as BandFile;
-  noteListChange(bandId, (list) => (list.some((f) => f.id === row.id) ? list : [row, ...list]));
+  addRow(listState(userId, bandId), row);
   return { file: row, error: null };
 }
 
-/** Admin: a new name (the file stays where it is). With `bandId`, reads asked before it come back stale (re-review 19). */
-export async function renameBandFile(fileId: string, name: string, bandId?: string): Promise<{ error: string | null }> {
+/** Admin: a new name (the file stays where it is). With `list` (band and person), reads asked before it come back stale (re-review 19). */
+export async function renameBandFile(
+  fileId: string,
+  name: string,
+  list?: { bandId: string; userId: string | null },
+): Promise<{ error: string | null }> {
   const clean = name.trim().slice(0, 200);
   if (!clean) return { error: 'empty' };
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
   if (error) return { error: error.message || 'error' }; // an empty-body 502 has no words (re-review 20)
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
-  if (bandId) noteListChange(bandId, (list) => list.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
+  if (list) noteListChange(listState(list.userId, list.bandId), (files) => files.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
   return { error: null };
 }
 
@@ -248,7 +267,7 @@ async function stillStored(path: string): Promise<boolean> {
  * tried again; a file already gone is no error, so a retry after a failed
  * row delete finishes it.
  */
-export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band_id?: string }): Promise<{ error: string | null }> {
+export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band_id?: string }, userId?: string | null): Promise<{ error: string | null }> {
   if (file.ref.startsWith(REF_PREFIX)) {
     const left = await removeStored(file.ref.slice(REF_PREFIX.length));
     if (left) return { error: left };
@@ -257,7 +276,11 @@ export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band
   if (error) return { error: error.message || 'error' };
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
   // Reads asked before it may still list it (re-review 18).
-  if (file.band_id) noteListChange(file.band_id, (list) => list.filter((f) => f.id !== file.id));
+  if (file.band_id) {
+    const state = listState(userId, file.band_id);
+    state.deleted.add(file.id);
+    noteListChange(state, (list) => list.filter((f) => f.id !== file.id));
+  }
   return { error: null };
 }
 

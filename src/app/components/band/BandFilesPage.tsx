@@ -23,6 +23,7 @@ import {
   listBandFiles,
   renameBandFile,
   uploadBandFile,
+  withDeviceChanges,
   type BandFile,
 } from '@/lib/services/bandFiles';
 
@@ -113,6 +114,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     const r = await readList();
     if (!r) return;
     if (!r.error || shown.current !== key) setFiles(r.files);
+    // A failed refresh keeps the list on screen, with what this device
+    // changed since (an upload from a screen closed before; re-review 23).
+    else setFiles((x) => withDeviceChanges(bandId, userId, x));
     shown.current = key;
     setCached(!!r.error);
     setLoaded(true);
@@ -184,7 +188,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const saveName = async () => {
     if (!renaming) return;
     setBusy(true);
-    const r = await renameBandFile(renaming.id, newName, bandId ?? undefined);
+    const r = await renameBandFile(renaming.id, newName, bandId ? { bandId, userId } : undefined);
     setBusy(false);
     if (r.error) {
       setError(t('The new name wasn’t saved. Check your connection and try again.'));
@@ -201,7 +205,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const remove = async () => {
     if (!deleting) return;
     setBusy(true);
-    const r = await deleteBandFile(deleting);
+    const r = await deleteBandFile(deleting, userId);
     setBusy(false);
     if (r.error) setError(t('{name} wasn’t deleted. Check your connection and try again.', { name: deleting.name }));
     else {

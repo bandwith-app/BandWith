@@ -36,6 +36,8 @@ const db = vi.hoisted(() => ({
   updateResult: null as null | { data: unknown; error: null | { message: string } },
   // Re-review 22: the device's copy read held until released.
   offlineGate: null as null | Promise<void>,
+  // Re-review 23: the insert's answer held until released.
+  insertGate: null as null | Promise<void>,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -61,7 +63,7 @@ vi.mock('../../supabase', () => {
         return d;
       },
       single: () =>
-        Promise.resolve(
+        (db.insertGate ?? Promise.resolve()).then(() =>
           db.insertResult ??
             (db.insertError
               ? { data: null, error: db.insertError, status: db.insertError.code ? 403 : 0 }
@@ -115,7 +117,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null,
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null, insertGate: null,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -386,7 +388,7 @@ describe('band files service (D-20)', () => {
     let release!: () => void;
     db.listGate = new Promise<void>((r) => (release = r));
     const older = listBandFiles('b1', 'u1');
-    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' }, 'u1')).error).toBeNull();
     release();
     expect((await older).stale).toBe(true);
   });
@@ -395,7 +397,7 @@ describe('band files service (D-20)', () => {
     let release!: () => void;
     db.listGate = new Promise<void>((r) => (release = r));
     const older = listBandFiles('b1', 'u1');
-    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeNull();
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', { bandId: 'b1', userId: 'u1' })).error).toBeNull();
     release();
     expect((await older).stale).toBe(true);
   });
@@ -404,9 +406,9 @@ describe('band files service (D-20)', () => {
   // failure, never read as success.
   it('rename and delete: an error with no words is still an error', async () => {
     db.updateResult = { data: null, error: { message: '' } };
-    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeTruthy();
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', { bandId: 'b1', userId: 'u1' })).error).toBeTruthy();
     db.rowDelete = { data: null, error: { message: '' } };
-    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeTruthy();
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' }, 'u1')).error).toBeTruthy();
   });
 
   // Codex re-review 21 (12-17): a stale answer carries the adds, renames and
@@ -416,7 +418,7 @@ describe('band files service (D-20)', () => {
     db.listGate = new Promise<void>((r) => (release = r));
     const older = listBandFiles('b1', 'u1');
     const up = await uploadBandFile('b1', new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' }), 'u1');
-    expect((await renameBandFile('f1', 'W-9 (2026).pdf', 'b1')).error).toBeNull();
+    expect((await renameBandFile('f1', 'W-9 (2026).pdf', { bandId: 'b1', userId: 'u1' })).error).toBeNull();
     release();
     const r = await older;
     expect(r.stale).toBe(true);
@@ -424,7 +426,7 @@ describe('band files service (D-20)', () => {
     expect(r.files[0].id).toBe(up.file!.id);
     db.listGate = new Promise<void>((res) => (release = res));
     const again = listBandFiles('b1', 'u1');
-    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' })).error).toBeNull();
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b1', ref: 'sb://band-files/b1/f1-w-9.pdf' }, 'u1')).error).toBeNull();
     release();
     expect((await again).files.map((f) => f.id)).toEqual([]);
   });
@@ -454,5 +456,40 @@ describe('band files service (D-20)', () => {
     const r = await read;
     expect(r.stale).toBe(true);
     expect(r.files.map((f) => f.name)).toContain('B.pdf');
+  });
+
+  // Codex re-review 23 (12-17).
+  it('list: one account\'s changes never reach another account\'s list', async () => {
+    await uploadBandFile('b5', new File(['%PDF'], 'W-9 private.pdf', { type: 'application/pdf' }), 'u1');
+    db.listError = { message: 'Failed to fetch' };
+    expect((await listBandFiles('b5', 'u2')).files).toEqual([]);
+    expect((await listBandFiles('b5', null)).files).toEqual([]);
+  });
+
+  it('list: an upload confirmed late, after its file was deleted here, stays deleted', async () => {
+    let release!: () => void;
+    db.insertGate = new Promise<void>((r) => (release = r));
+    const up = uploadBandFile('b6', new File(['%PDF'], 'Late.pdf', { type: 'application/pdf' }), 'u1');
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await deleteBandFile({ id: 'new', band_id: 'b6', ref: 'sb://band-files/b6/x' }, 'u1')).error).toBeNull();
+    release();
+    expect((await up).file?.id).toBe('new');
+    db.listError = { message: 'Failed to fetch' };
+    expect((await listBandFiles('b6', 'u1')).files.map((f) => f.id)).not.toContain('new');
+  });
+
+  it('list: a fresh answer keeps the changes an older read still needs', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b7', 'u1');
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b7', ref: 'sb://band-files/b7/f1-w-9.pdf' }, 'u1')).error).toBeNull();
+    const rows = db.rows;
+    db.rows = [];
+    expect((await listBandFiles('b7', 'u1')).stale).toBeUndefined();
+    db.rows = rows;
+    release();
+    const r = await older;
+    expect(r.stale).toBe(true);
+    expect(r.files.map((f) => f.id)).not.toContain('f1');
   });
 });
