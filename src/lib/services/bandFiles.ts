@@ -105,9 +105,7 @@ export async function uploadBandFile(
     .single();
   // Re-review 10: only the row of this file is an answer; a 404 with []
   // in it arrives as 200 and [], which is no row (asked about below).
-  const row = data as Partial<BandFile> | null;
-  const saved = !!row && !Array.isArray(row) && typeof row.id === 'string' && row.ref === `${REF_PREFIX}${path}`;
-  if (error || !saved) {
+  if (error || !isRowOf(data, path)) {
     if (!refused(status, error)) {
       // Re-review 5: no answer (connection lost, gateway timeout): the row
       // may still commit after any lookup, so the file is never removed on
@@ -169,6 +167,12 @@ function refused(status: number, error: { code?: string } | null): boolean {
 }
 
 /** The row that names this upload, if one saved (null: none, or it can't be told). */
+/** The row of the file at this path (re-review 10/12), nothing else. */
+function isRowOf(data: unknown, path: string): data is BandFile {
+  const row = data as Partial<BandFile> | null;
+  return !!row && !Array.isArray(row) && typeof row.id === 'string' && row.ref === `${REF_PREFIX}${path}`;
+}
+
 async function findRow(path: string): Promise<BandFile | null> {
   try {
     const { data, error } = await supabase
@@ -176,7 +180,8 @@ async function findRow(path: string): Promise<BandFile | null> {
       .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
       .eq('ref', `${REF_PREFIX}${path}`)
       .limit(1);
-    return error ? null : ((data as BandFile[] | null)?.[0] ?? null);
+    const row = error || !Array.isArray(data) ? null : data[0];
+    return isRowOf(row, path) ? row : null;
   } catch {
     return null;
   }

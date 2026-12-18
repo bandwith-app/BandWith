@@ -218,8 +218,10 @@ describe('band files service (D-20)', () => {
   it('upload rollback: a row that did save (its answer was lost) is the upload, kept and reported as added', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
-    const saved = { id: 'saved', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x', created_at: '2026-12-17T10:00:00Z' };
+    const saved = { id: 'saved', band_id: 'b1', name: 'Stage plot.pdf', ref: '', created_at: '2026-12-17T10:00:00Z' };
     db.refLookup = { data: [saved], error: null };
+    // The lookup finds the row this upload inserted (its own ref).
+    Object.defineProperty(saved, 'ref', { get: () => db.inserted?.ref, enumerable: true });
     const r = await uploadBandFile('b1', file, 'u1');
     expect(r).toEqual({ file: saved, error: null });
     expect(db.removed).toEqual([]);
@@ -311,5 +313,17 @@ describe('band files service (D-20)', () => {
     const r = await uploadBandFile('b1', file, 'u1');
     expect(r.file).toBeNull();
     expect(r.unconfirmed).toBe(true);
+  });
+
+  // Codex re-review 12 (12-17): the row lookup after a lost answer counts
+  // only this file's row, the same as the insert's answer.
+  it('upload: a lookup answering another file\'s row is not this upload', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'Failed to fetch' };
+    db.refLookup = { data: [{ id: 'other', ref: 'sb://band-files/b1/other.pdf' }], error: null };
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r.file).toBeNull();
+    expect(r.unconfirmed).toBe(true);
+    expect(db.removed).toEqual([]);
   });
 });

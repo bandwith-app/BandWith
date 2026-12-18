@@ -95,7 +95,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   }, []);
 
   const pick = async (list: FileList | null) => {
-    if (!list?.length || !bandId || !userId) return;
+    // Adding waits for the first list read: its failing answer would
+    // otherwise replace a file just added (re-review 12).
+    if (!list?.length || !bandId || !userId || !loaded) return;
     setError(null);
     setBusy(true);
     // Every file's problem stays on screen, not only the last one's (re-review 7).
@@ -185,7 +187,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         {isAdmin && (
           <div className="flex flex-col gap-2">
             <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
-            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy} loading={busy && !renaming && !deleting}>
+            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
               {t('Add files')}
             </PillButton>
           </div>

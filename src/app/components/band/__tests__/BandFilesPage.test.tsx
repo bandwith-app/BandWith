@@ -187,6 +187,25 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
   });
 
+  // Codex re-review 12 (12-17): an upload made while the first list read
+  // is still out would be wiped by that read failing; adding waits for it.
+  it('adding waits for the first list read', async () => {
+    who.role = 'admin';
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    svc.cachedError = 'Failed to fetch';
+    svc.files = [];
+    render(<FilesScreen bandId="b1" />);
+    expect((screen.getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(svc.uploaded).toEqual([]);
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);
