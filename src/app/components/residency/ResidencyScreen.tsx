@@ -361,7 +361,9 @@ const EditUpcomingSheet: React.FC<{
   const [lineup, setLineup] = useState<Record<string, string>>(() =>
     Object.fromEntries(data.members.map((m) => [m.user_id, feeOf(m.user_id) != null ? String(feeOf(m.user_id)) : ''])),
   );
-  const [count, setCount] = useState<{ changed: number; kept: number; nights: number; plan_key?: string } | null>(null);
+  // Round 9: the count with the exact changes it counted, confirmed as they are
+  // (an edit typed while the count was on its way is not sent).
+  const [count, setCount] = useState<{ changed: number; kept: number; nights: number; plan_key?: string; asked: ResidencyChanges } | null>(null);
   // Codex round 8 (#701): the key of the defaults this form was filled from,
   // kept even if the page reloads under it.
   const [openedKey] = useState(data.defaults_key ?? null);
@@ -394,16 +396,18 @@ const EditUpcomingSheet: React.FC<{
     setError(null);
     // Codex round 6 (#701): the defaults this sheet was opened with; another
     // admin's save since then refuses the count, the sheet closes and reloads.
-    const r = await updateResidency(s.id, { ...c, ...(openedKey ? { defaults_key: openedKey } : {}) }, false, today);
+    const asked: ResidencyChanges = { ...c, ...(openedKey ? { defaults_key: openedKey } : {}) };
+    const r = await updateResidency(s.id, asked, false, today);
     setBusy(false);
     if (/plan_changed/.test(r.error?.message ?? '')) return onDone(residencyErrorText(r.error?.message));
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
-    setCount(r.data);
+    setCount({ ...r.data, asked });
   };
   const apply = async () => {
     setBusy(true);
     // Codex round 4 (#701): the plan the count showed, or nothing.
-    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key, ...(openedKey ? { defaults_key: openedKey } : {}) }, true, today);
+    if (!count) return;
+    const r = await updateResidency(s.id, { ...count.asked, plan_key: count.plan_key }, true, today);
     setBusy(false);
     if (r.error || !r.data) {
       // Changed meanwhile (a payment, another admin's save): this form is

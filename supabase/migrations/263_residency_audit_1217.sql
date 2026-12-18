@@ -72,6 +72,7 @@
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
 -- Round 9:
+--   · edit all's key covers the changes asked for (amounts, people); the sheet confirms what it counted;
 --   · an extension checks the confirmed first night on the dates it adds (bw_extend_gig_series);
 --   · same date, start, venue and title: the end time names the night, and is in end early's plan;
 -- Round 8:
@@ -381,6 +382,8 @@ DECLARE
   v_still_ids uuid[];
   -- rev 8: what changes on each night (time, venue fee, lineup, a member's row), in the plan's key.
   v_bits text[] := '{}';
+  -- rev 9: the changes asked for, normalized (times, venue fee, lineup with roles and fees), in the plan's key.
+  v_asked text;
   v_removed text[];
   m record;
   v_cnt int;
@@ -613,10 +616,15 @@ BEGIN
      WHERE id = s.id;
     PERFORM public.bw_series_bulk(s.id, false);
   END IF;
+  -- rev 9: what was asked for, as saved (a count for other amounts or other people gives another key).
+  v_asked := 'T' || CASE WHEN v_time THEN coalesce(v_start::text, '') || '-' || coalesce(v_end::text, '') ELSE '' END
+          || '|F' || CASE WHEN v_fee THEN v_night_fee::text ELSE '' END
+          || '|L' || CASE WHEN v_lineup THEN coalesce((SELECT string_agg(l.user_id::text || ':' || coalesce(l.role, '') || ':' || coalesce(l.fee::text, ''), ',' ORDER BY l.user_id)
+                                                        FROM public.bw_series_lineup(s.band_id, v_new) l), '') ELSE '' END;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
     -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
     'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')
-                        || '|' || array_to_string(v_bits, ',')));
+                        || '|' || array_to_string(v_bits, ',') || '|' || v_asked));
 END;
 $f$;
 

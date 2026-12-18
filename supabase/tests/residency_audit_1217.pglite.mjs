@@ -49,6 +49,7 @@
 // Round 9:
 //   R30 same date, start, venue and title: the end time tells them apart (label and end early's plan).
 //   R31 the extension checks the confirmed first night on the very dates it adds (no reschedule between).
+//   R32 edit all's key covers the changes asked for: other amounts or other people leaving are refused.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -715,6 +716,22 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const def = (await one(`SELECT pg_get_functiondef('public.bw_extend_gig_series(uuid, date, integer, uuid)'::regprocedure) d`)).d;
   const retry = def.indexOf('bw_gig_series_request_done'), check = def.indexOf('bw.extend_first'), add = def.indexOf('bw_series_add_nights');
   ok(retry > 0 && check > retry && add > check, `R31: checked after the retry, before the nights are added (${retry}, ${check}, ${add})`);
+}
+
+// ── R32: the key covers the changes asked for ───────────────────────────────
+{
+  const P = await create(everyDay('R32 residency', { start_date: day(1), end_date: day(2) }));
+  const ask = async (lu) => (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [P.series_id, { lineup: lu }, TODAY])).rows[0]?.r?.plan_key;
+  const leoAt = (fee) => lineup.map((l) => (l.user_id === LEO ? { ...l, fee } : l));
+  const k225 = await ask(leoAt(225));
+  const r1 = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [P.series_id, { lineup: leoAt(2), plan_key: k225 }, TODAY]);
+  const noLeo = lineup.filter((l) => l.user_id !== LEO);
+  const kNoLeo = await ask(noLeo);
+  const r2 = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [P.series_id, { lineup: noLeo.filter((l) => l.user_id !== MARTA), plan_key: kNoLeo }, TODAY]);
+  const fee = Number((await one(`SELECT fee FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [P.series_id, LEO]))?.fee ?? NaN);
+  const marta = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [P.series_id, MARTA]);
+  ok(/residency_plan_changed/.test(r1.error ?? '') && /residency_plan_changed/.test(r2.error ?? '') && fee === 200 && marta === 1,
+    `R32: a fee or a lineup other than the one counted is refused (${r1.error ?? 'saved'}, ${r2.error ?? 'saved'}, ${fee}, ${marta})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

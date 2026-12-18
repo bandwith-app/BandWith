@@ -310,6 +310,27 @@ describe('ResidencyScreen', () => {
     await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
   });
 
+  // Round 9: what is saved is what was counted: an edit typed while the count
+  // was on its way is not sent with the confirmation.
+  it('editing all confirms the changes it counted, not later edits', async () => {
+    let answer: (v: unknown) => void = () => {};
+    svc.updateResidency
+      .mockReturnValueOnce(new Promise((res) => { answer = res; }))
+      .mockResolvedValueOnce({ data: { nights: 2, changed: 2, kept: 0, kept_event_ids: [], plan_key: 'p1' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    fireEvent.click(await screen.findByText('Edit all upcoming nights'));
+    const fee = screen.getByLabelText('Fee per night for Leo Drums');
+    fireEvent.change(fee, { target: { value: '225' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.change(fee, { target: { value: '2' } });
+    answer({ data: { nights: 2, changed: 2, kept: 0, kept_event_ids: [], plan_key: 'p1' }, error: null });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change 2 nights' }));
+    await waitFor(() => expect(svc.updateResidency).toHaveBeenCalledTimes(2));
+    const sent = svc.updateResidency.mock.calls[1][1] as { lineup: { user_id: string; fee: number }[]; plan_key: string };
+    expect(sent.plan_key).toBe('p1');
+    expect(sent.lineup.find((l) => l.user_id === 'u-leo')?.fee).toBe(225);
+  });
+
   // Round 8: the page reloads under an open editor (a newer key arrives with
   // newer fees): the form still sends the key it was opened with.
   it('editing all sends the defaults key the sheet was opened with, not a newer one', async () => {

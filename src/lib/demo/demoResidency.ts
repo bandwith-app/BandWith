@@ -177,6 +177,12 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       let nights = 0, changed = 0;
       const kept: string[] = [];
       const changedIds: string[] = [];
+      // Round 9, as 263: the changes asked for, as saved, in the key.
+      const asked = JSON.stringify([
+        'start_time' in c || 'end_time' in c ? [start, end] : null,
+        'night_fee' in c ? Number(c.night_fee || 0) : null,
+        lineup ? lineup.map((l) => [l.user_id, l.role ?? null, l.fee ?? null]).sort() : null,
+      ]);
       // Round 8, as 263: what changes on each night, in the key.
       const bits: string[] = [];
       // Round 7, as 263 (H1): a night played is never one of the upcoming ones.
@@ -237,7 +243,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         }
         ctx.persist();
       }
-      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}|${bits.join()}` }, error: null };
+      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}|${bits.join()}|${asked}` }, error: null };
     }
     case 'bw_answer_gig_series':
     case 'bw_answer_gig_series_invite': {

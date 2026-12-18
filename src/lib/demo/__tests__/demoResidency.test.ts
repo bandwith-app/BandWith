@@ -156,6 +156,16 @@ describe('demo residencies (as 250)', () => {
     expect(db.event_members.some((m) => m.event_id === leoPaid.id && m.user_id === 'leo')).toBe(true);
   });
 
+  it("edit all's key covers the changes asked for", () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };
+    const leoAt = (fee: number) => LINEUP.map((l) => (l.user_id === 'leo' ? { ...l, fee } : l));
+    const k = (demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(225) }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { plan_key: string }).plan_key;
+    const r = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(2), plan_key: k }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    expect(r.error?.message).toBe('residency_plan_changed');
+    expect(db.gig_series_members.find((m) => m.series_id === sid && m.user_id === 'leo')!.fee).toBe(200);
+  });
+
   it("edit all's key covers what changes on each night: a payout undone since the count refuses it", () => {
     const { db, ctx } = ctxFor('admin');
     const daily = { ...SERIES, weekdays: [0, 1, 2, 3, 4, 5, 6], start_date: '2027-01-04', end_date: '2027-01-05' };

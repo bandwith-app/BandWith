@@ -295,7 +295,7 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
   ('263', 'bw_series_notify', 'IF v_args ? ''removed_list'' THEN'),
-  ('263', 'bw_update_gig_series', 'v_bits := v_bits || (''L:'' || n.id);'),
+  ('263', 'bw_update_gig_series', 'v_asked := ''T'' || CASE WHEN v_time THEN coalesce(v_start::text, '''') || ''-'' || coalesce(v_end::text, '''') ELSE '''' END'),
   ('263', 'bw_gig_series_defaults', 'INTO v_band, v FROM gig_series s WHERE s.id = p_series_id;'),
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
