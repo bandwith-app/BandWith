@@ -26,12 +26,14 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
   listBandFiles: async (bandId: string) => {
     svc.lists++;
+    // What the server had when asked (re-review 13), answered when released.
+    const files = svc.byBand[bandId] ?? svc.files;
     const gate = svc.gate;
     if (gate && bandId === 'b1') {
       svc.gate = null;
       await gate;
     }
-    return { files: svc.byBand[bandId] ?? svc.files, cached: !!svc.cachedError, error: svc.cachedError };
+    return { files, cached: !!svc.cachedError, error: svc.cachedError };
   },
   uploadBandFile: async (_b: string, f: File) => svc.outcome[f.name] === 'failed' ? (svc.uploaded.push(f.name), { file: null, error: 'denied' }) : svc.unconfirmed || svc.outcome[f.name] === 'unconfirmed' ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
     svc.uploaded.push(f.name),
@@ -204,6 +206,28 @@ describe('Band files (D-20)', () => {
     });
     expect(svc.uploaded).toEqual([]);
     await waitFor(() => expect((screen.getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  // Codex re-review 13 (12-17): the re-read after an unconfirmed upload
+  // answering late, after a newer read already showed the file, is dropped.
+  it('a late re-read never replaces a newer list', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    svc.outcome = { 'B.pdf': 'unconfirmed' };
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'B.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(svc.gate).toBeNull());
+    // Its row saved after all; the reconnect read shows it.
+    svc.files = [{ ...LOAD_IN, id: 'b', name: 'B.pdf', ref: 'sb://band-files/b1/b.pdf' }, LOAD_IN];
+    act(() => reportNetworkStatus(false));
+    expect(await screen.findByText('B.pdf')).toBeTruthy();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByText('B.pdf')).toBeTruthy();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {

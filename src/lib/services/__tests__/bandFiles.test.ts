@@ -326,4 +326,18 @@ describe('band files service (D-20)', () => {
     expect(r.unconfirmed).toBe(true);
     expect(db.removed).toEqual([]);
   });
+
+  // Codex re-review 13 (12-17): a list read the screen has moved past
+  // (a newer read answered) leaves the device's copy alone.
+  it('list: a superseded read does not overwrite the copy on this device', async () => {
+    expect((await listBandFiles('b1', 'u9')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    const rows = db.rows;
+    db.rows = [];
+    expect((await listBandFiles('b1', 'u9', () => false)).files).toEqual([]);
+    await new Promise((r) => setTimeout(r, 20));
+    db.rows = rows;
+    db.listError = { message: 'Failed to fetch' };
+    expect((await listBandFiles('b1', 'u9')).files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
 });

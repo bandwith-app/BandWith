@@ -65,9 +65,15 @@ const listKey = (userId: string | null | undefined, bandId: string) => getCacheK
 
 /**
  * The band's files, newest first. Offline (or when the server can't be
- * reached) the last list seen on this device, marked `cached`.
+ * reached) the last list seen on this device, marked `cached`. `current`
+ * false when the answer arrives: a newer read was made, and this one
+ * leaves the device's copy alone (re-review 13).
  */
-export async function listBandFiles(bandId: string, userId?: string | null): Promise<{ files: BandFile[]; cached: boolean; error: string | null }> {
+export async function listBandFiles(
+  bandId: string,
+  userId?: string | null,
+  current?: () => boolean,
+): Promise<{ files: BandFile[]; cached: boolean; error: string | null }> {
   const { data, error, count } = await supabase
     .from('band_files')
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
@@ -79,7 +85,7 @@ export async function listBandFiles(bandId: string, userId?: string | null): Pro
   // when the server counted 0.
   if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
     const files = data as BandFile[];
-    if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
+    if (userId && (current?.() ?? true)) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;

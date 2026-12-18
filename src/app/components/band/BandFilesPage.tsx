@@ -75,15 +75,25 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   // offline) keeps it, as the cached list may miss files just added
   // (re-review 10); a first load or another band takes the cached list.
   const shown = useRef<string | null>(null);
+  // Only the newest list read lands (re-review 13): an older one answering
+  // late would take away a file a newer read already showed.
+  const reads = useRef(0);
+  const readList = useCallback(async () => {
+    if (!bandId) return null;
+    const n = ++reads.current;
+    const r = await listBandFiles(bandId, userId, () => n === reads.current);
+    return n === reads.current ? r : null;
+  }, [bandId, userId]);
   const load = useCallback(async () => {
     if (!bandId) return;
     const key = `${bandId}:${userId ?? ''}`;
-    const r = await listBandFiles(bandId, userId);
+    const r = await readList();
+    if (!r) return;
     if (!r.error || shown.current !== key) setFiles(r.files);
     shown.current = key;
     setCached(!!r.error);
     setLoaded(true);
-  }, [bandId, userId]);
+  }, [bandId, userId, readList]);
   useEffect(() => {
     void load();
   }, [load, online]);
@@ -122,8 +132,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     if (reread) {
       // Only a list the server answered replaces the one on screen; the
       // cached one is older than the files just added.
-      const r = await listBandFiles(bandId, userId);
-      if (r.error === null) {
+      const r = await readList();
+      if (r?.error === null) {
         setFiles(r.files);
         setCached(false);
       }
