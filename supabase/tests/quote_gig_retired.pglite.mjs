@@ -148,5 +148,19 @@ await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${EV2}';`);
 ok(!(await has(MARTA, Q4, 'date_confirmed')), 'cancelled gig: Marta no longer sees the date as confirmed');
 ok(!(await has(ADA, Q4, 'create_gig')), 'cancelled gig: the admin is not asked to create it');
 
+// ── 5. Re-audit #7: a copy of the retired Q1 (Duplicate, an older app sends every column) is a new
+// booking: once its client accepts, with no gig yet, the admin is asked to create it ──
+const Q5 = id(105);
+await db.exec(`
+INSERT INTO quotes (id, band_id, status, client_name, event_name, event_date, venue_name, total, gig_retired_at)
+  SELECT '${Q5}', band_id, 'draft', 'Hudson Yards Events', 'Holiday Party II', event_date, venue_name, total, gig_retired_at
+    FROM quotes WHERE id = '${Q1}';
+UPDATE quotes SET status = 'accepted', accepted_at = now() WHERE id = '${Q5}';
+`);
+const copied = (await db.query(`SELECT gig_retired_at FROM quotes WHERE id = '${Q5}'`)).rows[0]?.gig_retired_at;
+ok(copied == null, `re-audit #7: a new quote never starts retired (${copied ?? 'null'})`);
+ok(await has(ADA, Q5, 'create_gig'), 're-audit #7: the copy, accepted with no gig yet: "create the gig" is asked');
+ok((await db.query(`SELECT gig_retired_at FROM quotes WHERE id = '${Q1}'`)).rows[0]?.gig_retired_at != null, 're-audit #7: the original keeps its mark');
+
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

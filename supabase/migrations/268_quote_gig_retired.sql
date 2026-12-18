@@ -13,7 +13,9 @@
 -- link); bw_my_quote_reminders, as 246 wrote it, leaves out a quote whose gig
 -- is cancelled, or was deleted and has none now. An accepted quote still
 -- waiting for its first gig keeps both cards; a new gig for it brings them
--- back. No row is changed by the migration itself; no grant changes.
+-- back. A new quote never starts retired (re-audit #7: a duplicate copied the
+-- mark; BEFORE INSERT trigger bw_quote_new_not_retired on quotes clears it).
+-- No row is changed by the migration itself; no grant changes.
 -- ============================================================================
 BEGIN;
 
@@ -53,6 +55,27 @@ DROP TRIGGER IF EXISTS bw_quote_gig_retired ON public.events;
 CREATE TRIGGER bw_quote_gig_retired
   BEFORE DELETE ON public.events
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_quote_gig_retired();
+
+-- Re-audit #7: a new quote never starts retired. Duplicate copied the mark of
+-- a quote whose gig was deleted, and the copy's own booking lost both cards;
+-- an older app sends every column, so the database clears it.
+CREATE OR REPLACE FUNCTION public.bw_trg_quote_new_not_retired()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  NEW.gig_retired_at := NULL;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_quote_new_not_retired() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_quote_new_not_retired ON public.quotes;
+CREATE TRIGGER bw_quote_new_not_retired
+  BEFORE INSERT ON public.quotes
+  FOR EACH ROW WHEN (NEW.gig_retired_at IS NOT NULL)
+  EXECUTE FUNCTION public.bw_trg_quote_new_not_retired();
 
 -- 246's, with the cancelled or deleted gig left out (marked 268 below).
 CREATE OR REPLACE FUNCTION public.bw_my_quote_reminders()

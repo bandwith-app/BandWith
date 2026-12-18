@@ -342,7 +342,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_series_notify', 'bw_update_gig_series', 'bw_answer_gig_series', 'bw_answer_gig_series_invite', 'bw_series_answer', 'bw_end_gig_series', 'bw_end_gig_series_preview', 'bw_extend_gig_series', 'bw_trg_event_series_band', 'bw_gig_series_defaults', 'bw_extend_gig_series_from', 'bw_series_labels', 'bw_series_defaults_text', 'bw_series_end_plan_key']) expect(markers.some((k) => k.m === '263' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_series_band' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 268 (final audit 12-18 #10): 246's reminder RPC re-created, its trigger on events, after 246.
-    for (const fn of ['bw_my_quote_reminders', 'bw_trg_quote_gig_retired']) expect(markers.some((k) => k.m === '268' && k.fn === fn)).toBe(true);
+    // Re-audit #7: and the insert trigger that keeps a new quote (a duplicate too) from starting retired.
+    for (const fn of ['bw_my_quote_reminders', 'bw_trg_quote_gig_retired', 'bw_trg_quote_new_not_retired']) expect(markers.some((k) => k.m === '268' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tgname = 'bw_quote_new_not_retired' AND tg\.tgrelid = to_regclass\('public\.quotes'\)/);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_quote_gig_retired' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);

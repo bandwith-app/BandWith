@@ -117,7 +117,8 @@
 -- 267 (Codex final audit 12-18, songs #8: a details suggestion handled without writing the notes;
 -- a line of the review RPC it re-creates from 197),
 -- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
--- of the reminder RPC it re-creates, keeping 246's, and of its trigger function),
+-- of the reminder RPC it re-creates, keeping 246's, and of its trigger function; re-audit #7: a line
+-- of the insert trigger that keeps a new quote, a duplicate too, from starting retired),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -337,6 +338,7 @@ marker(m, f, txt) AS (VALUES
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
+  ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -823,8 +825,9 @@ FROM (VALUES
   -- column and the trigger that marks a quote whose gig was deleted.
   ('268', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_retired' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
-                        AND c.column_name = 'gig_retired_at'),
-          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at')
+                        AND c.column_name = 'gig_retired_at')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_new_not_retired' AND tg.tgrelid = to_regclass('public.quotes')),
+          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at, trigger bw_quote_new_not_retired on quotes')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -675,7 +675,10 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
     if (fetchError || !original) throw fetchError || new Error('Quote not found');
 
     // Create new quote without id and with reset status
-    const { id, quote_number, status, sent_at, viewed_at, responded_at, response_type, rejection_reason, converted_to_event_id, created_by, created_at, updated_at, musicians, band, ...quoteData } = original;
+    const { id, quote_number, status, sent_at, viewed_at, responded_at, response_type, rejection_reason, converted_to_event_id, created_by, created_at, updated_at, musicians, band, ...rest } = original;
+    // Re-audit #7 (final audit 12-18): 268's gig_retired_at belongs to the original's deleted gig;
+    // copied, it would hide the new booking's "create the gig" and "Date confirmed" cards.
+    const { gig_retired_at: _retired, ...quoteData } = rest as typeof rest & { gig_retired_at?: string | null };
 
     const { data, error } = await createQuote(
       {
