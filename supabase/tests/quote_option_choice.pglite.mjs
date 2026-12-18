@@ -989,7 +989,7 @@ async function sentQuote({ choosable = true } = {}) {
     // The page for Friday is behind; published again with the gig's date and times
     // (as the app does), it is accepted: the answer never stays stuck.
     const gigCase = async ({ quote = `event_date = '2027-01-15', event_time_start = '20:00', event_time_end = '23:30'`,
-      gig, page, republish = null, choosable = false }) => {
+      gig, page, republish = null, after = null, choosable = false }) => {
       const h = await held({ src: true });
       await db.exec(`UPDATE quotes SET ${quote} WHERE id = '${h.Q}'`);
       await db.exec(`UPDATE events SET ${gig} WHERE id = '${h.E}'`);
@@ -1001,6 +1001,7 @@ async function sentQuote({ choosable = true } = {}) {
       }
       Object.assign(sn, page);
       await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      if (after) await db.exec(`UPDATE quotes SET ${after} WHERE id = '${h.Q}'`);
       if (republish) {
         Object.assign(sn, republish);
         await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
@@ -1017,8 +1018,21 @@ async function sentQuote({ choosable = true } = {}) {
     const movedOpt = await gigCase({ gig: `event_date = '2027-01-16', start_time = '20:00', end_time = '23:30'`, page: FRI, choosable: true });
     ok(moved.stale && !moved.kept && movedOpt.stale && !movedOpt.kept,
       `10 re-audit #1: the gig moved to Saturday, the page still Friday: "stale", nothing kept (${moved.label}, ${movedOpt.label})`);
-    const caught = await gigCase({ gig: `event_date = '2027-01-16', start_time = '21:00', end_time = '23:30'`, page: FRI, republish: SAT });
-    ok(caught.ok, `10 re-audit #1: published again with the gig's date and times, it is accepted (${caught.label})`);
+    // Round 3: the gig's schedule never wins on its own. Published with the gig's date while the
+    // quote still says Friday: stale (two dates, the band can't tell which one was accepted).
+    const gigOnly = await gigCase({ gig: `event_date = '2027-01-16', start_time = '21:00', end_time = '23:30'`, page: FRI, republish: SAT });
+    ok(gigOnly.stale && !gigOnly.kept, `10 re-audit #1 r3: the gig's date on the page, the quote's still Friday: "stale" (${gigOnly.label})`);
+    // The admin moved the quote to Saturday but its gig failed to follow (still Friday): neither page is accepted.
+    const failedFri = await gigCase({ gig: `event_date = '2027-01-15', start_time = '20:00', end_time = '23:30'`, page: FRI,
+      after: `event_date = '2027-01-16', event_time_start = '21:00'` });
+    const failedSat = await gigCase({ gig: `event_date = '2027-01-15', start_time = '20:00', end_time = '23:30'`, page: FRI,
+      after: `event_date = '2027-01-16', event_time_start = '21:00'`, republish: SAT });
+    ok(failedFri.stale && !failedFri.kept && failedSat.stale && !failedSat.kept,
+      `10 re-audit #1 r3: the quote moved, its gig not: Friday's page and Saturday's both "stale" (${failedFri.label}, ${failedSat.label})`);
+    // Made to match (the quote saved on Saturday moves its gig), published again: accepted, never stuck.
+    const caught = await gigCase({ gig: `event_date = '2027-01-16', start_time = '21:00', end_time = '23:30'`, page: FRI,
+      after: `event_date = '2027-01-16', event_time_start = '21:00'`, republish: SAT });
+    ok(caught.ok, `10 re-audit #1: quote and gig made to match, published again: accepted (${caught.label})`);
     const asQuote = await gigCase({ gig: `event_date = '2027-01-15', start_time = '20:00', end_time = '23:30'`, page: FRI });
     ok(asQuote.ok, `10 re-audit #1: the gig as the quote: accepted (${asQuote.label})`);
     // A quote with no start or end: its gig got 8 PM by default; the page never showed a time.

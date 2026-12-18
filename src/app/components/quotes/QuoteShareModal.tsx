@@ -63,7 +63,9 @@ import {
   markQuoteLinkSent,
   publishQuoteLink,
   getQuoteGigSchedule,
-  withGigSchedule,
+  getAcceptedSchedule,
+  gigScheduleConflict,
+  withAcceptedSchedule,
   type QuoteGigSchedule,
   quoteLinkUrl,
   rotateQuoteLink,
@@ -126,12 +128,20 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     () => (String(quoteIn.status || '').toUpperCase() === 'ACCEPTED' ? { ...quoteIn, includeProposalSummary: false } : quoteIn),
     [quoteIn],
   );
-  // Re-audit #1 (final audit 12-18): once the quote has a gig, its page, PDF and
-  // message show the gig's date and times (a gig moved on its own in Event
-  // Detail; 266 answers "stale" to a page behind it). Read with the pricing,
-  // before the PDF is made and before anything can be sent.
+  // Final audit 12-18, read with the pricing before the PDF is made and before
+  // anything can be sent. Re-audit #1 (round 3): a quote whose gig disagrees
+  // with it on a date or time is not sent (266 answers "stale"): the admin
+  // makes them match first. Re-audit #5: an accepted quote is reshared with
+  // the date and times the client accepted (its page keeps them), never a
+  // gig moved since.
+  const isAccepted = String(quoteIn.status || '').toUpperCase() === 'ACCEPTED';
   const [gig, setGig] = useState<QuoteGigSchedule | null>(null);
-  const quote = useMemo(() => withGigSchedule(baseQuote, gig), [baseQuote, gig]);
+  const [acceptedSchedule, setAcceptedSchedule] = useState<QuoteGigSchedule | null>(null);
+  const quote = useMemo(
+    () => (isAccepted ? withAcceptedSchedule(baseQuote, acceptedSchedule) : baseQuote),
+    [isAccepted, baseQuote, acceptedSchedule],
+  );
+  const gigMismatch = !isAccepted && gigScheduleConflict(baseQuote, gig);
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [pdfResult, setPdfResult] = useState<QuotePdfGenerationResult | null>(null);
   const [activePageIndex, setActivePageIndex] = useState(0);
@@ -206,33 +216,49 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   };
 
   const alive = useAlive();
+  // Re-audit #6: each PDF made has its number; regenerating drops the last PDF, its
+  // uploaded copy and its upload state together, and a late result of an earlier
+  // generation (or of its upload) never replaces a newer one.
+  const genRef = useRef(0);
   const loadAndGenerate = useCallback(async () => {
+    const gen = ++genRef.current;
+    const current = () => alive.current && gen === genRef.current;
     setIsGenerating(true);
     setGenerateError(false);
+    setPdfResult(null);
+    setUploadedUrl(null);
+    setUploadTried(false);
+    setIsUploading(false);
     try {
       let loadedSettings = DEFAULT_BAND_PRICING;
-      let loadedGig: QuoteGigSchedule | null = null;
+      let schedule: QuoteGigSchedule | null = null;
+      const base = baseQuoteRef.current;
+      const accepted = String(base.status || '').toUpperCase() === 'ACCEPTED';
       if (bandId) {
-        [loadedSettings, loadedGig] = await Promise.all([getBandPricing(bandId), getQuoteGigSchedule(baseQuoteRef.current, bandId)]);
+        [loadedSettings, schedule] = await Promise.all([
+          getBandPricing(bandId),
+          accepted ? getAcceptedSchedule(String(base.id || '')) : getQuoteGigSchedule(base, bandId),
+        ]);
       }
-      if (!alive.current) return;
-      setGig(loadedGig);
-      quoteRef.current = withGigSchedule(baseQuoteRef.current, loadedGig);
+      if (!current()) return;
+      if (accepted) setAcceptedSchedule(schedule);
+      else setGig(schedule);
+      quoteRef.current = accepted ? withAcceptedSchedule(base, schedule) : base;
       setSettings(loadedSettings);
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
       const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
       const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, { madeWith: madeWithMark(plan) });
-      if (!alive.current) return;
+      if (!current()) return;
       setPdfResult(generated);
       setActivePageIndex(0);
     } catch (err) {
-      if (!alive.current) return;
+      if (!current()) return;
       console.error('[QuoteShareModal] Failed to generate PDF:', err);
       setPdfResult(null);
       setGenerateError(true);
     } finally {
-      if (alive.current) setIsGenerating(false);
+      if (current()) setIsGenerating(false);
     }
     // Regenerate when the quote's content changes, not on every parent
     // render (callers often pass an inline object).
@@ -319,18 +345,26 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const pdfSettled = !isGenerating && !!pdfResult && !isUploading && (!canUpload || !!uploadedUrl || uploadTried);
   // Upload as soon as the PDF exists, so WhatsApp / copy / email can run
   // synchronously inside the tap (iOS blocks clipboard and popups after an await).
+  // Re-audit #6: one upload per PDF made, and only the PDF on screen settles it: an
+  // earlier PDF's late upload never sets the link's file, the done flag or the spinner
+  // (before, setting the URL re-ran this effect, whose cleanup could leave it "uploading").
+  const pdfRef = useRef(pdfResult);
+  pdfRef.current = pdfResult;
+  const uploadStartedFor = useRef<QuotePdfGenerationResult | null>(null);
   useEffect(() => {
-    if (!isOpen || !pdfResult || !canUpload || uploadedUrl) return;
-    let cancelled = false;
+    if (!isOpen || !pdfResult || !canUpload || uploadStartedFor.current === pdfResult) return;
+    uploadStartedFor.current = pdfResult;
+    const mine = () => alive.current && pdfRef.current === pdfResult;
     setIsUploading(true);
     uploadQuotePdfForSharing(String(bandId), quote.quoteNumber || 'DRAFT', pdfResult.pdfBlob, pdfResult.fileName)
-      .then((url) => { if (!cancelled && url) setUploadedUrl(url); })
-      .finally(() => {
+      .catch(() => null)
+      .then((url) => {
+        if (!mine()) return;
+        if (url) setUploadedUrl(url);
         setUploadTried(true);
-        if (!cancelled) setIsUploading(false);
+        setIsUploading(false);
       });
-    return () => { cancelled = true; };
-  }, [isOpen, pdfResult, canUpload, bandId, quote.quoteNumber, uploadedUrl]);
+  }, [isOpen, pdfResult, canUpload, bandId, quote.quoteNumber, alive]);
 
   // "Send quote": one email to the client once everything is ready.
   const emailLinkRef = useRef<(() => Promise<void>) | null>(null);
@@ -384,9 +418,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
-  const canShareLink = linkChecked && !link?.revoked && !stale && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
+  const canShareLink = linkChecked && !link?.revoked && !stale && !gigMismatch && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
-  const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0;
+  const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0 || gigMismatch;
 
   /**
    * Publish this sheet's version, on the link and the version it read
@@ -1168,6 +1202,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   </div>
                 ) : stale ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}</p>
+                ) : gigMismatch ? (
+                  <p role="alert" data-testid="quote-gig-mismatch" className="bw-body-sm text-destructive">
+                    {t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.')}
+                  </p>
                 ) : unpricedAt >= 0 ? (
                   <p role="alert" data-testid="quote-unpriced-option" className="bw-body-sm text-destructive">
                     {t('Option {letter} has no price. Open the quote and enter its fee to send it.', { letter: optionLetter(unpricedAt) })}

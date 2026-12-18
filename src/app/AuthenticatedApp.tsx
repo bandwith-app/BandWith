@@ -190,7 +190,7 @@ import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
-import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
+import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
@@ -3503,7 +3503,10 @@ export default function AuthenticatedApp() {
       // quote the client already has (emailing it by itself on Send to client).
       republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then((republished) => {
         const { data: version, error: pubError, newRecipient } = republished;
-        if (pubError) setSaveToast({ message: t('The client page could not be updated. Try again.'), type: 'error' });
+        if (pubError && isGigMismatchError(pubError)) {
+          // Re-audit #1, round 3: the gig did not follow the quote (its update failed): nothing published.
+          setSaveToast({ message: t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.'), type: 'error' });
+        } else if (pubError) setSaveToast({ message: t('The client page could not be updated. Try again.'), type: 'error' });
         else if (newRecipient) setSaveToast({ message: t('New client, new link: the old one no longer works. Send the quote to the new client.'), type: 'success' });
         else if (version && version > 1) setSaveToast({ message: t('The client’s page now shows version {n}.', { n: version }), type: 'success' });
         const step = shareStepAfterEdit(opts, republished);

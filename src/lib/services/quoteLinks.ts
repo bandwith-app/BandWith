@@ -1038,19 +1038,50 @@ export async function getQuoteGigSchedule(
 }
 
 /**
- * Re-audit #1 (final audit 12-18): the quote as its client's page and PDF must
- * show it once it has a gig: the gig's date and times (a gig moved on its own
- * in Event Detail leaves the quote's behind, and 266 answers "stale" to a
- * page that isn't the gig's). As 266 reads it, only what the quote has
- * counts: a quote with no start time got a gig at 8 PM by default.
+ * Re-audit #1, round 3 (final audit 12-18): the quote and its gig disagree on a
+ * date or time the quote sets (a gig moved on its own in Event Detail, or a
+ * quote moved whose gig failed to follow). Neither wins: 266 answers "stale"
+ * and nothing is published until the admin makes them match (saving the
+ * quote moves its gig). A gig with no date, start or end says nothing, and a
+ * quote with no start time ignores the gig's 8 PM default.
  */
-export function withGigSchedule<T extends Partial<Quote>>(quote: T, gig: QuoteGigSchedule | null): T {
-  if (!gig) return quote;
-  const date = quote.eventDate ? gig.date || quote.eventDate : quote.eventDate;
-  const start = quote.eventTimeStart ? (gig.start ? gig.start.slice(0, 5) : quote.eventTimeStart) : quote.eventTimeStart;
-  const end = quote.eventTimeEnd ? (gig.end ? gig.end.slice(0, 5) : quote.eventTimeEnd) : quote.eventTimeEnd;
-  if (date === quote.eventDate && start === quote.eventTimeStart && end === quote.eventTimeEnd) return quote;
-  return { ...quote, eventDate: date, eventTimeStart: start, eventTimeEnd: end };
+export function gigScheduleConflict(quote: Partial<Quote>, gig: QuoteGigSchedule | null): boolean {
+  if (!gig) return false;
+  const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
+  return (
+    (!!quote.eventDate && !!gig.date && gig.date.slice(0, 10) !== quote.eventDate.slice(0, 10)) ||
+    (!!quote.eventTimeStart && !!gig.start && hm(gig.start) !== hm(quote.eventTimeStart)) ||
+    (!!quote.eventTimeEnd && !!gig.end && hm(gig.end) !== hm(quote.eventTimeEnd))
+  );
+}
+
+/** The error of a publish refused because the quote and its gig disagree (round 3). */
+export const GIG_MISMATCH = 'BW_GIG_MISMATCH';
+export const isGigMismatchError = (e: unknown): boolean => (e as { code?: string } | null)?.code === GIG_MISMATCH;
+const gigMismatchError = () =>
+  Object.assign(new Error("The gig's date or time no longer matches this quote."), { code: GIG_MISMATCH });
+
+/**
+ * Re-audit #5 (final audit 12-18): the date and times the client accepted (the
+ * accepted page, 187's accepted_snapshot), which resharing an accepted quote
+ * keeps in its message and PDF, whatever the gig says now. Null when not read.
+ */
+export async function getAcceptedSchedule(quoteId: string): Promise<QuoteGigSchedule | null> {
+  try {
+    const { data, error } = await supabase.from('quote_links').select('accepted_snapshot').eq('quote_id', quoteId).maybeSingle();
+    const snap = (data as { accepted_snapshot?: Record<string, unknown> | null } | null)?.accepted_snapshot;
+    if (error || !snap || typeof snap !== 'object') return null;
+    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    return { date: str(snap.date), start: str(snap.start), end: str(snap.end) };
+  } catch {
+    return null;
+  }
+}
+
+/** The quote with the accepted page's date and times (re-audit #5). */
+export function withAcceptedSchedule<T extends Partial<Quote>>(quote: T, accepted: QuoteGigSchedule | null): T {
+  if (!accepted) return quote;
+  return { ...quote, eventDate: accepted.date ?? '', eventTimeStart: accepted.start ?? '', eventTimeEnd: accepted.end ?? undefined };
 }
 
 /**
@@ -1061,11 +1092,10 @@ export function withGigSchedule<T extends Partial<Quote>>(quote: T, gig: QuoteGi
  * quote waits to be sent to the new one.
  */
 export async function republishClientQuote(
-  quoteIn: Quote,
+  quote: Quote,
   bandId: string,
   bandName: string,
 ): Promise<Result<number> & { newRecipient?: boolean; previous?: number }> {
-  let quote = quoteIn;
   const state = await getQuoteLinkState(quote.id);
   if (state.error) return { data: null, error: state.error };
   const link = state.data?.link;
@@ -1081,9 +1111,10 @@ export async function republishClientQuote(
       import('@/lib/services/pricing'),
       import('@/lib/services/quotePdf'),
     ]);
-    // Re-audit #1: the page and the PDF show the gig's date and times.
+    // Re-audit #1, round 3: a quote whose gig disagrees with it is not published (266 would
+    // answer "stale"): the admin makes them match first.
     const [settings, gig] = await Promise.all([getBandPricing(bandId), getQuoteGigSchedule(quote, bandId)]);
-    quote = withGigSchedule(quote, gig);
+    if (gigScheduleConflict(quote, gig)) return { data: null, error: gigMismatchError(), previous: link.version };
     // The client's language (the snapshot below), maybe not the app's.
     await loadLocale(link.lang);
     let pdfUrl: string | null = null;

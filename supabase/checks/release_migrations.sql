@@ -117,7 +117,7 @@
 -- refreshes who hadn't answered, its table of requests already written, and the index that keeps
 -- an answer's notice to one per admin),
 -- 266 (final audit 12-18 #1: 264's respond with the page's date and times checked against the quote,
--- and re-audit #1 against its gig once it has one; a line of both respond functions),
+-- and re-audit #1: stale while its gig disagrees with it; a line of both respond functions),
 -- 267 (Codex final audit 12-18, songs #8: a details suggestion handled without writing the notes;
 -- a line of the review RPC it re-creates from 197),
 -- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
@@ -829,8 +829,8 @@ FROM (VALUES
           'table event_answer_requests, index notifications_answer_request_once, functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text'),
   -- 266 (final audit 12-18 #1): the respond's date check (markers above).
   ('266', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'final audit #1') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'coalesce(e.event_date, e.date, q.event_date)') > 0),
-          'bw_quote_link_respond: a page for another date, start or end time than the quote (its gig''s, once it has one) answers stale'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'coalesce(e.event_date, e.date) <> q.event_date') > 0),
+          'bw_quote_link_respond: a page for another date, start or end time than the quote, or a gig that disagrees with it, answers stale'),
   -- 267 (Codex final audit 12-18, songs #8): the review handles a details suggestion without writing the notes.
   ('267', EXISTS (SELECT 1 FROM body WHERE n = 'bw_review_song_suggestion' AND strpos(src, 'IF p_applied = ''{}''::jsonb THEN') > 0),
           'bw_review_song_suggestion handles p_applied ''{}'' without writing the notes'),
