@@ -102,35 +102,50 @@ const EditSheet: React.FC<{
   );
 };
 
-/** Saves a patch, then closes; the page and the lists get the saved song. */
-function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () => void) {
+/**
+ * Saves a patch, then closes; the page and the lists get the saved song.
+ * The sheet stays busy until the whole save is done (the status written in `after` included), and a
+ * save that ends after the sheet was closed or opened again closes nothing: the editor open by then
+ * (another section, or a new opening of this one) keeps its unsaved text (Codex re-audit 12-18, #8).
+ */
+function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () => void, open: boolean) {
   const t = useT();
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** Bumped at every opening and closing (and song switch): a save only acts on the opening it started in. */
+  const opening = React.useRef(0);
+  React.useEffect(() => {
+    opening.current += 1;
+  }, [open, song.id]);
   const run = async (
     patch: SongEditPatch,
     /** after: runs once saved; the song it returns (if any) is the one handed back (a status written there). */
     opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<Song | void> | Song | void },
   ) => {
+    const mine = opening.current;
+    const same = () => opening.current === mine;
     setSaving(true);
     setError(null);
-    const res = await saveSongEdit(song, patch, opts);
-    setSaving(false);
-    if (res.error) {
-      setError(userMessage(res.error, t('Could not save the song.')));
+    try {
+      const res = await saveSongEdit(song, patch, opts);
+      if (res.error) {
+        if (same()) setError(userMessage(res.error, t('Could not save the song.')));
+        return res;
+      }
+      if (res.conflict !== undefined) return res;
+      if (res.stale) {
+        if (same()) setError(t('Someone changed this song while you were editing. Close it and open it again to get the latest version, then save again.'));
+        return res;
+      }
+      if (res.saved) {
+        const after = await opts?.after?.(res.saved);
+        onSaved(after || res.saved);
+      }
+      if (same()) onClose();
       return res;
+    } finally {
+      setSaving(false);
     }
-    if (res.conflict !== undefined) return res;
-    if (res.stale) {
-      setError(t('Someone changed this song while you were editing. Close it and open it again to get the latest version, then save again.'));
-      return res;
-    }
-    if (res.saved) {
-      const after = await opts?.after?.(res.saved);
-      onSaved(after || res.saved);
-    }
-    onClose();
-    return res;
   };
   return { saving, setSaving, error, setError, run };
 }
@@ -158,7 +173,7 @@ export const SongInfoSheet: React.FC<{
   const [bandGenres, setBandGenres] = React.useState<string[]>([]);
   const [newGenre, setNewGenre] = React.useState('');
   const [status, setStatus] = React.useState<Song['status']>('ready');
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
 
   React.useEffect(() => {
     if (!open) return;
@@ -305,7 +320,7 @@ export const SongLyricsSheet: React.FC<{
   const baseRef = React.useRef<string | null>(null);
   const lyricsField = useVoiceSafeText(lyrics, setLyrics);
   const voiceHints = useVoiceSuggestions(lyrics, voiceHintOff);
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
 
   const fill = (s: Song) => {
     setLyrics(s.lyrics || '');
@@ -611,7 +626,7 @@ export const SongFilesSheet: React.FC<{
   const [bpm, setBpm] = React.useState('');
   const pickFor = React.useRef<'audio' | 'chart'>('audio');
   const fileInput = React.useRef<HTMLInputElement>(null);
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
   const stored = splitChordsLink(song.notes);
 
   React.useEffect(() => {
@@ -741,7 +756,7 @@ export const SongNotesSheet: React.FC<{
   const t = useT();
   const stored = splitChordsLink(song.notes);
   const [notes, setNotes] = React.useState('');
-  const save = useSectionSave(song, onSaved, onClose);
+  const save = useSectionSave(song, onSaved, onClose, open);
   React.useEffect(() => {
     if (open) {
       setNotes(stored.notes);
