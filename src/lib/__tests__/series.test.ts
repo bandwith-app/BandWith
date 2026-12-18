@@ -89,6 +89,26 @@ describe('collapseSeries', () => {
     expect(out2.filter((e) => e.seriesException?.kind === 'moved').map((e) => (e.seriesException as { fromDate?: string }).fromDate)).toEqual([undefined, undefined]);
   });
 
+  // Final re-audit 12-18 (c) #7: Jan 4 moved to Jan 14 ("Only this date"),
+  // then moved back to Jan 4 at its time. The series keeps Jan 4 deleted,
+  // but the rehearsal is on: no DATE CANCELLED card beside it.
+  it('a date moved back to its own day and time is not shown as cancelled', () => {
+    const series = weekly({ date: '2027-01-04', time: '19:00', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04'] } });
+    const back: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-04', time: '19:00', parentEventId: 'series-1' };
+    const out = collapseSeries([series, back], '2026-12-16');
+    expect(out.filter((e) => e.seriesException?.kind === 'cancelled')).toEqual([]);
+    expect(out.filter((e) => e.date === '2027-01-04')).toHaveLength(1);
+    // Cancelled one-off, another time, or another series: the date stays off.
+    for (const other of [
+      { ...back, status: 'cancelled' },
+      { ...back, time: '21:00' },
+      { ...back, parentEventId: 'series-2' },
+    ]) {
+      const kept = collapseSeries([series, other], '2026-12-16');
+      expect(kept.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-04']);
+    }
+  });
+
   it('leaves one-off events alone and drops past ones', () => {
     const gig: SeriesSource = { id: 3, date: '2026-12-20' };
     const old: SeriesSource = { id: 4, date: '2026-12-01' };

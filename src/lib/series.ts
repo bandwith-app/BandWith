@@ -24,6 +24,9 @@ export interface SeriesSource {
   recurrence_rule?: (RepeatRule & { count?: number; [key: string]: unknown }) | null;
   /** A one-off made from a series date ("Only this date"): the series' id. */
   parentEventId?: string;
+  /** Start time (HH:MM...) and status: a one-off back on its own date (re-audit c #7). */
+  time?: string;
+  status?: string;
 }
 
 export type SeriesException = { kind: 'moved'; fromDate?: string } | { kind: 'cancelled' };
@@ -78,6 +81,13 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
   // 12-18 #20), and equal counts prove nothing: a restore after a move and a
   // cancel leaves one moved row and one cancelled date (re-audit #6). So no
   // "instead of", and every deleted date shows as off.
+  // Except a date a live one-off of the same series sits on, at the same
+  // time: moved there and back, it is on, not cancelled (re-audit c #7).
+  const hhmm = (t?: string) => (t || '').slice(0, 5);
+  const live = (ev: T) => !['cancelled', 'canceled'].includes(String(ev.status ?? '').trim().toLowerCase());
+  const backOn = (series: T, day: string) =>
+    events.some((c) => c.parentEventId && c.parentEventId === series.eventId && live(c)
+      && dayOf(c.date) === day && hhmm(c.time) === hhmm(series.time));
   for (const ev of events) {
     const day = dayOf(ev.date);
     if (isSeries(ev)) {
@@ -91,7 +101,7 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
         });
       }
       for (const s of skippedDates(ev.recurrence_rule)) {
-        if (s < todayYmd) continue;
+        if (s < todayYmd || backOn(ev, s)) continue;
         out.push({ ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
       }
       continue;
