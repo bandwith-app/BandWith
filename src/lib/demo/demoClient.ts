@@ -17,6 +17,7 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -597,6 +598,11 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
+        // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
+        if (this.name === 'notifications' && rows.some((r) => r.data?.answer_request != null
+          && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
+        }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
@@ -776,6 +782,17 @@ const auth = {
   refreshSession: async () => ({ data: { session: isSignedIn() ? makeSession() : null, user: DEMO_USER }, error: null }),
   onAuthStateChange: (cb: AuthListener) => {
     listeners.add(cb);
+    // As supabase-js: every new listener is told the session there is now (INITIAL_SESSION). The
+    // offline queue learns its account from it: without it, answers kept or sent from the demo were
+    // refused as another account's (WebKit e2e, #703).
+    setTimeout(() => {
+      if (!listeners.has(cb)) return;
+      try {
+        cb('INITIAL_SESSION', isSignedIn() ? makeSession() : null);
+      } catch (e) {
+        console.error('[demo] auth listener failed', e);
+      }
+    }, 0);
     return { data: { subscription: { id: uuid(), callback: cb, unsubscribe: () => listeners.delete(cb) } } };
   },
   // Any email/password opens the demo account.
@@ -1544,6 +1561,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
+    case 'bw_answer_own_invite': {
+      const r = demoAnswerOwnInvite(args, { table, persist, uid: demoUid() });
+      data = r.data;
+      error = r.error;
+      break;
+    }
     // 246: a quote accepted, Home's cards (admins: create the gig; members: Date confirmed).
     case 'bw_my_quote_reminders':
       data = demoQuoteReminders();

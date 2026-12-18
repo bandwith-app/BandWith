@@ -19,8 +19,11 @@ vi.mock('@/lib/supabase', () => {
           if (rows) {
             // bw_can_notify (194): one recipient who isn't an admin fails the statement.
             const bad = rows.some((n) => !db.admins.includes(n.user_id));
-            if (!bad) db.saved.push(...rows);
-            res = { data: null, error: bad ? { message: 'new row violates row-level security policy' } : null };
+            // 265's notifications_answer_request_once: one notice per admin and answer request.
+            const twice = rows.some((n) => n.data?.answer_request != null
+              && db.saved.some((x) => x.user_id === n.user_id && x.data?.answer_request === n.data.answer_request));
+            if (!bad && !twice) db.saved.push(...rows);
+            res = { data: null, error: bad ? { message: 'new row violates row-level security policy' } : twice ? { code: '23505', message: 'duplicate key value violates unique constraint' } : null };
           } else {
             res = { data: table === 'band_members' ? db.admins.map((user_id) => ({ user_id })) : [], error: null };
           }
@@ -66,5 +69,24 @@ describe('a Going after an admin handover (Codex audit 12-17, follow-up of #6)',
     const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     expect(src).not.toMatch(/notifyEventResponse\(\[/);
     expect(src.match(/notifyAdminsOfAnswer\(/g)?.length).toBe(3);
+  });
+});
+
+// Codex rev4 of #703 #7: one answer told twice (its reply replayed, two tabs, a pass after a crash)
+// is one notice per admin; the second insert is refused by 265's index and is not an error.
+describe('an answer told more than once', () => {
+  it('is one notice per admin for its request, whichever notice it is', async () => {
+    for (let i = 0; i < 2; i++) {
+      expect((await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed', { answerRequest: 'req-1' })).error).toBeNull();
+      expect((await notifyMemberDeclined('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol', undefined, { answerRequest: 'req-2' })).error).toBeNull();
+      expect((await notifyMemberDroppedOut('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol', { answerRequest: 'req-3' })).error).toBeNull();
+    }
+    expect(db.saved.map((n) => [n.user_id, n.data.answer_request])).toEqual([['bob', 'req-1'], ['bob', 'req-2'], ['bob', 'req-3']]);
+  });
+
+  it('another answer (another request) is told again', async () => {
+    await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed', { answerRequest: 'req-1' });
+    await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed', { answerRequest: 'req-9' });
+    expect(db.saved).toHaveLength(2);
   });
 });

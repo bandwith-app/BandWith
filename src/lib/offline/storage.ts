@@ -155,6 +155,12 @@ export const getOfflineItemStrict = async <T>(key: string): Promise<T | null> =>
 };
 
 /**
+ * The same read under its #703 name: a failed read throws instead of reading as missing, so a
+ * read-modify-write never writes the rest away (Codex rev5/rev6 of #703 #1).
+ */
+export const getOfflineItemOrThrow = getOfflineItemStrict;
+
+/**
  * localStorage copy of a write IndexedDB refused: `{ [FALLBACK_MARK]: 1, v }`.
  * Older builds wrote the bare value; that is still read, after IndexedDB.
  */
