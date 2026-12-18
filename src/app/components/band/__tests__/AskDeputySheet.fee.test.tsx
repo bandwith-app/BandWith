@@ -16,7 +16,9 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   pingDeputyRequest: vi.fn(async () => ({ data: 'sent', error: null })),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
+  getEventCurrency: (eventId: string) => gigCurrency(eventId),
 }));
+const gigCurrency = vi.fn(async (_eventId: string): Promise<string | null> => null);
 
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
@@ -123,5 +125,52 @@ describe('Find a sub: a new request after a cancelled one (final audit #4)', () 
     expect(body).not.toContain('150');
     expect(body).not.toContain('Old part');
     expect(body).toContain('n'.repeat(64));
+  });
+});
+
+// Re-audit #2 (final audit 12-18): a request already out (its token reused) is
+// described with what it stores, never the fee typed now for another sub; and
+// every fee is written in the request's currency (the gig's), not the band's today.
+describe('Find a sub: the message says what the request stores (re-audit #2)', () => {
+  const withEmail = { ...sub, email: 'alex@example.com' };
+  const live = (o: Record<string, unknown>) => ({
+    id: 'r1', token: 'l'.repeat(64), event_id: 'e1', deputy_id: 'd1', deputy_name: 'Alex Rivera', status: 'pending',
+    role: null, fee_offered: null, currency: 'USD', created_at: '2099-01-01T00:00:00Z', responded_at: null, changes: [], ...o,
+  });
+  const email = async (typed?: string) => {
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    if (typed !== undefined) fireEvent.change(await screen.findByLabelText('Fee offered'), { target: { value: typed } });
+    fireEvent.click(await screen.findByRole('button', { name: /Email/ }));
+    await waitFor(() => expect(opened.urls.length).toBe(1));
+    return decodeURIComponent(opened.urls[0]);
+  };
+  beforeEach(() => {
+    opened.urls.length = 0;
+    list.mockReset().mockResolvedValue({ data: [withEmail], error: null });
+    open.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'n'.repeat(64) }, error: null });
+    gigCurrency.mockReset().mockResolvedValue('EUR');
+  });
+
+  it('resent with no fee stored: no fee line, whatever is typed now', async () => {
+    listRequests.mockReset().mockResolvedValue({ data: [live({})], error: null });
+    const body = await email('200.50');
+    expect(open).not.toHaveBeenCalled();
+    expect(body).toContain('l'.repeat(64));
+    expect(body).not.toMatch(/200[.,]50|120/);
+  });
+
+  it("resent with a fee stored: that fee, in the request's currency", async () => {
+    listRequests.mockReset().mockResolvedValue({ data: [live({ fee_offered: 150, currency: 'GBP' })], error: null });
+    const body = await email('200.50');
+    expect(body).toMatch(/Fee: £150(?![0-9])/);
+    expect(body).not.toMatch(/200[.,]50|\$/);
+  });
+
+  it("a new request: the typed fee in the gig's currency (a EUR gig in a band priced in dollars now)", async () => {
+    listRequests.mockReset().mockResolvedValue({ data: [], error: null });
+    const body = await email('200.50');
+    expect(open.mock.calls[0][0].fee).toBe(200.5);
+    expect(body).toContain('€200.50');
+    expect(gigCurrency).toHaveBeenCalledWith('e1');
   });
 });

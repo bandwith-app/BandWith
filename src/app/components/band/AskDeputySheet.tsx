@@ -16,6 +16,7 @@ import {
   latestRequestByDeputy,
   listDeputies,
   listDeputyRequests,
+  getEventCurrency,
   openDeputyRequest,
   pingDeputyRequest,
   rankDeputies,
@@ -28,7 +29,7 @@ import {
 import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
-import { getActiveSymbol } from '@/lib/currency';
+import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 
 export interface DeputyRequestContext {
@@ -83,12 +84,17 @@ export const AskDeputySheet: React.FC<{
   /** The member being replaced. */
   member: { userId?: string | null; name: string; role?: string | null; fee?: number | null } | null;
   onManage?: () => void;
-  /** Money in the band's currency. */
+  /** Overrides how money is written (otherwise with cents, in the request's currency). */
   formatFee?: (n: number) => string;
   /** After a request is created or cancelled. */
   onRequestsChange?: () => void;
-}> = ({ open, onClose, ctx, member, onManage, formatFee = (n) => moneyWithCents(n, getActiveSymbol(), intlLocale()), onRequestsChange }) => {
+}> = ({ open, onClose, ctx, member, onManage, formatFee, onRequestsChange }) => {
   const t = useT();
+  // Re-audit #2 (final audit 12-18): a fee is written in its request's currency, the
+  // gig's (what 178 stores), not the band's today. undefined = not read yet.
+  const [gigCurrency, setGigCurrency] = React.useState<string | null | undefined>(undefined);
+  const money = (n: number, currency?: string | null) =>
+    formatFee ? formatFee(n) : moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
   const [deputies, setDeputies] = React.useState<Deputy[] | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
@@ -132,6 +138,10 @@ export const AskDeputySheet: React.FC<{
       setDeputies(e ? [] : data);
     });
     void loadRequests();
+    setGigCurrency(undefined);
+    void getEventCurrency(ctx.eventId).then((c) => {
+      if (alive) setGigCurrency(c);
+    });
     // Back from WhatsApp / Mail: the deputy may have answered meanwhile.
     const onVisible = () => {
       if (document.visibilityState === 'visible') void loadRequests();
@@ -141,7 +151,7 @@ export const AskDeputySheet: React.FC<{
       alive = false;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [open, ctx.bandId, loadRequests]);
+  }, [open, ctx.bandId, ctx.eventId, loadRequests]);
 
   const ranked = React.useMemo(() => rankDeputies(deputies || [], member?.role), [deputies, member?.role]);
   const latest = React.useMemo(() => latestRequestByDeputy(requests), [requests]);
@@ -178,6 +188,7 @@ export const AskDeputySheet: React.FC<{
       if (deputyRequestsUnavailable(e)) setNoLinks(true);
       token = data?.token ?? null;
     }
+    const currency = gigCurrency !== undefined ? gigCurrency : await getEventCurrency(ctx.eventId);
     const gig = {
       deputyName: d.name,
       bandName: ctx.bandName,
@@ -187,7 +198,10 @@ export const AskDeputySheet: React.FC<{
       loadInLabel: ctx.loadInLabel,
       venue: mode === 'request' ? ctx.venue : ctx.venueFull || ctx.venue,
       role: fresh ? role : (req.role ?? role),
-      fee: !fresh && req.fee_offered != null ? formatFee(req.fee_offered) : feeNumber != null ? formatFee(feeNumber) : null,
+      // Re-audit #2: a request already out says what it stores (no fee stored: no fee line), never the fee typed now.
+      fee: fresh
+        ? feeNumber != null ? money(feeNumber, currency) : null
+        : req.fee_offered != null ? money(req.fee_offered, req.currency || currency) : null,
       link: token ? deputyReplyUrl(token) : null,
     };
     const text = mode === 'recap' ? deputyRecapText(gig) : mode === 'update' ? deputyUpdateText(gig) : deputyRequestText(gig);
@@ -350,7 +364,7 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">
                         {d.instrument?.trim() && <InstrumentIcon instrumentId={d.instrument} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                         <span className="truncate">
-                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: formatFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
+                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: money(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
                         </span>
                       </span>
                     </span>
