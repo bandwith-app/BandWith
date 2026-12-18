@@ -241,6 +241,10 @@ ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${
 // ── 264: a pending request ends with its invitation (band-files round 2, item 4).
 {
   const src = readFileSync(F264, 'utf8');
+  // The sweep's emails (230): recorded, not sent.
+  await db.exec(`CREATE TABLE IF NOT EXISTS public.test_emails (kind text, data jsonb);
+    CREATE OR REPLACE FUNCTION public.bw_dispatch_email(p_kind text, p_data jsonb) RETURNS void LANGUAGE sql
+      AS $$ INSERT INTO public.test_emails VALUES (p_kind, p_data) $$;`);
   const at = src.indexOf('-- 8. Join requests end with their invitation');
   if (at >= 0) {
     const part = src.slice(at, src.indexOf('-- end of 8.', at));
@@ -300,8 +304,9 @@ ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${
   await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 minute' WHERE id = '${id(313)}'`);
   r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_D}', true) AS d`);
   const invD = (await db.query(`SELECT status FROM band_invitations WHERE id = '${id(313)}'`)).rows[0].status;
-  ok(!r.error && r.rows[0].d.status === 'expired' && (await status(REQ_D)) === 'expired' && invD === 'expired' && (await openCards(REQ_D)) === 0,
-    `264 r3 (#7): a decision on a run-out invitation ends the request for good (${r.error ?? JSON.stringify(r.rows[0].d)}; request ${await status(REQ_D)}, invite ${invD}, ${await openCards(REQ_D)} cards open)`);
+  ok(!r.error && r.rows[0].d.status === 'expired' && (await status(REQ_D)) === 'expired' && invD === 'pending' && (await openCards(REQ_D)) === 0,
+    // Loop r3 #9: the invitation itself is left to the sweep (its renewal for the invitee).
+    `264 r3 (#7): a decision on a run-out invitation ends the request for good, the invitation left to the sweep (${r.error ?? JSON.stringify(r.rows[0].d)}; request ${await status(REQ_D)}, invite ${invD}, ${await openCards(REQ_D)} cards open)`);
   ok(await count(`SELECT count(*)::int AS n FROM band_members WHERE user_id = '${U9}'`) === 0, '264 r3 (#7): and no membership');
 
   // r3 #7: the invitation renewed (the 7-day renewal, a resend): its request follows and can be approved.
@@ -375,6 +380,35 @@ ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${
     UPDATE band_invitations SET expiry_notified_at = now() WHERE id = '${id(319)}'`);
   ok(!!REQ_J && (await status(REQ_J)) === 'expired' && (await openCards(REQ_J)) === 0,
     `264 r4 (#6): the sweep's "expired" ends the request and its cards (${await status(REQ_J)}, ${await openCards(REQ_J)} open)`);
+
+  // Loop r3: the real sweep (264's re-created 230 one).
+  const SWEEP = (await db.query(`SELECT to_regprocedure('public.bw_email_invite_sweep()') IS NOT NULL AS has`)).rows[0].has;
+  const U14 = id(14);
+  const U15 = id(15);
+  await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${U14}', 'ana.k@example.com'), ('${U15}', 'ana.m@example.com');
+    INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${U14}', 'Ana K.', 'en'), ('${U15}', 'Ana M.', 'en');
+    INSERT INTO band_invitations (id, band_id, email, role, status, invited_by, expires_at, token) VALUES
+      ('${id(320)}', '${BAND}', 'ana@example.com', 'member', 'pending', NULL, now() + interval '7 days', '${id(220)}'),
+      ('${id(321)}', '${BAND}', 'ana.b@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(221)}')`);
+
+  // #8: an invitation no one sent by hand (no inviter), past its renewal: its request ends with the sweep.
+  const REQ_K = await ask(id(220), U14);
+  await db.exec(`UPDATE band_invitations SET reminder_sent_at = now() - interval '8 days', expires_at = now() - interval '1 hour' WHERE id = '${id(320)}'`);
+  if (SWEEP) await db.exec(`SELECT public.bw_email_invite_sweep()`);
+  ok(SWEEP && !!REQ_K && (await status(REQ_K)) === 'expired' && (await openCards(REQ_K)) === 0,
+    `264 loop r3 (#8): no inviter: the sweep still ends the run-out request (${SWEEP ? await status(REQ_K) : 'no sweep'}, ${await openCards(REQ_K)} open)`);
+
+  // #9: a decision on a run-out invitation before the sweep: the request ends, the invitation still gets its renewal.
+  const REQ_L = await ask(id(221), U15);
+  await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 hour' WHERE id = '${id(321)}'`);
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_L}', true) AS d`);
+  if (SWEEP) await db.exec(`SELECT public.bw_email_invite_sweep()`);
+  const invL = (await db.query(`SELECT status, expires_at > now() AS live, reminder_sent_at IS NOT NULL AS reminded FROM band_invitations WHERE id = '${id(321)}'`)).rows[0];
+  const mailed = await count(`SELECT count(*)::int AS n FROM test_emails WHERE kind = 'onboarding_reminder' AND data ->> 'invitationId' = '${id(321)}'`);
+  ok(!r.error && r.rows[0].d.status === 'expired' && (await status(REQ_L)) === 'expired' && (await openCards(REQ_L)) === 0,
+    `264 loop r3 (#9): the decision ends the request (${r.error ?? JSON.stringify(r.rows[0].d)})`);
+  ok(invL.status === 'pending' && invL.live && invL.reminded && mailed === 1,
+    `264 loop r3 (#9): the invitation is renewed for its invitee (${JSON.stringify(invL)}, ${mailed} reminder)`);
 }
 
 // ── Grants: the app calls the two functions, anon none; helpers are nobody's.

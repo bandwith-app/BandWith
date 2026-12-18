@@ -97,6 +97,23 @@ describe('options the client can choose (point 8)', () => {
     expect(b.items.reduce((s, i) => s + (i.amount ?? 0), 0)).toBe(b.subtotal);
   });
 
+  // Codex loop r3 #1: a changed deposit at the same total is a new version (the open page is behind).
+  it('an option whose deposit changed is a new version, even at the same total', () => {
+    const before = buildClientQuoteSnapshot({ ...quote, quoteOptions: [quote.quoteOptions![0], { ...quote.quoteOptions![1], depositPercentage: 0 }] }, 'en', {});
+    const after = buildClientQuoteSnapshot(quote, 'en', {});
+    expect(after.options![1].total).toBe(before.options![1].total);
+    expect(after.contentKey).not.toBe(before.contentKey);
+    expect(after.options![1]).not.toHaveProperty('terms');
+  });
+
+  // Codex loop r3 #2: an option saved with amounts from an unrounded rate shows one price everywhere.
+  it('an older option shows the price the quote will keep, on the card and in its choice', () => {
+    const old = { ...opt('opt-2', '6pc Lineup', 6, 10000, 0), discountPercent: 12.345, vatRate: 0, discountAmount: 1234.5, netSubtotal: 8765.5, vatAmount: 0, totalWithVat: 8765.5 };
+    const o = buildClientQuoteSnapshot({ ...quote, quoteOptions: [quote.quoteOptions![0], old] }, 'en', {}).options![1];
+    expect(o.total).toBe(8765);
+    expect(o.choice!.total).toBe(8765);
+  });
+
   it('the choices are in the client language', () => {
     const b = buildClientQuoteSnapshot(quote, 'it', {}).options![1].choice!;
     expect(b.discountNote).toBeTruthy();

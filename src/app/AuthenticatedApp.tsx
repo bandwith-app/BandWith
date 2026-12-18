@@ -3680,7 +3680,7 @@ export default function AuthenticatedApp() {
 
     try {
       // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
-      const { eventType: nextEventType } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
+      const { eventType: nextEventType, changed } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -3694,16 +3694,22 @@ export default function AuthenticatedApp() {
         };
       });
 
-      // Show confirmation toast with instant 1-tap UNDO action
-      setSaveToast({
-        message: t('Quote confirmed as Gig!'),
-        type: 'success',
-        duration: 8000,
-        action: {
-          label: t('UNDO'),
-          onClick: () => handleRevertQuote(ev),
-        },
-      });
+      // Show confirmation toast with instant 1-tap UNDO action. Codex loop r3
+      // #6: already a gig (another device confirmed or played it): no Undo,
+      // which would turn someone else's gig back into a quote.
+      setSaveToast(
+        changed
+          ? {
+              message: t('Quote confirmed as Gig!'),
+              type: 'success',
+              duration: 8000,
+              action: {
+                label: t('UNDO'),
+                onClick: () => handleRevertQuote(ev),
+              },
+            }
+          : { message: t('This date was already confirmed as a gig.'), type: 'info' },
+      );
 
       // If user was on the Quotes filter, switch to Gigs so the new gig is immediately visible
       if (eventFilter === 'QUOTE') {
@@ -3730,14 +3736,22 @@ export default function AuthenticatedApp() {
     if (!ev?.eventId) return;
 
     try {
-      const { error: eventErr } = await supabase
+      const { data: undone, error: eventErr } = await supabase
         .from('events')
         // Tentative is what makes it a quote again; the type (wedding,
-        // corporate…) stays for when it is confirmed again.
+        // corporate…) stays for when it is confirmed again. Codex loop r3 #6:
+        // only while it is still the gig this confirm made (not played, not
+        // cancelled since).
         .update({ status: 'tentative' })
-        .eq('id', ev.eventId);
+        .eq('id', ev.eventId)
+        .eq('status', 'confirmed')
+        .select('id');
 
       if (eventErr) throw eventErr;
+      if (!undone || undone.length === 0) {
+        if (refetchEvents) await refetchEvents();
+        return;
+      }
 
       // Revert the linked quote to where it was before the client's yes: a
       // quote already sent (or opened) stays Sent / Viewed, only a quote never

@@ -6583,6 +6583,7 @@ const dict: Dictionary = {
   "This request expired with its invite.": "Esta solicitação expirou com o convite.",
   "Another admin already answered this request.": "Outro admin já respondeu a esta solicitação.",
   "This request ended: its invite was used or cancelled.": "Esta solicitação foi encerrada: o convite foi usado ou cancelado.",
+  "This date was already confirmed as a gig.": "Esta data já estava confirmada como show.",
 };
 
 export default dict;

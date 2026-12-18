@@ -110,6 +110,47 @@ export const calculateQuoteTotals = ({
   return { subtotal, discount, net, vat, total };
 };
 
+/** The money of a package option, as kept with it. */
+export interface QuoteOptionMoney {
+  grossFee?: number;
+  discountPercent?: number;
+  vatRate?: number;
+  depositPercentage?: number;
+  discountAmount?: number;
+  netSubtotal?: number;
+  vatAmount?: number;
+  totalWithVat?: number;
+  depositAmount?: number;
+}
+
+/**
+ * A package option with its rates as the quote keeps them and its amounts
+ * computed from them (Codex loop r3 #2): the PDF, the client's page and the
+ * stored quote show one price, also for an option saved before the rates were
+ * rounded. An option with no price (no gross fee) is left as it is.
+ */
+export const normalizedQuoteOption = <T extends QuoteOptionMoney>(o: T): T => {
+  if (!o || typeof o.grossFee !== 'number' || !Number.isFinite(o.grossFee)) return o;
+  const gross = roundCents(o.grossFee);
+  const pct = clamp(roundPercent(finite(o.discountPercent), 2), 0, 100);
+  const vatRate = Math.max(0, roundPercent(finite(o.vatRate), 3));
+  const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate });
+  const dep = typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage)
+    ? clamp(roundPercent(o.depositPercentage, 2), 0, 100)
+    : undefined;
+  return {
+    ...o,
+    grossFee: gross,
+    discountPercent: pct,
+    vatRate,
+    discountAmount: t.discount,
+    netSubtotal: t.net,
+    vatAmount: t.vat,
+    totalWithVat: t.total,
+    ...(dep !== undefined ? { depositPercentage: dep, depositAmount: calculateDepositAmount(t.total, dep) } : {}),
+  };
+};
+
 /** Totals for an already-known subtotal (e.g. a stored quote or a package option). */
 export const calculateTotalsFromSubtotal = (
   subtotal: number,

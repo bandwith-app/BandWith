@@ -154,6 +154,9 @@ FROM (VALUES
   ('bw_flag_payout', '264', '254', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
   -- 264 (Codex r3) re-creates 256's join-request decision: the invitation locked before the request,
   -- an ended invitation answered with its status (256 → 264, hard: 264's guard raises without 256).
+  -- 264 (Codex loop r3 #8) re-creates 230's invite sweep (live): run-out invitations keep no join
+  -- request waiting, inviter or not (230 → 264, hard: 264's guard raises without the sweep).
+  ('bw_email_invite_sweep', '264', '230', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
   ('bw_decide_join_request', '264', '256', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.

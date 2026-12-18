@@ -4,7 +4,7 @@ import type {
   QuoteMusician as AppQuoteMusician,
   QuoteStatus as AppQuoteStatus,
 } from '@/app/data/quotes';
-import { quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
+import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
@@ -962,12 +962,13 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
 /** r3 #3 (264, BWQ10): the client can still choose one of several prices on their page. */
 export const isOpenOfferError = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'BWQ10';
 
-export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{ eventType: string }> => {
+export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{ eventType: string; changed: boolean }> => {
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
-  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string };
+  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean };
   if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
-  return { eventType: res.event_type || 'gig' };
+  // Codex loop r3 #6: false = already a gig (another device): this call did nothing, so nothing to undo.
+  return { eventType: res.event_type || 'gig', changed: res.changed !== false };
 };
 
 export type DepositMethod = 'transfer' | 'cash' | 'other';
@@ -1192,7 +1193,8 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     deposit_amount: q.depositRequired === false
       ? 0
       : roundCents(num(q.depositAmount ?? (totals.total * num(q.depositPercentage)) / 100)),
-    options: q.quoteOptions && q.quoteOptions.length > 0 ? (q.quoteOptions as unknown[]) : null,
+    // Codex loop r3 #2: the rates as kept, the amounts from them.
+    options: q.quoteOptions && q.quoteOptions.length > 0 ? (q.quoteOptions.map(normalizedQuoteOption) as unknown[]) : null,
     presentation: pickPresentation(q),
     sent_at: dbStatus === 'sent' ? q.sentAt || new Date().toISOString() : undefined,
   };

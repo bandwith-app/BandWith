@@ -84,6 +84,7 @@ BEGIN
      OR to_regclass('public.band_files') IS NULL
      OR to_regclass('public.band_join_requests') IS NULL
      OR to_regprocedure('public.bw_quote_snapshot_choosable(jsonb)') IS NULL
+     OR to_regprocedure('public.bw_email_invite_sweep()') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select'
                       AND pl.polrelid = to_regclass('storage.objects'))
      OR NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'
@@ -210,11 +211,15 @@ BEGIN
       -- one (the band saved, the page's new version is not in yet): the
       -- client accepts only the price they see, so the page is behind.
       -- A page published before 261 carries no 'src' and is accepted as before.
-      IF jsonb_typeof(v_opt -> 'src') = 'object' AND (
+      -- Loop r3 #3: a page whose choice carries no 'src' (published before 261)
+      -- can't show which rates it was priced at: behind, as above (the live
+      -- database had none open with choices on 12-17).
+      IF jsonb_typeof(v_opt -> 'src') IS DISTINCT FROM 'object' OR (
            round(public.bw_quote_num(v_opt #>> '{src,grossFee}'), 2) <> round(public.bw_quote_num(v_qopt ->> 'grossFee'), 2)
-        OR public.bw_quote_num(v_opt #>> '{src,discountPercent}') <> public.bw_quote_num(v_qopt ->> 'discountPercent')
-        OR public.bw_quote_num(v_opt #>> '{src,vatRate}') <> public.bw_quote_num(v_qopt ->> 'vatRate')
-        OR public.bw_quote_num(v_opt #>> '{src,depositPercentage}') <> public.bw_quote_num(v_qopt ->> 'depositPercentage')) THEN
+        -- loop r3 #2: at the precision the quote keeps (an option saved before the app rounded its rates).
+        OR round(public.bw_quote_num(v_opt #>> '{src,discountPercent}'), 2) <> round(public.bw_quote_num(v_qopt ->> 'discountPercent'), 2)
+        OR round(public.bw_quote_num(v_opt #>> '{src,vatRate}'), 3) <> round(public.bw_quote_num(v_qopt ->> 'vatRate'), 3)
+        OR round(public.bw_quote_num(v_opt #>> '{src,depositPercentage}'), 2) <> round(public.bw_quote_num(v_qopt ->> 'depositPercentage'), 2)) THEN
         RETURN v_view || jsonb_build_object('stale', true);
       END IF;
       -- 264 (Codex delta 12-17 B2): the option was priced with the tax and
@@ -359,9 +364,10 @@ BEGIN
            SELECT 1 FROM public.events e, public.quotes q
             WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND q.id = v_link.quote_id
               AND lower(coalesce(e.status, '')) IN ('confirmed', 'completed')
-              AND ((e.fee IS NOT NULL AND round(e.fee, 2) <> round(coalesce(q.total, 0), 2))
-                OR (nullif(trim(e.currency), '') IS NOT NULL
-                    AND upper(trim(e.currency)) <> upper(coalesce(nullif(trim(q.currency), ''), 'EUR'))))) THEN
+              -- loop r3 #4: a booked gig with no fee or currency can't show it matches either.
+              AND (e.fee IS NULL OR round(e.fee, 2) <> round(coalesce(q.total, 0), 2)
+                OR nullif(trim(e.currency), '') IS NULL
+                OR upper(trim(e.currency)) <> upper(coalesce(nullif(trim(q.currency), ''), 'EUR')))) THEN
         RAISE EXCEPTION 'This date is already booked at other terms' USING ERRCODE = 'BWQ01';
       END IF;
 
@@ -728,7 +734,8 @@ BEGIN
   v_type := CASE WHEN v_type IS NULL OR v_type IN ('quote', 'rehearsal') THEN 'gig' ELSE v_type END;
   -- Only a date on hold (the button's own state): a cancelled or a confirmed one stays as it is.
   IF v_status NOT IN ('tentative', 'quoted', 'quote') THEN
-    RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', v_status IN ('confirmed', 'completed'), 'event_type', v_type);
+    -- loop r3 #6: 'changed' false: this call did nothing (the app offers no Undo).
+    RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', v_status IN ('confirmed', 'completed'), 'event_type', v_type, 'changed', false);
   END IF;
   SELECT q.id INTO v_quote FROM public.quotes q
    WHERE q.band_id = v_band
@@ -758,7 +765,10 @@ BEGIN
           WHERE q.band_id = v_band
             AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
             AND l.revoked_at IS NULL AND l.status NOT IN ('accepted', 'draft')
-            AND public.bw_quote_snapshot_choosable(l.snapshot)) THEN
+            AND public.bw_quote_snapshot_choosable(l.snapshot)
+            -- loop r3 #7: not past its "valid until" (187's rule, a day of slack): the client can't accept it.
+            AND NOT coalesce(pg_input_is_valid(nullif(l.snapshot ->> 'validUntil', ''), 'date')
+                     AND (l.snapshot ->> 'validUntil')::date < current_date - 1, false)) THEN
       RAISE EXCEPTION 'The client can still choose an option on their page' USING ERRCODE = 'BWQ10';
     END IF;
     UPDATE public.events e SET status = 'confirmed', event_type = v_type WHERE e.id = p_event_id;
@@ -766,7 +776,7 @@ BEGIN
        SET status = 'accepted', responded_at = now(), response_type = 'accepted'
      WHERE q.band_id = v_band AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id);
   END IF;
-  RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote);
+  RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote, 'changed', true);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_event_confirm_as_gig(uuid) FROM PUBLIC, anon;
@@ -898,9 +908,11 @@ BEGIN
     RETURN jsonb_build_object('status', 'cancelled', 'band_id', v_req.band_id);
   END IF;
   IF v_inv.expires_at IS NOT NULL AND v_inv.expires_at <= now() THEN
-    -- The trigger above expires its pending requests and reads the cards.
-    UPDATE band_invitations SET status = 'expired' WHERE id = v_inv.id;
-    UPDATE band_join_requests SET status = 'expired', decided_at = now() WHERE id = v_req.id AND status = 'pending';
+    -- The request ends; the invitation is left to the sweep (loop r3 #9: it
+    -- may still get its one renewal for the person it was sent to).
+    UPDATE band_join_requests SET status = 'expired', decided_at = now(), decided_by = v_uid WHERE id = v_req.id;
+    UPDATE notifications SET read = true
+     WHERE type = 'system' AND data ->> 'kind' = 'join_request' AND data ->> 'request_id' = v_req.id::text;
     RETURN jsonb_build_object('status', 'expired', 'band_id', v_req.band_id);
   END IF;
 
@@ -943,6 +955,61 @@ BEGIN
   RETURN jsonb_build_object('status', CASE WHEN p_approve THEN 'approved' ELSE 'declined' END, 'band_id', v_req.band_id);
 END;
 $function$;
+-- 230's invite sweep, re-created (loop r3 #8): after its renewal and its
+-- "expired" email (only for an invitation someone sent), every invitation
+-- still run out has had its chance: its pending join requests expire and
+-- the admins' cards are read, inviter or not.
+CREATE OR REPLACE FUNCTION public.bw_email_invite_sweep()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_id uuid;
+BEGIN
+  FOR v_id IN
+    UPDATE public.band_invitations
+    SET reminder_sent_at = now(),
+        expires_at = now() + interval '7 days'
+    WHERE status = 'pending'
+      AND reminder_sent_at IS NULL
+      AND expiry_notified_at IS NULL
+      AND expires_at <= now()
+      AND expires_at > now() - interval '3 days'
+    RETURNING id
+  LOOP
+    PERFORM public.bw_dispatch_email('onboarding_reminder', jsonb_build_object('invitationId', v_id));
+  END LOOP;
+
+  FOR v_id IN
+    UPDATE public.band_invitations
+    SET expiry_notified_at = now()
+    WHERE status = 'pending'
+      AND expiry_notified_at IS NULL
+      AND invited_by IS NOT NULL
+      AND expires_at <= now()
+      AND expires_at > now() - interval '3 days'
+    RETURNING id
+  LOOP
+    PERFORM public.bw_dispatch_email('invite_expired', jsonb_build_object('invitationId', v_id));
+  END LOOP;
+
+  -- 264: whatever is still run out keeps no join request waiting.
+  WITH done AS (
+    UPDATE public.band_join_requests r
+       SET status = 'expired', decided_at = now()
+      FROM public.band_invitations i
+     WHERE r.invitation_id = i.id AND r.status = 'pending'
+       AND i.status = 'pending' AND i.expires_at IS NOT NULL AND i.expires_at <= now()
+    RETURNING r.id
+  )
+  UPDATE public.notifications n SET read = true
+   WHERE n.type = 'system' AND n.data ->> 'kind' = 'join_request'
+     AND n.data ->> 'request_id' IN (SELECT id::text FROM done);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_email_invite_sweep() FROM PUBLIC, anon, authenticated;
 -- end of 8.
 
 NOTIFY pgrst, 'reload schema';

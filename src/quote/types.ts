@@ -28,6 +28,8 @@ export interface ClientQuoteOption {
    * still the stored ones; other numbers stored = this page is behind. Not shown.
    */
   src?: { grossFee: number; discountPercent: number; vatRate: number; depositPercentage?: number };
+  /** Codex loop r3 #1: the option's money terms, in the content key only (a change is a new version). Not published. */
+  terms?: number[];
 }
 
 /** 245: one option as the quote it becomes once accepted (the server copies these keys onto the final version). */

@@ -67,6 +67,20 @@ describe('Final balance for a package with an option that has no price', () => {
     await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
   });
 
+  // Codex loop r3 #5: only where there is still no link; one made meanwhile is used, never overwritten.
+  it('creates the link only if there is none (version 0); one made meanwhile is the one used', async () => {
+    mocks.publishLink.mockImplementation(async () => {
+      // Another admin shared the proposal meanwhile: the server refuses (40001) and that link stays.
+      mocks.state.mockResolvedValue({ data: { link: { ...link, version: 1 }, activity: [] }, error: null });
+      return { data: null, error: { code: '40001', message: 'version changed' } };
+    });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    await waitFor(() => expect(mocks.publishLink).toHaveBeenCalled());
+    expect(mocks.publishLink.mock.calls[0][5]).toBe(0);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it('no link could be made: it says so, and nothing can be sent or marked paid', async () => {
     mocks.publishLink.mockResolvedValue({ data: null, error: { message: 'offline' } });
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);

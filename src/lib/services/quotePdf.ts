@@ -7,6 +7,7 @@ import {
   formatQuoteMoney,
   totalsForQuote,
   calculateDepositAmount,
+  normalizedQuoteOption,
   DEFAULT_DEPOSIT_RATE,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
@@ -1055,7 +1056,8 @@ export async function generateQuotePdf(
   ]);
 
   const sheets: Sheet[] = [];
-  const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions : [];
+  // Codex loop r3 #2: the rates as kept and the amounts from them (as the client's page).
+  const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions.map(normalizedQuoteOption) : [];
 
   if (quote.includeProposalSummary && options.length > 0) {
     // One quote per package option, then the summary that compares them.

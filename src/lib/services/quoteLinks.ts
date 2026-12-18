@@ -18,6 +18,7 @@ import { formatDistance } from '@/lib/units';
 import {
   calculateDepositAmount,
   calculateTotalsFromSubtotal,
+  normalizedQuoteOption,
   roundPercent,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
@@ -338,7 +339,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
       sets: setsText(n(o.setsCount) || numSets, n(o.setDurationMinutes) || setDur),
     };
   };
-  const offered = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
+  // Codex loop r3 #2: each option with its rates as kept and its amounts from them (as the PDF and the stored quote).
+  const offered = (quote.includeProposalSummary ? (quote.quoteOptions || []).map(normalizedQuoteOption) : [])
     // Every option of the package, as on the PDF (Codex rev 2 #7): one with no
     // price is not dropped here (the rest would read as the base quote); a
     // proposal with one is not sent at all (unpricedProposalOption), and the
@@ -352,6 +354,17 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     label: builtinText(o.name || o.label, lang) || o.lineupLabel || '',
     detail: o.lineupLabel || null,
     total: n(o.totalWithVat),
+    // Codex loop r3 #1: the option's money terms are in the content key, so a
+    // changed deposit, tax or discount is a new version even at the same total
+    // (the client's open page is then behind). The same with or without the
+    // choices below.
+    ...(forKey
+      ? {
+          terms: (({ subtotal, discount, net, vat, total, deposit }) => [subtotal, discount, net, vat, total, deposit?.percent ?? 0, deposit?.amount ?? 0])(
+            choiceOf(o),
+          ).concat(roundPercent(n(o.vatRate), 3)),
+        }
+      : {}),
     // Outside the content key: the choices follow from the options above,
     // so a quote published before 245 keeps its version.
     ...(choosable && !forKey

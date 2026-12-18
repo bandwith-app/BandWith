@@ -33,6 +33,14 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
     expect(r.eventType).toBe('wedding');
   });
 
+  // Codex loop r3 #6: already a gig (another device confirmed or played it): nothing to undo.
+  it('says whether this call made the gig (no Undo for one made elsewhere)', async () => {
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', confirmed: true, event_type: 'gig', changed: false }, error: null });
+    expect((await confirmQuoteEventAsGig({ eventId: 'e1' })).changed).toBe(false);
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', confirmed: true, event_type: 'gig', changed: true }, error: null });
+    expect((await confirmQuoteEventAsGig({ eventId: 'e1' })).changed).toBe(true);
+  });
+
   it('a date the server did not confirm (cancelled meanwhile) is an error, not a gig', async () => {
     rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: false, event_type: 'gig' }, error: null });
     await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow();

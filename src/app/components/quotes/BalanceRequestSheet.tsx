@@ -149,11 +149,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       const lang = docLanguageFor(quote.clientName);
       await loadLocale(lang);
       const agreed = { ...quote, includeProposalSummary: false, quoteOptions: [] };
-      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang);
-      if (made.data) {
-        const again = await getQuoteLinkState(quoteId);
-        row = again.data?.link ?? null;
-      }
+      // Codex loop r3 #5: only where there is still no link (version 0, as
+      // the share sheet does): one made meanwhile (another admin shared the
+      // proposal) is kept, never overwritten; the sheet uses that one.
+      await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang, null, null, 0);
+      const again = await getQuoteLinkState(quoteId);
+      row = again.data?.link ?? null;
     }
     if (!alive.current) return;
     // Codex r3 #11, r4 #3: sending, "Mark as paid" and Undo all work on the
