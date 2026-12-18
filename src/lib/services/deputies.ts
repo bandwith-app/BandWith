@@ -147,14 +147,27 @@ export async function openDeputyRequest(o: {
 
 /**
  * The gig's currency, the one a new request stores (178: events.currency),
- * so its fee is written in it (re-audit #2). Null when it can't be read.
+ * so its fee is written in it (re-audit #2). `error` when it couldn't be
+ * read: the sheet asks to try again instead of guessing (round 3).
  */
-export async function getEventCurrency(eventId: string): Promise<string | null> {
+export async function getEventCurrency(eventId: string): Promise<{ data: string | null; error: unknown }> {
   try {
-    const { data } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
-    return (data as { currency?: string | null } | null)?.currency || null;
-  } catch {
-    return null;
+    const { data, error } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
+    if (error) return { data: null, error };
+    return { data: (data as { currency?: string | null } | null)?.currency || null, error: null };
+  } catch (e) {
+    return { data: null, error: e };
+  }
+}
+
+/** The currency a request stored when it was made (178), for its message (round 3). */
+export async function getDeputyRequestCurrency(requestId: string): Promise<{ data: string | null; error: unknown }> {
+  try {
+    const { data, error } = await supabase.from('deputy_requests').select('currency').eq('id', requestId).maybeSingle();
+    if (error) return { data: null, error };
+    return { data: (data as { currency?: string | null } | null)?.currency || null, error: null };
+  } catch (e) {
+    return { data: null, error: e };
   }
 }
 

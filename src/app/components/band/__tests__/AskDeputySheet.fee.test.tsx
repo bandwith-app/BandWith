@@ -16,9 +16,17 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   pingDeputyRequest: vi.fn(async () => ({ data: 'sent', error: null })),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
-  getEventCurrency: (eventId: string) => gigCurrency(eventId),
+  getEventCurrency: async (eventId: string) => {
+    const r = await gigCurrency(eventId);
+    return r === 'FAIL' ? { data: null, error: new Error('offline') } : { data: r, error: null };
+  },
+  getDeputyRequestCurrency: async (id: string) => {
+    const r = await requestCurrency(id);
+    return r === 'FAIL' ? { data: null, error: new Error('offline') } : { data: r, error: null };
+  },
 }));
 const gigCurrency = vi.fn(async (_eventId: string): Promise<string | null> => null);
+const requestCurrency = vi.fn(async (_id: string): Promise<string | null> => null);
 
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
@@ -149,6 +157,7 @@ describe('Find a sub: the message says what the request stores (re-audit #2)', (
     list.mockReset().mockResolvedValue({ data: [withEmail], error: null });
     open.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'n'.repeat(64) }, error: null });
     gigCurrency.mockReset().mockResolvedValue('EUR');
+    requestCurrency.mockReset().mockResolvedValue('EUR');
   });
 
   it('resent with no fee stored: no fee line, whatever is typed now', async () => {
@@ -172,5 +181,52 @@ describe('Find a sub: the message says what the request stores (re-audit #2)', (
     expect(open.mock.calls[0][0].fee).toBe(200.5);
     expect(body).toContain('€200.50');
     expect(gigCurrency).toHaveBeenCalledWith('e1');
+  });
+});
+
+// Round 3 (#2): the admin sees the offer's real currency, the message uses the created
+// request's stored currency, and a currency that can't be read is never guessed.
+describe('Find a sub: the currency is the request\'s, never guessed (re-audit r3 #2)', () => {
+  const withEmail = { ...sub, email: 'alex@example.com' };
+  beforeEach(() => {
+    opened.urls.length = 0;
+    list.mockReset().mockResolvedValue({ data: [withEmail], error: null });
+    listRequests.mockReset().mockResolvedValue({ data: [], error: null });
+    open.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'n'.repeat(64) }, error: null });
+    gigCurrency.mockReset().mockResolvedValue('EUR');
+    requestCurrency.mockReset().mockResolvedValue('EUR');
+  });
+
+  it("the usual fee and the fee field show the gig's currency (EUR in a band priced in dollars)", async () => {
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    expect(await screen.findByText(/usual fee €120/)).toBeTruthy();
+    expect(screen.queryByText(/usual fee \$120/)).toBeNull();
+    expect(await screen.findByTestId('deputy-fee-currency')).toHaveProperty('textContent', '€ EUR');
+  });
+
+  it("the message uses the created request's stored currency", async () => {
+    requestCurrency.mockResolvedValue('GBP');
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    fireEvent.change(await screen.findByLabelText('Fee offered'), { target: { value: '200.50' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Email/ }));
+    await waitFor(() => expect(opened.urls.length).toBe(1));
+    expect(requestCurrency).toHaveBeenCalledWith('r2');
+    expect(decodeURIComponent(opened.urls[0])).toContain('£200.50');
+  });
+
+  it("a currency that can't be read: nothing is asked, the sheet says to try again", async () => {
+    gigCurrency.mockResolvedValue('FAIL');
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    fireEvent.change(await screen.findByLabelText('Fee offered'), { target: { value: '200' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Email/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn’t read this gig’s currency");
+    expect(open).not.toHaveBeenCalled();
+    expect(opened.urls.length).toBe(0);
+    expect(screen.queryByText(/usual fee \$/)).toBeNull();
+    // Back online: the next tap reads it again and goes out.
+    gigCurrency.mockResolvedValue('EUR');
+    fireEvent.click(screen.getByRole('button', { name: /Email/ }));
+    await waitFor(() => expect(opened.urls.length).toBe(1));
+    expect(decodeURIComponent(opened.urls[0])).toContain('€200');
   });
 });
