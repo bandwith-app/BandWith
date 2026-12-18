@@ -792,9 +792,11 @@ $$;
 -- 5. M2 ---------------------------------------------------------------------
 -- 262's trigger, plus: a residency summary (250's bw_series_notify) keeps
 -- its own words. 263 (#701) re-creates bw_series_notify with the same
--- series_summary mark and doesn't touch this trigger, so its notices (end
--- early in Spanish included) keep theirs in either order (hub 12-17;
--- payout_notices_untranslated.pglite.mjs runs 263 then 264).
+-- series_summary mark and doesn't touch this trigger, so its notices keep
+-- theirs in either order: every one 263 writes goes through bw_series_notify
+-- (fee change, cancellation, end early, off the lineup, time, answer, invite;
+-- hub 12-17, 12-18: payout_notices_untranslated.pglite.mjs runs 263 then 264
+-- and checks each in Spanish and Italian).
 DROP TRIGGER IF EXISTS bw_notifications_server_text ON public.notifications;
 CREATE TRIGGER bw_notifications_server_text
   BEFORE INSERT ON public.notifications
