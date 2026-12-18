@@ -10,7 +10,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { dateName, useT } from '@/lib/i18n';
 import { todayLocal } from '@/lib/dates';
-import { residencyErrorText } from '@/lib/residency';
+import { bandToday, residencyErrorText } from '@/lib/residency';
 import { answerResidency, loadResidency, type ResidencyNightRow } from '@/lib/services/residency';
 
 export interface ResidencyAnswerBarProps {
@@ -47,8 +47,10 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
     if (nights) return;
     const r = await loadResidency(seriesId, { admin: false, userId: currentUserId });
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
+    // Codex round 6 (#701): from the band's today, as the server answers (263).
+    const from = todayProp ?? bandToday(r.data.time_zone);
     const mine = r.data.nights.filter(
-      (n) => n.date >= today && !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase()) && n.lineup.some((l) => l.user_id === currentUserId),
+      (n) => n.date >= from && !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase()) && n.lineup.some((l) => l.user_id === currentUserId),
     );
     setNights(mine);
   };
