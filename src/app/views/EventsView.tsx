@@ -693,7 +693,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
         const freq = (rule.freq || rule.frequency || '').toLowerCase();
         if (!freq) return;
         const until = rule.until ? new Date(rule.until) : new Date(new Date().getFullYear() + 2, 11, 31);
-        const maxCount = rule.count || 104;
+        // Final audit 12-18 #19: the end date above bounds the grid; a cap
+        // counted from the first date emptied it after two years.
+        const maxCount = rule.count || 5000;
         for (const occ of repeatDates(normD, rule, until, maxCount)) addToMap(ev, occ);
       }
     });

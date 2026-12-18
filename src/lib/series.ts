@@ -58,16 +58,14 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   const horizon = new Date(from.getFullYear() + 2, 11, 31);
   const out: string[] = [];
   if (start >= todayYmd && !skip.has(start)) out.push(start);
-  for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
+  // From today (final audit 12-18 #19): a series running for years keeps its next dates.
+  for (const d of repeatDates(start, rule, horizon, max, todayYmd)) {
     if (out.length >= max) break;
     const day = ymd(d);
     if (day >= todayYmd && !isSkippedOccurrence(ev, day)) out.push(day);
   }
   return out;
 }
-
-const daysBetween = (a: string, b: string) =>
-  Math.abs(new Date(`${a}T12:00:00`).getTime() - new Date(`${b}T12:00:00`).getTime()) / 86_400_000;
 
 /**
  * Each series once, on its next date; its moved and cancelled dates on their
@@ -85,25 +83,21 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
       movedBySeries.set(ev.parentEventId, list);
     }
   }
-  // Which deleted date each moved one-off came from: the nearest one.
+  // Which deleted date each moved one-off came from. The row keeps no
+  // original date (final audit 12-18 #20), so only what is certain: when
+  // every deleted date was moved, none shows as cancelled, and a single move
+  // names its date. With a cancelled date among them, which one moved can't
+  // be told: no "instead of", and every deleted date shows as off.
   const movedFrom = new Map<T, string>();
   const pairedSkips = new Map<string, Set<string>>();
   for (const ev of events) {
     if (!isSeries(ev) || !ev.eventId) continue;
-    const skips = skippedDates(ev.recurrence_rule);
+    const skips = [...skippedDates(ev.recurrence_rule)];
+    const children = (movedBySeries.get(ev.eventId) || []).filter((child) => !!dayOf(child.date));
     const used = new Set<string>();
-    for (const child of movedBySeries.get(ev.eventId) || []) {
-      const to = dayOf(child.date);
-      if (!to) continue;
-      let best: string | null = null;
-      for (const s of skips) {
-        if (used.has(s)) continue;
-        if (best === null || daysBetween(s, to) < daysBetween(best, to)) best = s;
-      }
-      if (best) {
-        used.add(best);
-        movedFrom.set(child, best);
-      }
+    if (children.length && children.length === skips.length) {
+      for (const s of skips) used.add(s);
+      if (children.length === 1) movedFrom.set(children[0], skips[0]);
     }
     pairedSkips.set(ev.eventId, used);
   }

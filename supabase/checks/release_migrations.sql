@@ -116,6 +116,8 @@
 -- a line of both respond functions),
 -- 267 (Codex final audit 12-18, songs #8: a details suggestion handled without writing the notes;
 -- a line of the review RPC it re-creates from 197),
+-- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
+-- of the reminder RPC it re-creates, keeping 246's, and of its trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -333,6 +335,8 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
+  ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
+  ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -415,7 +419,8 @@ source(m, pr) AS (VALUES
   ('263', '#701'),
   ('264', '#704'),
   ('266', '#0'),
-  ('267', '#0')
+  ('267', '#0'),
+  ('268', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -813,7 +818,13 @@ FROM (VALUES
           'bw_quote_link_respond: a page for another date, start or end time than the quote answers stale'),
   -- 267 (Codex final audit 12-18, songs #8): the review handles a details suggestion without writing the notes.
   ('267', EXISTS (SELECT 1 FROM body WHERE n = 'bw_review_song_suggestion' AND strpos(src, 'IF p_applied = ''{}''::jsonb THEN') > 0),
-          'bw_review_song_suggestion handles p_applied ''{}'' without writing the notes')
+          'bw_review_song_suggestion handles p_applied ''{}'' without writing the notes'),
+  -- 268 (final audit 12-18 #10): the reminder body (the proof is its line, markers above), the
+  -- column and the trigger that marks a quote whose gig was deleted.
+  ('268', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_retired' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                        AND c.column_name = 'gig_retired_at'),
+          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
