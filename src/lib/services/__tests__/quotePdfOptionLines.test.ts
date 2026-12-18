@@ -81,6 +81,19 @@ const quote: Partial<Quote> = {
 const us: BandPricingSettings = { ...DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' };
 const onPage = (p: number) => drawn.filter((d) => d.page === p).map((d) => d.text);
 
+// Run-4 #5: every rate printed is the one the quote keeps (deposit 2 decimals, tax 3).
+describe('the quote PDF, rates', () => {
+  it('the comparison page prints the rates as kept, like each option page', async () => {
+    const fine = { ...quote, vatExempt: false, vatRate: 8.3125, depositPercentage: 33.333,
+      quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, vatRate: 8.3125, depositPercentage: 33.333 })) };
+    await generateQuotePdf(fine, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    expect(all).not.toMatch(/33\.333|8\.3125/);
+    expect(all).toMatch(/33\.33%/);
+    expect(all).toMatch(/8\.313%/);
+  });
+});
+
 describe('the quote PDF, an option page', () => {
   it('the band line is the option fee less the extras, so the lines add up to the subtotal', async () => {
     await generateQuotePdf(quote, 'Hudson Brass Co.', us, 'en');

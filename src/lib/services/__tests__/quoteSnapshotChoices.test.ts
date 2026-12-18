@@ -106,6 +106,15 @@ describe('options the client can choose (point 8)', () => {
     expect(after.options![1]).not.toHaveProperty('terms');
   });
 
+  // Run-4 #6: 10% and 10.01% can round to one discount on a small fee; still a new version.
+  it('an option whose discount rate changed is a new version, even at the same amounts', () => {
+    const small = (pct: number) => ({ ...opt('opt-2', '6pc Lineup', 6, 33, 0), discountPercent: pct, vatRate: 0 });
+    const a = buildClientQuoteSnapshot({ ...quote, quoteOptions: [quote.quoteOptions![0], small(10)] }, 'en', {});
+    const b = buildClientQuoteSnapshot({ ...quote, quoteOptions: [quote.quoteOptions![0], small(10.01)] }, 'en', {});
+    expect(b.options![1].choice!.total).toBe(a.options![1].choice!.total);
+    expect(b.contentKey).not.toBe(a.contentKey);
+  });
+
   // Codex loop r3 #2: an option saved with amounts from an unrounded rate shows one price everywhere.
   it('an older option shows the price the quote will keep, on the card and in its choice', () => {
     const old = { ...opt('opt-2', '6pc Lineup', 6, 10000, 0), discountPercent: 12.345, vatRate: 0, discountAmount: 1234.5, netSubtotal: 8765.5, vatAmount: 0, totalWithVat: 8765.5 };

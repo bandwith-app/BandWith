@@ -186,7 +186,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent } from "@/lib/services/quotes";
 import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -3736,39 +3736,14 @@ export default function AuthenticatedApp() {
     if (!ev?.eventId) return;
 
     try {
-      const { data: undone, error: eventErr } = await supabase
-        .from('events')
-        // Tentative is what makes it a quote again; the type (wedding,
-        // corporate…) stays for when it is confirmed again. Codex loop r3 #6:
-        // only while it is still the gig this confirm made (not played, not
-        // cancelled since).
-        .update({ status: 'tentative' })
-        .eq('id', ev.eventId)
-        .eq('status', 'confirmed')
-        .select('id');
-
-      if (eventErr) throw eventErr;
-      if (!undone || undone.length === 0) {
+      // Tentative is what makes it a quote again; the type (wedding,
+      // corporate…) stays. Run-4 #4: one server step (264), only while it is
+      // still the gig this confirm made, and a quote the client accepted on
+      // their page keeps its acceptance; one the band marked accepted goes
+      // back to Viewed / Sent / Draft.
+      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }))) {
         if (refetchEvents) await refetchEvents();
         return;
-      }
-
-      // Revert the linked quote to where it was before the client's yes: a
-      // quote already sent (or opened) stays Sent / Viewed, only a quote never
-      // shared goes back to Draft.
-      const { data: linkedQuotes } = await supabase
-        .from('quotes')
-        .select('id, sent_at, viewed_at')
-        .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
-      for (const q of linkedQuotes || []) {
-        await supabase
-          .from('quotes')
-          .update({
-            status: q.viewed_at ? 'viewed' : q.sent_at ? 'sent' : 'draft',
-            responded_at: null,
-            response_type: null,
-          })
-          .eq('id', q.id);
       }
 
       // Optimistically update the open detail modal so it transforms back into a quote

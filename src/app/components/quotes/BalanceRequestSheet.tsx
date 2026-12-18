@@ -100,6 +100,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  // Run-4 #3: the quote's link moved on since this sheet worked out the
+  // balance (the client accepted, another admin republished): the amounts here
+  // may be the old ones, so the sheet says so and offers nothing.
+  const [changed, setChanged] = useState(false);
   const [settings, setSettings] = useState<BandPricingSettings | null>(null);
   const [link, setLink] = useState<QuoteLinkRow | null>(null);
   const [gig, setGig] = useState<BalanceGigRow | null>(null);
@@ -127,6 +131,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const alive = useAlive();
   const load = useCallback(async () => {
     setLoadError(false);
+    setChanged(false);
     const [pricing, state, g] = await Promise.all([
       getBandPricing(bandId).catch(() => null),
       getQuoteLinkState(quoteId),
@@ -152,9 +157,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       // Codex loop r3 #5: only where there is still no link (version 0, as
       // the share sheet does): one made meanwhile (another admin shared the
       // proposal) is kept, never overwritten; the sheet uses that one.
-      await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang, null, null, 0);
+      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang, null, null, 0);
       const again = await getQuoteLinkState(quoteId);
       row = again.data?.link ?? null;
+      // Run-4 #3: the link made meanwhile was already answered: its accepted
+      // terms may not be the ones this sheet has. Open the quote again.
+      if (made.error && row?.status === 'accepted') setChanged(true);
     }
     if (!alive.current) return;
     // Codex r3 #11, r4 #3: sending, "Mark as paid" and Undo all work on the
@@ -321,8 +329,21 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const sendKind = plan.mode === 'remind' ? 'reminder' : plan.mode === 'update' ? 'updated' : 'sent';
 
+  /** Run-4 #3: true when the link moved on since the balance was worked out (nothing is sent then). */
+  const linkMoved = async (): Promise<boolean> => {
+    const fresh = await getQuoteLinkState(quoteId);
+    const now = fresh.data?.link;
+    const moved = !now || !link || now.version !== link.version || now.status !== link.status || now.accepted_version !== link.accepted_version;
+    if (moved) {
+      setChanged(true);
+      say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
+    }
+    return moved;
+  };
+
   /** Publish what the client sees now, then record the send. */
   const publishAndRecord = async (channel: QuoteChannel): Promise<boolean> => {
+    if (await linkMoved()) return false;
     const pub = await publishQuoteBalance(quoteId, await numberedBalance());
     if (pub.error || !pub.data) {
       say(t('The client page could not be updated. Try again.'), 'error');
@@ -364,6 +385,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (!canSend || !plan.canEmail || busy) return;
     setBusy('email');
     try {
+      if (await linkMoved()) return;
       const pub = await publishQuoteBalance(quoteId, await numberedBalance());
       if (pub.error || !pub.data) {
         say(t('The client page could not be updated. Try again.'), 'error');
@@ -613,7 +635,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const primaryLabel = plan.mode === 'remind' ? t('Send a reminder') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
   const footer =
-    !loaded || loadError ? undefined : plan.mode === 'paid' ? (
+    !loaded || loadError || changed ? undefined : plan.mode === 'paid' ? (
       <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void setPaid(false)}>
         {t('Undo')}
       </PillButton>
@@ -648,6 +670,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           ) : loadError ? (
             <p role="alert" className="bw-body-sm text-destructive">
               {t('Could not load the balance. Check your connection and try again.')}
+            </p>
+          ) : changed ? (
+            <p role="alert" className="bw-body-sm text-destructive">
+              {t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}
             </p>
           ) : (
             <>

@@ -362,7 +362,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
       ? {
           terms: (({ subtotal, discount, net, vat, total, deposit }) => [subtotal, discount, net, vat, total, deposit?.percent ?? 0, deposit?.amount ?? 0])(
             choiceOf(o),
-          ).concat(roundPercent(n(o.vatRate), 3)),
+          ).concat(roundPercent(n(o.vatRate), 3), roundPercent(n(o.discountPercent), 2)),
         }
       : {}),
     // Outside the content key: the choices follow from the options above,

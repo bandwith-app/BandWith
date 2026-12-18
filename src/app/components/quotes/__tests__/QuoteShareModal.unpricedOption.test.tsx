@@ -104,3 +104,26 @@ describe('a package with an option that has no price (Codex rev 2 #7)', () => {
     expect(screen.queryByTestId('quote-unpriced-option')).toBeNull();
   });
 });
+
+// Run-4 #2: an older proposal whose option B was priced with no deposit, while the quote now asks 30%.
+describe('a package priced at older rates than the quote (run-4 #2)', () => {
+  const older = { ...quote, vatRate: 0, depositRequired: true, depositPercentage: 30,
+    quoteOptions: [option('opt-a', 2500), { ...option('opt-b', 3100), depositPercentage: 0 }] };
+  it('asks to save the quote first, and nothing is published or sent', async () => {
+    open(older, true);
+    const notice = await screen.findByTestId('quote-outdated-option', {}, { timeout: 20_000 });
+    expect(notice.textContent).toBe('Option B was priced at an older tax or deposit. Open the quote and save it to send it.');
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
+    expect(screen.queryByText('Copy message & link')).toBeNull();
+    expect(mocks.publish).not.toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(mocks.markSent).not.toHaveBeenCalled();
+  });
+
+  it('saved again (the options at the quote\'s rates), it sends as before', async () => {
+    open({ ...older, quoteOptions: [option('opt-a', 2500), option('opt-b', 3100)] });
+    await waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });
+    expect(screen.queryByTestId('quote-outdated-option')).toBeNull();
+  });
+});
+

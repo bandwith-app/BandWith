@@ -154,7 +154,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
       setCards((list) => list.filter((c) => c.requestId !== current.requestId));
       onDecided?.(approve);
     } catch (e) {
-      if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found')) {
+      if (e instanceof InviteError && (e.code === 'invite_expired' || e.code === 'invite_not_found' || e.code === 'join_request_not_found')) {
         setCards((list) => list.filter((c) => c.requestId !== current.requestId));
         onToast?.(e.message, 'info');
       } else {

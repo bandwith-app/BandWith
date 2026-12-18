@@ -36,7 +36,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { shareTotalLine } from './QuoteShareModal.parts';
 import { optionLetter } from './QuoteOptionsComparison';
-import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
+import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
@@ -336,7 +336,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // Codex rev 2 #7: a package with an option that has no price goes nowhere
   // (link, email, PDF, summary) until its fee is entered.
   const unpricedAt = unpricedProposalOption(quote);
-  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && unpricedAt < 0 && settingsReady && pdfSettled;
+  // Run-4 #2: an older proposal priced at other rates than the quote's: saved again first.
+  const outdatedAt = unpricedAt < 0 ? outdatedProposalOption(quote) : -1;
+  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && unpricedAt < 0 && outdatedAt < 0 && settingsReady && pdfSettled;
   useEffect(() => {
     if (!autoSendReady || autoSentRef.current) return;
     autoSentRef.current = true;
@@ -357,9 +359,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
-  const canShareLink = linkChecked && !link?.revoked && !stale && unpricedAt < 0 && !recipientNow && settingsReady && !sending;
+  const canShareLink = linkChecked && !link?.revoked && !stale && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
-  const sendBlocked = stale || unpricedAt >= 0;
+  const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0;
 
   /**
    * Publish this sheet's version, on the link and the version it read
@@ -1144,6 +1146,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 ) : unpricedAt >= 0 ? (
                   <p role="alert" data-testid="quote-unpriced-option" className="bw-body-sm text-destructive">
                     {t('Option {letter} has no price. Open the quote and enter its fee to send it.', { letter: optionLetter(unpricedAt) })}
+                  </p>
+                ) : outdatedAt >= 0 ? (
+                  <p role="alert" data-testid="quote-outdated-option" className="bw-body-sm text-destructive">
+                    {t('Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.', { letter: optionLetter(outdatedAt) })}
                   </p>
                 ) : linkError ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('The client link could not be prepared. Check your connection and reopen this screen.')}</p>

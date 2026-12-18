@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({ publish: vi.fn(), publishLink: vi.fn(), email: vi.fn(), open: vi.fn(), state: vi.fn(), paid: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
@@ -88,5 +88,35 @@ describe('Final balance for a package with an option that has no price', () => {
     const actions = screen.queryAllByRole('button').filter((b) => /email|whatsapp|copy link|mark as paid|undo/i.test(b.textContent || ''));
     expect(actions).toHaveLength(0);
     expect(mocks.paid).not.toHaveBeenCalled();
+  });
+
+  // Run-4 #3: the link made meanwhile was already accepted (another admin shared the package, the client chose):
+  // its terms may not be the ones this sheet has, so it offers nothing.
+  it('a link made meanwhile and already accepted: open the quote again, nothing offered', async () => {
+    mocks.publishLink.mockImplementation(async () => {
+      mocks.state.mockResolvedValue({ data: { link: { ...link, status: 'accepted', version: 2, accepted_version: 2 }, activity: [] }, error: null });
+      return { data: null, error: { code: '40001', message: 'version changed' } };
+    });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
+    );
+    const actions = screen.queryAllByRole('button').filter((b) => /email|whatsapp|copy link|mark as paid|undo/i.test(b.textContent || ''));
+    expect(actions).toHaveLength(0);
+  });
+
+  // Run-4 #3: the client accepts after the sheet opened: the balance worked out before is not sent.
+  it('the link moved on before the send: nothing is published or sent', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    mocks.state.mockResolvedValue({ data: { link: { ...link, status: 'accepted', version: 2, accepted_version: 2 }, activity: [] }, error: null });
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+    fireEvent.click(copy);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
+    );
+    expect(mocks.publish).not.toHaveBeenCalled();
   });
 });

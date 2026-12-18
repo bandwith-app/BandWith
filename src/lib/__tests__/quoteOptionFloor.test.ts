@@ -4,7 +4,7 @@
  * extras). An option's fee is never below the extras.
  */
 import { describe, expect, it } from 'vitest';
-import { optionExtrasFloor, firstOptionBelowExtras, firstUnpricedOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
+import { optionExtrasFloor, firstOptionBelowExtras, firstUnpricedOption, unpricedProposalOption, outdatedProposalOption } from '@/lib/quoteOptionFloor';
 
 describe('quote option floor', () => {
   it('the extras are the subtotal above the lineup fee', () => {
@@ -38,5 +38,23 @@ describe('quote option floor', () => {
     // Not a package: the options are neither on the PDF nor on the page.
     expect(unpricedProposalOption({ includeProposalSummary: false, quoteOptions: [{ grossFee: 0 }] })).toBe(-1);
     expect(unpricedProposalOption({ includeProposalSummary: true, quoteOptions: null })).toBe(-1);
+  });
+});
+
+// Run-4 #2: options priced at other rates than the quote's own (an older proposal).
+describe('outdatedProposalOption', () => {
+  const o = (vatRate: number, depositPercentage: number) => ({ vatRate, depositPercentage });
+  const q = { includeProposalSummary: true, vatRate: 8.875, depositPercentage: 30 };
+  it('finds the option at another deposit or tax rate', () => {
+    expect(outdatedProposalOption({ ...q, quoteOptions: [o(8.875, 30), o(8.875, 0)] })).toBe(1);
+    expect(outdatedProposalOption({ ...q, quoteOptions: [o(10, 30)] })).toBe(0);
+    expect(outdatedProposalOption({ ...q, vatExempt: true, quoteOptions: [o(8.875, 30)] })).toBe(0);
+    expect(outdatedProposalOption({ ...q, depositRequired: false, quoteOptions: [o(8.875, 30)] })).toBe(0);
+  });
+  it('the same rates as kept (rounded), or no proposal: none', () => {
+    expect(outdatedProposalOption({ ...q, quoteOptions: [o(8.8751, 30.001)] })).toBe(-1);
+    expect(outdatedProposalOption({ ...q, vatExempt: true, depositRequired: false, quoteOptions: [o(0, 0)] })).toBe(-1);
+    expect(outdatedProposalOption({ ...q, includeProposalSummary: false, quoteOptions: [o(0, 0)] })).toBe(-1);
+    expect(outdatedProposalOption({ includeProposalSummary: true, quoteOptions: [o(0, 0)] })).toBe(-1);
   });
 });

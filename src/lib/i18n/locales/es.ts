@@ -6579,6 +6579,7 @@ const dict: Dictionary = {
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "La opción {letter} está por debajo de los extras de este presupuesto ({amount}). Sube su tarifa para guardar.",
   "Option {letter} has no price. Enter its fee to save.": "La opción {letter} no tiene precio. Escribe su tarifa para guardar.",
   "Option {letter} has no price. Open the quote and enter its fee to send it.": "La opción {letter} no tiene precio. Abre el presupuesto y escribe su tarifa para enviarlo.",
+  "Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.": "La opción {letter} se calculó con un impuesto o depósito anterior. Abre el presupuesto y guárdalo para enviarlo.",
   "The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.": "El cliente aún puede elegir una opción en su página. Espera su elección o desactiva primero el enlace del presupuesto.",
   "This request expired with its invite.": "Esta solicitud caducó con su invitación.",
   "Another admin already answered this request.": "Otro admin ya respondió a esta solicitud.",

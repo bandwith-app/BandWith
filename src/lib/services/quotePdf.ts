@@ -8,6 +8,7 @@ import {
   totalsForQuote,
   calculateDepositAmount,
   normalizedQuoteOption,
+  roundPercent,
   DEFAULT_DEPOSIT_RATE,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
@@ -240,7 +241,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const mainBandFee = optionOverride
     ? Math.max(0, (Number(optionOverride.grossFee) || 0) - optionExtrasFloor({ subtotal: Number(quote.subtotal) || 0, lineupBase: Number(quote.baseFee) || 0 }))
     : quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
-  const vatRate = optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
+  const vatRate = roundPercent(optionOverride ? optionOverride.vatRate : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
   const quoteTotals = totalsForQuote(
     {
       subtotal: quote.subtotal,
@@ -259,15 +260,15 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const discountPct = optionOverride
     ? optionOverride.discountPercent
     : quote.discountType === 'percentage'
-      ? Math.min(100, Math.max(0, quote.discountValue || 0))
+      ? Math.min(100, Math.max(0, roundPercent(quote.discountValue || 0, 2)))
       : 0;
   const hasDiscount = discountAmount > 0;
   const netTotal = optionOverride ? optionOverride.netSubtotal : quoteTotals.net;
   const vatAmount = optionOverride ? optionOverride.vatAmount : quoteTotals.vat;
   const total = optionOverride ? optionOverride.totalWithVat : quoteTotals.total;
-  const depositPct = optionOverride
+  const depositPct = roundPercent(optionOverride
     ? optionOverride.depositPercentage
-    : quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE;
+    : quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE, 2);
   const depositAmount = optionOverride ? optionOverride.depositAmount : calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
@@ -892,8 +893,9 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   // Spacer gap between lineup & financials
   y += 22;
 
-  const vatRate = quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE;
-  const depositPct = quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE;
+  // Run-4 #5: the rates as the quote keeps them (as on each option's page).
+  const vatRate = roundPercent(quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
+  const depositPct = roundPercent(quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE, 2);
 
   drawCompRow(
     tr('Gross Fee'),

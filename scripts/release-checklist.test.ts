@@ -336,7 +336,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_quote_link_respond', 'bw_close_unconfirmed_payout', 'bw_quote_confirm_gig', 'bw_band_free_slots', 'bw_trg_event_band_currency']) expect(markers.some((k) => k.m === '261' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_band_currency' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
-    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_trg_join_requests_follow_invite', 'bw_decide_join_request', 'bw_email_invite_sweep']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_event_unconfirm_gig', 'bw_trg_join_requests_follow_invite', 'bw_decide_join_request', 'bw_email_invite_sweep']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('264', EXISTS \(SELECT 1 FROM pg_policy pl WHERE pl\.polname = 'notifications_select_own'/);
     // Rev 2: the notifications UPDATE grant and quotes.vat_rate's scale are proven from the catalog.
     expect(checkSql).toMatch(/NOT has_column_privilege\('authenticated', 'public\.notifications', 'data', 'UPDATE'\)/);
@@ -348,6 +348,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // Round 4: a booked gig's price, and the follow trigger's columns.
     expect(checkSql).toMatch(/strpos\(src, 'This date is already booked at other terms'\) > 0/);
     expect(checkSql).toMatch(/strpos\(pg_get_triggerdef\(tg\.oid\), 'expiry_notified_at'\) > 0/);
+    // Run-4: the option's rates against the quote's, and the Undo in one step (signed-in users only).
+    expect(checkSql).toMatch(/strpos\(src, 'round\(q\.deposit_percentage, 2\)'\) > 0/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', 'public\.bw_event_unconfirm_gig\(uuid\)', 'EXECUTE'\)/);
+    expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
 

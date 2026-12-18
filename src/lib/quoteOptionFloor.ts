@@ -6,6 +6,8 @@
  * stops at 0 and the accepted quote keeps the extras, a total the client never
  * saw. So an option's fee is never below the extras.
  */
+import { roundPercent } from '@/lib/services/quoteMath';
+
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** What every option includes on top of the lineup: the quote's subtotal above its lineup fee. */
@@ -47,4 +49,33 @@ export function unpricedProposalOption(quote: {
 }): number {
   const options = quote.includeProposalSummary ? quote.quoteOptions || [] : [];
   return options.length > 0 ? firstUnpricedOption(options) : -1;
+}
+
+/**
+ * Run-4 #2: the index of the first option priced at another tax or deposit
+ * rate than the quote's own (an older proposal, saved before VAT exempt, "no
+ * deposit" or a new rate), or -1. The wizard prices every option at the
+ * quote's rates (saving it again updates them); shared as it is, the client's
+ * acceptance would drop the band's deposit or tax, so the server refuses it
+ * (264) and the share sheet asks to save the quote first.
+ */
+export function outdatedProposalOption(quote: {
+  includeProposalSummary?: boolean | null;
+  vatExempt?: boolean | null;
+  reverseCharge?: boolean | null;
+  vatRate?: number | null;
+  depositRequired?: boolean | null;
+  depositPercentage?: number | null;
+  quoteOptions?: readonly { vatRate?: number | null; depositPercentage?: number | null }[] | null;
+}): number {
+  const options = quote.includeProposalSummary ? quote.quoteOptions || [] : [];
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const vat = quote.vatExempt || quote.reverseCharge ? 0 : num(quote.vatRate);
+  const dep = quote.depositRequired === false ? 0 : num(quote.depositPercentage);
+  return options.findIndex((o) => {
+    const ov = num(o.vatRate);
+    const od = num(o.depositPercentage);
+    return (vat !== null && ov !== null && roundPercent(ov, 3) !== roundPercent(vat, 3))
+      || (dep !== null && od !== null && roundPercent(od, 2) !== roundPercent(dep, 2));
+  });
 }

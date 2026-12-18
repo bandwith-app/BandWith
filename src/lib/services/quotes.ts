@@ -971,6 +971,17 @@ export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{
   return { eventType: res.event_type || 'gig', changed: res.changed !== false };
 };
 
+/**
+ * Run-4 #4 (264): Undo after "Confirm as Gig", one server step. The date goes
+ * back on hold only while it is still the confirmed gig; a quote the client
+ * accepted on their page stays accepted. False: nothing was undone.
+ */
+export const unconfirmQuoteEvent = async (ev: { eventId: string }): Promise<boolean> => {
+  const { data, error } = await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId });
+  if (error) throw error;
+  return (data as { undone?: boolean } | null)?.undone === true;
+};
+
 export type DepositMethod = 'transfer' | 'cash' | 'other';
 
 export interface QuoteDepositResult {

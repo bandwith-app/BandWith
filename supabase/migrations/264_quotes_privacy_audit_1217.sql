@@ -62,11 +62,23 @@
 --         admins' join_request cards read. From now on only: production has no
 --         stranded request (12-17), so no row is changed here.
 --
+--   Run-4 (Codex's targeted round, 12-17):
+--   · #1  bw_quote_link_respond: a page listing options without choices is
+--         accepted as one offer only while its total, deposit and currency are
+--         still the quote's ("stale" otherwise, nothing kept).
+--   · #2  bw_quote_link_respond: an option priced at another tax or deposit
+--         rate than the quote's own answers "stale" (the acceptance would put
+--         the option's rates on the quote and drop the band's deposit or tax).
+--   · #4  bw_event_unconfirm_gig (new, signed-in users; owner OK needed: a
+--         new grant): Undo after "Confirm as Gig" in one transaction, only
+--         while the date is still the confirmed gig; a quote the client
+--         accepted on their page keeps its acceptance.
+--
 -- Hard order: 253, 254, 255, 261 and 262 before this one (the guard raises
 -- without them; 256's band_join_requests too; 168's bw_quote_confirm_gig and 071's bw_can_manage_event are
 -- live since before the release); applied after it, their files would put the
 -- old bodies, and 262 the old WHEN, back (redefined_functions.sql shows it).
--- Apply it before the web build that calls bw_event_confirm_as_gig.
+-- Apply it before the web build that calls bw_event_confirm_as_gig and bw_event_unconfirm_gig.
 -- ============================================================================
 
 BEGIN;
@@ -235,7 +247,16 @@ BEGIN
                          OR public.bw_quote_num(v_opt #>> '{choice,vat}') > 0))
                 OR (NOT coalesce(q.deposit_required, true)
                     AND (public.bw_quote_num(v_qopt ->> 'depositPercentage') > 0
-                         OR public.bw_quote_num(v_opt #>> '{choice,deposit,amount}') > 0)))) THEN
+                         OR public.bw_quote_num(v_opt #>> '{choice,deposit,amount}') > 0))
+                -- Run-4 #2: the acceptance takes the option's rates as the
+                -- quote's (below). An option priced at another tax or deposit
+                -- rate than the quote's own (an older proposal shared as it
+                -- was) would drop the band's deposit or tax: behind as well.
+                OR (coalesce(q.deposit_required, true) AND q.deposit_percentage IS NOT NULL AND v_qopt ? 'depositPercentage'
+                    AND round(public.bw_quote_num(v_qopt ->> 'depositPercentage'), 2) <> round(q.deposit_percentage, 2))
+                OR (NOT coalesce(q.vat_exempt, false) AND NOT coalesce(q.reverse_charge, false)
+                    AND q.vat_rate IS NOT NULL AND v_qopt ? 'vatRate'
+                    AND round(public.bw_quote_num(v_qopt ->> 'vatRate'), 3) <> round(q.vat_rate, 3)))) THEN
         RETURN v_view || jsonb_build_object('stale', true);
       END IF;
       -- #7: every option includes the quote's extras (travel, production,
@@ -254,6 +275,21 @@ BEGIN
     END IF;
 
     IF v_opt IS NULL THEN
+      -- Run-4 #1: a page listing options without choices (published before
+      -- 245) is accepted as one offer. Its total, deposit and currency must
+      -- still be the quote's (VAT exempt or no deposit saved since, the new
+      -- version not in yet): otherwise the page is behind, nothing written.
+      -- (The live one, a draft, matched its quote on 12-17.)
+      IF jsonb_typeof(v_link.snapshot -> 'options') = 'array' AND EXISTS (
+           SELECT 1 FROM public.quotes q
+            WHERE q.id = v_link.quote_id
+              AND (round(coalesce(q.total, 0), 2) <> round(coalesce(public.bw_quote_num(v_link.snapshot ->> 'total'), 0), 2)
+                OR CASE WHEN NOT coalesce(q.deposit_required, true) THEN 0 ELSE round(coalesce(q.deposit_amount, 0), 2) END
+                   <> round(coalesce(public.bw_quote_num(v_link.snapshot #>> '{deposit,amount}'), 0), 2)
+                OR (nullif(trim(v_link.snapshot ->> 'currency'), '') IS NOT NULL
+                    AND upper(coalesce(nullif(trim(q.currency), ''), 'EUR')) <> upper(trim(v_link.snapshot ->> 'currency'))))) THEN
+        RETURN v_view || jsonb_build_object('stale', true);
+      END IF;
       -- One offer: accepted as before (187).
       UPDATE public.quote_links l
          SET status = 'accepted', responded_at = now(), accepted_name = v_name,
@@ -781,6 +817,50 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_event_confirm_as_gig(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_event_confirm_as_gig(uuid) TO authenticated;
+
+-- Run-4 #4: its Undo, one step too. The date goes back on hold only while it
+-- is still the confirmed gig; a quote the client accepted on their page stays
+-- accepted (their yes stands, the next "Confirm as Gig" uses it), only a quote
+-- the band marked accepted goes back to where it was (Viewed, Sent, Draft).
+CREATE OR REPLACE FUNCTION public.bw_event_unconfirm_gig(p_event_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+-- 264: Undo after "Confirm as Gig", never over the client's own yes.
+DECLARE
+  v_band uuid;
+  v_quote_ref uuid;
+  v_status text;
+BEGIN
+  IF auth.uid() IS NULL OR p_event_id IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
+    RAISE EXCEPTION 'Only band admins can change a gig' USING ERRCODE = '42501';
+  END IF;
+  SELECT e.band_id, e.quote_id INTO v_band, v_quote_ref FROM public.events e WHERE e.id = p_event_id;
+  -- The confirm's order: the date's quotes, then the date.
+  PERFORM 1 FROM public.quotes q
+    WHERE q.band_id = v_band
+      AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
+    ORDER BY q.id
+    FOR UPDATE;
+  SELECT lower(coalesce(e.status, '')) INTO v_status FROM public.events e WHERE e.id = p_event_id FOR UPDATE;
+  IF v_status <> 'confirmed' THEN
+    RETURN jsonb_build_object('event_id', p_event_id, 'undone', false);
+  END IF;
+  UPDATE public.events e SET status = 'tentative' WHERE e.id = p_event_id;
+  UPDATE public.quotes q
+     SET status = CASE WHEN q.viewed_at IS NOT NULL THEN 'viewed' WHEN q.sent_at IS NOT NULL THEN 'sent' ELSE 'draft' END,
+         responded_at = NULL, response_type = NULL
+   WHERE q.band_id = v_band
+     AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id)
+     AND lower(coalesce(q.status, '')) = 'accepted'
+     AND NOT EXISTS (SELECT 1 FROM public.quote_links l WHERE l.quote_id = q.id AND l.status = 'accepted');
+  RETURN jsonb_build_object('event_id', p_event_id, 'undone', true);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_event_unconfirm_gig(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_event_unconfirm_gig(uuid) TO authenticated;
 -- end of 7.
 
 -- 8. Join requests end with their invitation ---------------------------------

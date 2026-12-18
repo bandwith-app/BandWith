@@ -16,7 +16,8 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: null } }),
 }));
 
-import { confirmQuoteEventAsGig, isOpenOfferError } from '../quotes';
+import appSource from '@/app/AuthenticatedApp.tsx?raw';
+import { confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent } from '../quotes';
 
 beforeEach(() => {
   rpc.mockReset();
@@ -64,5 +65,28 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
     const err = await confirmQuoteEventAsGig({ eventId: 'e1' }).catch((e) => e);
     expect(isOpenOfferError(err)).toBe(true);
     expect(isOpenOfferError(new Error('offline'))).toBe(false);
+  });
+});
+
+// Run-4 #4: Undo is one server step too (bw_event_unconfirm_gig, 264), which
+// keeps a quote the client accepted; the app no longer writes the date and then
+// each quote in separate requests.
+describe('Undo after Confirm as Gig (run-4 #4)', () => {
+  it('is one server call that says whether anything was undone', async () => {
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', undone: true }, error: null });
+    expect(await unconfirmQuoteEvent({ eventId: 'e1' })).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('bw_event_unconfirm_gig', { p_event_id: 'e1' });
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', undone: false }, error: null });
+    expect(await unconfirmQuoteEvent({ eventId: 'e1' })).toBe(false);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('the app\'s Undo goes through it, with no writes of its own', () => {
+    const src = appSource;
+    const start = src.indexOf('const handleRevertQuote = async');
+    const body = src.slice(start, src.indexOf('setSaveToast', start));
+    expect(start).toBeGreaterThan(0);
+    expect(body).toContain('unconfirmQuoteEvent(');
+    expect(body).not.toMatch(/\.from\('(events|quotes)'\)/);
   });
 });

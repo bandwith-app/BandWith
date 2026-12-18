@@ -88,6 +88,19 @@ describe('join requests for admins (E-14)', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
   });
 
+  // Run-4 #7: the invitation was cancelled (deleted with its requests) while the card was open.
+  it('a request deleted with its invitation ends the card', async () => {
+    const { InviteError } = await import('@/lib/services/invitations');
+    decide.mockRejectedValue(new InviteError('join_request_not_found'));
+    const onToast = vi.fn();
+    render(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or cancelled.', 'info');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+  });
+
   it('an expired request, or one another admin answered, says that', async () => {
     decide.mockResolvedValueOnce('expired');
     const onToast = vi.fn();
