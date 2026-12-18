@@ -99,7 +99,9 @@ describe('the quote PDF, payment terms', () => {
   it('a 33.33% deposit: the terms say 33.33%, not the built-in 30%', async () => {
     await generateQuotePdf({ ...quote, depositPercentage: 33.333 }, 'Hudson Brass Co.', us, 'en');
     const all = drawn.map((d) => d.text).join(' | ');
-    expect(all).toMatch(/33\.33% initial deposit upon booking; 66\.67% balance due before event/);
+    // Codex r8 #9: the built-in deadline kept (the balance on the event date), never "before the event".
+    expect(all).toMatch(/33\.33% deposit upon booking; 66\.67% balance due on event date\./);
+    expect(all).not.toMatch(/balance due before event/);
     expect(all).not.toMatch(/30% deposit upon booking/);
   });
   it('no deposit: no deposit row, and the terms say so', async () => {

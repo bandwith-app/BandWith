@@ -973,6 +973,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   // The built-in default follows the document language; terms the band wrote are used as written.
   // Codex r7 #8: the built-in text (30% / 70%) only when the quote asks 30%; otherwise
   // the terms follow its real deposit (or none). Terms the band wrote stay as written.
+  // Codex r8 #9: with the built-in's own deadline (the balance on the event date) at any deposit.
   const builtIn = !bandTerms || bandTerms === DEFAULT_BAND_PRICING.default_payment_terms;
   const paymentTerms = !builtIn
     ? bandTerms
@@ -980,7 +981,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
       ? tr('No deposit; full payment due on the event date.')
       : depositPct === 30 && bandTerms
         ? tr(bandTerms)
-        : tr('{deposit}% initial deposit upon booking; {balance}% balance due before event', { deposit: depositPct, balance: Math.round((100 - depositPct) * 100) / 100 });
+        : tr('{deposit}% deposit upon booking; {balance}% balance due on event date.', { deposit: depositPct, balance: Math.round((100 - depositPct) * 100) / 100 });
 
   const travelSummary =
     quote.travelMode === 'separate' && (quote.travelFee || 0) > 0

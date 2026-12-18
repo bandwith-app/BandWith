@@ -3340,6 +3340,7 @@ const dict: Dictionary = {
   "This quote is valid for {days} days from the issue date. Event date is officially reserved upon receipt of the booking deposit.": "Este presupuesto es válido durante {days} días desde la fecha de emisión. La fecha del evento queda reservada al recibir la señal.",
   "{count}pc ({minutes}m)": "{count} músicos ({minutes} min)",
   "30% deposit upon booking; 70% balance due on event date.": "30% de señal al reservar; 70% restante el día del evento.",
+  "{deposit}% deposit upon booking; {balance}% balance due on event date.": "{deposit}% de señal al reservar; {balance}% restante el día del evento.",
   // Leftovers: built-in templates/defaults, default titles, switch-band prompt, service messages
   "Studio A": "Estudio A",
   "PA System Check": "Revisión del PA",
