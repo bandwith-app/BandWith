@@ -6604,6 +6604,9 @@ const dict: Dictionary = {
   "This date was already confirmed as a gig.": "Esta fecha ya estaba confirmada como concierto.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Abre el presupuesto y guarda las correctas (el concierto se ajusta) y vuelve a enviarlo.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "No se pudo leer la moneda de este concierto, así que no se envió nada. Revisa tu conexión y vuelve a intentarlo.",
+  "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",
+  "Ask for this spot instead": "Pedir para este puesto",
 };
 
 export default dict;
