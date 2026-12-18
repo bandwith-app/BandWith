@@ -231,31 +231,42 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // Re-audit #4 (final audit 12-18): an invite whose data has no currency (residency
   // invites) reads the gig's stored one, which members may read (never its fee): a
   // residency made in EUR stays in EUR after the band prices in GBP.
+  // Round 3: never a guessed symbol. Until it is read ('reading') or when it can't be
+  // ('failed'), the fee shows no amount; back online, it is read again.
   const ownCurrency = /^[A-Za-z]{3}$/.test(String(data.currency ?? '').trim());
-  const [gigCurrency, setGigCurrency] = useState<string | null>(null);
+  const [gigCurrency, setGigCurrency] = useState<{ code: string | null } | 'reading' | 'failed'>('reading');
+  const [currencyTry, setCurrencyTry] = useState(0);
   useEffect(() => {
-    setGigCurrency(null);
+    setGigCurrency('reading');
     if (!eventId || ownCurrency) return;
     let alive = true;
     void (async () => {
       try {
-        const { data: row } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
-        const code = (row as { currency?: string | null } | null)?.currency;
-        if (alive && code) setGigCurrency(code);
+        const { data: row, error } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
+        if (!alive) return;
+        setGigCurrency(error ? 'failed' : { code: (row as { currency?: string | null } | null)?.currency || null });
       } catch {
-        /* offline: the inviting band's currency, as before */
+        if (alive) setGigCurrency('failed');
       }
     })();
     return () => {
       alive = false;
     };
-  }, [eventId, ownCurrency]);
+  }, [eventId, ownCurrency, currencyTry]);
+  useEffect(() => {
+    if (gigCurrency !== 'failed') return;
+    const again = () => setCurrencyTry((n) => n + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [gigCurrency]);
+  const gigCode = typeof gigCurrency === 'object' ? gigCurrency.code : null;
+  const currencyKnown = ownCurrency || !eventId || typeof gigCurrency === 'object';
 
   // Members see only their own fee, never the gig total.
   const memberFee = inviteFeeToShow(data);
   // The inviting band's currency, not the selected band's (final audit #16; as the notification detail, i18n #9).
   const feeSymbol = currencySymbol(
-    inviteFeeCurrency(gigCurrency ? { ...data, currency: gigCurrency } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
+    inviteFeeCurrency(gigCode ? { ...data, currency: gigCode } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
   );
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);
 
@@ -505,7 +516,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             <SheetKV
               icon={<CurrencyIcon className="w-4 h-4" />}
               k={t('Your fee')}
-              v={`${feeSymbol}${memberFee.toLocaleString(intlLocale())}`}
+              v={currencyKnown ? `${feeSymbol}${memberFee.toLocaleString(intlLocale())}` : '…'}
             />
           )}
         </div>

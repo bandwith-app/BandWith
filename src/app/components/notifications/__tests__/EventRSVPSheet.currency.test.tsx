@@ -8,7 +8,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, waitFor } from '@testing-library/react';
 
 // The gig's own row: re-audit #4 reads its stored currency.
-const gigRow = vi.hoisted(() => ({ value: null as Record<string, unknown> | null, asked: [] as string[] }));
+const gigRow = vi.hoisted(() => ({ value: null as Record<string, unknown> | null, asked: [] as string[], fail: false, hold: null as Promise<void> | null }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
@@ -18,7 +18,10 @@ vi.mock('@/lib/supabase', () => ({
         return c;
       };
       c.eq = () => c;
-      c.maybeSingle = async () => ({ data: gigRow.value, error: null });
+      c.maybeSingle = async () => {
+        if (gigRow.hold) await gigRow.hold;
+        return gigRow.fail ? { data: null, error: { message: 'Failed to fetch' } } : { data: gigRow.value, error: null };
+      };
       return c;
     },
   },
@@ -51,6 +54,8 @@ beforeEach(() => {
   setActiveCurrency('USD');
   gigRow.value = null;
   gigRow.asked.length = 0;
+  gigRow.fail = false;
+  gigRow.hold = null;
 });
 afterEach(cleanup);
 
@@ -69,9 +74,10 @@ const invite = (data: Record<string, unknown>, bandId = 'b-eur') =>
 const fee = () => screen.getByText('Your fee').parentElement!.textContent ?? '';
 
 describe('EventRSVPSheet: the fee in the inviting band’s currency (final audit #16)', () => {
-  it('a EUR band’s invite reads €300 while a USD band is selected', () => {
+  it('a EUR band’s invite reads €300 while a USD band is selected', async () => {
     render(<EventRSVPSheet notification={invite({})} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
-    expect(fee()).toContain('€300');
+    // Round 3: once the gig's own currency is read (none stored here: the band's).
+    await waitFor(() => expect(fee()).toContain('€300'));
     expect(fee()).not.toContain('$');
   });
 
@@ -80,9 +86,9 @@ describe('EventRSVPSheet: the fee in the inviting band’s currency (final audit
     expect(fee()).toContain('£300');
   });
 
-  it('the selected band’s own invite keeps its currency', () => {
+  it('the selected band’s own invite keeps its currency', async () => {
     render(<EventRSVPSheet notification={invite({}, 'b-usd')} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
-    expect(fee()).toContain('$300');
+    await waitFor(() => expect(fee()).toContain('$300'));
   });
 });
 
@@ -102,5 +108,31 @@ describe('EventRSVPSheet: the fee in the gig’s stored currency (re-audit #4)',
     render(<EventRSVPSheet notification={invite({ currency: 'GBP' }, 'b-gbp')} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     await new Promise((r) => setTimeout(r, 20));
     expect(fee()).toContain('£300');
+  });
+});
+
+// Round 3 (#3): no fee amount with a guessed currency. Until the gig's currency is read
+// (or when it can't be) the fee shows no amount; back online, it is read again.
+describe('EventRSVPSheet: no guessed currency (re-audit r3 #3)', () => {
+  it('while the currency is being read: no amount, no symbol', async () => {
+    let release: () => void = () => {};
+    gigRow.hold = new Promise<void>((r) => { release = r; });
+    gigRow.value = { currency: 'EUR' };
+    render(<EventRSVPSheet notification={invite({ residency: true }, 'b-gbp')} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(fee()).not.toMatch(/300|£|€|\$/);
+    release();
+    await waitFor(() => expect(fee()).toContain('€300'));
+  });
+
+  it("offline: no amount; back online it is read again and shown", async () => {
+    gigRow.fail = true;
+    gigRow.value = { currency: 'EUR' };
+    render(<EventRSVPSheet notification={invite({ residency: true }, 'b-gbp')} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    await waitFor(() => expect(gigRow.asked.length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fee()).not.toMatch(/300|£|€|\$/);
+    gigRow.fail = false;
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(fee()).toContain('€300'));
   });
 });
