@@ -1266,8 +1266,9 @@ describe('H13: a replaced band chart never opens the old copy', () => {
   const ref1 = 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-paper-boats.pdf';
   const ref2 = 'sb://song-files/b1/chart/9a8b7c6d-1e2f-4a3b-8c4d-e5f6a7b8c9d0-paper-boats.pdf';
   const withChart = (ref: string) => ({ ...row('ss1', 'song1', 'Paper Boats'), song: { ...row('ss1', 'song1', 'Paper Boats').song, chart_url: ref } });
-  const OLD = 'live-pack/u1/old-paper-boats.pdf';
-  const NEW = 'live-pack/u1/new-paper-boats.pdf';
+  // Each chart at its own (versioned) path: a copy elsewhere leaves the pack partial (round 3).
+  const OLD = packFilePath(me, bandChartFile('song1', ref1));
+  const NEW = packFilePath(me, bandChartFile('song1', ref2));
 
   it('the corrected chart comes down again; the old copy is not reused and goes', async () => {
     files.available = true;
@@ -1309,6 +1310,21 @@ describe('H13: a replaced band chart never opens the old copy', () => {
     expect(p?.bandCharts?.song1?.local?.path).toBe(good.path);
     expect(files.removed).toContain('live-pack/u1/chart-song1-paper-boats.pdf');
     expect((await bandChartFromPacks(me, 'song1', ref2))?.local?.path).toBe(good.path);
+  });
+
+  // Round 3: such a pack isn't ready either, so the prefetch completes it.
+  it('a pack holding a chart at an unversioned path reads partial, not ready', async () => {
+    files.available = true;
+    files.local = { path: NEW, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart(ref2)], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    const k = packKey(me, 'b1', 'e1');
+    const stored = (await getOfflineItem<any>(k))!;
+    stored.bandCharts.song1 = { id: 'chart-song1', song_id: 'song1', name: 'paper-boats.pdf', kind: 'chart', ref: ref2, local: { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' } };
+    await setOfflineItem(k, stored);
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(false);
+    expect((await listPacks(me))[0]?.partial).toBe(true);
   });
 
   it('offline "Open chart" takes only the copy of the chart asked for', async () => {
@@ -1383,19 +1399,91 @@ describe('H14: the setlist editor\'s rows never complete a pack', () => {
     expect(ready).toEqual([`e1@${p!.version}`]);
   });
 
-  it('a setlist read back while an older read runs is read again, not joined', async () => {
+  // Round 3: a read joined while still the latest (the consent sheet and the prefetch ask together;
+  // a second read used to throw the first one's download away). A push (reread) reads again.
+  it('the same read asked twice joins: one download, one pack, even if the network then goes', async () => {
+    const chartRef = 'sb://song-files/b1/chart/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-paper-boats.pdf';
+    files.available = true;
+    files.local = { path: packFilePath(me, bandChartFile('song1', chartRef)), directory: 'LIBRARY_NO_CLOUD' };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let reads = 0;
+    const withChart = { ...row('ss1', 'song1', 'Paper Boats'), song: { ...row('ss1', 'song1', 'Paper Boats').song, chart_url: chartRef } };
+    answers.setlist_songs = () => (++reads === 1 ? gate.then(() => ({ data: [withChart], error: null })) : { data: null, error: { message: 'offline' } }) as never;
+    const a = refreshPack({ userId: me, event: gig(), withFiles: true, unknownTitle: 'Unknown Song' });
+    await new Promise((r) => setTimeout(r, 0));
+    const b = refreshPack({ userId: me, event: { ...gig() }, occurrenceDate: inDays(3), withFiles: true });
+    release();
+    await Promise.all([a, b]);
+    expect(reads).toBe(1);
+    expect(files.downloads).toBe(1);
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+  });
+
+  it('a push that the setlist changed (reread) reads it again instead of joining', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     answers.setlist_songs = () => gate.then(() => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null })) as never;
     const a = refreshPack({ userId: me, event: gig() });
     await new Promise((r) => setTimeout(r, 0));
-    // Saved meanwhile: the setlist now has two songs.
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats'), full], error: null });
-    const b = refreshPack({ userId: me, event: gig() });
+    const b = refreshPack({ userId: me, event: gig(), reread: true });
     release();
     await Promise.all([a, b]);
     const p = await readPack(me, 'b1', 'e1');
     expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  // Round 3: an empty answer read before the editor's save removes nothing.
+  it('an older refresh that read an empty setlist never removes the songs saved meanwhile', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    answers.setlist_songs = () => gate.then(() => ({ data: [], error: null })) as never;
+    await savePackSongs({ userId: me, event: gig(), songs: [songs[0]] });
+    const a = refreshPack({ userId: me, event: gig() });
+    await new Promise((r) => setTimeout(r, 0));
+    const draft = [
+      { songId: 'song1', setNumber: 1, title: 'Paper Boats' },
+      { songId: 'song2', setNumber: 1, title: 'Harbor Lights' },
+    ];
+    const b = packOpenedEvent({ userId: me, event: gig(), songs: draft, livePackOn: true, fullDue: false, allowFiles: true, optimistic: true });
+    await new Promise((r) => setTimeout(r, 0));
+    answers.setlist_songs = () => ({ data: null, error: { message: 'no answer' } });
+    release();
+    await Promise.all([a, b]);
+    expect((await readPack(me, 'b1', 'e1'))?.songs.map((s) => s.songId)).toEqual(['song1', 'song2']);
+  });
+
+  it('an empty refresh still waiting when newer songs are saved never runs', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    answers.song_personal_notes = () => gate.then(() => ({ data: [], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig(), songs: [songs[0]] });
+    await new Promise((r) => setTimeout(r, 0));
+    const empty = refreshPack({ userId: me, event: gig(), songs: [] });
+    await savePackSongs({ userId: me, event: gig(), songs });
+    release();
+    await Promise.all([a, empty]);
+    expect((await readPack(me, 'b1', 'e1'))?.songs).toHaveLength(2);
+  });
+
+  // Round 3: the event reload's rows (same song ids as the pack) are newer than a refresh still running.
+  it('an older refresh never overwrites the reload saved meanwhile, even with the same song ids', async () => {
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    await refreshPack({ userId: me, event: gig(), songs: [{ ...songs[0], lyrics: 'old words' }, songs[1]] });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    answers.song_personal_notes = () => gate.then(() => ({ data: [], error: null })) as never;
+    const a = refreshPack({ userId: me, event: gig(), songs: [{ ...songs[0], lyrics: 'old words' }, songs[1]], withFiles: true });
+    await new Promise((r) => setTimeout(r, 0));
+    const fixed = [{ ...songs[0], lyrics: 'corrected words' }, songs[1]];
+    await packOpenedEvent({ userId: me, event: gig(), songs: fixed, livePackOn: true, fullDue: false, allowFiles: true });
+    release();
+    await a;
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs[0].lyrics).toBe('corrected words');
     expect(isPackReady(p)).toBe(true);
   });
 
