@@ -112,6 +112,8 @@
 -- 255's read policy on the band-files bucket and 262's trigger, read with pg_get_expr /
 -- pg_get_triggerdef; the notifications UPDATE grant and quotes.vat_rate's scale, read from the catalog;
 -- r3: 256's bw_decide_join_request re-created, the delete trigger on band_invitations, the deposit's scale),
+-- 266 (final audit 12-18 #1: 264's respond with the page's date and times checked against the quote;
+-- a line of both respond functions),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -327,6 +329,7 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
   ('264', 'bw_email_invite_sweep', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
   ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
+  ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -407,7 +410,8 @@ source(m, pr) AS (VALUES
   ('260', '#684'),
   ('261', '#683'),
   ('263', '#701'),
-  ('264', '#704')
+  ('264', '#704'),
+  ('266', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -798,6 +802,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'Codex r10 #3') > 0)
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE'), false),
           'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon); r7: the respond compares a page without choices in full and refuses it on a booked date, the confirm returns its undo record, bw_quote_balance_publish_checked (no anon); r8: it works the balance out again and records the send in the same transaction; r9: the gig fee only on the basis picked, every one-offer acceptance against the quote; r10: a page with no total or (taxed) no rate is behind')
+,
+  -- 266 (final audit 12-18 #1): the respond's date check (markers above).
+  ('266', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'final audit #1') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'to_char(q.event_date, ''YYYY-MM-DD'')') > 0),
+          'bw_quote_link_respond: a page for another date, start or end time than the quote answers stale')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

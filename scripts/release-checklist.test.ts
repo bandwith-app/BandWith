@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '266'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -370,6 +370,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #3'\) > 0/);
     expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
+    // 266 (final audit #1): 264's respond with the page's date and times checked against the quote.
+    expect(markers.some((k) => k.m === '266' && k.fn === 'bw_quote_link_respond')).toBe(true);
+    expect(checkSql).toMatch(/\('266', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'final audit #1'\) > 0\)/);
+    expect(checklist).toMatch(/\*\*264 → 266\*\*, \*\*hard\*\*/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -590,8 +594,9 @@ END $do$;`;
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
     for (const fn of ['bw_quote_link_view', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
-    // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's.
-    expect(final('bw_quote_link_respond')).toBe('264');
+    // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's;
+    // 266 (final audit #1) 264's, with the page's date checked.
+    expect(final('bw_quote_link_respond')).toBe('266');
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
     // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
     expect(final('bw_decide_join_request')).toBe('264');
