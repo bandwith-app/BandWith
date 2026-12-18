@@ -629,6 +629,7 @@ async function sentQuote({ choosable = true } = {}) {
       const h = await held({ src: true });
       const sn = JSON.parse(snapOf(false));
       delete sn.options;
+      sn.vatRate = 10; // as the app publishes it since r9 (r10 #3: a taxed page without it is behind)
       await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
       const l = await link(h.Q);
       return { ...h, T: l.token, version: l.version };
@@ -663,6 +664,22 @@ async function sentQuote({ choosable = true } = {}) {
       `9 r10 (#2): a page with no total: "stale", nothing kept (${a.r.e || (a.r.r?.rows[0]?.v?.stale ? 'stale' : a.r.r?.rows[0]?.v?.status)}, ${b.r.e || (b.r.r?.rows[0]?.v?.stale ? 'stale' : b.r.r?.rows[0]?.v?.status)})`);
   }
 
+  // Codex r10 #3: a $30 one-offer page from an earlier build (no options, no vatRate, its label says 0.01%) while the
+  // quote keeps 0.012%: both taxes $0.00, but the page can't show its rate: "stale" (sent again before a yes).
+  {
+    const h = await held({ src: true });
+    await db.exec(`UPDATE quotes SET base_fee = 20, travel_fee = 10, vat_rate = 0.012 WHERE id = '${h.Q}'`);
+    const sn = JSON.parse(snapOf(false));
+    delete sn.options;
+    Object.assign(sn, { items: [{ label: 'MAIN BAND', detail: '5 Musicians', amount: 30 }], subtotal: 30, net: 30, vat: 0, total: 30,
+      totalLabel: '$30.00', vatLabel: 'Sales tax (0.01%)', deposit: { percent: 30, amount: 9 } });
+    await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+    const l = await link(h.Q);
+    const r = await accept(l.token, l.version, null);
+    ok(r.r?.rows[0]?.v?.stale === true && (await quoteRow(h.Q)).status !== 'accepted',
+      `9 r10 (#3): an older one-offer page with no rate, the quote taxed: "stale" (${r.e || (r.r?.rows[0]?.v?.stale ? 'stale' : r.r?.rows[0]?.v?.status)})`);
+  }
+
   // Codex r9 #4: a $30 offer at 0.01% while the quote keeps 0.012%: both taxes $0.00 (183's trigger agrees), the rates differ.
   // The same page at the quote's own 0.012% is accepted (a missing key is not read as 0%).
   {
@@ -689,6 +706,7 @@ async function sentQuote({ choosable = true } = {}) {
       const h = await held({ src: true });
       const sn = JSON.parse(snapOf(false));
       delete sn.options;
+      sn.vatRate = 10; // as the app publishes it since r9 (r10 #3: a taxed page without it is behind)
       await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
       await db.exec(`UPDATE events SET status = 'confirmed', currency = '${eventCurrency}' WHERE id = '${h.E}'`);
       const l = await link(h.Q);

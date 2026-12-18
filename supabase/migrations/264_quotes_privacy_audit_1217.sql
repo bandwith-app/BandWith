@@ -341,8 +341,9 @@ BEGIN
                     AND CASE WHEN coalesce(q.vat_exempt, false) OR coalesce(q.reverse_charge, false) THEN 0
                              ELSE round(coalesce(q.vat_rate, 0), 3) END
                         <> round(public.bw_quote_num(v_link.snapshot ->> 'vatRate'), 3))
-                OR (jsonb_typeof(v_link.snapshot -> 'options') = 'array'
-                    AND nullif(trim(v_link.snapshot ->> 'vatRate'), '') IS NULL
+                -- Codex r10 #3: any page (one offer too) with no rate, against a
+                -- positive one.
+                OR (nullif(trim(v_link.snapshot ->> 'vatRate'), '') IS NULL
                     AND NOT coalesce(q.vat_exempt, false) AND NOT coalesce(q.reverse_charge, false)
                     AND coalesce(q.vat_rate, 0) > 0))) THEN
         RETURN v_view || jsonb_build_object('stale', true);
