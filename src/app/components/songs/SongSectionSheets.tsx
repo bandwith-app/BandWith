@@ -107,7 +107,11 @@ function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () =
   const t = useT();
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const run = async (patch: SongEditPatch, opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<void> | void }) => {
+  const run = async (
+    patch: SongEditPatch,
+    /** after: runs once saved; the song it returns (if any) is the one handed back (a status written there). */
+    opts?: { lyricsBase?: string | null; chartBase?: unknown; after?: (saved: Song) => Promise<Song | void> | Song | void },
+  ) => {
     setSaving(true);
     setError(null);
     const res = await saveSongEdit(song, patch, opts);
@@ -122,8 +126,8 @@ function useSectionSave(song: Song, onSaved: (song: Song) => void, onClose: () =
       return res;
     }
     if (res.saved) {
-      await opts?.after?.(res.saved);
-      onSaved(res.saved);
+      const after = await opts?.after?.(res.saved);
+      onSaved(after || res.saved);
     }
     onClose();
     return res;
@@ -139,7 +143,7 @@ export const SongInfoSheet: React.FC<{
   onClose: () => void;
   onSaved: (song: Song) => void;
   /** Ready / Learning, as the repertoire sets it (its own write and notices). Without it, no status row (a suggestion's review sets it). */
-  onSetStatus?: (song: Song, status: Song['status']) => void;
+  onSetStatus?: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
   /** Values to start from instead of the song's (a member's key / tempo / length suggestion). */
   initial?: SongDetails | null;
   overline?: string;
@@ -199,7 +203,15 @@ export const SongInfoSheet: React.FC<{
     }
     void save.run(
       { title, artist, key, bpm, durationSeconds: duration ?? 0, genres: allGenres },
-      { after: (saved) => (onSetStatus && status !== song.status ? onSetStatus(saved, status) : undefined) },
+      {
+        // The status is written by the repertoire (its own write and notices); the song handed back
+        // carries it, or the page and the list would put the old one back (Codex final audit 12-18, #17).
+        after: async (saved) => {
+          if (!onSetStatus || status === song.status) return;
+          const ok = await onSetStatus(saved, status);
+          return ok === false ? saved : { ...saved, status };
+        },
+      },
     );
   };
 
@@ -355,7 +367,9 @@ export const SongLyricsSheet: React.FC<{
         ...(chartTouched ? { chordChart: { value: chart } } : {}),
         key,
       },
-      { lyricsBase: baseRef.current, ...(analyzed && chartTouched ? { chartBase: chartBaseRef.current } : {}) },
+      // Any chart change (analyzed, imported, transposed, removed) lands only over the chart the sheet
+      // opened with: another admin's chart saved meanwhile is never overwritten (Codex final audit 12-18, #9).
+      { lyricsBase: baseRef.current, ...(chartTouched ? { chartBase: chartBaseRef.current } : {}) },
     );
     if (res.conflict !== undefined) setConflict({ stored: res.conflict });
   };
