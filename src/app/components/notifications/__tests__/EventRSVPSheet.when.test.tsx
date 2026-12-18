@@ -56,12 +56,12 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     render(<EventRSVPSheet notification={invite} calendarEvents={moved} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
     fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
-    await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00', source: 'event' }));
+    await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00', source: 'event', series: { repeats: false } }));
   });
 
-  // Codex rev2 of #703 #1: not in the calendar, sent before the first read came back. The answer
-  // is for the event as read on send, never the notification's copy (the server could not check it).
-  it('not in the calendar: answered for the event as read, not the copy', async () => {
+  // Codex rev2 of #703 #1, rev3 #2: not in the calendar, sent before the first read came back. Read
+  // on send: never answered for the copy, and never for a day the sheet didn't show.
+  it('not in the calendar, read on send and moved: shown, nothing sent until answered again', async () => {
     let release!: (v: unknown) => void;
     eventRow.mockImplementationOnce(() => new Promise((res) => { release = res; }));
     eventRow.mockResolvedValue({ data: { event_date: '2026-12-19', start_time: '21:00:00', is_recurring: false }, error: null });
@@ -69,7 +69,23 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     render(<EventRSVPSheet notification={invite} calendarEvents={[]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
-    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00:00', source: 'event' }));
+    await screen.findByText('The date changed. Check it and answer again.');
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(screen.getAllByText(formatDayShort('2026-12-19')).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-19', time: '21:00:00', source: 'event' })));
+    release({ data: null, error: null });
+  });
+
+  it('read on send and as shown: sent for it', async () => {
+    let release!: (v: unknown) => void;
+    eventRow.mockImplementationOnce(() => new Promise((res) => { release = res; }));
+    eventRow.mockResolvedValue({ data: { event_date: '2026-12-18', start_time: '20:00:00', is_recurring: false }, error: null });
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={invite} calendarEvents={[]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-18', time: '20:00:00', source: 'event' })));
     release({ data: null, error: null });
   });
 });

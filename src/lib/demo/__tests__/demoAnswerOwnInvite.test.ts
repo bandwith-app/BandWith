@@ -64,6 +64,23 @@ describe('demo: bw_answer_own_invite (265)', () => {
     expect((await answer('confirmed', { p_request: req })).data).toMatchObject({ result: 'saved', previous: 'pending', retry: true });
   });
 
+  it('rev3 #3: the series as seen; another cadence is moved', async () => {
+    const rule = { frequency: 'weekly', interval: 1 };
+    const { c, ev, answer } = await setup({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: rule });
+    const seen = { repeats: true, anchor: '2099-06-12', rule: { interval: 1, frequency: 'weekly' } };
+    expect((await answer('confirmed', { p_day: '2099-06-26', p_series: seen })).data.result).toBe('saved');
+    await c.from('events').update({ recurrence_rule: { frequency: 'weekly', interval: 2 } }).eq('id', ev.id);
+    expect((await answer('declined', { p_day: '2099-06-26', p_series: seen })).data.result).toBe('moved');
+    expect((await answer('declined', { p_series: { repeats: false } })).data.result).toBe('moved');
+  });
+
+  it('rev3 #10: given by another account: other_user, nothing written', async () => {
+    const { answer, status } = await setup();
+    expect((await answer('confirmed', { p_user: 'someone-else' })).data.result).toBe('other_user');
+    expect((await status()).status).toBe('pending');
+    expect((await answer('confirmed', { p_user: DEMO_USER.id })).data.result).toBe('saved');
+  });
+
   it('not on the event: not_on_event', async () => {
     const { c, ev } = await setup();
     await c.from('event_members').delete().eq('event_id', ev.id);

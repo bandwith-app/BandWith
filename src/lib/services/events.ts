@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
@@ -735,10 +736,34 @@ export interface OwnAnswerWhen {
   memberId?: string;
   invitedAt?: string;
   seenAt?: string | null;
+  /** This phone's requests for the event begun before this one. */
   own?: string[];
+  /** The account that gave the answer (265: another one signed in since answers nothing). */
+  user?: string;
+  /** The series as the member saw it (265: another cadence or first date is 'moved'). */
+  series?: SeriesSeen;
 }
 
-export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' | 'not_on_event';
+export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' | 'other_user' | 'not_on_event';
+
+/**
+ * The user's own row as it is now (265: an answer sent at once is written over this, or over the
+ * phone's own earlier requests, nothing else). By row id (Event Detail) or by event and user.
+ */
+export const readOwnAnswerRow = async (
+  eventId: string,
+  by: { memberId?: string; userId?: string },
+): Promise<{ data: { id: string; responded_at: string | null; created_at: string | null } | null; error: any }> => {
+  try {
+    let q: any = supabase.from('event_members').select('id, responded_at, created_at');
+    q = by.memberId ? q.eq('id', by.memberId) : q.eq('event_id', eventId).eq('user_id', by.userId ?? '');
+    const { data, error } = await q.maybeSingle();
+    if (error) return { data: null, error };
+    return { data: data ? { id: data.id, responded_at: data.responded_at ?? null, created_at: data.created_at ?? null } : null, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
 
 /** 265's RPC is not on this database yet: the caller answers the way it did before. */
 const isMissingRpc = (error: any): boolean =>
@@ -771,6 +796,8 @@ export const answerOwnInvite = async (
       p_check_seen: when.seenAt !== undefined,
       p_seen_at: when.seenAt ?? null,
       p_own: when.own?.length ? when.own : null,
+      p_user: when.user || null,
+      p_series: when.series ?? null,
     });
     if (error) return { data: null, error, missing: isMissingRpc(error) };
     const out = (data || {}) as { result?: OwnAnswerResult; member?: EventMember; previous?: string | null; retry?: boolean };

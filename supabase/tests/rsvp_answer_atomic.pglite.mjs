@@ -188,11 +188,12 @@ const invite = (ev, u, day = FUTURE, time = '21:00') => db.query(
    VALUES ($1, $2, 'event_invite', 'New Gig', 'Ada Admin scheduled "Harbor Lights" for Fri, Jun 12 at 21:00.',
            jsonb_build_object('event_id', $3::text, 'event_title', 'Harbor Lights', 'event_date', $4::text, 'event_time', $5::text, 'requires_rsvp', true), $3::uuid, 'event')`,
   [u, BAND, ev, day, time]);
-const SIG = 'uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]';
+const SIG = 'uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[], uuid, jsonb';
 const answer = async (uid, ev, st, o = {}) => {
-  const r = await as(uid, 'SELECT public.bw_answer_own_invite($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS r',
+  const r = await as(uid, 'SELECT public.bw_answer_own_invite($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) AS r',
     [ev, st, o.day === undefined ? FUTURE : o.day, o.start === undefined ? '21:00' : o.start, o.checkStart ?? true,
-     o.request ?? null, o.member ?? null, o.invitedAt ?? null, o.checkSeen ?? false, o.seenAt ?? null, o.own ?? null]);
+     o.request ?? null, o.member ?? null, o.invitedAt ?? null, o.checkSeen ?? false, o.seenAt ?? null, o.own ?? null,
+     o.user ?? null, o.series === undefined ? null : JSON.stringify(o.series)]);
   return r.error ? { error: r.error } : r.rows[0]?.r;
 };
 const status = async (ev, u) => (await one('SELECT id, status, responded_at, responded_at::text AS seen, created_at, created_at::text AS made FROM event_members WHERE event_id = $1 AND user_id = $2', [ev, u]));
@@ -262,6 +263,36 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok((await answer(MAX, single, 'confirmed', { day: '2099-06-19' }))?.result === 'moved', 'not repeating: only its own day');
 }
 
+// (a) 3b. The series as the member saw it (Codex rev3 of #703 #3): its first date and its rule.
+//     Another cadence, a date deleted, or another first date: moved, even when the day is still on.
+{
+  const WEEKLY = { frequency: 'weekly', interval: 1 };
+  const occ = '2099-07-10';
+  const ev = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: WEEKLY });
+  const seen = { repeats: true, anchor: FUTURE, rule: WEEKLY };
+  ok((await answer(MAX, ev, 'confirmed', { day: occ, series: seen }))?.result === 'saved', 'the series as seen: saved');
+  await db.query(`UPDATE events SET recurrence_rule = '{"interval": 2, "frequency": "weekly"}'::jsonb WHERE id = $1`, [ev]);
+  const r = await answer(LEO, ev, 'confirmed', { day: occ, series: seen });
+  ok(r?.result === 'moved' && (await status(ev, LEO)).status !== 'confirmed', `every other week now, that day still on: moved (${r?.result})`);
+  ok((await answer(LEO, ev, 'confirmed', { day: occ, series: { repeats: true, anchor: FUTURE, rule: { frequency: 'weekly', interval: 2 } } }))?.result === 'saved',
+     'the rule as it is now (keys in any order): saved');
+  const single = await gig();
+  ok((await answer(MAX, single, 'confirmed', { series: seen }))?.result === 'moved', 'seen repeating, now one date: moved');
+  ok((await answer(LEO, single, 'confirmed', { series: { repeats: false } }))?.result === 'saved', 'seen as one date, still one: saved');
+  const nowRepeats = await gig({ event_type: 'rehearsal', is_recurring: true, recurrence_rule: WEEKLY });
+  ok((await answer(MAX, nowRepeats, 'confirmed', { series: { repeats: false } }))?.result === 'moved', 'seen as one date, now repeating: moved');
+}
+
+// (a) 3c. The account the answer was given by (rev3 #10): another account signed in on that phone
+//     meanwhile answers nothing for it.
+{
+  const ev = await gig();
+  const r = await answer(LEO, ev, 'confirmed', { user: MAX });
+  ok(r?.result === 'other_user' && (await status(ev, LEO)).status !== 'confirmed' && (await status(ev, MAX)).status !== 'confirmed',
+     `given by another account than the one signed in: other_user, nothing written (${r?.result})`);
+  ok((await answer(MAX, ev, 'confirmed', { user: MAX }))?.result === 'saved', 'the same account: saved');
+}
+
 // (a) 4. An answer kept on a phone: only over the row the phone read (M5, rev2 #4 #8).
 {
   const ev = await gig();
@@ -289,6 +320,14 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok((await answer(MAX, ev3, 'confirmed', { checkSeen: true, seenAt: read3, own: [req(7)], request: req(9) }))?.result === 'stale',
      '…but not over a change that is not the phone\'s (the no above, not in its list)');
   ok((await answer(MAX, ev3, 'confirmed', { checkSeen: false }))?.result === 'saved', 'kept by an older build (nothing read kept): not checked');
+  // rev3 #4 #5: a Going sent online is held up; a no given after it (offline, or from the inbox)
+  // reaches the server first. The Going, older, arrives last: it does not undo the no.
+  const ev4 = await gig();
+  const read4 = (await status(ev4, MAX)).seen;
+  ok((await answer(MAX, ev4, 'declined', { checkSeen: true, seenAt: read4, own: [req(30)], request: req(31) }))?.result === 'saved',
+     'the newer no (begun after the Going, which it lists as the phone\'s): saved');
+  const held = await answer(MAX, ev4, 'confirmed', { checkSeen: true, seenAt: read4, own: [], request: req(30) });
+  ok(held?.result === 'stale' && (await status(ev4, MAX)).status === 'declined', `the older Going arriving last: stale, the no stays (${held?.result})`);
 }
 
 // (a) 5. Only the row the member answered (rev2 #7).

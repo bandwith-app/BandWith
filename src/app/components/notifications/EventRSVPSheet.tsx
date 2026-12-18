@@ -229,13 +229,23 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         }
       }
       // Answered only for a day read from the event (Codex rev2 of #703 #1): sent before the first
-      // read came back, it is read now.
+      // read came back, it is read now, and sent only if it is what the sheet shows; else the sheet
+      // shows it and the member answers again (rev3 #2).
       let at = when;
       if (at.source !== 'event' && online && needsFetch) {
         const row = await readEvent();
         if (row) {
           setFetched(row);
           at = inviteWhen(data, matchedEvent, row);
+          const hhmm = (x: string | null | undefined) => (x ? x.slice(0, 5) : null);
+          if (at.date !== when.date) {
+            setError(t('The date changed. Check it and answer again.'));
+            return;
+          }
+          if (hhmm(at.time) !== hhmm(when.time)) {
+            setError(t('The time changed. Check it and answer again.'));
+            return;
+          }
         }
       }
       if (onRespond) await onRespond(choice, trimmed || undefined, at);

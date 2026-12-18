@@ -20,11 +20,19 @@ const ms = (t: unknown) => (t == null ? null : Date.parse(String(t)));
 const READABLE = ['id', 'event_id', 'user_id', 'status', 'responded_at', 'created_at', 'decline_reason', 'role', 'notes'];
 const readable = (m: Row) => Object.fromEntries(READABLE.map((k) => [k, m[k] ?? null]));
 
+/** JSON with its keys in order: jsonb's equality (key order doesn't count). */
+const stable = (v: unknown): string =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? `{${Object.keys(v as Row).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Row)[k])}`).join(',')}}`
+    : Array.isArray(v) ? `[${v.map(stable).join(',')}]` : JSON.stringify(v ?? null);
+
 /** Each request's first reply, by request id (the server's event_answer_requests). */
 const requests = new Map<string, { member: string; result: string; previous: string | null; written: string }>();
 
 export function demoAnswerOwnInvite(args: Row, ctx: DemoAnswerCtx): { data: unknown; error: { message: string; code: string } | null } {
   const status = String(args.p_status ?? '');
+  // Another account signed in on that phone meanwhile: nothing written (rev3 #10).
+  if (args.p_user && args.p_user !== ctx.uid) return { data: { result: 'other_user' }, error: null };
   if (!STATUSES.includes(status)) return { data: null, error: { message: 'bw_answer_own_invite: unknown status', code: '22023' } };
   const ev = ctx.table('events').find((e) => e.id === args.p_event);
   const m = ctx.table('event_members').find((r) => r.event_id === args.p_event && r.user_id === ctx.uid);
@@ -46,7 +54,11 @@ export function demoAnswerOwnInvite(args: Row, ctx: DemoAnswerCtx): { data: unkn
     ? occursOn({ date: day ?? undefined, is_recurring: true, recurrence_rule: ev.recurrence_rule }, seen)
     : day === seen);
   const start = ev.start_time || ev.time || null;
-  if (!onDay || (args.p_check_start !== false && hhmm(start) !== hhmm(args.p_start))) return out('moved');
+  // The series as seen (rev3 #3): its first date and rule, or one date only.
+  const repeats = !!ev.is_recurring && !!ev.recurrence_rule && typeof ev.recurrence_rule === 'object' && !Array.isArray(ev.recurrence_rule);
+  const series = repeats ? { repeats: true, anchor: day, rule: ev.recurrence_rule } : { repeats: false };
+  const seriesMoved = args.p_series != null && stable(args.p_series) !== stable(series);
+  if (!onDay || seriesMoved || (args.p_check_start !== false && hhmm(start) !== hhmm(args.p_start))) return out('moved');
 
   if (args.p_check_seen && ms(m.responded_at) !== ms(args.p_seen_at)) {
     const own = new Set<string>([...((args.p_own as string[] | null) || []), ...(req ? [req] : [])]);

@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   respondToEventInvite: vi.fn(),
   answerOwnInvite: vi.fn(),
+  readOwnAnswerRow: vi.fn(),
   getEventWhen: vi.fn(),
   getUserEventMembership: vi.fn(),
   createEvent: vi.fn(),
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/services/events', () => ({
   respondToEventInvite: mocks.respondToEventInvite,
   answerOwnInvite: mocks.answerOwnInvite,
+  readOwnAnswerRow: mocks.readOwnAnswerRow,
   getEventWhen: mocks.getEventWhen,
   getUserEventMembership: mocks.getUserEventMembership,
   createEvent: mocks.createEvent,
@@ -37,7 +39,8 @@ type R = typeof import('../rsvpQueue');
 let q: Q;
 let r: R;
 
-const meta = { eventId: 'ev1', title: 'Friday at The Loft', bandId: 'b1', eventType: 'gig' as const, previousStatus: 'pending' };
+// As the app sends it: the time answered for (null: none) and the row as read (null: never answered).
+const meta = { eventId: 'ev1', title: 'Friday at The Loft', bandId: 'b1', eventType: 'gig' as const, previousStatus: 'pending', startTime: null, seenAt: null };
 const netError = () => Object.assign(new TypeError('Failed to fetch'), {});
 
 const setOnline = (on: boolean) => Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => on });
@@ -48,6 +51,8 @@ beforeEach(async () => {
   Object.values(mocks).forEach((m) => m.mockReset());
   // Before 265 is on the server (the cases below that don't set it): the check, then the write.
   mocks.answerOwnInvite.mockResolvedValue({ data: null, error: { code: 'PGRST202' }, missing: true });
+  // The row read just before an answer sent at once (265).
+  mocks.readOwnAnswerRow.mockResolvedValue({ data: { id: 'm1', responded_at: null, created_at: null }, error: null });
   setOnline(true);
   q = await import('../syncQueue');
   r = await import('../rsvpQueue');
@@ -319,7 +324,7 @@ describe('with 265 on the server', () => {
     const res = await q.processSyncQueue();
     expect(mocks.answerOwnInvite).toHaveBeenCalledWith('ev1', 'confirmed', {
       day: '2099-06-12', start: '21:00', requestId: queued.requestId, memberId: 'm1', invitedAt: undefined,
-      seenAt: '2099-06-01T10:00:00.123456+00:00', own: ['r-earlier'],
+      seenAt: '2099-06-01T10:00:00.123456+00:00', own: ['r-earlier'], user: 'u1', series: undefined,
     });
     expect(queued.requestId).toBeTruthy();
     expect(mocks.getEventWhen).not.toHaveBeenCalled();
@@ -383,8 +388,9 @@ describe('with 265 on the server', () => {
     expect(out.kind).toBe('refused');
     expect((out as any).error.code).toBe('BW_RSVP_DATE_MOVED');
     expect(mocks.answerOwnInvite).toHaveBeenCalledWith('ev1', 'confirmed', expect.objectContaining({ day: '2099-06-12', start: '21:00', memberId: 'm1' }));
-    // Online is the member's latest answer: nothing read is checked.
-    expect(mocks.answerOwnInvite.mock.calls[0][2].seenAt).toBeUndefined();
+    // rev3 #5: online too, over the row as read just before it (not the screen's copy).
+    expect(mocks.readOwnAnswerRow).toHaveBeenCalledWith('ev1', { memberId: 'm1' });
+    expect(mocks.answerOwnInvite.mock.calls[0][2].seenAt).toBeNull();
     expect(await r.pendingRsvps()).toHaveLength(0);
   });
 
@@ -432,8 +438,99 @@ describe('with 265 on the server', () => {
     await vi.waitFor(() => expect(mocks.answerOwnInvite).toHaveBeenCalled());
     await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'declined', online: false, meta: seen });
     fail();
-    expect((await going).kind).toBe('queued');
+    expect((await going).kind).toBe('overtaken');
     expect((await r.pendingRsvps()).map((p) => p.status)).toEqual(['declined']);
+  });
+
+  // rev3 #4: Event Detail Going on its way; a no from the inbox saved meanwhile (nothing waiting);
+  // then the Going's request dies on the network. It is not kept: the no stands.
+  it('rev3 #4: a failed answer is not kept when this phone answered again after it, sent or kept', async () => {
+    let fail!: () => void;
+    mocks.answerOwnInvite.mockImplementation(() => new Promise((res) => { fail = () => res({ data: null, error: netError() }); }));
+    const going = r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    await vi.waitFor(() => expect(mocks.answerOwnInvite).toHaveBeenCalled());
+    await q.rememberOwnAnswerRequest('ev1', 'r-inbox-no'); // the inbox's no, sent and saved
+    fail();
+    expect((await going).kind).toBe('overtaken');
+    expect(await r.pendingRsvps()).toHaveLength(0);
+  });
+
+  // rev3 #5: what an answer lists as this phone's is what began before it, never after.
+  it('rev3 #5: an answer lists only the requests begun before it', async () => {
+    rpc('saved');
+    await q.rememberOwnAnswerRequest('ev1', 'r-before');
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: true, meta: seen });
+    const first = mocks.answerOwnInvite.mock.calls[0][2];
+    expect(first.own).toEqual(['r-before']);
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'declined', online: false, meta: seen });
+    const [kept] = await r.pendingRsvps();
+    expect(kept.own).toEqual(['r-before', first.requestId]);
+  });
+
+  it('rev3 #4: on replay, stale because of a newer answer from this phone: dropped quietly', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    await q.rememberOwnAnswerRequest('ev1', 'r-newer');
+    rpc('stale');
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(res.rsvpsSent).toHaveLength(0);
+    expect(await r.pendingRsvps()).toHaveLength(0);
+  });
+
+  // rev3 #6: kept by a build from before 12-17: no request id, nothing read kept.
+  it('rev3 #6: an answer kept by an older build is not sent: dropped, the member answers again', async () => {
+    await q.enqueueMutation('rsvp', { membershipId: '', status: 'confirmed', eventId: 'ev1', title: 'Friday at The Loft', date: '2099-06-12' });
+    rpc('saved');
+    const res = await q.processSyncQueue();
+    expect(mocks.answerOwnInvite).not.toHaveBeenCalled();
+    expect(mocks.respondToEventInvite).not.toHaveBeenCalled();
+    expect(res.droppedMutations).toEqual([expect.objectContaining({ reason: 'refused', error: 'BW_RSVP_SUPERSEDED' })]);
+  });
+
+  // rev3 #9: sent, but the cleaned queue could not be stored: it goes again (its first reply), and
+  // the admins are told then, once; not now as well.
+  it('rev3 #9: the admins are told only once the sent answer has left the stored queue', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    rpc('saved');
+    const setItem = window.localStorage.setItem.bind(window.localStorage);
+    const spy = vi.spyOn(window.localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (k.startsWith('bw:offline_queue:')) throw new Error('QuotaExceededError');
+      return setItem(k, v);
+    });
+    const first = await q.processSyncQueue();
+    spy.mockRestore();
+    expect(first.rsvpsSent).toHaveLength(0);
+    rpc('saved', { retry: true });
+    const second = await q.processSyncQueue(undefined, { force: true });
+    expect(second.rsvpsSent).toHaveLength(1);
+  });
+
+  // rev3 #10: another account signed in on this phone while the answer was on its way.
+  it('rev3 #10: answered for its own account only; another one signed in: stays in its queue', async () => {
+    await r.sendOrQueueRsvp({ membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    mocks.answerOwnInvite.mockResolvedValue({ data: { result: 'other_user' }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.answerOwnInvite.mock.calls[0][2].user).toBe('u1');
+    expect(res.droppedMutations).toHaveLength(0);
+    expect(res.rsvpsSent).toHaveLength(0);
+    expect(await r.pendingRsvps()).toHaveLength(1);
+  });
+});
+
+// rev3 #7: a no given offline is shown at once; dropped on replay, the answer before it shows again,
+// even when the lineup can't be read again right away.
+describe('rollBackUnsentAnswers', () => {
+  const drop = (eventId: string, status: 'confirmed' | 'declined', previousStatus?: string) => ({
+    mutation: { id: `x-${eventId}`, type: 'rsvp' as const, timestamp: 0, retryCount: 0, payload: { membershipId: '', status, eventId, previousStatus } },
+    error: 'BW_RSVP_SUPERSEDED',
+    reason: 'refused' as const,
+  });
+  it('puts back the user\'s answer before each dropped one, nobody else\'s', () => {
+    const map = { ev1: [{ userId: 'u1', status: 'declined' }, { userId: 'u2', status: 'declined' }], ev2: [{ userId: 'u1', status: 'confirmed' }] };
+    const out = r.rollBackUnsentAnswers(map, [drop('ev1', 'declined', 'confirmed'), drop('ev2', 'confirmed')], 'u1');
+    expect(out.ev1).toEqual([{ userId: 'u1', status: 'confirmed' }, { userId: 'u2', status: 'declined' }]);
+    expect(out.ev2).toEqual([{ userId: 'u1', status: 'pending' }]);
+    expect(r.rollBackUnsentAnswers(map, [], 'u1')).toBe(map);
   });
 });
 

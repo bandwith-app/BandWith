@@ -1,21 +1,14 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { answerOwnInvite, respondToEventInvite } from './events';
+import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite } from './events';
 import { answerResidency } from './residency';
 import { residencyErrorText } from '@/lib/residency';
 import { forgetAnswers, newAnswerRequestId, waitingAnswers } from '@/lib/offline/rsvpQueue';
-import { rememberOwnAnswerRequest } from '@/lib/offline/syncQueue';
+import { ownAnswerRequests, rememberOwnAnswerRequest, setUnansweredRequest, unansweredRequest } from '@/lib/offline/syncQueue';
 import type { InviteWhen } from '@/lib/inviteWhen';
 
 /** The answer was not saved; the message is translated and safe to show. */
 export class InviteResponseError extends Error {}
-
-/**
- * The id of an answer whose reply never came, by invite and answer: tried again, the same request
- * goes, and gets the reply it got (Codex rev2 of #703 #10: a yes saved whose reply was lost is
- * told to the admins, not taken for "already your answer").
- */
-const unanswered = new Map<string, string>();
 
 /**
  * Records the signed-in user's own answer to an event invite (notification
@@ -37,17 +30,27 @@ export const respondToOwnInvite = async (
 ): Promise<{ changed: boolean; previous: string | null }> => {
   // Only for a day and time read from the event, never the notification's copy (rev2 #1).
   if (shown?.source !== 'event') throw new InviteResponseError(t('Check your connection and try again.'));
+  // This phone's requests for the event begun before this one (rev3 #5).
+  const own = await ownAnswerRequests(eventId);
+  // A request whose reply never came goes again, as itself (rev2 #10), after a restart too (rev3 #8).
   const key = `${eventId}:${status}`;
-  const requestId = unanswered.get(key) ?? newAnswerRequestId();
-  unanswered.set(key, requestId);
+  const requestId = (await unansweredRequest(key)) ?? newAnswerRequestId();
+  await setUnansweredRequest(key, requestId);
   // Waiting on this phone from before: older (rev2 #8).
   const older = await waitingAnswers(eventId);
+  // The row as it is now: written over it, or over this phone's earlier requests, nothing newer.
+  const row = await readOwnAnswerRow(eventId, { userId });
+  if (row.error) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
   // 265: checked and written in one step by the server.
   await rememberOwnAnswerRequest(eventId, requestId);
-  const r = await answerOwnInvite(eventId, status, { day: shown.date ?? null, start: shown.time ?? null, requestId, invitedAt: opts.invitedAt });
+  const r = await answerOwnInvite(eventId, status, {
+    day: shown.date ?? null, start: shown.time ?? null, requestId, invitedAt: opts.invitedAt,
+    memberId: row.data?.id, seenAt: row.data?.responded_at ?? null, own: own.filter((x) => x !== requestId),
+    user: userId, series: shown.series,
+  });
   if (!r.missing) {
     if (r.error) throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
-    unanswered.delete(key);
+    await setUnansweredRequest(key, null);
     const result = r.data?.result;
     if (result === 'moved') {
       throw new InviteResponseError(t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: t('This event') }));
@@ -55,6 +58,7 @@ export const respondToOwnInvite = async (
     if (result === 'replaced' || result === 'stale') {
       throw new InviteResponseError(t('Your answer to {title} wasn’t sent: the invitation changed since. Open it to answer again.', { title: t('this event') }));
     }
+    if (result === 'other_user') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
     if (result !== 'saved' && result !== 'unchanged') {
       throw new InviteResponseError(t('You are no longer on this event, so there is nothing to answer.'));
     }
@@ -62,7 +66,7 @@ export const respondToOwnInvite = async (
     await forgetAnswers(older);
     return { changed: result === 'saved', previous: r.data?.previous ?? null };
   }
-  unanswered.delete(key);
+  await setUnansweredRequest(key, null);
   const { data: membership, error } = await supabase
     .from('event_members')
     .select('id, status')

@@ -17,7 +17,27 @@ export interface InviteWhen {
   date?: string;
   time?: string | null;
   source: 'event' | 'notification' | 'none';
+  /** Read from the event: the series as seen (265 writes the answer only for that series). */
+  series?: SeriesSeen;
 }
+
+/**
+ * A repeating event as the member saw it: its first date and its rule; or one date only. 265
+ * compares it as is with the event now (Codex rev3 of #703 #3: another cadence, a date deleted, a
+ * first date moved is 'moved', even when the day answered is still on).
+ */
+export type SeriesSeen = { repeats: false } | { repeats: true; anchor: string; rule: unknown };
+
+const isRule = (r: unknown): boolean => !!r && typeof r === 'object' && !Array.isArray(r);
+
+/** As 265 reads it: is_recurring with an object rule repeats; `seriesDate` is an opened date's series start. */
+export const seriesSeen = (ev: {
+  date?: string | null; seriesDate?: string | null; is_recurring?: boolean | null; recurrence_rule?: unknown;
+} | null | undefined): SeriesSeen | undefined => {
+  const anchor = String(ev?.seriesDate || ev?.date || '').slice(0, 10);
+  if (!ev || !anchor) return undefined;
+  return ev.is_recurring && isRule(ev.recurrence_rule) ? { repeats: true, anchor, rule: ev.recurrence_rule } : { repeats: false };
+};
 
 type EventLike = {
   date?: string | null;
@@ -32,7 +52,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 /** The date of the event the member is asked about: a repeating one's invited date, or its next one. */
 const dayOf = (ev: EventLike, wanted: string | undefined, today: string): string | undefined => {
   const base = ev.date ? String(ev.date).slice(0, 10) : undefined;
-  if (!base || !ev.is_recurring || !ev.recurrence_rule) return base;
+  if (!base || !ev.is_recurring || !isRule(ev.recurrence_rule)) return base;
   const asked = { date: base, is_recurring: ev.is_recurring, recurrence_rule: ev.recurrence_rule };
   if (wanted && occursOn(asked, wanted)) return wanted.slice(0, 10);
   return occurrenceOn(asked, undefined, today)?.date?.slice(0, 10) ?? base;
@@ -45,8 +65,8 @@ export const inviteWhen = (
   today: string = ymd(new Date()),
 ): InviteWhen => {
   const wanted = typeof data?.event_date === 'string' && data.event_date ? data.event_date : undefined;
-  if (live?.date) return { date: dayOf(live, wanted, today), time: live.timeSet === false ? null : live.time || null, source: 'event' };
-  if (fetched?.date) return { date: dayOf(fetched, wanted, today), time: fetched.time || null, source: 'event' };
+  if (live?.date) return { date: dayOf(live, wanted, today), time: live.timeSet === false ? null : live.time || null, source: 'event', series: seriesSeen(live) };
+  if (fetched?.date) return { date: dayOf(fetched, wanted, today), time: fetched.time || null, source: 'event', series: seriesSeen(fetched) };
   const time = typeof data?.event_time === 'string' && data.event_time ? data.event_time : data?.event_time === null ? null : undefined;
   return wanted ? { date: wanted, time, source: 'notification' } : { time, source: 'none' };
 };
@@ -62,3 +82,11 @@ export const eventStartTime = (e: { start_time?: string | null; time?: string | 
 /** The date an answer was given for, to tell the admins (rev2 #11): what the sheet showed, not the invitation's copy. */
 export const answeredDate = (shown: InviteWhen | undefined, data: Record<string, unknown> | null | undefined): string | undefined =>
   shown?.date || (typeof data?.event_date === 'string' ? data.event_date : undefined) || undefined;
+
+/**
+ * A residency's invitation (250: one for all its nights, data.residency / event_ids): answered in
+ * one step for the nights, with signal only; never as one night's answer kept on a phone (Codex
+ * rev3 of #703 #1).
+ */
+export const isResidencyInvite = (data: Record<string, unknown> | null | undefined): boolean =>
+  !!data?.residency || Array.isArray(data?.event_ids);

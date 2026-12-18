@@ -8,7 +8,12 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: () => chain } };
 });
 const rpc = vi.fn();
-vi.mock('../events', () => ({ respondToEventInvite: (...a: unknown[]) => respond(...a), answerOwnInvite: (...a: unknown[]) => rpc(...a) }));
+const readRow = vi.fn();
+vi.mock('../events', () => ({
+  respondToEventInvite: (...a: unknown[]) => respond(...a),
+  answerOwnInvite: (...a: unknown[]) => rpc(...a),
+  readOwnAnswerRow: (...a: unknown[]) => readRow(...a),
+}));
 const forget = vi.fn();
 const waiting = vi.fn();
 const remember = vi.fn();
@@ -18,7 +23,15 @@ vi.mock('@/lib/offline/rsvpQueue', () => ({
   waitingAnswers: (...a: unknown[]) => waiting(...a),
   newAnswerRequestId: () => `req-${++nextId}`,
 }));
-vi.mock('@/lib/offline/syncQueue', () => ({ rememberOwnAnswerRequest: (...a: unknown[]) => remember(...a) }));
+// Stored on the phone (kept across a restart): a plain map here.
+const stored = new Map<string, string>();
+const ownIds: string[] = [];
+vi.mock('@/lib/offline/syncQueue', () => ({
+  rememberOwnAnswerRequest: (...a: unknown[]) => remember(...a),
+  ownAnswerRequests: async () => [...ownIds],
+  unansweredRequest: async (k: string) => stored.get(k),
+  setUnansweredRequest: async (k: string, id: string | null) => { if (id) stored.set(k, id); else stored.delete(k); },
+}));
 
 import { respondToOwnInvite, InviteResponseError, inviteSettled } from '../inviteResponse';
 
@@ -28,6 +41,9 @@ beforeEach(() => {
   forget.mockReset().mockResolvedValue(undefined);
   waiting.mockReset().mockResolvedValue(['q-old']);
   remember.mockReset().mockResolvedValue(undefined);
+  readRow.mockReset().mockResolvedValue({ data: { id: 'em-1', responded_at: '2099-06-01T10:00:00.123456+00:00', created_at: null }, error: null });
+  stored.clear();
+  ownIds.length = 0;
   // Before 265 is on the server: the lookup, then the update, as before.
   rpc.mockReset().mockResolvedValue({ data: null, error: { code: 'PGRST202' }, missing: true });
 });
@@ -128,6 +144,28 @@ describe('respondToOwnInvite with 265 on the server', () => {
     rpc.mockResolvedValue({ data: { result: 'replaced' }, error: null });
     await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toThrow('the invitation changed since');
     expect(forget).not.toHaveBeenCalled();
+  });
+
+  it('rev3 #5 #10: over the row as read just before it, with the requests begun before it, for this account and series', async () => {
+    saved();
+    ownIds.push('r-before');
+    const series = { repeats: true as const, anchor: '2099-06-05', rule: { frequency: 'weekly' } };
+    await respondToOwnInvite('ev-1', 'u1', 'confirmed', { ...shown, series });
+    expect(readRow).toHaveBeenCalledWith('ev-1', { userId: 'u1' });
+    expect(rpc.mock.calls[0][2]).toMatchObject({
+      memberId: 'em-1', seenAt: '2099-06-01T10:00:00.123456+00:00', own: ['r-before'], user: 'u1', series,
+    });
+  });
+
+  it('rev3 #8: the request whose reply was lost is kept on the phone: after a restart, the same one goes', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') });
+    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(InviteResponseError);
+    vi.resetModules();
+    const fresh = await import('../inviteResponse');
+    saved({ retry: true });
+    await expect(fresh.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toEqual({ changed: true, previous: 'pending' });
+    expect(rpc.mock.calls[1][2].requestId).toBe(rpc.mock.calls[0][2].requestId);
+    expect(stored.size).toBe(0);
   });
 
   it('rev2 #10: the reply was lost: tried again, the same request goes, and a saved yes is told', async () => {

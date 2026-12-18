@@ -11,12 +11,17 @@
 --     · 'replaced' when the row is not the one the member answered: another
 --       row than p_member, or a row made after the invitation they answered
 --       (p_invited_at: removed and invited again, maybe with another fee);
---     · 'stale' when an answer kept on a phone with no signal (p_check_seen)
---       finds the row changed since the phone read it (p_seen_at: its
+--     · 'stale' when an answer (p_check_seen: kept on a phone with no
+--       signal, or sent at once) finds the row changed since the phone read it (p_seen_at: its
 --       responded_at then), unless that change was this phone's own (a write
 --       by one of p_own, the phone's earlier requests for this event). No
 --       clocks are compared: every answer moves responded_at, even one that
 --       repeats the status;
+--     · 'moved' too when the series is not the one the member saw (its
+--       first date and rule: another cadence, a date deleted, a first date
+--       moved), even when their day is still on (p_series);
+--     · 'other_user' when p_user is not the caller (another account signed
+--       in on that phone while its answer waited): nothing written;
 --     · a request already written (p_request, the same answer sent again
 --       after its reply was lost) returns what it returned then, previous
 --       status included, so the admins are told once.
@@ -24,7 +29,7 @@
 --     caller's own row, not on a quote hidden from them, a current member of
 --     the event's band (or a personal gig).
 --       result: 'saved' | 'unchanged' | 'moved' | 'replaced' | 'stale' |
---               'not_on_event'; 'member' (readable columns only), 'previous'.
+--               'other_user' | 'not_on_event'; 'member' (readable columns only), 'previous'.
 -- (b) 258 asks again who had said yes or maybe; who hadn't answered yet kept
 --     the invitation with the old date and time. Their open invitation
 --     ('event_invite' for that event) now gets the new date, start time and
@@ -107,16 +112,23 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
 $f$;
 REVOKE ALL ON FUNCTION public.bw_own_answer_row(uuid) FROM PUBLIC, anon, authenticated;
 
--- An earlier draft of this file (never applied) had another signature.
+-- Earlier drafts of this file (never applied) had other signatures.
 DROP FUNCTION IF EXISTS public.bw_answer_own_invite(uuid, text, date, text, boolean, date, timestamptz);
+DROP FUNCTION IF EXISTS public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]);
 
 -- p_day: the day the member saw (a date of a repeating rehearsal). p_start:
 -- the start time they saw (null: none), checked unless p_check_start is false
 -- (an answer kept by an older build, which didn't keep it). p_request: this
 -- answer's id. p_member: the row they answered (Event Detail). p_invited_at:
 -- when the invitation they answered was made (the inbox). p_check_seen with
--- p_seen_at: an answer kept on a phone, and the responded_at it read then.
--- p_own: the phone's earlier requests for this event.
+-- p_seen_at: the responded_at the phone read before the answer (the apps
+-- send it with every answer, kept on the phone or sent at once).
+-- p_own: the phone's requests for this event begun before this one.
+-- p_user: the account the answer was given by (another one signed in on that
+-- phone since answers nothing). p_series: the series as the member saw it,
+-- {"repeats": false} or {"repeats": true, "anchor": first date, "rule": rule};
+-- anything else now (another cadence, a date deleted, another first date)
+-- is 'moved', even when the day is still on.
 CREATE OR REPLACE FUNCTION public.bw_answer_own_invite(
   p_event uuid,
   p_status text,
@@ -128,7 +140,9 @@ CREATE OR REPLACE FUNCTION public.bw_answer_own_invite(
   p_invited_at timestamptz DEFAULT NULL,
   p_check_seen boolean DEFAULT false,
   p_seen_at timestamptz DEFAULT NULL,
-  p_own uuid[] DEFAULT NULL)
+  p_own uuid[] DEFAULT NULL,
+  p_user uuid DEFAULT NULL,
+  p_series jsonb DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   v_uid uuid := auth.uid();
@@ -143,6 +157,9 @@ DECLARE
   v_result text;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'Not signed in' USING ERRCODE = '42501'; END IF;
+  IF p_user IS NOT NULL AND p_user IS DISTINCT FROM v_uid THEN
+    RETURN jsonb_build_object('result', 'other_user');
+  END IF;
   IF v_status NOT IN ('confirmed', 'declined', 'maybe') THEN
     RAISE EXCEPTION 'Unknown answer: %', p_status USING ERRCODE = '22023';
   END IF;
@@ -186,7 +203,10 @@ BEGIN
   -- Not the day / time the member saw: nothing is written, they answer again.
   IF (CASE WHEN e.repeats THEN NOT coalesce(public.bw_calendar_is_occurrence(e.recurrence_rule, e.day, p_day), false)
            ELSE e.day IS DISTINCT FROM p_day END)
-     OR (coalesce(p_check_start, true) AND to_char(e.start, 'HH24:MI') IS DISTINCT FROM v_start) THEN
+     OR (coalesce(p_check_start, true) AND to_char(e.start, 'HH24:MI') IS DISTINCT FROM v_start)
+     OR (p_series IS NOT NULL AND p_series IS DISTINCT FROM
+         CASE WHEN e.repeats THEN jsonb_build_object('repeats', true, 'anchor', e.day, 'rule', e.recurrence_rule)
+              ELSE jsonb_build_object('repeats', false) END) THEN
     RETURN jsonb_build_object('result', 'moved', 'date', e.day, 'start_time', to_char(e.start, 'HH24:MI'));
   END IF;
 
@@ -221,8 +241,8 @@ BEGIN
   RETURN jsonb_build_object('result', v_result, 'previous', m.status, 'member', public.bw_own_answer_row(m.id));
 END;
 $f$;
-REVOKE ALL ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[], uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[], uuid, jsonb) TO authenticated;
 
 -- ── (b) The open invitation of who hadn't answered, with the new date ───────
 CREATE OR REPLACE FUNCTION public.bw_invite_refresh_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)

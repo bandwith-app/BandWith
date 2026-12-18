@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { answeredDate, eventStartTime, inviteWhen } from '../inviteWhen';
+import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, seriesSeen } from '../inviteWhen';
 
 // Codex delta 12-17 H12: the invite still said Friday 8 PM after the admin moved the gig to
 // Saturday 9 PM; the sheet showed that copy while the offline answer was checked against the
@@ -9,16 +9,16 @@ describe('inviteWhen', () => {
   const stale = { event_date: '2026-12-18', event_time: '20:00' };
 
   it('the live calendar event wins over the notification copy', () => {
-    expect(inviteWhen(stale, { date: '2026-12-19', time: '21:00', timeSet: true })).toEqual({ date: '2026-12-19', time: '21:00', source: 'event' });
+    expect(inviteWhen(stale, { date: '2026-12-19', time: '21:00', timeSet: true })).toEqual({ date: '2026-12-19', time: '21:00', source: 'event', series: { repeats: false } });
   });
 
   it('a live event with no start time has none (not the calendar placeholder)', () => {
-    expect(inviteWhen(stale, { date: '2026-12-19', time: '19:00', timeSet: false })).toEqual({ date: '2026-12-19', time: null, source: 'event' });
+    expect(inviteWhen(stale, { date: '2026-12-19', time: '19:00', timeSet: false })).toEqual({ date: '2026-12-19', time: null, source: 'event', series: { repeats: false } });
   });
 
   it('not in the calendar: the row read from the server (none set: null)', () => {
-    expect(inviteWhen(stale, null, { date: '2026-12-19', time: '21:00:00' })).toEqual({ date: '2026-12-19', time: '21:00:00', source: 'event' });
-    expect(inviteWhen(stale, null, { date: '2026-12-19', time: null })).toEqual({ date: '2026-12-19', time: null, source: 'event' });
+    expect(inviteWhen(stale, null, { date: '2026-12-19', time: '21:00:00' })).toEqual({ date: '2026-12-19', time: '21:00:00', source: 'event', series: { repeats: false } });
+    expect(inviteWhen(stale, null, { date: '2026-12-19', time: null })).toEqual({ date: '2026-12-19', time: null, source: 'event', series: { repeats: false } });
   });
 
   it('rev2 #1: only the copy, or nothing: shown, never answered for', () => {
@@ -59,5 +59,34 @@ describe('answeredDate', () => {
     expect(answeredDate({ date: '2026-12-19', time: '21:00', source: 'event' }, { event_date: '2026-12-18' })).toBe('2026-12-19');
     expect(answeredDate(undefined, { event_date: '2026-12-18' })).toBe('2026-12-18');
     expect(answeredDate(undefined, null)).toBeUndefined();
+  });
+});
+
+// Codex rev3 of #703 #3: the series is answered as seen; 265 compares it with the event now.
+describe('seriesSeen', () => {
+  const rule = { frequency: 'weekly', interval: 1 };
+  it('a repeating event: its first date and rule (an opened date: its series start)', () => {
+    expect(seriesSeen({ date: '2026-12-23', seriesDate: '2026-12-02', is_recurring: true, recurrence_rule: rule })).toEqual({ repeats: true, anchor: '2026-12-02', rule });
+    expect(seriesSeen({ date: '2026-12-02', is_recurring: true, recurrence_rule: rule })).toEqual({ repeats: true, anchor: '2026-12-02', rule });
+  });
+  it('one date (or a rule 265 does not read as one): repeats false; nothing known: undefined', () => {
+    expect(seriesSeen({ date: '2026-12-02' })).toEqual({ repeats: false });
+    expect(seriesSeen({ date: '2026-12-02', is_recurring: true, recurrence_rule: null })).toEqual({ repeats: false });
+    expect(seriesSeen(null)).toBeUndefined();
+  });
+  it('inviteWhen carries it', () => {
+    expect(inviteWhen({ event_date: '2026-12-23' }, { date: '2026-12-02', time: '19:00', timeSet: true, is_recurring: true, recurrence_rule: rule }, null, '2026-12-17').series)
+      .toEqual({ repeats: true, anchor: '2026-12-02', rule });
+  });
+});
+
+// rev3 #1 (H11): a residency's invitation is one answer for all its nights (250): never kept on a
+// phone as one night's answer.
+describe('isResidencyInvite', () => {
+  it('residency or several nights: yes; a gig invitation: no', () => {
+    expect(isResidencyInvite({ residency: true, series_id: 's1', event_ids: ['a', 'b'] })).toBe(true);
+    expect(isResidencyInvite({ event_ids: ['a'] })).toBe(true);
+    expect(isResidencyInvite({ event_id: 'e1', event_date: '2026-12-19' })).toBe(false);
+    expect(isResidencyInvite(null)).toBe(false);
   });
 });

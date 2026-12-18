@@ -10,6 +10,7 @@ import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
+import type { SeriesSeen } from '@/lib/inviteWhen';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
 export const OFFLINE_QUEUE_PREFIX = 'bw:offline_queue:';
@@ -69,6 +70,8 @@ export interface QueuedRsvp {
   own?: string[];
   /** When the invitation answered from the inbox was made: a row made after it is another invitation. */
   invitedAt?: string;
+  /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
+  series?: SeriesSeen;
 }
 
 export interface SyncResult {
@@ -362,6 +365,36 @@ export const rememberOwnAnswerRequest = async (eventId: string, requestId: strin
   }
 };
 
+// An answer sent at once whose reply never came, by invite and answer (Codex rev3 of #703 #8): kept
+// before it goes, so tried again (after a restart too) the same request goes and gets its first
+// reply; a yes the server took is told to the admins then, not taken for "already your answer".
+const UNANSWERED_PREFIX = 'bw:rsvp_unanswered:';
+type Unanswered = Record<string, string>;
+
+/** The request id kept for this invite and answer, if its reply never came. */
+export const unansweredRequest = async (key: string): Promise<string | undefined> => {
+  try {
+    const userId = await resolveUser();
+    return (await getOfflineItem<Unanswered>(`${UNANSWERED_PREFIX}${userId ?? 'anon'}`))?.[key] || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Keeps (id) or clears (null) the request of this invite and answer. Best effort. */
+export const setUnansweredRequest = async (key: string, requestId: string | null): Promise<void> => {
+  try {
+    const userId = await resolveUser();
+    const storeKey = `${UNANSWERED_PREFIX}${userId ?? 'anon'}`;
+    const all = (await getOfflineItem<Unanswered>(storeKey)) || {};
+    if (requestId) all[key] = requestId;
+    else delete all[key];
+    await setOfflineItem(storeKey, all);
+  } catch (err) {
+    console.warn('[SyncQueue] could not keep the answer request', err);
+  }
+};
+
 export const removeMutation = async (id: string): Promise<void> => {
   const userId = await resolveUser();
   await withQueueLock(async () => {
@@ -482,20 +515,33 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     const code = (c: string) => Object.assign(new Error(c), { code: c });
     // 265: checked and written by the server in one step (H12), on the row answered, and only over
     // the row as this phone read it, or over this phone's own later changes (M5, Codex rev2 #4 #7 #8).
+    // Kept by a build from before 12-17 (no request id, nothing read kept): it can't be checked
+    // against a newer answer or another invitation, so it isn't sent; the member answers again
+    // (Codex rev3 of #703 #6).
+    if (!p.requestId || p.seenAt === undefined || startTime === undefined) {
+      return { ok: false, error: code('BW_RSVP_SUPERSEDED'), refused: true };
+    }
     if (eventId) {
-      if (p.requestId) await rememberOwnAnswerRequest(eventId, p.requestId);
+      await rememberOwnAnswerRequest(eventId, p.requestId);
       const r = await eventsService.answerOwnInvite(eventId, status, {
         day: date ?? null, start: startTime, requestId: p.requestId, memberId: membershipId || undefined,
-        invitedAt: p.invitedAt, seenAt: p.seenAt, own: p.own,
+        invitedAt: p.invitedAt, seenAt: p.seenAt, own: p.own, user: owner ?? undefined, series: p.series,
       });
       if (!r.missing) {
         if (r.error) return { ok: false, error: r.error, refused: !isTransientSyncError(r.error) };
         const result = r.data?.result;
+        // Another account signed in on this phone meanwhile (rev3 #10): nothing was written; it
+        // stays in its owner's queue for when they are back (read as "not authenticated").
+        if (result === 'other_user') return { ok: false, error: Object.assign(new Error('BW_RSVP_OTHER_USER: not authenticated as the answer\'s account'), { code: 'BW_RSVP_OTHER_USER' }) };
         // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
         if (result === 'saved') return { ok: true, previous: r.data?.previous ?? null };
         // Already the answer: nothing to tell.
         if (result === 'unchanged') return { ok: true, quiet: true };
         if (result === 'moved') return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true };
+        // A newer answer given on this phone after this one stands (rev3 #4): nothing to say.
+        if (result === 'stale' && (await ownAnswerRequests(eventId)).some((id) => id !== p.requestId && !(p.own || []).includes(id))) {
+          return { ok: true, quiet: true };
+        }
         // Someone answered since, or this is another invitation now (rev2 #5 #7): not sent, said so.
         if (result === 'stale' || result === 'replaced') return { ok: false, error: code('BW_RSVP_SUPERSEDED'), refused: true };
         return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
@@ -897,8 +943,13 @@ export const processSyncQueue = async (
         if (processed.has(m.id)) return [];
         return [withRealEventId(updated.get(m.id) ?? m)];
       });
-      // Not stored: the applied ones replay next time (their client ids keep that harmless).
-      if (!(await setOfflineItem(key, next))) console.warn('[SyncQueue] could not store the queue after the sync');
+      // Not stored: the applied ones replay next time (their client ids keep that harmless). An
+      // answer sent replays as its first reply (265's request id): the admins are told then, once
+      // (Codex rev3 of #703 #9), not now as well.
+      if (!(await setOfflineItem(key, next))) {
+        console.warn('[SyncQueue] could not store the queue after the sync');
+        result.rsvpsSent = [];
+      }
     });
     notifySubscribers();
 
