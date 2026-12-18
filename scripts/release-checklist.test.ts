@@ -362,6 +362,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r9 #2'\) > 0/);
     // r10: a page with no total (or, taxed, no rate) is behind.
     expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #2'\) > 0/);
+    expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #3'\) > 0/);
     expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
