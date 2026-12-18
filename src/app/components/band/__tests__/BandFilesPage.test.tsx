@@ -5,7 +5,7 @@
  * says it needs internet. Made-up New York area files.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 const svc = vi.hoisted(() => ({
   files: [] as any[],
@@ -14,7 +14,6 @@ const svc = vi.hoisted(() => ({
   deleted: [] as string[],
   renamed: [] as string[],
   opened: [] as string[],
-  swept: [] as string[],
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
@@ -25,7 +24,6 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ),
   deleteBandFile: async (f: { id: string }) => (svc.deleted.push(f.id), { error: null }),
   renameBandFile: async (id: string, name: string) => (svc.renamed.push(`${id}:${name}`), { error: null }),
-  sweepBandFileOrphans: async (b: string) => (svc.swept.push(b), { removed: 0, error: null }),
 }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/songFiles')>()),
@@ -43,7 +41,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], swept: [] });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [] });
   who.role = 'member';
 });
 afterEach(() => reportNetworkStatus(true));
@@ -56,18 +54,6 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Rename / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull();
-  });
-
-  // Codex re-review 3 (12-17, H6): an admin's visit sweeps rollbacks that
-  // failed; a member's never does.
-  it('an admin opening the files sweeps the band\'s orphaned uploads; a member does not', async () => {
-    render(<FilesScreen bandId="b1" />);
-    await screen.findByRole('button', { name: 'Open The Loft load-in.pdf' });
-    expect(svc.swept).toEqual([]);
-    cleanup();
-    who.role = 'admin';
-    render(<FilesScreen bandId="b1" />);
-    await waitFor(() => expect(svc.swept).toEqual(['b1']));
   });
 
   it('an admin adds, renames and deletes', async () => {

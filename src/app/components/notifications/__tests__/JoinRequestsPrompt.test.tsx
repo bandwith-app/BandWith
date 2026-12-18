@@ -15,6 +15,13 @@ let bandRows: Row[] = [];
 const pick = (r: Row, col: string) => (col.startsWith('data->>') ? r.data?.[col.slice(7)] : r[col]);
 
 let bandsError: null | { message: string } = null;
+/** Timestamps compare as times, anything else as text. */
+const cmp = (a: unknown, b: unknown) => {
+  const ta = Date.parse(String(a));
+  const tb = Date.parse(String(b));
+  if (!Number.isNaN(ta) && !Number.isNaN(tb) && /\d{4}-\d\d-\d\dT/.test(String(a))) return ta - tb;
+  return String(a).localeCompare(String(b));
+};
 // Re-review 3: the next band_join_requests read answers late (read now, delivered on release).
 let holdNext: null | { wait: Promise<void> } = null;
 
@@ -23,12 +30,12 @@ let holdNext: null | { wait: Promise<void> } = null;
 function query(table: string) {
   const all = () => (table === 'notifications' ? notifRows : table === 'bands' ? bandRows : requestRows);
   const filters: Array<(r: Row) => boolean> = [];
-  let orderBy: string | null = null;
+  const orderBy: string[] = [];
   let max = Infinity;
   const result = () => {
     if (table === 'bands' && bandsError) return Promise.resolve({ data: null, error: bandsError });
     let rows = all().filter((r) => filters.every((f) => f(r)));
-    if (orderBy) rows = [...rows].sort((a, b) => String(a[orderBy!]).localeCompare(String(b[orderBy!])));
+    if (orderBy.length) rows = [...rows].sort((a, b) => orderBy.map((c) => cmp(a[c], b[c])).find((x) => x !== 0) ?? 0);
     const out = { data: rows.slice(0, max), error: null };
     if (table === 'band_join_requests' && holdNext) {
       const h = holdNext;
@@ -37,11 +44,29 @@ function query(table: string) {
     }
     return Promise.resolve(out);
   };
-  const orPart = (r: Row, part: string) => {
+  // Top-level parts of an or=(…) list, and(…) groups kept whole.
+  const split = (expr: string) => {
+    const out: string[] = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of expr) {
+      if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      cur += ch;
+    }
+    return [...out, cur];
+  };
+  const orPart = (r: Row, part: string): boolean => {
+    const and = part.match(/^and\((.*)\)$/);
+    if (and) return split(and[1]).every((p) => orPart(r, p));
+    const or = part.match(/^or\((.*)\)$/);
+    if (or) return split(or[1]).some((p) => orPart(r, p));
     const [col, op, ...rest] = part.split('.');
-    const v = rest.join('.');
+    const v = rest.join('.').replace(/^"(.*)"$/, '$1');
     if (op === 'is' && v === 'null') return r[col] == null;
-    if (op === 'gt') return r[col] != null && new Date(r[col]).getTime() > new Date(v).getTime();
+    if (op === 'gt') return r[col] != null && cmp(r[col], v) > 0;
+    if (op === 'eq') return r[col] != null && cmp(r[col], v) === 0;
     throw new Error(`mock: ${part}`);
   };
   const q: any = {
@@ -55,8 +80,8 @@ function query(table: string) {
       filters.push((r) => !vs.includes(String(pick(r, c))));
       return q;
     },
-    or: (expr: string) => (filters.push((r) => expr.split(',').some((part) => orPart(r, part))), q),
-    order: (c: string) => ((orderBy = c), q),
+    or: (expr: string) => (filters.push((r) => split(expr).some((part) => orPart(r, part))), q),
+    order: (c: string) => (orderBy.push(c), q),
     limit: (n: number) => ((max = n), q),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => result().then(res, rej),
   };
@@ -278,5 +303,18 @@ describe('join requests for admins (E-14)', () => {
     render(<JoinRequestsPrompt userId="admin-1" />);
     await settle();
     expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy();
+  });
+
+  // Codex re-review 4 (12-17, item 6): no page ceiling.
+  it('a hundred unnamed requests (band lookup failed) do not hide a named one after them', async () => {
+    const unnamed = Array.from({ length: 100 }, (_, i) => ({
+      id: `x${String(i).padStart(3, '0')}`, band_id: 'b2', user_id: `u${i}`, accepted_email: `x${i}@example.com`,
+      status: 'pending', expires_at: null, created_at: '2026-12-15T10:00:00Z', // all at the same moment: the id breaks the tie
+    }));
+    requestRows = [...unnamed, ...requestRows];
+    bandsError = { message: 'Failed to fetch' };
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeTruthy());
   });
 });

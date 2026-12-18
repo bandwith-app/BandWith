@@ -69,7 +69,7 @@ vi.mock('../../supabase', () => {
   };
 });
 
-import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, sweepBandFileOrphans, uploadBandFile } from '../bandFiles';
+import { bandFileProblem, bandFileType, bandFileUrl, deleteBandFile, listBandFiles, uploadBandFile } from '../bandFiles';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ''));
 
@@ -186,8 +186,9 @@ describe('band files service (D-20)', () => {
   });
 
   // Codex re-review 3 (12-17, H6, 8, 9): nothing kept on the device; the
-  // file list never waits for cleanup; an admin's sweep finds what's left.
-  it('upload rollback: failed twice, nothing is kept on the device and the list does not wait for cleanup', async () => {
+  // file list never waits for or does cleanup. What two failed removals
+  // leave stays in Storage, admin-only (264), shown nowhere.
+  it('upload rollback: failed twice, nothing is kept on the device and the list does not clean up', async () => {
     const file = new File(['%PDF'], 'Alex Hart W-9.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
     db.removeErrors = [{ message: 'Storage is down' }, { message: 'Storage is down' }];
@@ -200,41 +201,19 @@ describe('band files service (D-20)', () => {
     expect(db.listCalls).toBe(0);
   });
 
-  it('admin sweep: an hour-old file no row names goes; the band\'s files, fresh uploads and folders stay', async () => {
-    const old = '2026-12-01T09:00:00Z';
-    db.objects = [
-      { id: 'o1', name: 'f1-w-9.pdf', created_at: old }, // the row's file
-      { id: 'o2', name: 'lost-alex-hart-w-9.pdf', created_at: old }, // a rollback that failed
-      { id: 'o3', name: 'uploading-now.pdf', created_at: new Date().toISOString() }, // its row may be on its way
-      { id: null, name: 'some-folder', created_at: null },
-    ];
-    expect(await sweepBandFileOrphans('b1')).toEqual({ removed: 1, error: null });
-    expect(db.removed).toEqual([['b1/lost-alex-hart-w-9.pdf']]);
-  });
-
-  it('admin sweep: the rows not read removes nothing', async () => {
-    db.objects = [{ id: 'o2', name: 'lost.pdf', created_at: '2026-12-01T09:00:00Z' }];
-    db.listError = { message: 'Failed to fetch' };
-    expect((await sweepBandFileOrphans('b1')).error).toBeTruthy();
-    expect(db.removed).toEqual([]);
-  });
-
-  it('admin sweep: a row that turns up by ref keeps the file', async () => {
-    db.objects = [{ id: 'o2', name: 'late-row.pdf', created_at: '2026-12-01T09:00:00Z' }];
-    db.refLookup = { data: [{ id: 'late' }], error: null };
-    expect(await sweepBandFileOrphans('b1')).toEqual({ removed: 0, error: null });
-    expect(db.removed).toEqual([]);
-  });
-
-  it('upload rollback: a row that did save (its answer was lost) keeps the file', async () => {
+  // Re-review 3 (12-17): the row did save, only its answer was lost: the
+  // upload worked, and says so (a retry would add it twice).
+  it('upload rollback: a row that did save (its answer was lost) is the upload, kept and reported as added', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
-    db.refLookup = { data: [{ id: 'saved' }], error: null };
-    expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    const saved = { id: 'saved', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x', created_at: '2026-12-17T10:00:00Z' };
+    db.refLookup = { data: [saved], error: null };
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r).toEqual({ file: saved, error: null });
     expect(db.removed).toEqual([]);
   });
 
-  it('upload rollback: the row lookup failing removes nothing (the sweep decides later)', async () => {
+  it('upload rollback: the row lookup failing removes nothing', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     db.insertError = { message: 'Failed to fetch' };
     db.refLookup = { data: null, error: { message: 'Failed to fetch' } };

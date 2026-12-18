@@ -22,7 +22,6 @@ import {
   fileSizeLabel,
   listBandFiles,
   renameBandFile,
-  sweepBandFileOrphans,
   uploadBandFile,
   type BandFile,
 } from '@/lib/services/bandFiles';
@@ -73,11 +72,6 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
   useEffect(() => {
     void load();
   }, [load, online]);
-  // Admin: uploads whose row never saved go, in the background (it never
-  // touches the list on screen).
-  useEffect(() => {
-    if (isAdmin && bandId && online) void sweepBandFileOrphans(bandId).catch(() => undefined);
-  }, [isAdmin, bandId, online]);
 
   // Above an event already open in the trailing pane (open Duo, iPad).
   const probe = useRef<HTMLSpanElement>(null);

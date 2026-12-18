@@ -96,10 +96,15 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
   if (error || !data) {
-    // Codex 12-17 H6: a removal that fails is tried once more. Still there:
-    // the next admin who opens the band's files sweeps it
-    // (sweepBandFileOrphans); until then only admins can read it (264).
-    if (!(await takeBackOut(path))) await takeBackOut(path);
+    // Codex 12-17 H6: a removal that fails is tried once more. Still there
+    // after that: the file stays in Storage with no row, readable by the
+    // band's admins only (264), shown nowhere, and it goes with the band.
+    // Re-review 3: no sweep of such files, as it could take the file of an
+    // upload whose row is still on its way.
+    const first = await takeBackOut(path);
+    const settled = first ?? (await takeBackOut(path));
+    // The row did save (only its answer was lost): the upload worked.
+    if (settled && typeof settled === 'object') return { file: settled, error: null };
     return { file: null, error: error?.message ?? 'not saved' };
   }
   return { file: data as BandFile, error: null };
@@ -134,60 +139,23 @@ async function removeStored(path: string): Promise<string | null> {
 /**
  * An upload whose row didn't save, taken back out. Only when no row names
  * it: an insert whose answer was lost may have saved, and then the file is
- * the band's. 'removed' (or already gone), 'band' (a row names it), or
- * null when not settled.
+ * the band's. 'removed' (or already gone), the row that names it, or null
+ * when not settled.
  */
-async function takeBackOut(path: string): Promise<'removed' | 'band' | null> {
+async function takeBackOut(path: string): Promise<'removed' | BandFile | null> {
   try {
-    const { data, error } = await supabase.from('band_files').select('id').eq('ref', `${REF_PREFIX}${path}`).limit(1);
+    const { data, error } = await supabase
+      .from('band_files')
+      .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
+      .eq('ref', `${REF_PREFIX}${path}`)
+      .limit(1);
     if (error) return null;
-    if ((data as unknown[] | null)?.length) return 'band';
+    const saved = (data as BandFile[] | null)?.[0];
+    if (saved) return saved;
   } catch {
     return null;
   }
   return (await removeStored(path)) ? null : 'removed';
-}
-
-/** An object with no row is swept only once its upload is this old (a row may still be on its way). */
-const ORPHAN_AGE_MS = 60 * 60 * 1000;
-const LIST_PAGE = 1000;
-
-/**
- * Admin, in the background: the band's stored files that no row names
- * (an upload whose row didn't save and whose rollback failed), older than
- * an hour, taken out (re-review 2, 12-17). Storage itself is the record,
- * so any admin on any device finishes it, and nothing is kept on the
- * device. A failed lookup removes nothing. Members can't list them (264).
- */
-export async function sweepBandFileOrphans(bandId: string): Promise<{ removed: number; error: string | null }> {
-  try {
-    const rows = await supabase.from('band_files').select('ref').eq('band_id', bandId).order('created_at', { ascending: true });
-    if (rows.error) return { removed: 0, error: rows.error.message };
-    const named = new Set(((rows.data ?? []) as Array<{ ref: string }>).map((r) => r.ref));
-    const old = Date.now() - ORPHAN_AGE_MS;
-    const orphans: string[] = [];
-    for (let offset = 0; ; offset += LIST_PAGE) {
-      const { data, error } = await supabase.storage
-        .from(BAND_FILES_BUCKET)
-        .list(bandId, { limit: LIST_PAGE, offset, sortBy: { column: 'name', order: 'asc' } });
-      if (error) return { removed: 0, error: error.message };
-      const page = (data ?? []) as Array<{ id?: string | null; name: string; created_at?: string | null }>;
-      for (const o of page) {
-        const at = o.created_at ? Date.parse(o.created_at) : NaN;
-        // A folder has no id; a fresh upload may still get its row.
-        if (!o.id || !(at < old)) continue;
-        const path = `${bandId}/${o.name}`;
-        if (!named.has(`${REF_PREFIX}${path}`)) orphans.push(path);
-      }
-      if (page.length < LIST_PAGE) break;
-    }
-    let removed = 0;
-    // Each one checked again by its row before it goes.
-    for (const path of orphans) if ((await takeBackOut(path)) === 'removed') removed++;
-    return { removed, error: null };
-  } catch (e) {
-    return { removed: 0, error: e instanceof Error ? e.message : 'error' };
-  }
 }
 
 /** Whether the file is still in the bucket; true when it can't be told. */

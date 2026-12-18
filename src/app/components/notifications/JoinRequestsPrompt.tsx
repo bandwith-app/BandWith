@@ -31,7 +31,7 @@ interface JoinRequestsPromptProps {
   hidden?: boolean;
 }
 
-type OpenRequest = { id: string; band_id: string; accepted_email: string | null; expires_at: string | null };
+type OpenRequest = { id: string; band_id: string; accepted_email: string | null; expires_at: string | null; created_at: string };
 type RequestNote = { id: string; read: boolean | null; data: Record<string, string> | null };
 
 /**
@@ -45,46 +45,54 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * page limit, so they can't fill it; `skip` (put off or gone this session)
  * pages on to the next ones. A request whose band has no name to show
  * (band lookup failed, no inbox card) is not offered until it has one:
- * Approve must say which band. Re-review 3: a full page with nothing to
- * offer is looked past (for this load only, so the unnamed ones come back
- * once the lookup works); nothing named at all throws (the list stays).
+ * Approve must say which band. Re-review 3/4: a page with nothing to offer
+ * is looked past (keyset on created_at, id, for this load only, so the
+ * unnamed ones come back once the lookup works) until one has or the
+ * requests end; nothing named at all throws (the list stays).
  */
 export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
-  const passed: string[] = [];
+  let after: Cursor | null = null;
   let failure: unknown = null;
-  for (let pages = 0; pages < MAX_PAGES; pages++) {
-    const page = await loadJoinRequestPage(userId, [...skip, ...passed]);
+  for (;;) {
+    const page = await loadJoinRequestPage(userId, skip, after);
     if (page.cards.length) return page.cards;
     failure = page.bandsError ?? failure;
-    if (page.ids.length < PAGE) break;
-    passed.push(...page.ids);
+    if (!page.last) break;
+    after = page.last;
   }
   if (failure) throw failure;
   return [];
 }
 
 const PAGE = 20;
-const MAX_PAGES = 5;
+type Cursor = { created_at: string; id: string };
 
-/** One page: its cards (named only), every id it read, and a failed band lookup. */
+/** One page: its cards (named only), where a full page ends (null: no more), and a failed band lookup. */
 async function loadJoinRequestPage(
   userId: string,
   skip: string[],
-): Promise<{ cards: JoinRequestCard[]; ids: string[]; bandsError: unknown }> {
+  after: Cursor | null,
+): Promise<{ cards: JoinRequestCard[]; last: Cursor | null; bandsError: unknown }> {
   let q = supabase
     .from('band_join_requests')
-    .select('id, band_id, accepted_email, expires_at')
+    .select('id, band_id, accepted_email, expires_at, created_at')
     .eq('status', 'pending')
-    .neq('user_id', userId)
-    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+    .neq('user_id', userId);
+  // Not expired, and (past a page) after the cursor: one or=() so both hold.
+  const live = `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
+  const at = after ? JSON.stringify(after.created_at) : '';
+  q = after
+    ? q.or(`and(or(${live}),or(created_at.gt.${at},and(created_at.eq.${at},id.gt.${JSON.stringify(after.id)})))`)
+    : q.or(live);
   if (skip.length) q = q.not('id', 'in', `(${skip.join(',')})`);
-  const { data, error } = await q.order('created_at', { ascending: true }).limit(PAGE);
+  const { data, error } = await q.order('created_at', { ascending: true }).order('id', { ascending: true }).limit(PAGE);
   if (error) throw error;
   const read = (data ?? []) as OpenRequest[];
-  const ids = read.map((r) => r.id);
+  const end = read[read.length - 1];
+  const last = read.length === PAGE && end ? { created_at: end.created_at, id: end.id } : null;
   const now = Date.now();
   const open = read.filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now);
-  if (!open.length) return { cards: [], ids, bandsError: null };
+  if (!open.length) return { cards: [], last, bandsError: null };
 
   const [notes, bands] = await Promise.all([
     supabase
@@ -124,7 +132,7 @@ async function loadJoinRequestPage(
   // Stable: oldest first within unread, then within the rest.
   return {
     cards: [...cards.filter((c) => c.unread), ...cards.filter((c) => !c.unread)].map((c) => c.card),
-    ids,
+    last,
     bandsError: bands.error ?? null,
   };
 }
