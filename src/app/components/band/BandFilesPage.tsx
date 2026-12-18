@@ -141,10 +141,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         problems.push(t('We couldn’t confirm {name} was added. Check the list before adding it again.', { name: f.name }));
       } else if (r.error || !r.file) problems.push(t('{name} wasn’t added. Check your connection and try again.', { name: f.name }));
       else {
-        // Listed once, even if a refresh already shows it; reads asked
-        // before it landed no longer count (re-review 14).
+        // Listed once, even if a refresh already shows it (re-review 14).
+        // Reads asked before it landed come back stale and are asked again
+        // (re-review 16).
         const added = r.file;
-        reads.current++;
         setFiles((x) => [added, ...x.filter((f) => f.id !== added.id)]);
       }
       if (problems.length) setError(problems.join(' '));

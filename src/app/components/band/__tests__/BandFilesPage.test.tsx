@@ -24,11 +24,14 @@ const svc = vi.hoisted(() => ({
   // Re-review 15: how many reads answer stale (a file landed meanwhile).
   stale: 0,
   uploadGate: null as null | Promise<void>,
+  // Re-review 16: like the service, a file added makes reads begun before it stale.
+  generation: 0,
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
   listBandFiles: async (bandId: string) => {
     svc.lists++;
+    const began = svc.generation;
     // What the server had when asked (re-review 13), answered when released.
     const files = svc.byBand[bandId] ?? svc.files;
     const gate = svc.gate;
@@ -36,13 +39,19 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
       svc.gate = null;
       await gate;
     }
-    const stale = svc.stale > 0 ? (svc.stale--, { stale: true as const }) : {};
+    const stale = svc.stale > 0 ? (svc.stale--, { stale: true as const }) : began !== svc.generation ? { stale: true as const } : {};
     return { files, cached: !!svc.cachedError, error: svc.cachedError, ...stale };
   },
-  uploadBandFile: async (_b: string, f: File) => (svc.uploadGate && (await svc.uploadGate), 0) || svc.outcome[f.name] === 'failed' ? (svc.uploaded.push(f.name), { file: null, error: 'denied' }) : svc.unconfirmed || svc.outcome[f.name] === 'unconfirmed' ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
-    svc.uploaded.push(f.name),
-    { file: { id: 'new', band_id: 'b1', name: f.name, mime: 'application/pdf', size: f.size, ref: 'sb://band-files/b1/x', uploaded_by: 'u1', created_at: '2026-12-15T15:00:00Z' }, error: null }
-  ),
+  uploadBandFile: async (_b: string, f: File) => {
+    if (svc.uploadGate) await svc.uploadGate;
+    svc.uploaded.push(f.name);
+    if (svc.outcome[f.name] === 'failed') return { file: null, error: 'denied' };
+    if (svc.unconfirmed || svc.outcome[f.name] === 'unconfirmed') return { file: null, error: 'Failed to fetch', unconfirmed: true };
+    const file = { id: `new-${f.name}`, band_id: 'b1', name: f.name, mime: 'application/pdf', size: f.size, ref: 'sb://band-files/b1/x', uploaded_by: 'u1', created_at: '2026-12-15T15:00:00Z' };
+    svc.files = [file, ...svc.files.filter((x) => x.id !== file.id)];
+    svc.generation++;
+    return { file, error: null };
+  },
   deleteBandFile: async (f: { id: string }) => (svc.deleted.push(f.id), { error: null }),
   renameBandFile: async (id: string, name: string) => (svc.renamed.push(`${id}:${name}`), { error: null }),
 }));
@@ -65,7 +74,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null, generation: 0 });
   who.role = 'member';
   who.band = 'b1';
 });
@@ -238,7 +247,7 @@ describe('Band files (D-20)', () => {
   // listed twice when its upload is confirmed after.
   it('a confirmed upload already on screen is listed once', async () => {
     who.role = 'admin';
-    svc.files = [{ ...LOAD_IN, id: 'new', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, LOAD_IN];
+    svc.files = [{ ...LOAD_IN, id: 'new-Stage plot.pdf', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, LOAD_IN];
     render(<FilesScreen bandId="b1" />);
     await screen.findByText('Stage plot.pdf');
     fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
@@ -294,6 +303,32 @@ describe('Band files (D-20)', () => {
     });
     expect(svc.uploaded).toEqual(['B.pdf']);
     expect(svc.lists).toBe(before);
+  });
+
+  // Codex re-review 16 (12-17): a reconnect refresh an upload overtook is
+  // asked again, so other admins' changes still show.
+  it('a refresh overtaken by an upload is asked again', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    // Meanwhile another admin replaced the load-in with a stage plot.
+    const plot = { ...LOAD_IN, id: 'p1', name: 'Hoboken stage plot.pdf', ref: 'sb://band-files/b1/p1.pdf' };
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    svc.files = [plot];
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(await screen.findByText('Hoboken stage plot.pdf')).toBeTruthy();
+    expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
+    expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {
