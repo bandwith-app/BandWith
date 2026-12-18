@@ -370,10 +370,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const canShareLink = linkChecked && !link?.revoked && !stale && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
   const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0;
-  // Codex r8 #11: a declined or expired proposal can't be edited any more: its
-  // PDF still downloads as it was (older rates included); nothing is sent.
-  const historical = ['DECLINED', 'EXPIRED'].includes(String(quote.status || '').toUpperCase());
-  const downloadBlocked = historical && unpricedAt < 0 ? stale : sendBlocked;
 
   /**
    * Publish this sheet's version, on the link and the version it read
@@ -766,7 +762,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   /** Download = open the PDF to look at, save or print it (Share opens the system sheet). */
   const handleDownload = async () => {
-    if (!pdfResult || downloadBlocked) return;
+    if (!pdfResult || sendBlocked) return;
     try {
       const result = await openFile(pdfResult.pdfBlob, pdfResult.fileName);
       if (result === 'downloaded') flash(t('PDF downloaded'));
@@ -841,7 +837,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       subtitle: Capacitor.isNativePlatform() ? t('Look at it, save or print it') : t('Save to your computer'),
       icon: <Download />,
       onClick: handleDownload,
-      disabled: downloadBlocked || isGenerating || !pdfResult,
+      disabled: sendBlocked || isGenerating || !pdfResult,
     },
     {
       key: 'copy',
@@ -1161,9 +1157,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   </p>
                 ) : outdatedAt >= 0 ? (
                   <p role="alert" data-testid="quote-outdated-option" className="bw-body-sm text-destructive">
-                    {historical
-                      ? t('Option {letter} was priced at an older tax or deposit. Download its PDF as it was; to send it again, duplicate the quote.', { letter: optionLetter(outdatedAt) })
-                      : t('Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.', { letter: optionLetter(outdatedAt) })}
+                    {t('Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.', { letter: optionLetter(outdatedAt) })}
                   </p>
                 ) : linkError ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('The client link could not be prepared. Check your connection and reopen this screen.')}</p>
