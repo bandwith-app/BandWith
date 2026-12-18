@@ -43,7 +43,16 @@ export const BandFilesPage: React.FC = () => {
   return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
 };
 
+// One screen per band and user: a list read or upload still answering for
+// the band left behind lands on a screen that is gone (re-review 11).
 export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand }) => {
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const selected = useOptionalBand()?.selectedBand?.id ?? null;
+  const bandId = forBand ?? selected;
+  return <BandFilesScreen key={`${bandId ?? ''}:${userId ?? ''}`} bandId={forBand} />;
+};
+
+const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const band = useOptionalBand();

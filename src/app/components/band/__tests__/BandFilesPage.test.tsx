@@ -18,10 +18,21 @@ const svc = vi.hoisted(() => ({
   unconfirmed: false,
   // Re-review 7: per file name, how its upload ends.
   outcome: {} as Record<string, 'unconfirmed' | 'failed'>,
+  // Re-review 11: other bands' lists, and a list read held until released.
+  byBand: {} as Record<string, any[]>,
+  gate: null as null | Promise<void>,
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
-  listBandFiles: async () => (svc.lists++, { files: svc.files, cached: !!svc.cachedError, error: svc.cachedError }),
+  listBandFiles: async (bandId: string) => {
+    svc.lists++;
+    const gate = svc.gate;
+    if (gate && bandId === 'b1') {
+      svc.gate = null;
+      await gate;
+    }
+    return { files: svc.byBand[bandId] ?? svc.files, cached: !!svc.cachedError, error: svc.cachedError };
+  },
   uploadBandFile: async (_b: string, f: File) => svc.outcome[f.name] === 'failed' ? (svc.uploaded.push(f.name), { file: null, error: 'denied' }) : svc.unconfirmed || svc.outcome[f.name] === 'unconfirmed' ? (svc.uploaded.push(f.name), { file: null, error: 'Failed to fetch', unconfirmed: true }) : (
     svc.uploaded.push(f.name),
     { file: { id: 'new', band_id: 'b1', name: f.name, mime: 'application/pdf', size: f.size, ref: 'sb://band-files/b1/x', uploaded_by: 'u1', created_at: '2026-12-15T15:00:00Z' }, error: null }
@@ -33,10 +44,13 @@ vi.mock('@/lib/services/songFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/songFiles')>()),
   openSongResource: async (ref: string) => (svc.opened.push(ref), true),
 }));
-const who = vi.hoisted(() => ({ role: 'member' }));
+const who = vi.hoisted(() => ({ role: 'member', band: 'b1' }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/BandContext', () => ({
-  useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static', user_role: who.role }, bands: [{ id: 'b1', name: 'Velvet Static', user_role: who.role }] }),
+  useOptionalBand: () => ({
+    selectedBand: who.band === 'b1' ? { id: 'b1', name: 'Velvet Static', user_role: who.role } : { id: 'b2', name: 'Hudson Line', user_role: who.role },
+    bands: [{ id: 'b1', name: 'Velvet Static', user_role: who.role }, { id: 'b2', name: 'Hudson Line', user_role: who.role }],
+  }),
 }));
 
 import { FilesScreen } from '../BandFilesPage';
@@ -45,8 +59,9 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {} });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null });
   who.role = 'member';
+  who.band = 'b1';
 });
 afterEach(() => reportNetworkStatus(true));
 
@@ -147,6 +162,29 @@ describe('Band files (D-20)', () => {
     await act(async () => {});
     expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
     expect(screen.getByText('The Loft load-in.pdf')).toBeTruthy();
+  });
+
+  // Codex re-review 11 (12-17): a re-read of one band answering after the
+  // screen moved to another band never shows the first band's files.
+  it('a late re-read of the band left behind does not replace the new band\'s files', async () => {
+    who.role = 'admin';
+    svc.byBand = { b2: [{ ...LOAD_IN, id: 'g1', band_id: 'b2', name: 'Hoboken set list.pdf', ref: 'sb://band-files/b2/g1.pdf' }] };
+    const { rerender } = render(<FilesScreen />);
+    await screen.findByText('The Loft load-in.pdf');
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    svc.outcome = { 'B.pdf': 'unconfirmed' };
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'B.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(svc.gate).toBeNull());
+    who.band = 'b2';
+    rerender(<FilesScreen />);
+    expect(await screen.findByText('Hoboken set list.pdf')).toBeTruthy();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByText('Hoboken set list.pdf')).toBeTruthy();
+    expect(screen.queryByText('The Loft load-in.pdf')).toBeNull();
   });
 
   it('every file that had a problem is named, the unconfirmed one too', async () => {
