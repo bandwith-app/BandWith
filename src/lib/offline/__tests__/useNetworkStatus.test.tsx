@@ -5,11 +5,13 @@ import { renderHook, act } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({
   processSyncQueue: vi.fn(),
   subscribeToSyncQueue: vi.fn(),
+  user: 'u1' as string | null,
 }));
 
 vi.mock('../syncQueue', () => ({
   processSyncQueue: mocks.processSyncQueue,
   subscribeToSyncQueue: mocks.subscribeToSyncQueue,
+  offlineQueueUser: () => mocks.user,
 }));
 
 import { useNetworkStatus } from '../useNetworkStatus';
@@ -57,6 +59,26 @@ describe('useNetworkStatus', () => {
     expect(mocks.processSyncQueue.mock.calls[0][1]).toBeUndefined();
     await act(async () => { await hook.current.triggerSync(); });
     expect(mocks.processSyncQueue.mock.calls[1][1]).toEqual({ force: true });
+  });
+
+  // Codex rev5 of #703 #5: account A's decline was written, account B signed in before the reply:
+  // B's screen and B's name are not used for it.
+  it('a pass sent for another account than the one signed in now: nothing of it is shown or told', async () => {
+    const sent = [{ eventId: 'ev1', membershipId: 'm1', status: 'declined' }];
+    mocks.processSyncQueue.mockResolvedValue(result({ owner: 'u1', rsvpsSent: sent, rsvpRows: [{ eventId: 'ev1', status: 'declined' }], droppedMutations: [{ mutation: { id: 'x', type: 'rsvp', payload: {} }, error: 'e', reason: 'refused' }] }));
+    mocks.user = 'u2';
+    const dropped = vi.fn();
+    const told = vi.fn();
+    const rows = vi.fn();
+    const { result: hook } = renderHook(() => useNetworkStatus(undefined, dropped, told, rows));
+    await act(async () => { await hook.current.triggerSync(); });
+    expect(dropped).not.toHaveBeenCalled();
+    expect(told).not.toHaveBeenCalled();
+    expect(rows).not.toHaveBeenCalled();
+    mocks.user = 'u1';
+    await act(async () => { await hook.current.triggerSync(); });
+    expect(told).toHaveBeenCalledWith(sent);
+    expect(rows).toHaveBeenCalled();
   });
 
   it('reports the changes the queue had to discard', async () => {

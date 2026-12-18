@@ -92,6 +92,12 @@ interface NotificationDetailModalProps {
    */
   calendarEvents?: NotificationCalendarEvent[];
   /**
+   * Every event on this phone, a declined one or one a no given offline hid too (Codex rev3 of
+   * #703 #11): for the invite's own event (title, timings, venue). Never for conflicts, which are
+   * the user's calendar only (rev4 #8). Absent: calendarEvents.
+   */
+  inviteEvents?: NotificationCalendarEvent[];
+  /**
    * Names of the user's bands by id. Pass it when the user is in more than one
    * band: each notification then says which band it comes from.
    */
@@ -227,9 +233,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   onOpenPoll,
   onNavigate,
   calendarEvents,
+  inviteEvents,
   bandNames,
   onClearAll,
 }) => {
+  // The invite's own event: from every event on this phone; conflicts: the calendar only (rev4 #8).
+  const ownEvents = inviteEvents ?? calendarEvents;
   // Swipe left on a row reveals Delete; one row open at a time.
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -267,7 +276,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
    */
   const shownTitle = (n: NotificationData) => {
     if (isLineupPaymentNotice(n.type, n.data)) {
-      const gig = findCalendarEvent(calendarEvents, String(n.data?.event_id ?? ''))?.title;
+      const gig = findCalendarEvent(ownEvents, String(n.data?.event_id ?? ''))?.title;
       return gig ? t('The client paid for {gig}', { gig }) : t('The client paid for a gig');
     }
     return cleanNotificationTitle(n.title);
@@ -631,7 +640,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
                     const isInvite = detailNotif.type === 'event_invite';
                     const eventId = d.event_id ? String(d.event_id) : null;
-                    const calEvent = hasEventData ? findCalendarEvent(calendarEvents, eventId) : null;
+                    const calEvent = hasEventData ? findCalendarEvent(ownEvents, eventId) : null;
 
                     // Figma "Timings": load-in · soundcheck · start, only the ones we have.
                     const loadIn = (d.load_in_time as string | undefined) || calEvent?.loadInTime;

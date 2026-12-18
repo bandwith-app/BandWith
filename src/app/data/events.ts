@@ -18,6 +18,8 @@ export interface EventItem {
   price: string;
   members: string[];
   memberUserIds?: string[];
+/** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */
+bookedUserIds?: string[];
   color: string;
   notes?: string;
   createdBy?: string;

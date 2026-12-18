@@ -1,14 +1,17 @@
 import {
   getOfflineItem,
+  getOfflineItemOrThrow,
   setOfflineItem,
   removeOfflineItem,
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
+import { occursOn } from '@/lib/recurrenceSkips';
+import type { SeriesSeen } from '@/lib/inviteWhen';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
 export const OFFLINE_QUEUE_PREFIX = 'bw:offline_queue:';
@@ -54,11 +57,22 @@ export interface QueuedRsvp {
   title?: string;
   bandId?: string;
   eventType?: 'gig' | 'rehearsal' | 'quote';
+  /** The day shown when answering: for a repeating rehearsal, the date answered on (265 checks it is still one). */
   date?: string;
-  /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17. */
+  /** The start time the answer was given for (null: no time set). Missing on answers queued before 12-17: not checked. */
   startTime?: string | null;
-  /** The answer before this one, to show again if the server refuses. */
+  /** The answer before this one, to show again if the server refuses (the admins are told the server's). */
   previousStatus?: string;
+  /** This answer's id (265): sent again after a lost reply, it gets the same reply. */
+  requestId?: string;
+  /** The row's responded_at as this phone read it when the member answered (null: none). Missing: not checked. */
+  seenAt?: string | null;
+  /** This phone's earlier requests for the event when the member answered: a change by them is not someone else's. */
+  own?: string[];
+  /** When the invitation answered from the inbox was made: a row made after it is another invitation. */
+  invitedAt?: string;
+  /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
+  series?: SeriesSeen;
 }
 
 export interface SyncResult {
@@ -71,9 +85,23 @@ export interface SyncResult {
   droppedMutations: DroppedMutation[];
   /** Invite answers made offline that reached the server this pass: the admins are told now. */
   rsvpsSent: QueuedRsvp[];
+  /**
+   * The user's own row as the server has it after each invite answer replayed this pass that got
+   * one back (265's member: written, already so, or not written): what the screen shows once no
+   * answer for that event waits on the phone any more (Codex rev4 of #703 #4 #5).
+   */
+  rsvpRows: AnswerRow[];
+  /**
+   * The account the pass sent for. Another one signed in meanwhile: its results are not the new
+   * account's to show or tell (Codex rev5 of #703 #5).
+   */
+  owner?: string | null;
 }
 
-const emptyResult = (): SyncResult => ({ synced: 0, failed: 0, dropped: 0, droppedMutations: [], rsvpsSent: [] });
+/** The user's own answer on an event, as the server has it. */
+export interface AnswerRow { eventId: string; status: string }
+
+const emptyResult = (): SyncResult => ({ synced: 0, failed: 0, dropped: 0, droppedMutations: [], rsvpsSent: [], rsvpRows: [] });
 
 // ---------------------------------------------------------------------------
 // User scoping
@@ -98,7 +126,12 @@ const tempIdMap = new Map<string, string>();
  */
 let queueLock: Promise<unknown> = Promise.resolve();
 const withQueueLock = <T>(fn: () => Promise<T>): Promise<T> => {
-  const run = queueLock.then(fn, fn);
+  // Across tabs too (Codex rev6 of #703 #2): another tab's read-modify-write of the same queue waits.
+  const held = (): Promise<T> => {
+    const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+    return locks?.request ? (locks.request('bw:offline_queue', fn) as Promise<T>) : fn();
+  };
+  const run = queueLock.then(held, held);
   queueLock = run.catch(() => {});
   return run;
 };
@@ -126,6 +159,17 @@ export const withOfflineQueuesHeld = async <T>(fn: () => Promise<T>, waitMs = 60
 const readQueue = async (key: string): Promise<OfflineMutation[] | null> => {
   const items = await getOfflineItem<OfflineMutation[]>(key);
   return Array.isArray(items) ? items : null;
+};
+
+/** The queue to change: [] when none is stored; a read that failed throws (it is not written over: Codex rev5 of #703 #1). */
+const readQueueToChange = async (key: string): Promise<OfflineMutation[]> => {
+  let items: unknown;
+  try {
+    items = await getOfflineItemOrThrow<OfflineMutation[]>(key);
+  } catch {
+    throw new Error(OFFLINE_SAVE_FAILED);
+  }
+  return Array.isArray(items) ? items : [];
 };
 
 /** Best-effort owner of a queued mutation, from fields callers already put in the payload. */
@@ -209,6 +253,15 @@ const resolveUser = async (): Promise<string | null> => {
   return currentUserId;
 };
 
+// Bumped whenever an invite answer leaves the queue (sent, refused, replaced): a lineup read begun
+// before reads the waiting answers again (Codex rev5 of #703 #6).
+let answersLeft = 0;
+/** How many times an invite answer left the queue so far (compare two readings). */
+export const answersLeftCount = (): number => answersLeft;
+
+/** The account whose queue is read and sent now (null: none). */
+export const offlineQueueUser = (): string | null => currentUserId;
+
 // ---------------------------------------------------------------------------
 // Subscribers
 // ---------------------------------------------------------------------------
@@ -222,9 +275,13 @@ type SyncCallback = (count: number, retryAt: number[]) => void;
 const subscribers = new Set<SyncCallback>();
 const retryTimes = (m: OfflineMutation[]): number[] => m.flatMap((x) => (x.nextRetryAt ? [x.nextRetryAt] : []));
 
+/** What waits for signal: not an invite answer on its way now (its kept copy, rev4 of #703 #6). */
+const waitingNow = (mutations: OfflineMutation[]): OfflineMutation[] =>
+  mutations.filter((m) => !(m.type === 'rsvp' && isAnswerSending(m.payload?.requestId)));
+
 const notifySubscribers = async () => {
   try {
-    const mutations = await getPendingMutations();
+    const mutations = waitingNow(await getPendingMutations());
     subscribers.forEach((cb) => cb(mutations.length, retryTimes(mutations)));
   } catch {
     // Ignore
@@ -233,7 +290,7 @@ const notifySubscribers = async () => {
 
 export const subscribeToSyncQueue = (cb: SyncCallback): (() => void) => {
   subscribers.add(cb);
-  getPendingMutations().then((m) => cb(m.length, retryTimes(m))).catch(() => cb(0, []));
+  getPendingMutations().then((all) => { const m = waitingNow(all); cb(m.length, retryTimes(m)); }).catch(() => cb(0, []));
   return () => subscribers.delete(cb);
 };
 
@@ -284,11 +341,31 @@ const withClientId = (payload: any): any => {
 
 /** enqueueMutation's error when the device would not store the change. */
 export const OFFLINE_SAVE_FAILED = 'BW_NOT_STORED_ON_DEVICE';
+/** enqueueMutation's error when another account is signed in than the one the change is for. */
+export const OTHER_ACCOUNT = 'BW_OTHER_ACCOUNT';
+export const isOtherAccountError = (e: unknown): boolean => (e as { code?: string } | null)?.code === OTHER_ACCOUNT;
+
+export interface EnqueueOptions {
+  /**
+   * The account the change is for (the one signed in when it was made): stored in that account's
+   * queue only, and refused if another one is signed in by then (Codex rev4 of #703 #2).
+   */
+  owner?: string | null;
+  /**
+   * An invite answer on its way now (kept before it goes, rev4 #6): it replaces only an earlier
+   * copy of itself (same request), not the answers kept before it, which go first if it is lost.
+   */
+  keepOthers?: boolean;
+}
+
+/** One invite answer per event (by row, for one kept before the event was known). */
+const rsvpQueueKey = (p: any): string => (p?.eventId ? `e:${p.eventId}` : `m:${p?.membershipId}`);
 
 export const enqueueMutation = async (
   type: OfflineMutation['type'],
   payload: any,
-  tempId?: string
+  tempId?: string,
+  opts: EnqueueOptions = {},
 ): Promise<string> => {
   const id = tempId || `offline_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   const newMutation: OfflineMutation = {
@@ -301,13 +378,25 @@ export const enqueueMutation = async (
 
   const userId = await resolveUser();
   await withQueueLock(async () => {
+    // Another account signed in while it was being made: not put in that account's queue (rev4 #2).
+    if (opts.owner !== undefined && ((opts.owner ?? null) !== userId || currentUserId !== userId)) {
+      throw Object.assign(new Error(OTHER_ACCOUNT), { code: OTHER_ACCOUNT });
+    }
     const key = getOfflineQueueKey(userId);
-    let current = (await readQueue(key)) || [];
-    // A second answer to the same invite replaces the first: only the
-    // latest is sent (C-14).
-    // An answer from the inbox has no membership row yet (found when sent): it is the event's.
-    const rsvpKey = (p: any) => (p?.membershipId ? `m:${p.membershipId}` : `e:${p?.eventId}`);
-    if (type === 'rsvp') current = current.filter((m) => !(m.type === 'rsvp' && rsvpKey(m.payload) === rsvpKey(payload)));
+    let current = await readQueueToChange(key);
+    if (type === 'rsvp') {
+      // A second answer to the same invite replaces the first: only the
+      // latest is sent (C-14). By event (the queue is the account's), from Event Detail and the
+      // inbox alike (M5: Event Detail's was kept by row, the inbox's by event, and both went out).
+      const rsvpKey = rsvpQueueKey;
+      const same = current.filter((m) => m.type === 'rsvp' && rsvpKey(m.payload) === rsvpKey(payload));
+      // The answer the server had before the first of them, not the one shown since (rev4 #5): what
+      // shows again if this one is never written.
+      if (same.length > 0) newMutation.payload = { ...newMutation.payload, previousStatus: same[0].payload?.previousStatus };
+      const replaced = (m: OfflineMutation) =>
+        m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
+      current = current.filter((m) => !replaced(m));
+    }
     current.push(newMutation);
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
@@ -317,12 +406,143 @@ export const enqueueMutation = async (
   return id;
 };
 
+/**
+ * The kept copy of an invite answer taken out (its reply came: it is not sent again). By request
+ * id. Best effort.
+ */
+export const removeAnswerRequest = async (requestId: string, owner?: string | null): Promise<void> => {
+  if (!requestId) return;
+  try {
+    const userId = owner !== undefined ? owner : await resolveUser();
+    await withQueueLock(async () => {
+      const key = getOfflineQueueKey(userId);
+      const current = await readQueue(key);
+      if (current === null || !current.some((m) => m.type === 'rsvp' && m.payload?.requestId === requestId)) return;
+      answersLeft++;
+      await setOfflineItem(key, current.filter((m) => !(m.type === 'rsvp' && m.payload?.requestId === requestId)));
+    });
+    notifySubscribers();
+  } catch (err) {
+    console.warn('[SyncQueue] could not clear the answer kept as', requestId, err);
+  }
+};
+
+// Invite answers this app is sending right now (by request id): a sync pass leaves their kept copy
+// alone meanwhile (the reply decides whether it is sent again).
+const answersSending = new Set<string>();
+export const markAnswerSending = (requestId: string, on: boolean): void => {
+  if (on) answersSending.add(requestId);
+  else if (answersSending.delete(requestId)) void notifySubscribers();
+};
+export const isAnswerSending = (requestId: string | undefined): boolean => !!requestId && answersSending.has(requestId);
+
+// ---------------------------------------------------------------------------
+// This phone's own answer requests, by event (265, Codex rev2 of #703 #8): an answer kept here
+// is written over a change made since the phone read the row only if that change was one of
+// these (an online answer whose reply came late or never), never over someone else's.
+const OWN_ANSWERS_PREFIX = 'bw:rsvp_own:';
+const OWN_ANSWERS_KEEP = 8;
+type OwnAnswers = Record<string, string[]>;
+
+// The store's read-modify-writes one at a time: two answers begun together both stay.
+let ownLock: Promise<unknown> = Promise.resolve();
+const withOwnLock = <T>(fn: () => Promise<T>): Promise<T> => {
+  const run = ownLock.then(fn, fn);
+  ownLock = run.catch(() => {});
+  return run;
+};
+const ownKey = async (owner?: string | null) => `${OWN_ANSWERS_PREFIX}${(owner !== undefined ? owner : await resolveUser()) ?? 'anon'}`;
+
+/** This phone's answer requests for the event so far (best effort: [] when unreadable). `owner`: whose. */
+export const ownAnswerRequests = async (eventId: string, owner?: string | null): Promise<string[]> => {
+  if (!eventId) return [];
+  try {
+    const key = await ownKey(owner);
+    return await withOwnLock(async () => {
+      const all = await getOfflineItem<OwnAnswers>(key);
+      return Array.isArray(all?.[eventId]) ? [...all![eventId]] : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
+const changeOwn = async (eventId: string, requestId: string, owner: string | null | undefined, keep: boolean): Promise<void> => {
+  if (!eventId || !requestId) return;
+  try {
+    const key = await ownKey(owner);
+    await withOwnLock(async () => {
+      const all = (await getOfflineItemOrThrow<OwnAnswers>(key)) || {};
+      const list = (all[eventId] || []).filter((x) => x !== requestId);
+      if (keep) all[eventId] = [...list, requestId].slice(-OWN_ANSWERS_KEEP);
+      else if (list.length > 0) all[eventId] = list;
+      else delete all[eventId];
+      await setOfflineItem(key, all);
+    });
+  } catch (err) {
+    console.warn('[SyncQueue] could not keep the answer request', err);
+  }
+};
+
+/**
+ * An answer's place among this phone's answers for the event, taken when it is begun, in the order
+ * they are begun (Codex rev5 of #703 #2): `pick` chooses its request id under the same lock, so two
+ * answers begun together never each take the other for the newer one. The id goes last; `before`:
+ * the ones begun before it. Unreadable: `before` is [] and nothing is kept (best effort).
+ */
+export const reserveOwnAnswerRequest = (
+  eventId: string, owner: string | null, pick: () => string | Promise<string>, status?: string,
+): Promise<{ requestId: string; before: string[] }> => {
+  const key = `${OWN_ANSWERS_PREFIX}${owner ?? 'anon'}`;
+  return withOwnLock(async () => {
+    // Unreadable: tried once more, then nothing is sent or kept (an empty history would take an
+    // earlier answer for a newer one: Codex rev6 of #703 #5).
+    const all = (await getOfflineItemOrThrow<OwnAnswers>(key).catch(() => getOfflineItemOrThrow<OwnAnswers>(key))) || {};
+    const requestId = await pick();
+    if (status) answerStatuses.set(requestId, status);
+    if (!eventId) return { requestId, before: [] };
+    const before = (all[eventId] || []).filter((x) => x !== requestId);
+    all[eventId] = [...before, requestId].slice(-OWN_ANSWERS_KEEP);
+    if (!(await setOfflineItem(key, all))) console.warn('[SyncQueue] could not keep the answer request');
+    return { requestId, before };
+  });
+};
+
+// The answer each request begun in this app carries: a later one that is the same answer does not
+// take over an earlier one's notice (it is 'unchanged' then: told by neither, rev5 of #703 #8).
+const answerStatuses = new Map<string, string>();
+
+/**
+ * Has this phone begun another answer for the event since `own` was taken, one not known to be
+ * `status` too (Codex rev5 of #703 #8)? That one is what the admins hear and the screen shows.
+ */
+export const newerOtherAnswer = async (
+  eventId: string, own: string[], requestId: string, status: string, owner?: string | null,
+): Promise<boolean> =>
+  (await ownAnswerRequests(eventId, owner)).some((id) => id !== requestId && !own.includes(id) && answerStatuses.get(id) !== status);
+
+/**
+ * Kept when the answer is begun, before anything is read or sent (Codex rev4 of #703 #1): an answer
+ * given after it, while it is still on its way, counts it as earlier; from then on it may have
+ * changed the row.
+ */
+export const rememberOwnAnswerRequest = (eventId: string, requestId: string, owner?: string | null): Promise<void> =>
+  changeOwn(eventId, requestId, owner, true);
+
+/**
+ * Taken out once it is known it wrote nothing (refused, never sent, not stored: rev4 #4): an older
+ * answer is not taken as overtaken by it.
+ */
+export const forgetOwnAnswerRequest = (eventId: string, requestId: string, owner?: string | null): Promise<void> =>
+  changeOwn(eventId, requestId, owner, false);
+
 export const removeMutation = async (id: string): Promise<void> => {
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
     const current = await readQueue(key);
     if (current === null) return;
+    if (current.some((m) => m.id === id && m.type === 'rsvp')) answersLeft++;
     if (!(await setOfflineItem(key, current.filter((m) => m.id !== id)))) console.warn('[SyncQueue] could not store the queue without', id);
   });
   notifySubscribers();
@@ -395,8 +615,8 @@ interface ExtrasLeft {
 }
 
 type ExecOutcome =
-  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft };
+  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -432,7 +652,53 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (mutation.type === 'rsvp') {
-    const { membershipId, status, eventId, date, startTime } = (mutation.payload || {}) as QueuedRsvp;
+    const p = (mutation.payload || {}) as QueuedRsvp;
+    const { membershipId, status, eventId, date, startTime } = p;
+    const code = (c: string) => Object.assign(new Error(c), { code: c });
+    // 265: checked and written by the server in one step (H12), on the row answered, and only over
+    // the row as this phone read it, or over this phone's own later changes (M5, Codex rev2 #4 #7 #8).
+    // Kept by a build from before 12-17 (no request id, nothing read kept): it can't be checked
+    // against a newer answer or another invitation, so it isn't sent; the member answers again
+    // (Codex rev3 of #703 #6).
+    if (!p.requestId || p.seenAt === undefined || startTime === undefined) {
+      return { ok: false, error: code('BW_RSVP_SUPERSEDED'), refused: true };
+    }
+    if (eventId) {
+      await rememberOwnAnswerRequest(eventId, p.requestId, owner);
+      const r = await eventsService.answerOwnInvite(eventId, status, {
+        day: date ?? null, start: startTime, requestId: p.requestId, memberId: membershipId || undefined,
+        invitedAt: p.invitedAt, seenAt: p.seenAt, own: p.own, user: owner ?? undefined, series: p.series,
+      });
+      if (!r.missing) {
+        if (r.error) return { ok: false, error: r.error, refused: !isTransientSyncError(r.error) };
+        const result = r.data?.result;
+        // Another account signed in on this phone meanwhile (rev3 #10): nothing was written; it
+        // stays in its owner's queue for when they are back (read as "not authenticated").
+        if (result === 'other_user') return { ok: false, error: Object.assign(new Error('BW_RSVP_OTHER_USER: not authenticated as the answer\'s account'), { code: 'BW_RSVP_OTHER_USER' }) };
+        // The member's row as the server has it now, whatever the reply (rev4 #4 #5).
+        const rowStatus = r.data?.member?.status;
+        const row = rowStatus ? { eventId, status: String(rowStatus) } : undefined;
+        // Written nothing: not this phone's any more, an older answer isn't overtaken by it (rev4 #4).
+        if (result !== 'saved' && result !== 'unchanged') await forgetOwnAnswerRequest(eventId, p.requestId, owner);
+        // Begun on this phone after this one: that answer is the one the admins hear (rev3 #4, rev5 #8).
+        const newerHere = async () =>
+          (await ownAnswerRequests(eventId, owner)).some((id) => id !== p.requestId && !(p.own || []).includes(id));
+        const newerOther = () => newerOtherAnswer(eventId, p.own || [], p.requestId!, status, owner);
+        // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
+        if (result === 'saved') return (await newerOther()) ? { ok: true, quiet: true, row } : { ok: true, previous: r.data?.previous ?? null, row };
+        // Already the answer: nothing to tell.
+        if (result === 'unchanged') return { ok: true, quiet: true, row };
+        if (result === 'moved') return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true, row };
+        // A newer answer given on this phone after this one stands (rev3 #4): nothing to say.
+        if (result === 'stale' && (await newerHere())) {
+          return { ok: true, quiet: true, row };
+        }
+        // Someone answered since, or this is another invitation now (rev2 #5 #7): not sent, said so.
+        if (result === 'stale' || result === 'replaced') return { ok: false, error: code('BW_RSVP_SUPERSEDED'), refused: true, row };
+        return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true, row };
+      }
+    }
+    // Before 265 is on the server: the check, then the write, as before.
     // The answer was for a day and a time: if the admin has moved the event since, it is not sent
     // (it would confirm the new date without the member: Codex audit 12-17). They are asked again.
     if (eventId && date) {
@@ -440,8 +706,10 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (when.error) return { ok: false, error: when.error, refused: !isTransientSyncError(when.error) };
       if (!when.data) return { ok: false, error: new Error('BW_RSVP_REFUSED'), refused: true };
       const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
-      const moved = when.data.date !== date || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
-      if (moved) return { ok: false, error: Object.assign(new Error('BW_RSVP_DATE_MOVED'), { code: 'BW_RSVP_DATE_MOVED' }), refused: true };
+      // The day answered for must still be one of its dates (M4: a repeating rehearsal's, the first included).
+      const gone = !occursOn({ date: when.data.date, is_recurring: when.data.isRecurring, recurrence_rule: when.data.recurrenceRule }, date);
+      const moved = gone || (startTime !== undefined && hhmm(when.data.startTime) !== hhmm(startTime));
+      if (moved) return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true };
     }
     // An answer given offline from the inbox: its row is found now (Codex audit 12-17, 04 #8).
     let rowId = membershipId;
@@ -554,6 +822,13 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
+      // Who was taken off leaves first: a new date asks the lineup again (258), not them (final
+      // audit #14). Not done now: the lineup step below does it, as before.
+      if (extras?.lineup) {
+        await takeOutRemoved(target.id, extras.lineup.map((r) => r.user_id), extras.lineupBase).catch((err) => {
+          console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
+        });
+      }
       const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
       if (error) return { ok: false, error };
     }
@@ -672,6 +947,7 @@ export const processSyncQueue = async (
   try {
     const userId = await resolveUser();
     if (!userId) return result;
+    result.owner = userId;
     const key = getOfflineQueueKey(userId);
     const snapshot = (await getPendingMutations()) || [];
     if (snapshot.length === 0) return result;
@@ -734,6 +1010,25 @@ export const processSyncQueue = async (
       // (or this one signed out): nothing more is sent, it would go out under
       // the new session. What is left stays in `userId`'s queue (`key`).
       if (currentUserId !== userId) break;
+      if (mutation.type === 'rsvp') {
+        // An answer this app is sending right now: its reply decides (rev4 #6). One taken out since
+        // the pass began (its reply came, a newer answer replaced it, another tab sent it): not
+        // sent again.
+        if (isAnswerSending(mutation.payload?.requestId)) continue;
+        const stillThere = await readQueue(key);
+        // Unread, it can't be told whether a later answer replaced it: it waits (rev6 #10).
+        if (!stillThere || !stillThere.some((m) => m.id === mutation.id)) continue;
+        // A later answer of the account to the same invite waits too (one sent at once, kept until
+        // its reply, after a restart): only the latest is sent (Codex rev5 of #703 #7). It carries
+        // the answer before the first of them (enqueue), and this one among the ones it is
+        // written over.
+        const at = stillThere.findIndex((m) => m.id === mutation.id);
+        if (stillThere.slice(at + 1).some((m) => m.type === 'rsvp' && rsvpQueueKey(m.payload) === rsvpQueueKey(mutation.payload))) {
+          processed.add(mutation.id);
+          updated.delete(mutation.id);
+          continue;
+        }
+      }
       let outcome: ExecOutcome;
       try {
         outcome = await executeMutation(mutation, userId);
@@ -742,11 +1037,15 @@ export const processSyncQueue = async (
         outcome = { ok: false, error: err };
       }
 
+      if (mutation.type === 'rsvp' && outcome.row) result.rsvpRows.push(outcome.row);
       if (outcome.ok) {
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        if (mutation.type === 'rsvp') result.rsvpsSent.push(mutation.payload as QueuedRsvp);
+        if (mutation.type === 'rsvp' && !outcome.quiet) {
+          const sent = mutation.payload as QueuedRsvp;
+          result.rsvpsSent.push(outcome.previous !== undefined ? { ...sent, previousStatus: outcome.previous ?? undefined } : sent);
+        }
         if (mutation.type === 'create_event' && outcome.realId) {
           tempIdsOf(mutation).forEach((t) => tempIdMap.set(t, outcome.realId as string));
         }
@@ -811,8 +1110,11 @@ export const processSyncQueue = async (
     // Reconcile against what is stored *now*, so mutations enqueued during the
     // sync survive and a queue cleared during the sync (logout) is not revived.
     noteRemoved(processed);
+    if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
       const stored = await readQueue(key);
+      // Not read (or cleared by a sign-out meanwhile): the applied answers are told now; replayed
+      // later, an answer's notice is there already (265's index, Codex rev4 of #703 #7).
       if (stored === null) return;
       // Mutations still queued for an event whose create synced point at its
       // real id now: the temp -> real map lives in memory only, and after a
@@ -823,8 +1125,13 @@ export const processSyncQueue = async (
         if (processed.has(m.id)) return [];
         return [withRealEventId(updated.get(m.id) ?? m)];
       });
-      // Not stored: the applied ones replay next time (their client ids keep that harmless).
-      if (!(await setOfflineItem(key, next))) console.warn('[SyncQueue] could not store the queue after the sync');
+      // Not stored: the applied ones replay next time (their client ids keep that harmless). An
+      // answer sent replays as its first reply (265's request id): the admins are told then, once
+      // (Codex rev3 of #703 #9), not now as well.
+      if (!(await setOfflineItem(key, next))) {
+        console.warn('[SyncQueue] could not store the queue after the sync');
+        result.rsvpsSent = [];
+      }
     });
     notifySubscribers();
 

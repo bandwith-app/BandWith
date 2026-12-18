@@ -78,6 +78,29 @@ export const lineupDiff = (
 };
 
 /**
+ * Who was taken off the lineup leaves before the event's new date or time is saved (final audit
+ * #14): a new date asks the lineup again (258's trigger), and someone removed in the same edit got
+ * a new invitation, then the removal notice. Only who is no longer `wanted` (with `base`, only who
+ * was taken off that list: lineupDiff). Returns the lineup as it was and who left. Throws when it
+ * can't be read or changed: the lineup step after the update tries again, as before.
+ */
+export const takeOutRemoved = async (
+  eventId: string,
+  wanted: readonly string[],
+  base?: readonly string[] | null,
+): Promise<{ before: { user_id: string; status?: string | null }[]; removed: string[] }> => {
+  const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
+  if (error) throw error;
+  const before = (data || []) as { user_id: string; status?: string | null }[];
+  const { removed } = lineupDiff(before, wanted.map((user_id) => ({ user_id }) as LineupRow), base);
+  if (removed.length > 0) {
+    const { error: delErr } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
+    if (delErr) throw delErr;
+  }
+  return { before, removed };
+};
+
+/**
  * replayEventExtras' answer when a refused setlist found no room in the
  * refused list (full, or no account to file it under): it is not dropped.
  * The queue keeps it (only the setlist) and tries again later.

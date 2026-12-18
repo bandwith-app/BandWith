@@ -89,3 +89,22 @@ describe('freeTotals', () => {
     expect(freeTotals(days, [3, 1], 3, null)).toEqual([{ free: 3, total: 3 }, { free: 1, total: 3 }]);
   });
 });
+
+// Final audit #15: a two-person band, one confirmed and one declined on a gig: the declined one is
+// free that day (the grid counted the whole lineup, and freeTotals' min took the server's 1 to 0).
+describe('bookedUserIds', () => {
+  it('a member who declined is not booked by the date', async () => {
+    const { bookedUserIds } = await import('@/lib/whoIsFree');
+    const lineup = [{ userId: 'a', status: 'confirmed' }, { userId: 'b', status: 'declined' }, { userId: 'c', status: 'pending' }];
+    expect(bookedUserIds(lineup)).toEqual(['a', 'c']);
+    const g = whoIsFreeGrid({
+      bandId: 'b1',
+      memberIds: ['a', 'b'],
+      days: ['2026-12-19'],
+      busy: [],
+      events: [{ band_id: 'b1', date: '2026-12-19', status: 'CONFIRMED', memberUserIds: bookedUserIds(lineup.slice(0, 2)) }],
+    });
+    expect(g.free).toEqual([1]);
+    expect(freeTotals(['2026-12-19'], g.free, 2, new Map([['2026-12-19', { free: 1, total: 2 }]]))).toEqual([{ free: 1, total: 2 }]);
+  });
+});
