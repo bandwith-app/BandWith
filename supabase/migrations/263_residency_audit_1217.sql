@@ -72,6 +72,7 @@
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
 -- Round 9:
+--   · edit all requires the defaults' key; the page offers it only from the admin's snapshot;
 --   · edit all's key covers the changes asked for (amounts, people); the sheet confirms what it counted;
 --   · an extension checks the confirmed first night on the dates it adds (bw_extend_gig_series);
 --   · same date, start, venue and title: the end time names the night, and is in end early's plan;
@@ -407,7 +408,9 @@ BEGIN
   -- 263 (rev 7, 8): the defaults the editor was opened with (its key from
   -- bw_gig_series_defaults at load): another admin's save since then
   -- refuses both the count and the change.
-  IF c ? 'defaults_key' AND (c ->> 'defaults_key') IS DISTINCT FROM md5(coalesce(v_defaults, '')) THEN
+  -- rev 9: required (a form filled without the admin's snapshot, e.g. a member's
+  -- view just promoted, would save others' fees as $0).
+  IF NOT (c ? 'defaults_key') OR (c ->> 'defaults_key') IS DISTINCT FROM md5(coalesce(v_defaults, '')) THEN
     RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
   END IF;
   IF p_apply THEN

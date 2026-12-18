@@ -89,7 +89,7 @@ FROM (VALUES
   -- 263 re-creates 250's residency RPCs and notice helper (250 → 263, hard): settled and past
   -- nights, the band's own nights, former members, and the whole-series answer through 263's body.
   ('bw_series_notify', '263', '250', 'IF v_args ? ''removed_list'' THEN'),
-  ('bw_update_gig_series', '263', '250', 'v_asked := ''T'' || CASE WHEN v_time THEN coalesce(v_start::text, '''') || ''-'' || coalesce(v_end::text, '''') ELSE '''' END'),
+  ('bw_update_gig_series', '263', '250', 'IF NOT (c ? ''defaults_key'') OR (c ->> ''defaults_key'') IS DISTINCT FROM md5(coalesce(v_defaults, '''')) THEN'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('bw_end_gig_series', '263', '250', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).

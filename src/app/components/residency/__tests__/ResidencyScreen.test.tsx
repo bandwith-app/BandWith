@@ -331,6 +331,30 @@ describe('ResidencyScreen', () => {
     expect(sent.lineup.find((l) => l.user_id === 'u-leo')?.fee).toBe(225);
   });
 
+  // Round 9: a just-promoted admin still showing a member's view (no
+  // defaults' key) can't open the editor: its fees would be blank.
+  it('edit all waits for the admin view with its defaults key', async () => {
+    svc.loadResidency.mockResolvedValue({ data: { ...adminData(), defaults_key: null }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    await screen.findByText('End early');
+    expect(screen.queryByText('Edit all upcoming nights')).toBeNull();
+  });
+
+  // Round 9: a member's load that arrives after the admin's (the role changed
+  // meanwhile) is dropped, never shown over it.
+  it("a load started before the role changed is dropped when it arrives late", async () => {
+    let memberAnswer: (v: unknown) => void = () => {};
+    svc.loadResidency.mockImplementation((_id: string, opts: { admin: boolean }) =>
+      opts.admin ? Promise.resolve({ data: adminData(), error: null }) : new Promise((res) => { memberAnswer = res; }),
+    );
+    const { rerender } = render(<ResidencyScreen seriesId="s1" isAdmin={false} currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    rerender(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    await screen.findByText('Edit all upcoming nights');
+    memberAnswer({ data: { ...adminData(), defaults_key: null }, error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText('Edit all upcoming nights')).toBeTruthy();
+  });
+
   // Round 8: the page reloads under an open editor (a newer key arrives with
   // newer fees): the form still sends the key it was opened with.
   it('editing all sends the defaults key the sheet was opened with, not a newer one', async () => {

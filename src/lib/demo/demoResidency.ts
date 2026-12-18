@@ -153,7 +153,8 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
       const c = (args.p_changes || {}) as Row;
       // 263 (round 6): the defaults the editor was opened with, or nothing.
-      if (typeof c.defaults_key === 'string' && c.defaults_key !== defaultsOf(ctx, s)) return refuse('residency_plan_changed', '40001');
+      // Round 9: required, as 263 rev 9 (a form without the admin's snapshot would blank others' fees).
+      if (typeof c.defaults_key !== 'string' || c.defaults_key !== defaultsOf(ctx, s)) return refuse('residency_plan_changed', '40001');
       const today = String(args.p_today || bandDay(ctx, s));
       // 263 (round 4): the plan the count showed, or nothing.
       if (args.p_apply && typeof c.plan_key === 'string') {

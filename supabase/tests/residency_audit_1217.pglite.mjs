@@ -50,6 +50,7 @@
 //   R30 same date, start, venue and title: the end time tells them apart (label and end early's plan).
 //   R31 the extension checks the confirmed first night on the very dates it adds (no reschedule between).
 //   R32 edit all's key covers the changes asked for: other amounts or other people leaving are refused.
+//   R33 edit all without the defaults' key is refused (a member's view has none: no fees saved as $0).
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -158,7 +159,7 @@ await db.exec(M('260_gig_series_requests.sql'));
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '263 runs'); } catch (e) { ok(false, `263 runs: ${e.message}`); }
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '263 runs twice'); } catch (e) { ok(false, `263 runs twice: ${e.message}`); }
 
-const as = async (uid, sql, params) => {
+const asRaw = async (uid, sql, params) => {
   try {
     const claims = uid ? JSON.stringify({ sub: uid, role: 'authenticated' }) : JSON.stringify({ role: 'anon' });
     await db.exec(`BEGIN; SET LOCAL ROLE ${uid ? 'authenticated' : 'anon'}; SELECT set_config('request.jwt.claims', '${claims}', true);`);
@@ -169,6 +170,15 @@ const as = async (uid, sql, params) => {
     await db.exec('ROLLBACK');
     return { error: e.message, rows: [], n: 0 };
   }
+};
+// Edit all as the app sends it (263 rev 9: the defaults' key is required): with
+// a fresh key unless the test names one. asRaw sends exactly what it's given.
+const as = async (uid, sql, params) => {
+  if (/bw_update_gig_series\(/.test(sql) && params?.[1] && typeof params[1] === 'object' && !('defaults_key' in params[1])) {
+    const k = await asRaw(uid, `SELECT bw_gig_series_defaults($1) ->> 'key' AS k`, [params[0]]);
+    if (!k.error) params = [params[0], { ...params[1], defaults_key: k.rows[0]?.k }, ...params.slice(2)];
+  }
+  return asRaw(uid, sql, params);
 };
 const one = async (sql, params) => (await db.query(sql, params)).rows[0];
 const count = async (sql, params) => Number((await one(sql, params)).n);
@@ -732,6 +742,18 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const marta = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [P.series_id, MARTA]);
   ok(/residency_plan_changed/.test(r1.error ?? '') && /residency_plan_changed/.test(r2.error ?? '') && fee === 200 && marta === 1,
     `R32: a fee or a lineup other than the one counted is refused (${r1.error ?? 'saved'}, ${r2.error ?? 'saved'}, ${fee}, ${marta})`);
+}
+
+// ── R33: edit all needs the defaults' key ───────────────────────────────────
+{
+  const H = await create(everyDay('R33 residency', { start_date: day(1), end_date: day(2) }));
+  // A just-promoted admin's form filled from a member's view: no key, others' fees blank.
+  const memberView = lineup.map((l) => (l.user_id === ADA ? { ...l, fee: 350 } : { ...l, fee: null }));
+  const dry = await asRaw(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [H.series_id, { lineup: memberView }, TODAY]);
+  const ap = await asRaw(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [H.series_id, { lineup: memberView }, TODAY]);
+  const marta = Number((await one(`SELECT fee FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [H.series_id, MARTA]))?.fee);
+  ok(/residency_plan_changed/.test(dry.error ?? '') && /residency_plan_changed/.test(ap.error ?? '') && marta === 250,
+    `R33: refused at the count and at the save, Marta keeps $250 (${dry.error ?? 'counted'}, ${ap.error ?? 'saved'}, ${marta})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

@@ -21,6 +21,13 @@ const ctxFor = (role: 'admin' | 'member') => {
   };
   return { db, ctx };
 };
+// Edit all as the app sends it (263 rev 9: the defaults' key is required), unless the test names one.
+const withKey = (name: string, args: Row, ctx: DemoResidencyCtx) => {
+  const c = (args.p_changes || {}) as Row;
+  if ('defaults_key' in c) return demoResidencyRpc(name, args, ctx);
+  const d = demoResidencyRpc('bw_gig_series_defaults', { p_series_id: args.p_series_id }, ctx).data as { key: string } | null;
+  return demoResidencyRpc(name, { ...args, p_changes: { ...c, defaults_key: d?.key } }, ctx);
+};
 const SERIES = { title: 'Blue Note', venue_name: 'Blue Note', weekdays: [5, 6], start_time: '21:00', end_time: '23:30', start_date: '2026-12-19', end_date: '2027-03-28', night_fee: 1200, currency: 'USD' };
 const LINEUP = [{ user_id: 'me', role: 'Vocals', fee: 300 }, { user_id: 'marta', role: 'Keys', fee: 250 }, { user_id: 'leo', role: 'Drums', fee: 200 }];
 
@@ -40,10 +47,10 @@ describe('demo residencies (as 250)', () => {
     const { db, ctx } = ctxFor('admin');
     const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
     db.events.find((e) => e.id === ids[2])!.start_time = '22:00';
-    const dry = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { changed: number; kept: number };
+    const dry = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { changed: number; kept: number };
     expect(dry).toMatchObject({ changed: 28, kept: 1 });
     expect(db.events.filter((e) => e.start_time === '20:30')).toHaveLength(0);
-    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { start_time: '20:30' }, p_apply: true, p_today: '2026-12-15' }, ctx);
     expect(db.events.filter((e) => e.start_time === '20:30')).toHaveLength(28);
 
     const a = demoResidencyRpc('bw_answer_gig_series', { p_series_id: sid, p_cant: [ids[4]], p_today: '2026-12-15' }, ctx).data as { in: number; out: number };
@@ -86,8 +93,8 @@ describe('demo residencies (as 250)', () => {
     const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
     const key = (demoResidencyRpc('bw_gig_series_defaults', { p_series_id: sid }, ctx).data as { key: string }).key;
     expect(typeof key).toBe('string');
-    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 1500 }, p_apply: true, p_today: '2026-12-15' }, ctx);
-    const stale = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 900, defaults_key: key }, p_apply: false, p_today: '2026-12-15' }, ctx);
+    withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 1500 }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    const stale = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 900, defaults_key: key }, p_apply: false, p_today: '2026-12-15' }, ctx);
     expect(stale.error?.message).toBe('residency_plan_changed');
     const [a, b] = [db.events.find((e) => e.id === ids[27])!, db.events.find((e) => e.id === ids[28])!];
     b.event_date = a.event_date;
@@ -144,10 +151,10 @@ describe('demo residencies (as 250)', () => {
     venuePaid.payment_status = 'paid';
     db.event_members.find((m) => m.event_id === leoPaid.id && m.user_id === 'leo')!.paid_at = '2026-12-01T00:00:00Z';
     const changes = { night_fee: 850, lineup: LINEUP.filter((l) => l.user_id !== 'leo') };
-    const pre = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: false, p_today: '2026-12-15' }, ctx).data as { nights: number; changed: number; kept: number };
+    const pre = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: false, p_today: '2026-12-15' }, ctx).data as { nights: number; changed: number; kept: number };
     // Each upcoming night changes in part (fee or lineup) and keeps the paid part.
     expect(pre).toMatchObject({ nights: 2, changed: 2, kept: 2 });
-    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: true, p_today: '2026-12-15' }, ctx);
+    withKey('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: true, p_today: '2026-12-15' }, ctx);
     expect(played.fee).toBe(1200);
     expect(db.event_members.some((m) => m.event_id === played.id && m.user_id === 'leo')).toBe(true);
     expect(venuePaid.fee).toBe(1200);
@@ -156,12 +163,21 @@ describe('demo residencies (as 250)', () => {
     expect(db.event_members.some((m) => m.event_id === leoPaid.id && m.user_id === 'leo')).toBe(true);
   });
 
-  it("edit all's key covers the changes asked for", () => {
+  it('edit all without the defaults key is refused (as 263 rev 9)', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };
+    const blank = LINEUP.map((l) => (l.user_id === 'me' ? { ...l, fee: 350 } : { ...l, fee: null }));
+    const r = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: blank }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    expect(r.error?.message).toBe('residency_plan_changed');
+    expect(db.gig_series_members.find((m) => m.series_id === sid && m.user_id === 'marta')!.fee).toBe(250);
+  });
+
+    it("edit all's key covers the changes asked for", () => {
     const { db, ctx } = ctxFor('admin');
     const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };
     const leoAt = (fee: number) => LINEUP.map((l) => (l.user_id === 'leo' ? { ...l, fee } : l));
-    const k = (demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(225) }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { plan_key: string }).plan_key;
-    const r = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(2), plan_key: k }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    const k = (withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(225) }, p_apply: false, p_today: '2026-12-15' }, ctx).data as { plan_key: string }).plan_key;
+    const r = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { lineup: leoAt(2), plan_key: k }, p_apply: true, p_today: '2026-12-15' }, ctx);
     expect(r.error?.message).toBe('residency_plan_changed');
     expect(db.gig_series_members.find((m) => m.series_id === sid && m.user_id === 'leo')!.fee).toBe(200);
   });
@@ -174,9 +190,9 @@ describe('demo residencies (as 250)', () => {
     const leo = db.event_members.find((m) => m.event_id === a && m.user_id === 'leo')!;
     leo.paid_at = '2026-12-01T00:00:00Z';
     const changes = { night_fee: 900, lineup: LINEUP.filter((l) => l.user_id !== 'leo').map((l) => (l.user_id === 'marta' ? { ...l, fee: 300 } : l)) };
-    const pv = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: false, p_today: '2026-12-15' }, ctx).data as { plan_key: string };
+    const pv = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: false, p_today: '2026-12-15' }, ctx).data as { plan_key: string };
     leo.paid_at = null;
-    const r = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { ...changes, plan_key: pv.plan_key }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    const r = withKey('bw_update_gig_series', { p_series_id: sid, p_changes: { ...changes, plan_key: pv.plan_key }, p_apply: true, p_today: '2026-12-15' }, ctx);
     expect(r.error?.message).toBe('residency_plan_changed');
     expect(db.event_members.some((m) => m.event_id === a && m.user_id === 'leo')).toBe(true);
   });

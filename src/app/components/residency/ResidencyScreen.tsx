@@ -5,7 +5,7 @@
  * and for admins the money per month (mark a night or a whole month paid).
  * Members see their own nights, their own fee and the logistics only.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Repeat } from '@/app/components/icons';
 import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -78,8 +78,13 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
     return true;
   });
 
+  // Codex round 9 (#701): only the latest load lands (a member's view started
+  // before a promotion never replaces the admin's).
+  const loadSeq = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++loadSeq.current;
     const r = await loadResidency(seriesId, { admin: isAdmin, userId: currentUserId });
+    if (mine !== loadSeq.current) return;
     if (r.error || !r.data) setLoadError(residencyErrorText(r.error?.message));
     else {
       setLoadError(null);
@@ -151,9 +156,12 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
 
       {isAdmin && s.status !== 'ended' && (
         <div className="flex flex-wrap gap-2">
-          <Selector size="md" selected={false} onClick={() => setSheet('edit')}>
-            {t('Edit all upcoming nights')}
-          </Selector>
+          {/* Codex round 9 (#701): only from the admin view with its defaults' key (a member's view has others' fees blank). */}
+          {data.defaults_key && (
+            <Selector size="md" selected={false} onClick={() => setSheet('edit')}>
+              {t('Edit all upcoming nights')}
+            </Selector>
+          )}
           <Selector size="md" selected={false} onClick={() => setSheet('extend')}>
             {t('Extend')}
           </Selector>
