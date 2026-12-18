@@ -74,34 +74,10 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
  */
 export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: string, nextCount = 3): SeriesEntry<T>[] {
   const out: SeriesEntry<T>[] = [];
-  // One-offs moved out of a series, by the series' id.
-  const movedBySeries = new Map<string, T[]>();
-  for (const ev of events) {
-    if (ev.parentEventId) {
-      const list = movedBySeries.get(ev.parentEventId) || [];
-      list.push(ev);
-      movedBySeries.set(ev.parentEventId, list);
-    }
-  }
-  // Which deleted date each moved one-off came from. The row keeps no
-  // original date (final audit 12-18 #20), so only what is certain: when
-  // every deleted date was moved, none shows as cancelled, and a single move
-  // names its date. With a cancelled date among them, which one moved can't
-  // be told: no "instead of", and every deleted date shows as off.
-  const movedFrom = new Map<T, string>();
-  const pairedSkips = new Map<string, Set<string>>();
-  for (const ev of events) {
-    if (!isSeries(ev) || !ev.eventId) continue;
-    const skips = [...skippedDates(ev.recurrence_rule)];
-    const children = (movedBySeries.get(ev.eventId) || []).filter((child) => !!dayOf(child.date));
-    const used = new Set<string>();
-    if (children.length && children.length === skips.length) {
-      for (const s of skips) used.add(s);
-      if (children.length === 1) movedFrom.set(children[0], skips[0]);
-    }
-    pairedSkips.set(ev.eventId, used);
-  }
-
+  // Which deleted date a moved one-off came from is not stored (final audit
+  // 12-18 #20), and equal counts prove nothing: a restore after a move and a
+  // cancel leaves one moved row and one cancelled date (re-audit #6). So no
+  // "instead of", and every deleted date shows as off.
   for (const ev of events) {
     const day = dayOf(ev.date);
     if (isSeries(ev)) {
@@ -114,16 +90,15 @@ export function collapseSeries<T extends SeriesSource>(events: T[], todayYmd: st
           seriesNext: next,
         });
       }
-      const used = (ev.eventId && pairedSkips.get(ev.eventId)) || new Set<string>();
       for (const s of skippedDates(ev.recurrence_rule)) {
-        if (s < todayYmd || used.has(s)) continue;
+        if (s < todayYmd) continue;
         out.push({ ...ev, id: `${ev.id}-cancelled-${s}` as T['id'], date: s, seriesException: { kind: 'cancelled' } });
       }
       continue;
     }
     if (day && day < todayYmd) continue;
     if (ev.parentEventId) {
-      out.push({ ...ev, seriesException: { kind: 'moved', fromDate: movedFrom.get(ev) } });
+      out.push({ ...ev, seriesException: { kind: 'moved' } });
       continue;
     }
     out.push(ev);

@@ -71,17 +71,21 @@ describe('collapseSeries', () => {
     expect(byKind('cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
   });
 
-  it('every deleted date moved: none shows as cancelled; one move names its date', () => {
-    const series = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04'] } });
+  // Final re-audit 12-18 #6: Jan 4 moved to Jan 14, Jan 11 cancelled, then
+  // Jan 4 restored. One moved row and one deleted date (Jan 11), but Jan 14
+  // never replaced Jan 11: equal counts prove nothing. With no stored
+  // original date, every deleted date shows as off and no "instead of".
+  it('restored after a move: equal counts never hide a cancellation or name a date', () => {
+    const series = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-11'] } });
     const moved: SeriesSource = { id: 9, eventId: 'one-off', date: '2027-01-14', parentEventId: 'series-1' };
     const out = collapseSeries([series, moved], '2026-12-16');
-    expect(out.filter((e) => e.seriesException?.kind === 'cancelled')).toEqual([]);
-    expect(out.find((e) => e.seriesException?.kind === 'moved')?.seriesException).toEqual({ kind: 'moved', fromDate: '2027-01-04' });
-    // Two moves: neither is guessed, neither date shows as cancelled.
+    expect(out.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-11']);
+    expect(out.find((e) => e.seriesException?.kind === 'moved')?.seriesException).toEqual({ kind: 'moved', fromDate: undefined });
+    // Two moved rows, two deleted dates: the same, nothing guessed.
     const two = weekly({ date: '2027-01-04', recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: ['2027-01-04', '2027-01-11'] } });
     const back: SeriesSource = { id: 10, eventId: 'one-off-2', date: '2027-01-05', parentEventId: 'series-1' };
     const out2 = collapseSeries([two, moved, back], '2026-12-16');
-    expect(out2.filter((e) => e.seriesException?.kind === 'cancelled')).toEqual([]);
+    expect(out2.filter((e) => e.seriesException?.kind === 'cancelled').map((e) => e.date)).toEqual(['2027-01-04', '2027-01-11']);
     expect(out2.filter((e) => e.seriesException?.kind === 'moved').map((e) => (e.seriesException as { fromDate?: string }).fromDate)).toEqual([undefined, undefined]);
   });
 

@@ -237,7 +237,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const replyingToRef = useRef<Message | null>(replyingTo);
   replyingToRef.current = replyingTo;
   // A message whose send failed went back into the composer: its client id.
-  const returnedRef = useRef<{ chatId: string; content: string; replyToId?: string; clientId: string } | null>(null);
+  // replyGone: the app took its quote away (deleted for everyone): sending
+  // the same text again is the same message (final re-audit 12-18 #9).
+  const returnedRef = useRef<{ chatId: string; content: string; replyToId?: string; clientId: string; replyGone?: boolean } | null>(null);
 
   useEffect(() => {
     if (chat.name && chat.name !== 'New Chat') {
@@ -311,9 +313,39 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
   const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
+  /** The quoted message was deleted for everyone: its own row or a quote of it says so. */
+  const replyGone = (id: string, list: Message[] = messagesRef.current) =>
+    list.some((m) => (m.id === id && m.deleted) || (m.reply_to_id === id && !!m.reply_to?.deleted));
   /** The message a reply quotes, unless it was deleted meanwhile (final audit 12-18 #18). */
   const replyStillThere = (reply?: Message | null): Message | null =>
-    reply && !reply.deleted && !messagesRef.current.some((m) => m.id === reply.id && m.deleted) ? reply : null;
+    reply && !reply.deleted && !replyGone(reply.id) ? reply : null;
+  /** A message back in the composer: its client id, and whether its quote is gone. */
+  const returnTo = (chatId: string, pending: Message) => {
+    const restored = replyStillThere(pending.reply_to);
+    setReplyingTo(restored);
+    returnedRef.current = {
+      chatId,
+      content: pending.content,
+      replyToId: pending.reply_to_id,
+      clientId: pending.client_id ?? newClientId(),
+      replyGone: !!pending.reply_to_id && !restored,
+    };
+  };
+  /** Deleted for everyone: a reply to it in the composer goes (final audit 12-18 #18, re-audit #5, #9). */
+  const dropGoneReply = (id: string) => {
+    if (replyingToRef.current?.id === id) {
+      replyingToRef.current = null;
+      setReplyingTo(null);
+    }
+    if (returnedRef.current?.replyToId === id) returnedRef.current = { ...returnedRef.current, replyGone: true };
+  };
+  // Deleted while the connection was down: the refresh brings its tombstone,
+  // and the reply in the composer goes with it (final re-audit 12-18 #5).
+  const replyingToId = replyingTo?.id;
+  useEffect(() => {
+    if (replyingToId && replyGone(replyingToId, messages)) dropGoneReply(replyingToId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers read refs only
+  }, [messages, replyingToId]);
 
   const handleEraseMessage = async () => {
     if (!eraseTarget) return;
@@ -692,10 +724,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         markErased(id);
         // Final audit 12-18 #18: a reply to it in the composer goes too (as
         // when you delete your own), so the deleted words don't come back.
-        if (replyingToRef.current?.id === id) {
-          replyingToRef.current = null;
-          setReplyingTo(null);
-        }
+        dropGoneReply(id);
       },
       onStatus: (status) => {
         sync.onStatus(status);
@@ -855,8 +884,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // The text goes back into the composer, nothing is lost.
         setMessages(prev => prev.filter(m => m.id !== pending.id));
         setNewMessage(pending.content);
-        setReplyingTo(replyStillThere(pending.reply_to));
-        returnedRef.current = { chatId: sentFrom, content: pending.content, replyToId: pending.reply_to_id, clientId: pending.client_id ?? newClientId() };
+        returnTo(sentFrom, pending);
       } else {
         setMessages(prev => markSendFailed(prev, pending.id, { reason: notSaved }));
       }
@@ -957,10 +985,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
-          setReplyingTo(replyStillThere(pending.reply_to));
           // Sent again as it is: same client id (the first insert may have
           // landed before the error), so the server keeps one copy.
-          returnedRef.current = { chatId: sentFrom, content: pending.content, replyToId: pending.reply_to_id, clientId: pending.client_id ?? newClientId() };
+          returnTo(sentFrom, pending);
           void dropChatOutbox(author, pending.client_id);
         } else {
           // A refusal, or a new draft is in the composer (never overwritten,
@@ -974,13 +1001,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         }
         }
       } else if (data) {
-        // Keep the quote on screen if the saved row came back without it.
-        const saved = data.reply_to_id && !data.reply_to?.content && pending.reply_to ? { ...data, reply_to: pending.reply_to } : data;
-        // Realtime may have brought it first (a database without client_id:
-        // nothing matched the bubble): one row, never two.
-        setMessages(prev => prev.some(m => m.id === saved.id)
-          ? prev.filter(m => m.id !== pending.id)
-          : prev.map(m => m.id === pending.id ? saved : m));
+        setMessages(prev => {
+          // Realtime may have brought it first (a database without client_id:
+          // nothing matched the bubble): one row, never two.
+          if (prev.some(m => m.id === data.id)) return prev.filter(m => m.id !== pending.id);
+          // Keep the quote on screen if the saved row came back without it:
+          // the bubble's quote as it is now, never the words as they were
+          // when it was sent (deleted meanwhile, final re-audit 12-18 #5).
+          const quote = prev.find(m => m.id === pending.id)?.reply_to ?? pending.reply_to;
+          const saved = data.reply_to_id && !data.reply_to?.content && quote ? { ...data, reply_to: quote } : data;
+          const settled = prev.map(m => m.id === pending.id ? saved : m);
+          return saved.reply_to_id && replyGone(saved.reply_to_id, prev) ? markMessageErased(settled, saved.reply_to_id) : settled;
+        });
       }
 
       if (!opts.fromQueue) inputRef.current?.focus();
@@ -1051,7 +1083,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
     const back = returnedRef.current;
     returnedRef.current = null;
-    const clientId = back && back.chatId === chat.id && back.content === messageText && back.replyToId === replyToMessage?.id
+    // The same message: same text and quote, or its quote was taken away by
+    // the app because it was deleted (final re-audit 12-18 #9).
+    const sameQuote = back && (back.replyToId === replyToMessage?.id
+      || (!replyToMessage && !!back.replyToId && (back.replyGone || replyGone(back.replyToId))));
+    const clientId = back && sameQuote && back.chatId === chat.id && back.content === messageText
       ? back.clientId
       : newClientId();
     const optimisticMessage: Message = {

@@ -107,7 +107,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
   });
 
-  it('a single move with no cancelled date names the date it came from', () => {
+  it('one move and one deleted date: no guessed "instead of", the date shows as off (re-audit #6)', () => {
     const start = daysFromNow(-21);
     const plus = (n: number) => {
       const d = new Date(`${start}T12:00:00`);
@@ -117,8 +117,10 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     const s = series({ date: start, recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [plus(28)] } });
     const moved = { ...series({ id: 12, eventId: 'one-off', date: plus(30), is_recurring: false, recurrence_rule: undefined }), parentEventId: 'series-1' } as EventData;
     renderCalendar([s, moved]);
-    expect(screen.queryAllByTestId('series-cancelled')).toHaveLength(0);
-    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO .*instead of /);
+    // A move, or a restore after a move plus a cancel: the rows can't tell.
+    expect(screen.getAllByTestId('series-cancelled')).toHaveLength(1);
+    expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
+    expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
   });
 });
 
