@@ -121,9 +121,11 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
 export const getOfflineItemOrThrow = async <T>(key: string): Promise<T | null> => {
   const fallback = readFallback<T>(key);
   if (fallback.found) return fallback.value;
-  // A database that won't open (WebKit without IndexedDB): its writes go to localStorage, read there.
-  const db = isIndexedDBAvailable() ? await getDB().catch(() => null) : null;
-  if (db) {
+  // IndexedDB that won't open now may still hold the value (a write that failed to open it went to
+  // the marked copy, read above): not read as missing (Codex rev6 of #703 #1). No IndexedDB at all:
+  // localStorage is where it is written.
+  if (isIndexedDBAvailable()) {
+    const db = await getDB();
     return await new Promise<T | null>((resolve, reject) => {
       const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
       req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);

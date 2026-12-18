@@ -132,6 +132,34 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-19', source: 'event' })));
   });
 
+  // Codex rev6 of #703 #8: the phone has the residency night on Friday, the server on Saturday: the
+  // sheet shows Saturday from then on, and the next send is for it (it no longer stays stuck).
+  it('rev6 #8: a residency night moved since: shown as the server has it, then answered for it', async () => {
+    const residency = { ...invite, data: { ...invite.data, residency: true, series_id: 's1', event_ids: ['e1', 'e2'] } } as unknown as Notification;
+    eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-20', start_time: '21:00:00', is_recurring: false }, error: null });
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText('The date changed. Check it and answer again.');
+    expect(screen.getAllByText(formatDayShort('2026-12-20')).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-20' })));
+  });
+
+  // rev6 #6: a residency invite with no time, shown as Time TBD; the night has 9 PM on the server.
+  it('rev6 #6: a residency time first known on send is shown, not answered for unseen', async () => {
+    const residency = { ...invite, data: { ...invite.data, event_time: undefined, residency: true, series_id: 's1', event_ids: ['e1'] } } as unknown as Notification;
+    const tbd = [{ ...moved[0], date: '2026-12-18', time: '', timeSet: false }];
+    eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-18', start_time: '21:00:00', is_recurring: false }, error: null });
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={residency} calendarEvents={tbd} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText('The time changed. Check it and answer again.');
+    expect(onAccept).not.toHaveBeenCalled();
+  });
+
   it('the invite\'s day from every event; a declined gig the same night is not "already booked"', () => {
     render(<EventRSVPSheet notification={invite} calendarEvents={[]} inviteEvents={[...moved, declinedThatNight]} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     expect(screen.getAllByText(formatDayShort('2026-12-19')).length).toBeGreaterThan(0);

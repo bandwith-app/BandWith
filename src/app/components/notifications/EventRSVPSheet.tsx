@@ -154,7 +154,10 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   // One version of the day and time, shown and answered for (H12): the live event before the
   // notification's copy, which keeps the date it was sent with after the gig moves.
-  const when = inviteWhen(data, matchedEvent, fetched);
+  // A residency night read on send that differs from the phone's copy: shown from then on, so the
+  // member answers for it (Codex rev6 of #703 #8).
+  const [serverWhen, setServerWhen] = useState<InviteWhen | null>(null);
+  const when = serverWhen ?? inviteWhen(data, matchedEvent, fetched);
   const eventDate = when.date;
   const eventTime = when.time;
   const venue = (data.venue as string) || matchedEvent?.location || fetched?.venue;
@@ -252,10 +255,10 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           return;
         }
         const hhmm = (x: string | null | undefined) => (x ? x.slice(0, 5) : null);
-        // The time only when both have one (a night with no time set keeps a default on the row).
-        if (fresh.date !== when.date || (!!fresh.time && !!when.time && hhmm(fresh.time) !== hhmm(when.time))) {
-          setFetched(row);
-          setError(t('The date changed. Check it and answer again.'));
+        // The time too, a time first known now included (Time TBD shown: rev6 #6).
+        if (fresh.date !== when.date || hhmm(fresh.time) !== hhmm(when.time)) {
+          setServerWhen(fresh);
+          setError(fresh.date !== when.date ? t('The date changed. Check it and answer again.') : t('The time changed. Check it and answer again.'));
           return;
         }
         at = fresh;

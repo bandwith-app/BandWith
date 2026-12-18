@@ -157,7 +157,8 @@ describe('respondToOwnInvite with 265 on the server', () => {
     await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', { ...shown, series });
     expect(mocks.readRow).toHaveBeenCalledWith('ev-1', { userId: 'u1' });
     expect(mocks.rpc.mock.calls[0][2]).toMatchObject({
-      memberId: 'em-1', seenAt: '2099-06-01T10:00:00.123456+00:00', own: ['r-before'], user: 'u1', series,
+      // rev6 #3: no copy of the row here: as for an invitation not answered yet, not the row read.
+      memberId: 'em-1', seenAt: null, own: ['r-before'], user: 'u1', series,
     });
   });
 
@@ -216,6 +217,28 @@ describe('respondToOwnInvite with 265 on the server', () => {
     await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toMatchObject({ kind: 'sent', changed: false, previous: 'confirmed' });
     mocks.rpc.mockResolvedValue({ data: { result: 'not_on_event' }, error: null });
     await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(ir.InviteResponseError);
+  });
+});
+
+// Codex rev6 of #703 #3 #4: an inbox answer with no copy of the row on this phone is for an
+// invitation not answered yet: checked against that, never against a row read later (another
+// device's newer answer), and kept with it when the read dies on the network.
+describe('rev6: inbox answer, no copy of the row', () => {
+  const at = { date: '2099-06-12', time: '21:00', source: 'event' as const, series: { repeats: false } as const };
+  it('#3 sent as for an invitation not answered yet, not the row read just before', async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: 'stale', previous: 'declined', member: { id: 'em-1', status: 'declined' } }, error: null });
+    await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', at).catch(() => {});
+    expect(mocks.rpc.mock.calls[0][2].seenAt).toBeNull();
+  });
+
+  it('#4 the read dies on the network: kept, and sent on replay', async () => {
+    mocks.readRow.mockResolvedValue({ data: null, error: netError() });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', at)).resolves.toEqual({ kind: 'queued' });
+    mocks.readRow.mockResolvedValue({ data: { id: 'em-1', status: 'invited', responded_at: null, created_at: null }, error: null });
+    mocks.rpc.mockResolvedValue({ data: { result: 'saved', previous: 'invited', member: { id: 'em-1', status: 'confirmed' } }, error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(res.droppedMutations).toEqual([]);
   });
 });
 

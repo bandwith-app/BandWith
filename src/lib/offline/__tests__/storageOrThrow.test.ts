@@ -18,13 +18,25 @@ const unopenable = () => ({
 });
 
 describe('getOfflineItemOrThrow', () => {
-  it('IndexedDB that will not open: read from localStorage, written there too', async () => {
+  // Codex rev6 of #703 #1: IndexedDB there but not opening now may still hold the queue: not read
+  // as empty (written over, it would be lost). Once a write went to the marked copy, that is read.
+  it('IndexedDB that will not open: the read throws, until a write went to localStorage', async () => {
     Object.defineProperty(window, 'indexedDB', { configurable: true, value: unopenable() });
+    try {
+      const s = await import('../storage');
+      await expect(s.getOfflineItemOrThrow('bw:k')).rejects.toThrow();
+      expect(await s.setOfflineItem('bw:k', [1, 2])).toBe(true);
+      expect(await s.getOfflineItemOrThrow('bw:k')).toEqual([1, 2]);
+    } finally {
+      delete (window as any).indexedDB;
+    }
+  });
+
+  it('no IndexedDB at all: read from localStorage', async () => {
     const s = await import('../storage');
-    expect(await s.getOfflineItemOrThrow('bw:k')).toBeNull();
-    expect(await s.setOfflineItem('bw:k', [1, 2])).toBe(true);
-    expect(await s.getOfflineItemOrThrow('bw:k')).toEqual([1, 2]);
-    delete (window as any).indexedDB;
+    expect(await s.getOfflineItemOrThrow('bw:k2')).toBeNull();
+    localStorage.setItem('bw:k2', JSON.stringify([3]));
+    expect(await s.getOfflineItemOrThrow('bw:k2')).toEqual([3]);
   });
 
   it('localStorage that throws on read: the read throws', async () => {

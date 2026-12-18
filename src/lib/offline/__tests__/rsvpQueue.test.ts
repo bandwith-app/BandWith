@@ -695,6 +695,57 @@ describe('with 265 on the server', () => {
     expect(await first).toMatchObject({ kind: 'sent', unchanged: false });
   });
 
+  // rev6 #5: this phone's earlier Going is known; reading that history fails once for the no.
+  it('rev6 #5: a history read that fails once is tried again, never taken as empty', async () => {
+    await q.rememberOwnAnswerRequest('ev1', 'r-old', 'u1');
+    const real = localStorage.getItem.bind(localStorage);
+    let fails = 2; // its marked copy, then the value
+    const spy = vi.spyOn(localStorage, 'getItem').mockImplementation((k: string) => {
+      if (k === 'bw:rsvp_own:u1' && fails > 0) { fails--; throw new Error('read failed'); }
+      return real(k);
+    });
+    rpc('saved', { member: { id: 'm1', status: 'declined' }, previous: 'confirmed' });
+    try {
+      expect((await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: true, meta: seen })).kind).toBe('sent');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(mocks.answerOwnInvite.mock.calls[0][2].own).toEqual(['r-old']);
+  });
+
+  // rev6 #2: the queue's read-modify-write is held across tabs (Web Locks) where there are any.
+  it('rev6 #2: queue changes take the shared lock', async () => {
+    const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+    try {
+      await q.enqueueMutation('update_event', { eventId: 'ev9', updates: {} });
+      expect(request).toHaveBeenCalledWith('bw:offline_queue', expect.any(Function));
+    } finally {
+      delete (navigator as any).locks;
+    }
+  });
+
+  // rev6 #10: the queue can't be read again before an answer is replayed: it waits (a later answer
+  // may have replaced it), nothing is sent.
+  it('rev6 #10: an answer whose queue can\'t be read again before replay waits', async () => {
+    await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'confirmed', online: false, meta: seen });
+    const key = q.getOfflineQueueKey('u1');
+    const real = localStorage.getItem.bind(localStorage);
+    let reads = 0;
+    // The pass reads the queue (its marked copy, then the value); every read after that fails.
+    const spy = vi.spyOn(localStorage, 'getItem').mockImplementation((k: string) => {
+      if (k === key && ++reads > 2) throw new Error('read failed');
+      return real(k);
+    });
+    rpc('saved');
+    try {
+      await q.processSyncQueue();
+    } finally {
+      spy.mockRestore();
+    }
+    expect(mocks.answerOwnInvite).not.toHaveBeenCalled();
+  });
+
   // rev5 #5: another account signed in while the pass ran: its result says whose it is.
   it('rev5 #5: a pass says the account it sent for', async () => {
     await r.sendOrQueueRsvp({ owner: 'u1', membershipId: 'm1', status: 'declined', online: false, meta: seen });

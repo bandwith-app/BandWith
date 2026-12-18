@@ -126,7 +126,12 @@ const tempIdMap = new Map<string, string>();
  */
 let queueLock: Promise<unknown> = Promise.resolve();
 const withQueueLock = <T>(fn: () => Promise<T>): Promise<T> => {
-  const run = queueLock.then(fn, fn);
+  // Across tabs too (Codex rev6 of #703 #2): another tab's read-modify-write of the same queue waits.
+  const held = (): Promise<T> => {
+    const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+    return locks?.request ? (locks.request('bw:offline_queue', fn) as Promise<T>) : fn();
+  };
+  const run = queueLock.then(held, held);
   queueLock = run.catch(() => {});
   return run;
 };
@@ -490,15 +495,12 @@ export const reserveOwnAnswerRequest = (
 ): Promise<{ requestId: string; before: string[] }> => {
   const key = `${OWN_ANSWERS_PREFIX}${owner ?? 'anon'}`;
   return withOwnLock(async () => {
-    let all: OwnAnswers | null = null;
-    try {
-      all = (await getOfflineItemOrThrow<OwnAnswers>(key)) || {};
-    } catch (err) {
-      console.warn('[SyncQueue] could not read the answer requests', err);
-    }
+    // Unreadable: tried once more, then nothing is sent or kept (an empty history would take an
+    // earlier answer for a newer one: Codex rev6 of #703 #5).
+    const all = (await getOfflineItemOrThrow<OwnAnswers>(key).catch(() => getOfflineItemOrThrow<OwnAnswers>(key))) || {};
     const requestId = await pick();
     if (status) answerStatuses.set(requestId, status);
-    if (!all || !eventId) return { requestId, before: [] };
+    if (!eventId) return { requestId, before: [] };
     const before = (all[eventId] || []).filter((x) => x !== requestId);
     all[eventId] = [...before, requestId].slice(-OWN_ANSWERS_KEEP);
     if (!(await setOfflineItem(key, all))) console.warn('[SyncQueue] could not keep the answer request');
@@ -1007,13 +1009,14 @@ export const processSyncQueue = async (
         // sent again.
         if (isAnswerSending(mutation.payload?.requestId)) continue;
         const stillThere = await readQueue(key);
-        if (stillThere && !stillThere.some((m) => m.id === mutation.id)) continue;
+        // Unread, it can't be told whether a later answer replaced it: it waits (rev6 #10).
+        if (!stillThere || !stillThere.some((m) => m.id === mutation.id)) continue;
         // A later answer of the account to the same invite waits too (one sent at once, kept until
         // its reply, after a restart): only the latest is sent (Codex rev5 of #703 #7). It carries
         // the answer before the first of them (enqueue), and this one among the ones it is
         // written over.
-        const at = stillThere ? stillThere.findIndex((m) => m.id === mutation.id) : -1;
-        if (at >= 0 && stillThere!.slice(at + 1).some((m) => m.type === 'rsvp' && rsvpQueueKey(m.payload) === rsvpQueueKey(mutation.payload))) {
+        const at = stillThere.findIndex((m) => m.id === mutation.id);
+        if (stillThere.slice(at + 1).some((m) => m.type === 'rsvp' && rsvpQueueKey(m.payload) === rsvpQueueKey(mutation.payload))) {
           processed.add(mutation.id);
           updated.delete(mutation.id);
           continue;

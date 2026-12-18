@@ -49,8 +49,8 @@ export const respondToOwnInvite = async (
     meta: {
       eventId, title: opts.title, bandId: opts.bandId, eventType: opts.eventType,
       date: shown.date, startTime: shown.time ?? null, previousStatus: opts.previousStatus,
-      // As the member saw the row (rev5 of #703 #3); undefined: read when it is sent.
-      seenAt: opts.seenAt, invitedAt: opts.invitedAt, series: shown.series,
+      // As the member saw the row (rev5 of #703 #3); none known: not answered yet (rev6 #3 #4).
+      seenAt: opts.seenAt ?? null, invitedAt: opts.invitedAt, series: shown.series,
     },
   });
   if (outcome.kind === 'sent') return { kind: 'sent', changed: !outcome.unchanged, previous: outcome.previous ?? null, requestId: outcome.requestId };

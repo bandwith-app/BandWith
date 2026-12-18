@@ -4001,8 +4001,9 @@ export default function AuthenticatedApp() {
         date: at.date,
         startTime: at.time ?? null,
         previousStatus: mine?.status,
-        // As this phone has the row (undefined: no copy of it; sent at once, it is read then).
-        seenAt: mine ? mine.respondedAt ?? null : undefined,
+        // As this phone has the row; no copy of it: an invitation not answered yet, as the inbox
+        // shows it (rev6 #3: a row read later could be another device's newer answer).
+        seenAt: mine?.respondedAt ?? null,
         invitedAt: n.created_at || undefined,
         series: at.series,
       },

@@ -122,7 +122,9 @@ export const sendOrQueueRsvp = async ({
   // it in one step, in the order answers are given (rev5 #2): `own`, those before it (rev3 #4 #5).
   let waiting: Waiting[] = [];
   let again = false;
-  const { requestId, before: own } = await reserveOwnAnswerRequest(eventId, owner, async () => {
+  let reserved: { requestId: string; before: string[] };
+  try {
+    reserved = await reserveOwnAnswerRequest(eventId, owner, async () => {
     if (!online) return newAnswerRequestId();
     waiting = await waitingFor(eventId, membershipId);
     // The same answer kept from before, its reply never came: sent again as itself, so it gets its
@@ -130,7 +132,12 @@ export const sendOrQueueRsvp = async ({
     const last = waiting[waiting.length - 1];
     again = !!last?.requestId && last.status === status && !isAnswerSending(last.requestId);
     return again ? last!.requestId! : newAnswerRequestId();
-  }, status);
+    }, status);
+  } catch (error) {
+    // This phone's answers can't be read: neither sent nor kept (rev6 #5).
+    return { kind: 'not_stored', error };
+  }
+  const { requestId, before: own } = reserved;
   if (!online) return queue(owner, membershipId, status, meta, requestId, own);
   // Older ones, waiting: dropped once this one is written (rev2 #8). Kept while it is on its way:
   // newer, they stay.
@@ -157,7 +164,8 @@ const sendNow = async ({ owner, membershipId, status, meta, requestId, own, olde
   const row = await readOwnAnswerRow(eventId, membershipId ? { memberId: membershipId } : { userId: owner });
   if (row.error) {
     // No signal: kept with what this phone has (its row as last read).
-    if (transient(row.error)) return keepForLater(owner, { membershipId, status, ...meta, requestId, own }, older, { kept: false, sent: again });
+    // Kept with the row as the member saw it (none known: never answered, rev6 #4).
+    if (transient(row.error)) return keepForLater(owner, { membershipId, status, ...meta, seenAt: meta.seenAt ?? null, requestId, own }, older, { kept: false, sent: again });
     await notWritten(false);
     return { kind: 'refused', error: row.error };
   }
@@ -279,8 +287,10 @@ export const queueOwnInviteAnswer = async (
   { owner, status, meta, membershipId }: { owner: string; status: QueuedRsvp['status']; meta: RsvpMeta; membershipId?: string },
 ): Promise<RsvpOutcome> =>
   // The row this phone has for it, if any: sent for that row only (265 'replaced' otherwise).
-  reserveOwnAnswerRequest(meta.eventId, owner, newAnswerRequestId, status).then(({ requestId, before }) =>
-    queue(owner, membershipId || '', status, meta, requestId, before));
+  reserveOwnAnswerRequest(meta.eventId, owner, newAnswerRequestId, status).then(
+    ({ requestId, before }) => queue(owner, membershipId || '', status, meta, requestId, before),
+    (error): RsvpOutcome => ({ kind: 'not_stored', error }),
+  );
 
 /**
  * The answers that were waiting when an answer saved online was given (M5, rev2 #8): older, sent
