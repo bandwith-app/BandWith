@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect, type App } from '../fixtures';
 
 /**
@@ -168,7 +170,6 @@ test('@smoke Duo closed: the headline never runs under the camera', async ({ app
   // Still every element and every button.
   await expectEverythingFits(app, 'Welcome on the closed Duo, simulator camera block');
 });
-
 /** The computed sizes and the place of every part of Welcome. */
 async function snapshot(app: App) {
   return app.page.evaluate(() => {
@@ -180,100 +181,136 @@ async function snapshot(app: App) {
     for (const [name, el] of Object.entries({ body, brand, dots, text, title, lede, features, cta })) {
       const s = getComputedStyle(el);
       const r = el.getBoundingClientRect();
-      out[name] = [s.display, s.fontSize, s.rowGap, s.paddingTop, s.paddingBottom, s.maxWidth, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' ');
+      out[name] = [
+        s.display,
+        s.fontSize,
+        s.lineHeight,
+        s.rowGap,
+        s.columnGap,
+        s.paddingTop,
+        s.paddingRight,
+        s.paddingBottom,
+        s.paddingLeft,
+        s.marginTop,
+        s.maxWidth,
+        ...[r.x, r.y, r.width, r.height].map((n) => n.toFixed(2)),
+      ].join(' ');
     }
     cta.querySelectorAll('button').forEach((b, i) => {
       const r = b.getBoundingClientRect();
       const s = getComputedStyle(b);
-      out[`button${i}`] = [s.whiteSpace, s.fontSize, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' ');
+      out[`button${i}`] = [s.whiteSpace, s.fontSize, s.textAlign, s.minHeight, s.paddingTop, ...[r.x, r.y, r.width, r.height].map((n) => n.toFixed(2))].join(' ');
     });
     return out;
   });
 }
 
 /**
- * Everywhere else, exactly origin/main (fcf31db62): read from that build with
- * `WELCOME_SNAPSHOT=1` (the demo build: Enter demo is the last button).
+ * Everywhere but the Duo, Welcome is exactly origin/main.
+ *
+ * The fix changes two things: WelcomeScreen.tsx gains class names (hooks for
+ * the stylesheet, no style of their own) and welcome-short.css. So Welcome is
+ * origin/main wherever no rule of welcome-short.css and no rule on those new
+ * class names applies. The test proves it in the same browser, with the same
+ * fonts: it measures Welcome, takes every such rule out of the page, and
+ * measures again; sizes, places and pixels must not move.
+ *
+ * (Until 12-17 the reference was a table of sizes read on a Mac. On the Linux
+ * runner the display font falls back to another face: the lockup is 25 tall
+ * instead of 24 and on 375 wide the headline breaks on 5 lines, with or
+ * without the fix. The table compared fonts, not the fix.)
  */
-const ORIGIN_MAIN: Record<string, Record<string, string>> = {
-  '375x667': {
-    body: 'flex 16px 24px 16px 16px none 0 0 375 774',
-    brand: 'block 16px normal 0px 0px none 16 16 343 24',
-    dots: 'flex 16px 6px 0px 0px none 16 64 343 26',
-    text: 'flex 16px 24px 0px 0px none 16 114 343 380',
-    title: 'block 56px normal 0px 0px none 16 114 343 197',
-    lede: 'block 18px normal 0px 0px 340px 16 335 340 73',
-    features: 'flex 16px 6px 0px 0px none 16 432 343 62',
-    cta: 'flex 16px 12px 0px 0px none 16 518 343 240',
-    button0: 'nowrap 14px 16 518 343 56',
-    button1: 'nowrap 14px 16 586 343 56',
-    button2: 'nowrap 14px 16 654 343 56',
-    button3: 'nowrap 12px 16 722 343 36',
-  },
-  '390x844': {
-    body: 'flex 16px 24px 16px 16px none 0 0 390 844',
-    brand: 'block 16px normal 0px 0px none 16 16 358 24',
-    dots: 'flex 16px 6px 0px 0px none 16 64 358 26',
-    text: 'flex 16px 24px 0px 0px none 16 114 358 380',
-    title: 'block 56px normal 0px 0px none 16 114 358 197',
-    lede: 'block 18px normal 0px 0px 340px 16 335 340 73',
-    features: 'flex 16px 6px 0px 0px none 16 432 358 62',
-    cta: 'flex 16px 12px 0px 0px none 16 588 358 240',
-    button0: 'nowrap 14px 16 588 358 56',
-    button1: 'nowrap 14px 16 656 358 56',
-    button2: 'nowrap 14px 16 724 358 56',
-    button3: 'nowrap 12px 16 792 358 36',
-  },
-  '844x390': {
-    body: 'flex 16px 24px 16px 16px none 0 0 844 642',
-    brand: 'block 16px normal 0px 0px none 16 16 812 24',
-    dots: 'flex 16px 6px 0px 0px none 16 64 812 26',
-    text: 'flex 16px 24px 0px 0px none 16 114 812 248',
-    title: 'block 56px normal 0px 0px none 16 114 812 99',
-    lede: 'block 18px normal 0px 0px 340px 16 237 340 73',
-    features: 'flex 16px 6px 0px 0px none 16 333 812 28',
-    cta: 'flex 16px 12px 0px 0px none 16 386 812 240',
-    button0: 'nowrap 14px 16 386 812 56',
-    button1: 'nowrap 14px 16 454 812 56',
-    button2: 'nowrap 14px 16 522 812 56',
-    button3: 'nowrap 12px 16 590 812 36',
-  },
-  '1210x834': {
-    body: 'flex 16px 24px 16px 16px none 490 0 720 834',
-    brand: 'block 16px normal 0px 0px none 506 16 688 24',
-    dots: 'flex 16px 6px 0px 0px none 506 64 688 26',
-    text: 'flex 16px 24px 0px 0px none 506 114 688 248',
-    title: 'block 56px normal 0px 0px none 506 114 688 99',
-    lede: 'block 18px normal 0px 0px 340px 506 237 340 73',
-    features: 'flex 16px 6px 0px 0px none 506 333 688 28',
-    cta: 'flex 16px 12px 0px 0px none 506 578 688 240',
-    button0: 'nowrap 14px 506 578 688 56',
-    button1: 'nowrap 14px 506 646 688 56',
-    button2: 'nowrap 14px 506 714 688 56',
-    button3: 'nowrap 12px 506 782 688 36',
-  },
-  '834x1210': {
-    body: 'flex 16px 24px 16px 16px none 0 0 834 1210',
-    brand: 'block 16px normal 0px 0px none 16 16 802 24',
-    dots: 'flex 16px 6px 0px 0px none 16 64 802 26',
-    text: 'flex 16px 24px 0px 0px none 16 114 802 248',
-    title: 'block 56px normal 0px 0px none 16 114 802 99',
-    lede: 'block 18px normal 0px 0px 340px 16 237 340 73',
-    features: 'flex 16px 6px 0px 0px none 16 333 802 28',
-    cta: 'flex 16px 12px 0px 0px none 16 954 802 240',
-    button0: 'nowrap 14px 16 954 802 56',
-    button1: 'nowrap 14px 16 1022 802 56',
-    button2: 'nowrap 14px 16 1090 802 56',
-    button3: 'nowrap 12px 16 1158 802 36',
-  },
-};
+
+/** The class names the fix adds to WelcomeScreen.tsx (`bw-welcome-cta` was already there, for onboarding-desktop.css). */
+const NEW_HOOKS = [
+  'bw-welcome-body',
+  'bw-welcome-brand',
+  'bw-welcome-dots',
+  'bw-welcome-text',
+  'bw-welcome-title',
+  'bw-welcome-lede',
+  'bw-welcome-features',
+];
+const HOOK = `\\.(?:${NEW_HOOKS.join('|')})(?![\\w-])`;
+/** A rule of the fix: on a new class name, or on Welcome under the Duo's system column. */
+const isFixRule = (selector: string) => new RegExp(HOOK).test(selector) || (/data-bw-rail/.test(selector) && /\.bw-welcome(?![\w-])/.test(selector));
+
+test('welcome-short.css holds only Duo rules: every selector needs the Duo system column', () => {
+  const source = readFileSync(fileURLToPath(new URL('../../src/app/components/onboarding/welcome-short.css', import.meta.url)), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  // Nothing global: no @font-face, @keyframes, @import, @layer, @property.
+  expect(source.match(/@[\w-]+/g)?.filter((a) => a !== '@media') ?? []).toEqual([]);
+  const selectors = [...source.matchAll(/([^{};]+)\{/g)]
+    .map((m) => m[1].trim())
+    .filter((s) => !s.startsWith('@'))
+    .flatMap((s) => s.split(','))
+    .map((s) => s.trim());
+  expect(selectors.length).toBeGreaterThan(10);
+  for (const s of selectors) {
+    expect(s.startsWith(':root[data-bw-rail'), `"${s}" applies only with the Duo's system column`).toBe(true);
+    expect(isFixRule(s), `"${s}" is taken out by the check below`).toBe(true);
+  }
+});
+
+/** Takes every rule of the fix out of the page; returns how many. */
+async function removeFixRules(app: App) {
+  return app.page.evaluate(
+    ({ hook }) => {
+      const isFix = (s: string) => new RegExp(hook).test(s) || (/data-bw-rail/.test(s) && /\.bw-welcome(?![\w-])/.test(s));
+      let removed = 0;
+      const prune = (owner: CSSStyleSheet | CSSGroupingRule) => {
+        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+          const rule = owner.cssRules[i];
+          if (rule instanceof CSSStyleRule) {
+            if (isFix(rule.selectorText)) {
+              owner.deleteRule(i);
+              removed++;
+            }
+          } else if (rule instanceof CSSGroupingRule) prune(rule);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try {
+          prune(sheet);
+        } catch {
+          // A stylesheet from another origin (web fonts): not ours, and not readable.
+        }
+      }
+      return removed;
+    },
+    { hook: HOOK },
+  );
+}
+
+/** Welcome measured and drawn as it is, then without the rules of the fix. */
+async function withAndWithoutFix(app: App) {
+  await openWelcome(app);
+  await app.page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const shot = () => app.page.screenshot({ animations: 'disabled', caret: 'hide' });
+  const before = { layout: await snapshot(app), pixels: await shot() };
+  const removed = await removeFixRules(app);
+  // The page draws again without them.
+  await app.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const after = { layout: await snapshot(app), pixels: await shot() };
+  const dir = process.env.WELCOME_SHOTS;
+  if (dir) {
+    const v = app.page.viewportSize();
+    const name = `${test.info().project.name}-${v?.width}x${v?.height}`;
+    writeFileSync(`${dir}/${name}-with-fix.png`, before.pixels);
+    writeFileSync(`${dir}/${name}-without-fix.png`, after.pixels);
+  }
+  return { before, after, removed };
+}
 
 const UNCHANGED = [
-  { name: 'a 375×667 phone (iPhone SE)', key: '375x667', width: 375, height: 667, project: 'phone-portrait' },
-  { name: 'a 390×844 phone', key: '390x844', width: 390, height: 844, project: 'phone-portrait' },
-  { name: 'a phone held sideways', key: '844x390', width: 844, height: 390, project: 'phone-landscape' },
-  { name: 'an iPad held sideways', key: '1210x834', width: 1210, height: 834, project: 'ipad-landscape' },
-  { name: 'an upright iPad', key: '834x1210', width: 834, height: 1210, project: 'ipad-portrait' },
+  { name: 'a 375×667 phone (iPhone SE)', width: 375, height: 667, project: 'phone-portrait' },
+  { name: 'a 390×844 phone', width: 390, height: 844, project: 'phone-portrait' },
+  { name: 'a phone held sideways', width: 844, height: 390, project: 'phone-landscape' },
+  { name: 'an Android phone', width: 412, height: 915, project: 'android' },
+  { name: 'an iPad held sideways', width: 1210, height: 834, project: 'ipad-landscape' },
+  { name: 'an upright iPad', width: 834, height: 1210, project: 'ipad-portrait' },
 ] as const;
 
 for (const size of UNCHANGED) {
@@ -281,10 +318,20 @@ for (const size of UNCHANGED) {
     test.use({ viewport: { width: size.width, height: size.height }, screen: { width: size.width, height: size.height } });
     test('@smoke Welcome is exactly as on origin/main', async ({ app }) => {
       test.skip(test.info().project.name !== size.project, `the ${size.project} profile`);
-      await openWelcome(app);
-      const now = await snapshot(app);
-      if (process.env.WELCOME_SNAPSHOT) console.log(`SNAPSHOT ${JSON.stringify(size.key)}: ${JSON.stringify(now)},`);
-      expect(now).toEqual(ORIGIN_MAIN[size.key]);
+      const { before, after, removed } = await withAndWithoutFix(app);
+      expect(await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-rail')), 'no Duo system column here').toBe(false);
+      // The rules were in the page (the check is not empty)...
+      expect(removed, 'rules of welcome-short.css found in the page').toBeGreaterThan(10);
+      // ...and none of them changed anything.
+      expect(before.layout, 'every size and place as without the fix').toEqual(after.layout);
+      expect(before.pixels.equals(after.pixels), 'every pixel as without the fix').toBe(true);
     });
   });
 }
+
+/** The same check on the short Duo postures does see the fix: it is not blind. */
+test('@smoke Duo: the check above sees the fix where it applies', async ({ app }) => {
+  test.skip(!['duo-closed', 'duo-closed-landscape', 'duo-book'].includes(test.info().project.name), 'the short Duo postures');
+  const { before, after } = await withAndWithoutFix(app);
+  expect(before.layout).not.toEqual(after.layout);
+});
