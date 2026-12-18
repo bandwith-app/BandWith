@@ -69,6 +69,11 @@ vi.mock('@/lib/audioPlayer', async () => {
       return s.track ? { trackId: s.track.id, position: player.pos(), playing: s.status === 'playing', stalled: !!s.stalled } : null;
     },
     togglePlay: () => player.set({ status: player.get().status === 'playing' ? 'paused' : 'playing' }),
+    pausePlayer: () => {
+      const st = player.get().status;
+      if (st === 'playing') player.set({ status: 'paused' });
+      else if (st === 'loading') player.set({ track: null, ref: null, status: 'idle', position: 0 });
+    },
   };
 });
 
@@ -489,3 +494,26 @@ describe('Codex review 12-18, round 2', () => {
     expect(beatLight()).toBeNull();
   });
 });
+
+describe('Codex review 12-18, round 3', () => {
+  it('#3 offline, a Live pack kept after bar 1 was moved back to the start: the pack’s bar 1, not the song list’s', async () => {
+    // The pack leaves out a bar 1 at 0 ms; the song list on this device still has the old 5 s.
+    timing.loadPracticeTiming.mockResolvedValue({ tempoMap: null, firstDownbeatMs: null, fresh: false });
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ firstDownbeatMs: 5000 })));
+    playing(4.5);
+    await waitFor(() => expect(timing.loadPracticeTiming).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 300));
+    expect(litLine()).toBe('0:1');
+  });
+
+  it('#5 Play at the BPM pauses another song’s recording playing in the mini player', async () => {
+    act(() => player.set({ track: { id: 'song-2', title: 'Harbor Lights' }, ref: 'https://example.com/harbor.mp3', status: 'playing', position: 30, duration: 200 }));
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    expect(player.get()).toMatchObject({ status: 'paused', track: { id: 'song-2' } });
+  });
+});
+

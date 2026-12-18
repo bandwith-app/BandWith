@@ -109,3 +109,17 @@ describe('The click and the timeline’s meters (Codex 12-18 round 2, #6)', () =
     expect(clickBeatAt(click, 1_500, 0, f)).toMatchObject({ count: 1, downbeat: true });
   });
 });
+
+describe('The click set at another speed than the song’s bars (Codex 12-18 round 3, #4)', () => {
+  it('a click from an intro at "= 90" on an arrangement without it (only 120 bars): the song’s bars, not 90', () => {
+    // The verse at the song's 120 in 4/4: a bar every 2 s. The click was set at the left-out intro's 90.
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 120 })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    const slow = { ...click, bpm: 90 };
+    expect(clickBeatAt(slow, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(slow, 2_500, 0, f)).toMatchObject({ count: 2, downbeat: false });
+    // At the song's own speed, its own beats as ever.
+    expect(clickBeatAt(click, 2_500, 0, f)).toMatchObject({ count: 2, downbeat: false });
+  });
+});

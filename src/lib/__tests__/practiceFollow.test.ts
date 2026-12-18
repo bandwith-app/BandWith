@@ -191,4 +191,28 @@ describe('Codex 12-18 round 2', () => {
     expect(timingForShown(timing, raw, raw)).toBe(timing);
     expect(timingForShown({ v: 1, hash: 'nope', at: [0], mode: 'tap' }, raw, shown)).toEqual({ v: 1, hash: 'nope', at: [0], mode: 'tap' });
   });
+
+  it('round 3 #2 a chord row on its own (an intro) keeps the sync: it is a line of its own in the reader too', () => {
+    const raw = ['# Intro', 'C G Am F', '# Verse', 'C        G', 'Ferry lights across the water', 'F          C', 'Staten Island fading slow'].join('\n');
+    const shown = normalizeLyrics(raw);
+    // Intro 2 bars, then chord row + line, chord row + line.
+    const timing = timingFromBars(raw, [2, 0, 1, 0, 4], 4);
+    const ok = validLineTiming(timingForShown(timing, raw, shown), shown)!;
+    expect(ok).not.toBeNull();
+    expect(ok.at).toEqual([0, 8, 12]);
+    expect(ok.bars).toEqual([2, 1, 4]);
+  });
+
+  it('round 3 #2 bars per line: a chord row’s bars go to its sung line, so the song keeps its length', () => {
+    const raw = ['# Verse', 'C        G', 'Ferry lights across the water', 'F          C', 'Staten Island fading slow'].join('\n');
+    const shown = normalizeLyrics(raw);
+    const timing = timingFromBars(raw, [1, 1, 1, 4], 4);
+    const ok = validLineTiming(timingForShown(timing, raw, shown), shown)!;
+    expect(ok.at).toEqual([0, 8]);
+    // 2 + 5 bars: 7 bars at 120 in 4/4 is 14 s, as synced.
+    expect(ok.bars).toEqual([2, 5]);
+    const tl = buildTimeline({ lyrics: shown, bpm: 120, timeSignature: '4/4', lineTiming: ok })!;
+    expect(tl.bars.length).toBe(7);
+  });
 });
+

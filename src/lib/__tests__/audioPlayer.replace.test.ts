@@ -8,7 +8,7 @@ vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
 vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: m.resolve, playableAudioUrl: (u: string) => u, googleDriveFileId: () => null }));
 
 import { renderHook } from '@testing-library/react';
-import { playTrack, stopPlayer, togglePlay, usePlayer } from '../audioPlayer';
+import { pausePlayer, playTrack, stopPlayer, togglePlay, usePlayer } from '../audioPlayer';
 
 const track = { id: 's1', title: 'Ferry Lights' };
 let play: ReturnType<typeof vi.spyOn>;
@@ -43,5 +43,36 @@ describe('a recording replaced while the old one is loaded', () => {
     play.mockClear();
     togglePlay();
     expect(play).not.toHaveBeenCalled();
+  });
+});
+
+// Codex 12-18 round 3 (#5): Practice at a song's BPM, started while another song's recording plays.
+describe('pausePlayer: another song starts at its own BPM', () => {
+  it('a recording playing is paused, and stays in the mini player', async () => {
+    await playTrack(track, 'sb://song-files/old.mp3');
+    const audio = (HTMLMediaElement.prototype.play as unknown as { mock: { contexts: HTMLMediaElement[] } }).mock.contexts[0];
+    audio.dispatchEvent(new Event('playing'));
+    expect(renderHook(() => usePlayer()).result.current.status).toBe('playing');
+    pausePlayer();
+    expect(paused).toBe(true);
+    expect(renderHook(() => usePlayer()).result.current).toMatchObject({ status: 'paused', track });
+  });
+
+  it('a recording still loading never starts', async () => {
+    let done: (u: string) => void = () => {};
+    m.resolve.mockImplementationOnce(() => new Promise<string>((r) => (done = r)));
+    const loading = playTrack(track, 'sb://song-files/old.mp3');
+    await Promise.resolve();
+    expect(renderHook(() => usePlayer()).result.current.status).toBe('loading');
+    pausePlayer();
+    done('https://files.example/old.mp3');
+    await loading;
+    expect(play).not.toHaveBeenCalled();
+    expect(renderHook(() => usePlayer()).result.current.status).not.toBe('playing');
+  });
+
+  it('nothing loaded: nothing happens', () => {
+    pausePlayer();
+    expect(renderHook(() => usePlayer()).result.current.status).toBe('idle');
   });
 });

@@ -18,7 +18,9 @@
  */
 import { barStarts, buildTimeline, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import type { SongChart } from './ireal';
-import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
+import { lineWords, liveLines, lyricsHash, validLineTiming } from './lineTiming';
+import { parseLyrics } from './lyrics';
+import { normalizeLyrics } from './songFormat';
 import { audioKey, parseTempoMap } from './tempoMap';
 
 /** Who "sends" the Practice playhead (never sent anywhere: it stays on the device). */
@@ -129,22 +131,34 @@ export function downbeatFor(song: { tempoMap?: unknown; audio?: string | null; f
 /**
  * Line timing synced on the lyrics as stored, for the lyrics as the reader
  * shows them (normalizeLyrics merges a chord row into the line under it):
- * each line shown keeps the start of the same line as stored. As it was when
- * it already fits what is shown, or isn't for these lyrics at all.
+ * each line shown starts where the stored lines it took in start (a chord
+ * row, then its sung line) and, synced by bars, lasts as long as they did.
+ * As it was when it already fits what is shown, or isn't for these lyrics at all.
  */
 export function timingForShown(timing: unknown, raw: string, shown: string): unknown {
   if (raw === shown || validLineTiming(timing, shown)) return timing;
   const t = validLineTiming(timing, raw);
   if (!t) return timing;
-  const from = liveLines(raw);
+  // Each stored line as the reader would draw it alone: a chord row over a sung line has no words
+  // (it joins the line below), nor has a chord row on its own (an intro: "[C] [G] [Am] [F]").
+  const sections = parseLyrics(raw);
+  const from = liveLines(raw).map((l) => lineWords(normalizeLyrics(sections[l.section]?.lines[l.line] ?? '')));
+  const bars = t.bars && t.bars.length === t.at.length ? t.bars : null;
+  const sum = (a: number[]) => a.reduce((n, b) => n + b, 0);
   const at: number[] = [];
+  const outBars: number[] = [];
   let i = 0;
   for (const line of liveLines(shown)) {
-    while (i < from.length && from[i].text !== line.text) i++;
+    // The stored lines left out before this one (the chord row it took in) start it and lend it their bars.
+    const first = i;
+    while (i < from.length && from[i] !== line.text) i++;
     if (i >= from.length) return timing;
-    at.push(t.at[i++]);
+    at.push(t.at[first]);
+    if (bars) outBars.push(sum(bars.slice(first, i + 1)));
+    i++;
   }
-  return { ...t, hash: lyricsHash(shown), at };
+  if (bars && outBars.length && i < from.length) outBars[outBars.length - 1] += sum(bars.slice(i));
+  return { ...t, hash: lyricsHash(shown), at, ...(bars ? { bars: outBars } : {}) };
 }
 
 /** A song row → what Practice follows it with. */

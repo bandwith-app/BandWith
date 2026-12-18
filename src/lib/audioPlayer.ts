@@ -243,6 +243,21 @@ export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);
 }
 
+/**
+ * Practice at another song's BPM starts (Codex 12-18 round 3, #5): a
+ * recording playing pauses and stays in the mini player; one still loading
+ * never starts (nothing was heard yet: the player closes).
+ */
+export function pausePlayer(): void {
+  if (!state.track) return;
+  if (state.status === 'loading') {
+    stopPlayer();
+    return;
+  }
+  audio?.pause();
+  if (state.status === 'playing') set({ status: 'paused' });
+}
+
 /** Stop and close the player. */
 export function stopPlayer(): void {
   loadToken++;

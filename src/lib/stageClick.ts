@@ -294,7 +294,13 @@ export function clickBeatAt(
   // One tempo, and every bar in the click's own meter: its own beats are the song's. A meter
   // change (4/4 → 3/4, → 6/8), or bars in another meter than the click was set for (an
   // arrangement leaving out the intro), move the downbeats: the playhead's bars count there.
-  if (!tl.bars.some((b) => b.tempo != null) && tl.bars.every((b) => clickMeterIs(b.meter, state))) return own();
+  // So does a click set at another speed (a left-out intro's "= 90"): the song's bars, at the song's tempo.
+  if (
+    !tl.bars.some((b) => b.tempo != null) &&
+    tl.bars.every((b) => clickMeterIs(b.meter, state)) &&
+    (ph.bpm == null || Math.abs(clickForSong(ph.bpm, tl.bars[0].meter).bpm - state.bpm) < 0.01)
+  )
+    return own();
   if (state.songId != null && ph.songId != null && state.songId !== ph.songId) return own();
   if (now + follow.offset < ph.startAt) return own();
   const pos = playheadAt(tl, ph, now, follow.offset);

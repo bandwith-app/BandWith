@@ -24,7 +24,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { StageClickFrame } from '@/app/components/dashboard/StageClick';
 import { StageCountInOverlay, useBandCountInStyle, useCountInUi, type CountInSong, type StageCountInControls } from '@/app/components/dashboard/StageCountIn';
 import { useFollowTempo, type FollowSong, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
-import { playerClock, usePlayer } from '@/lib/audioPlayer';
+import { pausePlayer, playerClock, usePlayer } from '@/lib/audioPlayer';
 import { stopCountIn, type CountInState } from '@/lib/countIn';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -97,7 +97,10 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   }, [songId, audio, userId, timingKey]);
   const loaded = timing && timing.key === timingKey ? timing.t : null;
   // Bar 1 as saved, unless it was set on a recording replaced since (its tempo map names another file).
-  const downbeat = downbeatFor({ tempoMap: loaded?.tempoMap, audio, firstDownbeatMs: (loaded?.firstDownbeatMs ?? null) ?? ps?.firstDownbeatMs ?? null });
+  // Once loaded (the server, or offline the newest Live pack with this recording), its bar 1 is the one,
+  // none included (a pack leaves out a bar 1 at the start): the song list's may be older.
+  const savedBar1 = loaded ? (loaded.firstDownbeatMs ?? null) : (ps?.firstDownbeatMs ?? null);
+  const downbeat = downbeatFor({ tempoMap: loaded?.tempoMap, audio, firstDownbeatMs: savedBar1 });
   // Synced on the lyrics as stored; the reader shows them merged (a chord row into its line).
   const rawLyrics = doc?.lyrics ?? '';
   const storedTiming = loaded?.fresh ? loaded.lineTiming : ps?.lineTiming;
@@ -198,6 +201,8 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   }, []);
   const start = () => {
     if (!tempoOffered || !songId || !bpm) return;
+    // Another song's recording in the mini player (this one's would be the clock): it pauses, not two songs at once.
+    if (player.status === 'playing' || player.status === 'loading') pausePlayer();
     if (countUi.forceable) {
       countUi.start();
       return;
