@@ -48,6 +48,7 @@
 //   R29 edit all's key covers what changes on each night: a payout undone since the count refuses it.
 // Round 9:
 //   R30 same date, start, venue and title: the end time tells them apart (label and end early's plan).
+//   R31 the extension checks the confirmed first night on the very dates it adds (no reschedule between).
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -700,6 +701,20 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [Q.series_id, day(0), pv?.plan_key ?? '']);
   ok(/residency_plan_changed/.test(r.error ?? ''), `R30: its end time changed meanwhile: the sheet asks again (${r.error ?? 'ran'})`);
   void a;
+}
+
+// ── R31: the first night is checked on the dates added ──────────────────────
+{
+  // The confirmed first night reaches the extension itself (bw_extend_gig_series_from
+  // hands it over), so a night moved between a check and the insert can't slip through.
+  const X = await create(everyDay('R31 residency', { start_date: day(1), end_date: day(2) }));
+  const before = await count(`SELECT count(*) n FROM events WHERE series_id = $1`, [X.series_id]);
+  const r = await as(ADA, `SELECT set_config('bw.extend_first', $2, true) AS s, bw_extend_gig_series($1, NULL, 1) AS r`, [X.series_id, day(9)]);
+  const after = await count(`SELECT count(*) n FROM events WHERE series_id = $1`, [X.series_id]);
+  ok(/residency_plan_changed/.test(r.error ?? '') && after === before, `R31: a first night that isn't the one added is refused (${r.error ?? 'added'}, ${after - before})`);
+  const def = (await one(`SELECT pg_get_functiondef('public.bw_extend_gig_series(uuid, date, integer, uuid)'::regprocedure) d`)).d;
+  const retry = def.indexOf('bw_gig_series_request_done'), check = def.indexOf('bw.extend_first'), add = def.indexOf('bw_series_add_nights');
+  ok(retry > 0 && check > retry && add > check, `R31: checked after the retry, before the nights are added (${retry}, ${check}, ${add})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

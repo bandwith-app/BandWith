@@ -72,6 +72,7 @@
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
 -- Round 9:
+--   · an extension checks the confirmed first night on the dates it adds (bw_extend_gig_series);
 --   · same date, start, venue and title: the end time names the night, and is in end early's plan;
 -- Round 8:
 --   · the editor's defaults and their key come from one snapshot (bw_gig_series_defaults);
@@ -836,6 +837,7 @@ DECLARE
   v_dates date[];
   v_ids uuid[];
   v_done jsonb;
+  v_first text;
 BEGIN
   SELECT * INTO s FROM gig_series WHERE id = p_series_id FOR UPDATE;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
@@ -855,6 +857,16 @@ BEGIN
   -- rev 8: one rule for the extension and its check (bw_extend_gig_series_from).
   v_from := public.bw_series_extend_start(s.id);
   v_dates := public.bw_gig_series_dates(s.weekdays, v_from, p_until, p_count);
+  -- rev 9: the first night the admin confirmed (bw_extend_gig_series_from sets
+  -- it for this transaction), checked on these very dates, after the retry
+  -- above: a night moved since the sheet's preview can't shift what is added.
+  IF nullif(current_setting('bw.extend_first', true), '') IS NOT NULL THEN
+    v_first := current_setting('bw.extend_first', true);
+    PERFORM set_config('bw.extend_first', '', true);
+    IF v_first IS DISTINCT FROM v_dates[1]::text THEN
+      RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
+    END IF;
+  END IF;
   v_ids := public.bw_series_add_nights(s.id, v_dates);
   UPDATE gig_series SET end_date = v_dates[cardinality(v_dates)], status = 'active', ended_at = NULL, updated_at = now() WHERE id = s.id;
   PERFORM public.bw_series_invite(s.id, v_ids, true);
@@ -878,10 +890,12 @@ BEGIN
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
     RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
   END IF;
-  IF public.bw_gig_series_request_done(p_request_id) IS NULL
-     AND p_first IS DISTINCT FROM (public.bw_gig_series_dates(s.weekdays, public.bw_series_extend_start(s.id), p_until, p_count))[1] THEN
+  -- rev 9: checked by the extension itself on the dates it adds (after its
+  -- retry check); a missing first night is never "any".
+  IF p_first IS NULL THEN
     RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
   END IF;
+  PERFORM set_config('bw.extend_first', p_first::text, true);
   RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);
 END;
 $f$;

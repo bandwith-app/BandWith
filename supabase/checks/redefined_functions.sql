@@ -85,7 +85,7 @@ FROM (VALUES
   ('bw_create_gig_series', '260', '250', 'v_done := public.bw_gig_series_request_done(p_request_id);'),
   -- 263 re-creates 260's extend reading only the band's nights (260 → 263, hard: its guard
   -- raises without 260); 260's lines stay, so the marker is 263's own.
-  ('bw_extend_gig_series', '263', '250, 260', 'v_from := public.bw_series_extend_start(s.id);'),
+  ('bw_extend_gig_series', '263', '250, 260', 'IF nullif(current_setting(''bw.extend_first'', true), '''') IS NOT NULL THEN'),
   -- 263 re-creates 250's residency RPCs and notice helper (250 → 263, hard): settled and past
   -- nights, the band's own nights, former members, and the whole-series answer through 263's body.
   ('bw_series_notify', '263', '250', 'IF v_args ? ''removed_list'' THEN'),

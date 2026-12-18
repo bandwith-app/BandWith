@@ -302,7 +302,7 @@ marker(m, f, txt) AS (VALUES
   ('263', 'bw_series_answer', 'v_today := public.bw_series_band_today(s.band_id);'),
   ('263', 'bw_end_gig_series', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
   ('263', 'bw_end_gig_series_preview', 'v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);'),
-  ('263', 'bw_extend_gig_series', 'v_from := public.bw_series_extend_start(s.id);'),
+  ('263', 'bw_extend_gig_series', 'IF nullif(current_setting(''bw.extend_first'', true), '''') IS NOT NULL THEN'),
   ('263', 'bw_extend_gig_series_from', 'RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);'),
   ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
