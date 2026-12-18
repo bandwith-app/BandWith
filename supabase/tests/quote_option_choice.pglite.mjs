@@ -643,6 +643,26 @@ async function sentQuote({ choosable = true } = {}) {
     ok(ar.r?.rows[0]?.v?.stale === true && (await quoteRow(a.Q)).status !== 'accepted' && br.code === 'BWQ01' && (await link(b.Q)).status !== 'accepted',
       `9 r9 (#2): one offer behind its quote: "stale"; a booked date with no fee: BWQ01; nothing kept (${ar.e || (ar.r?.rows[0]?.v?.stale ? 'stale' : ar.r?.rows[0]?.v?.status)}, ${br.code || br.e || br.r?.rows[0]?.v?.status})`);
   }
+  // Codex r10 #2: a one-offer page with no numeric total (its breakdown and label say $3,960) can't be compared:
+  // "stale" whether or not the quote was revised since; nothing kept.
+  {
+    const noTotal = async (revise) => {
+      const h = await held({ src: true });
+      const sn = JSON.parse(snapOf(false));
+      delete sn.options;
+      delete sn.total;
+      await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [h.Q, JSON.stringify(sn)]));
+      if (revise) await db.exec(`UPDATE quotes SET base_fee = 4400 WHERE id = '${h.Q}'`);
+      const l = await link(h.Q);
+      const r = await accept(l.token, l.version, null);
+      return { r, kept: (await quoteRow(h.Q)).status === 'accepted' || (await link(h.Q)).status === 'accepted' };
+    };
+    const a = await noTotal(true);
+    const b = await noTotal(false);
+    ok(a.r.r?.rows[0]?.v?.stale === true && !a.kept && b.r.r?.rows[0]?.v?.stale === true && !b.kept,
+      `9 r10 (#2): a page with no total: "stale", nothing kept (${a.r.e || (a.r.r?.rows[0]?.v?.stale ? 'stale' : a.r.r?.rows[0]?.v?.status)}, ${b.r.e || (b.r.r?.rows[0]?.v?.stale ? 'stale' : b.r.r?.rows[0]?.v?.status)})`);
+  }
+
   // Codex r9 #4: a $30 offer at 0.01% while the quote keeps 0.012%: both taxes $0.00 (183's trigger agrees), the rates differ.
   // The same page at the quote's own 0.012% is accepted (a missing key is not read as 0%).
   {

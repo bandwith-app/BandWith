@@ -92,7 +92,8 @@
 --   Codex r9 (12-18): the balance on the basis the admin picked (the gig's
 --   fee only when picked) and to the cent; every acceptance without a choice
 --   compared with the stored quote and the booked date; the effective tax
---   rate compared whenever the page carries it.
+--   rate compared whenever the page carries it. Codex r10 #2: a page with no
+--   total is behind (it is sent again before a yes).
 --   · #4  bw_event_confirm_as_gig records its quotes as it left them, and
 --         bw_event_unconfirm_gig's Undo does nothing when any of them was
 --         answered or changed since (a later phone acceptance stands).
@@ -311,9 +312,10 @@ BEGIN
       -- (The live one, a draft, matched its quote on 12-17.)
       -- Codex r9 #2: every acceptance without a choice (one offer too): the
       -- page must still be the quote (a revised quote saved while its new
-      -- version was not out yet). Only what the page carries is compared (the
-      -- two open links on 12-18, both test bands, have no "total" or match).
-      IF v_link.snapshot ? 'total' AND EXISTS (
+      -- version was not out yet). Codex r10 #2: a page with no numeric total
+      -- can't be compared, so it is behind too and goes out again before a yes
+      -- (on 12-18 one open link, a test band's, had none).
+      IF nullif(trim(v_link.snapshot ->> 'total'), '') IS NULL OR EXISTS (
            SELECT 1 FROM public.quotes q
             WHERE q.id = v_link.quote_id
               AND (round(coalesce(q.total, 0), 2) <> round(coalesce(public.bw_quote_num(v_link.snapshot ->> 'total'), 0), 2)
