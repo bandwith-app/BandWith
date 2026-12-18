@@ -779,6 +779,17 @@ const auth = {
   refreshSession: async () => ({ data: { session: isSignedIn() ? makeSession() : null, user: DEMO_USER }, error: null }),
   onAuthStateChange: (cb: AuthListener) => {
     listeners.add(cb);
+    // As supabase-js: every new listener is told the session there is now (INITIAL_SESSION). The
+    // offline queue learns its account from it: without it, answers kept or sent from the demo were
+    // refused as another account's (WebKit e2e, #703).
+    setTimeout(() => {
+      if (!listeners.has(cb)) return;
+      try {
+        cb('INITIAL_SESSION', isSignedIn() ? makeSession() : null);
+      } catch (e) {
+        console.error('[demo] auth listener failed', e);
+      }
+    }, 0);
     return { data: { subscription: { id: uuid(), callback: cb, unsubscribe: () => listeners.delete(cb) } } };
   },
   // Any email/password opens the demo account.
