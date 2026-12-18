@@ -2833,15 +2833,131 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'The client link is turned off', code: '22023' };
         break;
       }
+      // 185: sent for another balance than the one there now: nothing recorded.
+      if (args.p_balance_version != null && Number(args.p_balance_version) !== Number(l.balance_version || 0)) {
+        error = { message: 'BW_BALANCE_CHANGED: another balance was published meanwhile', code: 'P0001' };
+        break;
+      }
+      // 185: a pending send confirmed (Copy / WhatsApp / email delivered): recorded already.
+      const pend = l.balance_send_pending as Record<string, any> | null | undefined;
+      if (args.p_pending === false && pend && pend.version === l.balance_version) {
+        l.balance_send_pending = null;
+        persist();
+        data = pend.kind;
+        break;
+      }
       const now = new Date().toISOString();
       const kind = args.p_kind === 'reminded' && l.balance_sent_at ? 'balance_reminded' : 'balance_requested';
-      table('quote_activity').push({ id: uuid(), quote_id: l.quote_id, band_id: l.band_id, kind, channel: args.p_channel ?? null, version: l.balance_version, body: String(l.balance.amountLabel || '').slice(0, 60), created_at: now });
+      const activityId = uuid();
+      const before = { sent_at: l.balance_sent_at ?? null, sent: l.balance_sent ?? null };
+      table('quote_activity').push({ id: activityId, quote_id: l.quote_id, band_id: l.band_id, kind, channel: args.p_channel ?? null, version: l.balance_version, body: String(l.balance.amountLabel || '').slice(0, 60), created_at: now });
       l.balance_sent_at ||= now;
       // 185: what the client has now is the balance just sent.
       l.balance_sent = l.balance;
+      l.balance_send_pending = args.p_pending === true ? { version: l.balance_version, kind, activity_id: activityId, before } : null;
       l.updated_at = now;
       persist();
       data = kind;
+      break;
+    }
+    // 185: a pending send that did not go out is put back (the page as before it).
+    case 'bw_quote_balance_send_failed': {
+      const l = table('quote_links').find((x) => x.quote_id === args.p_quote_id);
+      const pend = l?.balance_send_pending as Record<string, any> | null | undefined;
+      if (!l || !pend || pend.version !== Number(args.p_balance_version) || Number(l.balance_version || 0) !== pend.version) {
+        data = false;
+        break;
+      }
+      const rows = table('quote_activity');
+      const at = rows.findIndex((r) => r.id === pend.activity_id);
+      if (at >= 0) rows.splice(at, 1);
+      l.balance_sent_at = pend.before?.sent_at ?? null;
+      l.balance_sent = pend.before?.sent ?? null;
+      l.balance_send_pending = null;
+      l.updated_at = new Date().toISOString();
+      persist();
+      data = true;
+      break;
+    }
+    // 264 (Codex r10 #10): Final balance only on the link its sheet read, and
+    // the send recorded with it. The demo keeps the app's amount (the database
+    // works it out again from the quote, its deposit and its payments).
+    case 'bw_quote_balance_publish_checked': {
+      const l = table('quote_links').find((x) => x.quote_id === args.p_quote_id);
+      const x = (args.p_expect || {}) as Record<string, any>;
+      if (!l) {
+        error = { message: 'Publish the quote first', code: 'P0002' };
+        break;
+      }
+      if (x.token !== l.token || Number(x.version) !== Number(l.version) || x.status !== l.status
+          || Number(x.balance_version ?? 0) !== Number(l.balance_version ?? 0) || !!x.paid !== !!l.balance_paid_at) {
+        error = { message: 'BW_QUOTE_CHANGED: the quote or its balance changed since this sheet read it', code: 'P0001' };
+        break;
+      }
+      const send = args.p_send && typeof args.p_send === 'object' ? (args.p_send as Record<string, any>) : null;
+      return chainable(
+        (async () => {
+          const pub: any = await rpcOnline('bw_quote_balance_publish', { p_quote_id: args.p_quote_id, p_balance: args.p_balance });
+          if (pub.error || !send) return pub;
+          const sent: any = await rpcOnline('bw_quote_balance_mark_sent', {
+            p_quote_id: args.p_quote_id, p_kind: send.kind, p_channel: send.channel, p_balance_version: pub.data.balance_version, p_pending: send.pending ?? null,
+          });
+          if (sent.error) return sent;
+          const token = table('quote_links').find((r) => r.quote_id === args.p_quote_id)?.token ?? pub.data.token;
+          return { ...pub, data: { ...pub.data, token, kind: sent.data, pending: send.pending === true } };
+        })(),
+      );
+    }
+    // 264 (Codex r10 #10): "Confirm as Gig" in one step, with the record its
+    // own Undo needs; the Undo only while the date is as that confirm left it.
+    case 'bw_event_confirm_as_gig': {
+      const g = table('events').find((e) => e.id === args.p_event_id);
+      if (!g || !isDemoAdmin(g.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      const st = String(g.status || '').toLowerCase();
+      if (st === 'confirmed' || st === 'completed') {
+        data = { event_id: g.id, confirmed: true, event_type: g.event_type || 'gig', changed: false };
+        break;
+      }
+      if (st !== 'tentative') {
+        data = { event_id: g.id, confirmed: false, event_type: g.event_type || 'gig', changed: false };
+        break;
+      }
+      const quotesOf = () => table('quotes').filter((q) => q.converted_to_event_id === g.id || q.id === g.quote_id)
+        .map((q) => ({ id: q.id, status: q.status ?? null, responded_at: q.responded_at ?? null }));
+      const before = quotesOf();
+      g.status = 'confirmed';
+      g.updated_at = new Date().toISOString();
+      persist();
+      data = { event_id: g.id, confirmed: true, event_type: g.event_type || 'gig', changed: true, undo: { at: g.updated_at, quotes: before, after: quotesOf() } };
+      break;
+    }
+    case 'bw_event_unconfirm_gig': {
+      const g = table('events').find((e) => e.id === args.p_event_id);
+      if (!g || !isDemoAdmin(g.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Record<string, any> | null;
+      const now = table('quotes').filter((q) => q.converted_to_event_id === g.id || q.id === g.quote_id);
+      const quoteMoved = (u?.after ?? []).some((a: Record<string, any>) => {
+        const q = now.find((r) => r.id === a.id);
+        return !q || (q.status ?? null) !== a.status || (q.responded_at ?? null) !== a.responded_at;
+      });
+      if (String(g.status || '').toLowerCase() !== 'confirmed' || (u && u.at && u.at !== g.updated_at) || quoteMoved) {
+        data = { event_id: g.id, undone: false, changed: true };
+        break;
+      }
+      g.status = 'tentative';
+      g.updated_at = new Date().toISOString();
+      for (const b of (u?.quotes ?? []) as Record<string, any>[]) {
+        const q = now.find((r) => r.id === b.id);
+        if (q) q.status = b.status;
+      }
+      persist();
+      data = { event_id: g.id, undone: true };
       break;
     }
     case 'bw_quote_balance_mark_paid': {
