@@ -74,7 +74,8 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
       })
       .sort(),
     // 263 (round 4, 5, 6): each night after the cut, its date, time, venue, title and decision.
-    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${e.end_time ?? ''}:${e.venue_name ?? ''}:${e.title ?? ''}:${!settled(e)}`).sort().join(',')}`,
+    // Round 11: as JSON, field by field (a ':' in a venue or title can't move between them).
+    key: JSON.stringify([cut, [...after].sort((x, y) => (String(x.id) < String(y.id) ? -1 : 1)).map((e) => [e.id, e.event_date, e.start_time ?? null, e.end_time ?? null, e.venue_name ?? null, e.title ?? null, !settled(e)])]),
   };
 }
 

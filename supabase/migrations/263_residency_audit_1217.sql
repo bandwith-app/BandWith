@@ -74,6 +74,7 @@
 -- Round 11:
 --   · edit all's key hashes the asked-for lineup and its parts as JSON (a role can't fake another entry);
 --   · the defaults' key keeps each field in its place (no start vs no end);
+--   · end early's key keeps venue and title apart (JSON, field by field).
 -- Round 10:
 --   · a change locks every night of the series before its plan check, and needs its count's key;
 --   · "no lineup" and "an empty lineup" are different plans;
@@ -233,10 +234,9 @@ $f$;
 CREATE OR REPLACE FUNCTION public.bw_series_end_plan_key(p_series uuid, p_band uuid, p_cut date)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   -- rev 5, 7, 9: with each night's start and end time, venue and title (as the sheet names them).
-  SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || coalesce(e.start_time::text, '')
-                                                       || ':' || coalesce(e.end_time::text, '')
-                                                       || ':' || coalesce(e.venue_name, '') || ':' || coalesce(e.title, '')
-                                                       || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
+  -- rev 11: as JSON, field by field (a venue or title holding ':' can't pass for another).
+  SELECT md5(jsonb_build_array(p_cut, coalesce(jsonb_agg(jsonb_build_array(p.event_id, p.event_date, e.start_time, e.end_time,
+                                                                          e.venue_name, e.title, p.cancel) ORDER BY p.event_id), '[]'::jsonb))::text)
     FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id;
 $f$;
 

@@ -298,6 +298,7 @@ marker(m, f, txt) AS (VALUES
   ('263', 'bw_update_gig_series', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
   ('263', 'bw_gig_series_defaults', 'INTO v_band, v FROM gig_series s WHERE s.id = p_series_id;'),
   ('263', 'bw_series_defaults_text', 'SELECT jsonb_build_array(s.start_time, s.end_time, s.night_fee,'),
+  ('263', 'bw_series_end_plan_key', 'e.venue_name, e.title, p.cancel) ORDER BY p.event_id), ''[]''::jsonb))::text)'),
   ('263', 'bw_series_labels', 'THEN nullif(coalesce(left(e.start_time::text, 5), '''')'),
   ('263', 'bw_answer_gig_series', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('263', 'bw_answer_gig_series_invite', 'RETURN public.bw_series_answer(p_series_id, p_event_ids, p_cant, p_today);'),
