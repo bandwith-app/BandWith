@@ -146,11 +146,34 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     currentUserId,
   );
 
+  // Re-audit #4 (final audit 12-18): an invite whose data has no currency (residency
+  // invites) reads the gig's stored one, which members may read (never its fee): a
+  // residency made in EUR stays in EUR after the band prices in GBP.
+  const ownCurrency = /^[A-Za-z]{3}$/.test(String(data.currency ?? '').trim());
+  const [gigCurrency, setGigCurrency] = useState<string | null>(null);
+  useEffect(() => {
+    setGigCurrency(null);
+    if (!eventId || ownCurrency) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data: row } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
+        const code = (row as { currency?: string | null } | null)?.currency;
+        if (alive && code) setGigCurrency(code);
+      } catch {
+        /* offline: the inviting band's currency, as before */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [eventId, ownCurrency]);
+
   // Members see only their own fee, never the gig total.
   const memberFee = inviteFeeToShow(data);
   // The inviting band's currency, not the selected band's (final audit #16; as the notification detail, i18n #9).
   const feeSymbol = currencySymbol(
-    inviteFeeCurrency(data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
+    inviteFeeCurrency(gigCurrency ? { ...data, currency: gigCurrency } : data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
   );
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);
 
