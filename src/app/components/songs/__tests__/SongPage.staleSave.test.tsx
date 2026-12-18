@@ -103,6 +103,21 @@ describe('re-audit #8: a slow status write after a Song info save', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it('the fields are locked while saving: nothing typed then is dropped by the close (audit c, #8)', async () => {
+    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+    const status = slowStatus();
+    render(<SongInfoSheet song={song} open onClose={vi.fn()} onSaved={vi.fn()} onSetStatus={status.fn} />);
+    const sheet = await saveLearning(status);
+    await act(async () => {});
+    const fields = [...sheet.querySelectorAll('input, textarea, select, button')].filter((el) => !el.closest('[aria-hidden="true"]'));
+    expect(fields.length).toBeGreaterThan(4);
+    const open = fields.filter((el) => !el.matches(':disabled')).map((el) => el.getAttribute('aria-label') || el.textContent || el.tagName);
+    expect(open).toEqual([]);
+    expect(within(sheet).getByRole('textbox', { name: /Song title/ }).matches(':disabled')).toBe(true);
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(within(sheet).getByRole('textbox', { name: /Song title/ }).matches(':disabled')).toBe(false));
+  });
+
   it('Band notes opened meanwhile stays open with its unsaved text', { timeout: 30000 }, async () => {
     edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
     const status = slowStatus();
