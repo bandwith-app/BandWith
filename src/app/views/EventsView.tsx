@@ -654,9 +654,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const today = new Date();
   const isCurrentMonth = monthOffset === 0;
 
-  const eventDatesMap = useMemo(() => {
+  // The month grid's days (repeats expanded) of a list of events.
+  const datesMapOf = useCallback((source: EventData[]) => {
     const map: Record<string, EventData[]> = {};
-    const source = filteredAllEvents;
     // A series' dates after its next one are repeats: drawn outlined with the Repeat icon
     // (owner request Dec 15), so the month reads one rehearsal, not a wall.
     const nextOf = new Map<EventData, string | undefined>();
@@ -700,7 +700,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
       }
     });
     return map;
-  }, [filteredAllEvents, todayStr]);
+  }, [todayStr]);
+  const eventDatesMap = useMemo(() => datesMapOf(filteredAllEvents), [datesMapOf, filteredAllEvents]);
 
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
@@ -713,13 +714,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
         .map((m) => ({ userId: m.user_id, name: m.profile?.full_name ?? m.stage_name ?? null, email: m.profile?.email ?? null })),
     [whoBand],
   );
+  // Final total audit 12-18 #11: from every event this user may see, never the calendar's
+  // filter or search (the Gigs filter made musicians at a rehearsal look free).
   const whoEvents = useMemo<GridEvent[]>(
     () =>
-      Object.values(eventDatesMap)
+      Object.values(datesMapOf(rawEvents && rawEvents.length > 0 ? rawEvents : filteredAllEvents))
         .flat()
         .filter((e) => !(e as { draftOf?: unknown }).draftOf)
         .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.bookedUserIds })),
-    [eventDatesMap],
+    [datesMapOf, rawEvents, filteredAllEvents],
   );
 
   // The swipeable 3-month grid (shared with the date pickers).
