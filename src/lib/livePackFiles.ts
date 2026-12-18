@@ -22,16 +22,25 @@ const locOf = async (userId: string, file: Pick<LivePackFile, 'id' | 'name'>) =>
   return { path: packFilePath(userId, file), directory: Directory.LibraryNoCloud as string };
 };
 
-/** The file is on the device (its size > 0). */
-export async function hasPackFile(local: LivePackFile['local']): Promise<boolean> {
-  if (!local || !packFilesAvailable()) return false;
+/**
+ * Is the file on the device? 'there' (size > 0), 'gone' (surely not: missing
+ * or empty), 'unknown' (the check failed: it may well be there, so nothing
+ * that removes it or forgets it may follow from this).
+ */
+export async function packFileState(local: LivePackFile['local']): Promise<'there' | 'gone' | 'unknown'> {
+  if (!local || !packFilesAvailable()) return 'gone';
   try {
     const { Filesystem } = await fs();
     const st = await Filesystem.stat(local as never);
-    return st.size > 0;
-  } catch {
-    return false;
+    return st.size > 0 ? 'there' : 'gone';
+  } catch (e) {
+    return isMissing(e) ? 'gone' : 'unknown';
   }
+}
+
+/** The file is on the device (its size > 0). */
+export async function hasPackFile(local: LivePackFile['local']): Promise<boolean> {
+  return (await packFileState(local)) === 'there';
 }
 
 /** Download one of my files onto the device; null when it can't be (offline, link gone). */

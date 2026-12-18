@@ -27,7 +27,7 @@ vi.mock('@capacitor/filesystem', () => ({
 }));
 vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: async () => null, safeName: (n: string) => n }));
 
-import { removeUserPackFiles } from '../livePackFiles';
+import { packFileState, removeUserPackFiles } from '../livePackFiles';
 
 describe('removeUserPackFiles', () => {
   beforeEach(() => {
@@ -68,5 +68,16 @@ describe('removeUserPackFiles', () => {
     fsState.statFails = true;
     await expect(removeUserPackFiles('u1')).rejects.toThrow();
     expect(fsState.deleted).toEqual([]);
+  });
+
+  // Round 8 (#5): a check that fails is not "gone".
+  it('a file check: there, surely gone, or can\'t tell', async () => {
+    const local = { path: 'live-pack/u1/f1-chart.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    expect(await packFileState(local)).toBe('gone'); // size 0
+    fsState.statFails = true;
+    expect(await packFileState(local)).toBe('unknown');
+    fsState.statFails = false;
+    fsState.folder = false;
+    expect(await packFileState(local)).toBe('gone');
   });
 });

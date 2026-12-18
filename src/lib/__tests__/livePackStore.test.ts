@@ -90,6 +90,8 @@ const files = vi.hoisted(() => ({
   folderFails: false,
   /** A transfer that started waits for this before its file lands. */
   transferGate: null as Promise<void> | null,
+  /** Paths whose check fails (an I/O error): there or not, it can't tell. */
+  unsure: new Set<string>(),
 }));
 vi.mock('../livePackFiles', async (orig) => ({
   ...(await orig<typeof import('../livePackFiles')>()),
@@ -129,7 +131,13 @@ vi.mock('../livePackFiles', async (orig) => ({
   // On the device unless a test removed it (the OS cleared it, the person deleted the app's data).
   hasPackFile: async (l?: { path: string }) => {
     if (files.checkGate) await files.checkGate;
-    return !!l && !files.gone.has(l.path);
+    return !!l && !files.gone.has(l.path) && !files.unsure.has(l.path);
+  },
+  // `unsure`: the check fails (an I/O error), whatever is on the device.
+  packFileState: async (l?: { path: string }) => {
+    if (files.checkGate) await files.checkGate;
+    if (!l || files.gone.has(l.path)) return 'gone';
+    return files.unsure.has(l.path) ? 'unknown' : 'there';
   },
 }));
 
@@ -209,6 +217,7 @@ beforeEach(() => {
   files.urlGate = null;
   files.folderFails = false;
   files.transferGate = null;
+  files.unsure.clear();
   keyAnswer.gate = null;
   // The events exist and are on, unless a test says otherwise (the privacy sweep reads them).
   answers.events = (q) => ({ data: ((q.filters.find((f) => f[1] === 'id')?.[2] as string[]) ?? []).map((id) => ({ id, status: 'confirmed' })), error: null });
@@ -2518,6 +2527,89 @@ describe('round 7: storage failures, transfers under way, completions', () => {
     writeChoice(me, { auto: false, events: [], wifiOnly: false });
     g.release();
     await Promise.all([a, b]);
+    await ticks();
+    expect(files.downloads).toBe(0);
+  });
+});
+
+// Codex re-review 12-17 round 8 (rev2-livepack-REPORT.r8.md), the owner's targeted round.
+describe('round 8: real-use items', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const ticks = async (n = 10) => {
+    for (let i = 0; i < n; i++) await tick();
+  };
+  const gated = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    return { gate, release };
+  };
+  const P1 = { path: 'live-pack/u1/f1-chart.pdf', directory: 'LIBRARY_NO_CLOUD' };
+  const f1 = { id: 'f1', song_id: 'song1', name: 'chart.pdf', kind: 'pdf', ref: 'r1', size: 10 };
+  const one = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+  beforeEach(async () => {
+    resetFileRetries();
+    await clearOfflineCache();
+    files.removed.length = 0;
+  });
+
+  it('1: a file check that fails (not "missing") never removes the file or forgets it', async () => {
+    files.available = true;
+    files.removeIsReal = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+    files.unsure.add(P1.path);
+    await refreshPack({ userId: me, event: gig(), withFiles: true, reread: true });
+    await savePackSongs({ userId: me, event: gig(), songs: [songs[0]] });
+    await ticks();
+    expect(files.gone.has(P1.path)).toBe(false);
+    expect(files.removed).not.toContain(P1.path);
+    expect((await readPack(me, 'b1', 'e1'))?.personal.song1?.files[0]?.local?.path).toBe(P1.path);
+    // Checked fine again: ready, with the same file.
+    files.unsure.clear();
+    await refreshPack({ userId: me, event: gig(), withFiles: true, reread: true });
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
+  });
+
+  it('2: a prefetch holding an older setlist never replaces (or removes) the one opened meanwhile', async () => {
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    // On the server the event now uses s2 (one song); the prefetch still holds the row with s1, empty.
+    answers.setlist_songs = (q) =>
+      q.filters.some((f) => f[1] === 'setlist_id' && f[2] === 's2') ? { data: [row('ss2', 'song2', 'Harbor Lights')], error: null } : { data: [], error: null };
+    const g = gated();
+    const events = answers.events;
+    answers.events = (q) => g.gate.then(() => events(q)) as never;
+    const ev = { eventId: 'e1', bandId: 'b1', date: inDays(1), eventType: 'gig', setlistId: 's1', row: gig({ event_date: inDays(1) }) };
+    const run = runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev], online: true });
+    await ticks();
+    // The person opens the gig, now on setlist s2; its completion is still reading my notes.
+    const n = gated();
+    answers.song_personal_notes = () => n.gate.then(() => ({ data: [], error: null })) as never;
+    const o = packOpenedEvent({ userId: me, event: gig({ setlist_id: 's2', event_date: inDays(1) }), songs: [songs[1]], livePackOn: true, fullDue: true, allowFiles: false });
+    await ticks();
+    // The prefetch goes on meanwhile (the s2 pack is partial: not fresh).
+    g.release();
+    await ticks();
+    n.release();
+    await Promise.all([o, run]);
+    await ticks();
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.setlistId).toBe('s2');
+    expect(p?.songs.map((x) => x.songId)).toEqual(['song2']);
+  });
+
+  it('3: an open whose yes goes before its completion starts: nothing comes down', async () => {
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    files.available = true;
+    files.local = P1;
+    answers.setlist_songs = one;
+    answers.song_personal_files = () => ({ data: [{ ...f1 }], error: null });
+    const o = packOpenedEvent({ userId: me, event: gig(), songs: [songs[0]], livePackOn: true, fullDue: true, allowFiles: true });
+    // Taken back while the open reads and saves the songs.
+    writeChoice(me, { auto: false, events: [], wifiOnly: false });
+    await o;
     await ticks();
     expect(files.downloads).toBe(0);
   });

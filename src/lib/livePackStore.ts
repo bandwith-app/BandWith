@@ -37,7 +37,7 @@ import {
   type LiveSong,
 } from './livePack';
 import { anyPackAllowed, packAllowed, readChoice } from './livePackConsent';
-import { downloadPackFile, hasPackFile, listPackFiles, packFilePath, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
+import { downloadPackFile, listPackFiles, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
@@ -319,10 +319,13 @@ async function filesStillThere(personal: Record<string, LivePackPersonal>, bandC
   if (!packFilesAvailable()) return true;
   let all = true;
   for (const f of packFileList({ personal, bandCharts })) {
-    if (f.local && !(await hasPackFile(f.local))) {
-      delete f.local;
-      all = false;
-    }
+    if (!f.local) continue;
+    const state = await packFileState(f.local);
+    if (state === 'there') continue;
+    all = false;
+    // Only a file surely gone is forgotten: one that couldn't be checked keeps its place (and so
+    // stays on the device), the pack just isn't claimed ready this time (round 8 #5).
+    if (state === 'gone') delete f.local;
   }
   return all;
 }
@@ -1007,7 +1010,8 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
       // A band chart only at its own path: an older build kept the new ref with the old bytes at
       // an unversioned one (re-review 12-17). That copy is downloaded again, and goes.
       const atItsPath = !bandChart || before?.local?.path === packFilePath(args.userId, f);
-      if (same && atItsPath && before?.local && (!packFilesAvailable() || (await hasPackFile(before.local)))) f.local = before.local;
+      // A copy that couldn't be checked is kept too (the check before saving decides on ready).
+      if (same && atItsPath && before?.local && (!packFilesAvailable() || (await packFileState(before.local)) !== 'gone')) f.local = before.local;
       // Round 7's "given up" is gone: such a file is tried again.
       delete f.unavailable;
       const tries = same ? (before!.tries ?? 0) : 0;
@@ -1192,6 +1196,9 @@ export async function packOpenedEvent(args: {
   // meanwhile, this one stops. A refresh still running loses to these songs and reads the
   // setlist again itself (afterLost): what it was bringing still comes.
   const ticket = ticketFor(userId, basics.id);
+  // The download yes as it is now, with the ticket (round 8 #8): taken back while this open reads
+  // and saves, its completion (or recovery) downloads nothing.
+  const yesAtAsk = packAllowed(readChoice(userId), basics.id);
   // Announced before anything is read: a refresh still running stops before its next download.
   const request: Announced = { event, occurrenceDate, partial, songs: optimistic ? undefined : songs };
   announce(ticket, request);
@@ -1200,7 +1207,7 @@ export async function packOpenedEvent(args: {
   const saved = await saveSongs({ userId, event, occurrenceDate, songs, partial: partial || !held || !!optimistic, optimistic }, ticket, false, request);
   // My files: only with the yes given now.
   const withFiles = livePackOn && args.allowFiles;
-  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, partial };
+  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, partial, yesAtAsk };
   if (!canWrite(ticket)) {
     // A newer request came meanwhile. A full refresh this open owed still happens, at that
     // request's place and on what it brought (afterLost), never at a newer one.
@@ -1446,6 +1453,13 @@ async function prefetchOnce({
   // "Delete all" meanwhile ends this run: it brings back nothing.
   if (generation !== generationOf(userId)) return 0;
   const go = () => generation === generationOf(userId) && keepGoing();
+  // The rows this run holds are as they were when it started: an event asked for (opened, saved,
+  // removed) since then is that request's, never refreshed here from an older row (round 8 #1).
+  const startedAt = seqs;
+  const askedSince = (eventId: string) => {
+    const o = orderOf(userId, eventId);
+    return Math.max(o.wrote, o.announced) > startedAt;
+  };
   // Every refresh tries my failed files again at once (see FILE_RETRY_MS).
   resetFileRetries();
   await tidyFolder(userId);
@@ -1484,6 +1498,7 @@ async function prefetchOnce({
         const fresh = now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
         if (fresh && !force.includes(e.eventId)) continue;
         if (generation !== generationOf(userId)) break;
+        if (askedSince(e.eventId)) continue;
         await refreshPack({
           userId,
           event: e.row,
@@ -1510,7 +1525,7 @@ async function prefetchOnce({
     if (fresh && !force.includes(e.eventId)) continue;
     if (!go()) break;
     // The yes asked again right before (taken back while the lineup was asked about: #13).
-    if (!packAllowed(readChoice(userId), e.eventId)) continue;
+    if (!packAllowed(readChoice(userId), e.eventId) || askedSince(e.eventId)) continue;
     const pack = await refreshPack({ userId, event: e.row, occurrenceDate: date, withFiles: true, unknownTitle, reread: force.includes(e.eventId) });
     if (pack) done++;
   }
