@@ -37,6 +37,13 @@ vi.mock('@/lib/supabase', () => {
           : { data: [{ series_id: 's1', night_fee: 1200, fees: [{ user_id: 'u-ada', fee: 300 }, { user_id: 'u-leo', fee: 250 }] }], error: null },
       );
     }
+    // 263 rev 8: the editor's defaults and their key, one snapshot (as the fees above).
+    if (name === 'bw_gig_series_defaults') {
+      return Promise.resolve({
+        data: { key: 'k', start_time: '21:00', end_time: '23:30', night_fee: 1200, members: [{ user_id: 'u-ada', role: 'Vocals', fee: 300 }, { user_id: 'u-leo', role: 'Drums', fee: 250 }] },
+        error: null,
+      });
+    }
     return Promise.resolve({ data: [], error: null });
   };
   return { supabase: { from: chain, rpc } };
