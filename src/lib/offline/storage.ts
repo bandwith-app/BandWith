@@ -121,8 +121,9 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
 export const getOfflineItemOrThrow = async <T>(key: string): Promise<T | null> => {
   const fallback = readFallback<T>(key);
   if (fallback.found) return fallback.value;
-  if (isIndexedDBAvailable()) {
-    const db = await getDB();
+  // A database that won't open (WebKit without IndexedDB): its writes go to localStorage, read there.
+  const db = isIndexedDBAvailable() ? await getDB().catch(() => null) : null;
+  if (db) {
     return await new Promise<T | null>((resolve, reject) => {
       const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
       req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
