@@ -14,13 +14,15 @@ import { RailSheet } from '@/lib/railActions';
 import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
 import { usePeekingScroll } from '@/app/components/ui/PeekingScrollContainer';
 import type { Notification } from '@/lib/services/notifications';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { currencySymbol, useCurrency } from '@/lib/currency';
+import { useOptionalBand } from '@/lib/BandContext';
+import { notificationBandId } from '@/lib/notificationRouting';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
 import { findCalendarEvent, findEventConflicts } from '@/lib/eventConflicts';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
-import { inviteFeeToShow } from '@/lib/inviteFee';
+import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -75,7 +77,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // opened them (the bell) when it closes.
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(sheetRef, true);
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: activeCurrency } = useCurrency(); // re-render money labels when the band currency changes
+  const bandsForCurrency = useOptionalBand()?.bands;
   const [isSubmitting, setIsSubmitting] = useState(false);
   // An older "maybe" preselects nothing: the member picks a firm answer.
   const [choice, setChoice] = useState<RsvpStatus | null>(initialStatus === 'maybe' ? null : initialStatus ?? null);
@@ -145,6 +148,10 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   // Members see only their own fee, never the gig total.
   const memberFee = inviteFeeToShow(data);
+  // The inviting band's currency, not the selected band's (final audit #16; as the notification detail, i18n #9).
+  const feeSymbol = currencySymbol(
+    inviteFeeCurrency(data, notificationBandId(notification), bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency),
+  );
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);
 
   const loadInTime = matchedEvent?.loadInTime as string | undefined;
@@ -308,7 +315,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             <SheetKV
               icon={<CurrencyIcon className="w-4 h-4" />}
               k={t('Your fee')}
-              v={`${sym()}${memberFee.toLocaleString(intlLocale())}`}
+              v={`${feeSymbol}${memberFee.toLocaleString(intlLocale())}`}
             />
           )}
         </div>
