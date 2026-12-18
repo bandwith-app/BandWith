@@ -89,6 +89,23 @@ describe('EventsView · residencies', () => {
     await waitFor(() => expect(problems).toHaveBeenCalledWith(nights.map((n) => n.eventId).sort()));
   });
 
+  // Final total audit 12-18 #8: a cancelled night (shown as a draft before) is not the
+  // residency's next date, has no card of its own and isn't drawn in the month.
+  it('a cancelled night is neither its next date nor a card of its own', async () => {
+    problems.mockResolvedValue(new Set());
+    const off = { ...nights[0], status: 'DRAFT', cancelled: true } as EventData;
+    const list = [off, ...nights.slice(1), other];
+    const props = {
+      eventFilter: 'ALL', setEventFilter: () => {}, eventSearch: '', setEventSearch: () => {}, groupedEvents: [],
+      allEvents: list, rawEvents: list, onEventClick: () => {}, isAdmin: true, onOpenResidency: vi.fn(),
+    } as const;
+    render(<EventsView {...props} eventView="list" />);
+    const card = screen.getByTestId('series-card');
+    expect(card.textContent).toContain('Blue Note night 2');
+    expect(screen.queryByText('Blue Note night 1')).toBeNull();
+    await waitFor(() => expect(problems).toHaveBeenCalledWith(nights.slice(1).map((n) => n.eventId).sort()));
+  });
+
   it('a night someone can’t make, with no deputy yet, shows on its own', async () => {
     problems.mockResolvedValue(new Set([nights[3].eventId]));
     renderList();

@@ -494,6 +494,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
     }
     return allEvents;
   }, [allEvents, isAdmin]);
+  // Final total audit 12-18 #8: a residency's cancelled night is not upcoming (not its next date,
+  // no card) nor drawn in the month; the residency's page keeps it, the past list too.
+  const shownEvents = useMemo(() => filteredAllEvents.filter((e) => !(e.seriesId && e.cancelled)), [filteredAllEvents]);
 
   const autocompleteResults = useMemo(() => {
     const query = eventSearch.trim().toLowerCase();
@@ -561,7 +564,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
-    const upcoming: SeriesEntry<EventData>[] = collapseSeries(filteredAllEvents, todayStr);
+    const upcoming: SeriesEntry<EventData>[] = collapseSeries(shownEvents, todayStr);
 
     // Upcoming sorted ascending (soonest first)
     upcoming.sort((a, b) => {
@@ -578,7 +581,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
 
     return { upcomingEvents: upcoming, pastEvents: past };
-  }, [filteredAllEvents, todayStr]);
+  }, [filteredAllEvents, shownEvents, todayStr]);
 
   // Residencies (250): one card per residency (SeriesCard, its next nights),
   // plus any night that needs attention on its own (someone out, no sub yet).
@@ -701,7 +704,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     });
     return map;
   }, [todayStr]);
-  const eventDatesMap = useMemo(() => datesMapOf(filteredAllEvents), [datesMapOf, filteredAllEvents]);
+  const eventDatesMap = useMemo(() => datesMapOf(shownEvents), [datesMapOf, shownEvents]);
 
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
