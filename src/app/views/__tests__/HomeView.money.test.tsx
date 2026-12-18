@@ -83,7 +83,7 @@ describe('Home money', () => {
     });
     const row = screen.getByText(/You're owed/).closest('li') ?? document.body;
     fireEvent.click(Array.from(row.querySelectorAll('button')).find((b) => /Open/.test(b.textContent || ''))!);
-    expect(onOpenMyMoney).toHaveBeenCalledWith('wedding');
+    expect(onOpenMyMoney).toHaveBeenCalledWith('wedding', '2026-12-06');
     expect(onReviewPayouts).not.toHaveBeenCalled();
   });
 

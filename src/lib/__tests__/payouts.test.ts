@@ -12,6 +12,9 @@ import {
   statementRange,
   statementStatus,
   statementTotals,
+  statementTotalsByCurrency,
+  moneyByCurrency,
+  moneyIn,
   type StatementRow,
 } from '../payouts';
 
@@ -80,5 +83,33 @@ describe('statement', () => {
     expect(statementRange('custom', today, { from: '2026-03-01', to: '2026-05-31' })).toEqual({ from: '2026-03-01', to: '2026-05-31' });
     expect(statementRange('custom', today, { from: '2026-06-01', to: '2026-05-31' })).toBeNull();
     expect(statementRange('custom', today, { from: '', to: '2026-05-31' })).toBeNull();
+  });
+});
+
+// Final total audit #4: € and $ gigs are never added up into one number.
+describe('statement totals per currency', () => {
+  const fmt = (n: number) => `B${n}`;
+  const rows = [
+    row({ eventId: 'a', date: '2026-03-01', fee: 300, currency: 'EUR' }),
+    row({ eventId: 'b', date: '2026-04-01', fee: 200, currency: 'usd' }),
+    row({ eventId: 'c', date: '2026-05-01', fee: 100, currency: 'USD' }),
+  ];
+
+  it('groups the totals by the gig’s currency, most gigs first', () => {
+    const groups = statementTotalsByCurrency(rows, '2026-12-01');
+    expect(groups.map((g) => [g.currency, g.totals.due, g.totals.gigs])).toEqual([['USD', 300, 2], ['EUR', 300, 1]]);
+  });
+
+  it('says each total in its own currency', () => {
+    const groups = statementTotalsByCurrency(rows, '2026-12-01');
+    expect(moneyByCurrency(groups, (t) => t.due, fmt)).toBe('$300 · €300');
+    // Nothing in any currency: one zero, in the first.
+    expect(moneyByCurrency(groups, (t) => t.paid, fmt)).toBe('$0');
+  });
+
+  it('a row with no currency known uses the caller’s format', () => {
+    expect(moneyIn(fmt, null)(5)).toBe('B5');
+    expect(moneyIn(fmt, 'GBP')(150)).toBe('£150');
+    expect(statementTotalsByCurrency([], '2026-12-01')).toEqual([{ currency: null, totals: statementTotals([], '2026-12-01') }]);
   });
 });

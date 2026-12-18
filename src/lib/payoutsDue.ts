@@ -29,6 +29,8 @@ export interface PayoutsDueInput {
     event_date?: string | null;
     start_time?: string | null;
     end_time?: string | null;
+    /** events.currency: the fee's currency (final total audit #4). */
+    currency?: string | null;
   }[];
   /** event_members rows: who is on the gig and their RSVP. */
   members: { event_id: string; user_id: string; status?: string | null }[];
@@ -62,6 +64,8 @@ export interface GigPayouts {
   total: number;
   /** Admins: the shares wait for the client's payment (M1). Never set for a member. */
   locked?: boolean;
+  /** The gig's currency, when known (final total audit #4). */
+  currency?: string;
 }
 
 /** A payout the band sent that the member has not confirmed yet (M1). */
@@ -75,7 +79,13 @@ export interface AwaitingPayout {
   paidAt: string;
   /** Sent 3 days ago or more: both sides are reminded. */
   overdue: boolean;
+  /** The gig's currency, when known (final total audit #4). */
+  currency?: string;
 }
+
+/** A gig's currency as an ISO code, or nothing (final total audit #4). */
+const gigCurrency = (g: { currency?: string | null }): { currency?: string } =>
+  /^[A-Za-z]{3}$/.test(String(g.currency || '')) ? { currency: String(g.currency).toUpperCase() } : {};
 
 const PLAYED = new Set(['confirmed', 'completed']);
 
@@ -125,6 +135,7 @@ export function payoutsDue(input: PayoutsDueInput): GigPayouts[] {
       payouts,
       total: payouts.reduce((sum, p) => sum + p.fee, 0),
       ...(input.isAdmin && input.locked?.has(gig.id) ? { locked: true } : {}),
+      ...gigCurrency(gig),
     });
   }
 
@@ -152,6 +163,7 @@ export function payoutsAwaiting(input: PayoutsDueInput): AwaitingPayout[] {
       fee: Number(row.fee) || 0,
       paidAt: row.paid_at,
       overdue: receiptOverdue({ paidAt: row.paid_at, receivedAt: null }, input.now),
+      ...gigCurrency(gig),
     });
   }
   return out.sort((a, b) => a.paidAt.localeCompare(b.paidAt) || a.eventId.localeCompare(b.eventId) || a.userId.localeCompare(b.userId));

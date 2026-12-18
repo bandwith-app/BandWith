@@ -22,6 +22,7 @@ import { YourTurnList, type YourTurnHandlers } from '../YourTurnList';
 import { AnalyticsPayoutsCard } from '@/app/components/dashboard/AnalyticsPayoutsCard';
 import type { TurnItem } from '@/lib/yourTurn';
 import type { GigPayouts } from '@/lib/payoutsDue';
+import { setActiveCurrency } from '@/lib/currency';
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -39,6 +40,22 @@ const handlers = (): YourTurnHandlers => ({
   onPractise: vi.fn(),
 });
 
+// Final total audit #4: a € gig in a band now priced in USD reads in €.
+describe('Your turn: payouts in the gig’s currency', () => {
+  it('owed, sent and not confirmed amounts use the gig’s currency', () => {
+    setActiveCurrency('USD');
+    const items: TurnItem[] = [
+      { kind: 'received', id: 'r1', eventId: 'e1', title: 'Lisbon Jazz Night', date: '2026-12-06', amount: 250, reminder: false, sortKey: 'a', currency: 'EUR' },
+      { kind: 'payout', id: 'p1', eventId: 'e2', title: 'Porto Club', date: '2026-12-07', total: 300, people: 1, sortKey: 'b', currency: 'EUR' },
+    ];
+    render(<YourTurnList items={items} isAdmin={false} handlers={handlers()} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('€250');
+    expect(rows[1].textContent).toContain('€300');
+    expect(rows.map((r) => r.textContent).join(' ')).not.toContain('$');
+  });
+});
+
 describe('Your turn: payouts sent and confirmed', () => {
   it('a member: money sent to them, one tap to the gig to confirm', () => {
     const h = handlers();
@@ -49,7 +66,8 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(row.textContent).toContain('Hudson Valley Wedding');
     expect(row.textContent).not.toMatch(/Still waiting/);
     fireEvent.click(within(row).getByRole('button', { name: /^Confirm: / }));
-    expect(h.onPay).toHaveBeenCalledWith('e1');
+    // Final total audit #13: with the gig's date, so My money opens on its year.
+    expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 
   it('after 3 days the row is a reminder', () => {
@@ -70,7 +88,7 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(rows[0].textContent).toMatch(/500/);
     expect(rows[1].textContent).toContain('1 payout not confirmed');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: 2 payouts not confirmed' }));
-    expect(h.onPay).toHaveBeenCalledWith('e1');
+    expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 
   it('an admin: a locked gig says what it waits for instead of "Pay"', () => {
@@ -82,7 +100,7 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(row.textContent).toMatch(/Until the client has paid in full/);
     expect(within(row).queryByRole('button', { name: /^Pay:/ })).toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'Open: Payouts locked' }));
-    expect(h.onPay).toHaveBeenCalledWith('e1');
+    expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
   });
 
   it('a member is never shown a lock', () => {

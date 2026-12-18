@@ -161,11 +161,16 @@ export const AskDeputySheet: React.FC<{
   const ranked = React.useMemo(() => rankDeputies(deputies || [], member?.role), [deputies, member?.role]);
   const latest = React.useMemo(() => latestRequestByDeputy(requests), [requests]);
   const role = member?.role && !/^member$/i.test(member.role) ? member.role : null;
+  // Final total audit #10: a live request for another musician's spot on this gig is
+  // never reused here (its yes books that spot); the admin moves it here on purpose.
+  const forOtherSpot = (r: DeputyRequest | undefined): boolean =>
+    !!r && r.status !== 'cancelled' && !!member?.userId && !!r.replaces_user_id && r.replaces_user_id !== member.userId;
 
   const send = async (d: Deputy, via: 'whatsapp' | 'sms' | 'email') => {
     if (busy) return;
     setError(null);
     const req = latest[d.id];
+    if (forOtherSpot(req)) return;
     const mode = deputyMessageMode(req);
     // A new request (none yet, or the last one cancelled) goes out with its own fee and part,
     // never the cancelled one's (final audit #4); a live request keeps what it was sent with.
@@ -255,6 +260,7 @@ export const AskDeputySheet: React.FC<{
     if (busy) return;
     setError(null);
     const req = latest[d.id];
+    if (forOtherSpot(req)) return;
     if ((!req || req.status === 'cancelled') && feeInvalid()) return;
     setBusy(d.id);
     type Outcome = 'sent' | 'throttled' | 'closed' | 'not_linked';
@@ -282,6 +288,30 @@ export const AskDeputySheet: React.FC<{
       setError(t('{name} is no longer on BandWith: send the request by message.', { name: d.name }));
     } else {
       setSentInApp((m) => ({ ...m, [d.id]: outcome }));
+    }
+    await loadRequests();
+    onRequestsChange?.();
+  };
+
+  /** Moves a sub's request (not yet a yes) from another musician's spot to this one. */
+  const moveHere = async (d: Deputy) => {
+    if (busy || !member?.userId) return;
+    const req = latest[d.id];
+    if (!forOtherSpot(req) || req.status === 'available') return;
+    setError(null);
+    if (feeInvalid()) return;
+    setBusy(d.id);
+    const { error: e } = await openDeputyRequest({
+      eventId: ctx.eventId,
+      deputyId: d.id,
+      replacesUserId: member.userId,
+      role,
+      fee: feeFor(d),
+    });
+    setBusy(null);
+    if (e) {
+      setError(t('Could not create the request. Try again.'));
+      return;
     }
     await loadRequests();
     onRequestsChange?.();
@@ -383,6 +413,7 @@ export const AskDeputySheet: React.FC<{
               const req = latest[d.id];
               const mode = deputyMessageMode(req);
               const active = !!req && req.status !== 'cancelled';
+              const otherSpot = forOtherSpot(req);
               return (
                 <li key={d.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -421,12 +452,23 @@ export const AskDeputySheet: React.FC<{
                         {t(deputyStatusLabel(req))}
                       </span>
                       {req.reply_note && <span className="bw-body-sm text-sheet-foreground/80">“{req.reply_note}”</span>}
-                      {mode === 'update' && (
+                      {otherSpot && (
+                        <span className="bw-body-sm text-sheet-foreground">{t('Asked for another musician’s spot on this gig.')}</span>
+                      )}
+                      {otherSpot && req.status === 'available' && (
+                        <span className="bw-body-sm text-sheet-foreground">{t('They said yes to that spot. Cancel that request first to ask them for this one.')}</span>
+                      )}
+                      {otherSpot && req.status !== 'available' && (
+                        <PillButton size="sm" variant="primary" fullWidth={false} className="self-start mt-1" disabled={!!busy} onClick={() => void moveHere(d)}>
+                          {t('Ask for this spot instead')}
+                        </PillButton>
+                      )}
+                      {!otherSpot && mode === 'update' && (
                         <span className="bw-body-sm text-sheet-foreground">{t('The gig changed after their answer: send them the update.')}</span>
                       )}
                     </div>
                   )}
-                  {d.user_id && !noLinks && (
+                  {!otherSpot && d.user_id && !noLinks && (
                     <div className="flex flex-col gap-1.5">
                       <PillButton size="sm" variant="primary" fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
                         {inAppLabel[mode]}
@@ -438,7 +480,7 @@ export const AskDeputySheet: React.FC<{
                       )}
                     </div>
                   )}
-                  {d.phone || d.email ? (
+                  {otherSpot ? null : d.phone || d.email ? (
                     <div className="flex flex-col gap-2">
                       {(req || (d.user_id && !noLinks)) && (
                         <span className="bw-label-xs text-sheet-foreground/70 uppercase">
@@ -468,9 +510,11 @@ export const AskDeputySheet: React.FC<{
                   )}
                   {active && req && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" onClick={() => void copyLink(req)}>
-                        {copied === req.id ? t('Link copied') : t('Copy link')}
-                      </button>
+                      {!otherSpot && (
+                        <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" onClick={() => void copyLink(req)}>
+                          {copied === req.id ? t('Link copied') : t('Copy link')}
+                        </button>
+                      )}
                       <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" disabled={!!busy} onClick={() => void cancel(req)}>
                         {t('Cancel request')}
                       </button>

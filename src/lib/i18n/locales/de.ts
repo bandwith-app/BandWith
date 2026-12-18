@@ -3589,6 +3589,9 @@ const dict: Dictionary = {
   "Dates": "Termine",
   "Your answer is for all {n} nights.": "Deine Antwort gilt für alle {n} Abende.",
   "The dates changed. Check them and answer again.": "Die Termine haben sich geändert. Prüf sie und antworte noch einmal.",
+  "Your pay changed. Check it and answer again.": "Deine Gage hat sich geändert. Prüf sie und antworte noch einmal.",
+  "You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.": "Du hast gesagt, dass du an diesen Abenden nicht kannst, deshalb ist „Dabei“ hier nicht verfügbar. Bitte einen Admin, dich wieder hinzuzufügen.",
+  "Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.": "„Dabei“ gilt für die Abende, die du nicht abgesagt hast. Für die {n}, an denen du nicht kannst, bitte einen Admin, dich wieder hinzuzufügen.",
   "The time changed. Check it and answer again.": "Die Uhrzeit hat sich geändert. Prüf sie und antworte noch einmal.",
   "Possible gig – keep the date free": "Möglicher Gig – halte dir den Termin frei",
   "Time not set yet": "Uhrzeit noch offen",
@@ -6604,6 +6607,9 @@ const dict: Dictionary = {
   "This date was already confirmed as a gig.": "Dieses Datum war schon als Gig bestätigt.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Dieses Angebot und sein Gig haben unterschiedliche Daten oder Uhrzeiten. Öffne das Angebot, speichere die richtigen (der Gig zieht nach) und sende es dann erneut.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Die Währung dieses Gigs konnte nicht gelesen werden, deshalb wurde nichts gesendet. Prüfe deine Verbindung und versuche es erneut.",
+  "Asked for another musician’s spot on this gig.": "Für den Platz eines anderen Musikers bei diesem Gig angefragt.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Für diesen Platz hat er schon zugesagt. Storniere zuerst diese Anfrage, um ihn für diesen Platz zu fragen.",
+  "Ask for this spot instead": "Stattdessen für diesen Platz anfragen",
 };
 
 export default dict;

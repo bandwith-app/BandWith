@@ -3589,6 +3589,9 @@ const dict: Dictionary = {
   "Dates": "Dates",
   "Your answer is for all {n} nights.": "Ta réponse vaut pour les {n} soirs.",
   "The dates changed. Check them and answer again.": "Les dates ont changé. Vérifie-les et réponds à nouveau.",
+  "Your pay changed. Check it and answer again.": "Ton cachet a changé. Vérifie-le et réponds à nouveau.",
+  "You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.": "Tu as dit que tu ne pouvais pas ces soirs-là, donc « Présent » n’est pas disponible ici. Demande à un admin de te rajouter.",
+  "Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.": "« Présent » vaut pour les soirs que tu n’as pas refusés. Pour les {n} où tu as dit que tu ne pouvais pas, demande à un admin de te rajouter.",
   "The time changed. Check it and answer again.": "L'horaire a changé. Vérifie-le et réponds à nouveau.",
   "Possible gig – keep the date free": "Concert possible – garde la date libre",
   "Time not set yet": "Heure pas encore fixée",
@@ -6604,6 +6607,9 @@ const dict: Dictionary = {
   "This date was already confirmed as a gig.": "Cette date était déjà confirmée comme concert.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Ce devis et son concert n’ont pas les mêmes dates ou horaires. Ouvrez le devis et enregistrez les bons (le concert suit), puis renvoyez-le.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Impossible de lire la devise de ce concert, rien n’a donc été envoyé. Vérifiez votre connexion et réessayez.",
+  "Asked for another musician’s spot on this gig.": "Contacté pour la place d’un autre musicien sur cette date.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Il a déjà dit oui pour cette place. Annule d’abord cette demande pour lui proposer celle-ci.",
+  "Ask for this spot instead": "Proposer cette place à la place",
 };
 
 export default dict;

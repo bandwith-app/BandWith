@@ -79,7 +79,7 @@ export const respondToOwnResidencyInvite = async (
   cant: string[],
   today: string,
   notificationId?: string,
-): Promise<void> => {
+): Promise<{ nights: number; in: number; out: number }> => {
   const r = await answerResidencyInvite(seriesId, eventIds, cant, today);
   if (r.error || !r.data) {
     // Codex round 4 (#701): nothing left to answer (its nights were cancelled
@@ -88,6 +88,12 @@ export const respondToOwnResidencyInvite = async (
     if (notificationId && /invite_gone/.test(r.error?.message ?? '')) await markAsRead(notificationId);
     throw new InviteResponseError(residencyErrorText(r.error?.message));
   }
+  // Final total audit 12-18 #5: a Going confirms only nights still waiting (263); nights the
+  // member declined stay declined. None confirmed is said, never a silent success.
+  if (cant.length === 0 && Number(r.data.in) === 0 && Number(r.data.nights) > 0) {
+    throw new InviteResponseError(t('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.'));
+  }
+  return r.data;
 };
 
 /** The user's answer on an event: 'confirmed', 'declined', … ; null when not on it, undefined when unknown (offline). */

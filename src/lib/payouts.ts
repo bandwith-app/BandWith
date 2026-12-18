@@ -7,6 +7,9 @@
  * bw_member_statement); admins get every musician of their band.
  */
 import { toLocalDateString } from '@/lib/dates';
+import { currencySymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
+import { intlLocale } from '@/lib/i18n';
 
 /**
  * The methods event_members.paid_method accepts (207, widened by 221), by
@@ -144,6 +147,8 @@ export interface StatementRow {
   method: PayoutMethod | null;
   paidOn: string | null;
   note: string | null;
+  /** The currency the gig's fee is in (events.currency, final total audit #4); absent: not known. */
+  currency?: string | null;
   /**
    * When the member confirmed it (221). Absent on rows read without receipts
    * (a database before 221): the payout counts as paid, as it did.
@@ -202,4 +207,47 @@ export function statementRange(
   if (period === 'last_year') return { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` };
   if (!custom || !ISO_DAY.test(custom.from) || !ISO_DAY.test(custom.to) || custom.from > custom.to) return null;
   return { from: custom.from, to: custom.to };
+}
+
+/** A statement's totals in one currency (null: rows with no currency known). */
+export interface CurrencyTotals {
+  currency: string | null;
+  totals: StatementTotals;
+}
+
+const currencyKey = (c?: string | null): string => (/^[A-Za-z]{3}$/.test(String(c || '').trim()) ? String(c).trim().toUpperCase() : '');
+
+/**
+ * Final total audit #4: a statement's totals per currency, so a €300 gig and
+ * a $200 one are never "$500". Most gigs first; no rows: one empty group.
+ */
+export function statementTotalsByCurrency(rows: StatementRow[], today: string): CurrencyTotals[] {
+  const groups = new Map<string, StatementRow[]>();
+  for (const r of rows) {
+    const k = currencyKey(r.currency);
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  if (groups.size === 0) return [{ currency: null, totals: statementTotals([], today) }];
+  return [...groups.entries()]
+    .map(([k, rs]) => ({ currency: k || null, totals: statementTotals(rs, today) }))
+    .sort((a, b) => b.totals.gigs - a.totals.gigs || String(a.currency ?? '').localeCompare(String(b.currency ?? '')));
+}
+
+/** An amount in its own currency; none known: the caller's format (the band's). */
+export const moneyIn =
+  (formatMoney: (n: number) => string, currency?: string | null, locale?: string) =>
+  (n: number): string => {
+    const k = currencyKey(currency);
+    return k ? moneyWithCents(n, currencySymbol(k), locale ?? intlLocale()) : formatMoney(n);
+  };
+
+/** "$300 · €300": one total per currency that has some (none anywhere: a zero in the first). */
+export function moneyByCurrency(
+  groups: CurrencyTotals[],
+  pick: (t: StatementTotals) => number,
+  formatMoney: (n: number) => string,
+  locale?: string,
+): string {
+  const some = groups.filter((g) => pick(g.totals) !== 0);
+  return (some.length ? some : groups.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency, locale)(pick(g.totals))).join(' · ');
 }

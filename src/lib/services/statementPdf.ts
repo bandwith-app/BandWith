@@ -7,7 +7,7 @@
  * it (bw_member_statement: an admin any musician, a member themselves).
  */
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
-import { statementStatus, statementTotals, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
 import { textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
@@ -76,6 +76,9 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const methods = payoutMethodLabels(tr);
   const statusWord: Record<StatementStatus, string> = { paid: tr('Paid'), sent: tr('Sent, not confirmed'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
   const totals = statementTotals(input.rows, input.today);
+  // Final total audit #4: totals per currency, each fee in its gig's currency.
+  const byCurrency = statementTotalsByCurrency(input.rows, input.today);
+  const sum = (pick: (x: typeof totals) => number) => moneyByCurrency(byCurrency, pick, input.formatMoney, tag);
   const kind = w(tr('PAYOUT STATEMENT'));
   const band = w((input.bandName || '').toUpperCase());
   const period = w(`${date(input.from)} – ${date(input.to)}`);
@@ -144,11 +147,11 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   // Totals: gigs, paid, due, coming up.
   const cells: [string, string][] = [
     [tr('GIGS'), String(totals.gigs)],
-    [tr('PAID'), input.formatMoney(totals.paid)],
+    [tr('PAID'), sum((x) => x.paid)],
     // Sent by the band, not confirmed by the musician (221): only when there is some.
-    ...(totals.sent > 0 ? ([[tr('NOT CONFIRMED'), input.formatMoney(totals.sent)]] as [string, string][]) : []),
-    [tr('DUE', { context: 'payout' }), input.formatMoney(totals.due)],
-    [tr('COMING UP'), input.formatMoney(totals.upcoming)],
+    ...(totals.sent > 0 ? ([[tr('NOT CONFIRMED'), sum((x) => x.sent)]] as [string, string][]) : []),
+    [tr('DUE', { context: 'payout' }), sum((x) => x.due)],
+    [tr('COMING UP'), sum((x) => x.upcoming)],
   ];
   const cellW = CONTENT_W / cells.length;
   cells.forEach(([label, value], i) => {
@@ -174,7 +177,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       ensure(height);
       text(w(date(r.date)), MARGIN, 9.5);
       text(fit(w(r.title || tr('Untitled')), 10, COL_FEE_RIGHT - COL_GIG - 70, true), MARGIN + COL_GIG, 10, true);
-      right(w(input.formatMoney(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
+      right(w(moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
       text(w(statusWord[status]), MARGIN + COL_STATUS, 9.5, status !== 'upcoming', status === 'upcoming' ? 0.45 : 0);
       if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);

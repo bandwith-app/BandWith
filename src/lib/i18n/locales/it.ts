@@ -3589,6 +3589,9 @@ const dict: Dictionary = {
   "Dates": "Date",
   "Your answer is for all {n} nights.": "La tua risposta vale per tutte le {n} serate.",
   "The dates changed. Check them and answer again.": "Le date sono cambiate. Controllale e rispondi di nuovo.",
+  "Your pay changed. Check it and answer again.": "Il tuo compenso è cambiato. Controllalo e rispondi di nuovo.",
+  "You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.": "Hai detto che non puoi in queste serate, quindi «Ci sono» non è disponibile qui. Chiedi a un admin di aggiungerti di nuovo.",
+  "Going is for the nights you haven’t declined. For the {n} you said you can’t make, ask an admin to add you back.": "«Ci sono» vale per le serate che non hai rifiutato. Per le {n} in cui hai detto che non puoi, chiedi a un admin di aggiungerti di nuovo.",
   "The time changed. Check it and answer again.": "L'orario è cambiato. Controllalo e rispondi di nuovo.",
   "Possible gig – keep the date free": "Possibile gig – tieni libera la data",
   "Time not set yet": "Orario non ancora deciso",
@@ -6604,6 +6607,9 @@ const dict: Dictionary = {
   "This date was already confirmed as a gig.": "Questa data era già confermata come gig.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Questo preventivo e il suo gig hanno date o orari diversi. Apri il preventivo e salva quelli giusti (il gig si adegua), poi invialo di nuovo.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Impossibile leggere la valuta di questo gig, quindi non è stato inviato nulla. Controlla la connessione e riprova.",
+  "Asked for another musician’s spot on this gig.": "Contattato per il posto di un altro musicista in questa data.",
+  "They said yes to that spot. Cancel that request first to ask them for this one.": "Ha detto sì per quel posto. Annulla prima quella richiesta per chiedergli questo.",
+  "Ask for this spot instead": "Chiedi per questo posto",
 };
 
 export default dict;

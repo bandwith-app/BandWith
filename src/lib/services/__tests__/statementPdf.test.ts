@@ -111,3 +111,17 @@ describe('statement PDF: every language has its words', () => {
     expect(out).not.toBe(en);
   });
 });
+
+// Final total audit #4: a € gig and a $ gig are two totals on paper too.
+describe('statement PDF in two currencies', () => {
+  it('totals and fees in each gig’s own currency, never added up', () => {
+    const mixed: StatementRow[] = [
+      { ...rows[0], eventId: 'e', fee: 300, currency: 'EUR' },
+      { ...rows[0], eventId: 'u', fee: 200, currency: 'USD' },
+    ];
+    const out = text(buildStatementPdfBytes({ ...input, rows: mixed }));
+    expect(out).toContain('\x80300');
+    expect(out).toContain('$200');
+    expect(out).not.toContain('$500');
+  });
+});

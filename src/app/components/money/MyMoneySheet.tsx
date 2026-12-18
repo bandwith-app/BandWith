@@ -5,7 +5,7 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { statementRange, statementTotals, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, statementRange, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { Capacitor } from '@capacitor/core';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
@@ -42,11 +42,16 @@ export const MyMoneySheet: React.FC<{
   formatMoney: (n: number) => string;
   /** A gig to show first (Home's "You're owed" / "sent to you"). */
   focusEventId?: string | null;
+  /** That gig's date, YYYY-MM-DD: the statement opens on its year (final total audit #13). */
+  focusDate?: string | null;
   zIndex?: number;
-}> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, zIndex = 110 }) => {
+}> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110 }) => {
   const t = useT();
   const thisYear = Number(today.slice(0, 4));
-  const [year, setYear] = useState(thisYear);
+  // A December payout confirmed in January opens last year; the picker has only these two.
+  const focusYear = Number(String(focusDate || '').slice(0, 4));
+  const openYear = focusYear === thisYear - 1 ? focusYear : thisYear;
+  const [year, setYear] = useState(openYear);
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
@@ -66,13 +71,13 @@ export const MyMoneySheet: React.FC<{
 
   useEffect(() => {
     if (!open) return;
-    setYear(thisYear);
+    setYear(openYear);
     setMakeError(null);
     setOtherPeriod(false);
     setConfirmError(null);
     setPrefOpen(false);
     setFlagDone(null);
-  }, [open, thisYear]);
+  }, [open, openYear]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,7 +160,11 @@ export const MyMoneySheet: React.FC<{
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
   // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
-  const yearTotal = totals ? Math.round((totals.paid + totals.sent + totals.due) * 100) / 100 : 0;
+  // Final total audit #4: per currency, so €300 and $200 are never "$500".
+  const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
+  const played = (x: { paid: number; sent: number; due: number }) => Math.round((x.paid + x.sent + x.due) * 100) / 100;
+  const yearTotals = byCurrency.filter((g) => played(g.totals) !== 0);
+  const [mainTotal, ...otherTotals] = (yearTotals.length ? yearTotals : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(played(g.totals)));
 
   const download = async () => {
     if (!rows || making) return;
@@ -211,26 +220,27 @@ export const MyMoneySheet: React.FC<{
             <>
               <div className="rounded-[24px] bg-accent text-accent-foreground px-4 py-4 flex flex-col gap-2 min-w-0" data-testid="my-money-total">
                 <span className="bw-label-sm">{t('GIGS PLAYED · {year}', { year })}</span>
-                <DotText text={formatMoney(yearTotal)} size={32} label={formatMoney(yearTotal)} />
+                <DotText text={mainTotal} size={32} label={mainTotal} />
+                {otherTotals.length > 0 && <span className="bw-label-md tabular-nums break-words" data-testid="my-money-total-other">{otherTotals.join(' · ')}</span>}
               </div>
               <div className="grid grid-cols-2 min-[520px]:grid-cols-3 gap-2">
                 <div className={tile} data-testid="my-money-paid">
                   <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
-                  <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.paid)}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
                 </div>
                 {totals.sent > 0 && (
                   <div className={tile} data-testid="my-money-sent">
                     <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
-                    <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.sent)}</span>
+                    <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                   </div>
                 )}
                 <div className={tile} data-testid="my-money-due">
                   <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
-                  <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
                 </div>
                 <div className={`${tile} col-span-2 min-[520px]:col-span-1`} data-testid="my-money-upcoming">
                   <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>
-                  <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.upcoming)}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.upcoming, formatMoney)}</span>
                 </div>
               </div>
               {rows.length === 0 ? (

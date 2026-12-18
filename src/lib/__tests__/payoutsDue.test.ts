@@ -181,3 +181,19 @@ describe('M1: paid but not confirmed', () => {
     expect(later[0]).toMatchObject({ kind: 'unconfirmed', total: 810, userIds: ['marta', 'omar'] });
   });
 });
+
+// Final total audit #4: Home's payout rows say the gig's own currency.
+describe('payouts in the gig’s currency', () => {
+  it('due, sent and Your turn carry the gig’s currency', () => {
+    const eur = { ...base, gigs: [gig('g1', '2026-12-12', { currency: 'eur' })] };
+    expect(payoutsDue(eur)[0].currency).toBe('EUR');
+    const sent = { ...eur, isAdmin: false, money: [{ event_id: 'g1', user_id: 'me', fee: 360, paid_at: '2026-12-13T10:00:00Z', received_at: null }] };
+    const waiting = payoutsAwaiting(sent);
+    expect(waiting[0].currency).toBe('EUR');
+    const items = yourTurn({ today: '2026-12-14', userId: 'me', isAdmin: false, events: [], payouts: payoutsDue(eur), awaiting: waiting });
+    expect(items.map((i) => (i as { currency?: string }).currency)).toEqual(['EUR', 'EUR']);
+  });
+  it('a gig with no currency stays as it was', () => {
+    expect('currency' in payoutsDue(base)[0]).toBe(false);
+  });
+});
