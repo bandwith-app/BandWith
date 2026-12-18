@@ -22,6 +22,20 @@ const isIndexedDBAvailable = (): boolean => {
   }
 };
 
+/**
+ * For a strict read or listing: IndexedDB is there but can't be reached (its
+ * property throws). Not the same as a device without it: what it holds is
+ * unknown, so a clean-up must not take it for "nothing there".
+ */
+const indexedDBUnreachable = (): boolean => {
+  try {
+    void (typeof window !== 'undefined' && 'indexedDB' in window && window.indexedDB);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
 const getDB = (): Promise<IDBDatabase> => {
   if (dbPromise) return dbPromise;
 
@@ -111,6 +125,32 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
     console.warn(`[OfflineStorage] Failed to read ${key} from localStorage:`, err);
     return null;
   }
+};
+
+/**
+ * getOfflineItem for a decision that must not be taken on a failed read (a
+ * clean-up, an insert into an empty place): null only when the key is surely
+ * absent; any read error throws.
+ */
+export const getOfflineItemStrict = async <T>(key: string): Promise<T | null> => {
+  const fallback = readFallback<T>(key);
+  if (fallback.found) return fallback.value;
+  if (indexedDBUnreachable()) throw new Error('IndexedDB not reachable');
+  if (isIndexedDBAvailable()) {
+    const db = await getDB();
+    const found = await new Promise<T | undefined>((resolve, reject) => {
+      try {
+        const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result as T | undefined);
+        req.onerror = () => reject(req.error ?? new Error('IndexedDB read failed'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+    if (found !== undefined) return found;
+  }
+  const raw = localStorage.getItem(key);
+  return raw ? (JSON.parse(raw) as T) : null;
 };
 
 /**
@@ -249,6 +289,7 @@ export const removeOfflineItem = async (key: string): Promise<void> => {
  */
 export const listOfflineKeys = async (prefix: string, opts: { strict?: boolean } = {}): Promise<string[]> => {
   const keys = new Set<string>();
+  if (opts.strict && indexedDBUnreachable()) throw new Error('IndexedDB not reachable');
   if (isIndexedDBAvailable()) {
     try {
       const db = await getDB();

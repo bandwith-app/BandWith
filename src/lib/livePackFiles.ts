@@ -54,7 +54,8 @@ export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK
   }
 }
 
-export async function downloadPackFile(userId: string, file: LivePackFile): Promise<LivePackFile['local'] | null> {
+/** `mayStart`: asked right before the transfer itself starts (false: none starts, null). */
+export async function downloadPackFile(userId: string, file: LivePackFile, mayStart: () => boolean = () => true): Promise<LivePackFile['local'] | null> {
   if (!packFilesAvailable()) return null;
   const loc = await locOf(userId, file);
   if (await hasPackFile(loc)) return loc;
@@ -65,6 +66,7 @@ export async function downloadPackFile(userId: string, file: LivePackFile): Prom
     const { FileTransfer } = await import('@capacitor/file-transfer');
     await Filesystem.mkdir({ path: `${DIR}/${userId}`, directory: loc.directory as never, recursive: true }).catch(() => undefined);
     const { uri } = await Filesystem.getUri(loc as never);
+    if (!mayStart()) return null;
     await FileTransfer.downloadFile({ url, path: uri });
     return (await hasPackFile(loc)) ? loc : null;
   } catch {
@@ -112,7 +114,10 @@ export async function removePackFiles(files: LivePackFile[]): Promise<void> {
   await Promise.all(files.filter((f) => f.local).map((f) => Filesystem.deleteFile(f.local as never).catch(() => undefined)));
 }
 
-/** "Delete all": the user's whole folder goes; when it can't, each file in it. */
+/**
+ * "Delete all": the user's whole folder goes; when it can't, each file in it.
+ * Rejects when files may remain (the folder can't be read, or one won't go).
+ */
 export async function removeUserPackFiles(userId: string): Promise<void> {
   if (!packFilesAvailable()) return;
   const { Filesystem, Directory } = await fs();
@@ -122,8 +127,10 @@ export async function removeUserPackFiles(userId: string): Promise<void> {
   } catch {
     /* no folder, or it wouldn't go: each file below */
   }
-  const files = await listPackFiles(userId).catch(() => []);
-  await Promise.all(files.map((local) => Filesystem.deleteFile(local as never).catch(() => undefined)));
+  // No folder: nothing. A folder that can't be read: an error (listPackFiles).
+  const files = await listPackFiles(userId);
+  const results = await Promise.allSettled(files.map((local) => Filesystem.deleteFile(local as never)));
+  if (results.some((r) => r.status === 'rejected')) throw new Error('some offline files could not be removed');
 }
 
 /** Sign-out: every kept file of every user on this device goes. */
