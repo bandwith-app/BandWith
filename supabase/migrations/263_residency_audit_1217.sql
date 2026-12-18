@@ -73,6 +73,7 @@
 --   · every numeric form of a fee is rounded to the cent.
 -- Round 11:
 --   · edit all's key hashes the asked-for lineup and its parts as JSON (a role can't fake another entry);
+--   · the defaults' key keeps each field in its place (no start vs no end);
 -- Round 10:
 --   · a change locks every night of the series before its plan check, and needs its count's key;
 --   · "no lineup" and "an empty lineup" are different plans;
@@ -199,9 +200,10 @@ $f$;
 -- before another admin's save is refused.
 CREATE OR REPLACE FUNCTION public.bw_series_defaults_text(p_series uuid)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  SELECT concat_ws('|', s.start_time, s.end_time, s.night_fee,
-    (SELECT string_agg(gm.user_id::text || ':' || coalesce(gm.role, '') || ':' || coalesce(gm.fee::text, ''), ',' ORDER BY gm.user_id)
-       FROM gig_series_members gm WHERE gm.series_id = s.id))
+  -- rev 11: as JSON, each field in its place (a missing start and a missing end differ).
+  SELECT jsonb_build_array(s.start_time, s.end_time, s.night_fee,
+    coalesce((SELECT jsonb_agg(jsonb_build_array(gm.user_id, gm.role, gm.fee) ORDER BY gm.user_id)
+                FROM gig_series_members gm WHERE gm.series_id = s.id), '[]'::jsonb))::text
     FROM gig_series s WHERE s.id = p_series;
 $f$;
 
