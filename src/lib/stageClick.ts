@@ -266,7 +266,7 @@ const RESTING: BeatPosition = { beat: -1, phase: 0, downbeat: false, count: 0, o
 
 /**
  * Where the click is, for a song whose track changes tempo (a tempo map, or
- * a section's "= 92"): once the playhead runs on the song, the click ticks
+ * a section's "= 92") or meter (4/4 → 3/4): once the playhead runs on the song, the click ticks
  * on the playhead's own bars (playheadAt, the same timeline as the lit bar
  * and the track), so it slows down and speeds up with them instead of
  * drifting at one BPM. It loops with a held section and rests while the
@@ -285,7 +285,11 @@ export function clickBeatAt(
   const tl = follow?.timeline;
   const own = () => beatAt(state, now, offset);
   if (!follow || !tl || !ph?.on || state.bars != null || !tl.bars.length) return own();
-  if (!tl.bars.some((b) => b.tempo != null)) return own();
+  // One tempo and one meter: the click's own beats are the song's. A meter change (4/4 → 3/4)
+  // at one BPM moves the downbeats, so the click counts the playhead's bars there too.
+  const m0 = tl.bars[0].meter;
+  const sameMeter = (m: typeof m0) => m.num === m0.num && m.starts.join() === m0.starts.join();
+  if (!tl.bars.some((b) => b.tempo != null) && tl.bars.every((b) => sameMeter(b.meter))) return own();
   if (state.songId != null && ph.songId != null && state.songId !== ph.songId) return own();
   if (now + follow.offset < ph.startAt) return own();
   const pos = playheadAt(tl, ph, now, follow.offset);

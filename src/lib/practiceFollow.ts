@@ -17,6 +17,7 @@
  * Pure: no React, no audio.
  */
 import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import type { SongChart } from './ireal';
 
 /** Who "sends" the Practice playhead (never sent anywhere: it stays on the device). */
 export const PRACTICE_CLIENT = 'practice';
@@ -57,6 +58,8 @@ export interface RecordingClock {
   /** Seconds into the file. */
   position: number;
   playing: boolean;
+  /** Playing, but waiting for data or seeking: the place doesn't move, so it isn't followed. */
+  stalled?: boolean;
   /** Where bar 1 is in the file (ms); null: at 0. */
   firstDownbeatMs?: number | null;
 }
@@ -72,7 +75,7 @@ const downbeatOf = (ms: number | null | undefined) => (typeof ms === 'number' &&
  */
 export function recordingPlayhead(prev: PlayheadState | null, clock: RecordingClock, now: number, driftMs = RECORDING_DRIFT_MS): PlayheadState | null {
   const bpm = clock.bpm ?? 0;
-  if (!clock.playing || !(bpm > 0) || !Number.isFinite(clock.position) || clock.position < 0) return null;
+  if (!clock.playing || clock.stalled || !(bpm > 0) || !Number.isFinite(clock.position) || clock.position < 0) return null;
   const startAt = now - (clock.position * 1000 - downbeatOf(clock.firstDownbeatMs));
   if (prev && prev.on && prev.bar === 0 && !prev.hold && prev.songId === clock.songId && prev.bpm === bpm && Math.abs(prev.startAt - startAt) <= driftMs) return prev;
   return startPlayhead({ from: PRACTICE_CLIENT, songId: clock.songId, bpm, startAt, prev });
@@ -83,6 +86,20 @@ export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   const starts = barStarts(timeline, state.bpm);
   const from = Math.min(Math.max(0, state.bar), timeline.bars.length);
   return state.startAt + starts[starts.length - 1] - starts[from];
+}
+
+/**
+ * A stored chart the follow can play out: every section a list of bars, every
+ * bar its chords (asSongChart only checks the outline; a broken bar would
+ * throw while the reader draws). Null otherwise: the lyrics are followed.
+ */
+export function playableChart(chart: SongChart | null | undefined): SongChart | null {
+  if (!chart || !Array.isArray(chart.sections) || !chart.sections.length) return null;
+  for (const sec of chart.sections) {
+    if (!sec || typeof sec !== 'object' || !Array.isArray(sec.bars)) return null;
+    for (const bar of sec.bars) if (!bar || typeof bar !== 'object' || !Array.isArray(bar.chords) || !bar.chords.every((c) => typeof c === 'string')) return null;
+  }
+  return chart;
 }
 
 /** A song row → what Practice follows it with. */

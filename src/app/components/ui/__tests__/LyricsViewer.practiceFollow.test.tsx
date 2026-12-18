@@ -18,23 +18,34 @@ vi.mock('@/lib/services/personalLayer', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/personalLayer')>()),
   usePersonalLayer: () => ({ notes: [], files: [] }),
 }));
-const tempoMaps = vi.hoisted(() => ({ loadTempoMap: vi.fn(async () => ({ tempoMap: null, firstDownbeatMs: null, error: null })) }));
-vi.mock('@/lib/services/tempoMaps', () => tempoMaps);
+const timing = vi.hoisted(() => ({ loadPracticeTiming: vi.fn(async (_a: { songId: string; audio: string | null; userId: string | null }) => null as Record<string, unknown> | null) }));
+vi.mock('@/lib/services/practiceTiming', () => timing);
 
 // The mini player, driven by the test: what is loaded, and where the recording is.
 const player = vi.hoisted(() => {
-  type S = { track: { id: string; title: string } | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: null; sourceUrl: null };
-  let state: S = { track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
+  type S = {
+    track: { id: string; title: string } | null;
+    /** The recording loaded (playTrack's ref). */
+    ref?: string | null;
+    status: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+    position: number;
+    duration: number;
+    error: null;
+    sourceUrl: null;
+    /** Waiting for data while "playing" (the file stalls): the place doesn't move. */
+    stalled?: boolean;
+  };
+  let state: S = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
   /** Seconds into the file at `since` (performance.now), moving while playing. */
   let clock = { at: 0, since: 0 };
   const listeners = new Set<() => void>();
-  const pos = () => clock.at + (state.status === 'playing' ? (performance.now() - clock.since) / 1000 : 0);
+  const pos = () => clock.at + (state.status === 'playing' && !state.stalled ? (performance.now() - clock.since) / 1000 : 0);
   return {
     listeners,
     get: () => state,
     set: (patch: Partial<S>) => {
       if (patch.position != null) clock = { at: patch.position, since: performance.now() };
-      else if (patch.status) clock = { at: pos(), since: performance.now() };
+      else if (patch.status || patch.stalled != null) clock = { at: pos(), since: performance.now() };
       state = { ...state, ...patch, position: patch.position ?? pos() };
       listeners.forEach((l) => l());
     },
@@ -55,7 +66,7 @@ vi.mock('@/lib/audioPlayer', async () => {
       ),
     playerClock: () => {
       const s = player.get();
-      return s.track ? { trackId: s.track.id, position: player.pos(), playing: s.status === 'playing' } : null;
+      return s.track ? { trackId: s.track.id, position: player.pos(), playing: s.status === 'playing', stalled: !!s.stalled } : null;
     },
     togglePlay: () => player.set({ status: player.get().status === 'playing' ? 'paused' : 'playing' }),
   };
@@ -70,6 +81,9 @@ globalThis.ResizeObserver = class {
 import { LyricsViewer } from '../LyricsViewer';
 import { closeLyrics, openLyrics, type LyricsDoc } from '@/lib/lyrics';
 import { HIDE_HIGHLIGHT_KEY } from '@/app/components/dashboard/StageFollow';
+import { timingFromBars } from '@/lib/lineTiming';
+import { normalizeLyrics } from '@/lib/songFormat';
+import type { SongChart } from '@/lib/ireal';
 
 // 4/4 at 120, two bars a line (no timing), 24 s of recording: a line every 4 s. Verse 0, 4, 8, 12 s; Chorus 16, 20 s.
 const LYRICS = [
@@ -87,11 +101,12 @@ const doc = (over: Partial<NonNullable<LyricsDoc['practice']>> = {}, docOver: Pa
   songId: 'song-1',
   title: 'Ferry Lights',
   lyrics: LYRICS,
-  practice: { bpm: 120, timeSignature: '4/4', audio: 'https://example.com/ferry.mp3', ...over },
+  practice: { bpm: 120, timeSignature: '4/4', audio: FERRY, ...over },
   ...docOver,
 });
 
-const playing = (at: number, id = 'song-1') => act(() => player.set({ track: { id, title: 'Ferry Lights' }, status: 'playing', position: at, duration: 24 }));
+const FERRY = 'https://example.com/ferry.mp3';
+const playing = (at: number, id = 'song-1', ref = FERRY) => act(() => player.set({ track: { id, title: 'Ferry Lights' }, ref, status: 'playing', position: at, duration: 24 }));
 const lit = () => Array.from(document.querySelectorAll('[data-follow-now]')).map((el) => el.getAttribute('data-line') ?? `s${el.getAttribute('data-structure-section')}`);
 const litLine = () => document.querySelector('[data-line][data-follow-now]')?.getAttribute('data-line') ?? null;
 const view = (v: 'lyrics' | 'chords' | 'structure') => localStorage.setItem('bw-song-view', v);
@@ -99,11 +114,12 @@ const view = (v: 'lyrics' | 'chords' | 'structure') => localStorage.setItem('bw-
 beforeEach(() => {
   localStorage.clear();
   view('chords');
-  tempoMaps.loadTempoMap.mockClear();
+  timing.loadPracticeTiming.mockReset();
+  timing.loadPracticeTiming.mockResolvedValue(null);
 });
 afterEach(() => {
   act(() => closeLyrics());
-  act(() => player.set({ track: null, status: 'idle', position: 0 }));
+  act(() => player.set({ track: null, ref: null, status: 'idle', position: 0, stalled: false }));
   cleanup();
   vi.restoreAllMocks();
 });
@@ -114,8 +130,8 @@ describe('Practice: the reader follows the recording', () => {
     act(() => openLyrics(doc()));
     playing(1);
     await waitFor(() => expect(litLine()).toBe('0:0'));
-    // The tempo map and bar 1 come with the song (not in the song row).
-    expect(tempoMaps.loadTempoMap).toHaveBeenCalledWith('song-1');
+    // The tempo map and bar 1 come with the song (not in the song row), with its timing as saved now.
+    expect(timing.loadPracticeTiming).toHaveBeenCalledWith({ songId: 'song-1', audio: FERRY, userId: 'me' });
     // A seek on the mini player's bar: 0:09 is the third line.
     act(() => player.set({ position: 9 }));
     await waitFor(() => expect(litLine()).toBe('0:2'));
@@ -149,7 +165,7 @@ describe('Practice: the reader follows the recording', () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc()));
     // 7.85 s: the next line's first chord (Am) is due at 8 s, 150 ms away.
-    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, status: 'playing', position: 7.85, duration: 24 }));
+    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 7.85, duration: 24 }));
     await waitFor(() => expect(document.querySelector('[data-line="0:2"] [data-chord="0"]')?.getAttribute('data-follow-chord')).toBe('next'));
   });
 
@@ -260,7 +276,7 @@ describe('Practice: the reader follows the recording', () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc()));
     // 30 s of file for 12 bars as written: 15 bars, the Verse takes 10 of them (20 s).
-    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, status: 'playing', position: 17, duration: 30 }));
+    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 17, duration: 30 }));
     await waitFor(() => expect(litLine()).toBe('0:3'));
   });
 
@@ -279,7 +295,8 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
   it('counts in, then follows the song with the beat light; Stop ends both', async () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({ audio: null })));
-    expect(tempoMaps.loadTempoMap).not.toHaveBeenCalled();
+    // No recording: only the timing saved now (synced lines), no tempo map to look for.
+    expect(timing.loadPracticeTiming).toHaveBeenCalledWith({ songId: 'song-1', audio: null, userId: 'me' });
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
     // Stage's count-in, full screen over the reader.
     expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
@@ -307,5 +324,125 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull());
     expect(screen.queryByRole('button', { name: /^Play at/ })).toBeNull();
     await waitFor(() => expect(litLine()).toBe('0:2'));
+  });
+});
+
+describe('Codex review 12-18: Practice holds up', () => {
+  const beatLight = () => document.querySelector('body > div.pointer-events-none.fixed.inset-0');
+
+  it('#1 a stored chart with broken bars doesn’t break the reader: the lyrics still follow', async () => {
+    view('lyrics');
+    const broken = { v: 1, source: 'ireal', title: 'Ferry Lights', sections: [{ label: 'Verse', bars: [{}] }] } as unknown as SongChart;
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { chart: broken })));
+    playing(9);
+    await waitFor(() => expect(litLine()).toBe('0:2'));
+    expect(screen.getByText('Ferry lights across the water')).toBeTruthy();
+  });
+
+  it('#2 a fermata doesn’t stop the follow: the recording goes on, so does the lit bar', async () => {
+    view('structure');
+    const chart: SongChart = {
+      v: 1,
+      source: 'ireal',
+      title: 'Ferry Lights',
+      time: '4/4',
+      sections: [{ label: 'A', bars: [{ chords: ['C'], fermata: true }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] }],
+    };
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { chart, lyrics: '' })));
+    // 120 BPM, bar 1 at 0: a bar every 2 s. 4.5 s is bar 3, past the fermata on bar 1.
+    playing(4.5);
+    await waitFor(() => expect(document.querySelector('[data-cell][data-follow-now]')?.getAttribute('data-cell')).toBe('0:2'));
+  });
+
+  it('#3 another recording of this song in the player (replaced since) is not followed', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    playing(9, 'song-1', 'https://example.com/old-take.mp3');
+    await new Promise((r) => setTimeout(r, 150));
+    expect(lit()).toEqual([]);
+    playing(9);
+    await waitFor(() => expect(litLine()).toBe('0:2'));
+  });
+
+  it('#4 line timing saved a moment ago (not yet in the song list) is the one followed', async () => {
+    // Synced: the second line comes after one bar (2 s), not two.
+    const lyrics = normalizeLyrics(LYRICS);
+    timing.loadPracticeTiming.mockResolvedValue({ lineTiming: timingFromBars(lyrics, [1, 3, 2, 2, 2, 2], 4), fresh: true });
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    // 2.3 s: synced, the second line (from 2 s); as estimated it would still be the first (until 4 s).
+    playing(2.3);
+    await waitFor(() => expect(litLine()).toBe('0:1'), { timeout: 1000 });
+  });
+
+  it('#5 offline, the tempo map kept on this device is used (the timing loader gets the recording)', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    playing(1);
+    await waitFor(() => expect(timing.loadPracticeTiming).toHaveBeenCalledWith({ songId: 'song-1', audio: FERRY, userId: 'me' }));
+  });
+
+  it('#6 a recording waiting for data doesn’t run ahead and jump back', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    // 3.9 s: the next line is at 4 s. The file stalls right there.
+    playing(3.9);
+    act(() => player.set({ stalled: true }));
+    const seen = new Set<string | null>();
+    for (let i = 0; i < 40; i++) {
+      seen.add(litLine());
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    expect(seen.has('0:1')).toBe(false);
+    // The data comes: it goes on from there.
+    act(() => player.set({ stalled: false }));
+    await waitFor(() => expect(litLine()).toBe('0:1'), { timeout: 1500 });
+  });
+
+  it('#8 the reader opened from the mini player over a BPM run stops it: no beat light left behind', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    await waitFor(() => expect(beatLight()).not.toBeNull());
+    // The mini player's Lyrics: the same song, no Practice.
+    act(() => openLyrics({ ...doc({ audio: null }), practice: undefined }));
+    await waitFor(() => expect(beatLight()).toBeNull());
+    expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(beatLight()).toBeNull();
+  });
+
+  it('#9 a long section on the chord chart: the chord being played is scrolled to, not the section’s top', async () => {
+    view('structure');
+    const tops: number[] = [];
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('bw-reader-body') ? 4000 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('bw-reader-body') ? 600 : 0;
+    });
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 390, width: 390, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const sec = this.getAttribute('data-structure-section');
+      if (sec != null) return rect(100 + Number(sec) * 2400, 2300);
+      const chord = this.getAttribute('data-chord');
+      const box = this.closest('[data-structure-section]');
+      if (chord != null && box) return rect(100 + Number(box.getAttribute('data-structure-section')) * 2400 + 80 + Number(chord) * 150, 60);
+      return rect(0, 0);
+    });
+    HTMLElement.prototype.scrollTo = function (this: HTMLElement, opts?: ScrollToOptions | number) {
+      if (this.classList.contains('bw-reader-body') && typeof opts === 'object') tops.push(opts.top ?? 0);
+    } as typeof HTMLElement.prototype.scrollTo;
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    (document.querySelector('.bw-reader-body') as HTMLElement).style.overflowY = 'auto';
+    playing(9);
+    await waitFor(() => expect(document.querySelector('[data-structure-section="0"] [data-follow-chord="now"]')).not.toBeNull());
+    const i = Number(document.querySelector('[data-structure-section="0"] [data-follow-chord="now"]')!.getAttribute('data-chord'));
+    expect(i).toBeGreaterThan(1);
+    await waitFor(() => expect(tops[tops.length - 1]).toBe(100 + 80 + i * 150 - 600 / 3));
   });
 });

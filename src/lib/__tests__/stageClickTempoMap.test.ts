@@ -69,3 +69,22 @@ describe('The shared click follows the tempo map (plan part T)', () => {
     expect(clickBeatAt(c68, 4_000 + 1_000 / 3, 0, f)).toMatchObject({ count: 1, onBeat: false });
   });
 });
+
+describe('A meter change at one BPM (Practice, Codex 12-18 #7)', () => {
+  // 120 BPM: bar 1 in 4/4 (2 s), then 3/4 (1.5 s a bar). Bar 3 starts at 3.5 s.
+  const waltz: SongChart = {
+    v: 1,
+    source: 'ireal',
+    title: 'Two Meters',
+    time: '4/4',
+    sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'], time: '3/4' }, { chords: ['G'] }, { chords: ['C'] }] }],
+  };
+  const tl = buildTimeline({ chart: waltz, bpm: 120 })!;
+
+  it('the beat light keeps the bars of the song: the downbeat of bar 3 is beat 1, not beat 4', () => {
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    expect(clickBeatAt(click, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(click, 3_500, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(click, 4_000, 0, f)).toMatchObject({ count: 2, downbeat: false });
+  });
+});

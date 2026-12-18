@@ -31,11 +31,12 @@ import { useT } from '@/lib/i18n';
 import type { LyricsDoc } from '@/lib/lyrics';
 import { songMeter } from '@/lib/meter';
 import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
-import { PRACTICE_CLIENT, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
-import { loadTempoMap } from '@/lib/services/tempoMaps';
+import { PRACTICE_CLIENT, playableChart, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
+import { loadPracticeTiming, type PracticeTiming } from '@/lib/services/practiceTiming';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
 import { nextSeq } from '@/lib/stageLive';
-import { firstBarBpm, type TempoMap } from '@/lib/tempoMap';
+import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from './utils';
 
 /** The lit line and chord: Stage's accent. */
@@ -70,27 +71,36 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const ps = songId ? (doc?.practice ?? null) : null;
   const bpm = ps?.bpm && ps.bpm > 0 ? ps.bpm : null;
   const player = usePlayer();
-  // This song's recording is in the player (loading, playing or paused; an error is no recording).
-  const recording = !!ps?.audio && !!songId && player.track?.id === songId && (player.status === 'loading' || player.status === 'playing' || player.status === 'paused');
-
-  // The recording's tempo map and bar 1 (not in the song row: up to 32 KB, songs.ts).
-  const [map, setMap] = React.useState<{ id: string; tempoMap: TempoMap | null; firstDownbeatMs: number | null } | null>(null);
   const audio = ps?.audio ?? null;
+  // This song's recording is in the player (loading, playing or paused; an error is no recording),
+  // the file the song has now (not one replaced since it was loaded).
+  const recording =
+    !!audio && !!songId && player.track?.id === songId && (player.ref ?? audio) === audio && (player.status === 'loading' || player.status === 'playing' || player.status === 'paused');
+  const userId = useOptionalAuth()?.user?.id ?? null;
+
+  // The tempo map and bar 1 (not in the song row: up to 32 KB, songs.ts), and the line timing
+  // and track sections as saved now; offline, from a Live pack on this device.
+  const [timing, setTiming] = React.useState<{ key: string; t: PracticeTiming | null } | null>(null);
+  const timingKey = songId && ps ? `${songId}|${audio ?? ''}` : null;
   React.useEffect(() => {
-    if (!songId || !audio) return;
+    if (!songId || !timingKey) return;
     let live = true;
-    loadTempoMap(songId)
-      .then((r) => {
-        if (live && !r.error) setMap({ id: songId, tempoMap: r.tempoMap, firstDownbeatMs: r.firstDownbeatMs });
+    loadPracticeTiming({ songId, audio, userId })
+      .then((t) => {
+        if (live) setTiming({ key: timingKey, t });
       })
-      // Offline: the song's own bar 1, at one tempo.
+      // Nothing more: the song row's own timing, at one tempo.
       .catch(nothing);
     return () => {
       live = false;
     };
-  }, [songId, audio]);
-  const mapped = map && map.id === songId ? map : null;
-  const downbeat = mapped?.firstDownbeatMs ?? ps?.firstDownbeatMs ?? null;
+  }, [songId, audio, userId, timingKey]);
+  const loaded = timing && timing.key === timingKey ? timing.t : null;
+  const downbeat = (loaded?.firstDownbeatMs ?? null) ?? ps?.firstDownbeatMs ?? null;
+  const lineTiming = loaded?.fresh ? loaded.lineTiming : ps?.lineTiming;
+  const trackArrangement = loaded?.fresh ? loaded.trackArrangement : ps?.trackArrangement;
+  // A stored chart with broken bars isn't followed (the lyrics are): it would throw while drawing.
+  const chart = React.useMemo(() => playableChart(doc?.chart), [doc?.chart]);
 
   // With the recording, a lyrics-only song with no length of its own is stretched to the file's.
   const fileSeconds = recording && player.duration > 0 ? Math.round(player.duration - (downbeat ?? 0) / 1000) : null;
@@ -99,17 +109,17 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     const base = {
       id: songId,
       bpm: ps.bpm ?? null,
-      chart: doc?.chart ?? null,
+      chart,
       lyrics,
       timeSignature: ps.timeSignature ?? null,
-      lineTiming: ps.lineTiming ?? null,
+      lineTiming: lineTiming ?? null,
       duration: ps.durationSeconds ?? (fileSeconds && fileSeconds > 0 ? fileSeconds : null),
     };
     // The recording plays as it is: its own order (a cut's sections), its tempo map. Without it, the band's order.
     return recording
-      ? { ...base, backingTrack: true, audio: ps.audio ?? null, tempoMap: mapped?.tempoMap ?? null, firstDownbeatMs: downbeat, trackArrangement: ps.trackArrangement ?? null }
+      ? { ...base, backingTrack: true, audio, tempoMap: loaded?.tempoMap ?? null, firstDownbeatMs: downbeat, trackArrangement: trackArrangement ?? null }
       : { ...base, arrangement: ps.arrangement ?? null };
-  }, [songId, ps, doc?.chart, lyrics, fileSeconds, recording, mapped?.tempoMap, downbeat]);
+  }, [songId, ps, chart, lyrics, lineTiming, fileSeconds, recording, audio, loaded?.tempoMap, downbeat, trackArrangement]);
 
   // ── The recording as the clock ──
   const [recState, setRecState] = React.useState<PlayheadState | null>(null);
@@ -117,15 +127,19 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   read.current = () => {
     const c = playerClock();
     setRecState((prev) =>
-      recording && songId && c && c.trackId === songId ? recordingPlayhead(prev, { songId, bpm, position: c.position, playing: c.playing, firstDownbeatMs: downbeat }, nowMs()) : null,
+      recording && songId && c && c.trackId === songId
+        ? recordingPlayhead(prev, { songId, bpm, position: c.position, playing: c.playing, stalled: c.stalled, firstDownbeatMs: downbeat }, nowMs())
+        : null,
     );
   };
+  // Read while it plays (a pause, the end: the player's own update below).
+  const reading = recording && player.status === 'playing';
   React.useEffect(() => {
     read.current();
-    if (!recording) return;
+    if (!reading) return;
     const id = window.setInterval(() => read.current(), READ_MS);
     return () => window.clearInterval(id);
-  }, [recording, songId, bpm, downbeat]);
+  }, [reading, songId, bpm, downbeat]);
   // Play, pause, a seek, the end: the player tells at once.
   React.useEffect(() => read.current(), [player.status, player.position]);
 
@@ -136,9 +150,9 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const countSong = React.useMemo<CountInSong | null>(
     () =>
       songId && ps
-        ? { id: songId, title: doc?.title, bpm, timeSignature: ps.timeSignature ?? null, chart: doc?.chart ?? null, countInBars: ps.countInBars ?? null, pickupBeats: ps.pickupBeats ?? null }
+        ? { id: songId, title: doc?.title, bpm, timeSignature: ps.timeSignature ?? null, chart, countInBars: ps.countInBars ?? null, pickupBeats: ps.pickupBeats ?? null }
         : null,
-    [songId, ps, doc?.title, doc?.chart, bpm],
+    [songId, ps, doc?.title, chart, bpm],
   );
   /** The beat light from `startAt` (the count-in's first beat), at bar 1's tempo. */
   const startClick = React.useCallback(
@@ -167,7 +181,8 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     [countState, startClick],
   );
 
-  const follow = useFollowTempo({ playhead, song: followSong, isLeader: false, chords: true });
+  // No leader to tap Continue: a fermata or an ad lib bar doesn't wait (the recording goes on).
+  const follow = useFollowTempo({ playhead, song: followSong, isLeader: false, chords: true, holds: false });
   const tempoOffered = !!ps && !recording && !!bpm && follow.available && follow.canFollow;
   const [style] = useBandCountInStyle(tempoOffered ? (doc?.bandId ?? undefined) : undefined);
   const countUi = useCountInUi({ countIn: tempoOffered ? countIn : undefined, playhead, song: countSong, isLeader: true, style, v2: true });
@@ -190,8 +205,10 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     startClick(startAt);
   };
 
-  // Another song, the reader closed, or the recording starts playing: the tempo run stops.
-  React.useEffect(() => stop, [songId, stop]);
+  // Another song, the reader closed or opened without Practice (the mini player's Lyrics), or the
+  // recording starts playing: the tempo run stops.
+  const practising = !!ps;
+  React.useEffect(() => stop, [songId, practising, stop]);
   React.useEffect(() => {
     if (recording) stop();
   }, [recording, stop]);
@@ -209,10 +226,11 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const layers =
     typeof document === 'undefined' ? null : (
       <>
-        {countState?.on && !recording && (
+        {practising && countState?.on && !recording && (
           <StageCountInOverlay key={countState.seq} state={countState} offset={0} title={doc?.title} accent={PRACTICE_ACCENT} canStop onStop={stop} big={opts.big} />
         )}
-        {clickState?.on &&
+        {practising &&
+          clickState?.on &&
           !recording &&
           // Over the reader (z 150), under the count-in (186); never takes a tap.
           createPortal(<StageClickFrame state={clickState} offset={0} accent={PRACTICE_ACCENT} zIndex={160} follow={clickFollow} />, document.body)}

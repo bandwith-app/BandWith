@@ -11,7 +11,8 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
  *
  * The demo's "Ferry Lights" plays the tempo test's track (bar 1 at 0:01,
  * 120 BPM then 92 from 0:17) with its lines synced (Sync lines): the Chorus
- * starts at 0:17, its second sung line ("1:2") at about 0:22.
+ * starts at 0:17, its third sung line ("1:3") at about 0:28. At one tempo it
+ * would be the fourth by 0:29 (Codex 12-18 #11: the map is what's checked).
  */
 
 /** 40 s of a quiet hum as WAV: the browsers under test can't all play the demo's AAC track; only its clock matters. */
@@ -53,6 +54,8 @@ async function serveTrack(app: App) {
 
 const reader = (app: App, title: string) => app.page.getByRole('dialog', { name: new RegExp(` · ${title}$`) }).filter({ visible: true });
 const litLine = (r: Locator) => r.locator('[data-line][data-follow-now]');
+/** The reader's Close ("Close lyrics" in the Lyrics view). */
+const closeButton = (app: App, r: Locator) => r.getByRole('button', { name: new RegExp(`^(${app.t('Close')}|${app.t('Close lyrics')})$`) });
 
 /** Repertoire → the song's page → Practice: the reader, full screen. */
 async function practise(app: App, title: string) {
@@ -75,11 +78,35 @@ async function controls(app: App, r: Locator) {
   return r.getByTestId('reader-more');
 }
 
-/** Moves the recording to `s` seconds with the mini player's bar. */
-async function seek(app: App, s: number) {
+/**
+ * Moves the recording to `s` seconds with the mini player's bar, as a musician can: on a tablet
+ * it sits over the reader; on a phone the reader covers it, so the reader is closed, the
+ * recording moved, and Practice opened again (the recording plays on). Returns the reader.
+ */
+async function seek(app: App, r: Locator, title: string, s: number): Promise<Locator> {
   const bar = app.page.locator('.bw-mini-player').getByRole('slider', { name: app.t('Position') });
   await expect.poll(async () => Number((await bar.getAttribute('max')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(30);
-  await bar.fill(String(s), { force: true });
+  const reachable = await bar.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.bw-mini-player');
+  });
+  if (reachable) {
+    await bar.fill(String(s));
+    return r;
+  }
+  // The follow may have folded the header (and Close with it) away.
+  await controls(app, r);
+  await closeButton(app, r).click();
+  await expect(r).toHaveCount(0);
+  await bar.fill(String(s));
+  // From the keyboard: in the Duo's Laptop pose the mini player sits over Practice (it was there before this test).
+  const practice = songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) });
+  await practice.focus();
+  await practice.press('Enter');
+  await app.settle();
+  const again = reader(app, title);
+  await expect(again).toBeVisible();
+  return again;
 }
 
 /** The lit line sits inside what the reader shows of the song (it scrolled there). */
@@ -97,18 +124,22 @@ async function inView(app: App, r: Locator, line: Locator) {
 test('@smoke Practice: the lyrics follow the recording, lit and in view, in every view', async ({ app }) => {
   test.slow();
   await serveTrack(app);
-  const r = await practise(app, 'Ferry Lights');
+  let r = await practise(app, 'Ferry Lights');
   // The recording plays in the mini player: the reader's Pause is there.
   await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
   const sw = (await controls(app, r)).getByRole('switch', { name: app.t('Moving highlight') });
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await expect(litLine(r)).toHaveCount(1, { timeout: 10_000 });
 
-  // The Chorus, past the tempo change: its second sung line, lit and scrolled into view.
-  await seek(app, 23);
-  await expect(litLine(r)).toHaveAttribute('data-line', '1:2', { timeout: 10_000 });
+  // 0:30, past the tempo change (92 from 0:17): the Chorus's third sung line, lit and scrolled
+  // into view. At one tempo (no tempo map) it would already be the fourth.
+  r = await seek(app, r, 'Ferry Lights', 30);
+  await expect(litLine(r)).toHaveAttribute('data-line', '1:3', { timeout: 10_000 });
   await inView(app, r, litLine(r));
   await app.check('practice, the recording followed');
+  // Back to the Chorus's start: the 40 s file has room for the views below.
+  r = await seek(app, r, 'Ferry Lights', 18);
+  await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 10_000 });
 
   // Each view: Lyrics & chords (the chord being played lights too, as in Stage), Lyrics, then the Chord chart.
   const view = async (name: string) =>
@@ -136,7 +167,7 @@ test('@smoke Practice: the lyrics follow the recording, lit and in view, in ever
   await expect(litLine(r)).toHaveCount(1, { timeout: 10_000 });
 
   // Closing the reader stops it.
-  await r.getByRole('button', { name: app.t('Close'), exact: true }).click();
+  await closeButton(app, r).click();
   await expect(app.page.locator('[data-follow-now]')).toHaveCount(0);
 });
 
@@ -158,4 +189,20 @@ test('Practice with no recording: Play counts in, then the song follows its BPM;
   await r.getByRole('button', { name: app.t('Stop'), exact: true }).click();
   await expect(r.locator('[data-follow-now]')).toHaveCount(0);
   await expect(r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 108 }) })).toBeVisible();
+});
+
+test('Practice: synced lines are followed as they were tapped, not estimated', async ({ app }) => {
+  test.slow();
+  // The Chorus tapped unevenly: its second and third lines right after the first (beats 34, 36).
+  await app.editDb((db) => {
+    const song = (db.songs as { title: string; line_timing?: { at: number[] } }[]).find((s) => s.title === 'Ferry Lights')!;
+    song.line_timing = { ...song.line_timing!, at: [0, 0, 8, 16, 24, 32, 32, 34, 36, 56] };
+  });
+  await serveTrack(app);
+  let r = await practise(app, 'Ferry Lights');
+  await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
+  // 0:20: as tapped, the Chorus's third line; estimated (a line every two bars), still its first.
+  r = await seek(app, r, 'Ferry Lights', 20);
+  await expect(litLine(r)).toHaveAttribute('data-line', '1:3', { timeout: 10_000 });
+  await inView(app, r, litLine(r));
 });

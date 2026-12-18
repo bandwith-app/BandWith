@@ -4,11 +4,11 @@
  * of the same engine (tempo map, synced lines, the estimate).
  */
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, playheadAt } from '@/lib/playhead';
+import { buildTimeline, playheadAt, withoutHolds } from '@/lib/playhead';
 import { followContext, followFrame } from '@/lib/followTempo';
 import { songTempo } from '@/lib/tempoMap';
 import { lyricsHash } from '@/lib/lineTiming';
-import { PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
+import { PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_CHART as CHART, TEMPO_TEST_MAP } from '@/lib/demo/fixtures/tempoTestSong';
 import type { SongChart } from '@/lib/ireal';
 
@@ -132,5 +132,27 @@ describe('practiceSongOf', () => {
       trackArrangement: null,
     });
     expect(practiceSongOf({ audio_url: '', first_downbeat_ms: 'x' })).toMatchObject({ audio: null, firstDownbeatMs: null, bpm: null });
+  });
+});
+
+describe('Codex 12-18: what Practice follows holds up', () => {
+  it('a recording waiting for data (stalled) is not followed: nothing runs ahead of it', () => {
+    expect(recordingPlayhead(null, { songId: 'x', bpm: 120, position: 3.9, playing: true, stalled: true }, NOW)).toBeNull();
+  });
+
+  it('playableChart: a chart whose bars all have their chords; a broken one is left out', () => {
+    expect(playableChart(TEMPO_TEST_CHART)).toBe(TEMPO_TEST_CHART);
+    const broken = { v: 1, source: 'ireal', title: 'x', sections: [{ label: 'A', bars: [{}] }] } as unknown as SongChart;
+    expect(playableChart(broken)).toBeNull();
+    expect(playableChart({ ...TEMPO_TEST_CHART, sections: [{ label: 'A', bars: null }] } as unknown as SongChart)).toBeNull();
+    expect(playableChart(null)).toBeNull();
+  });
+
+  it('withoutHolds: past a fermata the playhead goes on (no leader taps Continue in Practice)', () => {
+    const chart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'], fermata: true }, { chords: ['F'] }, { chords: ['G'] }] }] } as SongChart;
+    const tl = buildTimeline({ chart, bpm: 120 })!;
+    const s = recordingPlayhead(null, { songId: 'x', bpm: 120, position: 4.5, playing: true }, NOW)!;
+    expect(playheadAt(tl, s, NOW)).toMatchObject({ bar: 0, waiting: true });
+    expect(playheadAt(withoutHolds(tl), s, NOW)).toMatchObject({ bar: 2, waiting: false });
   });
 });

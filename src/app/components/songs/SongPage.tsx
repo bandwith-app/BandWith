@@ -264,7 +264,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   /* Practice: the song full screen in the reader, its recording playing when it has one. */
   const practice = () => {
-    if (current.audio_url && !isThisTrack) onPlay(current);
+    // Its recording, not another file of it still in the player (replaced since it was loaded).
+    if (current.audio_url && !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)) onPlay(current);
     openLyrics({
       songId: song.id,
       bandId: song.band_id,

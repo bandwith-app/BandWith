@@ -30,6 +30,7 @@ import { sectionLabel } from '@/lib/songFormat';
 import { nowMs } from '@/lib/stageClick';
 import {
   buildTimeline,
+  withoutHolds,
   canFollow as songCanFollow,
   continuePlayhead,
   holdSection,
@@ -317,8 +318,10 @@ export function useFollowTempo(opts: {
   click?: StageClickControls;
   /** Live v2 (band flag live_v2): one Follow, chord-level sync, Sync here, tap tempo. */
   chords?: boolean;
+  /** false: fermatas and ad lib bars don't wait (Practice: no leader to tap Continue). */
+  holds?: boolean;
 }): FollowTempo {
-  const { playhead, song, isLeader, click, chords = false } = opts;
+  const { playhead, song, isLeader, click, chords = false, holds = true } = opts;
   const v2 = chords;
   const [anticipation] = useChordAnticipation();
   const [pref, setPref] = useFollowTempoPreference();
@@ -333,8 +336,8 @@ export function useFollowTempo(opts: {
   const available = flagOn && !!playhead;
   const canFollow = !!song && songCanFollow({ bpm: song.bpm, chart: song.chart, lyrics: song.lyrics });
   const needsBpm = !!song && !(song.bpm && song.bpm > 0);
-  const timeline = useMemo(
-    () =>
+  const timeline = useMemo(() => {
+    const tl =
       song && canFollow
         ? buildTimeline({
             chart: song.chart,
@@ -354,9 +357,9 @@ export function useFollowTempo(opts: {
                 }
               : {}),
           })
-        : null,
-    [song, canFollow, v2],
-  );
+        : null;
+    return tl && !holds ? withoutHolds(tl) : tl;
+  }, [song, canFollow, v2, holds]);
   const ctx = useMemo(() => (timeline ? followContext(timeline, song?.lyrics) : null), [timeline, song?.lyrics]);
   const fullSync = useMemo(() => (chords && ctx ? buildChordSync(ctx, song?.chart, song?.lyrics) : null), [chords, ctx, song?.chart, song?.lyrics]);
   // "Simplified chords": the passing ones are not drawn, and NOW / NEXT / Big chords skip them.
@@ -788,6 +791,16 @@ const scroller = (el: Element | null): HTMLElement | null => {
 };
 
 /**
+ * The chord being played in a chord chart section (the boxes from the lyrics) taller than
+ * half its scrolling box; null for a shorter one, which stays in view as a whole.
+ */
+const tallSectionChord = (section: Element): Element | null => {
+  const now = section.querySelector('[data-follow-chord="now"]');
+  const box = now ? scroller(section) : null;
+  return box && section.getBoundingClientRect().height > box.clientHeight / 2 ? now : null;
+};
+
+/**
  * How much of the scrolling box's top is covered by what is pinned there (a sticky title
  * row, as on the Duo's upright half in Laptop pose): what scrolls under it can't be read.
  */
@@ -1070,8 +1083,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       }
     }
     const structure = frame.lyricSection != null ? root.querySelector(`[data-structure-section="${frame.lyricSection}"]`) : null;
+    // A section taller than half the screen (a long run of chord boxes): the chord being played,
+    // so its last rows come into view too (Codex 12-18 #9).
+    const structureChord = structure && !line && !cell ? tallSectionChord(structure) : null;
     // Keep it in view: the line when the lyrics show, else the bar, else the section.
-    const target = line ?? cell ?? structure;
+    const target = line ?? cell ?? structureChord ?? structure;
     if (!target) return;
     if (target !== lastTarget.current) {
       // Its box, watched for a change of height (no layout read on every frame).

@@ -33,6 +33,8 @@ export interface PlayerTrack {
 
 export interface PlayerState {
   track: PlayerTrack | null;
+  /** The recording loaded (playTrack's ref: the song's audio_url), to tell a replaced recording from it. */
+  ref?: string | null;
   status: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
   position: number;
   duration: number;
@@ -41,7 +43,7 @@ export interface PlayerState {
   sourceUrl: string | null;
 }
 
-let state: PlayerState = { track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
+let state: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
 // on while it plays (owner, 12-11), and may sleep once it pauses, ends or stops.
@@ -162,7 +164,7 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   const token = ++loadToken;
   a.pause();
   dropCopy();
-  set({ track, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
+  set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
@@ -220,9 +222,15 @@ export function togglePlay(): void {
  * `position` comes with timeupdate, up to a quarter of a second old): for
  * Practice's Follow the tempo. Null when nothing is loaded.
  */
-export function playerClock(): { trackId: string; position: number; playing: boolean } | null {
+export function playerClock(): { trackId: string; position: number; playing: boolean; stalled: boolean } | null {
   if (!audio || !state.track) return null;
-  return { trackId: state.track.id, position: audio.currentTime, playing: state.status === 'playing' && !audio.paused };
+  return {
+    trackId: state.track.id,
+    position: audio.currentTime,
+    playing: state.status === 'playing' && !audio.paused,
+    // Waiting for data (HAVE_FUTURE_DATA not reached) or seeking: playing, but not moving.
+    stalled: audio.seeking || audio.readyState < 3,
+  };
 }
 
 export function seekTo(seconds: number): void {
@@ -238,7 +246,7 @@ export function stopPlayer(): void {
     audio.removeAttribute('src');
     audio.load();
   }
-  set({ track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
+  set({ track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
 }
 
 const subscribe = (l: () => void) => {
