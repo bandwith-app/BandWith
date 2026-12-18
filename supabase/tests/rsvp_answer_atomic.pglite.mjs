@@ -441,6 +441,36 @@ try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs'); } catch (e
   ok(!(await notes(past, MAX, 'event_invite'))[0]?.data?.refreshed, 'a past day: nothing');
 }
 
+// (a) 8. Every reply about the row says the row as it is now (Codex rev4 of #703 #4 #5): the app
+//     shows the server's answer for an answer of its own that wasn't written.
+{
+  const ev = await gig();
+  await as(ADA, "UPDATE events SET event_date = '2099-06-13' WHERE id = $1", [ev]);
+  const moved = await answer(MAX, ev, 'confirmed');
+  ok(moved?.result === 'moved' && moved?.member?.status === 'pending' && moved?.member?.user_id === MAX && !('fee' in (moved?.member || {})),
+     `moved: the row comes back, without the fee (${JSON.stringify(moved?.member)})`);
+  const ev2 = await gig();
+  const replaced = await answer(MAX, ev2, 'confirmed', { member: id(903) });
+  ok(replaced?.result === 'replaced' && replaced?.member?.status === 'pending', `replaced: the row comes back (${JSON.stringify(replaced)})`);
+}
+
+// (c) The admins' notice of an answer: once per admin and request (rev4 #7).
+{
+  const ev = await gig();
+  const notice = (u, r) => db.query(
+    `INSERT INTO notifications (user_id, band_id, type, title, data) VALUES ($1, $2, 'event_confirmed', 'Max confirmed', jsonb_build_object('event_id', $3::text, 'answer_request', $4::text))`,
+    [u, BAND, ev, r]).then(() => null, (e) => e);
+  ok((await notice(ADA, req(40))) === null, 'an answer\'s notice: stored');
+  const twice = await notice(ADA, req(40));
+  ok(twice?.code === '23505', `the same request told the same admin again: refused (${twice?.code ?? twice?.message})`);
+  ok((await notice(LEO, req(40))) === null, '…another admin for the same request: stored');
+  ok((await notice(ADA, req(41))) === null, '…another request: stored');
+  const plain = () => db.query(`INSERT INTO notifications (user_id, band_id, type, title, data) VALUES ($1, $2, 'event_update', 'Gig updated', jsonb_build_object('event_id', $3::text))`, [ADA, BAND, ev]);
+  await plain();
+  ok((await plain().then(() => null, (e) => e)) === null, 'notices without a request are left alone');
+  ok((await one('SELECT count(*)::int n FROM notifications WHERE user_id = $1 AND data ->> \'answer_request\' = $2', [ADA, req(40)])).n === 1, 'one notice per admin and request');
+}
+
 try { await db.exec(readFileSync(MIG, 'utf8')); ok(true, '265 runs twice'); } catch (e) { ok(false, `265 runs twice: ${e.message}`); }
 ok((await one(`SELECT to_regprocedure('public.bw_trg_event_invite_refresh()') IS NOT NULL
                   AND NOT has_function_privilege('authenticated', 'public.bw_trg_event_invite_refresh()', 'EXECUTE') a`)).a,

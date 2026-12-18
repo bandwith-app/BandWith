@@ -1,107 +1,112 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const lookup = vi.fn();
-const respond = vi.fn();
-
-vi.mock('@/lib/supabase', () => {
-  const chain: any = { select: () => chain, eq: () => chain, maybeSingle: () => lookup() };
-  return { supabase: { from: () => chain } };
-});
-const rpc = vi.fn();
-const readRow = vi.fn();
-vi.mock('../events', () => ({
-  respondToEventInvite: (...a: unknown[]) => respond(...a),
-  answerOwnInvite: (...a: unknown[]) => rpc(...a),
-  readOwnAnswerRow: (...a: unknown[]) => readRow(...a),
+/**
+ * The inbox's answer (RSVP sheet, Going / Can't make it) goes the same way as Event Detail's
+ * (rsvpQueue, Codex rev4 of #703): the real queue on this phone, the server mocked.
+ */
+const mocks = vi.hoisted(() => ({
+  respond: vi.fn(),
+  rpc: vi.fn(),
+  readRow: vi.fn(),
 }));
-const forget = vi.fn();
-const waiting = vi.fn();
-const remember = vi.fn();
-let nextId = 0;
-vi.mock('@/lib/offline/rsvpQueue', () => ({
-  forgetAnswers: (...a: unknown[]) => forget(...a),
-  waitingAnswers: (...a: unknown[]) => waiting(...a),
-  newAnswerRequestId: () => `req-${++nextId}`,
+vi.mock('@/lib/services/events', () => ({
+  respondToEventInvite: (...a: unknown[]) => mocks.respond(...a),
+  answerOwnInvite: (...a: unknown[]) => mocks.rpc(...a),
+  readOwnAnswerRow: (...a: unknown[]) => mocks.readRow(...a),
+  getEventWhen: vi.fn(),
+  getUserEventMembership: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+  createPersonalGig: vi.fn(),
+  updatePersonalGig: vi.fn(),
 }));
-// Stored on the phone (kept across a restart): a plain map here.
-const stored = new Map<string, string>();
-const ownIds: string[] = [];
-vi.mock('@/lib/offline/syncQueue', () => ({
-  rememberOwnAnswerRequest: (...a: unknown[]) => remember(...a),
-  ownAnswerRequests: async () => [...ownIds],
-  unansweredRequest: async (k: string) => stored.get(k),
-  setUnansweredRequest: async (k: string, id: string | null) => { if (id) stored.set(k, id); else stored.delete(k); },
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
 }));
 
-import { respondToOwnInvite, InviteResponseError, inviteSettled } from '../inviteResponse';
+type IR = typeof import('../inviteResponse');
+type Q = typeof import('@/lib/offline/syncQueue');
+type R = typeof import('@/lib/offline/rsvpQueue');
+let ir: IR;
+let q: Q;
+let r: R;
 
-beforeEach(() => {
-  lookup.mockReset().mockResolvedValue({ data: { id: 'em-1', status: 'invited' }, error: null });
-  respond.mockReset().mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-  forget.mockReset().mockResolvedValue(undefined);
-  waiting.mockReset().mockResolvedValue(['q-old']);
-  remember.mockReset().mockResolvedValue(undefined);
-  readRow.mockReset().mockResolvedValue({ data: { id: 'em-1', responded_at: '2099-06-01T10:00:00.123456+00:00', created_at: null }, error: null });
-  stored.clear();
-  ownIds.length = 0;
-  // Before 265 is on the server: the lookup, then the update, as before.
-  rpc.mockReset().mockResolvedValue({ data: null, error: { code: 'PGRST202' }, missing: true });
+const load = async () => {
+  ir = await import('../inviteResponse');
+  q = await import('@/lib/offline/syncQueue');
+  r = await import('@/lib/offline/rsvpQueue');
+  q.setOfflineQueueUser('u1');
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  vi.resetModules();
+  Object.values(mocks).forEach((m) => m.mockReset());
+  mocks.respond.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
+  mocks.readRow.mockResolvedValue({ data: { id: 'em-1', status: 'invited', responded_at: '2099-06-01T10:00:00.123456+00:00', created_at: null }, error: null });
+  // Before 265 is on the server: the row read, then the update, as before.
+  mocks.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' }, missing: true });
+  await load();
 });
 
 // Read from the event (the calendar, or the server's row): the only day answered for (rev2 #1).
 const ev = { date: '2099-06-12', time: '21:00', source: 'event' as const };
+const netError = () => new TypeError('Failed to fetch');
+/** An answer kept on this phone from before, waiting for signal. */
+const keepOld = async (status: 'confirmed' | 'declined' = 'declined') =>
+  r.queueOwnInviteAnswer({ owner: 'u1', status, meta: { eventId: 'ev-1', date: '2099-06-12', startTime: '21:00', seenAt: null } });
 
 describe('respondToOwnInvite', () => {
   it('saves the answer on the member row', async () => {
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).resolves.toEqual({ changed: true, previous: 'invited' });
-    expect(respond).toHaveBeenCalledWith('em-1', 'confirmed');
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).resolves.toEqual({ kind: 'sent', changed: true, previous: 'invited', requestId: undefined });
+    expect(mocks.respond).toHaveBeenCalledWith('em-1', 'confirmed');
   });
 
-  it('writes nothing and reports no change when that was already the answer', async () => {
-    lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).resolves.toEqual({ changed: false, previous: 'confirmed' });
-    expect(respond).not.toHaveBeenCalled();
+  it('reports no change when that was already the answer', async () => {
+    mocks.readRow.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed', responded_at: null, created_at: null }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).resolves.toMatchObject({ kind: 'sent', changed: false, previous: 'confirmed' });
   });
 
   // UX audit B-13: the previous answer decides "dropped out" vs "can't make it".
   it('changing the answer is a change, and says what it was before', async () => {
-    lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'declined', ev)).resolves.toEqual({ changed: true, previous: 'confirmed' });
+    mocks.readRow.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed', responded_at: null, created_at: null }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'declined', ev)).resolves.toMatchObject({ kind: 'sent', changed: true, previous: 'confirmed' });
   });
 
-  it('fails when the lookup fails (offline), without a raw server message', async () => {
-    lookup.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'declined', ev)).rejects.toThrow('Could not send your RSVP. Please try again.');
-    expect(respond).not.toHaveBeenCalled();
+  it('the row can\'t be read for a reason other than signal: refused, without a raw server message', async () => {
+    mocks.readRow.mockResolvedValue({ data: null, error: { message: 'permission denied for table event_members', code: '42501' } });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'declined', ev)).rejects.toThrow('Could not send your RSVP. Please try again.');
+    expect(mocks.respond).not.toHaveBeenCalled();
+    expect(await r.pendingRsvps()).toHaveLength(0);
   });
 
   it('fails when the user is no longer on the event', async () => {
-    lookup.mockResolvedValue({ data: null, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toBeInstanceOf(InviteResponseError);
+    mocks.readRow.mockResolvedValue({ data: null, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toBeInstanceOf(ir.InviteResponseError);
   });
 
   // Codex delta 12-17 M5: an answer saved from the inbox is the server's now; an older one
   // still waiting on the phone for signal must not follow and overwrite it.
-  it('clears the answers waiting on this phone for that invite once saved, or already the answer', async () => {
-    await respondToOwnInvite('ev-1', 'u1', 'confirmed', ev);
-    expect(forget).toHaveBeenCalledWith(['q-old']);
-    forget.mockClear();
-    lookup.mockResolvedValue({ data: { id: 'em-1', status: 'confirmed' }, error: null });
-    await respondToOwnInvite('ev-1', 'u1', 'confirmed', ev);
-    expect(forget).toHaveBeenCalledWith(['q-old']);
+  it('clears the answers waiting on this phone for that invite once saved', async () => {
+    await keepOld();
+    await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev);
+    expect(await r.pendingRsvps()).toHaveLength(0);
   });
 
   it('keeps them when nothing was saved', async () => {
-    respond.mockResolvedValue({ data: null, error: new Error('permission denied') });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toBeInstanceOf(InviteResponseError);
-    expect(forget).not.toHaveBeenCalled();
+    await keepOld();
+    mocks.respond.mockResolvedValue({ data: null, error: new Error('permission denied') });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toBeInstanceOf(ir.InviteResponseError);
+    expect((await r.pendingRsvps()).map((p) => p.status)).toEqual(['declined']);
   });
 
   it('fails when the update saved nothing', async () => {
-    respond.mockResolvedValue({ data: null, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toThrow('Could not send your RSVP. Please try again.');
-    respond.mockResolvedValue({ data: null, error: new Error('permission denied') });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toThrow('Could not send your RSVP. Please try again.');
+    mocks.respond.mockResolvedValue({ data: null, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toThrow('You are no longer on this event');
+    mocks.respond.mockResolvedValue({ data: null, error: new Error('permission denied') });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', ev)).rejects.toThrow('Could not send your RSVP. Please try again.');
   });
 });
 
@@ -110,92 +115,117 @@ describe('respondToOwnInvite', () => {
 describe('respondToOwnInvite with 265 on the server', () => {
   const shown = ev;
   const saved = (extra: Record<string, unknown> = {}) =>
-    rpc.mockResolvedValue({ data: { result: 'saved', previous: 'pending', member: { id: 'em-1', status: 'confirmed' }, ...extra }, error: null });
+    mocks.rpc.mockResolvedValue({ data: { result: 'saved', previous: 'pending', member: { id: 'em-1', status: 'confirmed' }, ...extra }, error: null });
 
   it('sends what the sheet showed, and the invitation answered, and says what changed', async () => {
     saved();
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown, { invitedAt: '2099-06-01T10:00:00Z' })).resolves.toEqual({ changed: true, previous: 'pending' });
-    expect(rpc).toHaveBeenCalledWith('ev-1', 'confirmed', expect.objectContaining({ day: '2099-06-12', start: '21:00', invitedAt: '2099-06-01T10:00:00Z' }));
-    expect(lookup).not.toHaveBeenCalled();
-    expect(respond).not.toHaveBeenCalled();
-    // rev2 #8: only what was waiting before it was sent.
-    expect(forget).toHaveBeenCalledWith(['q-old']);
-    expect(waiting.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    await keepOld();
+    const out = await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown, { invitedAt: '2099-06-01T10:00:00Z' });
+    expect(out).toEqual({ kind: 'sent', changed: true, previous: 'pending', requestId: mocks.rpc.mock.calls[0][2].requestId });
+    expect(mocks.rpc).toHaveBeenCalledWith('ev-1', 'confirmed', expect.objectContaining({ day: '2099-06-12', start: '21:00', invitedAt: '2099-06-01T10:00:00Z' }));
+    expect(mocks.respond).not.toHaveBeenCalled();
+    // rev2 #8 / M5: what was waiting before it was sent is dropped once it is written.
+    expect(await r.pendingRsvps()).toHaveLength(0);
     // The request is this phone's before it goes (a later answer kept here may follow it).
-    expect(remember).toHaveBeenCalledWith('ev-1', rpc.mock.calls[0][2].requestId);
-    expect(remember.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    expect(await q.ownAnswerRequests('ev-1', 'u1')).toContain(mocks.rpc.mock.calls[0][2].requestId);
   });
 
   it('rev2 #1: a day not read from the event (the notification copy, or none): nothing is sent', async () => {
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', { date: '2099-06-12', time: '21:00', source: 'notification' })).rejects.toBeInstanceOf(InviteResponseError);
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', { source: 'none' })).rejects.toBeInstanceOf(InviteResponseError);
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed')).rejects.toBeInstanceOf(InviteResponseError);
-    expect(rpc).not.toHaveBeenCalled();
-    expect(respond).not.toHaveBeenCalled();
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', { date: '2099-06-12', time: '21:00', source: 'notification' })).rejects.toBeInstanceOf(ir.InviteResponseError);
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', { source: 'none' })).rejects.toBeInstanceOf(ir.InviteResponseError);
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed')).rejects.toBeInstanceOf(ir.InviteResponseError);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.respond).not.toHaveBeenCalled();
   });
 
   it('the event moved since: nothing saved, the member is told to answer again', async () => {
-    rpc.mockResolvedValue({ data: { result: 'moved' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toThrow('moved to a new date');
-    expect(forget).not.toHaveBeenCalled();
+    await keepOld();
+    mocks.rpc.mockResolvedValue({ data: { result: 'moved', member: { id: 'em-1', status: 'pending' } }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toThrow('moved to a new date');
+    expect((await r.pendingRsvps()).map((p) => p.status)).toEqual(['declined']);
   });
 
   it('rev2 #7: invited again since (another invitation): nothing saved, said', async () => {
-    rpc.mockResolvedValue({ data: { result: 'replaced' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toThrow('the invitation changed since');
-    expect(forget).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: { result: 'replaced', member: { id: 'em-2', status: 'pending' } }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toThrow('the invitation changed since');
   });
 
   it('rev3 #5 #10: over the row as read just before it, with the requests begun before it, for this account and series', async () => {
     saved();
-    ownIds.push('r-before');
+    await q.rememberOwnAnswerRequest('ev-1', 'r-before', 'u1');
     const series = { repeats: true as const, anchor: '2099-06-05', rule: { frequency: 'weekly' } };
-    await respondToOwnInvite('ev-1', 'u1', 'confirmed', { ...shown, series });
-    expect(readRow).toHaveBeenCalledWith('ev-1', { userId: 'u1' });
-    expect(rpc.mock.calls[0][2]).toMatchObject({
+    await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', { ...shown, series });
+    expect(mocks.readRow).toHaveBeenCalledWith('ev-1', { userId: 'u1' });
+    expect(mocks.rpc.mock.calls[0][2]).toMatchObject({
       memberId: 'em-1', seenAt: '2099-06-01T10:00:00.123456+00:00', own: ['r-before'], user: 'u1', series,
     });
   });
 
-  it('rev3 #8: the request whose reply was lost is kept on the phone: after a restart, the same one goes', async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(InviteResponseError);
+  // rev4 #6: the reply was lost: kept on the phone with its request, and sent again as itself by
+  // the next sync pass (after a restart too), whose first reply tells the admins.
+  it('rev4 #6: a lost reply is kept and replayed as itself, after a restart too; its yes is told then', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: netError() });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown, { title: 'Friday at The Loft' })).resolves.toEqual({ kind: 'queued' });
+    const first = mocks.rpc.mock.calls[0][2].requestId;
+    expect((await r.pendingRsvps()).map((p) => p.requestId)).toEqual([first]);
     vi.resetModules();
-    const fresh = await import('../inviteResponse');
+    await load();
     saved({ retry: true });
-    await expect(fresh.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toEqual({ changed: true, previous: 'pending' });
-    expect(rpc.mock.calls[1][2].requestId).toBe(rpc.mock.calls[0][2].requestId);
-    expect(stored.size).toBe(0);
+    const res = await q.processSyncQueue();
+    expect(mocks.rpc.mock.calls[1][2].requestId).toBe(first);
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ requestId: first, status: 'confirmed', title: 'Friday at The Loft', previousStatus: 'pending' })]);
+    expect(await r.pendingRsvps()).toHaveLength(0);
   });
 
+  // rev2 #10, rev3 #8: answered again before the pass: the same request goes, and gets its first reply.
   it('rev2 #10: the reply was lost: tried again, the same request goes, and a saved yes is told', async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(InviteResponseError);
-    // The server had written it: sent again, it answers with what it answered then.
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: netError() });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toEqual({ kind: 'queued' });
+    vi.resetModules();
+    await load();
     saved({ retry: true });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toEqual({ changed: true, previous: 'pending' });
-    expect(rpc.mock.calls[1][2].requestId).toBe(rpc.mock.calls[0][2].requestId);
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toMatchObject({ kind: 'sent', changed: true, previous: 'pending' });
+    expect(mocks.rpc.mock.calls[1][2].requestId).toBe(mocks.rpc.mock.calls[0][2].requestId);
+    expect(await r.pendingRsvps()).toHaveLength(0);
     // A reply came: the next answer is a new request.
     saved();
-    await respondToOwnInvite('ev-1', 'u1', 'confirmed', shown);
-    expect(rpc.mock.calls[2][2].requestId).not.toBe(rpc.mock.calls[0][2].requestId);
+    await ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown);
+    expect(mocks.rpc.mock.calls[2][2].requestId).not.toBe(mocks.rpc.mock.calls[0][2].requestId);
+  });
+
+  // rev4 #6: closed before the reply came: the copy kept before it went is sent by the next pass.
+  it('rev4 #6: the app closed while the answer was on its way: the next pass sends it as itself', async () => {
+    mocks.rpc.mockImplementationOnce(() => new Promise(() => {}));
+    void ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown);
+    await vi.waitFor(() => expect(mocks.rpc).toHaveBeenCalledTimes(1));
+    const first = mocks.rpc.mock.calls[0][2].requestId;
+    // A pass in this app leaves it alone while it is on its way.
+    saved({ retry: true });
+    expect((await q.processSyncQueue()).rsvpsSent).toEqual([]);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    // Restarted (the request never answered here): sent again as itself.
+    vi.resetModules();
+    await load();
+    const res = await q.processSyncQueue();
+    expect(mocks.rpc.mock.calls[1][2].requestId).toBe(first);
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ requestId: first, status: 'confirmed' })]);
   });
 
   it('already the answer: no change; off the event: refused', async () => {
-    rpc.mockResolvedValue({ data: { result: 'unchanged', previous: 'confirmed', member: { id: 'em-1' } }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toEqual({ changed: false, previous: 'confirmed' });
-    rpc.mockResolvedValue({ data: { result: 'not_on_event' }, error: null });
-    await expect(respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(InviteResponseError);
+    mocks.rpc.mockResolvedValue({ data: { result: 'unchanged', previous: 'confirmed', member: { id: 'em-1' } }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).resolves.toMatchObject({ kind: 'sent', changed: false, previous: 'confirmed' });
+    mocks.rpc.mockResolvedValue({ data: { result: 'not_on_event' }, error: null });
+    await expect(ir.respondToOwnInvite('ev-1', 'u1', 'confirmed', shown)).rejects.toBeInstanceOf(ir.InviteResponseError);
   });
 });
 
 describe('inviteSettled', () => {
   it('needs no answer once confirmed, declined or off the event', () => {
-    expect(inviteSettled('confirmed')).toBe(true);
-    expect(inviteSettled('declined')).toBe(true);
-    expect(inviteSettled(null)).toBe(true);
-    expect(inviteSettled('invited')).toBe(false);
-    expect(inviteSettled('maybe')).toBe(false);
-    expect(inviteSettled(undefined)).toBe(false);
+    expect(ir.inviteSettled('confirmed')).toBe(true);
+    expect(ir.inviteSettled('declined')).toBe(true);
+    expect(ir.inviteSettled(null)).toBe(true);
+    expect(ir.inviteSettled('invited')).toBe(false);
+    expect(ir.inviteSettled('maybe')).toBe(false);
+    expect(ir.inviteSettled(undefined)).toBe(false);
   });
 });

@@ -6377,6 +6377,7 @@ const dict: Dictionary = {
   "Your answer to {title} couldn't be sent: you may no longer be on it.": "La tua risposta a {title} non è stata inviata: forse non ci sei più.",
   "{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.": "{title} è stato spostato a una nuova data, quindi la tua risposta non è stata inviata. Rispondi di nuovo per la nuova data.",
   "Your answer to {title} wasn’t sent: the invitation changed since. Open it to answer again.": "La tua risposta a {title} non è stata inviata: l’invito è cambiato nel frattempo. Aprilo per rispondere di nuovo.",
+  "We couldn’t check the date of this event, so your answer wasn’t sent. Try again.": "Non siamo riusciti a verificare la data di questo evento, quindi la tua risposta non è stata inviata. Riprova.",
   "Saved on this phone. Your yes will be sent when you're back online.": "Salvato su questo telefono. Il tuo sì partirà quando torni online.",
   "Saved on this phone. Your answer will be sent when you're back online.": "Salvato su questo telefono. La tua risposta partirà quando torni online.",
   "Your yes wasn't saved: you may no longer be on this event.": "Il tuo sì non è stato salvato: forse non sei più in questo evento.",

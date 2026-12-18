@@ -25,6 +25,12 @@
 --     · a request already written (p_request, the same answer sent again
 --       after its reply was lost) returns what it returned then, previous
 --       status included, so the admins are told once.
+--     Every reply about the row ('saved', 'unchanged', 'stale', 'moved',
+--     'replaced') carries the row as it is now ('member'): the app shows the
+--     server's answer for an answer of its own that was not written.
+-- (c) The admins' notice of an answer is there once per admin and request:
+--     the app puts the request id in the notice (data.answer_request); a
+--     second copy (a reply replayed, two tabs) is refused by a unique index.
 --     Same people as the direct update (233's event_members_update_own): the
 --     caller's own row, not on a quote hidden from them, a current member of
 --     the event's band (or a personal gig).
@@ -44,8 +50,10 @@
 --
 -- Additive: one table (event_answer_requests, the requests already written,
 -- for the server only), two functions (and one for the text), one trigger,
--- one grant (authenticated may call bw_answer_own_invite). No column, policy
--- or data change; nothing past is touched. Safe to run more than once.
+-- one grant (authenticated may call bw_answer_own_invite), one partial unique
+-- index on notifications (only rows with data.answer_request, which nothing
+-- wrote before). No column, policy or data change; nothing past is touched.
+-- Safe to run more than once.
 -- Needs 178 (bw_event_quote_hidden), 182 (bw_calendar_next_occurrence,
 -- bw_calendar_is_occurrence), 216 (bw_band_time_zone), 250 (bw_series_lang,
 -- bw_series_date, gig_series_bulk_marks, events.series_id) and 258
@@ -82,6 +90,10 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns
                   WHERE table_schema = 'public' AND table_name = 'events' AND column_name = 'time') THEN
     RAISE EXCEPTION '265 needs event_members.responded_at, event_members.created_at and events."time"';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = 'public' AND table_name = 'notifications' AND column_name = 'data' AND data_type = 'jsonb') THEN
+    RAISE EXCEPTION '265 needs notifications.data (jsonb)';
   END IF;
 END
 $g$;
@@ -197,7 +209,7 @@ BEGIN
   -- Not the row the member answered: removed and invited again since.
   IF (p_member IS NOT NULL AND p_member IS DISTINCT FROM m.id)
      OR (p_invited_at IS NOT NULL AND m.created_at > p_invited_at) THEN
-    RETURN jsonb_build_object('result', 'replaced');
+    RETURN jsonb_build_object('result', 'replaced', 'member', public.bw_own_answer_row(m.id));
   END IF;
 
   -- Not the day / time the member saw: nothing is written, they answer again.
@@ -207,7 +219,8 @@ BEGIN
      OR (p_series IS NOT NULL AND p_series IS DISTINCT FROM
          CASE WHEN e.repeats THEN jsonb_build_object('repeats', true, 'anchor', e.day, 'rule', e.recurrence_rule)
               ELSE jsonb_build_object('repeats', false) END) THEN
-    RETURN jsonb_build_object('result', 'moved', 'date', e.day, 'start_time', to_char(e.start, 'HH24:MI'));
+    RETURN jsonb_build_object('result', 'moved', 'date', e.day, 'start_time', to_char(e.start, 'HH24:MI'),
+                              'member', public.bw_own_answer_row(m.id));
   END IF;
 
   -- An answer kept on a phone: the row changed since the phone read it, and
@@ -243,6 +256,11 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[], uuid, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_answer_own_invite(uuid, text, date, text, boolean, uuid, uuid, timestamptz, boolean, timestamptz, uuid[], uuid, jsonb) TO authenticated;
+
+-- ── (c) The admins' notice of an answer, once per admin and request ───────
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_answer_request_once
+  ON public.notifications (user_id, (data ->> 'answer_request'))
+  WHERE data ? 'answer_request';
 
 -- ── (b) The open invitation of who hadn't answered, with the new date ───────
 CREATE OR REPLACE FUNCTION public.bw_invite_refresh_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)

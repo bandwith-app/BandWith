@@ -47,7 +47,13 @@ export interface EventRSVPSheetProps {
    */
   onRespond?: (status: RsvpStatus, note?: string, shown?: InviteWhen) => Promise<void>;
   onClose: () => void;
+  /** The user's calendar (not declined, theirs): for schedule conflicts only (Codex rev4 of #703 #8). */
   calendarEvents?: any[];
+  /**
+   * Every event on this phone, a declined one or one a no given offline hid too (rev3 #11): for the
+   * invite's own day and time. Absent: calendarEvents.
+   */
+  inviteEvents?: any[];
   currentUserId?: string;
   /** Answer to preselect (e.g. the member's current status). */
   initialStatus?: RsvpStatus;
@@ -66,6 +72,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   onRespond,
   onClose,
   calendarEvents = [],
+  inviteEvents,
   currentUserId,
   initialStatus,
 }) => {
@@ -95,7 +102,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const data = notification.data || {};
   const eventId = data.event_id as string | undefined;
   // Calendar items keep a numeric `id` and the UUID in `eventId`.
-  const matchedEvent = useMemo<any>(() => findCalendarEvent(calendarEvents, eventId), [calendarEvents, eventId]);
+  const matchedEvent = useMemo<any>(() => findCalendarEvent(inviteEvents ?? calendarEvents, eventId), [inviteEvents, calendarEvents, eventId]);
 
   const matchedStatus = String(matchedEvent?.status || '').toUpperCase();
   const eventType =
@@ -247,6 +254,13 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             return;
           }
         }
+      }
+      // Online, nothing is sent for a day not read from the event: neither answer, a residency's
+      // neither (Codex rev4 of #703 #3). Offline, the answer is kept only for one read before
+      // (the caller says "No connection" otherwise).
+      if (at.source !== 'event' && online) {
+        setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+        return;
       }
       if (onRespond) await onRespond(choice, trimmed || undefined, at);
       else if (choice === 'confirmed') await onAccept(trimmed || undefined, at);

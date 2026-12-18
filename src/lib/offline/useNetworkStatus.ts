@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { processSyncQueue, subscribeToSyncQueue, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
+import { processSyncQueue, subscribeToSyncQueue, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
 import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
@@ -28,7 +28,9 @@ export const useNetworkStatus = (
   onSyncSuccess?: (msg: string) => void,
   onSyncDropped?: (dropped: DroppedMutation[]) => void,
   /** Invite answers made offline that reached the server: tell the admins now (C-14). */
-  onRsvpsSent?: (sent: QueuedRsvp[]) => void
+  onRsvpsSent?: (sent: QueuedRsvp[]) => void,
+  /** The user's own answers as the server has them after the replay (Codex rev4 of #703 #4 #5). */
+  onRsvpRows?: (rows: AnswerRow[]) => void,
 ): NetworkStatus => {
   const [isOnline, setIsOnline] = useState<boolean>(() => {
     return typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -51,6 +53,8 @@ export const useNetworkStatus = (
   onSyncDroppedRef.current = onSyncDropped;
   const onRsvpsSentRef = useRef(onRsvpsSent);
   onRsvpsSentRef.current = onRsvpsSent;
+  const onRsvpRowsRef = useRef(onRsvpRows);
+  onRsvpRowsRef.current = onRsvpRows;
 
   const runSync = useCallback(async (force: boolean) => {
     const result = await processSyncQueue(
@@ -59,6 +63,8 @@ export const useNetworkStatus = (
     );
     if (result.droppedMutations.length > 0) onSyncDroppedRef.current?.(result.droppedMutations);
     if (result.rsvpsSent?.length) onRsvpsSentRef.current?.(result.rsvpsSent);
+    // Last: the server's answer wins over the one rolled back above.
+    if (result.rsvpRows?.length) onRsvpRowsRef.current?.(result.rsvpRows);
     return result;
   }, []);
 

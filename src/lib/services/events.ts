@@ -753,13 +753,13 @@ export type OwnAnswerResult = 'saved' | 'unchanged' | 'moved' | 'replaced' | 'st
 export const readOwnAnswerRow = async (
   eventId: string,
   by: { memberId?: string; userId?: string },
-): Promise<{ data: { id: string; responded_at: string | null; created_at: string | null } | null; error: any }> => {
+): Promise<{ data: { id: string; responded_at: string | null; created_at: string | null; status?: string | null } | null; error: any }> => {
   try {
-    let q: any = supabase.from('event_members').select('id, responded_at, created_at');
+    let q: any = supabase.from('event_members').select('id, status, responded_at, created_at');
     q = by.memberId ? q.eq('id', by.memberId) : q.eq('event_id', eventId).eq('user_id', by.userId ?? '');
     const { data, error } = await q.maybeSingle();
     if (error) return { data: null, error };
-    return { data: data ? { id: data.id, responded_at: data.responded_at ?? null, created_at: data.created_at ?? null } : null, error: null };
+    return { data: data ? { id: data.id, status: data.status ?? null, responded_at: data.responded_at ?? null, created_at: data.created_at ?? null } : null, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

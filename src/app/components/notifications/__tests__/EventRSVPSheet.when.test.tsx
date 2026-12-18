@@ -88,4 +88,40 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-18', time: '20:00:00', source: 'event' })));
     release({ data: null, error: null });
   });
+
+  // Codex rev4 of #703 #3: online, the event can't be read on send (deleted, a residency's first
+  // night gone): Date TBD is never answered, by either handler, a residency's neither.
+  it('read on send finds nothing: neither answer is sent, said why', async () => {
+    eventRow.mockResolvedValue({ data: null, error: null });
+    const onAccept = vi.fn(async () => {});
+    const onDecline = vi.fn(async () => {});
+    const residency = { ...invite, data: { ...invite.data, event_date: undefined, event_time: undefined, residency: true, series_id: 's1' } } as unknown as Notification;
+    for (const n of [invite, residency]) {
+      render(<EventRSVPSheet notification={n} calendarEvents={[]} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
+      fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+      await screen.findByText('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.');
+      cleanup();
+    }
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(onDecline).not.toHaveBeenCalled();
+  });
 });
+
+// Codex rev4 of #703 #8: the invite's own event comes from every event on the phone (a declined one
+// too), conflicts only from the member's calendar: a gig they declined that night is no conflict.
+describe('EventRSVPSheet: conflicts from the calendar only', () => {
+  const declinedThatNight = { id: 2, eventId: 'e2', title: 'Harbor Gala', status: 'CONFIRMED', date: '2026-12-19', time: '19:00', timeSet: true, band_id: 'b1' };
+  it('the invite\'s day from every event; a declined gig the same night is not "already booked"', () => {
+    render(<EventRSVPSheet notification={invite} calendarEvents={[]} inviteEvents={[...moved, declinedThatNight]} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByText(formatDayShort('2026-12-19')).length).toBeGreaterThan(0);
+    expect(screen.getByText('No schedule conflicts in your calendar')).toBeTruthy();
+    expect(screen.queryByText(/Harbor Gala/)).toBeNull();
+  });
+
+  it('a gig in the calendar that night is a conflict', () => {
+    render(<EventRSVPSheet notification={invite} calendarEvents={[declinedThatNight]} inviteEvents={[...moved, declinedThatNight]} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getByText(/Harbor Gala/)).toBeTruthy();
+  });
+});
+

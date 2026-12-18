@@ -106,7 +106,8 @@
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
 -- 265 (Codex delta 12-17 H12, M5, Codex rev2 of #703: an answer is written only for the date the member
 -- saw, on the row answered, never over a newer one; a line of the answer RPC and of the trigger that
--- refreshes who hadn't answered, and its table of requests already written),
+-- refreshes who hadn't answered, its table of requests already written, and the index that keeps
+-- an answer's notice to one per admin),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -295,7 +296,7 @@ marker(m, f, txt) AS (VALUES
   ('261', 'bw_quote_confirm_gig', 'fee = CASE WHEN q.total IS NOT NULL AND lower(coalesce(q.status, '''')) = ''accepted'' THEN q.total ELSE e.fee END,'),
   ('261', 'bw_band_free_slots', 'SELECT d.user_id, (d.day - 1)::date, 1440, 2880'),
   ('261', 'bw_trg_event_band_currency', 'SELECT upper(btrim(b.pricing_currency)) INTO v_cur FROM public.bands b WHERE b.id = NEW.band_id;'),
-  ('265', 'bw_answer_own_invite', 'IF p_user IS NOT NULL AND p_user IS DISTINCT FROM v_uid THEN'),
+  ('265', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''replaced'', ''member'', public.bw_own_answer_row(m.id));'),
   ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
@@ -721,10 +722,11 @@ FROM (VALUES
           'bw_close_unconfirmed_payout refuses a flagged payout (BW223), bw_quote_link_respond checks the stored option, trigger bw_event_band_currency on events'),
   -- 265 (Codex delta 12-17 H12, M5, rev2 of #703): the answer for what the member saw; open invitations follow a new date.
   ('265', to_regclass('public.event_answer_requests') IS NOT NULL
+          AND to_regclass('public.notifications_answer_request_once') IS NOT NULL
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_answer_own_invite')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_invite_refresh_text')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_000_invite_refresh' AND tg.tgrelid = to_regclass('public.events')),
-          'table event_answer_requests, functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text')
+          'table event_answer_requests, index notifications_answer_request_once, functions bw_answer_own_invite, bw_trg_event_invite_refresh (trigger bw_event_000_invite_refresh on events), bw_invite_refresh_text')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

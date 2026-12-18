@@ -87,4 +87,25 @@ describe('demo: bw_answer_own_invite (265)', () => {
     const r = await c.rpc('bw_answer_own_invite', { p_event: ev.id, p_status: 'confirmed', p_day: '2099-06-12', p_start: '21:00' });
     expect(r.data.result).toBe('not_on_event');
   });
+
+  it('rev4 #4 #5: moved and replaced say the row as it is now', async () => {
+    const { row, answer } = await setup();
+    expect((await answer('confirmed', { p_day: '2099-06-13' })).data).toMatchObject({ result: 'moved', member: { id: row.id, status: 'pending' } });
+    expect((await answer('confirmed', { p_member: 'another-row' })).data).toMatchObject({ result: 'replaced', member: { id: row.id, status: 'pending' } });
+  });
+});
+
+// Codex rev4 of #703 #7: 265's notifications_answer_request_once in the demo.
+describe('demo: an answer\'s notice, once per admin and request', () => {
+  it('a second copy for the same admin and request is refused (23505); another request is not', async () => {
+    const c = createDemoClient() as any;
+    const notice = (user_id: string, answer_request: string) =>
+      c.from('notifications').insert({ user_id, type: 'event_confirmed', title: 'Carol confirmed', data: { event_id: 'ev-1', answer_request } });
+    expect((await notice('bob', 'req-1')).error).toBeNull();
+    expect((await notice('bob', 'req-1')).error).toMatchObject({ code: '23505' });
+    expect((await notice('dana', 'req-1')).error).toBeNull();
+    expect((await notice('bob', 'req-2')).error).toBeNull();
+    const { data } = await c.from('notifications').select('*').eq('user_id', 'bob');
+    expect(data.filter((n: any) => n.data?.answer_request === 'req-1')).toHaveLength(1);
+  });
 });

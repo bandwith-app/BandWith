@@ -598,6 +598,11 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
+        // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
+        if (this.name === 'notifications' && rows.some((r) => r.data?.answer_request != null
+          && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
+        }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));

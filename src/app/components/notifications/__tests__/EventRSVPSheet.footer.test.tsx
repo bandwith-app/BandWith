@@ -87,7 +87,9 @@ describe('EventRSVPSheet footer', () => {
 
   it('can still send: choose an answer, then Send', async () => {
     const onAccept = vi.fn(async () => {});
-    render(<EventRSVPSheet notification={invite} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    // The day as the calendar has it (online, the notification's copy is never answered: Codex rev4 of #703 #3).
+    const calendar = [{ id: 1, eventId: 'e1', title: 'Rooftop Session', status: 'CONFIRMED', date: '2026-12-05', time: '21:00', timeSet: true, band_id: 'b1' }];
+    render(<EventRSVPSheet notification={invite} calendarEvents={calendar} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
