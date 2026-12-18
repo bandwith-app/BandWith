@@ -106,6 +106,15 @@ describe('options the client can choose (point 8)', () => {
     expect(after.options![1]).not.toHaveProperty('terms');
   });
 
+  // Codex r7 #9: a quote shared straight from the wizard (rates not yet stored) shows the rates as kept, like its PDF.
+  it('the base quote shows its tax and discount rates as stored', () => {
+    const snap = buildClientQuoteSnapshot({ ...quote, quoteOptions: [], includeProposalSummary: false, vatExempt: false, reverseCharge: false,
+      vatRate: 8.3125, discountType: 'percentage', discountValue: 12.345 }, 'en', { country: 'US' });
+    expect(snap.vatLabel).toMatch(/8\.313%/);
+    expect(snap.vatLabel).not.toMatch(/8\.3125/);
+    expect(snap.discountNote).toMatch(/12\.35%/);
+  });
+
   // Run-4 #6: 10% and 10.01% can round to one discount on a small fee; still a new version.
   it('an option whose discount rate changed is a new version, even at the same amounts', () => {
     const small = (pct: number) => ({ ...opt('opt-2', '6pc Lineup', 6, 33, 0), discountPercent: pct, vatRate: 0 });

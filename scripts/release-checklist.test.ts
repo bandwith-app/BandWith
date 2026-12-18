@@ -350,7 +350,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/strpos\(pg_get_triggerdef\(tg\.oid\), 'expiry_notified_at'\) > 0/);
     // Run-4: the option's rates against the quote's, and the Undo in one step (signed-in users only).
     expect(checkSql).toMatch(/strpos\(src, 'round\(q\.deposit_percentage, 2\)'\) > 0/);
-    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', 'public\.bw_event_unconfirm_gig\(uuid\)', 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_event_unconfirm_gig\(uuid,jsonb\)'\), 'EXECUTE'\)/);
+    // r7: the checked balance publish (new, signed-in users only) and the confirm's undo record.
+    expect(checkSql).toMatch(/to_regprocedure\('public\.bw_quote_balance_publish_checked\(uuid,jsonb,jsonb\)'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, '''undo'''\) > 0/);
+    expect(markers.some((k) => k.m === '264' && k.fn === 'bw_quote_balance_publish_checked')).toBe(true);
     expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
     expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });

@@ -8,6 +8,7 @@ import {
   totalsForQuote,
   calculateDepositAmount,
   normalizedQuoteOption,
+  quoteDepositPercent,
   roundPercent,
   DEFAULT_DEPOSIT_RATE,
   DEFAULT_SET_MINUTES,
@@ -895,7 +896,8 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
 
   // Run-4 #5: the rates as the quote keeps them (as on each option's page).
   const vatRate = roundPercent(quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
-  const depositPct = roundPercent(quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE, 2);
+  // Codex r7 #8: the deposit the quote really asks (none when it asks none), as on each option's page.
+  const depositPct = quoteDepositPercent(quote, settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE);
 
   drawCompRow(
     tr('Gross Fee'),
@@ -938,7 +940,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
       borderWidth: 3,
     }
   );
-  drawCompRow(
+  if (depositPct > 0) drawCompRow(
     tr('Advance Deposit ({percent}%)', { percent: depositPct }),
     options.map((o) => formatMoney(o.depositAmount, sym)),
     {
@@ -969,9 +971,16 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   const validityDays = quote.validityDays || settings.default_validity_days || 30;
   const bandTerms = quote.paymentTermsText || settings.default_payment_terms;
   // The built-in default follows the document language; terms the band wrote are used as written.
-  const paymentTerms =
-    (bandTerms && bandTerms === DEFAULT_BAND_PRICING.default_payment_terms ? tr(bandTerms) : bandTerms) ||
-    tr('{deposit}% initial deposit upon booking; {balance}% balance due before event', { deposit: depositPct, balance: 100 - depositPct });
+  // Codex r7 #8: the built-in text (30% / 70%) only when the quote asks 30%; otherwise
+  // the terms follow its real deposit (or none). Terms the band wrote stay as written.
+  const builtIn = !bandTerms || bandTerms === DEFAULT_BAND_PRICING.default_payment_terms;
+  const paymentTerms = !builtIn
+    ? bandTerms
+    : depositPct <= 0
+      ? tr('No deposit; full payment due on the event date.')
+      : depositPct === 30 && bandTerms
+        ? tr(bandTerms)
+        : tr('{deposit}% initial deposit upon booking; {balance}% balance due before event', { deposit: depositPct, balance: Math.round((100 - depositPct) * 100) / 100 });
 
   const travelSummary =
     quote.travelMode === 'separate' && (quote.travelFee || 0) > 0

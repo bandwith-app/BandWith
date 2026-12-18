@@ -962,13 +962,18 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
 /** r3 #3 (264, BWQ10): the client can still choose one of several prices on their page. */
 export const isOpenOfferError = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'BWQ10';
 
-export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{ eventType: string; changed: boolean }> => {
+/** Codex r7 #6 #7: what a confirm changed, for its own Undo (opaque to the app). */
+export type GigConfirmUndo = Record<string, unknown>;
+
+export const confirmQuoteEventAsGig = async (
+  ev: { eventId: string },
+): Promise<{ eventType: string; changed: boolean; undo: GigConfirmUndo | null }> => {
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
-  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean };
+  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
   if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
   // Codex loop r3 #6: false = already a gig (another device): this call did nothing, so nothing to undo.
-  return { eventType: res.event_type || 'gig', changed: res.changed !== false };
+  return { eventType: res.event_type || 'gig', changed: res.changed !== false, undo: res.undo && typeof res.undo === 'object' ? res.undo : null };
 };
 
 /**
@@ -976,8 +981,10 @@ export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{
  * back on hold only while it is still the confirmed gig; a quote the client
  * accepted on their page stays accepted. False: nothing was undone.
  */
-export const unconfirmQuoteEvent = async (ev: { eventId: string }): Promise<boolean> => {
-  const { data, error } = await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId });
+export const unconfirmQuoteEvent = async (ev: { eventId: string }, undo?: GigConfirmUndo | null): Promise<boolean> => {
+  // Codex r7 #6 #7: the toast's Undo passes its confirm's record (only that
+  // confirm, only what it changed); Event Detail's "Revert to quote" passes none.
+  const { data, error } = await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId, ...(undo ? { p_undo: undo } : {}) });
   if (error) throw error;
   return (data as { undone?: boolean } | null)?.undone === true;
 };

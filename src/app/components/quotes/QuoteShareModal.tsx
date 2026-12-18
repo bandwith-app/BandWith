@@ -102,7 +102,7 @@ const isIOS = () =>
 
 export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   isOpen,
-  quote,
+  quote: quoteIn,
   bandId,
   bandName = 'Band',
   onClose,
@@ -113,6 +113,14 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   autoSendEmail = false,
 }) => {
   const t = useT();
+  // Codex r7 #10: an accepted quote is shared on its agreed terms, without the
+  // package's choices (as Final balance does): nothing is left to choose, and an
+  // older proposal's options (which an accepted quote can't be edited to fix)
+  // don't stop its PDF or link.
+  const quote = useMemo(
+    () => (String(quoteIn.status || '').toUpperCase() === 'ACCEPTED' ? { ...quoteIn, includeProposalSummary: false, quoteOptions: [] } : quoteIn),
+    [quoteIn],
+  );
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [pdfResult, setPdfResult] = useState<QuotePdfGenerationResult | null>(null);
   const [activePageIndex, setActivePageIndex] = useState(0);

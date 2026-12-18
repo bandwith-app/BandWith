@@ -99,7 +99,11 @@ CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid
   user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, quote_id uuid, status varchar, event_type text, payment_status varchar,
-  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now());
+  deposit_paid boolean DEFAULT false, deposit_amount numeric, currency varchar(3), fee numeric, created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now());
+-- 002's update_updated_at on events (live).
+CREATE FUNCTION public.test_events_touch() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN NEW.updated_at := now(); RETURN NEW; END $t$;
+CREATE TRIGGER update_events_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.test_events_touch();
 CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text, fee numeric, paid_at timestamptz, role text, PRIMARY KEY (event_id, user_id));
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text,
   title varchar, body text, data jsonb, created_at timestamptz DEFAULT now());
@@ -592,6 +596,20 @@ async function sentQuote({ choosable = true } = {}) {
     const fine = await accept(b.T, b.version, null);
     ok(!fine.e && fine.r?.rows[0]?.v?.status === 'accepted' && (await quoteRow(b.Q)).status === 'accepted',
       `9 run-4 (#1): the same page matching its quote is accepted (${fine.e || fine.r?.rows[0]?.v?.status})`);
+    // Codex r7 #1: the same total and deposit, another breakdown (fee up, VAT exempt): $3,600 + $360 tax on the page, $3,960 + $0 on the quote.
+    const c = await plain();
+    await db.exec(`UPDATE quotes SET base_fee = 3760, subtotal = 3960, net_amount = 3960, vat_exempt = true, vat_amount = 0, total = 3960 WHERE id = '${c.Q}'`);
+    const cr = await accept(c.T, c.version, null);
+    const cq = await quoteRow(c.Q);
+    ok(!cr.e && cr.r?.rows[0]?.v?.stale === true && cq.status !== 'accepted' && (await link(c.Q)).status !== 'accepted',
+      `9 r7 (#1): options without choices, same total, other net and tax: "stale", nothing kept (${cr.e || cr.r?.rows[0]?.v?.status || 'stale'}, quote ${cq.status} ${cq.net_amount}/${cq.vat_amount})`);
+    // Codex r7 #2: the date was confirmed meanwhile in another currency (EUR 3,960, the quote in USD): refused (BWQ01), nothing kept.
+    const d = await plain();
+    await db.exec(`UPDATE events SET status = 'confirmed' WHERE id = '${d.E}'`);
+    const dr = await accept(d.T, d.version, null);
+    const dq = await quoteRow(d.Q);
+    ok(dr.code === 'BWQ01' && dq.status !== 'accepted' && (await link(d.Q)).status !== 'accepted',
+      `9 r7 (#2): options without choices on a date booked at other terms: BWQ01, nothing kept (${dr.code || dr.e || dr.r?.rows[0]?.v?.status}, quote ${dq.status})`);
   }
 
   // r4 #5: a page without "src" whose deposit rate differs although the amounts round alike.
@@ -747,9 +765,46 @@ async function sentQuote({ choosable = true } = {}) {
     ok(!late.e && late.r?.rows[0]?.v?.undone === false && r2.status === 'accepted',
       `9 run-4 (#4): a date no longer confirmed: nothing undone (${late.e || `${JSON.stringify(late.r?.rows[0]?.v)}, quote ${r2.status}`})`);
     const anon = await tryIt(asAnon(() => q(`SELECT public.bw_event_unconfirm_gig($1) v`, [E])));
-    const g = (await q(`SELECT has_function_privilege('anon', 'public.bw_event_unconfirm_gig(uuid)', 'EXECUTE') a,
-                               has_function_privilege('authenticated', 'public.bw_event_unconfirm_gig(uuid)', 'EXECUTE') u`)).rows[0];
+    const g = (await q(`SELECT has_function_privilege('anon', 'public.bw_event_unconfirm_gig(uuid, jsonb)', 'EXECUTE') a,
+                               has_function_privilege('authenticated', 'public.bw_event_unconfirm_gig(uuid, jsonb)', 'EXECUTE') u`)).rows[0];
     ok(!!anon.e && g.a === false && g.u === true, `9 run-4 (#4): Undo for signed-in admins only (${JSON.stringify(g)})`);
+  }
+  // Codex r7 #6 #7: the toast's Undo passes what its confirm returned: only that confirm, only what it changed.
+  const confirmUndo = async (E) => (await confirmAs(E)).r?.rows[0]?.v?.undo;
+  const undoWith = (E, u) => tryIt(asAdmin(() => q(`SELECT public.bw_event_unconfirm_gig($1, $2::jsonb) v`, [E, JSON.stringify(u)])));
+  {
+    // Accepted by phone (the band's own "accepted", no client link): the confirm didn't change it, nor does its Undo.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'; UPDATE quotes SET status = 'accepted', accepted_at = now(), response_type = 'accepted' WHERE id = '${Q}'`);
+    const u = await confirmUndo(E);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.undone === true && e.status === 'tentative' && r.status === 'accepted' && r.response_type === 'accepted',
+      `9 r7 (#6): Undo keeps a quote accepted before the confirm (${res.e || `${e.status}, quote ${r.status}`})`);
+  }
+  {
+    // Declined before (link off), then confirmed by the band: Undo gives it back "declined", as recorded.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now(), status = 'declined' WHERE quote_id = '${Q}'; UPDATE quotes SET status = 'declined', response_type = 'declined', responded_at = '2026-12-01T15:00:00Z' WHERE id = '${Q}'`);
+    const u = await confirmUndo(E);
+    const mid = await quoteRow(Q);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    ok(mid.status === 'accepted' && !res.e && r.status === 'declined' && r.response_type === 'declined' && new Date(r.responded_at).toISOString() === '2026-12-01T15:00:00.000Z',
+      `9 r7 (#6): Undo restores the status the confirm recorded (${res.e || `${mid.status} -> ${r.status}, ${r.response_type}`})`);
+  }
+  {
+    // Confirmed, reverted, confirmed again (another admin): the first toast's Undo does nothing.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    const first = await confirmUndo(E);
+    await undo(E);
+    await confirmAs(E);
+    const late = await undoWith(E, first);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!late.e && late.r?.rows[0]?.v?.undone === false && e.status === 'confirmed' && (await quoteRow(Q)).status === 'accepted',
+      `9 r7 (#7): an older confirm's Undo leaves a newer confirm alone (${late.e || `${JSON.stringify(late.r?.rows[0]?.v)}, ${e.status}`})`);
   }
   {
     // #8: a cancelled date stays cancelled, and says so.

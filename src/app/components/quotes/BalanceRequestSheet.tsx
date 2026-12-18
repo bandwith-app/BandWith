@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/quoteBalance';
 import {
   assignQuoteInvoice,
+  balanceExpectOf,
   buildClientQuoteSnapshot,
   getBalanceGig,
   getQuoteLinkState,
@@ -39,6 +41,7 @@ import {
   undoQuoteBalanceSend,
   BALANCE_EMAIL_NOT_SENT,
   isBalanceChangedError,
+  isQuoteChangedError,
   previewQuoteBalance,
   publishQuoteBalance,
   publishQuoteLink,
@@ -329,24 +332,31 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const sendKind = plan.mode === 'remind' ? 'reminder' : plan.mode === 'update' ? 'updated' : 'sent';
 
+  const quoteMoved = () => {
+    setChanged(true);
+    say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
+  };
+
   /** Run-4 #3: true when the link moved on since the balance was worked out (nothing is sent then). */
   const linkMoved = async (): Promise<boolean> => {
     const fresh = await getQuoteLinkState(quoteId);
     const now = fresh.data?.link;
-    const moved = !now || !link || now.version !== link.version || now.status !== link.status || now.accepted_version !== link.accepted_version;
-    if (moved) {
-      setChanged(true);
-      say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
-    }
+    // Codex r7 #4 #5: the token, the link turned off, another balance or "paid" count too.
+    const moved = !now || !link || now.version !== link.version || now.status !== link.status || now.accepted_version !== link.accepted_version
+      || now.token !== link.token || !!now.revoked_at || (now.balance_version ?? 0) !== (link.balance_version ?? 0)
+      || !!now.balance_paid_at !== !!link.balance_paid_at;
+    if (moved) quoteMoved();
     return moved;
   };
 
   /** Publish what the client sees now, then record the send. */
   const publishAndRecord = async (channel: QuoteChannel): Promise<boolean> => {
-    if (await linkMoved()) return false;
-    const pub = await publishQuoteBalance(quoteId, await numberedBalance());
+    if (!link || (await linkMoved())) return false;
+    // Codex r7 #3 #5: published only on the link this sheet read (264).
+    const pub = await publishQuoteBalance(quoteId, await numberedBalance(), balanceExpectOf(link));
     if (pub.error || !pub.data) {
-      say(t('The client page could not be updated. Try again.'), 'error');
+      if (isQuoteChangedError(pub.error)) quoteMoved();
+      else say(t('The client page could not be updated. Try again.'), 'error');
       return false;
     }
     const sent = await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', channel, pub.data.balance_version);
@@ -385,10 +395,11 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (!canSend || !plan.canEmail || busy) return;
     setBusy('email');
     try {
-      if (await linkMoved()) return;
-      const pub = await publishQuoteBalance(quoteId, await numberedBalance());
+      if (!link || (await linkMoved())) return;
+      const pub = await publishQuoteBalance(quoteId, await numberedBalance(), balanceExpectOf(link));
       if (pub.error || !pub.data) {
-        say(t('The client page could not be updated. Try again.'), 'error');
+        if (isQuoteChangedError(pub.error)) quoteMoved();
+        else say(t('The client page could not be updated. Try again.'), 'error');
         return;
       }
       // Round 6: the send is recorded before the email goes out (185), so
@@ -444,23 +455,54 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // WhatsApp and Copy run inside the tap (iOS blocks popups and the clipboard after an await).
   const sendVia = (channel: 'whatsapp' | 'copy') => {
     if (!canSend || !link || link.revoked_at || busy) return;
+    // Codex r7 #4: published and recorded first; the clipboard or WhatsApp
+    // gets the message only once that worked (started inside the tap, as the
+    // share sheet does: iOS keeps the clipboard write and the window for it).
     const text = message();
+    const job = publishAndRecord(channel);
     if (channel === 'copy') {
-      try {
-        navigator.clipboard.writeText(text).then(
-          () => {
-            void publishAndRecord('copy').then((ok) => ok && say(t('Balance link copied')));
-          },
-          () => say(t('Could not copy the link.'), 'error'),
-        );
-      } catch {
-        say(t('Could not copy the link.'), 'error');
-      }
+      const ready = job.then((ok) => {
+        if (!ok) throw new Error('not published');
+        return text;
+      });
+      const copied = (() => {
+        try {
+          if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+            return navigator.clipboard.write([new ClipboardItem({ 'text/plain': ready.then((v) => new Blob([v], { type: 'text/plain' })) })]);
+          }
+        } catch {
+          /* the fallback below */
+        }
+        return ready.then((v) => navigator.clipboard.writeText(v));
+      })();
+      void copied.then(
+        () => say(t('Balance link copied')),
+        async () => {
+          // Not published: that step said why already.
+          if (await job) say(t('Could not copy the link.'), 'error');
+        },
+      );
       return;
     }
     const phone = (quote.clientPhone || '').replace(/[^0-9+]/g, '').replace(/^\+/, '');
-    void openExternal(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
-    void publishAndRecord('whatsapp').then((ok) => ok && say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared')));
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    // On the web the window opens in the tap and gets its address after the publish (closed if nothing went out).
+    const pending = !Capacitor.isNativePlatform() ? window.open('', '_blank') : null;
+    void job.then(async (ok) => {
+      if (!ok) {
+        pending?.close();
+        return;
+      }
+      if (pending) {
+        try {
+          pending.opener = null;
+        } catch {
+          /* cross-origin */
+        }
+        pending.location.href = url;
+      } else await openExternal(url);
+      say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
+    });
   };
 
   // 08 #8: the preview shows the draft with its own key; nothing reaches the

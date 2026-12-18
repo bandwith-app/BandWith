@@ -120,6 +120,17 @@ describe('a package priced at older rates than the quote (run-4 #2)', () => {
     expect(mocks.markSent).not.toHaveBeenCalled();
   });
 
+  // Codex r7 #10: an accepted quote can't be edited: it is shared on its agreed terms, without the choices.
+  it('an accepted quote shares its agreed terms, without the package', async () => {
+    open({ ...older, status: 'ACCEPTED' });
+    await waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });
+    expect(screen.queryByTestId('quote-outdated-option')).toBeNull();
+    fireEvent.click(button('Copy message & link'));
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalled(), { timeout: 20_000 });
+    const snap = mocks.publish.mock.calls[0][1];
+    expect(snap.options ?? null).toBeNull();
+  });
+
   it('saved again (the options at the quote\'s rates), it sends as before', async () => {
     open({ ...older, quoteOptions: [option('opt-a', 2500), option('opt-b', 3100)] });
     await waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });

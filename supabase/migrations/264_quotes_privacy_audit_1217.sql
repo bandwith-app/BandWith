@@ -74,6 +74,17 @@
 --         while the date is still the confirmed gig; a quote the client
 --         accepted on their page keeps its acceptance.
 --
+--   Codex r7 (last targeted round, 12-17):
+--   · #1 #2 bw_quote_link_respond: a page with options but no choices is
+--         also compared on subtotal, discount, net, tax and deposit rate, and
+--         refused (BWQ01) on a date already booked at other terms.
+--   · #6 #7 bw_event_confirm_as_gig returns what it changed; the toast's Undo
+--         (bw_event_unconfirm_gig(uuid, jsonb)) undoes only that confirm
+--         (the date unchanged since) and restores the recorded statuses.
+--   · #3 #5 bw_quote_balance_publish_checked(uuid, jsonb, jsonb) (new,
+--         signed-in users; owner OK needed: a new grant): Final balance
+--         publishes only on the link and balance its sheet read.
+--
 -- Hard order: 253, 254, 255, 261 and 262 before this one (the guard raises
 -- without them; 256's band_join_requests too; 168's bw_quote_confirm_gig and 071's bw_can_manage_event are
 -- live since before the release); applied after it, their files would put the
@@ -97,6 +108,7 @@ BEGIN
      OR to_regclass('public.band_join_requests') IS NULL
      OR to_regprocedure('public.bw_quote_snapshot_choosable(jsonb)') IS NULL
      OR to_regprocedure('public.bw_email_invite_sweep()') IS NULL
+     OR to_regprocedure('public.bw_quote_balance_publish(uuid,jsonb)') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select'
                       AND pl.polrelid = to_regclass('storage.objects'))
      OR NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'
@@ -287,8 +299,27 @@ BEGIN
                 OR CASE WHEN NOT coalesce(q.deposit_required, true) THEN 0 ELSE round(coalesce(q.deposit_amount, 0), 2) END
                    <> round(coalesce(public.bw_quote_num(v_link.snapshot #>> '{deposit,amount}'), 0), 2)
                 OR (nullif(trim(v_link.snapshot ->> 'currency'), '') IS NOT NULL
-                    AND upper(coalesce(nullif(trim(q.currency), ''), 'EUR')) <> upper(trim(v_link.snapshot ->> 'currency'))))) THEN
+                    AND upper(coalesce(nullif(trim(q.currency), ''), 'EUR')) <> upper(trim(v_link.snapshot ->> 'currency')))
+                -- Codex r7 #1: the whole breakdown, as for a chosen option
+                -- (the same total can hide another net and tax).
+                OR (v_link.snapshot ? 'subtotal' AND round(coalesce(q.subtotal, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'subtotal'), 2))
+                OR (v_link.snapshot ? 'discount' AND round(coalesce(q.discount_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'discount'), 2))
+                OR (v_link.snapshot ? 'net' AND round(coalesce(q.net_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'net'), 2))
+                OR (v_link.snapshot ? 'vat' AND round(coalesce(q.vat_amount, 0), 2) <> round(public.bw_quote_num(v_link.snapshot ->> 'vat'), 2))
+                OR (coalesce(q.deposit_required, true) AND nullif(v_link.snapshot #>> '{deposit,percent}', '') IS NOT NULL
+                    AND round(coalesce(q.deposit_percentage, 0), 2) <> round(public.bw_quote_num(v_link.snapshot #>> '{deposit,percent}'), 2)))) THEN
         RETURN v_view || jsonb_build_object('stale', true);
+      END IF;
+      -- Codex r7 #2: nor against a date already booked (confirmed or played)
+      -- at another fee or currency, as for a chosen option (r4 #1).
+      IF jsonb_typeof(v_link.snapshot -> 'options') = 'array' AND EXISTS (
+           SELECT 1 FROM public.events e, public.quotes q
+            WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND q.id = v_link.quote_id
+              AND lower(coalesce(e.status, '')) IN ('confirmed', 'completed')
+              AND (e.fee IS NULL OR round(e.fee, 2) <> round(coalesce(q.total, 0), 2)
+                OR nullif(trim(e.currency), '') IS NULL
+                OR upper(trim(e.currency)) <> upper(coalesce(nullif(trim(q.currency), ''), 'EUR')))) THEN
+        RAISE EXCEPTION 'This date is already booked at other terms' USING ERRCODE = 'BWQ01';
       END IF;
       -- One offer: accepted as before (187).
       UPDATE public.quote_links l
@@ -708,7 +739,10 @@ $$;
 
 -- 5. M2 ---------------------------------------------------------------------
 -- 262's trigger, plus: a residency summary (250's bw_series_notify) keeps
--- its own words.
+-- its own words. 263 (#701) re-creates bw_series_notify with the same
+-- series_summary mark and doesn't touch this trigger, so its notices (end
+-- early in Spanish included) keep theirs in either order (hub 12-17;
+-- payout_notices_untranslated.pglite.mjs runs 263 then 264).
 DROP TRIGGER IF EXISTS bw_notifications_server_text ON public.notifications;
 CREATE TRIGGER bw_notifications_server_text
   BEFORE INSERT ON public.notifications
@@ -753,6 +787,8 @@ DECLARE
   v_type text;
   v_quote uuid;
   v_res jsonb;
+  v_before jsonb := '[]'::jsonb;
+  v_at timestamptz;
 BEGIN
   IF auth.uid() IS NULL OR p_event_id IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
     RAISE EXCEPTION 'Only band admins can confirm a gig' USING ERRCODE = '42501';
@@ -807,12 +843,23 @@ BEGIN
                      AND (l.snapshot ->> 'validUntil')::date < current_date - 1, false)) THEN
       RAISE EXCEPTION 'The client can still choose an option on their page' USING ERRCODE = 'BWQ10';
     END IF;
+    -- Codex r7 #6: what this confirm changes, as it was, for its Undo.
+    SELECT coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'status', q.status, 'responded_at', q.responded_at,
+                                                 'response_type', q.response_type)), '[]'::jsonb)
+      INTO v_before
+      FROM public.quotes q
+     WHERE q.band_id = v_band AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id)
+       AND lower(coalesce(q.status, '')) <> 'accepted';
     UPDATE public.events e SET status = 'confirmed', event_type = v_type WHERE e.id = p_event_id;
     UPDATE public.quotes q
        SET status = 'accepted', responded_at = now(), response_type = 'accepted'
      WHERE q.band_id = v_band AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id);
   END IF;
-  RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote, 'changed', true);
+  -- Codex r7 #7: the date as this confirm left it (its updated_at): the
+  -- toast's Undo undoes this confirm only, never a newer one.
+  SELECT e.updated_at INTO v_at FROM public.events e WHERE e.id = p_event_id;
+  RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote, 'changed', true,
+                            'undo', jsonb_build_object('event_status', v_status, 'at', v_at, 'quotes', v_before));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_event_confirm_as_gig(uuid) FROM PUBLIC, anon;
@@ -820,9 +867,13 @@ GRANT EXECUTE ON FUNCTION public.bw_event_confirm_as_gig(uuid) TO authenticated;
 
 -- Run-4 #4: its Undo, one step too. The date goes back on hold only while it
 -- is still the confirmed gig; a quote the client accepted on their page stays
--- accepted (their yes stands, the next "Confirm as Gig" uses it), only a quote
--- the band marked accepted goes back to where it was (Viewed, Sent, Draft).
-CREATE OR REPLACE FUNCTION public.bw_event_unconfirm_gig(p_event_id uuid)
+-- accepted (their yes stands, the next "Confirm as Gig" uses it).
+-- Codex r7 #6 #7: the toast's Undo passes what its confirm returned (p_undo):
+-- only that confirm is undone (the date unchanged since, else nothing), and
+-- only the quotes it changed get back their recorded status. Without p_undo
+-- (Event Detail's own "Revert to quote"), a quote the band marked accepted
+-- goes back to Viewed, Sent or Draft.
+CREATE OR REPLACE FUNCTION public.bw_event_unconfirm_gig(p_event_id uuid, p_undo jsonb DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -833,6 +884,7 @@ DECLARE
   v_band uuid;
   v_quote_ref uuid;
   v_status text;
+  v_at timestamptz;
 BEGIN
   IF auth.uid() IS NULL OR p_event_id IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
     RAISE EXCEPTION 'Only band admins can change a gig' USING ERRCODE = '42501';
@@ -844,9 +896,25 @@ BEGIN
       AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
     ORDER BY q.id
     FOR UPDATE;
-  SELECT lower(coalesce(e.status, '')) INTO v_status FROM public.events e WHERE e.id = p_event_id FOR UPDATE;
-  IF v_status <> 'confirmed' THEN
+  SELECT lower(coalesce(e.status, '')), e.updated_at INTO v_status, v_at FROM public.events e WHERE e.id = p_event_id FOR UPDATE;
+  IF v_status <> 'confirmed'
+     OR (jsonb_typeof(p_undo) = 'object' AND v_at IS DISTINCT FROM nullif(p_undo ->> 'at', '')::timestamptz) THEN
     RETURN jsonb_build_object('event_id', p_event_id, 'undone', false);
+  END IF;
+  IF jsonb_typeof(p_undo) = 'object' THEN
+    UPDATE public.events e
+       SET status = CASE WHEN p_undo ->> 'event_status' IN ('quoted', 'quote') THEN p_undo ->> 'event_status' ELSE 'tentative' END
+     WHERE e.id = p_event_id;
+    UPDATE public.quotes q
+       SET status = b.status, responded_at = b.responded_at, response_type = b.response_type
+      FROM jsonb_to_recordset(CASE WHEN jsonb_typeof(p_undo -> 'quotes') = 'array' THEN p_undo -> 'quotes' ELSE '[]'::jsonb END)
+           AS b(id uuid, status text, responded_at timestamptz, response_type text)
+     WHERE q.id = b.id AND q.band_id = v_band
+       AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id)
+       AND lower(coalesce(q.status, '')) = 'accepted'
+       AND lower(coalesce(b.status, '')) IN ('draft', 'sent', 'viewed', 'declined', 'expired', 'negotiating', 'archived')
+       AND NOT EXISTS (SELECT 1 FROM public.quote_links l WHERE l.quote_id = q.id AND l.status = 'accepted');
+    RETURN jsonb_build_object('event_id', p_event_id, 'undone', true);
   END IF;
   UPDATE public.events e SET status = 'tentative' WHERE e.id = p_event_id;
   UPDATE public.quotes q
@@ -859,8 +927,8 @@ BEGIN
   RETURN jsonb_build_object('event_id', p_event_id, 'undone', true);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_event_unconfirm_gig(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_event_unconfirm_gig(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_event_unconfirm_gig(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_event_unconfirm_gig(uuid, jsonb) TO authenticated;
 -- end of 7.
 
 -- 8. Join requests end with their invitation ---------------------------------
@@ -1091,6 +1159,44 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_email_invite_sweep() FROM PUBLIC, anon, authenticated;
 -- end of 8.
+
+-- 9. Codex r7 #3 #5: Final balance publishes only what its sheet read -------
+-- 185's bw_quote_balance_publish(uuid, jsonb) stays as it is (older builds).
+-- This new function takes what the sheet read (p_expect: the link's version,
+-- status, accepted version, token, balance version and paid state) and
+-- compares it under the quote's and the link's locks (185's order) before
+-- publishing through 185's: a client's acceptance, another admin's balance or
+-- "paid" since the sheet read them refuses it (BW_QUOTE_CHANGED), so a
+-- balance worked out on old terms never reaches the client, and a paid gig is
+-- never reopened by a stale sheet.
+CREATE OR REPLACE FUNCTION public.bw_quote_balance_publish_checked(p_quote_id uuid, p_balance jsonb, p_expect jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+-- 264: the balance published only on the link its sheet read.
+DECLARE
+  v_band uuid := public.bw_quote_admin_band(p_quote_id);
+  v_link public.quote_links;
+BEGIN
+  PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
+  SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
+  IF jsonb_typeof(p_expect) = 'object' AND v_link.id IS NOT NULL AND (
+       (p_expect ? 'version' AND v_link.version IS DISTINCT FROM (p_expect ->> 'version')::int)
+    OR (p_expect ? 'accepted_version' AND v_link.accepted_version IS DISTINCT FROM (p_expect ->> 'accepted_version')::int)
+    OR (p_expect ? 'status' AND v_link.status IS DISTINCT FROM p_expect ->> 'status')
+    OR (p_expect ? 'token' AND v_link.token IS DISTINCT FROM p_expect ->> 'token')
+    OR (p_expect ? 'balance_version' AND coalesce(v_link.balance_version, 0) IS DISTINCT FROM coalesce((p_expect ->> 'balance_version')::int, 0))
+    OR (p_expect ? 'paid' AND (v_link.balance_paid_at IS NOT NULL) IS DISTINCT FROM (p_expect ->> 'paid')::boolean)) THEN
+    RAISE EXCEPTION 'BW_QUOTE_CHANGED: the quote or its balance changed since this sheet read it' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN public.bw_quote_balance_publish(p_quote_id, p_balance);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb) TO authenticated;
+-- end of 9.
 
 NOTIFY pgrst, 'reload schema';
 

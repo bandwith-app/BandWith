@@ -306,6 +306,7 @@ marker(m, f, txt) AS (VALUES
   ('264', 'bw_payout_note_money', 'RETURN public.bw_payout_note_amount(p_amount, p_band_id);'),
   ('264', 'bw_event_confirm_as_gig', 'v_res := public.bw_quote_confirm_gig(v_quote);'),
   ('264', 'bw_event_unconfirm_gig', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', true);'),
+  ('264', 'bw_quote_balance_publish_checked', '264: the balance published only on the link its sheet read.'),
   ('264', 'bw_trg_join_requests_follow_invite', 'SELECT array_agg(id) INTO v_ids FROM done;'),
   ('264', 'bw_email_invite_sweep', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
   ('264', 'bw_decide_join_request', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
@@ -754,8 +755,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'This date is already booked at other terms') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'round(q.deposit_percentage, 2)') > 0)
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_unconfirm_gig')
-          AND NOT has_function_privilege('anon', 'public.bw_event_unconfirm_gig(uuid)', 'EXECUTE'),
-          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon)')
+          -- by oid: an earlier 264 (unconfirm with one argument) reads false, not an error
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_event_unconfirm_gig(uuid,jsonb)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'round(public.bw_quote_num(v_link.snapshot ->> ''net''), 2)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, '''undo''') > 0)
+          AND to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb)') IS NOT NULL
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb)'), 'EXECUTE'), false),
+          'policy notifications_select_own keeps payout_flagged / payout_received / join_request to current admins, policy bw_band_files_member_select needs a band_files row (members), trigger bw_notifications_server_text leaves out series_summary, function bw_payout_note_money; rev 2: function bw_event_confirm_as_gig, trigger band_invitations_join_requests_follow, notifications UPDATE only read / read_at, quotes.vat_rate numeric(6,3); r3: quotes.deposit_percentage two decimals, bw_event_confirm_as_gig waits for an open choice (BWQ10), trigger band_invitations_join_requests_gone, bw_decide_join_request locks the invitation first; r4: the respond refuses a choice that would reprice a booked gig, the follow trigger watches role and expiry_notified_at; loop r3: bw_email_invite_sweep re-created; run-4: the respond refuses an option at other rates than the quote and a page without choices off the quote, function bw_event_unconfirm_gig (no anon); r7: the respond compares a page without choices in full and refuses it on a booked date, the confirm returns its undo record, bw_quote_balance_publish_checked (no anon)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

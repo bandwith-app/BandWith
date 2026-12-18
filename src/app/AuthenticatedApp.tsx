@@ -186,7 +186,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
 import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -3680,7 +3680,7 @@ export default function AuthenticatedApp() {
 
     try {
       // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
-      const { eventType: nextEventType, changed } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
+      const { eventType: nextEventType, changed, undo } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -3705,7 +3705,7 @@ export default function AuthenticatedApp() {
               duration: 8000,
               action: {
                 label: t('UNDO'),
-                onClick: () => handleRevertQuote(ev),
+                onClick: () => handleRevertQuote(ev, undo),
               },
             }
           : { message: t('This date was already confirmed as a gig.'), type: 'info' },
@@ -3731,7 +3731,7 @@ export default function AuthenticatedApp() {
     }
   };
 
-  const handleRevertQuote = async (targetEvent?: EventData) => {
+  const handleRevertQuote = async (targetEvent?: EventData, undo?: GigConfirmUndo | null) => {
     const ev = targetEvent || selectedEvent;
     if (!ev?.eventId) return;
 
@@ -3741,7 +3741,7 @@ export default function AuthenticatedApp() {
       // still the gig this confirm made, and a quote the client accepted on
       // their page keeps its acceptance; one the band marked accepted goes
       // back to Viewed / Sent / Draft.
-      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }))) {
+      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }, undo))) {
         if (refetchEvents) await refetchEvents();
         return;
       }

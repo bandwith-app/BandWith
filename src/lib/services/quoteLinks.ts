@@ -272,7 +272,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const mainFee = quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
   const items = clientQuoteItems(quote, lang, defaults);
 
-  const vatRate = quote.vatRate ?? defaults.default_vat_rate ?? DEFAULT_VAT_RATE;
+  // Codex r7 #9: the rates as the quote keeps them (as the PDF prints them).
+  const vatRate = roundPercent(quote.vatRate ?? defaults.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
   const totals = totalsForQuote(
     {
       subtotal: quote.subtotal,
@@ -288,7 +289,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   );
   const discountPct =
     quote.discountType === 'percentage'
-      ? Math.min(100, Math.max(0, quote.discountValue || 0))
+      ? Math.min(100, Math.max(0, roundPercent(quote.discountValue || 0, 2)))
       : totals.subtotal > 0 && totals.discount > 0
         ? Math.round((totals.discount / totals.subtotal) * 100)
         : 0;
@@ -744,11 +745,44 @@ export async function assignQuoteInvoice(
     : { data: null, error: new Error('No invoice number') };
 }
 
+/**
+ * Codex r7 #3 #5 (264): what the sheet read of the link. Given, the server
+ * publishes only while the link is still that (no acceptance, no other
+ * balance, no "paid" since): otherwise BW_QUOTE_CHANGED, nothing written.
+ */
+export interface BalanceExpect {
+  version: number;
+  accepted_version: number | null;
+  status: string;
+  token: string;
+  balance_version: number;
+  paid: boolean;
+}
+
+export const balanceExpectOf = (link: QuoteLinkRow): BalanceExpect => ({
+  version: link.version,
+  accepted_version: link.accepted_version ?? null,
+  status: link.status,
+  token: link.token,
+  balance_version: link.balance_version ?? 0,
+  paid: !!link.balance_paid_at,
+});
+
+/** Codex r7 #3 #5: the link moved on since the sheet read it (264's BW_QUOTE_CHANGED). */
+export const isQuoteChangedError = (e: unknown): boolean =>
+  /BW_QUOTE_CHANGED/.test(String((e as { message?: string } | null)?.message ?? e ?? ''));
+
 export async function publishQuoteBalance(
   quoteId: string,
   balance: ClientBalance,
+  expect?: BalanceExpect,
 ): Promise<Result<{ token: string; balance_version: number; changed: boolean }>> {
-  const { data, error } = await supabase.rpc('bw_quote_balance_publish', { p_quote_id: quoteId, p_balance: balance });
+  const args = { p_quote_id: quoteId, p_balance: balance };
+  let { data, error } = expect
+    ? await supabase.rpc('bw_quote_balance_publish_checked', { ...args, p_expect: expect })
+    : await supabase.rpc('bw_quote_balance_publish', args);
+  // A database before 264: 185's publish, as before.
+  if (error && expect && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_balance_publish', args));
   if (error) return { data: null, error: asError(error) };
   const row = data as { token?: string; balance_version?: number; changed?: boolean } | null;
   return row?.token

@@ -90,3 +90,25 @@ describe('Undo after Confirm as Gig (run-4 #4)', () => {
     expect(body).not.toMatch(/\.from\('(events|quotes)'\)/);
   });
 });
+
+// Codex r7 #6 #7: the toast's Undo carries its own confirm's record; "Revert to quote" carries none.
+describe('Undo of this confirm only (r7 #6 #7)', () => {
+  it('the confirm hands back its record, and Undo passes it to the server', async () => {
+    const undo = { event_status: 'tentative', at: '2026-12-17T20:00:00.123456+00:00', quotes: [{ id: 'q1', status: 'declined' }] };
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', confirmed: true, event_type: 'gig', changed: true, undo }, error: null });
+    const r = await confirmQuoteEventAsGig({ eventId: 'e1' });
+    expect(r.undo).toEqual(undo);
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', undone: true }, error: null });
+    await unconfirmQuoteEvent({ eventId: 'e1' }, r.undo);
+    expect(rpc).toHaveBeenLastCalledWith('bw_event_unconfirm_gig', { p_event_id: 'e1', p_undo: undo });
+    rpc.mockResolvedValueOnce({ data: { event_id: 'e1', undone: true }, error: null });
+    await unconfirmQuoteEvent({ eventId: 'e1' });
+    expect(rpc).toHaveBeenLastCalledWith('bw_event_unconfirm_gig', { p_event_id: 'e1' });
+  });
+
+  it("the app's toast Undo passes the confirm's record", () => {
+    expect(appSource).toMatch(/onClick: \(\) => handleRevertQuote\(ev, undo\)/);
+    expect(appSource).toMatch(/unconfirmQuoteEvent\(\{ eventId: ev\.eventId \}, undo\)/);
+  });
+});
+

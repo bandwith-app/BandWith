@@ -17,8 +17,16 @@
 // bw_series_notify: server 'true', series_summary 'true', already in the
 // reader's language) keeps its words; the rest as 262. With /dev/null as the
 // 264 file (fourth argument) that check fails.
+//
+// Then 263 (#701, the residency audit) and 264 in their apply order (hub,
+// 12-17: the residency review saw the translator rewrite a Spanish "end
+// early" notice): 263's own bw_series_notify and texts (its file from the
+// checkout, else from origin/fix/residency-audit-1217, BW_263 for another
+// copy; skipped when none is found), 250's helpers, then 264's trigger. The
+// notice keeps 263's Spanish words; with /dev/null as the 264 file it fails.
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/262_payout_notices_untranslated.sql`;
@@ -206,6 +214,45 @@ ok(lineup?.title === 'Pago recibido', `the lineup's payment is still translated:
   ok(fee2?.title === 'Tu caché ha cambiado', `264: a one-gig fee change is still translated: "${fee2?.title}"`);
   const trig = (await db.query(`SELECT pg_get_triggerdef(tg.oid) AS d FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'`)).rows;
   ok(trig.length === 1 && /payout_received/.test(trig[0].d), '264: one trigger, 262\'s payout kinds still left out');
+}
+
+// ── 263 then 264: 263's "end early" notice to a Spanish reader keeps its words ──
+{
+  const local = `${REPO}/supabase/migrations/263_residency_audit_1217.sql`;
+  let src263 = null;
+  try {
+    src263 = process.env.BW_263 ? readFileSync(process.env.BW_263, 'utf8')
+      : existsSync(local) ? readFileSync(local, 'utf8')
+      : execFileSync('git', ['-C', REPO, 'show', 'origin/fix/residency-audit-1217:supabase/migrations/263_residency_audit_1217.sql'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { src263 = null; }
+  if (!src263) console.log('SKIP 263 then 264: no 263 file (checkout, origin/fix/residency-audit-1217 or BW_263)');
+  else {
+    const fnIn = (src, name) => {
+      const start = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+      if (start < 0) throw new Error(`${name} not found`);
+      const end = src.indexOf('\n$f$;', start);
+      return src.slice(start, end + 5);
+    };
+    // The notice columns 263's insert names (prod has them).
+    await db.exec(`ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS priority text, ADD COLUMN IF NOT EXISTS primary_action text,
+      ADD COLUMN IF NOT EXISTS secondary_action text, ADD COLUMN IF NOT EXISTS reference_id uuid, ADD COLUMN IF NOT EXISTS reference_type text,
+      ADD COLUMN IF NOT EXISTS read boolean DEFAULT false`);
+    const f250 = migration('250_gig_residency.sql');
+    for (const f of ['bw_series_lang', 'bw_series_date', 'bw_series_text']) await db.exec(fnIn(f250, f));
+    for (const f of ['bw_series_text_263', 'bw_series_notify']) await db.exec(fnIn(src263, f));
+    // 264 after 263 (the apply order): its trigger again.
+    const src = readFileSync(F264, 'utf8');
+    const at = src.indexOf('DROP TRIGGER IF EXISTS bw_notifications_server_text');
+    if (at >= 0) await db.exec(src.slice(at, src.indexOf('EXECUTE FUNCTION public.bw_trg_server_notification_text();', at) + 58));
+    await db.exec(`UPDATE public.profiles SET preferred_language = 'es' WHERE id = '${MARTA}'`);
+    const args = { title: 'Jueves de jazz', when_date: '2027-01-14', n: 3, date_list: ['2027-01-07', '2027-01-14'] };
+    await db.query(`SELECT public.bw_series_notify($1, $2, 'event_cancelled', 'end.title', 'end.body_kept', $3::jsonb, $4::jsonb, NULL)`,
+      [MARTA, BAND, JSON.stringify(args), JSON.stringify({ kind: 'residency_end', series_id: 's-2' })]);
+    const end = (await notes(MARTA)).find((n) => n.data?.kind === 'residency_end');
+    const title = (await db.query(`SELECT public.bw_series_text('end.title', 'es', $1::jsonb) t`, [JSON.stringify(args)])).rows[0].t;
+    ok(!!end && end.title === title.slice(0, 250) && /^Las 3 noches después de .+ quedan canceladas\. Siguen en pie: .+\.$/.test(end.body ?? ''),
+      `263 then 264: the Spanish "end early" notice keeps 263's words ("${end?.title}" / "${end?.body}")`);
+  }
 }
 
 console.log(fails ? `${fails} FAIL` : 'ALL OK');

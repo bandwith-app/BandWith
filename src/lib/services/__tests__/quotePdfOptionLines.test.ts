@@ -94,6 +94,24 @@ describe('the quote PDF, rates', () => {
   });
 });
 
+// Codex r7 #8: the comparison page's payment terms follow the quote's real deposit (none when it asks none).
+describe('the quote PDF, payment terms', () => {
+  it('a 33.33% deposit: the terms say 33.33%, not the built-in 30%', async () => {
+    await generateQuotePdf({ ...quote, depositPercentage: 33.333 }, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    expect(all).toMatch(/33\.33% initial deposit upon booking; 66\.67% balance due before event/);
+    expect(all).not.toMatch(/30% deposit upon booking/);
+  });
+  it('no deposit: no deposit row, and the terms say so', async () => {
+    await generateQuotePdf({ ...quote, depositRequired: false, depositPercentage: 30,
+      quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, depositPercentage: 0, depositAmount: 0 })) }, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    expect(all).toMatch(/No deposit; full payment due on the event date\./);
+    expect(all).not.toMatch(/Advance Deposit/);
+    expect(all).not.toMatch(/30% deposit upon booking/);
+  });
+});
+
 describe('the quote PDF, an option page', () => {
   it('the band line is the option fee less the extras, so the lines add up to the subtotal', async () => {
     await generateQuotePdf(quote, 'Hudson Brass Co.', us, 'en');

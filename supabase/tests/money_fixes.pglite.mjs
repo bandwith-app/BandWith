@@ -1353,5 +1353,52 @@ const gig = (E) => q(`SELECT deposit_paid, payment_status FROM events WHERE id =
   ok(!!r2 && /187 needs 185/.test(r2), `187 without 185 first: refused (${r2})`);
 }
 
+// ---------------------------------------------------------------- r7 (264 §9): Final balance publishes only on the link its sheet read
+{
+  // Codex r7 #3 #5. 264's file (BW_264 for another copy); its section 9 only (the rest needs 245-262).
+  const f264 = readFileSync(process.env.BW_264 || `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`, 'utf8');
+  const a = f264.indexOf('-- 9. Codex r7 #3 #5');
+  const b = f264.indexOf('-- end of 9.');
+  if (a >= 0 && b > a) await db.exec(f264.slice(a, b));
+  const expectOf = async (Q) => {
+    const l = await link(Q);
+    return JSON.stringify({ version: l.version, accepted_version: l.accepted_version, status: l.status, token: l.token,
+      balance_version: l.balance_version ?? 0, paid: !!l.balance_paid_at });
+  };
+  const pubX = (Q, amount, x) => tryIt(asAdmin(() => q(`SELECT public.bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb) r`, [Q, balance(amount), x])));
+  {
+    const { Q } = await quote({ accepted: true });
+    const fine = await pubX(Q, 1000, await expectOf(Q));
+    ok(!fine.e && (await link(Q)).balance?.amount === 1000, `r7 (#3): the sheet's own link: published (${fine.e || 'ok'})`);
+  }
+  {
+    // #3: accepted by phone, the link still "sent"; the client's page moves on (a new version) after the sheet read it.
+    const { Q } = await quote();
+    await db.exec(`UPDATE quotes SET status = 'accepted' WHERE id = '${Q}'`);
+    const x = await expectOf(Q);
+    await asAdmin(() => q(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL)`, [Q, snap(1200)]));
+    const res = await pubX(Q, 1000, x);
+    const l = await link(Q);
+    ok(/BW_QUOTE_CHANGED/.test(res.e || '') && l.balance == null && l.status !== 'accepted',
+      `r7 (#3): the link moved after the sheet read it: refused, nothing written (${res.e || 'published'}; ${l.status})`);
+  }
+  {
+    // #5: another admin marked the balance paid after the sheet read it: a changed balance from the stale sheet is refused, the gig stays paid.
+    const { Q, E } = await quote({ accepted: true });
+    await asAdmin(() => q(`SELECT public.bw_quote_balance_publish($1, $2::jsonb)`, [Q, balance(1000)]));
+    await asAdmin(() => q(`SELECT public.bw_quote_balance_mark_sent($1, 'sent', 'copy')`, [Q]));
+    const x = await expectOf(Q);
+    await asAdmin(() => q(`SELECT public.bw_quote_balance_mark_paid($1, true)`, [Q]));
+    const res = await pubX(Q, 700, x);
+    const l = await link(Q);
+    ok(/BW_QUOTE_CHANGED/.test(res.e || '') && l.balance?.amount === 1000 && !!l.balance_paid_at && (await gig(E)).payment_status === 'paid',
+      `r7 (#5): paid since the sheet read it: refused, still paid (${res.e || 'published'}; ${(await gig(E)).payment_status})`);
+    const anon = await tryIt(asAnon(() => q(`SELECT public.bw_quote_balance_publish_checked($1, $2::jsonb, $3::jsonb)`, [Q, balance(1), x])));
+    const g = (await q(`SELECT has_function_privilege('anon', 'public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb)', 'EXECUTE') a,
+                               has_function_privilege('authenticated', 'public.bw_quote_balance_publish_checked(uuid, jsonb, jsonb)', 'EXECUTE') u`)).rows[0];
+    ok(!!anon.e && g.a === false && g.u === true, `r7: the checked publish is for signed-in admins only (${JSON.stringify(g)})`);
+  }
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

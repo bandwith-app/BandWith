@@ -3262,6 +3262,7 @@ const dict: Dictionary = {
   "Advance Deposit ({percent}%)": "Anzahlung ({percent} %)",
   "Included Services & Terms of Agreement": "Enthaltene Leistungen und Bedingungen",
   "{deposit}% initial deposit upon booking; {balance}% balance due before event": "{deposit} % Anzahlung bei Buchung; {balance} % Restbetrag vor der Veranstaltung",
+  "No deposit; full payment due on the event date.": "Keine Anzahlung; vollständige Zahlung am Tag der Veranstaltung.",
   "Travel expenses: {amount} + Accommodation": "Reisekosten: {amount} + Unterkunft",
   "Travel expenses: {amount}": "Reisekosten: {amount}",
   "Complete travel expenses included": "Reisekosten vollständig enthalten",

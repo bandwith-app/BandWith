@@ -118,5 +118,27 @@ describe('Final balance for a package with an option that has no price', () => {
       'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
     );
     expect(mocks.publish).not.toHaveBeenCalled();
+    // Codex r7 #4: and nothing reached the clipboard.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  // Codex r7 #3 #5: the server checks what the sheet read, under its locks (an acceptance or "paid" since): refused, nothing copied.
+  it('publishes only on the link the sheet read; refused, nothing reaches the clipboard', async () => {
+    mocks.state.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    mocks.publish.mockResolvedValue({ data: null, error: new Error('BW_QUOTE_CHANGED: the quote or its balance changed since this sheet read it') });
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const copy = await screen.findByRole('button', { name: /copy link/i });
+    await waitFor(() => expect((copy as HTMLButtonElement).disabled).toBe(false));
+    const writeText = vi.fn(async () => {});
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(copy);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This quote changed meanwhile (another client, or another admin). Close this and open the quote again.',
+    );
+    expect(mocks.publish).toHaveBeenCalledTimes(1);
+    expect(mocks.publish.mock.calls[0][2]).toEqual({ version: 1, accepted_version: null, status: 'sent', token: link.token, balance_version: 0, paid: false });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(writeText).not.toHaveBeenCalled();
   });
 });
