@@ -17,7 +17,7 @@ import type { Notification } from '@/lib/services/notifications';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
-import { findCalendarEvent, findEventConflicts } from '@/lib/eventConflicts';
+import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeToShow } from '@/lib/inviteFee';
@@ -161,6 +161,60 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const when = serverWhen ?? inviteWhen(data, matchedEvent, fetched);
   const eventDate = when.date;
   const eventTime = when.time;
+
+  // A residency invite answers all its nights at once (263: the invite's event_ids). Every night is
+  // shown, conflicts are checked on each, and the sheet says the answer covers them all (final
+  // audit #5: one date shown, "No schedule conflicts" with a booking on night two).
+  const nightIds = useMemo(() => residencyInviteAnswer(data, 'confirmed')?.eventIds ?? [], [data]);
+  const manyNights = nightIds.length > 1;
+  const [readNightsRows, setReadNightsRows] = useState<Night[] | null>(null);
+  const [serverNights, setServerNights] = useState<Night[] | null>(null);
+  /** The invite's nights as the server has them now (null: not readable, or no signal). */
+  const readNights = async (): Promise<Night[] | null> => {
+    try {
+      const { data: rows, error: readErr } = await supabase
+        .from('events')
+        .select('id, event_date, date, start_time, time')
+        .in('id', nightIds);
+      if (readErr || !rows) return null;
+      return (rows as Record<string, any>[]).map((r) => ({
+        id: String(r.id),
+        date: r.event_date || r.date || undefined,
+        time: r.start_time || r.time || null,
+      }));
+    } catch {
+      return null;
+    }
+  };
+  // Nights not on this phone: read once, to show them.
+  const nightsOnPhone = useMemo(
+    () => nightIds.map((id) => findCalendarEvent(inviteEvents ?? calendarEvents, id)),
+    [nightIds, inviteEvents, calendarEvents],
+  );
+  const missingNight = manyNights && nightsOnPhone.some((e, i) => !e && nightIds[i] !== eventId);
+  useEffect(() => {
+    if (!missingNight) return;
+    let alive = true;
+    void readNights().then((rows) => {
+      if (alive && rows) setReadNightsRows(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [missingNight, nightIds.join(',')]);
+  const nights = useMemo<Night[]>(() => {
+    if (!manyNights) return [];
+    if (serverNights) return sortNights(serverNights);
+    return sortNights(
+      nightIds.map((id, i): Night => {
+        if (id === eventId) return { id, date: eventDate, time: eventTime ?? null };
+        const ev = nightsOnPhone[i];
+        if (ev?.date) return { id, date: String(ev.date).slice(0, 10), time: ev.timeSet === false ? null : ev.time || null };
+        const read = readNightsRows?.find((r) => r.id === id);
+        return read ?? { id };
+      }),
+    );
+  }, [manyNights, serverNights, nightIds, nightsOnPhone, readNightsRows, eventId, eventDate, eventTime]);
   const venue = (data.venue as string) || matchedEvent?.location || fetched?.venue;
   const venueAddress = (data.venue_address as string) || matchedEvent?.venueAddress || fetched?.address;
 
@@ -179,11 +233,21 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const soundcheckTime = matchedEvent?.soundcheckTime as string | undefined;
   const showTime = matchedEvent && eventTime ? eventTime : undefined;
 
-  // Calendar conflict: another active event on the same date.
-  const conflictEvent = useMemo<any>(
-    () => findEventConflicts(calendarEvents, { eventId, date: eventDate })[0] ?? null,
-    [calendarEvents, eventDate, eventId],
-  );
+  // Calendar conflict: another active event on the same date; a residency's, on any of its nights
+  // (its own nights are no conflict).
+  const conflict = useMemo<{ event: any; date?: string } | null>(() => {
+    if (!manyNights) {
+      const event = findEventConflicts(calendarEvents, { eventId, date: eventDate })[0];
+      return event ? { event } : null;
+    }
+    for (const n of nights) {
+      const event = findEventConflicts(calendarEvents, { eventId: n.id, date: n.date })
+        .find((e: any) => !nightIds.some((id) => isSameCalendarEvent(e, id)));
+      if (event) return { event, date: n.date };
+    }
+    return null;
+  }, [calendarEvents, eventDate, eventId, manyNights, nights, nightIds]);
+  const conflictEvent = conflict?.event ?? null;
 
   const isRehearsal = eventType === 'rehearsal';
   const isQuote = eventType === 'quote';
@@ -205,7 +269,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         const start = formatTime12(conflictEvent.time);
         const end = formatTime12(conflictEvent.endTime);
         const when = start ? (end ? `${start} – ${end}` : start) : t('same day');
-        return `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        const line = `${conflictEvent.title || t('Event')} · ${when} (${KIND_LABEL[kindOf(conflictEvent)]})`;
+        return conflict?.date ? `${formatDayShort(conflict.date)} · ${line}` : line;
       })()
     : '';
 
@@ -267,6 +332,19 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           return;
         }
         at = fresh;
+        // Every night, as shown: one moved, deleted or first known now is shown, then answered.
+        if (manyNights) {
+          const freshNights = await readNights();
+          if (!freshNights) {
+            setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+            return;
+          }
+          if (nightsKey(freshNights) !== nightsKey(nights)) {
+            setServerNights(freshNights);
+            setError(t('The dates changed. Check them and answer again.'));
+            return;
+          }
+        }
       }
       if (at.source !== 'event' && online && needsFetch && !residency) {
         const row = await readEvent();
@@ -359,7 +437,21 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             <span className="bw-label-xs text-sheet-foreground/70">{label}</span>
             <span className="bw-label-md [overflow-wrap:anywhere]">{eventTitle}</span>
           </div>
-          <SheetKV icon={<Calendar className="w-4 h-4" />} k={t('Date')} v={dateLabel} />
+          {manyNights ? (
+            <SheetKV
+              icon={<Calendar className="w-4 h-4" />}
+              k={t('Dates')}
+              v={
+                <span className="flex flex-col items-end gap-0.5" data-testid="rsvp-nights">
+                  {nights.map((n) => (
+                    <span key={n.id}>{formatDayShort(n.date) || t('Date TBD')}</span>
+                  ))}
+                </span>
+              }
+            />
+          ) : (
+            <SheetKV icon={<Calendar className="w-4 h-4" />} k={t('Date')} v={dateLabel} />
+          )}
           <SheetKV icon={<Clock className="w-4 h-4" />} k={t('Time')} v={timeLabel} />
           {schedule && <SheetKV k={t('Timings')} v={schedule} />}
           <SheetKV
@@ -387,6 +479,12 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             />
           )}
         </div>
+
+        {manyNights && (
+          <p className="bw-body-sm px-1" data-testid="rsvp-nights-scope">
+            {t('Your answer is for all {n} nights.', { n: nightIds.length })}
+          </p>
+        )}
 
         {/* Schedule conflict: one line */}
         <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
@@ -472,6 +570,16 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     </>
   );
 };
+
+/** One night of a residency invite: its day and start time (null: none set). */
+type Night = { id: string; date?: string; time?: string | null };
+const sortNights = (ns: Night[]): Night[] => [...ns].sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')) || a.id.localeCompare(b.id));
+/** The nights as compared on send: ids, days and start times (HH:MM). */
+const nightsKey = (ns: Night[]): string =>
+  [...ns]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((n) => `${n.id}|${String(n.date ?? '').slice(0, 10)}|${n.time ? n.time.slice(0, 5) : ''}`)
+    .join(',');
 
 /** Key/value row on the dark sheet. */
 const SheetKV: React.FC<{ k: string; v: React.ReactNode; icon?: React.ReactNode }> = ({ k, v, icon }) => (

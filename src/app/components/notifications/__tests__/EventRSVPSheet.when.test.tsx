@@ -9,8 +9,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const eventRow = vi.fn();
+// A residency's nights, read together (final audit #5).
+const nightRows = vi.fn();
 vi.mock('@/lib/supabase', () => {
-  const chain: any = { select: () => chain, eq: () => chain, maybeSingle: () => eventRow() };
+  const chain: any = { select: () => chain, eq: () => chain, in: () => nightRows(), maybeSingle: () => eventRow() };
   return { supabase: { from: () => chain } };
 });
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
@@ -126,7 +128,10 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     cleanup();
     // Still on, as shown: sent.
     eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-19', start_time: '21:00:00', is_recurring: false }, error: null });
+    nightRows.mockReset().mockResolvedValue({ data: [{ id: 'e1', event_date: '2026-12-19', start_time: '21:00:00' }, { id: 'e2', event_date: '2026-12-20', start_time: '21:00:00' }], error: null });
     render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    // Night two isn't on this phone: answered once it is shown (final audit #5).
+    await vi.waitFor(() => expect(screen.getByTestId('rsvp-nights').textContent).toContain(formatDayShort('2026-12-20')));
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-19', source: 'event' })));
@@ -137,6 +142,7 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
   it('rev6 #8: a residency night moved since: shown as the server has it, then answered for it', async () => {
     const residency = { ...invite, data: { ...invite.data, residency: true, series_id: 's1', event_ids: ['e1', 'e2'] } } as unknown as Notification;
     eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-20', start_time: '21:00:00', is_recurring: false }, error: null });
+    nightRows.mockReset().mockResolvedValue({ data: [{ id: 'e1', event_date: '2026-12-20', start_time: '21:00:00' }, { id: 'e2', event_date: '2026-12-21', start_time: '21:00:00' }], error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
