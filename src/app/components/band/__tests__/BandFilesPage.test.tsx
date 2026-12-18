@@ -131,6 +131,24 @@ describe('Band files (D-20)', () => {
     expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
   });
 
+  // Codex re-review 10 (12-17): going offline after an upload re-reads the
+  // list; a refresh that only gets the cached list keeps what is on screen.
+  it('going offline after an upload keeps the file just added', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    const pdf = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [pdf] } });
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+    const before = svc.lists;
+    svc.cachedError = 'Failed to fetch';
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
+    expect(screen.getByText('The Loft load-in.pdf')).toBeTruthy();
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);

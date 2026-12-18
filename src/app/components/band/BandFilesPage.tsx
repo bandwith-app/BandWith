@@ -62,10 +62,16 @@ export const FilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forB
   const [deleting, setDeleting] = useState<BandFile | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  // Which band's list is on screen: a refresh of it that fails (going
+  // offline) keeps it, as the cached list may miss files just added
+  // (re-review 10); a first load or another band takes the cached list.
+  const shown = useRef<string | null>(null);
   const load = useCallback(async () => {
     if (!bandId) return;
+    const key = `${bandId}:${userId ?? ''}`;
     const r = await listBandFiles(bandId, userId);
-    setFiles(r.files);
+    if (!r.error || shown.current !== key) setFiles(r.files);
+    shown.current = key;
     setCached(!!r.error);
     setLoaded(true);
   }, [bandId, userId]);

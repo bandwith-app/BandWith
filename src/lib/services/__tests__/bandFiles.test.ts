@@ -9,6 +9,9 @@ const db = vi.hoisted(() => ({
   // A server answer has a code (RLS 42501…: nothing saved); a lost
   // connection has none and status 0 (it may have saved).
   insertError: null as null | { message: string; code?: string },
+  // Re-review 10: what the insert answers instead of the saved row.
+  insertResult: null as null | { data: unknown; error: null; status: number },
+  inserted: null as null | { ref: string },
   listError: null as null | { message: string },
   // Re-review 8 (12-17): what an empty-body error answers (502: message ''; 404: no data, no error).
   listResult: null as null | { data: unknown; error: null | { message: string }; count?: number | null },
@@ -37,14 +40,19 @@ vi.mock('../../supabase', () => {
       eq: () => c,
       limit: () => Promise.resolve(db.refLookup),
       order: () => Promise.resolve(db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null, count: db.rows.length }),
-      insert: () => c,
+      insert: (row: { ref: string }) => ((db.inserted = row), c),
       delete: () => {
         db.steps.push('row');
         const d: any = { eq: () => d, select: () => Promise.resolve(db.rowDelete) };
         return d;
       },
       single: () =>
-        Promise.resolve(db.insertError ? { data: null, error: db.insertError, status: db.insertError.code ? 403 : 0 } : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, error: null }),
+        Promise.resolve(
+          db.insertResult ??
+            (db.insertError
+              ? { data: null, error: db.insertError, status: db.insertError.code ? 403 : 0 }
+              : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: db.inserted?.ref }, error: null, status: 201 }),
+        ),
     };
     void table;
     return c;
@@ -79,7 +87,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 
 beforeEach(() => {
   Object.assign(db, {
-    insertError: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
+    insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
     refLookup: { data: [], error: null }, objects: [], listCalls: 0,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
@@ -283,5 +291,25 @@ describe('band files service (D-20)', () => {
   it('list: an empty list the server counted (0) is a band with no files', async () => {
     db.listResult = { data: [], error: null, count: 0 };
     expect(await listBandFiles('b1', 'u1')).toEqual({ files: [], cached: false, error: null });
+  });
+
+  // Codex re-review 10 (12-17): a 404 with [] in it reaches the insert as
+  // 200 and []: no row came back, so it is not "added".
+  it('upload: an insert answering [] (a 404 with [] in it) is unconfirmed, not added, and removes nothing', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertResult = { data: [], error: null, status: 200 };
+    db.refLookup = { data: [], error: null };
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r.file).toBeNull();
+    expect(r.unconfirmed).toBe(true);
+    expect(db.removed).toEqual([]);
+  });
+
+  it('upload: a returned row for another file is not this upload', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertResult = { data: { id: 'other', ref: 'sb://band-files/b1/other.pdf' }, error: null, status: 201 };
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r.file).toBeNull();
+    expect(r.unconfirmed).toBe(true);
   });
 });

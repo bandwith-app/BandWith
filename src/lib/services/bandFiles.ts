@@ -103,15 +103,19 @@ export async function uploadBandFile(
     .insert({ band_id: bandId, name: file.name.slice(0, 200), mime, size: file.size, ref: `${REF_PREFIX}${path}`, uploaded_by: userId })
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
-  if (error || !data) {
+  // Re-review 10: only the row of this file is an answer; a 404 with []
+  // in it arrives as 200 and [], which is no row (asked about below).
+  const row = data as Partial<BandFile> | null;
+  const saved = !!row && !Array.isArray(row) && typeof row.id === 'string' && row.ref === `${REF_PREFIX}${path}`;
+  if (error || !saved) {
     if (!refused(status, error)) {
       // Re-review 5: no answer (connection lost, gateway timeout): the row
       // may still commit after any lookup, so the file is never removed on
       // that alone. A row found is the upload; none: the file stays, with no
       // row, readable by the band's admins only (264), shown nowhere, and it
       // goes with the band.
-      const saved = await findRow(path);
-      if (saved) return { file: saved, error: null };
+      const found = await findRow(path);
+      if (found) return { file: found, error: null };
       // Re-review 6: not known either way: the screen says so and reads the
       // list again, instead of "try again" (which could add it twice).
       return { file: null, error: error?.message ?? 'not saved', unconfirmed: true };
