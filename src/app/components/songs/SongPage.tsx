@@ -90,7 +90,8 @@ export interface SongPageProps {
   /** Open on a section's sheet or a Get-ready-for-Live step. */
   openAt?: { section?: SongSection | 'live'; step?: LiveStep } | null;
   onSuggestChange: (song: Song) => void;
-  onSetStatus: (song: Song, status: Song['status']) => void;
+  /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
+  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
 }
