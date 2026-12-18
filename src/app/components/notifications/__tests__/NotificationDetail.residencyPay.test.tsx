@@ -51,3 +51,29 @@ describe('a residency invite in the inbox: the pay as it is now', () => {
     expect(screen.queryByText(/300/)).toBeNull();
   });
 });
+
+describe('a residency invite in the inbox: every night, at its own time (#6)', () => {
+  const sent = { ...invite, data: { ...invite.data, event_time: '21:00' } };
+
+  it('nights at different times: each with its own, never the invite\'s one start', async () => {
+    nights.read.mockResolvedValue([
+      { ...row('r2', '2027-01-15', 150), time: '22:00' },
+      { ...row('r1', '2027-01-08', 150), time: '20:00' },
+    ]);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={sent} notifications={[]} calendarEvents={[]} />);
+    const list = await screen.findByTestId('invite-nights');
+    const lines = [...list.children].map((c) => c.textContent);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/Jan 8.* · 8 PM$/);
+    expect(lines[1]).toMatch(/Jan 15.* · 10 PM$/);
+    expect(screen.queryByText(/Start 9 PM/i)).toBeNull();
+  });
+
+  it('every night at the same time: the nights listed, the one start kept', async () => {
+    nights.read.mockResolvedValue([row('r1', '2027-01-08', 150), row('r2', '2027-01-15', 150)]);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={sent} notifications={[]} calendarEvents={[]} />);
+    const list = await screen.findByTestId('invite-nights');
+    expect([...list.children].map((c) => c.textContent).every((l) => !/PM/.test(l ?? ''))).toBe(true);
+    expect(screen.getByText(/Start 9 PM/i)).toBeTruthy();
+  });
+});

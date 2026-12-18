@@ -505,10 +505,17 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               v={
                 <span className="flex flex-col items-end gap-0.5" data-testid="rsvp-nights">
                   {nights.map((n) => (
-                    <span key={n.id}>
-                      {formatDayShort(n.date) || t('Date TBD')}
-                      {timesDiffer ? ` · ${(n.time && formatTime12(n.time)) || t('TBD')}` : ''}
-                      {String(n.status ?? '').toLowerCase() === 'declined' ? ` · ${t("Can't make it")}` : ''}
+                    <span key={n.id} className="flex flex-col items-end">
+                      <span>
+                        {formatDayShort(n.date) || t('Date TBD')}
+                        {timesDiffer ? ` · ${(n.time && formatTime12(n.time)) || t('TBD')}` : ''}
+                      </span>
+                      {/* A night already declined: its own line, kept whole (a phone broke it as "Can't make / it"). */}
+                      {String(n.status ?? '').toLowerCase() === 'declined' && (
+                        <span className="whitespace-nowrap opacity-60" data-testid="rsvp-night-declined">
+                          {t("Can't make it")}
+                        </span>
+                      )}
                     </span>
                   ))}
                 </span>

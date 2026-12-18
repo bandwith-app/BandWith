@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -42,7 +42,7 @@ const subtitleOf = (data?: Record<string, unknown> | null): string | null =>
   data?.subtitle ? localizePushLabel(String(data.subtitle), pushLanguage(getLocale())) ?? null : null;
 import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { residencyInviteAnswer } from '@/lib/residency';
-import { invitePay, readInviteNights } from '@/lib/residencyInviteNights';
+import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
@@ -342,18 +342,28 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // read, no amount: never the band's currency guessed.
   const residencyNightIds = detailNotif?.type === 'event_invite' ? residencyInviteAnswer(detailNotif.data, 'confirmed')?.eventIds ?? [] : [];
   const residencyKey = residencyNightIds.join(',');
-  const [residencyPay, setResidencyPay] = useState<{ key: string; pay: ReturnType<typeof invitePay> } | null>(null);
+  const [residencyRead, setResidencyRead] = useState<{ key: string; nights: InviteNight[] } | null>(null);
   useEffect(() => {
     if (!residencyKey || !authUser?.id) return;
     let alive = true;
     void readInviteNights(residencyKey.split(','), authUser.id).then((nights) => {
-      if (alive && nights) setResidencyPay({ key: residencyKey, pay: invitePay(nights) });
+      if (alive && nights) setResidencyRead({ key: residencyKey, nights });
     });
     return () => {
       alive = false;
     };
   }, [residencyKey, authUser?.id]);
-  const nightsPay = residencyKey && residencyPay?.key === residencyKey ? residencyPay.pay : null;
+  // Its nights as they are now, by day (#6): each at its own time when the times differ, never
+  // the one start the invite was sent with.
+  const residencyNights = useMemo(
+    () =>
+      residencyKey && residencyRead?.key === residencyKey
+        ? [...residencyRead.nights].sort((a, b) => `${a.date ?? ''} ${a.time ?? ''}`.localeCompare(`${b.date ?? ''} ${b.time ?? ''}`))
+        : null,
+    [residencyKey, residencyRead],
+  );
+  const nightsPay = residencyNights ? invitePay(residencyNights) : null;
+  const nightTimesVary = !!residencyNights && nightTimesDiffer(residencyNights);
 
   // Auto-mark notification as read when viewed in detail (not the one the
   // open display shows by itself next to the list). Once per notification
@@ -699,8 +709,23 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           {hasEventData && (
                             <>
                               {showEventKV && <KV k={t('Event')} v={eventTitle} />}
-                              <KV k={t('Date')} v={formatEventDate(String(d.event_date))} />
-                              {timings && <KV k={t('Timings')} v={timings} />}
+                              {residencyNights && residencyNights.length > 1 ? (
+                                <KV
+                                  k={t('Dates')}
+                                  v={
+                                    <span className="flex flex-col items-end gap-0.5" data-testid="invite-nights">
+                                      {residencyNights.map((n) => (
+                                        <span key={n.id}>
+                                          {`${n.date ? formatEventDate(n.date) : t('Date TBD')}${nightTimesVary && n.time ? ` · ${clockLabel(n.time) || n.time}` : ''}`}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  }
+                                />
+                              ) : (
+                                <KV k={t('Date')} v={formatEventDate(String(d.event_date))} />
+                              )}
+                              {timings && !nightTimesVary && <KV k={t('Timings')} v={timings} />}
                               {venue && (
                                 <KV
                                   k={t('Venue')}
@@ -797,10 +822,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const answeredInvite = myInviteAnswer === 'in' || myInviteAnswer === 'maybe' || myInviteAnswer === 'out';
   const renderDetailCta = () =>
     detailNotif?.type === 'event_invite' && answeredInvite && onOpenRSVP ? (
-                <div className="flex items-center gap-3">
+                // Side by side when they fit, stacked when they don't: "Change your answer" never
+                // runs past the edge (final total audit 12-18 proof round, phone portrait).
+                <div className="flex flex-wrap items-center gap-3">
                   <span
                     className={cn(
-                      'inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm flex-[0_0_44%] min-w-0',
+                      'inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm flex-[1_0_auto] min-w-0',
                       myInviteAnswer === 'in' ? 'bg-success text-success-foreground'
                         : myInviteAnswer === 'out' ? 'bg-destructive-solid text-white'
                           : 'bg-foreground/10 text-foreground',
@@ -810,7 +837,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {myInviteAnswer === 'in' && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                     <span className="truncate">{myInviteAnswer === 'in' ? t('Going') : myInviteAnswer === 'maybe' ? t('Maybe') : t("Can't make it")}</span>
                   </span>
-                  <PillButton variant="outline" className="flex-1" onClick={() => detailNotif && onOpenRSVP(detailNotif)}>
+                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif)}>
                     {t('Change your answer')}
                   </PillButton>
                 </div>

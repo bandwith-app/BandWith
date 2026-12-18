@@ -120,7 +120,12 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     setDb({ status: ['pending', 'declined', 'pending'] });
     open();
     expect((await screen.findByTestId('rsvp-declined-note')).textContent).toBe('Going is for the nights you haven’t declined. For the 1 you said you can’t make, ask an admin to add you back.');
-    expect(screen.getByTestId('rsvp-nights').textContent).toContain(`${formatDayShort(DAYS[1])} · Can't make it`);
+    // Its own line under the night's date, kept whole: on a phone it never breaks as "Can't make / it".
+    const marks = screen.getAllByTestId('rsvp-night-declined');
+    expect(marks).toHaveLength(1);
+    expect(marks[0].textContent).toBe("Can't make it");
+    expect(marks[0].className).toContain('whitespace-nowrap');
+    expect(marks[0].parentElement!.textContent).toBe(`${formatDayShort(DAYS[1])}Can't make it`);
     expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
