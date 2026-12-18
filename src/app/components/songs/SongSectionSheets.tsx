@@ -80,7 +80,10 @@ const EditSheet: React.FC<{
         }
       >
         <div className="flex flex-col gap-4" data-testid={testId}>
-          {children}
+          {/* Locked while saving (the status write included): an edit typed then would be dropped by the close (Codex audit c 12-18, #8). */}
+          <fieldset disabled={saving} aria-busy={saving || undefined} className="contents">
+            {children}
+          </fieldset>
           {error && <FormError>{error}</FormError>}
         </div>
       </BwSheet>
