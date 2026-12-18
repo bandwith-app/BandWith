@@ -2337,7 +2337,7 @@ export default function AuthenticatedApp() {
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          repeatDates(normDate, rule, until, maxCount).forEach((cursor) => {
+          repeatDates(normDate, rule, until, maxCount, todayStr).forEach((cursor) => {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if (occDate >= todayStr && occDate !== normDate && !isSkippedOccurrence(e, occDate)) {
               rehearsals.push({
@@ -4777,7 +4777,7 @@ export default function AuthenticatedApp() {
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(d, rule, until, maxCount)) {
+          for (const cursor of repeatDates(d, rule, until, maxCount, todayStr)) {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if (occDate >= todayStr && occDate !== d && !isSkippedOccurrence(e as any, occDate)) {
               liveUpcomingEvents.push({

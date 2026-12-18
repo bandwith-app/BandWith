@@ -412,7 +412,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const freq = (rule.freq || rule.frequency || e.recurrence || 'weekly').toLowerCase();
         const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
         const maxCount = rule.count || 24;
-        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount)) {
+        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, todayStr)) {
           const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
           if (occDate >= todayStr && occDate !== d && !isSkippedOccurrence(e, occDate)) {
             expandedList.push({

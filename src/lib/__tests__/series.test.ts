@@ -22,6 +22,12 @@ describe('seriesUpcomingDates', () => {
     expect(seriesUpcomingDates(s, '2026-12-16')).toEqual(['2026-12-22', '2026-12-29', '2027-01-05']);
   });
 
+  // Final audit 12-18 #19.
+  it('a weekly series running since January 2024 still has its next dates', () => {
+    const s = weekly({ date: '2024-01-02' });
+    expect(seriesUpcomingDates(s, '2026-12-16', 2)).toEqual(['2026-12-22', '2026-12-29']);
+  });
+
   it('a series that starts years ahead still lists its dates', () => {
     const s = weekly({ date: '2099-01-06' });
     expect(seriesUpcomingDates(s, '2026-12-16', 3)).toEqual(['2099-01-06', '2099-01-13', '2099-01-20']);

@@ -769,7 +769,8 @@ describe('ChatDetailModal', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     await settle();
     expect(screen.getByText('ok then')).toBeTruthy();
-    expect(svc.sendMessage.mock.calls.at(-1)?.[3]).toBeUndefined();
+    const calls = svc.sendMessage.mock.calls;
+    expect(calls[calls.length - 1]?.[3]).toBeUndefined();
     expect([...document.querySelectorAll('.bg-black')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
   });
 });

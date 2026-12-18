@@ -58,7 +58,8 @@ export function seriesUpcomingDates(ev: SeriesSource, todayYmd: string, max = 10
   const horizon = new Date(from.getFullYear() + 2, 11, 31);
   const out: string[] = [];
   if (start >= todayYmd && !skip.has(start)) out.push(start);
-  for (const d of repeatDates(start, rule, horizon, rule.count || 104)) {
+  // From today (final audit 12-18 #19): a series running for years keeps its next dates.
+  for (const d of repeatDates(start, rule, horizon, max, todayYmd)) {
     if (out.length >= max) break;
     const day = ymd(d);
     if (day >= todayYmd && !isSkippedOccurrence(ev, day)) out.push(day);
