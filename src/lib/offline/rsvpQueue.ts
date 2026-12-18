@@ -1,4 +1,4 @@
-import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite } from '@/lib/services/events';
+import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite, type EventMember } from '@/lib/services/events';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { isOfflineError } from './networkErrors';
 import {
@@ -387,6 +387,35 @@ export const unhideServerAnswered = (hidden: string[], rows: AnswerRow[], waitin
   const skip = new Set(waiting);
   const shown = new Set(rows.filter((r) => r.status !== 'declined' && !skip.has(r.eventId)).map((r) => r.eventId));
   return shown.size === 0 ? hidden : hidden.filter((id) => !shown.has(id));
+};
+
+/**
+ * The user's own row for an event opened (final audit #13): the server's; when it can't be read
+ * (no signal), the one in this phone's lineup, so the answers stay possible offline (kept for
+ * later) instead of a screen that shows "accepted" and can't answer. With the answer of theirs
+ * still waiting for it (`waiting`): that is the one shown, whichever row was found.
+ */
+export const openedMembership = (
+  eventId: string,
+  userId: string,
+  fetched: { data: EventMember | null; error: unknown },
+  cached: readonly { userId: string; memberId?: string; status?: string; respondedAt?: string | null; fee?: number }[] | undefined,
+  pending: readonly QueuedRsvp[],
+): { membership: EventMember | null; waiting?: QueuedRsvp } => {
+  let row = fetched.data;
+  if (!row && fetched.error) {
+    const mine = cached?.find((m) => m.userId === userId && !!m.memberId);
+    if (mine) {
+      row = {
+        id: mine.memberId!, event_id: eventId, user_id: userId, status: (mine.status || 'pending') as EventMember['status'],
+        fee: mine.fee, responded_at: mine.respondedAt ?? undefined, created_at: '',
+      };
+    }
+  }
+  if (!row) return { membership: null };
+  const id = row.id;
+  const waiting = pending.find((r) => r.membershipId === id || (!r.membershipId && r.eventId === eventId));
+  return { membership: waiting ? { ...row, status: waiting.status } : row, waiting };
 };
 
 /** Invite answers waiting on this phone for signal, oldest first. */

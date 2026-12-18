@@ -128,7 +128,7 @@ import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
-import { pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { openedMembership, pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
@@ -3857,14 +3857,13 @@ export default function AuthenticatedApp() {
     const key = eventKeyOf(event);
     markOpenEvent(key);
     if (user?.id && event.eventId) {
-      const { data: fetched } = await getUserEventMembership(event.eventId, user.id);
+      const fetched = await getUserEventMembership(event.eventId, user.id);
       // An answer given with no signal still waiting: it is the answer shown,
       // with a line saying it goes out on reconnect (C-14).
       // (An answer from the inbox has no row id yet: it is the event's.)
-      const waiting = fetched
-        ? (await pendingRsvps().catch(() => [])).find((r) => r.membershipId === fetched.id || (!r.membershipId && r.eventId === event.eventId))
-        : undefined;
-      const membership = waiting && fetched ? { ...fetched, status: waiting.status } : fetched;
+      // No signal: the row this phone has in its lineup, so it can still be answered (final audit #13).
+      const pending = fetched.data || fetched.error ? await pendingRsvps().catch(() => [] as QueuedRsvp[]) : [];
+      const { membership, waiting } = openedMembership(event.eventId, user.id, fetched, eventMembersMap[event.eventId], pending);
       // If membership exists, use it; otherwise null (which hides accept/decline buttons).
       // Another event opened meanwhile: this answer is not for it.
       if (isOpenEvent(key)) {

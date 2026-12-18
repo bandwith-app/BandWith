@@ -806,3 +806,32 @@ describe('withServerAnswers / unhideServerAnswered', () => {
   });
 });
 
+
+// Final audit #13: a pending rehearsal opened with no signal: the membership read fails, and the
+// screen showed "accepted" with no answers. The row on this phone's lineup is used, with the
+// answer still waiting for it.
+describe('openedMembership', () => {
+  const offline = { data: null, error: netError() };
+  const lineup = [{ userId: 'u2', memberId: 'm2', status: 'confirmed' }, { userId: 'u1', memberId: 'm1', status: 'pending', respondedAt: null, fee: 120 }];
+
+  it('no signal: the row from this phone\'s lineup, so it can be answered', () => {
+    const { membership, waiting } = r.openedMembership('ev1', 'u1', offline, lineup, []);
+    expect(membership).toMatchObject({ id: 'm1', event_id: 'ev1', user_id: 'u1', status: 'pending', fee: 120 });
+    expect(membership?.responded_at).toBeUndefined();
+    expect(waiting).toBeUndefined();
+  });
+
+  it('no signal: an answer still waiting (from the inbox, by event) is the one shown', () => {
+    const queued = [{ membershipId: '', eventId: 'ev1', status: 'declined' }] as unknown as import('../syncQueue').QueuedRsvp[];
+    const { membership, waiting } = r.openedMembership('ev1', 'u1', offline, lineup, queued);
+    expect(membership?.status).toBe('declined');
+    expect(waiting?.status).toBe('declined');
+  });
+
+  it('read: the server\'s row; not on the event: none, the lineup on the phone is not used', () => {
+    const server = { id: 'm1', event_id: 'ev1', user_id: 'u1', status: 'confirmed' as const, created_at: '' };
+    expect(r.openedMembership('ev1', 'u1', { data: server, error: null }, lineup, []).membership).toBe(server);
+    expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, []).membership).toBeNull();
+    expect(r.openedMembership('ev1', 'u1', offline, [], []).membership).toBeNull();
+  });
+});
