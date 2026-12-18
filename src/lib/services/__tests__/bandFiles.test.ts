@@ -31,6 +31,8 @@ const db = vi.hoisted(() => ({
   // Re-review 3 (12-17): what Storage lists in the band's folder.
   objects: [] as Array<{ id: string | null; name: string; created_at: string | null }>,
   listCalls: 0,
+  // Re-review 14: a list read held until released.
+  listGate: null as null | Promise<void>,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -39,7 +41,12 @@ vi.mock('../../supabase', () => {
       select: () => c,
       eq: () => c,
       limit: () => Promise.resolve(db.refLookup),
-      order: () => Promise.resolve(db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null, count: db.rows.length }),
+      order: () => {
+        const res = db.listResult ? db.listResult : db.listError ? { data: null, error: db.listError } : { data: db.rows, error: null, count: db.rows.length };
+        const gate = db.listGate;
+        db.listGate = null;
+        return gate ? gate.then(() => res) : Promise.resolve(res);
+      },
       insert: (row: { ref: string }) => ((db.inserted = row), c),
       delete: () => {
         db.steps.push('row');
@@ -88,7 +95,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0,
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -327,17 +334,29 @@ describe('band files service (D-20)', () => {
     expect(db.removed).toEqual([]);
   });
 
-  // Codex re-review 13 (12-17): a list read the screen has moved past
-  // (a newer read answered) leaves the device's copy alone.
+  // Codex re-review 13/14 (12-17): a list read that a newer one (from any
+  // screen) has passed leaves the device's copy alone and says it is stale.
   it('list: a superseded read does not overwrite the copy on this device', async () => {
-    expect((await listBandFiles('b1', 'u9')).error).toBeNull();
-    await new Promise((r) => setTimeout(r, 20));
+    let release!: () => void;
     const rows = db.rows;
     db.rows = [];
-    expect((await listBandFiles('b1', 'u9', () => false)).files).toEqual([]);
-    await new Promise((r) => setTimeout(r, 20));
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b1', 'u9');
     db.rows = rows;
+    expect((await listBandFiles('b1', 'u9')).stale).toBeUndefined();
+    release();
+    expect((await older).stale).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
     db.listError = { message: 'Failed to fetch' };
     expect((await listBandFiles('b1', 'u9')).files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
+
+  it('list: a read made before an upload was added is stale', async () => {
+    let release!: () => void;
+    db.listGate = new Promise<void>((r) => (release = r));
+    const older = listBandFiles('b1', 'u1');
+    await uploadBandFile('b1', new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' }), 'u1');
+    release();
+    expect((await older).stale).toBe(true);
   });
 });

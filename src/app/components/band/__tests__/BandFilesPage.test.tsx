@@ -230,6 +230,39 @@ describe('Band files (D-20)', () => {
     expect(screen.getByText('B.pdf')).toBeTruthy();
   });
 
+  // Codex re-review 14 (12-17): a file a refresh already shows is not
+  // listed twice when its upload is confirmed after.
+  it('a confirmed upload already on screen is listed once', async () => {
+    who.role = 'admin';
+    svc.files = [{ ...LOAD_IN, id: 'new', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, LOAD_IN];
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('Stage plot.pdf');
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(svc.uploaded).toEqual(['Stage plot.pdf']));
+    await act(async () => {});
+    expect(screen.getAllByText('Stage plot.pdf')).toHaveLength(1);
+  });
+
+  // ... and a refresh asked before the upload landed doesn't take it away.
+  it('a refresh asked before an upload landed does not take the file away', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => reportNetworkStatus(false));
+    await waitFor(() => expect(svc.lists).toBe(2));
+    let release!: () => void;
+    svc.gate = new Promise<void>((r) => (release = r));
+    act(() => reportNetworkStatus(true));
+    await waitFor(() => expect(svc.gate).toBeNull());
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' })] } });
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByText('Stage plot.pdf')).toBeTruthy();
+  });
+
   it('every file that had a problem is named, the unconfirmed one too', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);

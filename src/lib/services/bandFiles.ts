@@ -63,17 +63,27 @@ export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (
 // Per user and band: sign-out and leaving the band clear it with the rest (offline/storage).
 const listKey = (userId: string | null | undefined, bandId: string) => getCacheKey(userId, bandId, 'band_files');
 
+// Re-review 13/14: every list read (from any screen) and every file added
+// starts a new generation per person and band; a read answering after a
+// newer one began is stale: it leaves the device's copy alone.
+const listGenerations = new Map<string, number>();
+const nextListGeneration = (userId: string | null | undefined, bandId: string) => {
+  const key = listKey(userId ?? '', bandId);
+  const n = (listGenerations.get(key) ?? 0) + 1;
+  listGenerations.set(key, n);
+  return () => listGenerations.get(key) !== n;
+};
+
 /**
  * The band's files, newest first. Offline (or when the server can't be
- * reached) the last list seen on this device, marked `cached`. `current`
- * false when the answer arrives: a newer read was made, and this one
- * leaves the device's copy alone (re-review 13).
+ * reached) the last list seen on this device, marked `cached`. `stale`: a
+ * newer read began, or a file was added, before this one answered.
  */
 export async function listBandFiles(
   bandId: string,
   userId?: string | null,
-  current?: () => boolean,
-): Promise<{ files: BandFile[]; cached: boolean; error: string | null }> {
+): Promise<{ files: BandFile[]; cached: boolean; error: string | null; stale?: true }> {
+  const superseded = nextListGeneration(userId, bandId);
   const { data, error, count } = await supabase
     .from('band_files')
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at', { count: 'exact' })
@@ -85,11 +95,13 @@ export async function listBandFiles(
   // when the server counted 0.
   if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
     const files = data as BandFile[];
-    if (userId && (current?.() ?? true)) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
+    if (superseded()) return { files, cached: false, error: null, stale: true };
+    if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
     return { files, cached: false, error: null };
   }
   const kept = userId ? await getOfflineItem<BandFile[]>(listKey(userId, bandId)).catch(() => null) : null;
-  return { files: kept ?? [], cached: !!kept, error: error?.message || 'error' };
+  const r = { files: kept ?? [], cached: !!kept, error: error?.message || 'error' };
+  return superseded() ? { ...r, stale: true } : r;
 }
 
 /** Admin: put the file in the band's folder, then its row. A failed row takes the file back out. */
@@ -119,7 +131,10 @@ export async function uploadBandFile(
       // row, readable by the band's admins only (264), shown nowhere, and it
       // goes with the band.
       const found = await findRow(path);
-      if (found) return { file: found, error: null };
+      if (found) {
+        nextListGeneration(userId, bandId);
+        return { file: found, error: null };
+      }
       // Re-review 6: not known either way: the screen says so and reads the
       // list again, instead of "try again" (which could add it twice).
       return { file: null, error: error?.message ?? 'not saved', unconfirmed: true };
@@ -132,6 +147,7 @@ export async function uploadBandFile(
     await removeStored(path);
     return { file: null, error: error?.message ?? 'not saved' };
   }
+  nextListGeneration(userId, bandId);
   return { file: data as BandFile, error: null };
 }
 
