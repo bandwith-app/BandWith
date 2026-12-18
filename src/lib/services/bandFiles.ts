@@ -90,21 +90,28 @@ export async function uploadBandFile(bandId: string, file: File, userId: string)
   const path = `${bandId}/${id}-${safeName(file.name)}`;
   const up = await supabase.storage.from(BAND_FILES_BUCKET).upload(path, file, { contentType: mime, upsert: false });
   if (up.error) return { file: null, error: up.error.message };
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('band_files')
     .insert({ band_id: bandId, name: file.name.slice(0, 200), mime, size: file.size, ref: `${REF_PREFIX}${path}`, uploaded_by: userId })
     .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
     .single();
   if (error || !data) {
-    // Codex 12-17 H6: a removal that fails is tried once more. Still there
-    // after that: the file stays in Storage with no row, readable by the
-    // band's admins only (264), shown nowhere, and it goes with the band.
-    // Re-review 3: no sweep of such files, as it could take the file of an
-    // upload whose row is still on its way.
-    const first = await takeBackOut(path);
-    const settled = first ?? (await takeBackOut(path));
-    // The row did save (only its answer was lost): the upload worked.
-    if (settled && typeof settled === 'object') return { file: settled, error: null };
+    if (!refused(status, error)) {
+      // Re-review 5: no answer (connection lost, gateway timeout): the row
+      // may still commit after any lookup, so the file is never removed on
+      // that alone. A row found is the upload; none: the file stays, with no
+      // row, readable by the band's admins only (264), shown nowhere, and it
+      // goes with the band.
+      const saved = await findRow(path);
+      if (saved) return { file: saved, error: null };
+      return { file: null, error: error?.message ?? 'not saved' };
+    }
+    // The server said no (nothing saved): the file goes. A removal that
+    // fails is tried once more (Codex 12-17 H6); still there, it stays as
+    // above. Re-review 3: no sweep of such files, as it could take the file
+    // of an upload whose row is still on its way.
+    if (!(await removeStored(path))) return { file: null, error: error?.message ?? 'not saved' };
+    await removeStored(path);
     return { file: null, error: error?.message ?? 'not saved' };
   }
   return { file: data as BandFile, error: null };
@@ -137,25 +144,28 @@ async function removeStored(path: string): Promise<string | null> {
 }
 
 /**
- * An upload whose row didn't save, taken back out. Only when no row names
- * it: an insert whose answer was lost may have saved, and then the file is
- * the band's. 'removed' (or already gone), the row that names it, or null
- * when not settled.
+ * The server answered and refused the row (a Postgres or PostgREST code,
+ * or a 4xx): nothing was saved. No answer, or a 5xx with no code (a
+ * gateway timing out while the database may still commit): not known.
  */
-async function takeBackOut(path: string): Promise<'removed' | BandFile | null> {
+function refused(status: number, error: { code?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code && /^([0-9A-Z]{5}|PGRST\d+)$/.test(error.code)) return true;
+  return status >= 400 && status < 500;
+}
+
+/** The row that names this upload, if one saved (null: none, or it can't be told). */
+async function findRow(path: string): Promise<BandFile | null> {
   try {
     const { data, error } = await supabase
       .from('band_files')
       .select('id, band_id, name, mime, size, ref, uploaded_by, created_at, updated_at')
       .eq('ref', `${REF_PREFIX}${path}`)
       .limit(1);
-    if (error) return null;
-    const saved = (data as BandFile[] | null)?.[0];
-    if (saved) return saved;
+    return error ? null : ((data as BandFile[] | null)?.[0] ?? null);
   } catch {
     return null;
   }
-  return (await removeStored(path)) ? null : 'removed';
 }
 
 /** Whether the file is still in the bucket; true when it can't be told. */

@@ -6,7 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const db = vi.hoisted(() => ({
-  insertError: null as null | { message: string },
+  // A server answer has a code (RLS 42501…: nothing saved); a lost
+  // connection has none and status 0 (it may have saved).
+  insertError: null as null | { message: string; code?: string },
   listError: null as null | { message: string },
   removed: [] as string[][],
   uploaded: [] as string[],
@@ -40,7 +42,7 @@ vi.mock('../../supabase', () => {
         return d;
       },
       single: () =>
-        Promise.resolve(db.insertError ? { data: null, error: db.insertError } : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, error: null }),
+        Promise.resolve(db.insertError ? { data: null, error: db.insertError, status: db.insertError.code ? 403 : 0 } : { data: { id: 'new', band_id: 'b1', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/x' }, error: null }),
     };
     void table;
     return c;
@@ -101,7 +103,7 @@ describe('band files service (D-20)', () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
     expect((await uploadBandFile('b1', file, 'u1')).error).toBeNull();
     expect(db.uploaded[0]).toMatch(/^b1\/.+-Stage[-_ ]?plot\.pdf$/i);
-    db.insertError = { message: 'new row violates row-level security policy' };
+    db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
     const r = await uploadBandFile('b1', file, 'u1');
     expect(r.file).toBeNull();
     expect(db.removed.length).toBe(1);
@@ -153,7 +155,7 @@ describe('band files service (D-20)', () => {
 
   it('upload rollback: a failed removal is tried again', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
-    db.insertError = { message: 'new row violates row-level security policy' };
+    db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
     db.removeErrors = [{ message: 'Storage is down' }];
     const r = await uploadBandFile('b1', file, 'u1');
     expect(r.file).toBeNull();
@@ -179,7 +181,7 @@ describe('band files service (D-20)', () => {
 
   it('upload rollback: a silent refusal is tried again', async () => {
     const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
-    db.insertError = { message: 'new row violates row-level security policy' };
+    db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
     db.refuse = true;
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
     expect(db.removed.length).toBe(2);
@@ -190,7 +192,7 @@ describe('band files service (D-20)', () => {
   // leave stays in Storage, admin-only (264), shown nowhere.
   it('upload rollback: failed twice, nothing is kept on the device and the list does not clean up', async () => {
     const file = new File(['%PDF'], 'Alex Hart W-9.pdf', { type: 'application/pdf' });
-    db.insertError = { message: 'Failed to fetch' };
+    db.insertError = { message: 'new row violates row-level security policy', code: '42501' };
     db.removeErrors = [{ message: 'Storage is down' }, { message: 'Storage is down' }];
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
     expect(db.removed.length).toBe(2);
@@ -218,6 +220,18 @@ describe('band files service (D-20)', () => {
     db.insertError = { message: 'Failed to fetch' };
     db.refLookup = { data: null, error: { message: 'Failed to fetch' } };
     expect((await uploadBandFile('b1', file, 'u1')).file).toBeNull();
+    expect(db.removed).toEqual([]);
+  });
+
+  // Codex re-review 5 (12-17, H6): a lost connection on the insert may
+  // still commit after the lookup: never remove on that alone.
+  it('upload rollback: the insert\'s connection lost and no row yet: the file is left, never removed', async () => {
+    const file = new File(['%PDF'], 'Stage plot.pdf', { type: 'application/pdf' });
+    db.insertError = { message: 'TypeError: Failed to fetch' };
+    db.refLookup = { data: [], error: null };
+    const r = await uploadBandFile('b1', file, 'u1');
+    expect(r.file).toBeNull();
+    expect(r.error).toBeTruthy();
     expect(db.removed).toEqual([]);
   });
 });
