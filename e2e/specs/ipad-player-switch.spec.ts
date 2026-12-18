@@ -9,7 +9,8 @@ import { isWide } from '../support/flows';
  * list and the detail, was cut where the reader began (reader z 102, player
  * z 96); and tapping another song in the list changed the song page under
  * the reader, which stayed on top with the old song, so the tap seemed to do
- * nothing. Tablets only: on a phone the reader is full screen over the list.
+ * nothing. Tablets and the Duo's two pages (book): on a phone, or a Duo on
+ * one page, the reader is full screen over the list (its own Play button).
  */
 
 const player = (app: App) => app.page.getByRole('region', { name: app.t('Now playing') });
@@ -40,10 +41,20 @@ const covered = (app: App) =>
     return out;
   });
 
-test('Practice beside the list: the mini player stays over the reader', async ({ app }) => {
-  test.skip(!(await isWide(app)), 'tablet windows only');
+/** The reader's end scrolls clear of the player: its bottom padding is at least the room the player takes. */
+const readerEndsAbovePlayer = (app: App) =>
+  app.page.evaluate(() => {
+    const body = document.querySelector('.bw-fold-reader .bw-reader-body') as HTMLElement;
+    const pl = document.querySelector('.bw-mini-player') as HTMLElement;
+    const readerBottom = body.getBoundingClientRect().bottom;
+    const room = readerBottom - pl.getBoundingClientRect().top;
+    return parseFloat(getComputedStyle(body).paddingBottom) >= room - 1;
+  });
+
+async function playerOverReader(app: App) {
   await practiseFerryLights(app);
   expect(await covered(app)).toEqual([]);
+  expect(await readerEndsAbovePlayer(app)).toBe(true);
   const vp = app.page.viewportSize()!;
   const box = (await player(app).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -52,10 +63,9 @@ test('Practice beside the list: the mini player stays over the reader', async ({
   // Its buttons answer where the reader is.
   await player(app).getByRole('button', { name: app.t('Stop') }).click();
   await expect(player(app)).toHaveCount(0);
-});
+}
 
-test('Practice beside the list: tapping another song opens it at once', async ({ app }) => {
-  test.skip(!(await isWide(app)), 'tablet windows only');
+async function tapAnotherSong(app: App) {
   await practiseFerryLights(app);
   await row(app, 'Paper Boats').click();
   await expect(reader(app)).toHaveCount(0);
@@ -68,4 +78,28 @@ test('Practice beside the list: tapping another song opens it at once', async ({
   await row(app, 'Last Train to Bay Ridge').click();
   await expect(songPage(app)).toHaveCount(1);
   await expect(songPage(app)).toHaveAttribute('aria-label', 'Last Train to Bay Ridge');
+}
+
+const twoPages = (app: App) =>
+  app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane') && !document.documentElement.hasAttribute('data-bw-wide'));
+
+test('Practice beside the list: the mini player stays over the reader', async ({ app }) => {
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  await playerOverReader(app);
+});
+
+test('Practice beside the list: tapping another song opens it at once', async ({ app }) => {
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  await tapAnotherSong(app);
+});
+
+// The Duo's two pages: the reader on the trailing page, the player on it too.
+test('@duo-book Practice on the Duo’s two pages: the mini player stays over the reader', async ({ app }) => {
+  test.skip(!(await twoPages(app)), 'Duo two pages only');
+  await playerOverReader(app);
+});
+
+test('@duo-book Practice on the Duo’s two pages: tapping another song opens it at once', async ({ app }) => {
+  test.skip(!(await twoPages(app)), 'Duo two pages only');
+  await tapAnotherSong(app);
 });

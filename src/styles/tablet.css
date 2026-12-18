@@ -274,7 +274,8 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-wide] body:has(:is(.bw-hub-shell, .bw-fold-reader)):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
   z-index: 96 !important;
 }
-/* With the player over it, the reader's last lines scroll clear of it. */
-[data-bw-wide][data-bw-mini-player] .bw-fold-reader .bw-reader-body {
+/* With the player over it, the reader's last lines scroll clear of it (and on
+   the Duo's two pages, where it is over the reader too: duo-panes.css). */
+:is([data-bw-wide], [data-bw-two-pane])[data-bw-mini-player] .bw-fold-reader .bw-reader-body {
   padding-bottom: max(4rem, var(--bw-mini-player-clear, 0px)) !important;
 }

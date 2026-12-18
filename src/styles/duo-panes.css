@@ -121,6 +121,16 @@
 [data-bw-two-pane]:not([data-bw-wide])[data-bw-rail-edge="left"] .bw-pane-float {
   right: 16px !important;
 }
+/* The mini player on the trailing page stays over the reader there (z 150):
+   Practice opens it with the recording playing, and the player sat under it
+   (owner 12-18, as on the iPad, tablet.css). A modal sheet still covers it;
+   the reader's last lines scroll clear of it (tablet.css, same rule). */
+[data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-fold-reader) .bw-mini-player {
+  z-index: 151 !important;
+}
+[data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-fold-reader):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
+  z-index: 96 !important;
+}
 /* Inside the auth trailing page (its own containing block) the same layers
    are placed against that page. */
 [data-bw-two-pane] .bw-auth-trailing .bw-pane-float {
