@@ -14,6 +14,14 @@
 // a payout the musician flagged as not arrived can't be closed as paid.
 // With /dev/null as a fourth argument (after the 254 file) 261 is not loaded
 // and that check fails.
+//
+// Then 264 (Codex delta 12-17): a payout notice is in its gig's currency
+// (M1: a EUR gig of a USD band says €), and the admins' private notices
+// (payout_flagged, payout_received, join_request) are read only by a current
+// admin of their band (H5: after a hand-over the old admin reads them no
+// more; their other notices stay; rev 2 #4: and rewriting a notice's kind,
+// band, type or recipient is refused, marking it read is not). With /dev/null as a fifth argument 264 is
+// not loaded and those checks fail.
 //   node member_pay_handover.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -21,6 +29,7 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/254_member_pay_and_admin_handover.sql`;
 const F261 = process.argv[4] ?? `${REPO}/supabase/migrations/261_audit_1217_logic.sql`;
+const F264 = process.argv[5] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const migration = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function's definition as its migration writes it ($$ or $function$ bodies). */
 const fnFrom = (file, name) => {
@@ -37,7 +46,7 @@ process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); proce
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
-const [BAND, MIKE, MARTA, JONAH, WEDDING, AHEAD, OUTSIDER, OTHER_BAND, STRANGER] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id);
+const [BAND, MIKE, MARTA, JONAH, WEDDING, AHEAD, OUTSIDER, OTHER_BAND, STRANGER, LISBON] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -56,7 +65,7 @@ CREATE TABLE public.bands (id uuid PRIMARY KEY, name text, pricing_currency text
 CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, user_id uuid, role text DEFAULT 'member',
   is_active boolean DEFAULT true, default_fee numeric, fee_percentage numeric);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, created_by uuid, title text, event_type text, status text,
-  event_date date, fee numeric);
+  event_date date, fee numeric, currency text);
 CREATE TABLE public.event_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid NOT NULL,
   status text DEFAULT 'pending', fee numeric(10,2), paid_at timestamptz, paid_method text, paid_on date, paid_note text, UNIQUE (event_id, user_id));
@@ -64,7 +73,7 @@ CREATE TABLE public.payout_receipts (event_id uuid NOT NULL, user_id uuid NOT NU
   confirmed_by uuid, amount numeric(10,2), PRIMARY KEY (event_id, user_id),
   FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE);
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255),
-  body text, data jsonb DEFAULT '{}', read boolean DEFAULT false, created_at timestamptz DEFAULT now());
+  body text, data jsonb DEFAULT '{}', read boolean DEFAULT false, read_at timestamptz, created_at timestamptz DEFAULT now());
 CREATE TABLE public.platform_switches (key text PRIMARY KEY, enabled boolean);
 CREATE TABLE public.plan_limits (plan text, key text, value integer);
 INSERT INTO public.platform_switches VALUES ('plans_enforced', true);
@@ -243,6 +252,54 @@ ok(r.rows?.[0]?.paid_by === null, 'unmarked: the sender goes');
   await db.exec('RESET ROLE;');
 }
 
+// ── 264: the gig's currency (M1); the admins' private notices for current admins only (H5) ──
+const kindsAs = async (user) => (await as(user, `SELECT coalesce(data ->> 'kind', type) AS k FROM public.notifications ORDER BY 1`)).rows.map((x) => x.k);
+{
+  await db.exec('RESET ROLE;');
+  // 073's read and update policies, as live before 264.
+  await db.exec(`ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY "notifications_select_own" ON public.notifications AS PERMISSIVE FOR SELECT TO public USING ((user_id = auth.uid()));
+    CREATE POLICY "notifications_update_own" ON public.notifications AS PERMISSIVE FOR UPDATE TO public
+      USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));`);
+  const src = readFileSync(F264, 'utf8');
+  for (const name of ['bw_payout_note_money', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout']) {
+    const at = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+    if (at >= 0) await db.exec(src.slice(at, src.indexOf('\n$$;', at) + 4));
+  }
+  const pol = src.indexOf('DROP POLICY IF EXISTS "notifications_select_own"');
+  // The policy and (rev 2 #4) the UPDATE grant narrowed to the read state.
+  const polEnd = src.indexOf('-- end of 3.', pol);
+  if (pol >= 0) await db.exec(src.slice(pol, polEnd >= 0 ? polEnd : src.indexOf('\n\n', pol)));
+
+  // M1: a gig in Lisbon, in euros, for a USD band.
+  await db.exec(`INSERT INTO public.events VALUES ('${LISBON}', '${BAND}', '${MIKE}', 'Lisbon festival', 'gig', 'confirmed', '2026-12-05', 1800, 'EUR');
+    INSERT INTO public.event_members (event_id, user_id, status, fee) VALUES ('${LISBON}', '${MARTA}', 'confirmed', 150);`);
+  await tryAs(MIKE, 'SELECT public.bw_pay_member($1, $2, $3)', [LISBON, MARTA, 'wise']);
+  await db.exec('RESET ROLE;');
+  const sent = (await notes(MARTA)).find((n) => n.data?.kind === 'payout_sent' && n.data?.event_id === LISBON);
+  ok(sent?.title === 'Mike te ha enviado €150', `264 (M1): the payout notice is in the gig's currency: "${sent?.title}"`);
+  await tryAs(MARTA, 'SELECT public.bw_flag_payout($1)', [LISBON]);
+  await db.exec('RESET ROLE;');
+  const flagged = (await notes(MIKE)).find((n) => n.data?.kind === 'payout_flagged' && n.data?.event_id === LISBON);
+  ok(flagged?.title === "Marta hasn't received €150", `264 (M1): so is the admins' "not received": "${flagged?.title}"`);
+  await tryAs(MARTA, 'SELECT public.bw_confirm_payout_received($1)', [LISBON]);
+  await db.exec('RESET ROLE;');
+  const got = (await notes(MIKE)).find((n) => n.data?.kind === 'payout_received' && n.data?.event_id === LISBON);
+  ok(got?.title === 'Marta received €150', `264 (M1): and the "received": "${got?.title}"`);
+  ok((await notes(MARTA)).some((n) => n.data?.kind === 'payout_sent' && n.data?.event_id === WEDDING && n.title === 'Mike te ha enviado $200'),
+    '264 (M1): a gig in the band\'s currency reads as before');
+
+  // H5: an applicant's join request to Mike, and an ordinary notice.
+  await db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data) VALUES
+    ('${MIKE}', '${BAND}', 'system', 'Sam Lee wants to join Velvet Static', 'sam.lee@example.com',
+     '{"kind": "join_request", "email": "sam.lee@example.com", "invited_email": "sam@example.com"}'),
+    ('${MIKE}', '${BAND}', 'event_update', 'Soundcheck moved', '', '{}');`);
+  const k = await kindsAs(MIKE);
+  ok(['join_request', 'payout_flagged', 'payout_received', 'event_update'].every((x) => k.includes(x)),
+    `264 (H5): an admin reads the admins' notices (${k.join(', ')})`);
+  await db.exec('RESET ROLE;');
+}
+
 // A client's own transaction, several statements (BEGIN … COMMIT), as that user.
 const txAs = async (user, sql) => {
   try {
@@ -291,6 +348,27 @@ r = await tryAs(MIKE, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, JONAH])
 ok(!r.error, `a Free admin hands the band over${r.error ? ': ' + r.error : ''}`);
 const roles = Object.fromEntries((await db.query('SELECT user_id, role FROM public.band_members WHERE band_id = $1', [BAND])).rows.map((x) => [x.user_id, x.role]));
 ok(roles[JONAH] === 'admin' && roles[MIKE] === 'member', 'Jonah is the admin, Mike a member');
+{
+  const k = await kindsAs(MIKE);
+  await db.exec('RESET ROLE;');
+  ok(!k.some((x) => ['join_request', 'payout_flagged', 'payout_received'].includes(x)) && k.includes('event_update'),
+    `264 (H5): after the hand-over Mike reads no payout or join-request notice of the band, his others stay (${k.join(', ')})`);
+  const rows = Number((await db.query(`SELECT count(*)::int AS n FROM public.notifications WHERE user_id = $1 AND data ->> 'kind' IN ('join_request', 'payout_flagged', 'payout_received')`, [MIKE])).rows[0].n);
+  ok(rows >= 3, `264 (H5): the rows stay (${rows})`);
+  // Rev 2 #4: rewriting his own rows' kind or band doesn't make them readable again.
+  for (const [what, set] of [['the kind', `data = '{}'::jsonb`], ['the band', 'band_id = NULL'], ['the type', `type = 'event_update'`], ['the recipient', `user_id = '${MIKE}'`]]) {
+    const w = await tryAs(MIKE, `UPDATE public.notifications SET ${set}`);
+    await db.exec('RESET ROLE;');
+    const after = await kindsAs(MIKE);
+    await db.exec('RESET ROLE;');
+    ok(!!w.error && !after.some((x) => ['join_request', 'payout_flagged', 'payout_received'].includes(x)),
+      `264 rev 2 (#4): Mike can't rewrite ${what} of his notices (${w.error || 'updated'}; reads ${after.join(', ')})`);
+  }
+  const markRead = await tryAs(MIKE, `UPDATE public.notifications SET read = true, read_at = now() WHERE type = 'event_update'`);
+  await db.exec('RESET ROLE;');
+  const readNow = Number((await db.query(`SELECT count(*)::int AS n FROM public.notifications WHERE user_id = $1 AND type = 'event_update' AND read`, [MIKE])).rows[0].n);
+  ok(!markRead.error && readNow > 0, `264 rev 2 (#4): marking his notices read still works (${markRead.error || readNow})`);
+}
 ok((await adminsOf(BAND)) === 1, 'one admin at commit, never zero');
 ok((await marksLeft()) === 0, 'no hand-over mark is left after the call');
 r = await tryAs(JONAH, 'SELECT public.bw_hand_over_admin($1, $2)', [BAND, MIKE]);

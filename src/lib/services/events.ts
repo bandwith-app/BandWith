@@ -1,5 +1,6 @@
 import { supabase, getSafeUser } from '../supabase';
 import { bandCurrencyIfActive } from '@/lib/currency';
+import { feesByCurrency } from '@/lib/homeMoney';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { todayLocal, toLocalDateString } from '../dates';
@@ -780,6 +781,10 @@ export const getEventStats = async (
     totalEvents: number;
     confirmedEvents: number;
     totalRevenue: number;
+    /** This year's fees in other currencies than the band's, per currency (never in totalRevenue). */
+    otherRevenue: Record<string, number>;
+    /** The currency totalRevenue is in (the band's), or null when it could not be read. */
+    currency: string | null;
     upcomingEvents: number;
     revenueChange: number;
   } | null;
@@ -801,12 +806,16 @@ export const getEventStats = async (
 
     const { data: rows, error } = await supabase
       .from('events')
-      .select('id, status, event_date, event_type')
+      .select('id, status, event_date, event_type, currency')
       .eq('band_id', bandId)
       .gte('event_date', startOfYear)
       .lte('event_date', endOfYear);
 
     if (error) throw error;
+    // Codex rev 2 #6: sums in the band's currency; a gig in another one apart.
+    const bandCurrency = bandCurrencyIfActive(bandId)
+      ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+      ?? null;
     // Gig fees from bw_event_private (078): admins only, members count 0.
     const { data: priv } = await getEventPrivate((rows || []).map((r: any) => r.id));
     const feeOf = new Map(priv.map((p) => [p.event_id, Number(p.private.fee) || 0]));
@@ -818,19 +827,18 @@ export const getEventStats = async (
       e.event_type !== 'rehearsal'
     ) || [];
 
-    const currentMonthRevenue = confirmedGigs
-      ?.filter(e => 
-        e.event_date >= currentMonthStart && 
+    const currentMonthRevenue = feesByCurrency(confirmedGigs
+      .filter(e =>
+        e.event_date >= currentMonthStart &&
         e.event_date <= currentMonthEnd
-      )
-      .reduce((sum, e) => sum + (e.fee || 0), 0) || 0;
-    
-    const prevMonthRevenue = confirmedGigs
-      ?.filter(e => 
-        e.event_date >= prevMonthStart && 
+      ), bandCurrency).total;
+
+    const prevMonthRevenue = feesByCurrency(confirmedGigs
+      .filter(e =>
+        e.event_date >= prevMonthStart &&
         e.event_date <= prevMonthEnd
-      )
-      .reduce((sum, e) => sum + (e.fee || 0), 0) || 0;
+      ), bandCurrency).total;
+    const yearFees = feesByCurrency(confirmedGigs, bandCurrency);
     
     let revenueChange = 0;
     if (prevMonthRevenue > 0) {
@@ -845,8 +853,9 @@ export const getEventStats = async (
     const stats = {
       totalEvents: events?.length || 0,
       confirmedEvents: upcomingConfirmedGigs.length,
-      totalRevenue: confirmedGigs
-        .reduce((sum, e) => sum + (e.fee || 0), 0) || 0,
+      totalRevenue: yearFees.total,
+      otherRevenue: yearFees.other,
+      currency: bandCurrency,
       upcomingEvents: events?.filter(e => e.event_date >= today && e.status !== 'cancelled').length || 0,
       revenueChange,
     };

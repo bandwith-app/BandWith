@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
 
 describe('money notices (UX audit B-12, B-17, W-11)', () => {
   it('"Your fee changed" opens its gig, with "Open gig"', () => {
@@ -166,5 +166,41 @@ describe("the musician's note on a can't-make-it notice (Codex audit 12-17, 05 #
   it('the inbox shows it', async () => {
     const src = (await import('@/app/components/notifications/NotificationDetailModal.tsx?raw')).default;
     expect(src).toMatch(/withDeclineNote\(n\.body, n\.data\)/);
+  });
+});
+
+describe('"Sam wants to join" (256 join_request) after a hand-over (Codex rev 2 #5)', () => {
+  // 256: type system, data.kind join_request, the applicant's email in the body.
+  const card = { type: 'system', band_id: 'b-1', data: { kind: 'join_request', request_id: 'r-1', email: 'sam.relay@example.com' } };
+  it('is admin-only', () => {
+    expect(isAdminOnlyNotice(card.type, card.data)).toBe(true);
+  });
+  it("the requester's own \"You're in\" is not", () => {
+    expect(isAdminOnlyNotice('system', { kind: 'join_request_approved', band_id: 'b-1' })).toBe(false);
+  });
+  it('an admin of the band reads it, a former admin no longer does; other notices stay', () => {
+    const adminOf = (ids: string[]) => (bandId?: string) => !!bandId && ids.includes(bandId);
+    expect(shownToReader(card, adminOf(['b-1']))).toBe(true);
+    expect(shownToReader(card, adminOf([]))).toBe(false);
+    expect(shownToReader({ type: 'event_update', band_id: 'b-1', data: { event_id: 'ev-1' } }, adminOf([]))).toBe(true);
+    expect(shownToReader({ type: 'payment_due', band_id: 'b-1', data: { kind: 'payout_flagged', event_id: 'ev-1' } }, adminOf([]))).toBe(false);
+  });
+});
+
+describe('the role for admin-only notices is the one in their own band (Codex r3 #4)', () => {
+  // Admin of A and B; hands A over, then leaves A: A is gone from the list, B is active (admin).
+  const card = { type: 'system', band_id: 'band-a', data: { kind: 'join_request', request_id: 'r-1', email: 'sam.relay@example.com' } };
+  it("a band no longer in the list is not admin, whatever the active band's role", () => {
+    const strict = strictAdminOf([{ id: 'band-b', user_role: 'admin' }], true);
+    expect(strict('band-a')).toBe(false);
+    expect(shownToReader(card, strict)).toBe(false);
+    expect(strict('band-b')).toBe(true);
+  });
+  it('bands not loaded yet: the notice waits, hidden', () => {
+    expect(shownToReader(card, strictAdminOf(null, true))).toBe(false);
+  });
+  it('a notice naming no band keeps the active role', () => {
+    expect(strictAdminOf([], true)(undefined)).toBe(true);
+    expect(strictAdminOf([], false)(undefined)).toBe(false);
   });
 });

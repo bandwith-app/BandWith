@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandMoneyStats, memberPayStats, type MoneyEvent } from '@/lib/homeMoney';
+import { bandMoneyStats, dashboardRevenueFallback, memberPayStats, type MoneyEvent } from '@/lib/homeMoney';
 
 // UX audit 12-15: A-1 (admin REVENUE mixed the admin's personal gigs into the
 // band's money) and A-7 / D-2 (member "TOTAL EARNED" was all-time, every band,
@@ -75,5 +75,61 @@ describe('memberPayStats (member tiles)', () => {
     const s = memberPayStats(events, {}, { bandId: null, userId: ME, today: TODAY });
     expect(s.played).toBe(400);
     expect(s.comingUp).toBe(250);
+  });
+});
+
+// Codex delta 12-17 (M1): a USD band with a gig in euros. $1,000 + €1,000 is
+// never "$2,000": the euros stay apart, per currency.
+describe('a band gig in another currency', () => {
+  const mixed: MoneyEvent[] = [
+    { id: 'hoboken', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-10-03', fee: 1000, currency: 'USD' },
+    { id: 'lisbon', band_id: BAND, status: 'completed', event_type: 'gig', event_date: '2026-11-07', fee: 1000, currency: 'EUR' },
+    { id: 'london', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-12-31', fee: 500, currency: 'gbp' },
+    { id: 'no-currency', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-09-01', fee: 200 },
+    // A personal gig: its currency column can be the old EUR default, so it counts as before.
+    { id: 'solo', band_id: null, created_by: ME, status: 'confirmed', event_type: 'gig', event_date: '2026-08-01', fee: 300, currency: 'EUR' },
+  ];
+
+  it('REVENUE adds only the band’s currency; the others are kept per currency', () => {
+    const s = bandMoneyStats(mixed, { bandId: BAND, userId: ME, today: TODAY, currency: 'USD' });
+    expect(s.revenue).toBe(1200);
+    expect(s.otherRevenue).toEqual({ EUR: 1000, GBP: 500 });
+    expect(s.confirmedGigs).toBe(1);
+    expect(s.personalRevenue).toBe(300);
+  });
+
+  it('the member’s own pay: the same split', () => {
+    const lineups = {
+      hoboken: [{ userId: ME, status: 'confirmed', fee: 250 }],
+      lisbon: [{ userId: ME, status: 'confirmed', fee: 200 }],
+      london: [{ userId: ME, status: 'confirmed', fee: 150 }],
+    };
+    const s = memberPayStats(mixed, lineups, { bandId: BAND, userId: ME, today: TODAY, currency: 'USD' });
+    expect(s.played).toBe(250);
+    expect(s.comingUp).toBe(0);
+    expect(s.otherPay).toEqual({ EUR: 200, GBP: 150 });
+    // Codex rev 2 #9: the London gig ahead is still one of the member's confirmed gigs.
+    expect(s.comingUpCount).toBe(1);
+  });
+
+  it('with no band currency known, everything counts as before', () => {
+    const s = bandMoneyStats(mixed, { bandId: BAND, userId: ME, today: TODAY });
+    expect(s.revenue).toBe(2700);
+    expect(s.otherRevenue).toEqual({});
+  });
+});
+
+describe("Home's fallback to the dashboard's sums (Codex r3 #6)", () => {
+  it('a cache from before (no currency: $1,000 + €1,000 read as $2,000) shows nothing', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 2000 }, 'USD')).toEqual({ totalRevenue: 0, otherRevenue: {} });
+  });
+  it('sums made in another currency (the band changed it) are not relabeled', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1000, otherRevenue: { USD: 500 }, currency: 'EUR' }, 'USD')).toEqual({ totalRevenue: 0, otherRevenue: {} });
+  });
+  it('sums made without knowing the currency show nothing', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1500, currency: null }, 'USD').totalRevenue).toBe(0);
+  });
+  it("sums in the band's currency of now are shown, the others apart", () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1500, otherRevenue: { EUR: 1000 }, currency: 'usd' }, 'USD')).toEqual({ totalRevenue: 1500, otherRevenue: { EUR: 1000 } });
   });
 });

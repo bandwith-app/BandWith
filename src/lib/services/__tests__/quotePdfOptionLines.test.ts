@@ -81,6 +81,39 @@ const quote: Partial<Quote> = {
 const us: BandPricingSettings = { ...DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' };
 const onPage = (p: number) => drawn.filter((d) => d.page === p).map((d) => d.text);
 
+// Run-4 #5: every rate printed is the one the quote keeps (deposit 2 decimals, tax 3).
+describe('the quote PDF, rates', () => {
+  it('the comparison page prints the rates as kept, like each option page', async () => {
+    const fine = { ...quote, vatExempt: false, vatRate: 8.3125, depositPercentage: 33.333,
+      quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, vatRate: 8.3125, depositPercentage: 33.333 })) };
+    await generateQuotePdf(fine, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    expect(all).not.toMatch(/33\.333|8\.3125/);
+    expect(all).toMatch(/33\.33%/);
+    expect(all).toMatch(/8\.313%/);
+  });
+});
+
+// Codex r7 #8: the comparison page's payment terms follow the quote's real deposit (none when it asks none).
+describe('the quote PDF, payment terms', () => {
+  it('a 33.33% deposit: the terms say 33.33%, not the built-in 30%', async () => {
+    await generateQuotePdf({ ...quote, depositPercentage: 33.333 }, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    // Codex r8 #9: the built-in deadline kept (the balance on the event date), never "before the event".
+    expect(all).toMatch(/33\.33% deposit upon booking; 66\.67% balance due on event date\./);
+    expect(all).not.toMatch(/balance due before event/);
+    expect(all).not.toMatch(/30% deposit upon booking/);
+  });
+  it('no deposit: no deposit row, and the terms say so', async () => {
+    await generateQuotePdf({ ...quote, depositRequired: false, depositPercentage: 30,
+      quoteOptions: quote.quoteOptions!.map((o) => ({ ...o, depositPercentage: 0, depositAmount: 0 })) }, 'Hudson Brass Co.', us, 'en');
+    const all = drawn.map((d) => d.text).join(' | ');
+    expect(all).toMatch(/No deposit; full payment due on the event date\./);
+    expect(all).not.toMatch(/Advance Deposit/);
+    expect(all).not.toMatch(/30% deposit upon booking/);
+  });
+});
+
 describe('the quote PDF, an option page', () => {
   it('the band line is the option fee less the extras, so the lines add up to the subtotal', async () => {
     await generateQuotePdf(quote, 'Hudson Brass Co.', us, 'en');
