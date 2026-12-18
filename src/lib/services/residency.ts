@@ -223,8 +223,12 @@ export async function extendResidency(
   seriesId: string,
   until: { endDate?: string | null; count?: number | null },
   requestId?: string,
+  /** The first night the sheet showed (263 rev 8): another one on the server is refused (`residency_plan_changed`). */
+  first?: string,
 ): Promise<Result<{ event_ids: string[]; nights: number; last: string }>> {
-  const { data, error } = await rpcOnce('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId);
+  const { data, error } = first
+    ? await rpcOnce('bw_extend_gig_series_from', { p_series_id: seriesId, p_first: first, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId)
+    : await rpcOnce('bw_extend_gig_series', { p_series_id: seriesId, p_until: until.endDate ?? null, p_count: until.count ?? null }, requestId);
   if (error) return fail(error);
   return { data: data as { event_ids: string[]; nights: number; last: string }, error: null };
 }
@@ -254,7 +258,7 @@ export interface LoadedResidency {
   nights: ResidencyNightRow[];
   /** The band's time zone (null: New York), for the band's today. */
   time_zone: string | null;
-  /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults_key), sent with edit all. */
+  /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults), sent with edit all. */
   defaults_key?: string | null;
 }
 
@@ -331,14 +335,23 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     paid: moneyOf.get(r.id)?.paid ?? null,
   }));
   const timeZone = ((band as any)?.data?.time_zone as string | null | undefined) ?? null;
-  // Codex round 6 (#701): edit all carries the defaults it was opened with.
+  let members = (m.data || []) as GigSeriesMember[];
+  let fees = f.data?.[0] ?? null;
   let defaultsKey: string | null = null;
   if (opts.admin) {
-    const k = await supabase.rpc('bw_gig_series_defaults_key', { p_series_id: seriesId });
-    if (k.error) return fail(k.error);
-    defaultsKey = (k.data as string | null) ?? null;
+    // Codex round 6, 7 (#701): edit all carries the defaults it was opened
+    // with; its times, fees and lineup come with their key from one snapshot.
+    const d = await supabase.rpc('bw_gig_series_defaults', { p_series_id: seriesId });
+    if (d.error) return fail(d.error);
+    const snap = (d.data || {}) as { key?: string; start_time?: string | null; end_time?: string | null; night_fee?: number | null; members?: { user_id: string; role: string | null; fee: number | null }[] };
+    const people = snap.members ?? [];
+    defaultsKey = snap.key ?? null;
+    series.start_time = snap.start_time ?? null;
+    series.end_time = snap.end_time ?? null;
+    members = people.map((p) => ({ series_id: seriesId, user_id: p.user_id, role: p.role ?? null })) as GigSeriesMember[];
+    fees = { series_id: seriesId, night_fee: snap.night_fee == null ? null : Number(snap.night_fee), fees: people.map((p) => ({ user_id: p.user_id, fee: p.fee == null ? null : Number(p.fee) })) } as GigSeriesFees;
   }
-  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
+  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */

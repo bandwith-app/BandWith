@@ -66,11 +66,15 @@
 --   · amounts are compared and saved to the cent.
 -- Round 6: a lineup that isn't a list is refused (rev 5 read it as empty).
 -- Round 7:
---   · the editor carries the defaults' key from load (bw_gig_series_defaults_key);
+--   · the editor carries the defaults' key from load (bw_gig_series_defaults, rev 8: one snapshot);
 --   · nights sharing a date are named with their time, and their venue when the
 --     time is shared too, in "off the lineup", end early's sheet and notice; the
 --     venue and title are part of end early's plan;
 --   · every numeric form of a fee is rounded to the cent.
+-- Round 8:
+--   · the editor's defaults and their key come from one snapshot (bw_gig_series_defaults);
+--   · same date, time and venue: the title names the night too;
+--   · an extension confirms the first night it showed (bw_extend_gig_series_from).
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -140,9 +144,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
    ORDER BY e.event_date;
 $f$;
 
--- 263 (rev 7): nights as notices and sheets name them: 'YYYY-MM-DD', plus its
--- time when another night of p_context shares the date, plus its venue (or
--- title) when one also shares the time.
+-- 263 (rev 7, 8): nights as notices and sheets name them: 'YYYY-MM-DD', plus
+-- its time when another night of p_context shares the date, plus its venue (or
+-- title) when one also shares the time, plus its title when one shares the
+-- venue too.
 CREATE OR REPLACE FUNCTION public.bw_series_labels(p_ids uuid[], p_context uuid[])
 RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT coalesce(array_agg(e.event_date::text || coalesce(' ' || nullif(concat_ws(' · ',
@@ -150,7 +155,11 @@ RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' 
                 THEN left(e.start_time::text, 5) END,
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                AND o.start_time IS NOT DISTINCT FROM e.start_time)
-                THEN coalesce(nullif(btrim(e.venue_name), ''), e.title) END), ''), '')
+                THEN coalesce(nullif(btrim(e.venue_name), ''), e.title) END,
+           CASE WHEN nullif(btrim(e.venue_name), '') IS NOT NULL
+                 AND EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
+                               AND o.start_time IS NOT DISTINCT FROM e.start_time AND btrim(o.venue_name) = btrim(e.venue_name))
+                THEN e.title END), ''), '')
          ORDER BY e.event_date, e.start_time), '{}')
     FROM events e WHERE e.id = ANY (p_ids);
 $f$;
@@ -177,16 +186,23 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS
     FROM gig_series s WHERE s.id = p_series;
 $f$;
 
-CREATE OR REPLACE FUNCTION public.bw_gig_series_defaults_key(p_series_id uuid)
-RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+-- rev 8: the defaults the editor shows and their key, read in one statement
+-- (one snapshot): a save made between two reads can't pair old fees with a new key.
+CREATE OR REPLACE FUNCTION public.bw_gig_series_defaults(p_series_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
+  v jsonb;
   v_band uuid;
 BEGIN
-  SELECT band_id INTO v_band FROM gig_series WHERE id = p_series_id;
+  SELECT s.band_id, jsonb_build_object('key', md5(coalesce(public.bw_series_defaults_text(s.id), '')),
+           'start_time', s.start_time, 'end_time', s.end_time, 'night_fee', s.night_fee,
+           'members', coalesce((SELECT jsonb_agg(jsonb_build_object('user_id', gm.user_id, 'role', gm.role, 'fee', gm.fee) ORDER BY gm.user_id)
+                                  FROM gig_series_members gm WHERE gm.series_id = s.id), '[]'::jsonb))
+    INTO v_band, v FROM gig_series s WHERE s.id = p_series_id;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(v_band, auth.uid()) THEN
     RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
   END IF;
-  RETURN md5(coalesce(public.bw_series_defaults_text(p_series_id), ''));
+  RETURN v;
 END;
 $f$;
 
@@ -372,8 +388,8 @@ BEGIN
   -- part of the plan, so a save made meanwhile by another admin is never
   -- overwritten by a stale form.
   v_defaults := public.bw_series_defaults_text(s.id);
-  -- 263 (rev 7): the defaults the editor was opened with (its key from
-  -- bw_gig_series_defaults_key at load): another admin's save since then
+  -- 263 (rev 7, 8): the defaults the editor was opened with (its key from
+  -- bw_gig_series_defaults at load): another admin's save since then
   -- refuses both the count and the change.
   IF c ? 'defaults_key' AND (c ->> 'defaults_key') IS DISTINCT FROM md5(coalesce(v_defaults, '')) THEN
     RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
@@ -786,6 +802,15 @@ END;
 $f$;
 
 -- ── H3: extend reads only the band's nights (260's body, one line) ─────────
+-- 263 (rev 8): where an extension starts: after the series' last night
+-- (cancelled ones included, the band's own only), never before the band's today.
+CREATE OR REPLACE FUNCTION public.bw_series_extend_start(p_series uuid)
+RETURNS date LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT greatest(greatest(s.end_date, (SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id), s.start_date) + 1,
+                  public.bw_series_band_today(s.band_id))
+    FROM gig_series s WHERE s.id = p_series;
+$f$;
+
 CREATE OR REPLACE FUNCTION public.bw_extend_gig_series(p_series_id uuid, p_until date, p_count int, p_request_id uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
@@ -810,8 +835,8 @@ BEGIN
   -- After the series' last night, cancelled ones included (no second row on a date).
   -- 263 (H3): the band's own nights only.
   -- 263 (rev 5): from the band's today (as the page's preview), not the database's date.
-  v_from := greatest(greatest(s.end_date, (SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id), s.start_date) + 1,
-                     public.bw_series_band_today(s.band_id));
+  -- rev 8: one rule for the extension and its check (bw_extend_gig_series_from).
+  v_from := public.bw_series_extend_start(s.id);
   v_dates := public.bw_gig_series_dates(s.weekdays, v_from, p_until, p_count);
   v_ids := public.bw_series_add_nights(s.id, v_dates);
   UPDATE gig_series SET end_date = v_dates[cardinality(v_dates)], status = 'active', ended_at = NULL, updated_at = now() WHERE id = s.id;
@@ -821,6 +846,26 @@ BEGIN
     INSERT INTO gig_series_requests (request_id, user_id, result) VALUES (p_request_id, auth.uid(), v_done);
   END IF;
   RETURN v_done;
+END;
+$f$;
+
+-- 263 (rev 8): the extension the sheet showed, or nothing: its first night
+-- (p_first) must be the server's (the band's today may have moved on since the
+-- preview). A request already done returns what it added, as 260's retry does.
+CREATE OR REPLACE FUNCTION public.bw_extend_gig_series_from(p_series_id uuid, p_first date, p_until date, p_count int, p_request_id uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  s gig_series%ROWTYPE;
+BEGIN
+  SELECT * INTO s FROM gig_series WHERE id = p_series_id FOR UPDATE;
+  IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
+    RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
+  END IF;
+  IF public.bw_gig_series_request_done(p_request_id) IS NULL
+     AND p_first IS DISTINCT FROM (public.bw_gig_series_dates(s.weekdays, public.bw_series_extend_start(s.id), p_until, p_count))[1] THEN
+    RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
+  END IF;
+  RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);
 END;
 $f$;
 
@@ -881,16 +926,17 @@ ALTER TABLE public.events ALTER COLUMN currency DROP DEFAULT;
 REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_member_settled(uuid, uuid),
   public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date), public.bw_series_end_plan_key(uuid, uuid, date), public.bw_series_end_kept(uuid, uuid, date),
   public.bw_series_labels(uuid[], uuid[]), public.bw_series_cents(text), public.bw_series_defaults_text(uuid),
+  public.bw_series_extend_start(uuid),
   public.bw_series_text_263(text, text, jsonb),
   public.bw_series_answer(uuid, uuid[], uuid[], date), public.bw_trg_event_series_band(),
   public.bw_trg_event_band_currency()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
   public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text),
-  public.bw_gig_series_defaults_key(uuid) FROM PUBLIC, anon;
+  public.bw_gig_series_defaults(uuid), public.bw_extend_gig_series_from(uuid, date, date, integer, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
   public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text),
-  public.bw_gig_series_defaults_key(uuid) TO authenticated;
+  public.bw_gig_series_defaults(uuid), public.bw_extend_gig_series_from(uuid, date, date, integer, uuid) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

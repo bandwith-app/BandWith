@@ -84,7 +84,7 @@ describe('demo residencies (as 250)', () => {
   it('a stale editor is refused; a kept night shares date and time: its venue names it', () => {
     const { db, ctx } = ctxFor('admin');
     const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
-    const key = demoResidencyRpc('bw_gig_series_defaults_key', { p_series_id: sid }, ctx).data as string;
+    const key = (demoResidencyRpc('bw_gig_series_defaults', { p_series_id: sid }, ctx).data as { key: string }).key;
     expect(typeof key).toBe('string');
     demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 1500 }, p_apply: true, p_today: '2026-12-15' }, ctx);
     const stale = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 900, defaults_key: key }, p_apply: false, p_today: '2026-12-15' }, ctx);
@@ -99,6 +99,49 @@ describe('demo residencies (as 250)', () => {
     a.venue_name = 'Village Vanguard';
     const again = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { plan_key: string };
     expect(again.plan_key).not.toBe(pre.plan_key);
+  });
+
+  // Codex round 7 (#701), as 263 rev 8.
+  it('same date, time and venue: the title names the kept night', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const [a, b] = [db.events.find((e) => e.id === ids[27])!, db.events.find((e) => e.id === ids[28])!];
+    a.title = 'Main Stage';
+    Object.assign(b, { event_date: a.event_date, title: 'Side Stage', payment_status: 'paid' });
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { kept_dates: string[] };
+    expect(pre.kept_dates).toEqual([`${a.event_date} 21:00 · Blue Note · Side Stage`]);
+  });
+
+  it('an extension confirms the first night it showed', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string };
+    const n = db.events.length;
+    const stale = demoResidencyRpc('bw_extend_gig_series_from', { p_series_id: sid, p_first: '2027-03-26', p_until: null, p_count: 1 }, ctx);
+    expect(stale.error?.message).toBe('residency_plan_changed');
+    expect(db.events).toHaveLength(n);
+    const ok = demoResidencyRpc('bw_extend_gig_series_from', { p_series_id: sid, p_first: '2027-04-02', p_until: null, p_count: 1 }, ctx).data as { last: string };
+    expect(ok.last).toBe('2027-04-02');
+  });
+
+  it('edit all leaves played and paid nights as they are (as 263)', () => {
+    const { db, ctx } = ctxFor('admin');
+    const daily = { ...SERIES, weekdays: [0, 1, 2, 3, 4, 5, 6], start_date: '2027-01-04', end_date: '2027-01-06' };
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: daily, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const [played, venuePaid, leoPaid] = ids.map((id) => db.events.find((e) => e.id === id)!);
+    played.status = 'completed';
+    venuePaid.payment_status = 'paid';
+    db.event_members.find((m) => m.event_id === leoPaid.id && m.user_id === 'leo')!.paid_at = '2026-12-01T00:00:00Z';
+    const changes = { night_fee: 850, lineup: LINEUP.filter((l) => l.user_id !== 'leo') };
+    const pre = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: false, p_today: '2026-12-15' }, ctx).data as { nights: number; changed: number; kept: number };
+    // Each upcoming night changes in part (fee or lineup) and keeps the paid part.
+    expect(pre).toMatchObject({ nights: 2, changed: 2, kept: 2 });
+    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: changes, p_apply: true, p_today: '2026-12-15' }, ctx);
+    expect(played.fee).toBe(1200);
+    expect(db.event_members.some((m) => m.event_id === played.id && m.user_id === 'leo')).toBe(true);
+    expect(venuePaid.fee).toBe(1200);
+    expect(db.event_members.some((m) => m.event_id === venuePaid.id && m.user_id === 'leo')).toBe(false);
+    expect(leoPaid.fee).toBe(850);
+    expect(db.event_members.some((m) => m.event_id === leoPaid.id && m.user_id === 'leo')).toBe(true);
   });
 
   it('fees: a member sees only their own, no night fee', () => {

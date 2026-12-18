@@ -31,7 +31,15 @@ vi.mock('@/lib/supabase', () => {
       },
       rpc: (name: string, args: unknown) => {
         state.rpcs.push([name, args]);
-        return Promise.resolve(name === 'bw_gig_series_defaults_key' ? { data: 'd-key', error: null } : { data: [], error: null });
+        if (name === 'bw_gig_series_defaults') {
+          return Promise.resolve({
+            data: { key: 'd-key', start_time: '22:00:00', end_time: '23:30:00', night_fee: 900, members: [{ user_id: 'u1', role: 'Keys', fee: 500 }] },
+            error: null,
+          });
+        }
+        // The fees read separately are older than the snapshot.
+        if (name === 'bw_gig_series_fees') return Promise.resolve({ data: [{ series_id: 's1', night_fee: 800, fees: [{ user_id: 'u1', fee: 250 }] }], error: null });
+        return Promise.resolve({ data: [], error: null });
       },
     },
   };
@@ -74,16 +82,20 @@ describe("loadResidency: the band's zone", () => {
   });
 });
 
-// Codex round 6 (#701): the editor carries the defaults it was opened with.
+// Codex round 6, 7 (#701): the editor carries the defaults it was opened
+// with, and its times, fees and lineup come with that key from one snapshot.
 describe("loadResidency: the defaults' key", () => {
-  it('admins get the key of the defaults they load; members ask nothing', async () => {
+  it('admins get the defaults and their key from one snapshot; members ask nothing', async () => {
     state.rpcs.length = 0;
     const a = await loadResidency('s1', { admin: true });
     expect(a.data?.defaults_key).toBe('d-key');
-    expect(state.rpcs).toContainEqual(['bw_gig_series_defaults_key', { p_series_id: 's1' }]);
+    expect(state.rpcs).toContainEqual(['bw_gig_series_defaults', { p_series_id: 's1' }]);
+    expect(a.data?.fees).toEqual({ series_id: 's1', night_fee: 900, fees: [{ user_id: 'u1', fee: 500 }] });
+    expect(a.data?.members).toEqual([{ series_id: 's1', user_id: 'u1', role: 'Keys' }]);
+    expect(a.data?.series.start_time).toBe('22:00:00');
     state.rpcs.length = 0;
     const m = await loadResidency('s1', { admin: false, userId: 'u1' });
     expect(m.data?.defaults_key ?? null).toBeNull();
-    expect(state.rpcs.map(([n]) => n)).not.toContain('bw_gig_series_defaults_key');
+    expect(state.rpcs.map(([n]) => n)).not.toContain('bw_gig_series_defaults');
   });
 });

@@ -310,7 +310,21 @@ describe('ResidencyScreen', () => {
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
     expect(screen.getByTestId('residency-extend-summary').textContent).toBe('2 nights · every Fri & Sat · Jan 8 – Jan 9 · Blue Note');
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
-    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }, expect.any(String)));
+    // Round 7: with the first night it showed (Jan 8), so the server adds those or nothing.
+    await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }, expect.any(String), '2027-01-08'));
+  });
+
+  // Round 7: the band's day moved on after the preview: nothing is added, the
+  // sheet says so and the page reloads to count again.
+  it('extending asks again when the first night changed meanwhile', async () => {
+    svc.extendResidency.mockResolvedValue({ data: null, error: { message: 'residency_plan_changed' } });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
+    const loads = svc.loadResidency.mock.calls.length;
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
+    await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
   });
 
   // 260 (audit 12-17, 01 #4): "extend by 2" sent twice must not add 4.

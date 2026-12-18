@@ -41,6 +41,10 @@
 //   R23 "off the lineup" with two bookings on one date names each with its time.
 //   R24 end early: same date and time, the venue tells them apart (label and plan).
 //   R25 any numeric form of a fee is rounded to the cent ("+200.001" is $200).
+// Round 8:
+//   R26 the editor's defaults and their key come from one snapshot.
+//   R27 same date, time and venue: the title tells them apart.
+//   R28 an extension confirms the first night it showed; another one is refused.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -571,9 +575,9 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
 {
   const W = await create(everyDay('R22 residency', { start_date: day(1), end_date: day(2) }));
   for (const ev of W.event_ids) { await pay(ev, LEO); await pay(ev, MARTA); }
-  const k = await as(ADA, `SELECT bw_gig_series_defaults_key($1) AS r`, [W.series_id]);
+  const k = await as(ADA, `SELECT bw_gig_series_defaults($1) ->> 'key' AS r`, [W.series_id]);
   ok(!k.error && typeof k.rows[0]?.r === 'string', `R22: the editor gets the defaults' key at load (${k.error ?? k.rows[0]?.r})`);
-  ok(!!(await as(MARTA, `SELECT bw_gig_series_defaults_key($1) AS r`, [W.series_id])).error, 'R22: …admins only');
+  ok(!!(await as(MARTA, `SELECT bw_gig_series_defaults($1) AS r`, [W.series_id])).error, 'R22: …admins only');
   // Admin B saves Marta's new fee before A even counts.
   const marta500 = { lineup: lineup.map((l) => (l.user_id === MARTA ? { ...l, fee: 500 } : l)) };
   await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [W.series_id, marta500, TODAY]);
@@ -622,6 +626,47 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   }
   const notes = await count(`SELECT count(*) n FROM notifications WHERE user_id = $1 AND type = 'fee_changed'`, [LEO]);
   ok(notes === 0, `R25: …and no "Your fee changed" (${notes})`);
+}
+
+// ── R26: the editor's defaults and their key, one snapshot ──────────────────
+{
+  const V = await create(everyDay('R26 residency', { start_date: day(1), end_date: day(2) }));
+  const d0 = (await as(ADA, `SELECT bw_gig_series_defaults($1) AS r`, [V.series_id])).rows[0]?.r;
+  const marta = (d) => Number(d?.members?.find((m) => m.user_id === MARTA)?.fee);
+  ok(marta(d0) === 250 && Number(d0?.night_fee) === 1000 && String(d0?.start_time).startsWith('21:00'),
+    `R26: the defaults the editor shows (${JSON.stringify(d0)})`);
+  // Admin B saves Marta's new fee: the snapshot shows it, with a key that saves.
+  await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [V.series_id, { lineup: lineup.map((l) => (l.user_id === MARTA ? { ...l, fee: 500 } : l)) }, TODAY]);
+  const d1 = (await as(ADA, `SELECT bw_gig_series_defaults($1) AS r`, [V.series_id])).rows[0]?.r;
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [V.series_id, { night_fee: 900, defaults_key: d1?.key }, TODAY]);
+  ok(marta(d1) === 500 && d1?.key !== d0?.key && !r.error, `R26: a new snapshot, its key accepted (${marta(d1)}, ${r.error ?? 'ok'})`);
+}
+
+// ── R27: same date, time and venue: the title tells them apart ──────────────
+{
+  const T = await create(everyDay('R27 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = T.event_ids;
+  await db.query(`UPDATE events SET title = 'Main Stage' WHERE id = $1`, [a]);
+  await db.query(`UPDATE events SET event_date = $2, date = $2, title = 'Side Stage', payment_status = 'paid' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [T.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} 21:00 · Blue Note · Side Stage`]),
+    `R27: the kept night is named with its venue and title (${JSON.stringify(pv?.kept_dates)})`);
+}
+
+// ── R28: an extension confirms the first night it showed ────────────────────
+{
+  const X = await create(everyDay('R28 residency', { start_date: day(1), end_date: day(2) }));
+  const before = await count(`SELECT count(*) n FROM events WHERE series_id = $1`, [X.series_id]);
+  const stale = await as(ADA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1) AS r`, [X.series_id, day(2)]);
+  const after = await count(`SELECT count(*) n FROM events WHERE series_id = $1`, [X.series_id]);
+  ok(/residency_plan_changed/.test(stale.error ?? '') && after === before, `R28: a first night that isn't the server's is refused, nothing added (${stale.error ?? 'added'}, ${after - before})`);
+  const REQ = '00000000-0000-4000-8000-0000000002a8';
+  const good = await as(ADA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1, $3) AS r`, [X.series_id, day(3), REQ]);
+  ok(!good.error && good.rows[0]?.r?.last === day(3), `R28: the first night shown is added (${good.error ?? JSON.stringify(good.rows[0]?.r)})`);
+  // A retry of that request (its answer lost) returns what it added, though the first night moved on.
+  const again = await as(ADA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1, $3) AS r`, [X.series_id, day(3), REQ]);
+  ok(!again.error && again.rows[0]?.r?.last === day(3), `R28: …a retry returns it, adds nothing (${again.error ?? JSON.stringify(again.rows[0]?.r)})`);
+  ok(!!(await as(MARTA, `SELECT bw_extend_gig_series_from($1, $2, NULL, 1) AS r`, [X.series_id, day(4)])).error, 'R28: …admins only');
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────
