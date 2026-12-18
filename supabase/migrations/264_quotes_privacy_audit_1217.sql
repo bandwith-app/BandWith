@@ -86,6 +86,9 @@
 --         and balance its sheet read.
 --
 --   Codex r8 (12-18):
+--   · #4  bw_event_confirm_as_gig records its quotes as it left them, and
+--         bw_event_unconfirm_gig's Undo does nothing when any of them was
+--         answered or changed since (a later phone acceptance stands).
 --   · #1 #2 #3 #7 bw_quote_balance_publish_checked(uuid, jsonb, jsonb, jsonb):
 --         the balance worked out again under the locks from the agreed total,
 --         the deposit as the gig has it and the other payments typed; sent
@@ -795,6 +798,7 @@ DECLARE
   v_quote uuid;
   v_res jsonb;
   v_before jsonb := '[]'::jsonb;
+  v_after jsonb := '[]'::jsonb;
   v_at timestamptz;
 BEGIN
   IF auth.uid() IS NULL OR p_event_id IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
@@ -865,8 +869,16 @@ BEGIN
   -- Codex r7 #7: the date as this confirm left it (its updated_at): the
   -- toast's Undo undoes this confirm only, never a newer one.
   SELECT e.updated_at INTO v_at FROM public.events e WHERE e.id = p_event_id;
+  -- Codex r8 #4: and the date's quotes as it left them: a later answer (a
+  -- yes taken by phone on another screen) leaves the date confirmed, so its
+  -- updated_at alone can't tell; Undo compares these too.
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'status', q.status, 'responded_at', q.responded_at,
+                                               'response_type', q.response_type, 'accepted_at', q.accepted_at) ORDER BY q.id), '[]'::jsonb)
+    INTO v_after
+    FROM public.quotes q
+   WHERE q.band_id = v_band AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref);
   RETURN jsonb_build_object('event_id', p_event_id, 'confirmed', true, 'event_type', v_type, 'quote_id', v_quote, 'changed', true,
-                            'undo', jsonb_build_object('event_status', v_status, 'at', v_at, 'quotes', v_before));
+                            'undo', jsonb_build_object('event_status', v_status, 'at', v_at, 'quotes', v_before, 'after', v_after));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_event_confirm_as_gig(uuid) FROM PUBLIC, anon;
@@ -907,6 +919,20 @@ BEGIN
   IF v_status <> 'confirmed'
      OR (jsonb_typeof(p_undo) = 'object' AND v_at IS DISTINCT FROM nullif(p_undo ->> 'at', '')::timestamptz) THEN
     RETURN jsonb_build_object('event_id', p_event_id, 'undone', false);
+  END IF;
+  -- Codex r8 #4: any of the date's quotes answered or changed since this
+  -- confirm (a yes taken by phone, another admin's edit): nothing is undone.
+  IF jsonb_typeof(p_undo) = 'object' AND jsonb_typeof(p_undo -> 'after') = 'array' AND EXISTS (
+       SELECT 1
+         FROM jsonb_to_recordset(p_undo -> 'after')
+              AS a(id uuid, status text, responded_at timestamptz, response_type text, accepted_at timestamptz)
+         LEFT JOIN public.quotes q ON q.id = a.id AND q.band_id = v_band
+        WHERE q.id IS NULL
+           OR q.status IS DISTINCT FROM a.status
+           OR q.responded_at IS DISTINCT FROM a.responded_at
+           OR q.response_type IS DISTINCT FROM a.response_type
+           OR q.accepted_at IS DISTINCT FROM a.accepted_at) THEN
+    RETURN jsonb_build_object('event_id', p_event_id, 'undone', false, 'changed', true);
   END IF;
   IF jsonb_typeof(p_undo) = 'object' THEN
     UPDATE public.events e

@@ -3742,6 +3742,8 @@ export default function AuthenticatedApp() {
       // their page keeps its acceptance; one the band marked accepted goes
       // back to Viewed / Sent / Draft.
       if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }, undo))) {
+        // Codex r8 #4: the toast's Undo was refused (the date or its quotes changed since that confirm).
+        if (undo) setSaveToast({ message: t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), type: 'error' });
         if (refetchEvents) await refetchEvents();
         return;
       }

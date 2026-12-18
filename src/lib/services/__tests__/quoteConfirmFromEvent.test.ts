@@ -110,5 +110,12 @@ describe('Undo of this confirm only (r7 #6 #7)', () => {
     expect(appSource).toMatch(/onClick: \(\) => handleRevertQuote\(ev, undo\)/);
     expect(appSource).toMatch(/unconfirmQuoteEvent\(\{ eventId: ev\.eventId \}, undo\)/);
   });
+
+  // Codex r8 #4: refused (answered or changed since the confirm): the toast says so instead of a silent nothing.
+  it('a refused Undo says the quote changed meanwhile', () => {
+    const at = appSource.indexOf('const handleRevertQuote');
+    const body = appSource.slice(at, appSource.indexOf('setSelectedEvent(', at));
+    expect(body).toMatch(/if \(undo\) setSaveToast\(\{ message: t\('This quote changed meanwhile \(another client, or another admin\)\. Close this and open the quote again\.'\), type: 'error' \}\)/);
+  });
 });
 

@@ -807,6 +807,19 @@ async function sentQuote({ choosable = true } = {}) {
       `9 r7 (#7): an older confirm's Undo leaves a newer confirm alone (${late.e || `${JSON.stringify(late.r?.rows[0]?.v)}, ${e.status}`})`);
   }
   {
+    // Codex r8 #4: confirmed by A; B then takes the client's yes by phone on the quote (the date stays confirmed,
+    // its updated_at unchanged). A's Undo does nothing: the phone acceptance stands.
+    const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
+    const u = await confirmUndo(E);
+    await db.exec(`UPDATE quotes SET accepted_at = now(), responded_at = now(), response_type = 'phone' WHERE id = '${Q}'`);
+    const res = await undoWith(E, u);
+    const r = await quoteRow(Q);
+    const e = await q(`SELECT status FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!res.e && res.r?.rows[0]?.v?.undone === false && e.status === 'confirmed' && r.status === 'accepted' && r.response_type === 'phone' && !!r.accepted_at,
+      `9 r8 (#4): a phone acceptance after the confirm stands, Undo does nothing (${res.e || `${JSON.stringify(res.r?.rows[0]?.v)}, ${e.status}, quote ${r.status} ${r.response_type}`})`);
+  }
+  {
     // #8: a cancelled date stays cancelled, and says so.
     const { E } = await held({ src: true });
     await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${E}'`);

@@ -759,6 +759,7 @@ FROM (VALUES
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_event_unconfirm_gig(uuid,jsonb)'), 'EXECUTE'), false)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'round(public.bw_quote_num(v_link.snapshot ->> ''net''), 2)') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_confirm_as_gig' AND strpos(src, '''undo''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_unconfirm_gig' AND strpos(src, 'Codex r8 #4') > 0)
           AND to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)') IS NOT NULL
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_balance_publish_checked' AND strpos(src, 'public.bw_quote_balance_mark_sent(') > 0)
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), 'EXECUTE'), false),
