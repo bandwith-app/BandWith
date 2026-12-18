@@ -69,6 +69,42 @@ describe('ResidencyAnswerBar', () => {
     expect(answerResidency).toHaveBeenCalledWith('s1', ['n3'], '2026-12-15');
   });
 
+  // Codex round 6 (#701): the server counts from the band's today, so the
+  // picker does too: a phone already on tomorrow still sees tonight's night.
+  it("the picker counts from the band's today, not the phone's", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T13:00:00Z')); // Dec 19 in New York and UTC, Dec 20 in Auckland
+    try {
+      loadResidency.mockResolvedValue({
+        data: { series: {}, members: [], fees: null, nights: [night('n1', '2026-12-19'), night('n3', '2026-12-26')], time_zone: 'America/New_York' },
+        error: null,
+      });
+      render(<ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: "Some nights I can't" }));
+      const options = await screen.findAllByRole('button', { pressed: false });
+      expect(options.map((b) => b.textContent)).toEqual(['Saturday, Dec 19', 'Saturday, Dec 26']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the picker skips tonight when the band's today is already tomorrow", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T13:00:00Z')); // Dec 20 in Auckland
+    try {
+      loadResidency.mockResolvedValue({
+        data: { series: {}, members: [], fees: null, nights: [night('n1', '2026-12-19'), night('n3', '2026-12-26')], time_zone: 'Pacific/Auckland' },
+        error: null,
+      });
+      render(<ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: "Some nights I can't" }));
+      const options = await screen.findAllByRole('button', { pressed: false });
+      expect(options.map((b) => b.textContent)).toEqual(['Saturday, Dec 26']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a refused answer says why and keeps the choice', async () => {
     answerResidency.mockResolvedValue({ data: null, error: new Error('residency_not_member') });
     const onAnswered = vi.fn();
