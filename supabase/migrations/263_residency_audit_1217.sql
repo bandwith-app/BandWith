@@ -27,9 +27,24 @@
 --         (261) fills only a missing one (the band's, else EUR as the old
 --         default did) and never changes a code the app named.
 --
+-- Codex re-review 12-17 (rev 2):
+--   · a payout the member flagged as not received (254's payout_notes) is
+--     settled too: its lineup row is never removed nor re-priced;
+--   · the bulk change and end early lock the series, its nights and their
+--     lineup rows (in that order, by id) before deciding what is settled, so
+--     a payment made meanwhile is either seen or waits;
+--   · a night already linked to another band's residency stops the
+--     migration (the guard; prod has none);
+--   · end early: the nights it keeps after the last night (paid) are counted
+--     by the server, shown before (bw_end_gig_series_preview), named in the
+--     notice, and the series ends on its latest night still on;
+--   · an invite's answer tells the admins about that invite's nights only,
+--     and an invite with no night left to answer is refused (no false
+--     success, no "in for 0 of 0").
+--
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
--- four new functions, one new trigger, and the default of events.currency
--- dropped (no row changed). Needs 216, 221, 250, 260, 261: the guard
+-- new functions, one new trigger, and the default of events.currency
+-- dropped (no row changed). Needs 216, 221, 250, 254, 260, 261: the guard
 -- raises without them. Safe to run more than once.
 -- ============================================================================
 
@@ -40,11 +55,19 @@ BEGIN
   IF to_regclass('public.gig_series') IS NULL
      OR to_regclass('public.gig_series_requests') IS NULL
      OR to_regclass('public.payout_receipts') IS NULL
+     OR to_regclass('public.payout_notes') IS NULL
      OR to_regprocedure('public.bw_band_time_zone(uuid)') IS NULL
      OR to_regprocedure('public.bw_series_notify(uuid, uuid, text, text, text, jsonb, jsonb, uuid, boolean)') IS NULL
      OR to_regprocedure('public.bw_extend_gig_series(uuid, date, integer, uuid)') IS NULL
      OR to_regprocedure('public.bw_trg_event_band_currency()') IS NULL THEN
-    RAISE EXCEPTION '263 needs 216, 221, 250, 260 and 261 first';
+    RAISE EXCEPTION '263 needs 216, 221, 250, 254, 260 and 261 first';
+  END IF;
+  -- A night linked to another band's residency (or to none's band) would stay
+  -- in it: there must be none (prod has no residency yet). Clear series_id
+  -- on such nights by hand, then run 263 again.
+  IF EXISTS (SELECT 1 FROM public.events e JOIN public.gig_series g ON g.id = e.series_id
+              WHERE e.band_id IS DISTINCT FROM g.band_id) THEN
+    RAISE EXCEPTION '263: some nights are linked to another band''s residency; clear their series_id first';
   END IF;
 END
 $guard$;
@@ -56,11 +79,79 @@ RETURNS date LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS
   SELECT (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date;
 $f$;
 
--- A lineup row with a payout: marked paid, or closed by a receipt (221).
+-- A lineup row with a payout: marked paid, closed by a receipt (221), or
+-- flagged by the member as not received (254: removing the row would drop
+-- the flag with it).
 CREATE OR REPLACE FUNCTION public.bw_series_member_settled(p_event uuid, p_user uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM event_members em WHERE em.event_id = p_event AND em.user_id = p_user AND em.paid_at IS NOT NULL)
-      OR EXISTS (SELECT 1 FROM payout_receipts r WHERE r.event_id = p_event AND r.user_id = p_user);
+      OR EXISTS (SELECT 1 FROM payout_receipts r WHERE r.event_id = p_event AND r.user_id = p_user)
+      OR EXISTS (SELECT 1 FROM payout_notes pn WHERE pn.event_id = p_event AND pn.user_id = p_user AND pn.flagged_at IS NOT NULL);
+$f$;
+
+-- A night end early never cancels: played, paid by the venue, or with a
+-- settled lineup row.
+CREATE OR REPLACE FUNCTION public.bw_series_night_settled(p_event uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM events e WHERE e.id = p_event
+                   AND (lower(coalesce(e.status, '')) = 'completed' OR lower(coalesce(e.payment_status, '')) = 'paid'))
+      OR EXISTS (SELECT 1 FROM event_members em WHERE em.event_id = p_event AND public.bw_series_member_settled(p_event, em.user_id));
+$f$;
+
+-- End early's plan: the band's nights after p_cut still on, and whether each
+-- is cancelled (the preview and the change read the same plan).
+CREATE OR REPLACE FUNCTION public.bw_series_end_plan(p_series uuid, p_band uuid, p_cut date)
+RETURNS TABLE (event_id uuid, event_date date, cancel boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT e.id, e.event_date, NOT public.bw_series_night_settled(e.id)
+    FROM events e
+   WHERE e.series_id = p_series AND e.band_id = p_band AND e.event_date > p_cut
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   ORDER BY e.event_date;
+$f$;
+
+-- 263's notice texts, then 250's (bw_series_text) for every other key.
+CREATE OR REPLACE FUNCTION public.bw_series_text_263(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
+DECLARE
+  d constant jsonb := $j${
+  "en": {
+    "end.body_kept": "The {n} nights after {when} are cancelled. Still on, as they're already paid: {dates}.",
+    "answer.invite_all": "{name} is in for all {n} nights of {title} in the invite, {from} – {to}."
+  },
+  "it": {
+    "end.body_kept": "Le {n} serate dopo {when} sono annullate. Restano confermate, perché già pagate: {dates}.",
+    "answer.invite_all": "{name} c'è a tutte le {n} serate di {title} dell'invito, {from} – {to}."
+  },
+  "es": {
+    "end.body_kept": "Las {n} noches después de {when} quedan canceladas. Siguen en pie, porque ya están pagadas: {dates}.",
+    "answer.invite_all": "{name} está en las {n} noches de {title} de la invitación, {from} – {to}."
+  },
+  "fr": {
+    "end.body_kept": "Les {n} soirées après {when} sont annulées. Toujours prévues, car déjà payées : {dates}.",
+    "answer.invite_all": "{name} est présent aux {n} soirées de {title} de l'invitation, {from} – {to}."
+  },
+  "de": {
+    "end.body_kept": "Die {n} Abende nach {when} sind abgesagt. Weiter geplant, weil schon bezahlt: {dates}.",
+    "answer.invite_all": "{name} ist an allen {n} Abenden von {title} aus der Einladung dabei, {from} – {to}."
+  },
+  "pt": {
+    "end.body_kept": "As {n} noites depois de {when} foram canceladas. Continuam de pé, porque já estão pagas: {dates}.",
+    "answer.invite_all": "{name} está nas {n} noites de {title} do convite, {from} – {to}."
+  }
+}$j$::jsonb;
+  v text;
+  k text;
+BEGIN
+  v := coalesce(d -> coalesce(p_lang, 'en') ->> p_key, d -> 'en' ->> p_key);
+  IF v IS NULL THEN
+    RETURN public.bw_series_text(p_key, p_lang, p_args);
+  END IF;
+  FOR k IN SELECT jsonb_object_keys(coalesce(p_args, '{}'::jsonb)) LOOP
+    v := replace(v, '{' || k || '}', coalesce(p_args ->> k, ''));
+  END LOOP;
+  RETURN v;
+END;
 $f$;
 
 -- ── M3: notices only for who is still in the band ───────────────────────────
@@ -95,8 +186,8 @@ BEGIN
   INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action,
                              reference_id, reference_type, read)
   VALUES (p_user, p_band, p_type,
-          left(public.bw_series_text(p_title_key, v_lang, v_args), 250),
-          public.bw_series_text(p_body_key, v_lang, v_args),
+          left(public.bw_series_text_263(p_title_key, v_lang, v_args), 250),
+          public.bw_series_text_263(p_body_key, v_lang, v_args),
           coalesce(p_data, '{}'::jsonb) || jsonb_build_object('server', 'true', 'series_summary', 'true'),
           CASE WHEN p_rsvp THEN 'high' ELSE 'normal' END,
           CASE WHEN p_rsvp THEN 'accept' END, CASE WHEN p_rsvp THEN 'decline' END,
@@ -131,12 +222,31 @@ DECLARE
   m record;
   v_cnt int;
 BEGIN
-  SELECT * INTO s FROM gig_series WHERE id = p_series_id;
+  -- 263 (rev 2): a change locks the series first (one bulk change or end
+  -- early at a time, and its values read after the lock).
+  IF p_apply THEN
+    SELECT * INTO s FROM gig_series WHERE id = p_series_id FOR UPDATE;
+  ELSE
+    SELECT * INTO s FROM gig_series WHERE id = p_series_id;
+  END IF;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
     RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
   END IF;
   -- 263 (H1): never before the band's today (a phone a day behind can't reach a past night).
   v_today := greatest(coalesce(p_today, public.bw_series_band_today(s.band_id)), public.bw_series_band_today(s.band_id));
+  IF p_apply THEN
+    -- 263 (rev 2): the nights and their lineup rows are locked (by id) before
+    -- anything is read as settled: a payout, receipt or flag being written
+    -- now either is seen below or waits for this change.
+    PERFORM 1 FROM events e
+     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
+       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+     ORDER BY e.id FOR UPDATE;
+    PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id
+     WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today
+       AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
+     ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
+  END IF;
   v_start := CASE WHEN c ? 'start_time' THEN nullif(c ->> 'start_time', '')::time ELSE s.start_time END;
   v_end := CASE WHEN c ? 'end_time' THEN nullif(c ->> 'end_time', '')::time ELSE s.end_time END;
   v_night_fee := CASE WHEN v_fee THEN greatest(0, coalesce(nullif(c ->> 'night_fee', '')::numeric, 0)) END;
@@ -197,7 +307,8 @@ BEGIN
           v_follows := true;
           v_lineup_ids := v_lineup_ids || n.id;
           IF p_apply THEN
-            DELETE FROM event_members em WHERE em.event_id = n.id AND NOT em.user_id = ANY (v_new_ids);
+            DELETE FROM event_members em WHERE em.event_id = n.id AND NOT em.user_id = ANY (v_new_ids)
+               AND NOT public.bw_series_member_settled(n.id, em.user_id);
             INSERT INTO event_members (event_id, user_id, status, role, fee)
             SELECT n.id, l.user_id, 'pending', l.role, coalesce(l.fee, 0) FROM public.bw_series_lineup(s.band_id, v_new) l
             WHERE NOT l.user_id = ANY (v_old_ids);
@@ -305,6 +416,8 @@ DECLARE
   v_in int;
   v_out date[];
   v_total int;
+  v_from date;
+  v_to date;
   v_name text;
   a uuid;
 BEGIN
@@ -333,13 +446,25 @@ BEGIN
    WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today AND em.user_id = auth.uid()
      AND (v_all OR e.id = ANY (v_scope))
      AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled');
+  -- 263 (rev 2): no night left to answer (the invite's nights were cancelled
+  -- or moved, or they're past): nothing was saved, so nothing is told.
+  IF coalesce(v_total, 0) = 0 THEN
+    RAISE EXCEPTION 'residency_invite_gone' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT min(e.event_date), max(e.event_date) INTO v_from, v_to
+    FROM event_members em JOIN events e ON e.id = em.event_id
+   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date >= v_today AND em.user_id = auth.uid()
+     AND (v_all OR e.id = ANY (v_scope))
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled');
   SELECT coalesce(nullif(btrim(full_name), ''), 'A member') INTO v_name FROM profiles WHERE id = auth.uid();
   FOREACH a IN ARRAY coalesce(public.bw_active_band_member_ids(s.band_id, true), '{}') LOOP
     CONTINUE WHEN a = auth.uid();
+    -- 263 (rev 2): "in for every night" only for the whole series; an
+    -- invite's answer names that invite's nights.
     PERFORM public.bw_series_notify(a, s.band_id, 'event_update', 'answer.title',
-      CASE WHEN coalesce(cardinality(v_out), 0) = 0 THEN 'answer.all' ELSE 'answer.some' END,
+      CASE WHEN coalesce(cardinality(v_out), 0) > 0 THEN 'answer.some' WHEN v_all THEN 'answer.all' ELSE 'answer.invite_all' END,
       jsonb_build_object('name', coalesce(v_name, 'A member'), 'title', s.title, 'in', v_in, 'n', v_total,
-                         'date_list', to_jsonb(coalesce(v_out, '{}'))),
+                         'date_list', to_jsonb(coalesce(v_out, '{}')), 'from_date', v_from, 'to_date', v_to),
       jsonb_build_object('kind', 'residency_answer', 'series_id', s.id, 'member_id', auth.uid()), NULL);
   END LOOP;
   PERFORM public.bw_series_bulk(s.id, false);
@@ -368,14 +493,14 @@ END;
 $f$;
 
 -- ── H2: end early keeps every night up to the band's today, and settled ones ─
-CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+-- The preview: what end early would do now, for the sheet's count. Admins only.
+CREATE OR REPLACE FUNCTION public.bw_end_gig_series_preview(p_series_id uuid, p_last_night date)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   s gig_series%ROWTYPE;
-  v_ids uuid[];
   v_cut date;
-  v_last date;
-  m record;
+  v_cancel int;
+  v_kept date[];
 BEGIN
   SELECT * INTO s FROM gig_series WHERE id = p_series_id;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
@@ -384,24 +509,63 @@ BEGIN
   IF p_last_night IS NULL THEN
     RAISE EXCEPTION 'residency_until' USING ERRCODE = '22023';
   END IF;
+  v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
+  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
+    INTO v_cancel, v_kept
+    FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
+  RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept));
+END;
+$f$;
+
+CREATE OR REPLACE FUNCTION public.bw_end_gig_series(p_series_id uuid, p_last_night date)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  s gig_series%ROWTYPE;
+  v_ids uuid[];
+  v_kept date[];
+  v_cut date;
+  v_when date;
+  v_last date;
+  m record;
+BEGIN
+  -- 263 (rev 2): one change at a time on a series.
+  SELECT * INTO s FROM gig_series WHERE id = p_series_id FOR UPDATE;
+  IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
+    RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
+  END IF;
+  IF p_last_night IS NULL THEN
+    RAISE EXCEPTION 'residency_until' USING ERRCODE = '22023';
+  END IF;
   -- 263 (H2): never a night on or before the band's today, whatever is sent.
   v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
-  -- The band's own nights after it, not played, not paid, no payout (H1, H3).
-  SELECT coalesce(array_agg(e.id ORDER BY e.event_date), '{}') INTO v_ids FROM events e
+  -- 263 (rev 2): the nights after it and their lineup rows are locked (by id)
+  -- before deciding which are settled: a payment written now is seen, or waits.
+  PERFORM 1 FROM events e
    WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
-     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled', 'completed')
-     AND lower(coalesce(e.payment_status, '')) <> 'paid'
-     AND NOT EXISTS (SELECT 1 FROM event_members em WHERE em.event_id = e.id AND em.paid_at IS NOT NULL)
-     AND NOT EXISTS (SELECT 1 FROM payout_receipts r WHERE r.event_id = e.id);
-  -- The last night kept, for the notice and the series.
-  SELECT coalesce(max(e.event_date), p_last_night) INTO v_last FROM events e
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   ORDER BY e.id FOR UPDATE;
+  PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id
+   WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date > v_cut
+     AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled')
+   ORDER BY em.event_id, em.user_id FOR UPDATE OF em;
+  -- The band's own nights after it, not played, not paid, no payout (H1, H3):
+  -- the same plan as the preview.
+  SELECT coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}'),
+         coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
+    INTO v_ids, v_kept
+    FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
+  -- The last night kept up to the cut (the notice's), and the last night
+  -- still on (the series' end: a paid night after the cut stays on).
+  SELECT coalesce(max(e.event_date), p_last_night) INTO v_when FROM events e
    WHERE e.series_id = s.id AND e.band_id = s.band_id AND e.event_date <= v_cut
      AND lower(coalesce(e.status, '')) NOT IN ('cancelled', 'canceled');
+  v_last := greatest(v_when, (SELECT max(d) FROM unnest(v_kept) d));
   PERFORM public.bw_series_bulk(s.id, true);
   FOR m IN SELECT DISTINCT em.user_id FROM event_members em
            WHERE em.event_id = ANY (v_ids) AND em.user_id <> auth.uid() AND lower(coalesce(em.status, '')) <> 'declined' LOOP
-    PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_cancelled', 'end.title', 'end.body',
-      jsonb_build_object('title', s.title, 'when_date', v_last, 'n', cardinality(v_ids)),
+    PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_cancelled', 'end.title',
+      CASE WHEN cardinality(v_kept) > 0 THEN 'end.body_kept' ELSE 'end.body' END,
+      jsonb_build_object('title', s.title, 'when_date', v_when, 'n', cardinality(v_ids), 'date_list', to_jsonb(v_kept)),
       jsonb_build_object('kind', 'residency_end', 'series_id', s.id), NULL);
   END LOOP;
   UPDATE events SET status = 'cancelled' WHERE id = ANY (v_ids);
@@ -409,7 +573,7 @@ BEGIN
                         updated_at = now()
    WHERE id = s.id;
   PERFORM public.bw_series_bulk(s.id, false);
-  RETURN jsonb_build_object('cancelled', cardinality(v_ids));
+  RETURN jsonb_build_object('cancelled', cardinality(v_ids), 'kept_dates', to_jsonb(v_kept));
 END;
 $f$;
 
@@ -505,11 +669,15 @@ ALTER TABLE public.events ALTER COLUMN currency DROP DEFAULT;
 
 -- ── Grants ──────────────────────────────────────────────────────────────────
 REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_member_settled(uuid, uuid),
+  public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date),
+  public.bw_series_text_263(text, text, jsonb),
   public.bw_series_answer(uuid, uuid[], uuid[], date), public.bw_trg_event_series_band(),
   public.bw_trg_event_band_currency()
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
+  public.bw_end_gig_series_preview(uuid, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
+  public.bw_end_gig_series_preview(uuid, date) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

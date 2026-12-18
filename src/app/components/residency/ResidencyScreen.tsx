@@ -34,8 +34,10 @@ import {
   extendResidency,
   loadResidency,
   markNightsPaid,
+  previewEndResidency,
   updateResidency,
   type LoadedResidency,
+  type ResidencyEndPlan,
   type ResidencyChanges,
   type ResidencyNightRow,
 } from '@/lib/services/residency';
@@ -255,6 +257,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
       )}
       {sheet === 'end' && (
         <EndSheet
+          seriesId={s.id}
           nights={nights.filter(live)}
           today={today}
           onClose={() => setSheet(null)}
@@ -465,7 +468,7 @@ const EditUpcomingSheet: React.FC<{
 };
 
 // ── End early ───────────────────────────────────────────────────────────────
-const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: () => void; onConfirm: (last: string) => Promise<string | null> }> = ({ nights, today, onClose, onConfirm }) => {
+const EndSheet: React.FC<{ seriesId: string; nights: ResidencyNightRow[]; today: string; onClose: () => void; onConfirm: (last: string) => Promise<string | null> }> = ({ seriesId, nights, today, onClose, onConfirm }) => {
   const t = useT();
   const all = nights.map((n) => n.date).sort();
   // Codex delta 12-17 H2: only nights ahead can be cancelled, so the last night
@@ -475,7 +478,25 @@ const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: 
   const [last, setLast] = useState<string>(dates[0] ?? today);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const after = dates.filter((d) => d > last).length;
+  // Codex re-review 12-17 (#701 rev 2): the server counts what it will do (a
+  // night already paid after the last one stays on), so the sheet shows its
+  // count and names those nights, never a count of its own.
+  const [plan, setPlan] = useState<ResidencyEndPlan | null>(null);
+  useEffect(() => {
+    let current = true;
+    setPlan(null);
+    setError(null);
+    void previewEndResidency(seriesId, last).then((r) => {
+      if (!current) return;
+      if (r.error || !r.data) setError(residencyErrorText(r.error?.message));
+      else setPlan(r.data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [seriesId, last]);
+  const after = plan?.cancelled ?? 0;
+  const kept = (plan?.kept_dates ?? []).map((d) => dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })).join(', ');
   return (
     <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
       <div className="flex flex-col gap-4">
@@ -489,12 +510,15 @@ const EndSheet: React.FC<{ nights: ResidencyNightRow[]; today: string; onClose: 
             ))}
           </select>
         </label>
-        <p className="bw-body-md">
-          {after === 1 ? t('The 1 night after it is cancelled; the nights up to it are kept. The band is told once.') : t('The {n} nights after it are cancelled; the nights up to it are kept. The band is told once.', { n: after })}
-        </p>
+        {plan && (
+          <p className="bw-body-md" aria-live="polite" data-testid="residency-end-summary">
+            {after === 1 ? t('The 1 night after it is cancelled; the nights up to it are kept. The band is told once.') : t('The {n} nights after it are cancelled; the nights up to it are kept. The band is told once.', { n: after })}
+            {kept && ` ${t("Still on, as they're already paid: {dates}.", { dates: kept })}`}
+          </p>
+        )}
         {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-        <PillButton variant="danger" loading={busy} disabled={after === 0} onClick={async () => { setBusy(true); setError(await onConfirm(last)); setBusy(false); }}>
-          {after === 1 ? t('Cancel 1 night') : t('Cancel {n} nights', { n: after })}
+        <PillButton variant="danger" loading={busy || (!plan && !error)} disabled={!plan || after === 0} onClick={async () => { setBusy(true); setError(await onConfirm(last)); setBusy(false); }}>
+          {!plan ? t('End early') : after === 1 ? t('Cancel 1 night') : t('Cancel {n} nights', { n: after })}
         </PillButton>
       </div>
     </BwSheet>

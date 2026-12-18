@@ -29,7 +29,7 @@
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
--- 216 → 263, 221 → 263, 250 → 263, 260 → 263, 261 → 263.
+-- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -88,10 +88,10 @@ FROM (VALUES
   ('bw_extend_gig_series', '263', '250, 260', '(SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id)'),
   -- 263 re-creates 250's residency RPCs and notice helper (250 → 263, hard): settled and past
   -- nights, the band's own nights, former members, and the whole-series answer through 263's body.
-  ('bw_series_notify', '263', '250', 'IF p_user IS NULL OR NOT public.bw_is_band_member(p_band, p_user) THEN'),
-  ('bw_update_gig_series', '263', '250', 'IF EXISTS (SELECT 1 FROM unnest(v_old_ids) u WHERE NOT u = ANY (v_new_ids) AND public.bw_series_member_settled(n.id, u)) THEN'),
+  ('bw_series_notify', '263', '250', 'left(public.bw_series_text_263(p_title_key, v_lang, v_args), 250),'),
+  ('bw_update_gig_series', '263', '250', 'PERFORM 1 FROM event_members em JOIN events e ON e.id = em.event_id'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
-  ('bw_end_gig_series', '263', '250', 'v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));'),
+  ('bw_end_gig_series', '263', '250', 'CASE WHEN cardinality(v_kept) > 0 THEN ''end.body_kept'' ELSE ''end.body'' END,'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,

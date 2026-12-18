@@ -182,7 +182,21 @@ export async function answerResidencyInvite(
   return { data: data as { nights: number; in: number; out: number }, error: null };
 }
 
-/** End early: the nights after lastNight are cancelled, the ones up to it kept. */
+/** What end early does: the nights cancelled, and the dates after the last night kept because they are already paid (263). */
+export interface ResidencyEndPlan {
+  cancelled: number;
+  kept_dates: string[];
+}
+
+/** End early, as the server would do it now (263's bw_end_gig_series_preview): the sheet's count. */
+export async function previewEndResidency(seriesId: string, lastNight: string): Promise<Result<ResidencyEndPlan>> {
+  const { data, error } = await supabase.rpc('bw_end_gig_series_preview', { p_series_id: seriesId, p_last_night: lastNight });
+  if (error) return fail(error);
+  const d = (data || {}) as Partial<ResidencyEndPlan>;
+  return { data: { cancelled: Number(d.cancelled ?? 0), kept_dates: (d.kept_dates ?? []).map(String) }, error: null };
+}
+
+/** End early: the nights after lastNight are cancelled, the ones up to it kept (and any already paid). */
 export async function endResidency(seriesId: string, lastNight: string): Promise<Result<{ cancelled: number }>> {
   const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight });
   if (error) return fail(error);
@@ -238,6 +252,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       .from('events')
       .select('id, event_date, start_time, end_time, status, title, venue_name, setlist_id')
       .eq('series_id', seriesId)
+      // Codex re-review 12-17 (H3): only the series' own band's nights.
+      .eq('band_id', series.band_id)
       .order('event_date', { ascending: true }),
   ]);
   if (m.error) return fail(m.error);

@@ -43,6 +43,21 @@ function addNights(ctx: DemoResidencyCtx, s: Row, dates: string[]): string[] {
   return ids;
 }
 
+/** End early's plan, as 263's bw_series_end_plan: a night played or paid after the cut stays on. */
+function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; kept: string[] } {
+  const today = new Date().toISOString().slice(0, 10);
+  const cut = last > today ? last : today;
+  const settled = (e: Row) =>
+    String(e.status || '').toLowerCase() === 'completed' ||
+    String(e.payment_status || '').toLowerCase() === 'paid' ||
+    ctx.table('event_members').some((m) => m.event_id === e.id && m.paid_at);
+  const after = ctx.table('events').filter((e) => e.series_id === s.id && e.band_id === s.band_id && e.event_date > cut && live(e));
+  return {
+    cancel: after.filter((e) => !settled(e)),
+    kept: after.filter(settled).map((e) => String(e.event_date)).sort(),
+  };
+}
+
 export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx): Out {
   const series = (id: unknown) => ctx.table('gig_series').find((s) => s.id === id);
   switch (name) {
@@ -169,20 +184,26 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         if (r.status === 'confirmed') inN++;
         if (r.status === 'declined') out++;
       }
+      // 263: no night left to answer is refused, not a false success.
+      if (total === 0) return refuse('residency_invite_gone', 'P0002');
       ctx.persist();
       return { handled: true, data: { nights: total, in: inN, out }, error: null };
     }
+    case 'bw_end_gig_series_preview':
     case 'bw_end_gig_series': {
       const s = series(args.p_series_id);
       if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
       const last = String(args.p_last_night || '');
       if (!last) return refuse('residency_until');
-      const gone = ctx.table('events').filter((e) => e.series_id === s.id && e.event_date > last && live(e));
-      gone.forEach((e) => { e.status = 'cancelled'; });
+      const { cancel, kept } = endPlan(ctx, s, last);
+      if (name === 'bw_end_gig_series_preview') return { handled: true, data: { cancelled: cancel.length, kept_dates: kept }, error: null };
+      cancel.forEach((e) => { e.status = 'cancelled'; });
       s.status = 'ended';
-      s.end_date = !s.end_date || s.end_date > last ? last : s.end_date;
+      // The latest night still on (a paid one after the cut stays on).
+      const end = [last, ...kept].sort().pop() as string;
+      s.end_date = !s.end_date || s.end_date > end ? end : s.end_date;
       ctx.persist();
-      return { handled: true, data: { cancelled: gone.length }, error: null };
+      return { handled: true, data: { cancelled: cancel.length, kept_dates: kept }, error: null };
     }
     case 'bw_extend_gig_series': {
       const s = series(args.p_series_id);

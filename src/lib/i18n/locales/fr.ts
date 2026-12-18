@@ -4441,6 +4441,8 @@ const dict: Dictionary = {
   "Setlists on this device for no signal": "Setlists sur cet appareil pour quand il n’y a pas de réseau",
   "Only band admins can do this.": "Seuls les admins du groupe peuvent le faire.",
   "No signal. Answer this residency when you're back online: it covers all its nights at once.": "Pas de réseau. Réponds à cette résidence quand tu seras de nouveau en ligne : la réponse vaut pour toutes ses soirées à la fois.",
+  "Still on, as they're already paid: {dates}.": "Toujours prévues, car déjà payées : {dates}.",
+  "This invite has no nights left to answer: they were cancelled or changed.": "Cette invitation n'a plus de soirées auxquelles répondre : elles ont été annulées ou modifiées.",
   "Reload": "Recharger",
   "The songs stay in your library.": "Les morceaux restent dans ta bibliothèque.",
   "These lyrics can’t be shown. Check their format in Edit lyrics & chords.": "Ces paroles ne peuvent pas être affichées. Vérifie leur format dans Modifier paroles et accords.",

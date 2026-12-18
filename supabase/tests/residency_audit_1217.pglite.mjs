@@ -9,6 +9,14 @@
 //       one takes the band's.
 //   H10 one invite's answer touches only that invite's nights.
 //   M3  a former member gets no residency notice.
+// Codex re-review 12-17 (rev 2):
+//   R1  a payout flagged as not received is settled: the row and its flag stay.
+//   R2  the bulk change and end early lock the nights and lineup rows first.
+//   R3  263 stops on a night already linked to another band's residency.
+//   R4  end early counts, names and keeps a paid night after the last one;
+//       the series ends on its latest night still on.
+//   R5  an invite's answer tells the admins about that invite's nights only.
+//   R6  an invite with no night left is refused, and nobody is told.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -58,6 +66,11 @@ CREATE TABLE public.payout_receipts (
   event_id uuid NOT NULL, user_id uuid NOT NULL, received_at timestamptz NOT NULL DEFAULT now(), confirmed_by uuid, amount numeric(10,2),
   PRIMARY KEY (event_id, user_id), FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE);
 REVOKE ALL ON public.payout_receipts FROM anon, authenticated;
+-- 254: who sent a payout, and the member's "I haven't received this".
+CREATE TABLE public.payout_notes (
+  event_id uuid NOT NULL, user_id uuid NOT NULL, paid_by uuid, flagged_at timestamptz, flag_note text, flag_notified_at timestamptz,
+  PRIMARY KEY (event_id, user_id), FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE);
+REVOKE ALL ON public.payout_notes FROM anon, authenticated;
 CREATE TABLE public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255), body text,
   data jsonb DEFAULT '{}'::jsonb, read boolean DEFAULT false, priority varchar(20) DEFAULT 'normal',
@@ -271,9 +284,21 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   ok(!r.error && await st(more, 'declined') === 2, `H10: the 2 new nights are declined (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
   ok(await st(first, 'pending') === 4, 'H10: the 4 nights of the first invite are still waiting for her answer, not confirmed');
   // Then accepts the first invite.
+  await db.query(`DELETE FROM notifications`);
   r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, first, [], TODAY]);
   ok(!r.error && await st(first, 'confirmed') === 4 && await st(more, 'declined') === 2,
     `H10: accepting the first invite confirms its 4 nights and leaves the others as answered (${r.error ?? 'ok'})`);
+  const told = (await db.query(`SELECT title, body FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'residency_answer'`, [ADA])).rows;
+  ok(told.length === 1 && /in the invite/.test(told[0].body) && !/every night/.test(told[0].body) && /in for 4 of 4/.test(told[0].title),
+    `R5: the admin hears Marta is in for the invite's 4 nights, not "every night" (${JSON.stringify(told)})`);
+  // R6: an extension cancelled before Marta answers its invite.
+  const y = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 1) AS r`, [E.series_id]);
+  const gone = y.rows[0]?.r?.event_ids ?? [];
+  await db.query(`UPDATE events SET status = 'cancelled' WHERE id = ANY ($1)`, [gone]);
+  await db.query(`DELETE FROM notifications`);
+  r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, gone, gone, TODAY]);
+  ok(gone.length === 1 && /residency_invite_gone/.test(r.error ?? ''), `R6: an invite whose nights are cancelled is refused (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(await count(`SELECT count(*) n FROM notifications`) === 0, 'R6: …and nobody is told "in for 0 of 0"');
   r = await as(MARTA, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, [], [], TODAY]);
   ok(/residency_invite/.test(r.error ?? ''), `H10: an invite answer names its nights (${r.error ?? 'answered'})`);
   r = await as(OTTO, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [E.series_id, first, [], TODAY]);
@@ -287,7 +312,72 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   ok(g && g.a && !g.b && !g.c, `H10: signed-in users call the invite answer; anon can't; the shared body is private (${JSON.stringify(g ?? null)})`);
 }
 
-// Before 216/221/250/260/261 it must not run.
+// ── R1: a flagged payout is settled ────────────────────────────────────────
+{
+  const F = await create(everyDay('R1 residency'));
+  const ids = F.event_ids;
+  // Tonight: Marta says her payout hasn't arrived (254's flag; no paid_at, no receipt).
+  await db.query(`INSERT INTO payout_notes (event_id, user_id, flagged_at, flag_note) VALUES ($1, $2, now(), 'not yet')`, [ids[3], MARTA]);
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [F.series_id, { lineup: lineup.filter((l) => l.user_id !== MARTA) }, TODAY]);
+  ok(!r.error && (r.rows[0]?.r?.kept_event_ids ?? []).includes(ids[3]), `R1: tonight's night, with Marta's flag, is kept (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok(!!(await row(ids[3], MARTA)) && await count(`SELECT count(*) n FROM payout_notes WHERE event_id = $1 AND user_id = $2 AND flagged_at IS NOT NULL`, [ids[3], MARTA]) === 1,
+    "R1: Marta's row and her flag stay");
+  ok(!(await row(ids[4], MARTA)), 'R1: she is off the other nights ahead');
+}
+
+// ── R2: settled is decided on locked rows ───────────────────────────────────
+// PGlite has one connection, so the race itself can't run here: the bodies
+// must lock the nights and their lineup rows (by id) before deciding.
+{
+  for (const fn of ['bw_update_gig_series(uuid, jsonb, boolean, date)', 'bw_end_gig_series(uuid, date)']) {
+    const def = (await one(`SELECT pg_get_functiondef($1::regprocedure) d`, [`public.${fn}`])).d;
+    const series = def.search(/FROM gig_series WHERE id = p_series_id FOR UPDATE/);
+    const nights = def.search(/ORDER BY e\.id FOR UPDATE;/);
+    const rows = def.search(/ORDER BY em\.event_id, em\.user_id FOR UPDATE OF em;/);
+    const decide = def.search(/bw_series_member_settled|bw_series_end_plan\(s\.id/);
+    ok(series > 0 && nights > series && rows > nights && decide > rows,
+      `R2: ${fn.split('(')[0]} locks the series, then its nights, then their lineup rows, before deciding what is settled`);
+  }
+}
+
+// ── R4: end early keeps a paid night after the last one, and says so ───────
+{
+  const G = await create(everyDay('R4 residency', { start_date: day(0), end_date: day(5) }));
+  const ids = G.event_ids;
+  await db.query(`UPDATE events SET payment_status = 'paid' WHERE id = $1`, [ids[2]]); // prepaid by the venue
+  const pre = await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [G.series_id, day(0)]);
+  const pv = pre.rows[0]?.r;
+  ok(!pre.error && pv?.cancelled === 4 && JSON.stringify(pv?.kept_dates) === JSON.stringify([day(2)]),
+    `R4: the preview counts 4 nights cancelled and the paid one kept (${pre.error ?? JSON.stringify(pv)})`);
+  ok(!!(await as(MARTA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [G.series_id, day(0)])).error, 'R4: the preview is for admins only');
+  await db.query(`DELETE FROM notifications`);
+  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2) AS r`, [G.series_id, day(0)]);
+  ok(!r.error && r.rows[0]?.r?.cancelled === pv?.cancelled, `R4: end early does what the preview said (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  ok((await one(`SELECT status FROM events WHERE id = $1`, [ids[2]])).status === 'confirmed', 'R4: the paid night stays on');
+  const end = (await one(`SELECT to_char(end_date, 'YYYY-MM-DD') d FROM gig_series WHERE id = $1`, [G.series_id])).d;
+  ok(end === day(2), `R4: the series ends on its latest night still on (${end})`);
+  const kept = (await one(`SELECT bw_series_date($1::date, 'en') d`, [day(2)])).d;
+  const note = (await db.query(`SELECT body FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'residency_end'`, [MARTA])).rows[0]?.body ?? '';
+  ok(note.includes(kept) && /Still on/.test(note) && !/The last night is/.test(note),
+    `R4: the notice names the night still on (${note})`);
+}
+
+// ── R3: an existing link to another band's residency stops 263 ──────────────
+{
+  const series = (await one(`SELECT id FROM gig_series LIMIT 1`)).id;
+  await db.exec(`ALTER TABLE events DISABLE TRIGGER bw_event_series_band`);
+  const stray = (await one(`INSERT INTO events (band_id, title, event_type, status, event_date, series_id) VALUES ($1, 'Stray', 'gig', 'confirmed', $2, $3) RETURNING id`,
+    [OTHER_BAND, day(60), series])).id;
+  await db.exec(`ALTER TABLE events ENABLE TRIGGER bw_event_series_band`);
+  const again = await db.exec(readFileSync(MIG, 'utf8')).then(() => 'ran', (e) => e.message);
+  await db.exec('ROLLBACK').catch(() => {});
+  ok(/another band's residency/.test(again), `R3: 263 stops on a night linked to another band's residency (${again})`);
+  await db.query(`UPDATE events SET series_id = NULL WHERE id = $1`, [stray]);
+  const clean = await db.exec(readFileSync(MIG, 'utf8')).then(() => 'ran', (e) => e.message);
+  ok(clean === 'ran', `R3: …and runs once it's cleared (${clean})`);
+}
+
+// Before 216/221/250/254/260/261 it must not run.
 {
   const bare = new PGlite();
   const alone = await bare.exec(readFileSync(MIG, 'utf8')).then(() => 'ran', (e) => e.message);

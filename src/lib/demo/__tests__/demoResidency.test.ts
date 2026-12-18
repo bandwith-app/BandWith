@@ -57,6 +57,24 @@ describe('demo residencies (as 250)', () => {
     expect(db.events.filter((e) => ext.event_ids.includes(e.id)).every((e) => e.event_date > '2027-03-27')).toBe(true);
   });
 
+  // Codex re-review 12-17 (#701 rev 2), as 263: end early keeps a night the
+  // venue already paid, counts it in the preview and ends on it; an invite
+  // whose nights were all cancelled is refused, not answered "0 of 0".
+  it('end early keeps a paid night after the last one; an invite with no nights left is refused', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const paid = db.events.find((e) => e.id === ids[27])!;
+    paid.payment_status = 'paid';
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data;
+    expect(pre).toEqual({ cancelled: 8, kept_dates: [paid.event_date] });
+    const end = demoResidencyRpc('bw_end_gig_series', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { cancelled: number };
+    expect(end.cancelled).toBe(8);
+    expect(paid.status).toBe('confirmed');
+    expect(db.gig_series.find((x) => x.id === sid)!.end_date).toBe(paid.event_date);
+    const gone = demoResidencyRpc('bw_answer_gig_series_invite', { p_series_id: sid, p_event_ids: [ids[28]], p_cant: [], p_today: '2026-12-15' }, ctx);
+    expect(gone.error?.message).toBe('residency_invite_gone');
+  });
+
   it('fees: a member sees only their own, no night fee', () => {
     const admin = ctxFor('admin');
     const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, admin.ctx).data as { series_id: string };

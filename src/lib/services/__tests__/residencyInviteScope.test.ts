@@ -23,6 +23,15 @@ describe("a residency invite's answer covers the invite's nights only", () => {
     });
   });
 
+  // Codex re-review 12-17 (#701 rev 2): the invite's nights were cancelled
+  // before the answer: 263 refuses it, and the sheet says why.
+  it('an invite with no nights left says so instead of a false success', async () => {
+    db.rpc.mockResolvedValue({ data: null, error: { message: 'residency_invite_gone' } });
+    await expect(respondToOwnResidencyInvite('s1', ['n9'], ['n9'], '2026-12-17')).rejects.toThrow(
+      'This invite has no nights left to answer: they were cancelled or changed.',
+    );
+  });
+
   it('a refused answer throws, so the sheet says nothing was saved', async () => {
     db.rpc.mockResolvedValue({ data: null, error: { message: 'residency_not_member' } });
     await expect(respondToOwnResidencyInvite('s1', ['n1'], [], '2026-12-17')).rejects.toBeInstanceOf(InviteResponseError);
