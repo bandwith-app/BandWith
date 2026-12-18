@@ -6582,6 +6582,7 @@ const dict: Dictionary = {
   "Option {letter} has no price. Enter its fee to save.": "L’option {letter} n’a pas de prix. Saisissez son tarif pour enregistrer.",
   "Option {letter} has no price. Open the quote and enter its fee to send it.": "L’option {letter} n’a pas de prix. Ouvrez le devis et saisissez son tarif pour l’envoyer.",
   "Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.": "L’option {letter} a été calculée avec une ancienne taxe ou un ancien acompte. Ouvrez le devis et enregistrez-le pour l’envoyer.",
+  "Option {letter} was priced at an older tax or deposit. Download its PDF as it was; to send it again, duplicate the quote.": "L'option {letter} avait une taxe ou un acompte antérieurs. Télécharge le PDF tel qu'il était ; pour l'envoyer à nouveau, duplique le devis.",
   "The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.": "Le client peut encore choisir une option sur sa page. Attendez son choix ou désactivez d’abord le lien du devis.",
   "This request expired with its invite.": "Cette demande a expiré avec son invitation.",
   "Another admin already answered this request.": "Un autre admin a déjà répondu à cette demande.",

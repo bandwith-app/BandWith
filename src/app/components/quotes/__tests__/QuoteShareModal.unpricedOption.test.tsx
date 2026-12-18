@@ -131,6 +131,18 @@ describe('a package priced at older rates than the quote (run-4 #2)', () => {
     expect(snap.options ?? null).toBeNull();
   });
 
+  // Codex r8 #11: a declined or expired proposal can't be edited: its PDF can still be downloaded as it was; nothing is sent.
+  it.each(['DECLINED', 'EXPIRED'])('%s: the PDF downloads as it was, sending stays off, Duplicate is suggested', async (status) => {
+    open({ ...older, status });
+    const notice = await screen.findByTestId('quote-outdated-option', {}, { timeout: 20_000 });
+    expect(notice.textContent).toBe('Option B was priced at an older tax or deposit. Download its PDF as it was; to send it again, duplicate the quote.');
+    await waitFor(() => expect(button('Download PDF').disabled).toBe(false), { timeout: 20_000 });
+    expect(button('Share PDF document').disabled).toBe(true);
+    expect(screen.queryByText('Copy message & link')).toBeNull();
+    expect(mocks.publish).not.toHaveBeenCalled();
+    expect(mocks.markSent).not.toHaveBeenCalled();
+  });
+
   it('saved again (the options at the quote\'s rates), it sends as before', async () => {
     open({ ...older, quoteOptions: [option('opt-a', 2500), option('opt-b', 3100)] });
     await waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });
