@@ -106,6 +106,8 @@
 -- And one guard (hub 12-17): the trigger that gives a band event its band's currency),
 -- 263 (Codex delta 12-17 and its re-review: residencies; a line of each function it re-creates or adds,
 -- keeping 250's, 260's and 261's lines, and its trigger bw_event_series_band),
+-- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
+-- of the reminder RPC it re-creates, keeping 246's, and of its trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -309,6 +311,8 @@ marker(m, f, txt) AS (VALUES
   ('263', 'bw_extend_gig_series_from', 'RETURN public.bw_extend_gig_series(p_series_id, p_until, p_count, p_request_id);'),
   ('263', 'bw_trg_event_band_currency', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   ('263', 'bw_trg_event_series_band', 'RAISE EXCEPTION ''residency_series_band'' USING ERRCODE = ''23514'';'),
+  ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
+  ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -388,7 +392,8 @@ source(m, pr) AS (VALUES
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
-  ('263', '#701')
+  ('263', '#701'),
+  ('268', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -740,7 +745,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_series_band' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'events'
                         AND c.column_name = 'currency' AND c.column_default IS NULL),
-          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default')
+          'functions bw_answer_gig_series_invite and bw_end_gig_series_preview, bw_end_gig_series(uuid, date, text) as its only signature, trigger bw_event_series_band on events, events.currency has no default'),
+  -- 268 (final audit 12-18 #10): the reminder body (the proof is its line, markers above), the
+  -- column and the trigger that marks a quote whose gig was deleted.
+  ('268', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_retired' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'quotes'
+                        AND c.column_name = 'gig_retired_at'),
+          'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

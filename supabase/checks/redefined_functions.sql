@@ -29,7 +29,7 @@
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
--- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263.
+-- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263, 246 → 268.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -92,6 +92,9 @@ FROM (VALUES
   ('bw_update_gig_series', '263', '250', 'CASE WHEN v_fee THEN to_jsonb(v_night_fee) END,'),
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('bw_end_gig_series', '263', '250', 'PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id'),
+  -- 268 re-creates 246's Home cards without a cancelled or deleted gig (246 → 268, hard: its
+  -- guard raises without 246); 246's lines stay, so the marker is 268's own.
+  ('bw_my_quote_reminders', '268', '246', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules,
