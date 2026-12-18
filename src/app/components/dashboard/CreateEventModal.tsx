@@ -760,6 +760,17 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Editing: how many were on the lineup when the form opened.
   const initialLineupCount = useRef(editingEvent?.memberUserIds?.length ?? 0).current;
 
+  // Final total audit #3: fees typed by hand (an explicit 0 too, and a
+  // restored draft's) are never replaced by the band's rates; the others take
+  // the rates once the price list has loaded, never the built-in ones.
+  const feeByHandRef = useRef<Set<string>>(
+    new Set(ds?.memberFees && typeof ds.memberFees === 'object' ? Object.keys(ds.memberFees) : []),
+  );
+  const feePricedRef = useRef<Set<string>>(new Set());
+  const pricingLoadedRef = useRef(false);
+  // Final total audit #2: an edit that leaves the money alone keeps the fee it was saved with.
+  const moneyTouchedRef = useRef(false);
+
   const [memberFees, setMemberFees] = useState<Record<string, string>>(() => {
     if (ds?.memberFees && typeof ds.memberFees === 'object') return ds.memberFees;
     if (editingEvent?.memberUserIds?.length && editingEvent.memberFeeMap) {
@@ -789,6 +800,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     getBandPricing(selectedBand.id).then(settings => {
       if (isCancelled) return;
       setPricingSettings(settings);
+      pricingLoadedRef.current = true;
       if (!isEditing) {
         // A new gig starts from the band's core lineup (owner, Dec 15), you
         // among them, until the lineup is changed by hand.
@@ -808,15 +820,20 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             let changed = false;
             const updated = { ...prev };
             lineup.forEach((id, index) => {
-              if (!updated[id] || updated[id] === '0') {
+              // Set by hand (0 too): kept. Filled before the price list came: replaced.
+              if (feeByHandRef.current.has(id)) return;
+              if (!updated[id] || !feePricedRef.current.has(id)) {
                 const m = MEMBERS.find(mem => mem.id === id || mem.user_id === id);
                 const isCore = index < (settings.core_members_count ?? 1);
                 const rate =
                   m?.fee && parseFloat(m.fee) > 0
                     ? m.fee
                     : String(isCore ? settings.core_member_rate : settings.session_musician_rate);
-                updated[id] = rate;
-                changed = true;
+                feePricedRef.current.add(id);
+                if (updated[id] !== rate) {
+                  updated[id] = rate;
+                  changed = true;
+                }
               }
             });
             return changed ? updated : prev;
@@ -1021,6 +1038,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const toggleMember = (memberId: string) => {
     lineupTouchedRef.current = true;
+    moneyTouchedRef.current = true;
+    feeByHandRef.current.delete(memberId);
+    feePricedRef.current.delete(memberId);
     if (selectedMembers.includes(memberId)) {
       // Anyone can come off, you too: an admin who doesn't play this gig
       // still manages it (lib/eventLineup.ts).
@@ -1032,25 +1052,30 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       const nextSelected = [...selectedMembers, memberId];
       setSelectedMembers(nextSelected);
       const autoFee = getAutoFeeForMember(memberId, selectedMembers, pricingSettings);
+      if (pricingLoadedRef.current) feePricedRef.current.add(memberId);
       setMemberFees(prev => ({ ...prev, [memberId]: autoFee }));
     }
   };
 
   const updateFee = useCallback((memberId: string, amount: string) => {
+    feeByHandRef.current.add(memberId);
+    moneyTouchedRef.current = true;
     setMemberFees(prev => ({ ...prev, [memberId]: amount }));
   }, []);
 
   const applyPerformancePreset = (preset: { label: string; count: number; type: PerformanceType }) => {
     lineupTouchedRef.current = true;
+    moneyTouchedRef.current = true;
     setPerformanceType(preset.type);
     const newSelected = lineupPresetMembers(preset.count, MEMBERS.map(m => m.id), currentUserMemberId);
     setSelectedMembers(newSelected);
     const newFees: Record<string, string> = {};
     newSelected.forEach((id, idx) => {
-      if (memberFees[id] && memberFees[id] !== '0') {
-        newFees[id] = memberFees[id];
+      if (feeByHandRef.current.has(id) || (memberFees[id] && memberFees[id] !== '0')) {
+        newFees[id] = memberFees[id] ?? '0';
       } else {
         newFees[id] = getAutoFeeForMember(id, newSelected.slice(0, idx), pricingSettings);
+        if (pricingLoadedRef.current) feePricedRef.current.add(id);
       }
     });
     setMemberFees(newFees);
@@ -1102,7 +1127,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         duration: durationManual ? details.duration : null,
         title: fallbackTitle,
         time: details.startTime,
-        pay: feeTbd ? '0' : String(grandTotalFee || details.pay || '0'),
+        // Final total audit #2: the money left alone keeps the saved fee (a
+        // residency night's venue fee is not the musicians' total).
+        pay: feeTbd
+          ? '0'
+          : isEditing && !moneyTouchedRef.current && !wasFeeTbd
+            ? String(parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0)
+            : String(grandTotalFee || details.pay || '0'),
       },
       eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
       _originalEventType: editingEvent?.eventType || eventType || 'club',
@@ -1620,7 +1651,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           inputMode="decimal"
           icon={<span className="bw-body-lg text-muted-foreground w-5 text-center">{currencySymbol}</span>}
           value={extraBandFee}
-          onChange={e => setExtraBandFee(e.target.value)}
+          onChange={e => {
+            moneyTouchedRef.current = true;
+            setExtraBandFee(e.target.value);
+          }}
           placeholder="0"
         />
         <span className="bw-body-sm text-muted-foreground -mt-1">
@@ -1635,6 +1669,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 selected={false}
                 onClick={() => {
                   const current = parseFloat(extraBandFee) || 0;
+                  moneyTouchedRef.current = true;
                   setExtraBandFee(String(current + service.price));
                 }}
               >
