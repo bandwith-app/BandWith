@@ -29,7 +29,8 @@
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
 -- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231, 178 → 233,
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
--- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263.
+-- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
+-- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -154,7 +155,20 @@ FROM (VALUES
   -- 245 adds a six-argument respond with p_option from 187's body and keeps 187's five-argument
   -- one as its wrapper (187 → 245, hard: its guard raises without 187). 261 re-creates both from
   -- 245's (245 → 261, hard): the six-argument one checks the stored option, and both say so in a line.
-  ('bw_quote_link_respond', '261', '183, 187, 245', '261: the six-argument respond checks the stored option.'),
+  -- 264 re-creates both from 261's (261 → 264, hard): a price, and the quote's tax and deposit.
+  ('bw_quote_link_respond', '264', '183, 187, 245, 261', '264: a choosable option needs its price, and the quote''s tax and deposit as they are now.'),
+  -- 264 (Codex delta 12-17) re-creates 253's booked subs (active members only) and 254's three
+  -- payout notices (the gig's currency): 253 → 264 and 254 → 264, hard (its guard raises without them).
+  ('bw_event_booked_subs', '264', '253', 'OR (public.bw_is_band_member(v_band, auth.uid())'),
+  ('bw_trg_payout_sent', '264', '254', 'public.bw_payout_note_money(NEW.fee, v_band, NEW.event_id)'),
+  ('bw_trg_payout_received', '264', '254', 'public.bw_payout_note_money(v_fee, v_band, NEW.event_id)'),
+  ('bw_flag_payout', '264', '254', 'public.bw_payout_note_money(v_fee, v_band, p_event_id)'),
+  -- 264 (Codex r3) re-creates 256's join-request decision: the invitation locked before the request,
+  -- an ended invitation answered with its status (256 → 264, hard: 264's guard raises without 256).
+  -- 264 (Codex loop r3 #8) re-creates 230's invite sweep (live): run-out invitations keep no join
+  -- request waiting, inviter or not (230 → 264, hard: 264's guard raises without the sweep).
+  ('bw_email_invite_sweep', '264', '230', 'AND i.status = ''pending'' AND i.expires_at IS NOT NULL AND i.expires_at <= now()'),
+  ('bw_decide_join_request', '264', '256', 'SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;'),
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),
@@ -172,4 +186,14 @@ UNION ALL
 SELECT 'trigger bw_live_pack_song ON public.songs', '171', '170',
        EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                AND strpos(pg_get_triggerdef(tg.oid), 'line_timing') > 0)
+UNION ALL
+-- 264 re-creates 262's translator trigger with residency summaries left out (262 → 264, hard).
+SELECT 'trigger bw_notifications_server_text ON public.notifications', '264', '262',
+       EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text' AND tg.tgrelid = to_regclass('public.notifications')
+               AND strpos(pg_get_triggerdef(tg.oid), 'series_summary') > 0)
+UNION ALL
+-- 264 re-creates 255's read policy on the band-files bucket: members need the file's row (255 → 264, hard).
+SELECT 'policy bw_band_files_member_select ON storage.objects', '264', '255',
+       EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select' AND pl.polrelid = to_regclass('storage.objects')
+               AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'band_files') > 0)
 ORDER BY 2, 1;

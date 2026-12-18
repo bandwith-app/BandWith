@@ -123,6 +123,78 @@ describe('join requests for admins (E-14)', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
   });
 
+  // Codex r8 #12: 20 requests put off ("Decide later") or run out never hide a newer applicant.
+  it('a newer applicant shows after 20 put off, and run-out requests take no room', async () => {
+    const old = Array.from({ length: 20 }, (_, i) => ({ id: `p${String(i).padStart(2, '0')}`, band_id: 'b1', user_id: `u${i}`, accepted_email: `u${i}@example.com`,
+      status: 'pending', expires_at: null, created_at: `2026-12-01T10:${String(i).padStart(2, '0')}:00Z` }));
+    const gone = old.map((r) => ({ ...r, id: `x${r.id}`, expires_at: '2026-12-02T00:00:00Z', created_at: r.created_at.replace('12-01', '11-30') }));
+    requestRows = [...gone, ...old, { id: 'r21', band_id: 'b1', user_id: 'zoe', accepted_email: 'zoe@example.com', status: 'pending', expires_at: null, created_at: '2026-12-17T09:00:00Z' }];
+    notifRows = [{ id: 'n21', user_id: 'admin-1', type: 'system', read: false, data: { kind: 'join_request', request_id: 'r21', name: 'Zoe Park', email: 'zoe@example.com', band_name: 'Velvet Static' } }];
+    render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    for (let i = 0; i < 20; i++) {
+      // One card at a time (the one put off slides out first).
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Decide later' })).toHaveLength(1), { timeout: 3000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Decide later' }));
+      await settle();
+    }
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Zoe Park wants to join Velvet Static' })).toBeTruthy(), { timeout: 3000 });
+  }, 60_000);
+
+  // Codex rev 2 #5, r3 #4: a card already loaded follows the role in its own band.
+  it('a card already loaded leaves once its admin role is handed over or the band is left', async () => {
+    const view = render(<JoinRequestsPrompt userId="admin-1" isAdminOfBand={(b) => b === 'b1'} />);
+    await settle();
+    expect(screen.getByText('With a different email (x7k2pq9w@privaterelay.appleid.com).')).toBeTruthy();
+    view.rerender(<JoinRequestsPrompt userId="admin-1" isAdminOfBand={() => false} />);
+    await waitFor(() => expect(screen.queryByText('With a different email (x7k2pq9w@privaterelay.appleid.com).')).toBeNull(), { timeout: 3000 });
+  });
+
+  // Codex r3 #9: the invitee used the invite meanwhile (264 cancels the request): no "joined".
+  it('a request that ended meanwhile says so, never "joined"', async () => {
+    decide.mockResolvedValue('cancelled');
+    const onToast = vi.fn();
+    const onDecided = vi.fn();
+    render(<JoinRequestsPrompt userId="admin-1" onToast={onToast} onDecided={onDecided} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or cancelled.', 'info');
+    expect(onToast).not.toHaveBeenCalledWith('Sam O. joined Velvet Static', 'success');
+    expect(onDecided).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+  });
+
+  // Run-4 #7: the invitation was cancelled (deleted with its requests) while the card was open.
+  it('a request deleted with its invitation ends the card', async () => {
+    const { InviteError } = await import('@/lib/services/invitations');
+    decide.mockRejectedValue(new InviteError('join_request_not_found'));
+    const onToast = vi.fn();
+    render(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or cancelled.', 'info');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+  });
+
+  it('an expired request, or one another admin answered, says that', async () => {
+    decide.mockResolvedValueOnce('expired');
+    const onToast = vi.fn();
+    const view = render(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await settle();
+    expect(onToast).toHaveBeenCalledWith('This request expired with its invite.', 'info');
+    view.unmount();
+    decide.mockResolvedValueOnce('approved');
+    render(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+    await settle();
+    expect(onToast).toHaveBeenCalledWith('Another admin already answered this request.', 'info');
+  });
+
   it('Decline says no politely (server side) and the card goes', async () => {
     decide.mockResolvedValue('declined');
     const onToast = vi.fn();

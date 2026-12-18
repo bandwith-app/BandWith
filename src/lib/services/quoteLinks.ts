@@ -18,6 +18,8 @@ import { formatDistance } from '@/lib/units';
 import {
   calculateDepositAmount,
   calculateTotalsFromSubtotal,
+  normalizedQuoteOption,
+  roundPercent,
   DEFAULT_SET_MINUTES,
   DEFAULT_SETS,
   DEFAULT_VAT_RATE,
@@ -36,6 +38,7 @@ import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
+import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
@@ -269,7 +272,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const mainFee = quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
   const items = clientQuoteItems(quote, lang, defaults);
 
-  const vatRate = quote.vatRate ?? defaults.default_vat_rate ?? DEFAULT_VAT_RATE;
+  // Codex r7 #9: the rates as the quote keeps them (as the PDF prints them).
+  const vatRate = roundPercent(quote.vatRate ?? defaults.default_vat_rate ?? DEFAULT_VAT_RATE, 3);
   const totals = totalsForQuote(
     {
       subtotal: quote.subtotal,
@@ -285,7 +289,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   );
   const discountPct =
     quote.discountType === 'percentage'
-      ? Math.min(100, Math.max(0, quote.discountValue || 0))
+      ? Math.min(100, Math.max(0, roundPercent(quote.discountValue || 0, 2)))
       : totals.subtotal > 0 && totals.discount > 0
         ? Math.round((totals.discount / totals.subtotal) * 100)
         : 0;
@@ -310,22 +314,24 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
    */
   const choiceOf = (o: NonNullable<Partial<Quote>['quoteOptions']>[number]): ClientQuoteChoice => {
     const gross = Math.round(n(o.grossFee) * 100) / 100;
-    const pct = Math.min(100, Math.max(0, n(o.discountPercent)));
-    const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: n(o.vatRate) });
+    // Codex r4 #4: the rates as the quote will keep them (2 decimals, tax 3).
+    const pct = Math.min(100, Math.max(0, roundPercent(n(o.discountPercent), 2)));
+    const optVat = roundPercent(n(o.vatRate), 3);
+    const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: optVat });
     const optLineup = lineupName(n(o.musiciansCount) || count, lang);
     const mainShift = Math.round((mainFee + gross - totals.subtotal) * 100) / 100;
     const rows: ClientQuoteItem[] =
       mainShift >= 0 && items.length > 0
         ? items.map((it, i) => (i === 0 ? { ...it, detail: optLineup, amount: mainShift } : it))
         : [{ label: tr('MAIN BAND'), detail: optLineup, amount: gross }];
-    const optDepositPct = typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct;
+    const optDepositPct = roundPercent(typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct, 2);
     return {
       items: rows,
       subtotal: t.subtotal,
       discount: t.discount,
       discountNote: t.discount > 0 ? tr('Package Discount Applied ({amount})', { amount: `${pct}%` }) : null,
       net: t.net,
-      vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate: n(o.vatRate), currency: forKey ? null : quote.currency }, defaults.country),
+      vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate: optVat, currency: forKey ? null : quote.currency }, defaults.country),
       vat: t.vat,
       total: t.total,
       totalLabel: money(t.total),
@@ -334,7 +340,12 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
       sets: setsText(n(o.setsCount) || numSets, n(o.setDurationMinutes) || setDur),
     };
   };
-  const offered = (quote.includeProposalSummary ? quote.quoteOptions || [] : [])
+  // Codex loop r3 #2: each option with its rates as kept and its amounts from them (as the PDF and the stored quote).
+  const offered = (quote.includeProposalSummary ? (quote.quoteOptions || []).map(normalizedQuoteOption) : [])
+    // Every option of the package, as on the PDF (Codex rev 2 #7): one with no
+    // price is not dropped here (the rest would read as the base quote); a
+    // proposal with one is not sent at all (unpricedProposalOption), and the
+    // server refuses accepting it (264).
     .filter((o) => o && Number.isFinite(Number(o.totalWithVat)))
     .slice(0, 6);
   // Choosable only when every option has its own id (two with one id would be one choice).
@@ -344,6 +355,17 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     label: builtinText(o.name || o.label, lang) || o.lineupLabel || '',
     detail: o.lineupLabel || null,
     total: n(o.totalWithVat),
+    // Codex loop r3 #1: the option's money terms are in the content key, so a
+    // changed deposit, tax or discount is a new version even at the same total
+    // (the client's open page is then behind). The same with or without the
+    // choices below.
+    ...(forKey
+      ? {
+          terms: (({ subtotal, discount, net, vat, total, deposit }) => [subtotal, discount, net, vat, total, deposit?.percent ?? 0, deposit?.amount ?? 0])(
+            choiceOf(o),
+          ).concat(roundPercent(n(o.vatRate), 3), roundPercent(n(o.discountPercent), 2)),
+        }
+      : {}),
     // Outside the content key: the choices follow from the options above,
     // so a quote published before 245 keeps its version.
     ...(choosable && !forKey
@@ -385,6 +407,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     net: totals.net,
     vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: forKey ? null : quote.currency }, defaults.country),
     vat: totals.vat,
+    vatRate: quote.vatExempt || quote.reverseCharge ? 0 : vatRate,
     total: totals.total,
     totalLabel: money(totals.total),
     deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...depositDue } : null,
@@ -723,16 +746,76 @@ export async function assignQuoteInvoice(
     : { data: null, error: new Error('No invoice number') };
 }
 
+/**
+ * Codex r7 #3 #5 (264): what the sheet read of the link. Given, the server
+ * publishes only while the link is still that (no acceptance, no other
+ * balance, no "paid" since): otherwise BW_QUOTE_CHANGED, nothing written.
+ */
+export interface BalanceExpect {
+  version: number;
+  accepted_version: number | null;
+  status: string;
+  token: string;
+  balance_version: number;
+  paid: boolean;
+  /** Codex r9 #1: the total the sheet asks from: the agreed quote's, or the gig's fee (only when picked). */
+  basis?: 'quote' | 'gig';
+}
+
+export const balanceExpectOf = (link: QuoteLinkRow): BalanceExpect => ({
+  version: link.version,
+  accepted_version: link.accepted_version ?? null,
+  status: link.status,
+  token: link.token,
+  balance_version: link.balance_version ?? 0,
+  paid: !!link.balance_paid_at,
+});
+
+/** Codex r7 #3 #5: the link moved on since the sheet read it (264's BW_QUOTE_CHANGED). */
+export const isQuoteChangedError = (e: unknown): boolean =>
+  /BW_QUOTE_CHANGED/.test(String((e as { message?: string } | null)?.message ?? e ?? ''));
+
+/** Codex r8 #3: the send the checked publish records in its own transaction (185's mark sent). */
+export interface BalanceSend {
+  kind: 'sent' | 'reminded';
+  channel: QuoteChannel;
+  /** true: recorded ahead of a delivery the app confirms after (email, copy); null: recorded as sent. */
+  pending?: boolean | null;
+}
+
 export async function publishQuoteBalance(
   quoteId: string,
   balance: ClientBalance,
-): Promise<Result<{ token: string; balance_version: number; changed: boolean }>> {
-  const { data, error } = await supabase.rpc('bw_quote_balance_publish', { p_quote_id: quoteId, p_balance: balance });
+  expect?: BalanceExpect,
+  send?: BalanceSend,
+): Promise<Result<{ token: string; balance_version: number; changed: boolean; recorded?: boolean; pending?: boolean; kind?: string | null }>> {
+  const args = { p_quote_id: quoteId, p_balance: balance };
+  let checked = !!expect;
+  let { data, error } = expect
+    ? await supabase.rpc('bw_quote_balance_publish_checked', {
+        ...args,
+        p_expect: expect,
+        ...(send ? { p_send: { kind: send.kind, channel: send.channel, pending: send.pending ?? null } } : {}),
+      })
+    : await supabase.rpc('bw_quote_balance_publish', args);
+  // A database before 264: 185's publish, as before (the caller records the send).
+  if (error && expect && missingParam(error)) {
+    checked = false;
+    ({ data, error } = await supabase.rpc('bw_quote_balance_publish', args));
+  }
   if (error) return { data: null, error: asError(error) };
-  const row = data as { token?: string; balance_version?: number; changed?: boolean } | null;
-  return row?.token
-    ? { data: { token: row.token, balance_version: Number(row.balance_version) || 1, changed: !!row.changed }, error: null }
-    : { data: null, error: new Error('No link') };
+  const row = data as { token?: string; balance_version?: number; changed?: boolean; kind?: string | null; pending?: boolean } | null;
+  if (!row?.token) return { data: null, error: new Error('No link') };
+  const recorded = checked && !!send && row.kind != null;
+  return {
+    data: {
+      token: row.token,
+      balance_version: Number(row.balance_version) || 1,
+      changed: !!row.changed,
+      ...(recorded ? { recorded: true, pending: row.pending === true, kind: row.kind ?? null } : {}),
+    },
+    error: null,
+  };
 }
 
 /**
@@ -931,6 +1014,11 @@ export async function republishClientQuote(
   const link = state.data?.link;
   if (awaitingNewRecipient(link, state.data?.activity ?? [])) return { data: null, error: null, newRecipient: true };
   if (!link || link.status === 'draft' || link.status === 'accepted') return { data: null, error: null };
+  // Codex rev 2 #7: a package with an option that has no price is not published.
+  const unpriced = unpricedProposalOption(quote);
+  if (unpriced >= 0) {
+    return { data: null, error: new Error(`Option ${String.fromCharCode(65 + unpriced)} has no price`), previous: link.version };
+  }
   try {
     const [{ getBandPricing }, { generateQuotePdf, uploadQuotePdfForSharing }] = await Promise.all([
       import('@/lib/services/pricing'),

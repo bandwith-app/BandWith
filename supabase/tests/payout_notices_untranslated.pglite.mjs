@@ -12,11 +12,28 @@
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node payout_notices_untranslated.pglite.mjs <repo> [262-file]
 //   node payout_notices_untranslated.pglite.mjs <repo> /dev/null    # before: FAILs expected
+//
+// Then 264's trigger (Codex delta 12-17 M2): a residency summary (250's
+// bw_series_notify: server 'true', series_summary 'true', already in the
+// reader's language) keeps its words; the rest as 262. With /dev/null as the
+// 264 file (fourth argument) that check fails.
+//
+// Then 263 (#701, the residency audit) and 264 in their apply order (hub,
+// 12-17: the residency review saw the translator rewrite a Spanish "end
+// early" notice): 263's own bw_series_notify and texts (its file from the
+// checkout, else from origin/fix/residency-audit-1217, BW_263 for another
+// copy; skipped when none is found), 250's helpers, then 264's trigger. The
+// notice keeps 263's Spanish words; with /dev/null as the 264 file it fails.
+// Hub 12-18: then every notice 263 writes (fee, cancellation, end early, off
+// the lineup, time, answer, invite) in Spanish and Italian, each compared with
+// the same notice written with the translator off.
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/262_payout_notices_untranslated.sql`;
+const F264 = process.argv[4] ?? `${REPO}/supabase/migrations/264_quotes_privacy_audit_1217.sql`;
 const migration = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function's definition as its migration writes it ($$ or $function$ bodies). */
 const fnFrom = (file, name) => {
@@ -180,6 +197,101 @@ await db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, 
   ('${MARTA}', '${BAND}', 'payment_received', 'The client paid', 'x', '{"server": true, "event_id": "${WEDDING}"}')`);
 const lineup = (await notes(MARTA)).find((n) => n.type === 'payment_received');
 ok(lineup?.title === 'Pago recibido', `the lineup's payment is still translated: "${lineup?.title}"`);
+
+// ── 264 (M2): a residency summary keeps its own words ──
+{
+  const src = readFileSync(F264, 'utf8');
+  const at = src.indexOf('DROP TRIGGER IF EXISTS bw_notifications_server_text');
+  if (at >= 0) await db.exec(src.slice(at, src.indexOf('EXECUTE FUNCTION public.bw_trg_server_notification_text();', at) + 58));
+  const series = (type, title) => db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data) VALUES
+    ('${MARTA}', '${BAND}', '${type}', '${title}', 'Del 8 ene. al 12 feb.', '{"server": "true", "series_summary": "true", "series_id": "s-1"}')`);
+  await series('fee_changed', 'Tu caché para 6 noches: 150 $');
+  await series('event_cancelled', 'La residencia termina antes: 3 noches canceladas');
+  const rows = (await notes(MARTA)).filter((n) => n.data?.series_summary === 'true');
+  ok(rows.length === 2 && rows.some((n) => n.title === 'Tu caché para 6 noches: 150 $') && rows.some((n) => n.title === 'La residencia termina antes: 3 noches canceladas')
+     && rows.every((n) => n.body === 'Del 8 ene. al 12 feb.'),
+    `264: residency summaries keep their words (${rows.map((n) => `"${n.title}" / "${n.body}"`).join(', ')})`);
+  await db.exec(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data) VALUES
+    ('${MARTA}', '${BAND}', 'fee_changed', 'Your fee changed', 'x', '{"server": true, "event_id": "${WEDDING}", "new_fee": 300, "old_fee": 250}')`);
+  const fee2 = (await notes(MARTA)).find((n) => n.data?.new_fee === 300);
+  ok(fee2?.title === 'Tu caché ha cambiado', `264: a one-gig fee change is still translated: "${fee2?.title}"`);
+  const trig = (await db.query(`SELECT pg_get_triggerdef(tg.oid) AS d FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'`)).rows;
+  ok(trig.length === 1 && /payout_received/.test(trig[0].d), '264: one trigger, 262\'s payout kinds still left out');
+}
+
+// ── 263 then 264: 263's "end early" notice to a Spanish reader keeps its words ──
+{
+  const local = `${REPO}/supabase/migrations/263_residency_audit_1217.sql`;
+  let src263 = null;
+  try {
+    src263 = process.env.BW_263 ? readFileSync(process.env.BW_263, 'utf8')
+      : existsSync(local) ? readFileSync(local, 'utf8')
+      : execFileSync('git', ['-C', REPO, 'show', 'origin/fix/residency-audit-1217:supabase/migrations/263_residency_audit_1217.sql'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { src263 = null; }
+  if (!src263) console.log('SKIP 263 then 264: no 263 file (checkout, origin/fix/residency-audit-1217 or BW_263)');
+  else {
+    const fnIn = (src, name) => {
+      const start = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+      if (start < 0) throw new Error(`${name} not found`);
+      const end = src.indexOf('\n$f$;', start);
+      return src.slice(start, end + 5);
+    };
+    // The notice columns 263's insert names (prod has them).
+    await db.exec(`ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS priority text, ADD COLUMN IF NOT EXISTS primary_action text,
+      ADD COLUMN IF NOT EXISTS secondary_action text, ADD COLUMN IF NOT EXISTS reference_id uuid, ADD COLUMN IF NOT EXISTS reference_type text,
+      ADD COLUMN IF NOT EXISTS read boolean DEFAULT false`);
+    const f250 = migration('250_gig_residency.sql');
+    for (const f of ['bw_series_lang', 'bw_series_date', 'bw_series_text']) await db.exec(fnIn(f250, f));
+    for (const f of ['bw_series_text_263', 'bw_series_notify']) await db.exec(fnIn(src263, f));
+    // 264 after 263 (the apply order): its trigger again.
+    const src = readFileSync(F264, 'utf8');
+    const at = src.indexOf('DROP TRIGGER IF EXISTS bw_notifications_server_text');
+    if (at >= 0) await db.exec(src.slice(at, src.indexOf('EXECUTE FUNCTION public.bw_trg_server_notification_text();', at) + 58));
+    await db.exec(`UPDATE public.profiles SET preferred_language = 'es' WHERE id = '${MARTA}'`);
+    const args = { title: 'Jueves de jazz', when_date: '2027-01-14', n: 3, date_list: ['2027-01-07', '2027-01-14'] };
+    await db.query(`SELECT public.bw_series_notify($1, $2, 'event_cancelled', 'end.title', 'end.body_kept', $3::jsonb, $4::jsonb, NULL)`,
+      [MARTA, BAND, JSON.stringify(args), JSON.stringify({ kind: 'residency_end', series_id: 's-2' })]);
+    const end = (await notes(MARTA)).find((n) => n.data?.kind === 'residency_end');
+    const title = (await db.query(`SELECT public.bw_series_text('end.title', 'es', $1::jsonb) t`, [JSON.stringify(args)])).rows[0].t;
+    ok(!!end && end.title === title.slice(0, 250) && /^Las 3 noches después de .+ quedan canceladas\. Siguen en pie: .+\.$/.test(end.body ?? ''),
+      `263 then 264: the Spanish "end early" notice keeps 263's words ("${end?.title}" / "${end?.body}")`);
+
+    // Hub 12-18 (#701 Codex finding 3): every notice 263 writes, in Spanish and Italian, is stored exactly as
+    // 263's bw_series_notify writes it with the translator off: the fee change ($, not € "antes 0,00"), the
+    // cancellation and "end early" (the residency's name kept), off the lineup, the new time, an answer, the invite.
+    const S = 'Jueves de jazz';
+    const cases = [
+      ['fee', 'fee_changed', 'fee.title', 'fee.body', { title: S, n: 6, fee_amount: 225, currency: 'USD' }, { kind: 'residency_fee', new_fee: 225 }, false],
+      ['cancel', 'event_cancelled', 'end.title', 'end.body', { title: S, when_date: '2027-01-14', n: 3, date_list: [] }, { kind: 'residency_end' }, false],
+      ['end_kept', 'event_cancelled', 'end.title', 'end.body_kept', { title: S, when_date: '2027-01-14', n: 3, date_list: ['2027-01-07'] }, { kind: 'residency_end' }, false],
+      ['off', 'event_update', 'off.title', 'off.body_range_kept', { title: S, n: 2, from_date: '2027-01-21', to_date: '2027-01-28',
+        date_list: ['2027-02-04 21:00 · Blue Note'], removed_list: ['2027-01-21', '2027-01-28'] }, { kind: 'residency_off' }, false],
+      ['time', 'event_update', 'time.title', 'time.body', { title: S, n: 4, time: '21:30' }, { kind: 'residency_update' }, false],
+      ['answer', 'event_update', 'answer.title', 'answer.all', { name: 'Mike', title: S, in: 6, n: 6, date_list: [], from_date: '2027-01-07', to_date: '2027-02-11' },
+        { kind: 'residency_answer' }, false],
+      ['invite', 'event_invite', 'invite.title', 'invite.body', { title: S, creator: 'Mike', n: 6, venue: 'Blue Note', from_date: '2027-01-07', to_date: '2027-02-11',
+        fee_line_amount: 150, currency: 'USD' }, { residency: true, nights: 6, member_fee: 150, requires_rsvp: true }, true],
+    ];
+    const notify = (c, lang, ref) => db.query(`SELECT public.bw_series_notify($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, NULL, $8)`,
+      [MARTA, BAND, c[1], c[2], c[3], JSON.stringify(c[4]), JSON.stringify({ ...c[5], series_id: `m2-${c[0]}-${lang}-${ref ? 'ref' : 'live'}` }), c[6]]);
+    const stored = async (c, lang, ref) => (await notes(MARTA)).find((x) => x.data?.series_id === `m2-${c[0]}-${lang}-${ref ? 'ref' : 'live'}`);
+    for (const lang of ['es', 'it']) {
+      await db.exec(`UPDATE public.profiles SET preferred_language = '${lang}' WHERE id = '${MARTA}'`);
+      for (const c of cases) await notify(c, lang, false);
+      await db.exec(`ALTER TABLE public.notifications DISABLE TRIGGER bw_notifications_server_text`);
+      for (const c of cases) await notify(c, lang, true);
+      await db.exec(`ALTER TABLE public.notifications ENABLE TRIGGER bw_notifications_server_text`);
+      for (const c of cases) {
+        const live = await stored(c, lang, false);
+        const ref = await stored(c, lang, true);
+        const extra = c[0] === 'fee' ? /\$/.test(live?.title + live?.body) && !/€|antes|prima/.test(live?.body ?? '')
+          : ['cancel', 'end_kept'].includes(c[0]) ? (live?.title ?? '').includes(S) : true;
+        ok(!!live && !!ref && live.title === ref.title && live.body === ref.body && extra,
+          `263 then 264 (${lang}, ${c[0]}): stored as 263 wrote it ("${live?.title}" / "${live?.body}")`);
+      }
+    }
+  }
+}
 
 console.log(fails ? `${fails} FAIL` : 'ALL OK');
 process.exit(fails ? 1 : 0);

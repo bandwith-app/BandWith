@@ -4,7 +4,7 @@ import type {
   QuoteMusician as AppQuoteMusician,
   QuoteStatus as AppQuoteStatus,
 } from '@/app/data/quotes';
-import { quoteMusicianFee, roundCents, totalsForQuote } from './quoteMath';
+import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
@@ -949,6 +949,46 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
   return run;
 };
 
+/**
+ * "Confirm as Gig" on a quote's date in the calendar (Event Detail). Codex
+ * delta 12-17 (H8, rev 2 #3 #8): one server step, bw_event_confirm_as_gig
+ * (264). It locks the date's quotes before the date, so an acceptance that
+ * lands meanwhile is read, not missed; an accepted quote confirms through
+ * bw_quote_confirm_gig (the accepted total and currency) and must confirm this
+ * very date; a date whose quote is not accepted is confirmed as before; only a
+ * date on hold is confirmed (a cancelled one stays cancelled). Throws when the
+ * date was not confirmed. Returns the gig's event type.
+ */
+/** r3 #3 (264, BWQ10): the client can still choose one of several prices on their page. */
+export const isOpenOfferError = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'BWQ10';
+
+/** Codex r7 #6 #7: what a confirm changed, for its own Undo (opaque to the app). */
+export type GigConfirmUndo = Record<string, unknown>;
+
+export const confirmQuoteEventAsGig = async (
+  ev: { eventId: string },
+): Promise<{ eventType: string; changed: boolean; undo: GigConfirmUndo | null }> => {
+  const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
+  if (error) throw error;
+  const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
+  if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
+  // Codex loop r3 #6: false = already a gig (another device): this call did nothing, so nothing to undo.
+  return { eventType: res.event_type || 'gig', changed: res.changed !== false, undo: res.undo && typeof res.undo === 'object' ? res.undo : null };
+};
+
+/**
+ * Run-4 #4 (264): Undo after "Confirm as Gig", one server step. The date goes
+ * back on hold only while it is still the confirmed gig; a quote the client
+ * accepted on their page stays accepted. False: nothing was undone.
+ */
+export const unconfirmQuoteEvent = async (ev: { eventId: string }, undo?: GigConfirmUndo | null): Promise<boolean> => {
+  // Codex r7 #6 #7: the toast's Undo passes its confirm's record (only that
+  // confirm, only what it changed); Event Detail's "Revert to quote" passes none.
+  const { data, error } = await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId, ...(undo ? { p_undo: undo } : {}) });
+  if (error) throw error;
+  return (data as { undone?: boolean } | null)?.undone === true;
+};
+
 export type DepositMethod = 'transfer' | 'cash' | 'other';
 
 export interface QuoteDepositResult {
@@ -1067,6 +1107,9 @@ const textOrNull = (v?: string | null): string | null => textOrUndefined(v) ?? n
 const intOrUndefined = (v?: number | null): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined;
 const num = (v?: number | null): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/** A percentage to the hundredth, as numeric(5,2) keeps it (Codex r3 #2: a 12.5% deposit stays 12.5%). */
+const pctOrUndefined = (v?: number | null): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? roundPercent(v, 2) : undefined;
 
 /** Wizard fields with no column of their own, kept in `quotes.presentation` so the PDF can be rebuilt. */
 const PRESENTATION_KEYS = [
@@ -1121,7 +1164,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     billing_address: textOrUndefined(q.billingAddress),
     vat_number: textOrUndefined(q.vatNumber),
     fiscal_code: textOrUndefined(q.fiscalCode),
-    vat_rate: Math.max(0, num(q.vatRate)),
+    vat_rate: Math.max(0, roundPercent(num(q.vatRate), 3)),
     vat_exempt: Boolean(q.vatExempt),
     reverse_charge: Boolean(q.reverseCharge),
     currency: textOrUndefined(q.currency) || 'EUR',
@@ -1146,7 +1189,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
       quantity: ci.quantity || 1,
     })),
     discount_type: q.discountType || 'none',
-    discount_value: Math.max(0, num(q.discountValue)),
+    discount_value: Math.max(0, roundPercent(num(q.discountValue), 2)),
     discount_reason: textOrUndefined(q.discountReason),
     subtotal: totals.subtotal,
     discount_amount: totals.discount,
@@ -1155,7 +1198,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     total: totals.total,
     valid_until: textOrUndefined(q.validUntil),
     deposit_required: q.depositRequired,
-    deposit_percentage: intOrUndefined(q.depositPercentage),
+    deposit_percentage: pctOrUndefined(q.depositPercentage),
     deposit_due_date: textOrUndefined(q.depositDueDate),
     balance_due_date: textOrUndefined(q.balanceDueDate),
     payment_methods: q.paymentMethods && q.paymentMethods.length > 0 ? q.paymentMethods : undefined,
@@ -1168,7 +1211,8 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     deposit_amount: q.depositRequired === false
       ? 0
       : roundCents(num(q.depositAmount ?? (totals.total * num(q.depositPercentage)) / 100)),
-    options: q.quoteOptions && q.quoteOptions.length > 0 ? (q.quoteOptions as unknown[]) : null,
+    // Codex loop r3 #2: the rates as kept, the amounts from them.
+    options: q.quoteOptions && q.quoteOptions.length > 0 ? (q.quoteOptions.map(normalizedQuoteOption) as unknown[]) : null,
     presentation: pickPresentation(q),
     sent_at: dbStatus === 'sent' ? q.sentAt || new Date().toISOString() : undefined,
   };

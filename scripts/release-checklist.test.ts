@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '265'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -343,6 +343,36 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_series_band' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
+    // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
+    for (const fn of ['bw_quote_link_respond', 'bw_event_booked_subs', 'bw_trg_payout_sent', 'bw_trg_payout_received', 'bw_flag_payout', 'bw_payout_note_money', 'bw_event_confirm_as_gig', 'bw_event_unconfirm_gig', 'bw_trg_join_requests_follow_invite', 'bw_decide_join_request', 'bw_email_invite_sweep']) expect(markers.some((k) => k.m === '264' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/\('264', EXISTS \(SELECT 1 FROM pg_policy pl WHERE pl\.polname = 'notifications_select_own'/);
+    // Rev 2: the notifications UPDATE grant and quotes.vat_rate's scale are proven from the catalog.
+    expect(checkSql).toMatch(/NOT has_column_privilege\('authenticated', 'public\.notifications', 'data', 'UPDATE'\)/);
+    expect(checkSql).toMatch(/c\.column_name = 'vat_rate' AND c\.numeric_scale = 3/);
+    // Round 3: the deposit's two decimals, the open-choice refusal, the delete trigger.
+    expect(checkSql).toMatch(/c\.column_name = 'deposit_percentage' AND c\.numeric_scale >= 2/);
+    expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, 'BWQ10'\) > 0/);
+    expect(checkSql).toMatch(/tg\.tgname = 'band_invitations_join_requests_gone'/);
+    // Round 4: a booked gig's price, and the follow trigger's columns.
+    expect(checkSql).toMatch(/strpos\(src, 'This date is already booked at other terms'\) > 0/);
+    expect(checkSql).toMatch(/strpos\(pg_get_triggerdef\(tg\.oid\), 'expiry_notified_at'\) > 0/);
+    // Run-4: the option's rates against the quote's, and the Undo in one step (signed-in users only).
+    expect(checkSql).toMatch(/strpos\(src, 'round\(q\.deposit_percentage, 2\)'\) > 0/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_event_unconfirm_gig\(uuid,jsonb\)'\), 'EXECUTE'\)/);
+    // r7: the checked balance publish (new, signed-in users only) and the confirm's undo record.
+    expect(checkSql).toMatch(/to_regprocedure\('public\.bw_quote_balance_publish_checked\(uuid,jsonb,jsonb,jsonb\)'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/n = 'bw_event_confirm_as_gig' AND strpos\(src, '''undo'''\) > 0/);
+    expect(markers.some((k) => k.m === '264' && k.fn === 'bw_quote_balance_publish_checked')).toBe(true);
+    // r8: the send recorded in the same transaction.
+    expect(checkSql).toMatch(/n = 'bw_quote_balance_publish_checked' AND strpos\(src, 'public\.bw_quote_balance_mark_sent\('\) > 0/);
+    // r9: the gig's fee only on the basis the sheet picked; every acceptance without a choice against the quote.
+    expect(checkSql).toMatch(/n = 'bw_quote_balance_publish_checked' AND strpos\(src, 'p_expect ->> ''basis'''\) > 0/);
+    expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r9 #2'\) > 0/);
+    // r10: a page with no total (or, taxed, no rate) is behind.
+    expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #2'\) > 0/);
+    expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #3'\) > 0/);
+    expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
+    expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -563,9 +593,13 @@ END $do$;`;
     expect(final('bw_chat_scope_ok')).toBe('175');
     expect(final('get_user_chats')).toBe('178');
     for (const fn of ['bw_quote_link_view', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
-    // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two.
-    expect(final('bw_quote_link_respond')).toBe('261');
+    // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's.
+    expect(final('bw_quote_link_respond')).toBe('264');
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
+    // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
+    expect(final('bw_decide_join_request')).toBe('264');
+    // Loop r3: 230's invite sweep (live) re-created by 264.
+    expect(final('bw_email_invite_sweep')).toBe('264');
     expect(final('bw_live_pack_window_events')).toBe('178');
     expect(final('bw_trg_dispatch_push')).toBe('178');
     expect(final('bw_stage_key')).toBe('191');

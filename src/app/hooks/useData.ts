@@ -948,6 +948,10 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
       totalEvents: number;
       confirmedEvents: number;
       totalRevenue: number;
+      /** Fees in other currencies than the band's (Codex rev 2 #6); absent in caches from before. */
+      otherRevenue?: Record<string, number>;
+      /** The currency of totalRevenue (r3 #6); absent in caches from before. */
+      currency?: string | null;
       upcomingEvents: number;
       revenueChange?: number;
     } | null;

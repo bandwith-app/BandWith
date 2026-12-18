@@ -141,9 +141,9 @@ import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtra
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
-import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
+import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
-import { getActiveSymbol } from '@/lib/currency';
+import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetStatusCounts } from '@/lib/assetStatus';
@@ -189,7 +189,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
 import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -206,7 +206,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { isAdminOnlyNotice, navigateToNotificationTarget, notificationBandId, notificationTarget, unreadPollNotificationIds } from "@/lib/notificationRouting";
+import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf, unreadPollNotificationIds } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -340,6 +340,10 @@ export default function AuthenticatedApp() {
     const band = bandId ? realBands?.find(b => b.id === bandId) : undefined;
     return band ? band.user_role === 'admin' : isAdmin;
   }, [realBands, isAdmin]);
+  // Codex r3 #4: admin-only notices (join requests, payouts, quotes) follow
+  // the role in their own band only: a band left is not "admin" by the
+  // active band's role.
+  const isAdminOfNoticeBand = useMemo(() => strictAdminOf(realBands, isAdmin), [realBands, isAdmin]);
 
   const isNative = Capacitor.isNativePlatform();
 
@@ -791,10 +795,10 @@ export default function AuthenticatedApp() {
   });
 
   // UX audit W-11: money news for a band's admins leaves the inbox of someone
-  // no longer admin there (the rows stay on the server). Not while bands load.
+  // no longer admin there (the rows stay on the server). Codex r3 #4: a notice whose band is not known yet (bands loading) or no longer the user's stays hidden.
   const inboxNotifications = useMemo(
-    () => (bandsLoading || !realNotifications ? realNotifications : realNotifications.filter((n) => !isAdminOnlyNotice(n.type, n.data as Record<string, unknown>) || isAdminOfBand(notificationBandId(n)))),
-    [bandsLoading, realNotifications, isAdminOfBand],
+    () => (!realNotifications ? realNotifications : realNotifications.filter((n) => shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
+    [realNotifications, isAdminOfNoticeBand],
   );
 
   // Money news for admins (partner feedback 12-02, #1): a client accepted a
@@ -802,10 +806,10 @@ export default function AuthenticatedApp() {
   // (FinanceAttentionPopup), after the pop-ups that need an answer.
   const [financeSeenTick, setFinanceSeenTick] = useState(0);
   const financePending = useMemo(
-    () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand }),
+    () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand: isAdminOfNoticeBand }),
     // financeSeenTick: read the seen list again once the card is closed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [realNotifications, user?.id, isAdminOfBand, financeSeenTick],
+    [realNotifications, user?.id, isAdminOfNoticeBand, financeSeenTick],
   );
   const settleFinanceAttention = useCallback((ids: string[]) => {
     if (user?.id) markFinanceSeen(user.id, ids);
@@ -2118,9 +2122,19 @@ export default function AuthenticatedApp() {
   // can show "No notifications yet" instead of not opening at all.
   const [inboxOpen, setInboxOpen] = useState(false);
   const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
-  // Kill switch live_pack off: its prompts leave the open inbox too (it shows a snapshot).
-  const shownSelectedNotifications = useSwitchedOffHidden(selectedNotifications);
-  const shownSelectedNotification = useSwitchedOffHidden(selectedNotification ? [selectedNotification] : NO_NOTIFICATIONS)[0] ?? null;
+  // The open inbox shows a snapshot: what the admin rule hides (an admin role
+  // handed over while it is open, Codex rev 2 #5) and, kill switch live_pack
+  // off, its prompts leave it too. The same strict role (r3 #4).
+  const readerSelectedNotifications = useMemo(
+    () => selectedNotifications.filter((n) => shownToReader(n, isAdminOfNoticeBand)),
+    [selectedNotifications, isAdminOfNoticeBand],
+  );
+  const readerSelectedNotification = useMemo(
+    () => (selectedNotification && shownToReader(selectedNotification, isAdminOfNoticeBand) ? [selectedNotification] : NO_NOTIFICATIONS),
+    [selectedNotification, isAdminOfNoticeBand],
+  );
+  const shownSelectedNotifications = useSwitchedOffHidden(readerSelectedNotifications);
+  const shownSelectedNotification = useSwitchedOffHidden(readerSelectedNotification)[0] ?? null;
 
   // What the inbox shows now (the open snapshot too): each item with its hidden copies.
   const inboxShownRef = useRef<InboxRow[]>([]);
@@ -3703,26 +3717,8 @@ export default function AuthenticatedApp() {
     if (!ev?.eventId) return;
 
     try {
-      const nextEventType = (ev.eventType && ev.eventType !== 'quote' && ev.eventType !== 'rehearsal') ? ev.eventType : 'gig';
-      const { error: eventErr } = await supabase
-        .from('events')
-        .update({
-          status: 'confirmed',
-          event_type: nextEventType,
-        })
-        .eq('id', ev.eventId);
-
-      if (eventErr) throw eventErr;
-
-      // Update linked quote if present
-      await supabase
-        .from('quotes')
-        .update({
-          status: 'accepted',
-          responded_at: new Date().toISOString(),
-          response_type: 'accepted',
-        })
-        .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
+      // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
+      const { eventType: nextEventType, changed, undo } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -3736,16 +3732,22 @@ export default function AuthenticatedApp() {
         };
       });
 
-      // Show confirmation toast with instant 1-tap UNDO action
-      setSaveToast({
-        message: t('Quote confirmed as Gig!'),
-        type: 'success',
-        duration: 8000,
-        action: {
-          label: t('UNDO'),
-          onClick: () => handleRevertQuote(ev),
-        },
-      });
+      // Show confirmation toast with instant 1-tap UNDO action. Codex loop r3
+      // #6: already a gig (another device confirmed or played it): no Undo,
+      // which would turn someone else's gig back into a quote.
+      setSaveToast(
+        changed
+          ? {
+              message: t('Quote confirmed as Gig!'),
+              type: 'success',
+              duration: 8000,
+              action: {
+                label: t('UNDO'),
+                onClick: () => handleRevertQuote(ev, undo),
+              },
+            }
+          : { message: t('This date was already confirmed as a gig.'), type: 'info' },
+      );
 
       // If user was on the Quotes filter, switch to Gigs so the new gig is immediately visible
       if (eventFilter === 'QUOTE') {
@@ -3758,40 +3760,30 @@ export default function AuthenticatedApp() {
       if (refetchDashboard) await refetchDashboard();
     } catch (err: any) {
       console.error('Failed to confirm quote:', err);
-      setSaveToast({ message: t('Could not confirm the quote. Check your connection and try again.'), type: 'error' });
+      setSaveToast({
+        message: isOpenOfferError(err)
+          ? t('The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.')
+          : t('Could not confirm the quote. Check your connection and try again.'),
+        type: 'error',
+      });
     }
   };
 
-  const handleRevertQuote = async (targetEvent?: EventData) => {
+  const handleRevertQuote = async (targetEvent?: EventData, undo?: GigConfirmUndo | null) => {
     const ev = targetEvent || selectedEvent;
     if (!ev?.eventId) return;
 
     try {
-      const { error: eventErr } = await supabase
-        .from('events')
-        // Tentative is what makes it a quote again; the type (wedding,
-        // corporate…) stays for when it is confirmed again.
-        .update({ status: 'tentative' })
-        .eq('id', ev.eventId);
-
-      if (eventErr) throw eventErr;
-
-      // Revert the linked quote to where it was before the client's yes: a
-      // quote already sent (or opened) stays Sent / Viewed, only a quote never
-      // shared goes back to Draft.
-      const { data: linkedQuotes } = await supabase
-        .from('quotes')
-        .select('id, sent_at, viewed_at')
-        .or(`converted_to_event_id.eq.${ev.eventId},id.eq.${ev.eventId}`);
-      for (const q of linkedQuotes || []) {
-        await supabase
-          .from('quotes')
-          .update({
-            status: q.viewed_at ? 'viewed' : q.sent_at ? 'sent' : 'draft',
-            responded_at: null,
-            response_type: null,
-          })
-          .eq('id', q.id);
+      // Tentative is what makes it a quote again; the type (wedding,
+      // corporate…) stays. Run-4 #4: one server step (264), only while it is
+      // still the gig this confirm made, and a quote the client accepted on
+      // their page keeps its acceptance; one the band marked accepted goes
+      // back to Viewed / Sent / Draft.
+      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }, undo))) {
+        // Codex r8 #4: the toast's Undo was refused (the date or its quotes changed since that confirm).
+        if (undo) setSaveToast({ message: t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), type: 'error' });
+        if (refetchEvents) await refetchEvents();
+        return;
       }
 
       // Optimistically update the open detail modal so it transforms back into a quote
@@ -4850,9 +4842,11 @@ export default function AuthenticatedApp() {
   // member's own pay in this band this year; the band's money without the
   // admin's personal gigs (those get their own line).
   const homeToday = todayLocal();
+  // Codex delta 12-17 (M1): a gig in another currency than the band's stays out of the totals.
+  const { code: homeCurrency } = useCurrency();
   const computedMemberStats = useMemo(() => {
     if (!user?.id) return null;
-    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday });
+    const s = memberPayStats(masterEventsList || [], eventMembersMap, { bandId: isSolo ? null : realBand?.id, userId: user.id, today: homeToday, currency: homeCurrency });
     return {
       totalEarned: s.played,
       confirmedFee: s.comingUp,
@@ -4860,11 +4854,12 @@ export default function AuthenticatedApp() {
       revenueChange: 0,
       confirmedCount: s.comingUpCount,
       year: s.year,
+      otherPay: s.otherPay,
     };
-  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday]);
+  }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday, homeCurrency]);
   const bandMoney = useMemo(
-    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday }),
-    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday],
+    () => bandMoneyStats((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), { bandId: realBand?.id, userId: user?.id, today: homeToday, currency: homeCurrency }),
+    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, user?.id, homeToday, homeCurrency],
   );
 
   const computedDashboardData = useMemo(() => {
@@ -4991,8 +4986,10 @@ export default function AuthenticatedApp() {
       eventStats: {
         totalEvents: bandEvents.length,
         confirmedEvents: bandMoney.confirmedGigs,
-        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : dashboardRevenueFallback(dashboardData?.eventStats, homeCurrency).totalRevenue,
         personalRevenue: bandMoney.personalRevenue,
+        // Codex rev 2 #6, r3 #6: the fallback only in the currency it was made in.
+        otherRevenue: bandEvents.length > 0 ? bandMoney.otherRevenue : dashboardRevenueFallback(dashboardData?.eventStats, homeCurrency).otherRevenue,
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
@@ -5013,7 +5010,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
@@ -5487,6 +5484,7 @@ export default function AuthenticatedApp() {
             hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
+            isAdminOfBand={isAdminOfNoticeBand}
           />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/quoteBalance';
 import {
   assignQuoteInvoice,
+  balanceExpectOf,
   buildClientQuoteSnapshot,
   getBalanceGig,
   getQuoteLinkState,
@@ -39,6 +41,7 @@ import {
   undoQuoteBalanceSend,
   BALANCE_EMAIL_NOT_SENT,
   isBalanceChangedError,
+  isQuoteChangedError,
   previewQuoteBalance,
   publishQuoteBalance,
   publishQuoteLink,
@@ -100,6 +103,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  // Run-4 #3: the quote's link moved on since this sheet worked out the
+  // balance (the client accepted, another admin republished): the amounts here
+  // may be the old ones, so the sheet says so and offers nothing.
+  const [changed, setChanged] = useState(false);
   const [settings, setSettings] = useState<BandPricingSettings | null>(null);
   const [link, setLink] = useState<QuoteLinkRow | null>(null);
   const [gig, setGig] = useState<BalanceGigRow | null>(null);
@@ -127,6 +134,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const alive = useAlive();
   const load = useCallback(async () => {
     setLoadError(false);
+    setChanged(false);
     const [pricing, state, g] = await Promise.all([
       getBandPricing(bandId).catch(() => null),
       getQuoteLinkState(quoteId),
@@ -142,16 +150,32 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     const s = pricing ?? null;
     // No client link yet (the quote went out as a PDF, or was agreed by
     // phone): make it now, so WhatsApp and Copy can run inside the tap.
+    // Codex r4 #7: the balance is asked on the agreed terms, so the page shows
+    // the quote as the band recorded it, without the package's choices (an
+    // option with no price, rev 2 #7, never goes out; nothing left to choose).
     if (!row) {
       const lang = docLanguageFor(quote.clientName);
       await loadLocale(lang);
-      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(quote, lang, s ?? {}), lang);
-      if (made.data) {
-        const again = await getQuoteLinkState(quoteId);
-        row = again.data?.link ?? null;
-      }
+      const agreed = { ...quote, includeProposalSummary: false, quoteOptions: [] };
+      // Codex loop r3 #5: only where there is still no link (version 0, as
+      // the share sheet does): one made meanwhile (another admin shared the
+      // proposal) is kept, never overwritten; the sheet uses that one.
+      const made = await publishQuoteLink(quoteId, buildClientQuoteSnapshot(agreed, lang, s ?? {}), lang, null, null, 0);
+      const again = await getQuoteLinkState(quoteId);
+      row = again.data?.link ?? null;
+      // Run-4 #3: the link made meanwhile was already answered: its accepted
+      // terms may not be the ones this sheet has. Open the quote again.
+      if (made.error && row?.status === 'accepted') setChanged(true);
     }
     if (!alive.current) return;
+    // Codex r3 #11, r4 #3: sending, "Mark as paid" and Undo all work on the
+    // client's link (185 keeps the deposit before "paid" on it). None: the
+    // sheet can't do its job, so it says so and offers nothing.
+    if (!row) {
+      setLoadError(true);
+      setLoaded(true);
+      return;
+    }
     setSettings(s);
     setLink(row);
     setGig(g.data);
@@ -244,7 +268,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     today,
   };
   const plan = planBalance(facts);
-  const canSend = plan.canSend && !otherField.invalid;
+  // Codex r3 #11: every send needs the client's link (the balance is published on it).
+  const canSend = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
 
   // Other payments: what the client was told before, unless typed again.
   const otherSeeded = useRef(false);
@@ -307,30 +332,78 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const sendKind = plan.mode === 'remind' ? 'reminder' : plan.mode === 'update' ? 'updated' : 'sent';
 
-  /** Publish what the client sees now, then record the send. */
-  const publishAndRecord = async (channel: QuoteChannel): Promise<boolean> => {
-    const pub = await publishQuoteBalance(quoteId, await numberedBalance());
-    if (pub.error || !pub.data) {
-      say(t('The client page could not be updated. Try again.'), 'error');
-      return false;
-    }
-    const sent = await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', channel, pub.data.balance_version);
-    if (sent.error) {
-      say(
-        isBalanceChangedError(sent.error)
-          ? t('Someone changed the balance meanwhile, so this send was not recorded. Check the balance and send it again.')
-          : t('The client page could not be updated. Try again.'),
-        'error',
-      );
-      return false;
-    }
-    const state = await getQuoteLinkState(quoteId);
-    if (state.data?.link) setLink(state.data.link);
-    return true;
+  const quoteMoved = () => {
+    setChanged(true);
+    say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
   };
 
-  const message = () =>
-    link
+  /** Run-4 #3: true when the link moved on since the balance was worked out (nothing is sent then). */
+  const linkMoved = async (): Promise<boolean> => {
+    const fresh = await getQuoteLinkState(quoteId);
+    const now = fresh.data?.link;
+    // Codex r7 #4 #5: the token, the link turned off, another balance or "paid" count too.
+    const moved = !now || !link || now.version !== link.version || now.status !== link.status || now.accepted_version !== link.accepted_version
+      || now.token !== link.token || !!now.revoked_at || (now.balance_version ?? 0) !== (link.balance_version ?? 0)
+      || !!now.balance_paid_at !== !!link.balance_paid_at;
+    if (moved) quoteMoved();
+    return moved;
+  };
+
+  /**
+   * Publish what the client sees now and record the send. Codex r8 #1 #2 #3:
+   * one server transaction (264) works the balance out again from the quote,
+   * its deposit and its payments as they are, publishes it only when it is
+   * the one shown here, and records the send; `pending` (Copy) records it
+   * ahead of the clipboard, confirmed or put back after. r8 #7: the token
+   * returned is the one the message carries. A database before 264: publish,
+   * then record, as before.
+   */
+  const publishAndRecord = async (channel: QuoteChannel, pending: boolean | null = null): Promise<{ token: string; version: number; pending: boolean } | null> => {
+    if (!link || (await linkMoved())) return null;
+    const kind = plan.mode === 'remind' ? 'reminded' : 'sent';
+    const pub = await publishQuoteBalance(
+      quoteId,
+      await numberedBalance(),
+      { ...balanceExpectOf(link), basis: basis === 'gig' && gigFee != null ? 'gig' : 'quote' },
+      { kind, channel, pending },
+    );
+    if (pub.error || !pub.data) {
+      if (isQuoteChangedError(pub.error)) quoteMoved();
+      else say(t('The client page could not be updated. Try again.'), 'error');
+      return null;
+    }
+    let isPending = !!pub.data.pending;
+    if (!pub.data.recorded) {
+      const sent = await markQuoteBalanceSent(quoteId, kind, channel, pub.data.balance_version, pending ?? undefined);
+      if (sent.error) {
+        say(
+          isBalanceChangedError(sent.error)
+            ? channel === 'email'
+              ? t('Someone changed the balance meanwhile, so nothing was sent. Check the balance and send it again.')
+              : t('Someone changed the balance meanwhile, so this send was not recorded. Check the balance and send it again.')
+            : t('The client page could not be updated. Try again.'),
+          'error',
+        );
+        return null;
+      }
+      isPending = !!sent.pending;
+    }
+    const state = await getQuoteLinkState(quoteId);
+    const now = state.data?.link;
+    if (now) setLink(now);
+    // Codex r9 #6: the link moved right after (shared again, turned off, another balance): the message would
+    // carry a dead link. Nothing goes out; a pending send is put back.
+    // Codex r10 #5: or marked paid meanwhile (no request for money already received).
+    if (!now || now.token !== pub.data.token || !!now.revoked_at || (now.balance_version ?? 0) !== pub.data.balance_version || !!now.balance_paid_at) {
+      if (isPending) await undoQuoteBalanceSend(quoteId, pub.data.balance_version);
+      quoteMoved();
+      return null;
+    }
+    return { token: pub.data.token, version: pub.data.balance_version, pending: isPending };
+  };
+
+  const message = (token = link?.token) =>
+    link && token
       ? balanceMessage({
           clientName: quote.clientName,
           event: snapshot.title,
@@ -339,7 +412,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             ref: snapshot.ref,
           }).amountLabel,
           dueDate,
-          url: quoteLinkUrl(link.token),
+          url: quoteLinkUrl(token),
           lang,
           kind: sendKind,
           signer: settings?.signer_name,
@@ -350,26 +423,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (!canSend || !plan.canEmail || busy) return;
     setBusy('email');
     try {
-      const pub = await publishQuoteBalance(quoteId, await numberedBalance());
-      if (pub.error || !pub.data) {
-        say(t('The client page could not be updated. Try again.'), 'error');
-        return;
-      }
       // Round 6: the send is recorded before the email goes out (185), so
       // the client's page names the same balance as the email even when the
-      // app closes right after the send.
+      // app closes right after the send. Codex r8: in the publish's own
+      // transaction (264).
       const kindSent = plan.mode === 'remind' ? 'reminded' : 'sent';
-      const version = pub.data.balance_version;
-      const recorded = await markQuoteBalanceSent(quoteId, kindSent, 'email', version, true);
-      if (recorded.error) {
-        say(
-          isBalanceChangedError(recorded.error)
-            ? t('Someone changed the balance meanwhile, so nothing was sent. Check the balance and send it again.')
-            : t('The client page could not be updated. Try again.'),
-          'error',
-        );
-        return;
-      }
+      const done = await publishAndRecord('email', true);
+      if (!done) return;
+      const version = done.version;
+      const recorded = { pending: done.pending };
       // Round 4: the email is for this balance; another admin's newer one: nothing is sent.
       const res = await sendQuoteBalanceEmail(quoteId, sendKind, version);
       if (!res.ok) {
@@ -408,23 +470,91 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // WhatsApp and Copy run inside the tap (iOS blocks popups and the clipboard after an await).
   const sendVia = (channel: 'whatsapp' | 'copy') => {
     if (!canSend || !link || link.revoked_at || busy) return;
-    const text = message();
+    // Codex r9 #7: one send at a time (a second tap would overwrite the pending one).
+    setBusy(channel);
+    // Codex r7 #4: published and recorded first; the clipboard or WhatsApp
+    // gets the message only once that worked (started inside the tap, as the
+    // share sheet does: iOS keeps the clipboard write and the window for it).
+    // Codex r8 #7: the message carries the token the server returned.
     if (channel === 'copy') {
-      try {
-        navigator.clipboard.writeText(text).then(
-          () => {
-            void publishAndRecord('copy').then((ok) => ok && say(t('Balance link copied')));
-          },
-          () => say(t('Could not copy the link.'), 'error'),
-        );
-      } catch {
-        say(t('Could not copy the link.'), 'error');
-      }
+      // Codex r8 #8: recorded as pending; confirmed once the clipboard has
+      // it, put back (185's send failed) when it doesn't.
+      const job = publishAndRecord('copy', true);
+      const ready = job.then((r) => {
+        if (!r) throw new Error('not published');
+        return message(r.token);
+      });
+      const copied = (() => {
+        try {
+          if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+            return navigator.clipboard.write([new ClipboardItem({ 'text/plain': ready.then((v) => new Blob([v], { type: 'text/plain' })) })]);
+          }
+        } catch {
+          /* the fallback below */
+        }
+        return ready.then((v) => navigator.clipboard.writeText(v));
+      })();
+      void copied
+        .then(
+        async () => {
+          const r = await job;
+          if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
+          say(t('Balance link copied'));
+        },
+        async () => {
+          const r = await job;
+          // Not published: that step said why already.
+          if (!r) return;
+          if (r.pending) {
+            await undoQuoteBalanceSend(quoteId, r.version);
+            const state = await getQuoteLinkState(quoteId);
+            if (state.data?.link) setLink(state.data.link);
+          }
+          say(t('Could not copy the link.'), 'error');
+        },
+      )
+        .finally(() => setBusy(null));
       return;
     }
+    // Codex r9 #6: pending until the message is handed over, so a link that moved meanwhile can be put back.
+    const job = publishAndRecord('whatsapp', true);
     const phone = (quote.clientPhone || '').replace(/[^0-9+]/g, '').replace(/^\+/, '');
-    void openExternal(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
-    void publishAndRecord('whatsapp').then((ok) => ok && say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared')));
+    // On the web the window opens in the tap and gets its address after the publish (closed if nothing went out).
+    const pending = !Capacitor.isNativePlatform() ? window.open('', '_blank') : null;
+    void job.then(async (r) => {
+      if (!r) {
+        pending?.close();
+        return;
+      }
+      if (r.pending) {
+        // Codex r10 #4: confirmed before the message is handed over; refused (another balance meanwhile) or
+        // failed, nothing opens and the pending send is not left as sent.
+        const confirmed = await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'whatsapp', r.version, false);
+        if (confirmed.error) {
+          pending?.close();
+          if (!isBalanceChangedError(confirmed.error)) await undoQuoteBalanceSend(quoteId, r.version);
+          const state = await getQuoteLinkState(quoteId);
+          if (state.data?.link) setLink(state.data.link);
+          say(
+            isBalanceChangedError(confirmed.error)
+              ? t('Someone changed the balance meanwhile, so this send was not recorded. Check the balance and send it again.')
+              : t('The client page could not be updated. Try again.'),
+            'error',
+          );
+          return;
+        }
+      }
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(message(r.token))}`;
+      if (pending) {
+        try {
+          pending.opener = null;
+        } catch {
+          /* cross-origin */
+        }
+        pending.location.href = url;
+      } else await openExternal(url);
+      say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
+    }).finally(() => setBusy(null));
   };
 
   // 08 #8: the preview shows the draft with its own key; nothing reaches the
@@ -474,7 +604,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const depositBeforePaid = useRef<boolean | null>(null);
   const setPaid = async (paid: boolean) => {
-    if (busy) return;
+    if (busy || !link) return;
     setBusy(paid ? 'paid' : 'undo');
     const res = await markQuoteBalancePaid(quoteId, paid);
     setBusy(null);
@@ -599,7 +729,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const primaryLabel = plan.mode === 'remind' ? t('Send a reminder') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
   const footer =
-    !loaded || loadError ? undefined : plan.mode === 'paid' ? (
+    !loaded || loadError || changed ? undefined : plan.mode === 'paid' ? (
       <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void setPaid(false)}>
         {t('Undo')}
       </PillButton>
@@ -612,7 +742,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         {plan.mode === 'remind' ? t('Send a reminder') : primaryLabel}
       </PillButton>
     ) : asking ? (
-      <PillButton variant="primary" disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')}>
+      <PillButton variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')}>
         {t('Share on WhatsApp')}
       </PillButton>
     ) : undefined;
@@ -634,6 +764,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           ) : loadError ? (
             <p role="alert" className="bw-body-sm text-destructive">
               {t('Could not load the balance. Check your connection and try again.')}
+            </p>
+          ) : changed ? (
+            <p role="alert" className="bw-body-sm text-destructive">
+              {t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}
             </p>
           ) : (
             <>
@@ -837,6 +971,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                       <PillButton
                         size="md"
                         variant="outline"
+                        loading={busy === 'whatsapp'}
                         disabled={!canSend}
                         icon={<MessageCircle className="w-4 h-4" />}
                         onClick={() => sendVia('whatsapp')}
@@ -847,6 +982,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     <PillButton
                       size="md"
                       variant="outline"
+                      loading={busy === 'copy'}
                       disabled={!canSend || !link}
                       icon={<Copy className="w-4 h-4" />}
                       onClick={() => sendVia('copy')}

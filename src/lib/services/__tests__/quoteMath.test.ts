@@ -10,6 +10,7 @@ import {
   calculateQuoteTotals,
   calculateTotalsFromSubtotal,
   calculateDepositAmount,
+  normalizedQuoteOption,
   quoteDepositPercent,
   DEFAULT_DEPOSIT_RATE,
   formatQuoteMoney,
@@ -219,5 +220,25 @@ describe('quoteDepositPercent (detail, PDF and client page agree)', () => {
   it('the deposit amount follows the percentage to the cent', () => {
     expect(calculateDepositAmount(1234.5, quoteDepositPercent({ depositPercentage: 30 }))).toBe(370.35);
     expect(calculateDepositAmount(1234.5, quoteDepositPercent({ depositRequired: false }))).toBe(0);
+  });
+});
+
+// Codex r4 #4: the rates the database keeps (deposit and discount to the
+// hundredth, tax to the thousandth), so every computation agrees with it.
+describe('rates as stored', () => {
+  it('an option keeps its rates as stored and its amounts from them (loop r3 #2)', () => {
+    const o = normalizedQuoteOption({ grossFee: 10000, discountPercent: 12.345, vatRate: 8.3125, depositPercentage: 33.333, discountAmount: 1234.5, totalWithVat: 9494.13 });
+    expect(o).toMatchObject({ discountPercent: 12.35, vatRate: 8.313, depositPercentage: 33.33, discountAmount: 1235, netSubtotal: 8765, vatAmount: 728.63, totalWithVat: 9493.63, depositAmount: 3164.23 });
+    const unpriced = { grossFee: undefined, totalWithVat: 0 };
+    expect(normalizedQuoteOption(unpriced)).toBe(unpriced);
+  });
+
+  it('a 33.333% deposit is 33.33% of the total', () => {
+    expect(calculateDepositAmount(4158, 33.333)).toBe(1385.86);
+  });
+  it('8.3125% tax is 8.313%; a 12.345% discount is 12.35%', () => {
+    const t = calculateTotalsFromSubtotal(10000, { discountType: 'percentage', discountValue: 12.345, vatRate: 8.3125 });
+    expect(t.discount).toBe(1235);
+    expect(t.vat).toBe(728.63);
   });
 });

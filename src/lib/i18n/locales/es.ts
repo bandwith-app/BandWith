@@ -3262,6 +3262,7 @@ const dict: Dictionary = {
   "Advance Deposit ({percent}%)": "Señal ({percent}%)",
   "Included Services & Terms of Agreement": "Servicios incluidos y condiciones",
   "{deposit}% initial deposit upon booking; {balance}% balance due before event": "{deposit}% de señal al reservar; {balance}% restante antes del evento",
+  "No deposit; full payment due on the event date.": "Sin depósito; pago completo el día del evento.",
   "Travel expenses: {amount} + Accommodation": "Gastos de viaje: {amount} + alojamiento",
   "Travel expenses: {amount}": "Gastos de viaje: {amount}",
   "Complete travel expenses included": "Gastos de viaje incluidos en su totalidad",
@@ -3339,6 +3340,7 @@ const dict: Dictionary = {
   "This quote is valid for {days} days from the issue date. Event date is officially reserved upon receipt of the booking deposit.": "Este presupuesto es válido durante {days} días desde la fecha de emisión. La fecha del evento queda reservada al recibir la señal.",
   "{count}pc ({minutes}m)": "{count} músicos ({minutes} min)",
   "30% deposit upon booking; 70% balance due on event date.": "30% de señal al reservar; 70% restante el día del evento.",
+  "{deposit}% deposit upon booking; {balance}% balance due on event date.": "{deposit}% de señal al reservar; {balance}% restante el día del evento.",
   // Leftovers: built-in templates/defaults, default titles, switch-band prompt, service messages
   "Studio A": "Estudio A",
   "PA System Check": "Revisión del PA",
@@ -5764,6 +5766,7 @@ const dict: Dictionary = {
   "Your band’s checklists show here once an admin adds them.": "Las listas de la banda aparecen aquí cuando un admin las añade.",
   "PLAYED · {year}": "TOCADO · {year}",
   "Your personal gigs this year: {amount}. Not in revenue.": "Tus conciertos personales este año: {amount}. No están en los ingresos.",
+  "Not in the totals above, in other currencies: {amounts}.": "No incluido en los totales de arriba, en otras monedas: {amounts}.",
   "Owed": "Pendiente",
   "OWED": "PENDIENTE",
   "Owed|payout": "Pendiente",
@@ -6591,6 +6594,14 @@ const dict: Dictionary = {
   "Analyze audio": "Analizar audio",
   "At least {amount}: every option includes the extras on this quote.": "Al menos {amount}: cada opción incluye los extras de este presupuesto.",
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "La opción {letter} está por debajo de los extras de este presupuesto ({amount}). Sube su tarifa para guardar.",
+  "Option {letter} has no price. Enter its fee to save.": "La opción {letter} no tiene precio. Escribe su tarifa para guardar.",
+  "Option {letter} has no price. Open the quote and enter its fee to send it.": "La opción {letter} no tiene precio. Abre el presupuesto y escribe su tarifa para enviarlo.",
+  "Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.": "La opción {letter} se calculó con un impuesto o depósito anterior. Abre el presupuesto y guárdalo para enviarlo.",
+  "The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.": "El cliente aún puede elegir una opción en su página. Espera su elección o desactiva primero el enlace del presupuesto.",
+  "This request expired with its invite.": "Esta solicitud caducó con su invitación.",
+  "Another admin already answered this request.": "Otro admin ya respondió a esta solicitud.",
+  "This request ended: its invite was used or cancelled.": "Esta solicitud terminó: su invitación se usó o se canceló.",
+  "This date was already confirmed as a gig.": "Esta fecha ya estaba confirmada como concierto.",
 };
 
 export default dict;

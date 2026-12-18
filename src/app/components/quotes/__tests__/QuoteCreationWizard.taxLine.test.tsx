@@ -118,3 +118,26 @@ describe('quote composer fields: the tax word (follow-up 12-14)', () => {
     expect(document.body.textContent).not.toMatch(/VAT/);
   }, 20_000);
 });
+
+// Codex r10 #9: the composer shows the rates its arithmetic uses (quoteMath rounds tax to 3 decimals and a
+// percentage discount to 2): 8.3125% reads 8.313%, 12.345% reads 12.35%, as the saved quote and the PDF.
+describe('quote composer: the rates shown are the rates used', () => {
+  it('a band rate of 8.3125% and a 12.345% discount show as 8.313% and 12.35%', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 8.3125 };
+    render(
+      <QuoteCreationWizard
+        initialData={{ ...quote, discountType: 'percentage', discountValue: 12.345 } as never}
+        onClose={vi.fn()}
+        onCreate={vi.fn()}
+        holdsDate={false}
+      />,
+    );
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    await new Promise((r) => setTimeout(r, 50));
+    const text = document.body.textContent || '';
+    expect(text).not.toMatch(/8\.3125/);
+    expect(text).toMatch(/8\.313/);
+    expect(text).not.toMatch(/12\.345/);
+    expect(text).toMatch(/12\.35%/);
+  }, 20_000);
+});
