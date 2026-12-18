@@ -65,7 +65,8 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
         const sameTime = same.filter((o) => (o.start_time ?? null) === (e.start_time ?? null));
         // Round 9: same venue and title too: its end time.
         const twin = sameTime.some((o) => String(o.venue_name || '').trim() === String(e.venue_name || '').trim() && (o.title ?? null) === (e.title ?? null));
-        const time = same.length && e.start_time ? `${String(e.start_time).slice(0, 5)}${twin && e.end_time ? `–${String(e.end_time).slice(0, 5)}` : ''}` : null;
+        // Round 10: a night with no start keeps its end time.
+        const time = same.length ? `${e.start_time ? String(e.start_time).slice(0, 5) : ''}${twin && e.end_time ? `–${String(e.end_time).slice(0, 5)}` : ''}` || null : null;
         const venue = sameTime.length ? String(e.venue_name || e.title || '') || null : null;
         // Round 7: same venue too: its title.
         const title = e.venue_name && sameTime.some((o) => String(o.venue_name || '').trim() === String(e.venue_name).trim()) ? String(e.title || '') || null : null;

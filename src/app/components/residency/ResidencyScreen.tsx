@@ -544,8 +544,11 @@ const EndSheet: React.FC<{
     // 'YYYY-MM-DD[ HH:MM[–HH:MM]][ · Venue[ · Title]]' (263 bw_series_labels): each part only when another night shares the rest.
     .map((d) => {
       const [first, ...venue] = d.slice(11).split(' · ');
-      const hours = /^(\d\d:\d\d)(?:–(\d\d:\d\d))?$/.exec(first);
-      const clock = hours ? [clockLabel(hours[1]), hours[2] ? clockLabel(hours[2]) : null].filter(Boolean).join(' – ') : first || null;
+      const hours = /^(\d\d:\d\d)?(?:–(\d\d:\d\d))?$/.exec(first);
+      // Round 10: no start time: 'until 10 PM'.
+      const clock = hours && (hours[1] || hours[2])
+        ? hours[1] ? [clockLabel(hours[1]), hours[2] ? clockLabel(hours[2]) : null].filter(Boolean).join(' – ') : t('until {time}', { time: clockLabel(hours[2]) })
+        : first || null;
       return [[dateName(day(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }), clock].filter(Boolean).join(' '), ...venue].join(' · ');
     })
     .join(', ');

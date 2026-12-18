@@ -74,6 +74,7 @@
 -- Round 10:
 --   · a change locks every night of the series before its plan check, and needs its count's key;
 --   · "no lineup" and "an empty lineup" are different plans;
+--   · a night with no start time keeps its end time in its name;
 -- Round 9:
 --   · edit all requires the defaults' key; the page offers it only from the admin's snapshot;
 --   · edit all's key covers the changes asked for (amounts, people); the sheet confirms what it counted;
@@ -161,13 +162,14 @@ CREATE OR REPLACE FUNCTION public.bw_series_labels(p_ids uuid[], p_context uuid[
 RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT coalesce(array_agg(e.event_date::text || coalesce(' ' || nullif(concat_ws(' · ',
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date)
-                THEN left(e.start_time::text, 5)
+                -- rev 10: a night with no start keeps its end time ('–HH:MM').
+                THEN nullif(coalesce(left(e.start_time::text, 5), '')
                      || CASE WHEN e.end_time IS NOT NULL
                               AND EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                             AND o.start_time IS NOT DISTINCT FROM e.start_time
                                             AND coalesce(btrim(o.venue_name), '') = coalesce(btrim(e.venue_name), '')
                                             AND o.title IS NOT DISTINCT FROM e.title)
-                             THEN '–' || left(e.end_time::text, 5) ELSE '' END END,
+                             THEN '–' || left(e.end_time::text, 5) ELSE '' END, '') END,
            CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
                                AND o.start_time IS NOT DISTINCT FROM e.start_time)
                 THEN coalesce(nullif(btrim(e.venue_name), ''), e.title) END,

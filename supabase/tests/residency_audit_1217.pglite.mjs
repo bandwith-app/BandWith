@@ -54,6 +54,7 @@
 // Round 10:
 //   R34 a change locks every night of the series before its plan check (a past night moved up can't slip in).
 //   R35 a change needs its count's key; "no lineup" and "an empty lineup" are different plans.
+//   R36 nights with no start time: the end time still tells them apart.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -788,6 +789,17 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const people = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1`, [G.series_id]);
   ok(/residency_plan_changed/.test(bare.error ?? '') && /residency_plan_changed/.test(wider.error ?? '') && people === 3,
     `R35: no key, or an empty lineup the count didn't ask for, is refused; the lineup stays (${bare.error ?? 'saved'}, ${wider.error ?? 'saved'}, ${people})`);
+}
+
+// ── R36: no start time: the end time still names the night ──────────────────
+{
+  const O = await create(everyDay('R36 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = O.event_ids;
+  await db.query(`UPDATE events SET start_time = NULL WHERE id = $1`, [a]);
+  await db.query(`UPDATE events SET event_date = $2, date = $2, start_time = NULL, end_time = '22:00', payment_status = 'paid' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [O.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} –22:00 · Blue Note · R36 residency`]),
+    `R36: the kept night is named with its end time (${JSON.stringify(pv?.kept_dates)})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

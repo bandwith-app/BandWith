@@ -4441,6 +4441,7 @@ const dict: Dictionary = {
   "Setlists on this device for no signal": "Setlists en este dispositivo para cuando no haya señal",
   "Only band admins can do this.": "Solo los admins de la banda pueden hacerlo.",
   "No signal. Answer this residency when you're back online: it covers all its nights at once.": "Sin señal. Responde a esta residencia cuando vuelvas a tener conexión: cubre todas sus noches a la vez.",
+  "until {time}": "hasta las {time}",
   "These nights stay on: {dates}.": "Estas noches siguen en pie: {dates}.",
   "Something changed meanwhile. Check the nights again.": "Algo cambió mientras tanto. Vuelve a revisar las noches.",
   "No upcoming night changes. The new values apply to nights added later.": "Ninguna noche próxima cambia. Los nuevos valores se aplican a las noches que se añadan después.",

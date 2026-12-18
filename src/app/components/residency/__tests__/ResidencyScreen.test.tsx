@@ -243,6 +243,15 @@ describe('ResidencyScreen', () => {
     expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2 9 PM – 10 PM · Blue Note · Late Set.');
   });
 
+  // Round 10: no start time: the end time still tells them apart.
+  it('ending early names a kept night with no start by its end time', async () => {
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02 –22:00 · Blue Note · Late Set'], plan_key: 'k' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    fireEvent.click(await screen.findByText('End early'));
+    const summary = await screen.findByTestId('residency-end-summary');
+    expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2 until 10 PM · Blue Note · Late Set.');
+  });
+
   // Round 6: same date and same time: the venue tells them apart.
   it('ending early names a kept night with its venue when another night shares its date and time', async () => {
     svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02 21:00 · Village Vanguard'], plan_key: 'k' }, error: null });
