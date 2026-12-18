@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { demoResidencyRpc, type DemoResidencyCtx } from '../demoResidency';
 import type { Row } from '../seed';
 
@@ -86,5 +86,25 @@ describe('demo residencies (as 250)', () => {
     const f = demoResidencyRpc('bw_gig_series_fees', { p_series_ids: [sid] }, admin.ctx).data as { night_fee: number | null; fees: unknown[] }[];
     expect(f[0].night_fee).toBeNull();
     expect(f[0].fees).toEqual([{ user_id: 'me', fee: 300 }]);
+  });
+
+  // Codex round 5 (#701): the demo counts from the band's today too (the
+  // picker does): at 8 PM in New York it's already tomorrow in UTC.
+  it("end early and extend count from the band's today", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T01:00:00Z')); // Dec 17, 8 PM in New York
+    try {
+      const { db, ctx } = ctxFor('admin');
+      db.bands = [{ id: 'b', time_zone: 'America/New_York' }];
+      const daily = { ...SERIES, weekdays: [0, 1, 2, 3, 4, 5, 6], start_date: '2026-12-17', end_date: '2026-12-18' };
+      const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: daily, p_lineup: LINEUP }, ctx).data as { series_id: string };
+      const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2026-12-17' }, ctx).data as { cancelled: number };
+      expect(pre.cancelled).toBe(1);
+      const old = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: { ...daily, start_date: '2026-12-10', end_date: '2026-12-11' }, p_lineup: LINEUP }, ctx).data as { series_id: string };
+      const x = demoResidencyRpc('bw_extend_gig_series', { p_series_id: old.series_id, p_until: null, p_count: 1 }, ctx).data as { last: string };
+      expect(x.last).toBe('2026-12-17');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

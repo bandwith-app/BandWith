@@ -224,6 +224,15 @@ describe('ResidencyScreen', () => {
     expect(screen.getByRole('button', { name: 'Cancel 1 night' })).toBeTruthy();
   });
 
+  // Round 5: two nights on one date: the one kept is named with its time.
+  it('ending early names a kept night with its time when another night shares its date', async () => {
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02 18:00'], plan_key: 'k' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    fireEvent.click(await screen.findByText('End early'));
+    const summary = await screen.findByTestId('residency-end-summary');
+    expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2 6 PM.');
+  });
+
   // Round 3: the plan changed between the preview and the tap (a payment made
   // or undone): nothing is cancelled, the sheet says so and counts again.
   it('ending early asks again when the nights changed meanwhile', async () => {
@@ -258,21 +267,25 @@ describe('ResidencyScreen', () => {
 
   // Round 4: edit all sends the plan its count showed; a changed plan is
   // refused, the sheet says so and counts again.
-  it('editing all upcoming nights confirms the plan it showed, and counts again when it changed', async () => {
+  it('editing all upcoming nights confirms the plan it showed, and reloads when it changed', async () => {
     svc.updateResidency
       .mockResolvedValueOnce({ data: { nights: 2, changed: 0, kept: 2, kept_event_ids: ['n2', 'n3'], plan_key: 'p1' }, error: null })
       .mockResolvedValueOnce({ data: null, error: { message: 'residency_plan_changed' } })
       .mockResolvedValueOnce({ data: { nights: 2, changed: 1, kept: 1, kept_event_ids: ['n3'], plan_key: 'p2' }, error: null });
-    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-15" />);
+    const onNotify = vi.fn();
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} onNotify={onNotify} today="2026-12-15" />);
     fireEvent.click(await screen.findByText('Edit all upcoming nights'));
     fireEvent.change(screen.getByLabelText('Fee per night for Leo Drums'), { target: { value: '225' } });
     fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    const loads = svc.loadResidency.mock.calls.length;
     fireEvent.click(await screen.findByRole('button', { name: 'Save for nights added later' }));
-    expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
+    // Round 5: the form is stale (another admin saved meanwhile): it closes,
+    // says so, and the page reloads, so nothing is saved over their change.
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Something changed meanwhile. Check the nights again.'));
     expect(svc.updateResidency.mock.calls[1][1]).toMatchObject({ plan_key: 'p1' });
     expect(svc.updateResidency.mock.calls[1][2]).toBe(true);
-    expect(await screen.findByRole('button', { name: 'Change 1 night' })).toBeTruthy();
-    expect(svc.updateResidency.mock.calls[2][2]).toBe(false);
+    expect(svc.updateResidency).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
   });
 
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {

@@ -395,13 +395,10 @@ const EditUpcomingSheet: React.FC<{
     const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key }, true, today);
     setBusy(false);
     if (r.error || !r.data) {
-      setError(residencyErrorText(r.error?.message));
-      // Changed meanwhile (a payment made or undone): count again.
-      if (/plan_changed/.test(r.error?.message ?? '')) {
-        const again = await updateResidency(s.id, changes(), false, today);
-        if (!again.error && again.data) setCount(again.data);
-      }
-      return;
+      // Changed meanwhile (a payment, another admin's save): this form is
+      // stale, so it closes and the page reloads; nothing is saved over it.
+      if (/plan_changed/.test(r.error?.message ?? '')) return onDone(residencyErrorText(r.error?.message));
+      return setError(residencyErrorText(r.error?.message));
     }
     onDone(r.data.changed === 0 ? t('Saved for nights added later.') : t('{n} upcoming nights updated.', { n: r.data.changed }));
   };
@@ -519,7 +516,10 @@ const EndSheet: React.FC<{
     };
   }, [seriesId, last, round]);
   const after = plan?.cancelled ?? 0;
-  const kept = (plan?.kept_dates ?? []).map((d) => dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })).join(', ');
+  // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').
+  const kept = (plan?.kept_dates ?? [])
+    .map((d) => [dateName(day(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }), d.length > 10 ? clockLabel(d.slice(11, 16)) : null].filter(Boolean).join(' '))
+    .join(', ');
   return (
     <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
       <div className="flex flex-col gap-4">

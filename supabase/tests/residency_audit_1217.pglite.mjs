@@ -28,6 +28,12 @@
 //   R13 end early's confirmation covers each night's date and decision, not ids only.
 //   R14 edit all applies only the plan it showed (a payment undone meanwhile: nothing).
 //   R15 a fee notice only for rows whose fee really changed.
+// Round 5:
+//   R16 edit all's plan covers the series' defaults (another admin's saved fee isn't overwritten).
+//   R17 an invite's answer counts from the band's today, not the phone's.
+//   R18 an extension starts from the band's today, not the database's date.
+//   R19 two nights on one date: the kept one is named with its time, and its time is in the plan.
+//   R20 fees are saved to the cent: 200.001 is no change and no notice.
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -478,6 +484,70 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const added = x.rows[0]?.r?.event_ids ?? [];
   ok(added.length === 1 && !(await row(added[0], LEO)) && await count(`SELECT count(*) n FROM notifications WHERE user_id = $1`, [LEO]) === 0,
     `R12: an extension then leaves Leo out and doesn't invite him (${x.error ?? added.length})`);
+}
+
+// ── R16: edit all's plan covers the series' defaults ────────────────────────
+{
+  const P = await create(everyDay('R16 residency', { start_date: day(1), end_date: day(2) }));
+  for (const ev of P.event_ids) { await pay(ev, LEO); await pay(ev, MARTA); }
+  const noLeo = { lineup: lineup.filter((l) => l.user_id !== LEO) };
+  const a = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [P.series_id, noLeo, TODAY])).rows[0]?.r;
+  ok(a?.changed === 0, `R16: admin A's count: no night changes (${JSON.stringify(a)})`);
+  // Admin B saves Marta's new default fee meanwhile.
+  const marta500 = { lineup: lineup.map((l) => (l.user_id === MARTA ? { ...l, fee: 500 } : l)) };
+  const b = (await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [P.series_id, marta500, TODAY])).rows[0]?.r;
+  const rb = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [P.series_id, { ...marta500, plan_key: b?.plan_key }, TODAY]);
+  ok(!rb.error, `R16: admin B's fee is saved (${rb.error ?? 'ok'})`);
+  const ra = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [P.series_id, { ...noLeo, plan_key: a?.plan_key }, TODAY]);
+  const fee = Number((await one(`SELECT fee FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [P.series_id, MARTA])).fee);
+  ok(/residency_plan_changed/.test(ra.error ?? '') && fee === 500, `R16: A's stale save is refused, Marta keeps $500 (${ra.error ?? 'saved'}, ${fee})`);
+}
+
+// ── R17: an invite's answer counts from the band's today ───────────────────
+{
+  const Q = await create(everyDay('R17 residency', { start_date: day(0), end_date: day(0) }));
+  const r = await as(LEO, `SELECT bw_answer_gig_series_invite($1, $2, $3, $4) AS r`, [Q.series_id, Q.event_ids, [], day(1)]);
+  ok(!r.error && r.rows[0]?.r?.in === 1, `R17: a phone already on tomorrow still answers tonight's night (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+}
+
+// ── R19: two nights on one date ─────────────────────────────────────────────
+{
+  const S = await create(everyDay('R19 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = S.event_ids;
+  // b moves onto a's date, earlier, and the venue paid it.
+  await db.query(`UPDATE events SET event_date = $2, date = $2, start_time = '18:00', payment_status = 'paid' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [S.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} 18:00`]), `R19: the kept night is named with its time (${JSON.stringify(pv)})`);
+  await db.query(`UPDATE events SET start_time = '19:00' WHERE id = $1`, [b]);
+  let r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [S.series_id, day(0), pv?.plan_key ?? '']);
+  ok(/residency_plan_changed/.test(r.error ?? ''), `R19: its time changed meanwhile: the sheet asks again (${r.error ?? 'ran'})`);
+  await db.query(`DELETE FROM notifications`);
+  r = await endEarly(ADA, S.series_id, day(0));
+  const body = (await db.query(`SELECT body FROM notifications WHERE data ->> 'kind' = 'residency_end' LIMIT 1`)).rows[0]?.body ?? '';
+  ok(!r.error && /19:00/.test(body), `R19: the notice names the night kept with its time (${r.error ?? body})`);
+}
+
+// ── R20: fees to the cent ───────────────────────────────────────────────────
+{
+  const T = await create(everyDay('R20 residency', { start_date: day(1), end_date: day(2) }));
+  await db.query(`DELETE FROM notifications`);
+  const odd = { lineup: lineup.map((l) => (l.user_id === LEO ? { ...l, fee: 200.001 } : l)) };
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [T.series_id, odd, TODAY]);
+  const notes = await count(`SELECT count(*) n FROM notifications WHERE user_id = $1 AND type = 'fee_changed'`, [LEO]);
+  ok(!r.error && r.rows[0]?.r?.changed === 0 && notes === 0, `R20: $200.001 is $200: no change, no notice (${r.error ?? `${JSON.stringify(r.rows[0]?.r)}, ${notes}`})`);
+}
+
+// ── R18: an extension starts from the band's today ──────────────────────────
+{
+  // A zone whose date is never the database's (UTC) date right now.
+  const utcHour = Number((await one(`SELECT extract(hour FROM now() AT TIME ZONE 'UTC') h`)).h);
+  await db.query(`UPDATE bands SET time_zone = $2 WHERE id = $1`, [BAND, utcHour < 12 ? 'Etc/GMT+12' : 'Etc/GMT-14']);
+  const bandDay = (await one(`SELECT to_char(bw_series_band_today($1), 'YYYY-MM-DD') d`, [BAND])).d;
+  const U = await create(everyDay('R18 residency', { start_date: day(-12), end_date: day(-10) }));
+  const x = await as(ADA, `SELECT bw_extend_gig_series($1, NULL, 1) AS r`, [U.series_id]);
+  const first = (await one(`SELECT to_char(event_date, 'YYYY-MM-DD') d FROM events WHERE id = $1`, [x.rows[0]?.r?.event_ids?.[0]]))?.d;
+  ok(!x.error && first === bandDay, `R18: the first new night is the band's today (${x.error ?? `${first} vs ${bandDay}`})`);
+  await db.query(`UPDATE bands SET time_zone = NULL WHERE id = $1`, [BAND]);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

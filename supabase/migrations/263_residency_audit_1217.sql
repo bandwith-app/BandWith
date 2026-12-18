@@ -58,6 +58,12 @@
 --     changes; residency_plan_changed otherwise), so "Save for nights added
 --     later" never changes a night that became editable meanwhile;
 --   · the fee notice counts only the rows whose fee changed.
+-- Round 5:
+--   · edit all's plan covers the series' defaults (no stale overwrite);
+--   · an invite's answer and an extension count from the band's today;
+--   · two nights on one date: the kept one is named with its time, and the
+--     time is part of end early's plan;
+--   · amounts are compared and saved to the cent.
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -132,8 +138,23 @@ $f$;
 -- unpaid meanwhile gives another key).
 CREATE OR REPLACE FUNCTION public.bw_series_end_plan_key(p_series uuid, p_band uuid, p_cut date)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
-    FROM public.bw_series_end_plan(p_series, p_band, p_cut) p;
+  -- rev 5: with each night's start time (two nights on one date).
+  SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || coalesce(e.start_time::text, '')
+                                                       || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
+    FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id;
+$f$;
+
+-- 263 (rev 5): the nights end early keeps after the cut, as the sheet and the
+-- notice name them: the date, and its time when another night shares it.
+CREATE OR REPLACE FUNCTION public.bw_series_end_kept(p_series uuid, p_band uuid, p_cut date)
+RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  WITH p AS (SELECT p.event_id, p.event_date, p.cancel, e.start_time
+               FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id)
+  SELECT coalesce(array_agg(p.event_date::text
+                            || CASE WHEN p.start_time IS NOT NULL AND EXISTS (SELECT 1 FROM p p2 WHERE p2.event_date = p.event_date AND p2.event_id <> p.event_id)
+                                    THEN ' ' || left(p.start_time::text, 5) ELSE '' END
+                            ORDER BY p.event_date, p.start_time), '{}')
+    FROM p WHERE NOT p.cancel;
 $f$;
 
 -- 263's notice texts, then 250's (bw_series_text) for every other key.
@@ -218,7 +239,9 @@ BEGIN
   IF v_args ? 'to_date' THEN v_args := v_args || jsonb_build_object('to', public.bw_series_date((v_args ->> 'to_date')::date, v_lang)); END IF;
   IF v_args ? 'when_date' THEN v_args := v_args || jsonb_build_object('when', public.bw_series_date((v_args ->> 'when_date')::date, v_lang)); END IF;
   IF v_args ? 'date_list' THEN
-    v_args := v_args || jsonb_build_object('dates', (SELECT string_agg(public.bw_series_date(x::date, v_lang), ', ' ORDER BY x::date)
+    -- 263 (rev 5): an entry may carry its time ('YYYY-MM-DD HH:MM', two nights on one date).
+    v_args := v_args || jsonb_build_object('dates', (SELECT string_agg(public.bw_series_date(left(x, 10)::date, v_lang)
+                                                                       || CASE WHEN length(x) > 10 THEN ' ' || substr(x, 12, 5) ELSE '' END, ', ' ORDER BY x)
                                                      FROM jsonb_array_elements_text(v_args -> 'date_list') x));
   END IF;
   INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action,
@@ -258,6 +281,7 @@ DECLARE
   v_changed_ids uuid[] := '{}';
   v_fee_hits uuid[] := '{}';
   v_plan jsonb;
+  v_defaults text;
   v_time_ids uuid[] := '{}';
   v_lineup_ids uuid[] := '{}';
   v_all_ids uuid[] := '{}';
@@ -277,6 +301,12 @@ BEGIN
   END IF;
   -- 263 (H1): never before the band's today (a phone a day behind can't reach a past night).
   v_today := greatest(coalesce(p_today, public.bw_series_band_today(s.band_id)), public.bw_series_band_today(s.band_id));
+  -- 263 (rev 5): the series' defaults as they are now, read before any change:
+  -- part of the plan, so a save made meanwhile by another admin is never
+  -- overwritten by a stale form.
+  v_defaults := concat_ws('|', s.start_time, s.end_time, s.night_fee,
+    (SELECT string_agg(gm.user_id::text || ':' || coalesce(gm.role, '') || ':' || coalesce(gm.fee::text, ''), ',' ORDER BY gm.user_id)
+       FROM gig_series_members gm WHERE gm.series_id = s.id));
   IF p_apply THEN
     -- 263 (rev 2): the nights and their lineup rows are locked (by id) before
     -- anything is read as settled: a payout, receipt or flag being written
@@ -307,11 +337,16 @@ BEGIN
   END IF;
   v_start := CASE WHEN c ? 'start_time' THEN nullif(c ->> 'start_time', '')::time ELSE s.start_time END;
   v_end := CASE WHEN c ? 'end_time' THEN nullif(c ->> 'end_time', '')::time ELSE s.end_time END;
-  v_night_fee := CASE WHEN v_fee THEN greatest(0, coalesce(nullif(c ->> 'night_fee', '')::numeric, 0)) END;
+  -- 263 (rev 5): amounts to the cent, as they are saved (200.001 is no change).
+  v_night_fee := CASE WHEN v_fee THEN round(greatest(0, coalesce(nullif(c ->> 'night_fee', '')::numeric, 0)), 2) END;
   SELECT coalesce(array_agg(user_id ORDER BY user_id), '{}') INTO v_old_ids FROM gig_series_members WHERE series_id = s.id;
   v_new_ids := v_old_ids;
   IF v_lineup THEN
     v_new := coalesce(c -> 'lineup', '[]'::jsonb);
+    SELECT coalesce(jsonb_agg(CASE WHEN jsonb_typeof(x -> 'fee') = 'number'
+                                     OR (jsonb_typeof(x -> 'fee') = 'string' AND btrim(x ->> 'fee') ~ '^-?[0-9]+(\.[0-9]+)?$')
+                                   THEN jsonb_set(x, '{fee}', to_jsonb(round(btrim(x ->> 'fee')::numeric, 2))) ELSE x END ORDER BY o), '[]'::jsonb)
+      INTO v_new FROM jsonb_array_elements(CASE WHEN jsonb_typeof(v_new) = 'array' THEN v_new ELSE '[]'::jsonb END) WITH ORDINALITY AS t(x, o);
     SELECT coalesce(array_agg(l.user_id ORDER BY l.user_id), '{}') INTO v_new_ids FROM public.bw_series_lineup(s.band_id, v_new) l;
   END IF;
   IF p_apply THEN
@@ -466,7 +501,7 @@ BEGIN
   END IF;
   RETURN jsonb_build_object('nights', v_nights, 'changed', v_changed, 'kept', cardinality(v_kept), 'kept_event_ids', to_jsonb(v_kept),
     -- 263 (rev 4): what the count showed, to confirm with (see plan_key above).
-    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',')));
+    'plan_key', md5(v_today::text || '|' || array_to_string(v_changed_ids, ',') || '|' || array_to_string(v_kept, ',') || '|' || coalesce(v_defaults, '')));
 END;
 $f$;
 
@@ -494,7 +529,10 @@ BEGIN
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_member(s.band_id, auth.uid()) THEN
     RAISE EXCEPTION 'residency_not_member' USING ERRCODE = '42501';
   END IF;
-  v_today := coalesce(p_today, public.bw_series_band_today(s.band_id));
+  -- 263 (rev 5): the band's today, whatever the phone's (a musician abroad is
+  -- a day ahead: tonight's night is still to answer). p_today stays for the
+  -- signature only.
+  v_today := public.bw_series_band_today(s.band_id);
   PERFORM public.bw_series_bulk(s.id, true);
   UPDATE event_members em SET status = 'declined', responded_at = now(), decline_reason = coalesce(em.decline_reason, 'residency')
    FROM events e
@@ -569,7 +607,7 @@ DECLARE
   s gig_series%ROWTYPE;
   v_cut date;
   v_cancel int;
-  v_kept date[];
+  v_kept text[];
 BEGIN
   SELECT * INTO s FROM gig_series WHERE id = p_series_id;
   IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(s.band_id, auth.uid()) THEN
@@ -579,9 +617,8 @@ BEGIN
     RAISE EXCEPTION 'residency_until' USING ERRCODE = '22023';
   END IF;
   v_cut := greatest(p_last_night, public.bw_series_band_today(s.band_id));
-  SELECT count(*) FILTER (WHERE p.cancel), coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
-    INTO v_cancel, v_kept
-    FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
+  SELECT count(*) FILTER (WHERE p.cancel) INTO v_cancel FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
+  v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);
   -- The plan's key goes back with the confirmation: end early does exactly this, or nothing.
   RETURN jsonb_build_object('cancelled', v_cancel, 'kept_dates', to_jsonb(v_kept),
                             'plan_key', public.bw_series_end_plan_key(s.id, s.band_id, v_cut));
@@ -601,7 +638,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $
 DECLARE
   s gig_series%ROWTYPE;
   v_ids uuid[];
-  v_kept date[];
+  v_kept text[];
   v_cut date;
   v_when date;
   v_last date;
@@ -633,10 +670,10 @@ BEGIN
    ORDER BY pn.event_id, pn.user_id FOR UPDATE OF pn;
   -- The band's own nights after it, not played, not paid, no payout (H1, H3):
   -- the same plan as the preview.
-  SELECT coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}'),
-         coalesce(array_agg(p.event_date ORDER BY p.event_date) FILTER (WHERE NOT p.cancel), '{}')
-    INTO v_ids, v_kept
+  SELECT coalesce(array_agg(p.event_id ORDER BY p.event_date) FILTER (WHERE p.cancel), '{}')
+    INTO v_ids
     FROM public.bw_series_end_plan(s.id, s.band_id, v_cut) p;
+  v_kept := public.bw_series_end_kept(s.id, s.band_id, v_cut);
   -- 263 (rev 3, 4): only what the admin confirmed (a payment undone or made,
   -- a night moved meanwhile changes the plan: nothing is cancelled, the sheet
   -- asks again).
@@ -691,7 +728,9 @@ BEGIN
   END IF;
   -- After the series' last night, cancelled ones included (no second row on a date).
   -- 263 (H3): the band's own nights only.
-  v_from := greatest(greatest(s.end_date, (SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id), s.start_date) + 1, current_date);
+  -- 263 (rev 5): from the band's today (as the page's preview), not the database's date.
+  v_from := greatest(greatest(s.end_date, (SELECT max(event_date) FROM events WHERE series_id = s.id AND band_id = s.band_id), s.start_date) + 1,
+                     public.bw_series_band_today(s.band_id));
   v_dates := public.bw_gig_series_dates(s.weekdays, v_from, p_until, p_count);
   v_ids := public.bw_series_add_nights(s.id, v_dates);
   UPDATE gig_series SET end_date = v_dates[cardinality(v_dates)], status = 'active', ended_at = NULL, updated_at = now() WHERE id = s.id;
@@ -759,7 +798,7 @@ ALTER TABLE public.events ALTER COLUMN currency DROP DEFAULT;
 
 -- ── Grants ──────────────────────────────────────────────────────────────────
 REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_member_settled(uuid, uuid),
-  public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date), public.bw_series_end_plan_key(uuid, uuid, date),
+  public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date), public.bw_series_end_plan_key(uuid, uuid, date), public.bw_series_end_kept(uuid, uuid, date),
   public.bw_series_text_263(text, text, jsonb),
   public.bw_series_answer(uuid, uuid[], uuid[], date), public.bw_trg_event_series_band(),
   public.bw_trg_event_band_currency()

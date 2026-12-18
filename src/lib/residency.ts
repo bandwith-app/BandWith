@@ -89,7 +89,6 @@ export function residencySummary(dates: string[], weekdays: number[], venue?: st
   return parts.join(' · ');
 }
 
-/** What to tell the person for a refused pattern (the form's and the RPC's codes). */
 /**
  * The band's today (YYYY-MM-DD) in its time zone, as 263's
  * bw_series_band_today: New York when the zone is missing or not a zone (216).
@@ -105,6 +104,7 @@ export function bandToday(timeZone: string | null | undefined, now: Date = new D
   }
 }
 
+/** What to tell the person for a refused pattern (the form's and the RPC's codes). */
 export function residencyErrorText(code: string | null | undefined): string {
   const c = String(code || '');
   if (/weekdays/.test(c)) return t('Pick at least one day of the week.');

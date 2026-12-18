@@ -3,7 +3,7 @@
  * with the database's rules (admins only, 104 nights, nights edited on their
  * own kept, a member's single answer). Notifications are left out.
  */
-import { residencyDates } from '@/lib/residency';
+import { bandToday, residencyDates } from '@/lib/residency';
 import type { Row } from './seed';
 
 export interface DemoResidencyCtx {
@@ -44,8 +44,11 @@ function addNights(ctx: DemoResidencyCtx, s: Row, dates: string[]): string[] {
 }
 
 /** End early's plan, as 263's bw_series_end_plan: a night played or paid after the cut stays on. */
+/** The band's today, as 263's bw_series_band_today (round 5: not UTC). */
+const bandDay = (ctx: DemoResidencyCtx, s: Row) => bandToday((ctx.table('bands').find((b) => b.id === s.band_id)?.time_zone as string | undefined) ?? null);
+
 function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; kept: string[]; key: string } {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = bandDay(ctx, s);
   const cut = last > today ? last : today;
   const settled = (e: Row) =>
     String(e.status || '').toLowerCase() === 'completed' ||
@@ -54,9 +57,13 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
   const after = ctx.table('events').filter((e) => e.series_id === s.id && e.band_id === s.band_id && e.event_date > cut && live(e));
   return {
     cancel: after.filter((e) => !settled(e)),
-    kept: after.filter(settled).map((e) => String(e.event_date)).sort(),
-    // 263 (round 4): each night after the cut, its date and decision.
-    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${!settled(e)}`).sort().join(',')}`,
+    // Round 5: with its time when another night shares the date.
+    kept: after
+      .filter(settled)
+      .map((e) => (after.some((o) => o.id !== e.id && o.event_date === e.event_date) && e.start_time ? `${e.event_date} ${String(e.start_time).slice(0, 5)}` : String(e.event_date)))
+      .sort(),
+    // 263 (round 4, 5): each night after the cut, its date, time and decision.
+    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${!settled(e)}`).sort().join(',')}`,
   };
 }
 
@@ -105,7 +112,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       const s = series(args.p_series_id);
       if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
       const c = (args.p_changes || {}) as Row;
-      const today = String(args.p_today || new Date().toISOString().slice(0, 10));
+      const today = String(args.p_today || bandDay(ctx, s));
       // 263 (round 4): the plan the count showed, or nothing.
       if (args.p_apply && typeof c.plan_key === 'string') {
         const { plan_key: confirmed, ...rest } = c;
@@ -117,7 +124,12 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       const end = 'end_time' in c ? c.end_time || null : s.end_time;
       const members = ctx.table('gig_series_members').filter((m) => m.series_id === s.id);
       const oldIds = members.map((m) => m.user_id).sort();
-      const lineup = (Array.isArray(c.lineup) ? c.lineup : null) as Row[] | null;
+      // Round 5: amounts to the cent, as they are saved.
+      const cents = (v: unknown) => (v == null || v === '' ? v : Math.round(Number(v) * 100) / 100);
+      if ('night_fee' in c) c.night_fee = cents(c.night_fee);
+      const lineup = (Array.isArray(c.lineup) ? (c.lineup as Row[]).map((l) => ({ ...l, fee: cents(l.fee) })) : null) as Row[] | null;
+      // Round 5: the series' defaults are part of the plan (no stale overwrite).
+      const defaults = JSON.stringify([s.start_time, s.end_time, s.night_fee, members.map((m) => [m.user_id, m.role ?? null, m.fee ?? null]).sort()]);
       const newIds = lineup ? lineup.map((l) => l.user_id).sort() : oldIds;
       const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
       let nights = 0, changed = 0;
@@ -171,13 +183,14 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         }
         ctx.persist();
       }
-      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}` }, error: null };
+      return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}` }, error: null };
     }
     case 'bw_answer_gig_series':
     case 'bw_answer_gig_series_invite': {
       const s = series(args.p_series_id);
       if (!s || !ctx.isMember(s.band_id)) return refuse('residency_not_member', '42501');
-      const today = String(args.p_today || new Date().toISOString().slice(0, 10));
+      // 263 (round 5): the band's today, whatever the phone's.
+      const today = bandDay(ctx, s);
       const cant = (Array.isArray(args.p_cant) ? args.p_cant : []) as string[];
       // 263: an invite's answer changes only that invite's nights.
       const scope = name === 'bw_answer_gig_series_invite' ? ((Array.isArray(args.p_event_ids) ? args.p_event_ids : []) as string[]) : null;
@@ -223,7 +236,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       const after = [s.end_date, lastNight, s.start_date].filter(Boolean).sort().pop() as string;
       const next = new Date(`${after}T00:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 1);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = bandDay(ctx, s);
       const from = next.toISOString().slice(0, 10) > today ? next.toISOString().slice(0, 10) : today;
       const { dates, error } = residencyDates({ weekdays: s.weekdays, startDate: from, endDate: args.p_until ?? null, count: args.p_count ?? null });
       if (error) return refuse(`residency_${error}`);
