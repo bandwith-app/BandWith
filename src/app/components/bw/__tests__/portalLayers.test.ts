@@ -72,6 +72,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/MiniPlayer.tsx': { not: 'the mini player: a region under every sheet, never above one' },
   '/src/app/components/layout/StoreBanner.tsx': { not: 'the "Get the app" banner: a region under every sheet (z 97), never above one' },
   '/src/app/components/duo/modes/FloorWedgeMode.tsx': { not: 'the click flash of Stage mode: no controls' },
+  '/src/app/components/ui/PracticeFollow.tsx': { not: 'the beat light around the screen in Practice: pointer-events none, no controls' },
   // Share this gig in Laptop pose: the card preview (role="img") on the upright half; every control stays in the sheet on the Deck.
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },

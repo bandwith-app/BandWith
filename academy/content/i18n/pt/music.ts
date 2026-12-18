@@ -368,6 +368,16 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "A música acompanha você enquanto pratica",
+          items: [
+            "Aberto com **Praticar**, o leitor acompanha a música enquanto a gravação toca no mini player: a linha cantada e o acorde tocado se acendem, e a música rola para mantê-los à vista, nas três visualizações. Pausa, um salto na barra do mini player ou outra música: ele segue a gravação.",
+            "O próximo acorde ganha um contorno logo antes de chegar, como no Live.",
+            "Uma música com BPM e sem gravação: toque em **Tocar a … BPM, depois da contagem** no topo. Primeiro a contagem, depois a música segue o andamento com a luz da batida em volta da tela. **Parar** encerra.",
+            "**Destaque em movimento** abaixo do título desliga e liga, a mesma escolha do Live. Uma música sem BPM não pode ser acompanhada: o interruptor avisa. Nada é enviado para a banda.",
+          ],
+        },
+        {
           type: "table",
           head: ["Visualização", "O que mostra"],
           rows: [

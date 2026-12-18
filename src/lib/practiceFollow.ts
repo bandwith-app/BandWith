@@ -1,0 +1,114 @@
+/**
+ * Follow the tempo in Practice: the song's lyrics and chords follow its
+ * recording in the mini player, the way Stage follows the band's playhead.
+ *
+ * Stage's follow engine (StageFollow.useFollowTempo) reads a playhead state,
+ * "bar B starts at time T, at N BPM", and works out the bar, the line and
+ * the chord from it with the song's timeline (tempo map, synced lines or the
+ * estimate). Practice has no leader: the recording is the clock. Its place
+ * in the file is turned into that same state, the inverse of Stage's
+ * audioCue (playSequence.ts): bar 1 started `position − first downbeat` ago.
+ * Nothing else is new, so Practice and Stage light the same line at the
+ * same moment of the song.
+ *
+ * With no recording, the song's BPM is the clock: Play counts in and starts
+ * the playhead on bar 1 (playSequence.planPlay), with the beat light.
+ *
+ * Pure: no React, no audio.
+ */
+import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+
+/** Who "sends" the Practice playhead (never sent anywhere: it stays on the device). */
+export const PRACTICE_CLIENT = 'practice';
+
+/**
+ * How far the playhead may drift from the recording before it is set again
+ * (ms). The audio clock and the screen's clock agree to a few ms an hour;
+ * this only catches seeks, stalls while buffering and a late first read,
+ * well under a beat at any tempo (a beat at 240 BPM is 250 ms).
+ */
+export const RECORDING_DRIFT_MS = 80;
+
+/** What Practice reads of a song to follow it (songs columns; LyricsDoc.practice). */
+export interface PracticeSong {
+  bpm?: number | null;
+  /** songs.time_signature. */
+  timeSignature?: string | null;
+  /** songs.line_timing (checked against the lyrics when used). */
+  lineTiming?: unknown;
+  /** songs.duration_seconds: stretches a lyrics-only timeline. */
+  durationSeconds?: number | null;
+  countInBars?: number | null;
+  pickupBeats?: number | null;
+  /** songs.audio_url: the recording the mini player plays. */
+  audio?: string | null;
+  /** songs.first_downbeat_ms: where bar 1 is in the recording. */
+  firstDownbeatMs?: number | null;
+  /** songs.arrangement (raw): the band's order, used with no recording. */
+  arrangement?: unknown;
+  /** songs.track_arrangement (raw): the sections a cut recording plays. */
+  trackArrangement?: unknown;
+}
+
+/** The recording's place, as the mini player has it. */
+export interface RecordingClock {
+  songId: string;
+  bpm: number | null | undefined;
+  /** Seconds into the file. */
+  position: number;
+  playing: boolean;
+  /** Where bar 1 is in the file (ms); null: at 0. */
+  firstDownbeatMs?: number | null;
+}
+
+const downbeatOf = (ms: number | null | undefined) => (typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? ms : 0);
+
+/**
+ * The playhead the recording is at, in the screen's clock (`now`). Kept as
+ * `prev` (the same object) while it still agrees with the recording within
+ * `driftMs`, so the follow is not restarted 4 times a second; a seek, a song
+ * or a tempo change gives a new one. Paused, stopped or with no BPM: none
+ * (nothing is lit).
+ */
+export function recordingPlayhead(prev: PlayheadState | null, clock: RecordingClock, now: number, driftMs = RECORDING_DRIFT_MS): PlayheadState | null {
+  const bpm = clock.bpm ?? 0;
+  if (!clock.playing || !(bpm > 0) || !Number.isFinite(clock.position) || clock.position < 0) return null;
+  const startAt = now - (clock.position * 1000 - downbeatOf(clock.firstDownbeatMs));
+  if (prev && prev.on && prev.bar === 0 && !prev.hold && prev.songId === clock.songId && prev.bpm === bpm && Math.abs(prev.startAt - startAt) <= driftMs) return prev;
+  return startPlayhead({ from: PRACTICE_CLIENT, songId: clock.songId, bpm, startAt, prev });
+}
+
+/** When the song is over (the screen's clock): the end of its last bar, from where `state` started. */
+export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt'>): number {
+  const starts = barStarts(timeline, state.bpm);
+  const from = Math.min(Math.max(0, state.bar), timeline.bars.length);
+  return state.startAt + starts[starts.length - 1] - starts[from];
+}
+
+/** A song row → what Practice follows it with. */
+export function practiceSongOf(song: {
+  bpm?: number | null;
+  time_signature?: string | null;
+  line_timing?: unknown;
+  duration_seconds?: number | null;
+  count_in_bars?: number | null;
+  pickup_beats?: number | null;
+  audio_url?: string | null;
+  first_downbeat_ms?: unknown;
+  arrangement?: unknown;
+  track_arrangement?: unknown;
+}): PracticeSong {
+  const downbeat = typeof song.first_downbeat_ms === 'number' && Number.isFinite(song.first_downbeat_ms) ? song.first_downbeat_ms : null;
+  return {
+    bpm: song.bpm ?? null,
+    timeSignature: song.time_signature ?? null,
+    lineTiming: song.line_timing ?? null,
+    durationSeconds: song.duration_seconds ?? null,
+    countInBars: song.count_in_bars ?? null,
+    pickupBeats: song.pickup_beats ?? null,
+    audio: song.audio_url || null,
+    firstDownbeatMs: downbeat,
+    arrangement: song.arrangement ?? null,
+    trackArrangement: song.track_arrangement ?? null,
+  };
+}

@@ -1,0 +1,136 @@
+/**
+ * Practice follows the recording (owner 12-18, "ok"): the mini player's place
+ * in the file is the playhead Stage follows, so the bar and the line come out
+ * of the same engine (tempo map, synced lines, the estimate).
+ */
+import { describe, expect, it } from 'vitest';
+import { buildTimeline, playheadAt } from '@/lib/playhead';
+import { followContext, followFrame } from '@/lib/followTempo';
+import { songTempo } from '@/lib/tempoMap';
+import { lyricsHash } from '@/lib/lineTiming';
+import { PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt } from '@/lib/practiceFollow';
+import { TEMPO_TEST_AUDIO, TEMPO_TEST_CHART as CHART, TEMPO_TEST_MAP } from '@/lib/demo/fixtures/tempoTestSong';
+import type { SongChart } from '@/lib/ireal';
+
+const TEMPO_TEST_CHART = CHART as SongChart;
+
+const NOW = 1_000_000;
+
+describe('recordingPlayhead: the recording is the clock', () => {
+  it('bar 1 starts where the recording has its first downbeat', () => {
+    const s = recordingPlayhead(null, { songId: 'song-1', bpm: 120, position: 5.5, playing: true, firstDownbeatMs: 1000 }, NOW)!;
+    expect(s).toMatchObject({ on: true, songId: 'song-1', bpm: 120, bar: 0, from: PRACTICE_CLIENT, hold: null });
+    // 5.5 s into the file, bar 1 at 1 s: bar 1 started 4.5 s ago.
+    expect(s.startAt).toBe(NOW - 4500);
+  });
+
+  it('before the first downbeat the song has not started yet (an intro, a count on the track)', () => {
+    const tl = buildTimeline({ chart: TEMPO_TEST_CHART, bpm: 120 })!;
+    const s = recordingPlayhead(null, { songId: 'x', bpm: 120, position: 0.4, playing: true, firstDownbeatMs: 1000 }, NOW)!;
+    expect(playheadAt(tl, s, NOW).before).toBe(true);
+  });
+
+  it('maps the place in the file to the bar through the tempo map (8 bars at 120, then 92)', () => {
+    const tl = buildTimeline({
+      chart: TEMPO_TEST_CHART,
+      bpm: 120,
+      tempoMap: songTempo({ tempoMap: TEMPO_TEST_MAP, audio: TEMPO_TEST_AUDIO, firstDownbeatMs: 1000 }),
+    })!;
+    const at = (sec: number) => playheadAt(tl, recordingPlayhead(null, { songId: 'x', bpm: 120, position: sec, playing: true, firstDownbeatMs: 1000 }, NOW)!, NOW);
+    // 0:04 → 3 s after bar 1 at 2 s a bar: bar 2 (index 1), half way.
+    expect(at(4)).toMatchObject({ bar: 1, before: false });
+    expect(at(4).phase).toBeCloseTo(0.5, 5);
+    // 0:17 is bar 9, the Bridge, where the tempo drops to 92.
+    expect(at(17.01)).toMatchObject({ bar: 8, section: 1 });
+    // 0:20: 3 s into the Bridge, a bar at 92 is 2.609 s: bar 10 (index 9).
+    expect(at(20).bar).toBe(9);
+    // 0:30: bar 13 with the map; at one BPM it would read bar 15, two bars ahead of the band.
+    const flat = buildTimeline({ chart: TEMPO_TEST_CHART, bpm: 120 })!;
+    expect(at(30).bar).toBe(12);
+    expect(playheadAt(flat, recordingPlayhead(null, { songId: 'x', bpm: 120, position: 30, playing: true, firstDownbeatMs: 1000 }, NOW)!, NOW).bar).toBe(14);
+  });
+
+  it('with synced lines, the line lit is the one tapped there (not the estimate)', () => {
+    const lyrics = ['# Verse', 'Ferry lights across the water', 'Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know'].join('\n');
+    // Lines tapped at beats 0, 2, 12, 14: the third line comes late, after a fill.
+    const lineTiming = { v: 1, hash: lyricsHash(lyrics), at: [0, 2, 12, 14], mode: 'tap' };
+    const tl = buildTimeline({ lyrics, bpm: 120, lineTiming })!;
+    const ctx = followContext(tl, lyrics);
+    const lineAt = (sec: number) => {
+      const s = recordingPlayhead(null, { songId: 'x', bpm: 120, position: sec, playing: true, firstDownbeatMs: 0 }, NOW)!;
+      return followFrame(ctx, playheadAt(tl, s, NOW), s).line;
+    };
+    expect(lineAt(0.1)).toBe('0:0');
+    expect(lineAt(1.5)).toBe('0:1');
+    // 4 s in (beat 8): the estimate would be on line 3 by now; the taps keep line 2.
+    expect(lineAt(4)).toBe('0:1');
+    expect(lineAt(6.2)).toBe('0:2');
+    expect(lineAt(7.5)).toBe('0:3');
+  });
+
+  it('paused, stopped or with no BPM: no playhead (nothing is lit)', () => {
+    expect(recordingPlayhead(null, { songId: 'x', bpm: 120, position: 3, playing: false }, NOW)).toBeNull();
+    expect(recordingPlayhead(null, { songId: 'x', bpm: null, position: 3, playing: true }, NOW)).toBeNull();
+    expect(recordingPlayhead(null, { songId: 'x', bpm: 0, position: 3, playing: true }, NOW)).toBeNull();
+    expect(recordingPlayhead(null, { songId: 'x', bpm: 120, position: Number.NaN, playing: true }, NOW)).toBeNull();
+  });
+
+  it('keeps the same state while the recording plays on in time (no restart 4 times a second)', () => {
+    const a = recordingPlayhead(null, { songId: 'x', bpm: 120, position: 10, playing: true }, NOW)!;
+    // 250 ms later the file is 250 ms on (and a read 40 ms off is still in time).
+    expect(recordingPlayhead(a, { songId: 'x', bpm: 120, position: 10.25, playing: true }, NOW + 250)).toBe(a);
+    expect(recordingPlayhead(a, { songId: 'x', bpm: 120, position: 10.29, playing: true }, NOW + 250)).toBe(a);
+  });
+
+  it('a seek, another song or another BPM sets the playhead again', () => {
+    const a = recordingPlayhead(null, { songId: 'x', bpm: 120, position: 10, playing: true }, NOW)!;
+    const seek = recordingPlayhead(a, { songId: 'x', bpm: 120, position: 42, playing: true }, NOW + 250)!;
+    expect(seek).not.toBe(a);
+    expect(seek.startAt).toBe(NOW + 250 - 42_000);
+    expect(seek.seq).toBeGreaterThan(a.seq);
+    // Back a little (a scrub of 300 ms) is a seek too.
+    expect(recordingPlayhead(a, { songId: 'x', bpm: 120, position: 9.95, playing: true }, NOW + 250)).not.toBe(a);
+    expect(recordingPlayhead(a, { songId: 'y', bpm: 120, position: 10.25, playing: true }, NOW + 250)!.songId).toBe('y');
+    expect(recordingPlayhead(a, { songId: 'x', bpm: 96, position: 10.25, playing: true }, NOW + 250)!.bpm).toBe(96);
+  });
+});
+
+describe('songEndsAt', () => {
+  it('is the end of the last bar, from where the playhead started', () => {
+    const tl = buildTimeline({ chart: TEMPO_TEST_CHART, bpm: 120 })!;
+    // 16 bars of 4/4 at 120: 32 s.
+    expect(songEndsAt(tl, { bpm: 120, bar: 0, startAt: NOW })).toBe(NOW + 32_000);
+    expect(songEndsAt(tl, { bpm: 120, bar: 8, startAt: NOW })).toBe(NOW + 16_000);
+  });
+});
+
+describe('practiceSongOf', () => {
+  it('reads the song row Practice follows it with', () => {
+    expect(
+      practiceSongOf({
+        bpm: 120,
+        time_signature: '4/4',
+        line_timing: { v: 1 },
+        duration_seconds: 32,
+        count_in_bars: 2,
+        pickup_beats: 1,
+        audio_url: 'sb://song-files/x.m4a',
+        first_downbeat_ms: 1000,
+        arrangement: { v: 1, order: [] },
+        track_arrangement: null,
+      }),
+    ).toEqual({
+      bpm: 120,
+      timeSignature: '4/4',
+      lineTiming: { v: 1 },
+      durationSeconds: 32,
+      countInBars: 2,
+      pickupBeats: 1,
+      audio: 'sb://song-files/x.m4a',
+      firstDownbeatMs: 1000,
+      arrangement: { v: 1, order: [] },
+      trackArrangement: null,
+    });
+    expect(practiceSongOf({ audio_url: '', first_downbeat_ms: 'x' })).toMatchObject({ audio: null, firstDownbeatMs: null, bpm: null });
+  });
+});

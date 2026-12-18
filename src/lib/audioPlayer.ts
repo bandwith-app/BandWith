@@ -215,6 +215,16 @@ export function togglePlay(): void {
   else a.pause();
 }
 
+/**
+ * Where the recording is right now, read from the audio itself (the store's
+ * `position` comes with timeupdate, up to a quarter of a second old): for
+ * Practice's Follow the tempo. Null when nothing is loaded.
+ */
+export function playerClock(): { trackId: string; position: number; playing: boolean } | null {
+  if (!audio || !state.track) return null;
+  return { trackId: state.track.id, position: audio.currentTime, playing: state.status === 'playing' && !audio.paused };
+}
+
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);
 }

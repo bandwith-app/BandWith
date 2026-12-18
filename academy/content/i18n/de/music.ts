@@ -368,6 +368,16 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "Der Song läuft beim Üben mit",
+          items: [
+            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme im Mini-Player läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, damit sie sichtbar bleiben, in allen drei Ansichten. Pause, ein Sprung auf der Leiste des Mini-Players oder ein anderer Song: Er geht mit der Aufnahme.",
+            "Der nächste Akkord wird kurz vor seinem Einsatz umrandet, wie in Live.",
+            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Du wirst eingezählt, dann folgt der Song seinem Tempo mit dem Beat-Licht am Bildschirmrand. **Stopp** beendet es.",
+            "**Mitlaufende Markierung** unter dem Titel schaltet es aus und ein, dieselbe Wahl wie in Live. Ein Song ohne BPM kann nicht mitlaufen: Der Schalter sagt es. An die Band geht nichts.",
+          ],
+        },
+        {
           type: "table",
           head: ["Ansicht", "Was sie zeigt"],
           rows: [

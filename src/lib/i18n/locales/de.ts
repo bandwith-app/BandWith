@@ -6578,6 +6578,7 @@ const dict: Dictionary = {
   "Analyze audio": "Audio analysieren",
   "At least {amount}: every option includes the extras on this quote.": "Mindestens {amount}: Jede Option enthält die Extras dieses Angebots.",
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "Option {letter} liegt unter den Extras dieses Angebots ({amount}). Erhöhe ihre Gage, um zu speichern.",
+  "Play at {bpm} BPM, after a count-in": "Mit {bpm} BPM spielen, nach dem Einzählen",
 };
 
 export default dict;

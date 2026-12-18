@@ -1,0 +1,161 @@
+import type { Locator } from '@playwright/test';
+import { test, expect, type App } from '../fixtures';
+import { openRepertoire, openSong, songPage } from '../support/songs';
+
+/**
+ * Practice follows the song (owner 12-18, "ok"): in the reader Practice
+ * opens, the line being sung and the chord being played light up and stay
+ * in view while the song's recording plays in the mini player, as Stage
+ * follows the band. With no recording, Play counts in and follows the song
+ * at its BPM, with the beat light.
+ *
+ * The demo's "Ferry Lights" plays the tempo test's track (bar 1 at 0:01,
+ * 120 BPM then 92 from 0:17) with its lines synced (Sync lines): the Chorus
+ * starts at 0:17, its second sung line ("1:2") at about 0:22.
+ */
+
+/** 40 s of a quiet hum as WAV: the browsers under test can't all play the demo's AAC track; only its clock matters. */
+function hum(seconds: number, rate = 8000): Buffer {
+  const n = seconds * rate;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(600 * Math.sin((2 * Math.PI * 220 * i) / rate)), 44 + i * 2);
+  return b;
+}
+
+/** The demo's track, replaced by the hum, served with byte ranges as Storage serves it (a browser only seeks in a file it can fetch by range). */
+async function serveTrack(app: App) {
+  const body = hum(40);
+  await app.page.route('**/hudson-line-track.m4a', (route) => {
+    const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+    if (!range) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body });
+    const from = Number(range[1]);
+    const to = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    return route.fulfill({
+      status: 206,
+      contentType: 'audio/wav',
+      headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${body.length}` },
+      body: body.subarray(from, to + 1),
+    });
+  });
+}
+
+const reader = (app: App, title: string) => app.page.getByRole('dialog', { name: new RegExp(` · ${title}$`) }).filter({ visible: true });
+const litLine = (r: Locator) => r.locator('[data-line][data-follow-now]');
+
+/** Repertoire → the song's page → Practice: the reader, full screen. */
+async function practise(app: App, title: string) {
+  await openRepertoire(app);
+  await openSong(app, title);
+  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
+  await app.settle();
+  const r = reader(app, title);
+  await expect(r).toBeVisible();
+  return r;
+}
+
+/** The reader's views and switches, opened again if following the song folded them away. */
+async function controls(app: App, r: Locator) {
+  const header = r.getByTestId('reader-header');
+  if ((await header.getAttribute('data-collapsed')) !== null) {
+    await header.getByRole('button', { name: app.t('Show controls'), exact: true }).click();
+    await expect(header).not.toHaveAttribute('data-collapsed', '');
+  }
+  return r.getByTestId('reader-more');
+}
+
+/** Moves the recording to `s` seconds with the mini player's bar. */
+async function seek(app: App, s: number) {
+  const bar = app.page.locator('.bw-mini-player').getByRole('slider', { name: app.t('Position') });
+  await expect.poll(async () => Number((await bar.getAttribute('max')) ?? 0), { timeout: 20_000 }).toBeGreaterThan(30);
+  await bar.fill(String(s), { force: true });
+}
+
+/** The lit line sits inside what the reader shows of the song (it scrolled there). */
+async function inView(app: App, r: Locator, line: Locator) {
+  const body = r.locator('.bw-reader-body');
+  await expect
+    .poll(async () => {
+      const b = await body.boundingBox();
+      const l = await line.boundingBox();
+      return !!b && !!l && l.y >= b.y - 1 && l.y + l.height <= b.y + b.height + 1;
+    }, { timeout: 10_000 })
+    .toBe(true);
+}
+
+test('@smoke Practice: the lyrics follow the recording, lit and in view, in every view', async ({ app }) => {
+  test.slow();
+  await serveTrack(app);
+  const r = await practise(app, 'Ferry Lights');
+  // The recording plays in the mini player: the reader's Pause is there.
+  await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
+  const sw = (await controls(app, r)).getByRole('switch', { name: app.t('Moving highlight') });
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(litLine(r)).toHaveCount(1, { timeout: 10_000 });
+
+  // The Chorus, past the tempo change: its second sung line, lit and scrolled into view.
+  await seek(app, 23);
+  await expect(litLine(r)).toHaveAttribute('data-line', '1:2', { timeout: 10_000 });
+  await inView(app, r, litLine(r));
+  await app.check('practice, the recording followed');
+
+  // Each view: Lyrics & chords (the chord being played lights too, as in Stage), Lyrics, then the Chord chart.
+  const view = async (name: string) =>
+    (await controls(app, r)).getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t(name), exact: true }).click();
+  await view('Lyrics & chords');
+  await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 5_000 });
+  await expect(r.locator('[data-follow-chord="now"]')).toHaveCount(1, { timeout: 5_000 });
+  await view('Lyrics');
+  await expect(litLine(r)).toHaveAttribute('data-line', /^1:/, { timeout: 5_000 });
+  await view('Chord chart');
+  await expect(r.locator('[data-structure-section="1"][data-follow-now]')).toBeVisible({ timeout: 5_000 });
+  await expect(r.locator('[data-structure-section][data-follow-now] [data-follow-chord="now"]')).toHaveCount(1, { timeout: 5_000 });
+  await view('Lyrics & chords');
+
+  // Pause: nothing lit. Play again: it picks up where the recording is.
+  await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  await expect(r.locator('[data-follow-now]')).toHaveCount(0);
+  await r.getByRole('button', { name: app.t('Play'), exact: true }).click();
+  await expect(litLine(r)).toHaveCount(1, { timeout: 10_000 });
+
+  // The switch: off, nothing moves; on again, it follows.
+  await (await controls(app, r)).getByRole('switch', { name: app.t('Moving highlight') }).click();
+  await expect(r.locator('[data-follow-now]')).toHaveCount(0);
+  await (await controls(app, r)).getByRole('switch', { name: app.t('Moving highlight') }).click();
+  await expect(litLine(r)).toHaveCount(1, { timeout: 10_000 });
+
+  // Closing the reader stops it.
+  await r.getByRole('button', { name: app.t('Close'), exact: true }).click();
+  await expect(app.page.locator('[data-follow-now]')).toHaveCount(0);
+});
+
+test('Practice with no recording: Play counts in, then the song follows its BPM; Stop ends it', async ({ app }) => {
+  // "Last Train to Bay Ridge": 108 BPM, no recording. With no length its lines take two bars each
+  // (with its 3:42 they spread over the whole song, a line every ~20 s).
+  await app.editDb((db) => {
+    const song = (db.songs as { title: string; duration_seconds?: number | null }[]).find((s) => s.title === 'Last Train to Bay Ridge')!;
+    song.duration_seconds = null;
+  });
+  const r = await practise(app, 'Last Train to Bay Ridge');
+  await expect(r.getByRole('button', { name: app.t('Pause'), exact: true })).toHaveCount(0);
+  await r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 108 }) }).click();
+  // Stage's count-in, then the first line lit.
+  await expect(app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Last Train to Bay Ridge' }) })).toBeVisible();
+  await expect(litLine(r)).toHaveAttribute('data-line', /^0:/, { timeout: 10_000 });
+  // It moves on with the song: the second line about 4.4 s later (two bars at 108).
+  await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 10_000 });
+  await r.getByRole('button', { name: app.t('Stop'), exact: true }).click();
+  await expect(r.locator('[data-follow-now]')).toHaveCount(0);
+  await expect(r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 108 }) })).toBeVisible();
+});

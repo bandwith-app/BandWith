@@ -372,6 +372,16 @@ const music: AreaModule = {
           ],
         },
         {
+          type: "list",
+          title: "Following the song while you practice",
+          items: [
+            "Opened with **Practice**, the reader follows the song while its recording plays in the mini player: the line being sung and the chord being played light up, and the song scrolls to keep them in view, in all three views. Pause, a jump on the mini player's bar or another song: it goes with the recording.",
+            "The next chord gets an outline just before it comes, as in Live.",
+            "A song with a BPM and no recording: tap **Play at … BPM, after a count-in** at the top. You are counted in, then the song follows its tempo with the beat light around the screen. **Stop** ends it.",
+            "**Moving highlight** under the title turns it off and on, the same choice as in Live. A song with no BPM can't follow: the switch says so. Nothing is sent to the band.",
+          ],
+        },
+        {
           type: "table",
           head: ["View", "What it shows"],
           rows: [

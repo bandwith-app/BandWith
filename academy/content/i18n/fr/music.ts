@@ -368,6 +368,16 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "Le morceau vous suit pendant que vous travaillez",
+          items: [
+            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue dans le mini-lecteur : la ligne chantée et l'accord joué s'allument, et le morceau défile pour les garder en vue, dans les trois vues. Pause, un saut sur la barre du mini-lecteur ou un autre morceau : il suit l'enregistrement.",
+            "L'accord suivant reçoit un contour juste avant d'arriver, comme en Live.",
+            "Un morceau avec un BPM et sans enregistrement : touchez **Jouer à … BPM, après le décompte** en haut. Le décompte part, puis le morceau suit son tempo avec la lumière du temps autour de l'écran. **Arrêter** le termine.",
+            "**Surlignage mobile** sous le titre l'éteint et le rallume, le même choix qu'en Live. Un morceau sans BPM ne peut pas être suivi : l'interrupteur le dit. Rien n'est envoyé au groupe.",
+          ],
+        },
+        {
           type: "table",
           head: ["Vue", "Ce qu’elle affiche"],
           rows: [

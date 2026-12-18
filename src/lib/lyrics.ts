@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SongChart } from './ireal';
+import type { PracticeSong } from './practiceFollow';
 
 /**
  * Song lyrics (`songs.lyrics`): plain text, light Markdown or JSON, shown in
@@ -279,6 +280,11 @@ export interface LyricsDoc {
   songKey?: string | null;
   /** songs.notes: the band's notes on the song (accepted "Note for the band" suggestions), read-only. */
   notes?: string | null;
+  /**
+   * Practice (SongPage): what the reader follows the song with, its recording
+   * or its BPM (practiceFollow.ts). Absent: the reader as it was, no follow.
+   */
+  practice?: PracticeSong | null;
 }
 
 let current: LyricsDoc | null = null;
