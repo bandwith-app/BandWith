@@ -40,6 +40,9 @@ const db = vi.hoisted(() => ({
   insertGate: null as null | Promise<void>,
   // Re-review 24: update answers held, one gate per call, in order.
   updateGates: [] as Array<Promise<void> | null>,
+  updateResults: [] as Array<{ data: unknown; error: null | { message: string } } | null>,
+  // Re-review 25: the device's copy can't be written.
+  failWrite: false,
   rows: [{ id: 'f1', band_id: 'b1', name: 'W-9.pdf', ref: 'sb://band-files/b1/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' }],
 }));
 vi.mock('../../supabase', () => {
@@ -57,7 +60,8 @@ vi.mock('../../supabase', () => {
       insert: (row: { ref: string; name?: string }) => ((db.inserted = row), c),
       update: () => {
         const gate = db.updateGates.shift() ?? null;
-        const u: any = { eq: () => u, select: () => (gate ?? Promise.resolve()).then(() => db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
+        const result = db.updateResults.shift() ?? null;
+        const u: any = { eq: () => u, select: () => (gate ?? Promise.resolve()).then(() => result ?? db.updateResult ?? { data: [{ id: 'f1' }], error: null }) };
         return u;
       },
       delete: () => {
@@ -112,6 +116,10 @@ vi.mock('../../offline/storage', async (orig) => {
       if (gate) await gate;
       return value;
     },
+    setOfflineItem: async (...args: Parameters<typeof real.setOfflineItem>) => {
+      if (db.failWrite) throw new Error('QuotaExceededError');
+      return real.setOfflineItem(...args);
+    },
   };
 });
 
@@ -122,7 +130,7 @@ const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)
 beforeEach(() => {
   Object.assign(db, {
     insertError: null, insertResult: null, inserted: null, listError: null, listResult: null, removed: [], uploaded: [], steps: [], removeErrors: [], removeThrows: false, refuse: false, stored: true,
-    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null, insertGate: null, updateGates: [],
+    refLookup: { data: [], error: null }, objects: [], listCalls: 0, listGate: null, updateResult: null, offlineGate: null, insertGate: null, updateGates: [], updateResults: [], failWrite: false,
     rowDelete: { data: [{ id: 'f1' }], error: null },
   });
   localStorage.clear();
@@ -528,5 +536,32 @@ describe('band files service (D-20)', () => {
     expect((await first).error).toBeNull();
     db.listError = { message: 'Failed to fetch' };
     expect(withDeviceChanges('b9', 'u1', [{ id: 'f1', name: 'x' } as never]).map((f) => f.name)).toEqual(['B.pdf']);
+  });
+
+  // Codex re-review 25 (12-17).
+  it('list: a delete stays applied while the device\'s copy could not be rewritten', async () => {
+    expect((await listBandFiles('b10', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await deleteBandFile({ id: 'f1', band_id: 'b10', ref: 'sb://band-files/b10/f1-w-9.pdf' }, 'u1')).error).toBeNull();
+    db.failWrite = true;
+    const rows = db.rows;
+    db.rows = [];
+    expect((await listBandFiles('b10', 'u1')).files).toEqual([]);
+    await new Promise((r) => setTimeout(r, 20));
+    db.rows = rows;
+    db.listError = { message: 'Failed to fetch' };
+    expect((await listBandFiles('b10', 'u1')).files.map((f) => f.id)).not.toContain('f1');
+  });
+
+  it('list: a newer rename that fails does not hide an older one that saved', async () => {
+    let releaseOld!: () => void;
+    db.updateGates = [new Promise<void>((r) => (releaseOld = r)), null];
+    db.updateResults = [null, { data: null, error: { message: 'Failed to fetch' } }];
+    const scope = { bandId: 'b11', userId: 'u1' };
+    const first = renameBandFile('f1', 'A.pdf', scope);
+    expect((await renameBandFile('f1', 'B.pdf', scope)).error).toBeTruthy();
+    releaseOld();
+    expect((await first).error).toBeNull();
+    expect(withDeviceChanges('b11', 'u1', [{ id: 'f1', name: 'x' } as never]).map((f) => f.name)).toEqual(['A.pdf']);
   });
 });

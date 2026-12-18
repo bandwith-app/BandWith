@@ -72,9 +72,10 @@ const listKey = (userId: string | null | undefined, bandId: string) => getCacheK
 // goes once no read still out, nor the device's copy, needs it. A file
 // deleted here is never added back by a late upload answer.
 type ListChange = (list: BandFile[]) => BandFile[];
-// `out`: each read still out and the oldest change it needs; `renames`:
-// the newest rename asked per file (a late answer to an older one is
-// not replayed; re-review 24).
+// `fresh`: the generation the device's copy holds (set once it is
+// written; writes go in order; re-review 25). `out`: each read still out
+// and the oldest change it needs. `renames`: the newest rename saved per
+// file (a late answer to an older one is not replayed; re-review 24/25).
 type ListState = {
   generation: number;
   fresh: number;
@@ -83,16 +84,21 @@ type ListState = {
   deleted: Set<string>;
   renames: Map<string, number>;
   asked: number;
+  writing: Promise<unknown>;
 };
 const bandLists = new Map<string, ListState>();
 const listState = (userId: string | null | undefined, bandId: string) => {
   const key = `${userId ?? ''}|${bandId}`;
   let state = bandLists.get(key);
-  if (!state) bandLists.set(key, (state = { generation: 0, fresh: 0, out: new Map(), changes: [], deleted: new Set(), renames: new Map(), asked: 0 }));
+  if (!state) bandLists.set(key, (state = { generation: 0, fresh: 0, out: new Map(), changes: [], deleted: new Set(), renames: new Map(), asked: 0, writing: Promise.resolve() }));
   return state;
 };
 const noteListChange = (state: ListState, change: ListChange) => {
   state.changes.push({ at: ++state.generation, change });
+};
+const prune = (state: ListState) => {
+  const needed = Math.min(state.fresh, ...state.out.values());
+  state.changes = state.changes.filter((c) => c.at > needed);
 };
 const replayAfter = (state: ListState, after: number, list: BandFile[]) =>
   state.changes.filter((c) => c.at > after).reduce((acc, c) => c.change(acc), list);
@@ -133,8 +139,15 @@ export async function listBandFiles(
     if (!error && Array.isArray(data) && (data.length > 0 || count === 0)) {
       const files = data as BandFile[];
       if (state.generation !== began) return { files: replayAfter(state, began, files), cached: false, error: null, stale: true };
-      state.fresh = began;
-      if (userId) void setOfflineItem(listKey(userId, bandId), files).catch(() => undefined);
+      if (!userId) state.fresh = began;
+      else
+        state.writing = state.writing
+          .then(() => setOfflineItem(listKey(userId, bandId), files))
+          .then(() => {
+            state.fresh = Math.max(state.fresh, began);
+            prune(state);
+          })
+          .catch(() => undefined);
       return { files, cached: false, error: null };
     }
     // The device's copy is as old as the last fresh list now: it gets the
@@ -147,8 +160,7 @@ export async function listBandFiles(
     return state.generation !== began ? { ...r, stale: true } : r;
   } finally {
     state.out.delete(began);
-    const needed = Math.min(state.fresh, ...state.out.values());
-    state.changes = state.changes.filter((c) => c.at > needed);
+    prune(state);
   }
 }
 
@@ -210,11 +222,13 @@ export async function renameBandFile(
   if (!clean) return { error: 'empty' };
   const state = list ? listState(list.userId, list.bandId) : null;
   const ticket = state ? ++state.asked : 0;
-  state?.renames.set(fileId, ticket);
   const { data, error } = await supabase.from('band_files').update({ name: clean }).eq('id', fileId).select('id');
   if (error) return { error: error.message || 'error' }; // an empty-body 502 has no words (re-review 20)
   if (!(data as unknown[] | null)?.length) return { error: 'not allowed' };
-  if (state && state.renames.get(fileId) === ticket) noteListChange(state, (files) => files.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
+  if (state && ticket > (state.renames.get(fileId) ?? 0)) {
+    state.renames.set(fileId, ticket);
+    noteListChange(state, (files) => files.map((f) => (f.id === fileId ? { ...f, name: clean } : f)));
+  }
   return { error: null };
 }
 
