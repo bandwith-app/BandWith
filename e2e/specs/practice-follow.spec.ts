@@ -99,10 +99,8 @@ async function seek(app: App, r: Locator, title: string, s: number): Promise<Loc
   await closeButton(app, r).click();
   await expect(r).toHaveCount(0);
   await bar.fill(String(s));
-  // From the keyboard: in the Duo's Laptop pose the mini player sits over Practice (it was there before this test).
-  const practice = songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) });
-  await practice.focus();
-  await practice.press('Enter');
+  // Practice rests above the mini player (Duo Laptop pose: the player sat on it), so it takes the tap.
+  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
   await app.settle();
   const again = reader(app, title);
   await expect(again).toBeVisible();
