@@ -36,6 +36,11 @@
 //   R20 fees are saved to the cent: 200.001 is no change and no notice.
 // Round 6:
 //   R21 a lineup that isn't a list is refused, not read as "nobody".
+// Round 7:
+//   R22 edit all carries the defaults it was opened with: another admin's save before the count refuses it.
+//   R23 "off the lineup" with two bookings on one date names each with its time.
+//   R24 end early: same date and time, the venue tells them apart (label and plan).
+//   R25 any numeric form of a fee is rounded to the cent ("+200.001" is $200).
 //
 // PGlite with the pieces of the live schema the RPCs touch (as
 // gig_residency.pglite.mjs, plus payout_receipts, bands.pricing_currency and
@@ -560,6 +565,63 @@ const receipt = (ev, u) => count(`SELECT count(*) n FROM payout_receipts WHERE e
   const after = await count(`SELECT count(*) n FROM event_members WHERE event_id = ANY ($1)`, [V.event_ids]);
   const members = await count(`SELECT count(*) n FROM gig_series_members WHERE series_id = $1`, [V.series_id]);
   ok(/residency_lineup/.test(r.error ?? '') && after === before && members === 3, `R21: {"lineup": null} is refused, nobody removed (${r.error ?? 'ran'}, ${before} → ${after}, ${members})`);
+}
+
+// ── R22: edit all carries the defaults it was opened with ───────────────────
+{
+  const W = await create(everyDay('R22 residency', { start_date: day(1), end_date: day(2) }));
+  for (const ev of W.event_ids) { await pay(ev, LEO); await pay(ev, MARTA); }
+  const k = await as(ADA, `SELECT bw_gig_series_defaults_key($1) AS r`, [W.series_id]);
+  ok(!k.error && typeof k.rows[0]?.r === 'string', `R22: the editor gets the defaults' key at load (${k.error ?? k.rows[0]?.r})`);
+  ok(!!(await as(MARTA, `SELECT bw_gig_series_defaults_key($1) AS r`, [W.series_id])).error, 'R22: …admins only');
+  // Admin B saves Marta's new fee before A even counts.
+  const marta500 = { lineup: lineup.map((l) => (l.user_id === MARTA ? { ...l, fee: 500 } : l)) };
+  await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [W.series_id, marta500, TODAY]);
+  const noLeo = { lineup: lineup.filter((l) => l.user_id !== LEO), defaults_key: k.rows[0]?.r };
+  const dry = await as(ADA, `SELECT bw_update_gig_series($1, $2, false, $3) AS r`, [W.series_id, noLeo, TODAY]);
+  const ap = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [W.series_id, noLeo, TODAY]);
+  const fee = Number((await one(`SELECT fee FROM gig_series_members WHERE series_id = $1 AND user_id = $2`, [W.series_id, MARTA])).fee);
+  ok(/residency_plan_changed/.test(dry.error ?? '') && /residency_plan_changed/.test(ap.error ?? '') && fee === 500,
+    `R22: the stale form is refused at the count and at the save, Marta keeps $500 (${dry.error ?? 'counted'}, ${ap.error ?? 'saved'}, ${fee})`);
+}
+
+// ── R23: "off the lineup" with two bookings on one date ─────────────────────
+{
+  const X = await create(everyDay('R23 residency', { start_date: day(1), end_date: day(3) }));
+  const [a, b] = X.event_ids;
+  await db.query(`UPDATE events SET event_date = $2, date = $2, start_time = '18:00' WHERE id = $1`, [b, day(1)]);
+  await pay(b, LEO); // he still plays the 18:00 one
+  await db.query(`DELETE FROM notifications`);
+  const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [X.series_id, { lineup: lineup.filter((l) => l.user_id !== LEO) }, TODAY]);
+  const body = (await db.query(`SELECT body FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'residency_off'`, [LEO])).rows[0]?.body ?? '';
+  ok(!r.error && /21:00/.test(body) && /18:00/.test(body) && body.indexOf('21:00') < body.indexOf('You still play') && body.indexOf('18:00') > body.indexOf('You still play'),
+    `R23: the night he's off (21:00) and the one he still plays (18:00) are told apart (${r.error ?? body})`);
+}
+
+// ── R24: same date and time: the venue tells them apart ─────────────────────
+{
+  const Y = await create(everyDay('R24 residency', { start_date: day(1), end_date: day(2) }));
+  const [a, b] = Y.event_ids;
+  await db.query(`UPDATE events SET event_date = $2, date = $2, venue_name = 'Village Vanguard', payment_status = 'paid' WHERE id = $1`, [b, day(1)]);
+  const pv = (await as(ADA, `SELECT bw_end_gig_series_preview($1, $2) AS r`, [Y.series_id, day(0)])).rows[0]?.r;
+  ok(JSON.stringify(pv?.kept_dates) === JSON.stringify([`${day(1)} 21:00 · Village Vanguard`]), `R24: the kept night is named with its venue (${JSON.stringify(pv?.kept_dates)})`);
+  await db.query(`UPDATE events SET venue_name = 'Blue Note' WHERE id = $1`, [b]);
+  await db.query(`UPDATE events SET venue_name = 'Village Vanguard' WHERE id = $1`, [a]);
+  const r = await as(ADA, `SELECT bw_end_gig_series($1, $2, $3) AS r`, [Y.series_id, day(0), pv?.plan_key ?? '']);
+  ok(/residency_plan_changed/.test(r.error ?? ''), `R24: the venues swapped meanwhile: the sheet asks again (${r.error ?? 'ran'})`);
+}
+
+// ── R25: any numeric form of a fee, to the cent ─────────────────────────────
+{
+  const Z = await create(everyDay('R25 residency', { start_date: day(1), end_date: day(2) }));
+  await db.query(`DELETE FROM notifications`);
+  for (const form of ['+200.001', ' 200.004 ', '2.00001e2']) {
+    const odd = { lineup: lineup.map((l) => (l.user_id === LEO ? { ...l, fee: form } : l)) };
+    const r = await as(ADA, `SELECT bw_update_gig_series($1, $2, true, $3) AS r`, [Z.series_id, odd, TODAY]);
+    ok(!r.error && r.rows[0]?.r?.changed === 0, `R25: "${form}" is $200: no change (${r.error ?? JSON.stringify(r.rows[0]?.r)})`);
+  }
+  const notes = await count(`SELECT count(*) n FROM notifications WHERE user_id = $1 AND type = 'fee_changed'`, [LEO]);
+  ok(notes === 0, `R25: …and no "Your fee changed" (${notes})`);
 }
 
 // ── R3: an existing link to another band's residency stops 263 ──────────────

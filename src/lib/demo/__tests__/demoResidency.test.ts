@@ -79,6 +79,28 @@ describe('demo residencies (as 250)', () => {
     expect(gone.error?.message).toBe('residency_invite_gone');
   });
 
+  // Codex round 6 (#701), as 263 rev 7: the editor's defaults key; nights on
+  // one date and time named with their venue.
+  it('a stale editor is refused; a kept night shares date and time: its venue names it', () => {
+    const { db, ctx } = ctxFor('admin');
+    const { series_id: sid, event_ids: ids } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, ctx).data as { series_id: string; event_ids: string[] };
+    const key = demoResidencyRpc('bw_gig_series_defaults_key', { p_series_id: sid }, ctx).data as string;
+    expect(typeof key).toBe('string');
+    demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 1500 }, p_apply: true, p_today: '2026-12-15' }, ctx);
+    const stale = demoResidencyRpc('bw_update_gig_series', { p_series_id: sid, p_changes: { night_fee: 900, defaults_key: key }, p_apply: false, p_today: '2026-12-15' }, ctx);
+    expect(stale.error?.message).toBe('residency_plan_changed');
+    const [a, b] = [db.events.find((e) => e.id === ids[27])!, db.events.find((e) => e.id === ids[28])!];
+    b.event_date = a.event_date;
+    b.venue_name = 'Village Vanguard';
+    b.payment_status = 'paid';
+    const pre = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { kept_dates: string[]; plan_key: string };
+    expect(pre.kept_dates).toEqual([`${a.event_date} 21:00 · Village Vanguard`]);
+    b.venue_name = 'Blue Note';
+    a.venue_name = 'Village Vanguard';
+    const again = demoResidencyRpc('bw_end_gig_series_preview', { p_series_id: sid, p_last_night: '2027-02-26' }, ctx).data as { plan_key: string };
+    expect(again.plan_key).not.toBe(pre.plan_key);
+  });
+
   it('fees: a member sees only their own, no night fee', () => {
     const admin = ctxFor('admin');
     const { series_id: sid } = demoResidencyRpc('bw_create_gig_series', { p_band_id: 'b', p_series: SERIES, p_lineup: LINEUP }, admin.ctx).data as { series_id: string };

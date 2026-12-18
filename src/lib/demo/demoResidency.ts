@@ -57,15 +57,24 @@ function endPlan(ctx: DemoResidencyCtx, s: Row, last: string): { cancel: Row[]; 
   const after = ctx.table('events').filter((e) => e.series_id === s.id && e.band_id === s.band_id && e.event_date > cut && live(e));
   return {
     cancel: after.filter((e) => !settled(e)),
-    // Round 5: with its time when another night shares the date.
+    // Round 5, 6: with its time when another night shares the date, and its venue when one shares the time too.
     kept: after
       .filter(settled)
-      .map((e) => (after.some((o) => o.id !== e.id && o.event_date === e.event_date) && e.start_time ? `${e.event_date} ${String(e.start_time).slice(0, 5)}` : String(e.event_date)))
+      .map((e) => {
+        const same = after.filter((o) => o.id !== e.id && o.event_date === e.event_date);
+        const time = same.length && e.start_time ? String(e.start_time).slice(0, 5) : null;
+        const venue = same.some((o) => (o.start_time ?? null) === (e.start_time ?? null)) ? String(e.venue_name || e.title || '') || null : null;
+        return [String(e.event_date), [time, venue].filter(Boolean).join(' · ')].filter(Boolean).join(' ');
+      })
       .sort(),
-    // 263 (round 4, 5): each night after the cut, its date, time and decision.
-    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${!settled(e)}`).sort().join(',')}`,
+    // 263 (round 4, 5, 6): each night after the cut, its date, time, venue, title and decision.
+    key: `${cut}|${after.map((e) => `${e.id}:${e.event_date}:${e.start_time ?? ''}:${e.venue_name ?? ''}:${e.title ?? ''}:${!settled(e)}`).sort().join(',')}`,
   };
 }
+
+/** A series' defaults as one text (263 bw_series_defaults_text): times, venue fee, lineup. */
+const defaultsOf = (ctx: DemoResidencyCtx, s: Row) =>
+  JSON.stringify([s.start_time, s.end_time, s.night_fee, ctx.table('gig_series_members').filter((m) => m.series_id === s.id).map((m) => [m.user_id, m.role ?? null, m.fee ?? null]).sort()]);
 
 export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx): Out {
   const series = (id: unknown) => ctx.table('gig_series').find((s) => s.id === id);
@@ -108,10 +117,17 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
         });
       return { handled: true, data, error: null };
     }
+    case 'bw_gig_series_defaults_key': {
+      const s = series(args.p_series_id);
+      if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
+      return { handled: true, data: defaultsOf(ctx, s), error: null };
+    }
     case 'bw_update_gig_series': {
       const s = series(args.p_series_id);
       if (!s || !ctx.isAdmin(s.band_id)) return refuse('residency_admins_only', '42501');
       const c = (args.p_changes || {}) as Row;
+      // 263 (round 6): the defaults the editor was opened with, or nothing.
+      if (typeof c.defaults_key === 'string' && c.defaults_key !== defaultsOf(ctx, s)) return refuse('residency_plan_changed', '40001');
       const today = String(args.p_today || bandDay(ctx, s));
       // 263 (round 4): the plan the count showed, or nothing.
       if (args.p_apply && typeof c.plan_key === 'string') {
@@ -129,7 +145,7 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       if ('night_fee' in c) c.night_fee = cents(c.night_fee);
       const lineup = (Array.isArray(c.lineup) ? (c.lineup as Row[]).map((l) => ({ ...l, fee: cents(l.fee) })) : null) as Row[] | null;
       // Round 5: the series' defaults are part of the plan (no stale overwrite).
-      const defaults = JSON.stringify([s.start_time, s.end_time, s.night_fee, members.map((m) => [m.user_id, m.role ?? null, m.fee ?? null]).sort()]);
+      const defaults = defaultsOf(ctx, s);
       const newIds = lineup ? lineup.map((l) => l.user_id).sort() : oldIds;
       const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
       let nights = 0, changed = 0;

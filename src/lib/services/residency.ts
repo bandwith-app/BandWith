@@ -137,6 +137,8 @@ export interface ResidencyChanges {
   lineup?: ResidencyLineupRow[];
   /** The count's plan_key, sent with the change: 263 does that plan or nothing (`residency_plan_changed`). */
   plan_key?: string;
+  /** The defaults' key the editor was opened with (LoadedResidency.defaults_key): another admin's save since refuses it. */
+  defaults_key?: string;
 }
 
 export interface ResidencyUpdateCount {
@@ -252,6 +254,8 @@ export interface LoadedResidency {
   nights: ResidencyNightRow[];
   /** The band's time zone (null: New York), for the band's today. */
   time_zone: string | null;
+  /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults_key), sent with edit all. */
+  defaults_key?: string | null;
 }
 
 /** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
@@ -274,6 +278,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     supabase.from('bands').select('time_zone').eq('id', series.band_id).maybeSingle(),
   ]);
   if (m.error) return fail(m.error);
+  // Codex round 6 (#701): a band that can't be read is an error, never New York's today.
+  if ((band as any)?.error) return fail((band as any).error);
   if (ev.error) return fail(ev.error);
   // Admins edit the fees from here: blank fees would save as $0 on every upcoming night.
   if (opts.admin && f.error) return fail(f.error);
@@ -325,7 +331,14 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     paid: moneyOf.get(r.id)?.paid ?? null,
   }));
   const timeZone = ((band as any)?.data?.time_zone as string | null | undefined) ?? null;
-  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights, time_zone: timeZone }, error: null };
+  // Codex round 6 (#701): edit all carries the defaults it was opened with.
+  let defaultsKey: string | null = null;
+  if (opts.admin) {
+    const k = await supabase.rpc('bw_gig_series_defaults_key', { p_series_id: seriesId });
+    if (k.error) return fail(k.error);
+    defaultsKey = (k.data as string | null) ?? null;
+  }
+  return { data: { series, members: (m.data || []) as GigSeriesMember[], fees: f.data?.[0] ?? null, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */

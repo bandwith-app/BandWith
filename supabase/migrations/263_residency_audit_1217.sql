@@ -65,6 +65,12 @@
 --     time is part of end early's plan;
 --   · amounts are compared and saved to the cent.
 -- Round 6: a lineup that isn't a list is refused (rev 5 read it as empty).
+-- Round 7:
+--   · the editor carries the defaults' key from load (bw_gig_series_defaults_key);
+--   · nights sharing a date are named with their time, and their venue when the
+--     time is shared too, in "off the lineup", end early's sheet and notice; the
+--     venue and title are part of end early's plan;
+--   · every numeric form of a fee is rounded to the cent.
 --
 -- Function bodies (CREATE OR REPLACE, same signatures, their grants kept),
 -- new functions, one new trigger, and the default of events.currency
@@ -134,13 +140,64 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
    ORDER BY e.event_date;
 $f$;
 
+-- 263 (rev 7): nights as notices and sheets name them: 'YYYY-MM-DD', plus its
+-- time when another night of p_context shares the date, plus its venue (or
+-- title) when one also shares the time.
+CREATE OR REPLACE FUNCTION public.bw_series_labels(p_ids uuid[], p_context uuid[])
+RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT coalesce(array_agg(e.event_date::text || coalesce(' ' || nullif(concat_ws(' · ',
+           CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date)
+                THEN left(e.start_time::text, 5) END,
+           CASE WHEN EXISTS (SELECT 1 FROM events o WHERE o.id = ANY (p_context) AND o.id <> e.id AND o.event_date = e.event_date
+                               AND o.start_time IS NOT DISTINCT FROM e.start_time)
+                THEN coalesce(nullif(btrim(e.venue_name), ''), e.title) END), ''), '')
+         ORDER BY e.event_date, e.start_time), '{}')
+    FROM events e WHERE e.id = ANY (p_ids);
+$f$;
+
+-- 263 (rev 7): an amount as it is saved (to the cent), whatever numeric form
+-- it came in ('+200.001', '2e2'); NULL when it isn't a number.
+CREATE OR REPLACE FUNCTION public.bw_series_cents(p text)
+RETURNS numeric LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
+BEGIN
+  RETURN round(nullif(btrim(p), '')::numeric, 2);
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END;
+$f$;
+
+-- 263 (rev 7): a residency's defaults (times, venue fee, lineup with roles
+-- and fees) as one text: the editor's key is taken at load, so a form opened
+-- before another admin's save is refused.
+CREATE OR REPLACE FUNCTION public.bw_series_defaults_text(p_series uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT concat_ws('|', s.start_time, s.end_time, s.night_fee,
+    (SELECT string_agg(gm.user_id::text || ':' || coalesce(gm.role, '') || ':' || coalesce(gm.fee::text, ''), ',' ORDER BY gm.user_id)
+       FROM gig_series_members gm WHERE gm.series_id = s.id))
+    FROM gig_series s WHERE s.id = p_series;
+$f$;
+
+CREATE OR REPLACE FUNCTION public.bw_gig_series_defaults_key(p_series_id uuid)
+RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  v_band uuid;
+BEGIN
+  SELECT band_id INTO v_band FROM gig_series WHERE id = p_series_id;
+  IF NOT FOUND OR auth.uid() IS NULL OR NOT public.bw_is_band_admin(v_band, auth.uid()) THEN
+    RAISE EXCEPTION 'residency_admins_only' USING ERRCODE = '42501';
+  END IF;
+  RETURN md5(coalesce(public.bw_series_defaults_text(p_series_id), ''));
+END;
+$f$;
+
 -- 263 (rev 4): the plan the admin confirms, as one key: every night after the
 -- cut with its date and whether it's cancelled (a night moved, paid or
 -- unpaid meanwhile gives another key).
 CREATE OR REPLACE FUNCTION public.bw_series_end_plan_key(p_series uuid, p_band uuid, p_cut date)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  -- rev 5: with each night's start time (two nights on one date).
+  -- rev 5, 7: with each night's start time, venue and title (as the sheet names them).
   SELECT md5(p_cut::text || '|' || coalesce(string_agg(p.event_id::text || ':' || p.event_date::text || ':' || coalesce(e.start_time::text, '')
+                                                       || ':' || coalesce(e.venue_name, '') || ':' || coalesce(e.title, '')
                                                        || ':' || p.cancel::text, ',' ORDER BY p.event_id), ''))
     FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id;
 $f$;
@@ -149,13 +206,9 @@ $f$;
 -- notice name them: the date, and its time when another night shares it.
 CREATE OR REPLACE FUNCTION public.bw_series_end_kept(p_series uuid, p_band uuid, p_cut date)
 RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  WITH p AS (SELECT p.event_id, p.event_date, p.cancel, e.start_time
-               FROM public.bw_series_end_plan(p_series, p_band, p_cut) p JOIN events e ON e.id = p.event_id)
-  SELECT coalesce(array_agg(p.event_date::text
-                            || CASE WHEN p.start_time IS NOT NULL AND EXISTS (SELECT 1 FROM p p2 WHERE p2.event_date = p.event_date AND p2.event_id <> p.event_id)
-                                    THEN ' ' || left(p.start_time::text, 5) ELSE '' END
-                            ORDER BY p.event_date, p.start_time), '{}')
-    FROM p WHERE NOT p.cancel;
+  -- rev 7: named as bw_series_labels does (time, then venue when needed).
+  SELECT public.bw_series_labels(coalesce(array_agg(p.event_id) FILTER (WHERE NOT p.cancel), '{}'), coalesce(array_agg(p.event_id), '{}'))
+    FROM public.bw_series_end_plan(p_series, p_band, p_cut) p;
 $f$;
 
 -- 263's notice texts, then 250's (bw_series_text) for every other key.
@@ -167,36 +220,42 @@ DECLARE
     "end.body_kept": "The {n} nights after {when} are cancelled. These nights stay on: {dates}.",
     "off.body_range": "You're off the lineup for {n} upcoming nights, {from} – {to}.",
     "off.body_range_kept": "You're off the lineup for {n} upcoming nights, {from} – {to}. You still play {dates}.",
+    "off.body_list_kept": "You're off the lineup for {n} upcoming nights: {removed}. You still play {dates}.",
     "answer.invite_all": "{name} is in for all {n} nights of {title} in the invite, {from} – {to}."
   },
   "it": {
     "end.body_kept": "Le {n} serate dopo {when} sono annullate. Restano confermate: {dates}.",
     "off.body_range": "Non sei più nella formazione di {n} prossime serate, {from} – {to}.",
     "off.body_range_kept": "Non sei più nella formazione di {n} prossime serate, {from} – {to}. Suoni ancora {dates}.",
+    "off.body_list_kept": "Non sei più nella formazione di {n} prossime serate: {removed}. Suoni ancora {dates}.",
     "answer.invite_all": "{name} c'è a tutte le {n} serate di {title} dell'invito, {from} – {to}."
   },
   "es": {
     "end.body_kept": "Las {n} noches después de {when} quedan canceladas. Siguen en pie: {dates}.",
     "off.body_range": "Ya no estás en la formación de {n} próximas noches, {from} – {to}.",
     "off.body_range_kept": "Ya no estás en la formación de {n} próximas noches, {from} – {to}. Sigues tocando {dates}.",
+    "off.body_list_kept": "Ya no estás en la formación de {n} próximas noches: {removed}. Sigues tocando {dates}.",
     "answer.invite_all": "{name} está en las {n} noches de {title} de la invitación, {from} – {to}."
   },
   "fr": {
     "end.body_kept": "Les {n} soirées après {when} sont annulées. Toujours prévues : {dates}.",
     "off.body_range": "Tu ne fais plus partie de la formation de {n} prochaines soirées, {from} – {to}.",
     "off.body_range_kept": "Tu ne fais plus partie de la formation de {n} prochaines soirées, {from} – {to}. Tu joues toujours {dates}.",
+    "off.body_list_kept": "Tu ne fais plus partie de la formation de {n} prochaines soirées : {removed}. Tu joues toujours {dates}.",
     "answer.invite_all": "{name} est présent aux {n} soirées de {title} de l'invitation, {from} – {to}."
   },
   "de": {
     "end.body_kept": "Die {n} Abende nach {when} sind abgesagt. Weiter geplant: {dates}.",
     "off.body_range": "Du bist an {n} kommenden Abenden nicht mehr im Line-up, {from} – {to}.",
     "off.body_range_kept": "Du bist an {n} kommenden Abenden nicht mehr im Line-up, {from} – {to}. Du spielst weiterhin {dates}.",
+    "off.body_list_kept": "Du bist an {n} kommenden Abenden nicht mehr im Line-up: {removed}. Du spielst weiterhin {dates}.",
     "answer.invite_all": "{name} ist an allen {n} Abenden von {title} aus der Einladung dabei, {from} – {to}."
   },
   "pt": {
     "end.body_kept": "As {n} noites depois de {when} foram canceladas. Continuam de pé: {dates}.",
     "off.body_range": "Você saiu da formação de {n} próximas noites, {from} – {to}.",
     "off.body_range_kept": "Você saiu da formação de {n} próximas noites, {from} – {to}. Você ainda toca {dates}.",
+    "off.body_list_kept": "Você saiu da formação de {n} próximas noites: {removed}. Você ainda toca {dates}.",
     "answer.invite_all": "{name} está nas {n} noites de {title} do convite, {from} – {to}."
   }
 }$j$::jsonb;
@@ -240,10 +299,15 @@ BEGIN
   IF v_args ? 'to_date' THEN v_args := v_args || jsonb_build_object('to', public.bw_series_date((v_args ->> 'to_date')::date, v_lang)); END IF;
   IF v_args ? 'when_date' THEN v_args := v_args || jsonb_build_object('when', public.bw_series_date((v_args ->> 'when_date')::date, v_lang)); END IF;
   IF v_args ? 'date_list' THEN
-    -- 263 (rev 5): an entry may carry its time ('YYYY-MM-DD HH:MM', two nights on one date).
+    -- 263 (rev 5, 7): an entry may carry its time and venue ('YYYY-MM-DD HH:MM · Venue', bw_series_labels).
     v_args := v_args || jsonb_build_object('dates', (SELECT string_agg(public.bw_series_date(left(x, 10)::date, v_lang)
-                                                                       || CASE WHEN length(x) > 10 THEN ' ' || substr(x, 12, 5) ELSE '' END, ', ' ORDER BY x)
+                                                                       || CASE WHEN length(x) > 10 THEN ' ' || substr(x, 12) ELSE '' END, ', ' ORDER BY x)
                                                      FROM jsonb_array_elements_text(v_args -> 'date_list') x));
+  END IF;
+  IF v_args ? 'removed_list' THEN
+    v_args := v_args || jsonb_build_object('removed', (SELECT string_agg(public.bw_series_date(left(x, 10)::date, v_lang)
+                                                                         || CASE WHEN length(x) > 10 THEN ' ' || substr(x, 12) ELSE '' END, ', ' ORDER BY x)
+                                                       FROM jsonb_array_elements_text(v_args -> 'removed_list') x));
   END IF;
   INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action,
                              reference_id, reference_type, read)
@@ -286,7 +350,9 @@ DECLARE
   v_time_ids uuid[] := '{}';
   v_lineup_ids uuid[] := '{}';
   v_all_ids uuid[] := '{}';
-  v_still date[];
+  v_still text[];
+  v_still_ids uuid[];
+  v_removed text[];
   m record;
   v_cnt int;
 BEGIN
@@ -305,9 +371,13 @@ BEGIN
   -- 263 (rev 5): the series' defaults as they are now, read before any change:
   -- part of the plan, so a save made meanwhile by another admin is never
   -- overwritten by a stale form.
-  v_defaults := concat_ws('|', s.start_time, s.end_time, s.night_fee,
-    (SELECT string_agg(gm.user_id::text || ':' || coalesce(gm.role, '') || ':' || coalesce(gm.fee::text, ''), ',' ORDER BY gm.user_id)
-       FROM gig_series_members gm WHERE gm.series_id = s.id));
+  v_defaults := public.bw_series_defaults_text(s.id);
+  -- 263 (rev 7): the defaults the editor was opened with (its key from
+  -- bw_gig_series_defaults_key at load): another admin's save since then
+  -- refuses both the count and the change.
+  IF c ? 'defaults_key' AND (c ->> 'defaults_key') IS DISTINCT FROM md5(coalesce(v_defaults, '')) THEN
+    RAISE EXCEPTION 'residency_plan_changed' USING ERRCODE = '40001';
+  END IF;
   IF p_apply THEN
     -- 263 (rev 2): the nights and their lineup rows are locked (by id) before
     -- anything is read as settled: a payout, receipt or flag being written
@@ -348,9 +418,9 @@ BEGIN
     IF jsonb_typeof(v_new) <> 'array' THEN
       RAISE EXCEPTION 'residency_lineup' USING ERRCODE = '22023';
     END IF;
-    SELECT coalesce(jsonb_agg(CASE WHEN jsonb_typeof(x -> 'fee') = 'number'
-                                     OR (jsonb_typeof(x -> 'fee') = 'string' AND btrim(x ->> 'fee') ~ '^-?[0-9]+(\.[0-9]+)?$')
-                                   THEN jsonb_set(x, '{fee}', to_jsonb(round(btrim(x ->> 'fee')::numeric, 2))) ELSE x END ORDER BY o), '[]'::jsonb)
+    -- rev 7: every numeric form 250's helper reads ('+200.001', '2e2'), to the cent.
+    SELECT coalesce(jsonb_agg(CASE WHEN jsonb_typeof(x -> 'fee') IN ('number', 'string') AND public.bw_series_cents(x ->> 'fee') IS NOT NULL
+                                   THEN jsonb_set(x, '{fee}', to_jsonb(public.bw_series_cents(x ->> 'fee'))) ELSE x END ORDER BY o), '[]'::jsonb)
       INTO v_new FROM jsonb_array_elements(CASE WHEN jsonb_typeof(v_new) = 'array' THEN v_new ELSE '[]'::jsonb END) WITH ORDINALITY AS t(x, o);
     SELECT coalesce(array_agg(l.user_id ORDER BY l.user_id), '{}') INTO v_new_ids FROM public.bw_series_lineup(s.band_id, v_new) l;
   END IF;
@@ -467,15 +537,21 @@ BEGIN
         IF cardinality(v_lineup_ids) > 0 THEN
           -- 263 (rev 3): the nights they're off, and the upcoming ones they
           -- still play (kept with a payout), so none is missed.
-          SELECT array_agg(e.event_date ORDER BY e.event_date) INTO v_still
+          SELECT coalesce(array_agg(e.id), '{}') INTO v_still_ids
             FROM events e JOIN event_members em ON em.event_id = e.id AND em.user_id = m.user_id
            WHERE e.id = ANY (v_all_ids) AND lower(coalesce(em.status, '')) <> 'declined';
+          -- rev 7: a night off and a night still played on one date: each named
+          -- (time, venue), in a list instead of a range.
+          v_still := public.bw_series_labels(v_still_ids, v_lineup_ids || v_still_ids);
+          v_removed := public.bw_series_labels(v_lineup_ids, v_lineup_ids || v_still_ids);
           PERFORM public.bw_series_notify(m.user_id, s.band_id, 'event_update', 'off.title',
-            CASE WHEN coalesce(cardinality(v_still), 0) > 0 THEN 'off.body_range_kept' ELSE 'off.body_range' END,
+            CASE WHEN EXISTS (SELECT 1 FROM events r JOIN events k ON k.event_date = r.event_date
+                               WHERE r.id = ANY (v_lineup_ids) AND k.id = ANY (v_still_ids)) THEN 'off.body_list_kept'
+                 WHEN cardinality(v_still_ids) > 0 THEN 'off.body_range_kept' ELSE 'off.body_range' END,
             jsonb_build_object('title', s.title, 'n', cardinality(v_lineup_ids),
                                'from_date', (SELECT min(event_date) FROM events WHERE id = ANY (v_lineup_ids)),
                                'to_date', (SELECT max(event_date) FROM events WHERE id = ANY (v_lineup_ids)),
-                               'date_list', to_jsonb(coalesce(v_still, '{}'))),
+                               'date_list', to_jsonb(v_still), 'removed_list', to_jsonb(v_removed)),
             jsonb_build_object('kind', 'residency_off', 'series_id', s.id), NULL);
         END IF;
       END LOOP;
@@ -804,14 +880,17 @@ ALTER TABLE public.events ALTER COLUMN currency DROP DEFAULT;
 -- ── Grants ──────────────────────────────────────────────────────────────────
 REVOKE ALL ON FUNCTION public.bw_series_band_today(uuid), public.bw_series_member_settled(uuid, uuid),
   public.bw_series_night_settled(uuid), public.bw_series_end_plan(uuid, uuid, date), public.bw_series_end_plan_key(uuid, uuid, date), public.bw_series_end_kept(uuid, uuid, date),
+  public.bw_series_labels(uuid[], uuid[]), public.bw_series_cents(text), public.bw_series_defaults_text(uuid),
   public.bw_series_text_263(text, text, jsonb),
   public.bw_series_answer(uuid, uuid[], uuid[], date), public.bw_trg_event_series_band(),
   public.bw_trg_event_band_currency()
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text) FROM PUBLIC, anon;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text),
+  public.bw_gig_series_defaults_key(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_answer_gig_series_invite(uuid, uuid[], uuid[], date),
-  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text) TO authenticated;
+  public.bw_end_gig_series_preview(uuid, date), public.bw_end_gig_series(uuid, date, text),
+  public.bw_gig_series_defaults_key(uuid) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

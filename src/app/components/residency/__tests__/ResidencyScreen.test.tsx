@@ -87,6 +87,7 @@ const adminData = (): LoadedResidency => ({
     night('n5', '2027-01-02'),
   ],
   time_zone: 'America/New_York',
+  defaults_key: 'd1',
 });
 
 const names = { 'u-ada': 'Ada Admin', 'u-leo': 'Leo Drums' };
@@ -141,10 +142,10 @@ describe('ResidencyScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
     expect(await screen.findByText('3 upcoming nights change.')).toBeTruthy();
     expect(screen.getByText('1 night you edited on its own keeps its own values.')).toBeTruthy();
-    expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', { start_time: '22:00', end_time: '23:30' }, false, '2026-12-15');
+    expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', { start_time: '22:00', end_time: '23:30', defaults_key: 'd1' }, false, '2026-12-15');
     fireEvent.click(screen.getByRole('button', { name: 'Change 3 nights' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('3 upcoming nights updated.'));
-    expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', { start_time: '22:00', end_time: '23:30' }, true, '2026-12-15');
+    expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', expect.objectContaining({ start_time: '22:00', end_time: '23:30', defaults_key: 'd1' }), true, '2026-12-15');
   });
 
   // Codex re-review round 3 (#701): every upcoming night is kept (paid), but the
@@ -233,6 +234,15 @@ describe('ResidencyScreen', () => {
     expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2 6 PM.');
   });
 
+  // Round 6: same date and same time: the venue tells them apart.
+  it('ending early names a kept night with its venue when another night shares its date and time', async () => {
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: ['2027-01-02 21:00 · Village Vanguard'], plan_key: 'k' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
+    fireEvent.click(await screen.findByText('End early'));
+    const summary = await screen.findByTestId('residency-end-summary');
+    expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2 9 PM · Village Vanguard.');
+  });
+
   // Round 3: the plan changed between the preview and the tap (a payment made
   // or undone): nothing is cancelled, the sheet says so and counts again.
   it('ending early asks again when the nights changed meanwhile', async () => {
@@ -283,6 +293,9 @@ describe('ResidencyScreen', () => {
     // says so, and the page reloads, so nothing is saved over their change.
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Something changed meanwhile. Check the nights again.'));
     expect(svc.updateResidency.mock.calls[1][1]).toMatchObject({ plan_key: 'p1' });
+    // Round 6: the defaults the sheet was opened with go with the count and the save.
+    expect(svc.updateResidency.mock.calls[0][1]).toMatchObject({ defaults_key: 'd1' });
+    expect(svc.updateResidency.mock.calls[1][1]).toMatchObject({ defaults_key: 'd1' });
     expect(svc.updateResidency.mock.calls[1][2]).toBe(true);
     expect(svc.updateResidency).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));

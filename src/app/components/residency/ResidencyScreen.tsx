@@ -384,15 +384,18 @@ const EditUpcomingSheet: React.FC<{
     if (Object.keys(c).length === 0) return onClose();
     setBusy(true);
     setError(null);
-    const r = await updateResidency(s.id, c, false, today);
+    // Codex round 6 (#701): the defaults this sheet was opened with; another
+    // admin's save since then refuses the count, the sheet closes and reloads.
+    const r = await updateResidency(s.id, { ...c, ...(data.defaults_key ? { defaults_key: data.defaults_key } : {}) }, false, today);
     setBusy(false);
+    if (/plan_changed/.test(r.error?.message ?? '')) return onDone(residencyErrorText(r.error?.message));
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
     setCount(r.data);
   };
   const apply = async () => {
     setBusy(true);
     // Codex round 4 (#701): the plan the count showed, or nothing.
-    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key }, true, today);
+    const r = await updateResidency(s.id, { ...changes(), plan_key: count?.plan_key, ...(data.defaults_key ? { defaults_key: data.defaults_key } : {}) }, true, today);
     setBusy(false);
     if (r.error || !r.data) {
       // Changed meanwhile (a payment, another admin's save): this form is
@@ -518,7 +521,12 @@ const EndSheet: React.FC<{
   const after = plan?.cancelled ?? 0;
   // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').
   const kept = (plan?.kept_dates ?? [])
-    .map((d) => [dateName(day(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }), d.length > 10 ? clockLabel(d.slice(11, 16)) : null].filter(Boolean).join(' '))
+    // 'YYYY-MM-DD[ HH:MM][ · Venue]' (263 bw_series_labels): time and venue only when another night shares them.
+    .map((d) => {
+      const [first, ...venue] = d.slice(11).split(' · ');
+      const clock = /^\d\d:\d\d$/.test(first) ? clockLabel(first) : first || null;
+      return [[dateName(day(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }), clock].filter(Boolean).join(' '), ...venue].join(' · ');
+    })
     .join(', ');
   return (
     <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
