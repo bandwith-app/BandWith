@@ -416,4 +416,12 @@ describe('bandChartFile identity', () => {
     expect(a.id.startsWith('chart-song1')).toBe(true);
     expect(bandChartFile('song1', a.ref).id).toBe(a.id);
   });
+
+  // Round 4: an 8-digit fingerprint collided for these two stored files (same pack, wrong bytes).
+  it('never collides for different stored files (a strong digest of the ref)', () => {
+    const base = 'sb://song-files/58c376ab-36ea-46d6-8509-d26f2c8bc98d/chart/';
+    const a = bandChartFile('song1', `${base}00000000-0000-4000-8000-0000000088eb-score.pdf`);
+    const b = bandChartFile('song1', `${base}00000000-0000-4000-8000-000000043938-score.pdf`);
+    expect(a.id).not.toBe(b.id);
+  });
 });

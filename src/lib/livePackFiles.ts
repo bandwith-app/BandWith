@@ -72,6 +72,20 @@ export async function downloadPackFile(userId: string, file: LivePackFile): Prom
   }
 }
 
+/** Every file in the user's folder on the device (whatever pack, if any, points to it). */
+export async function listPackFiles(userId: string): Promise<Array<NonNullable<LivePackFile['local']>>> {
+  if (!packFilesAvailable()) return [];
+  const { Filesystem, Directory } = await fs();
+  try {
+    const { files } = await Filesystem.readdir({ path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud });
+    return files
+      .filter((f) => f.type !== 'directory')
+      .map((f) => ({ path: `${DIR}/${userId}/${f.name}`, directory: Directory.LibraryNoCloud as string }));
+  } catch {
+    return []; // no folder yet
+  }
+}
+
 /** Space my kept files take (bytes). */
 export async function packFilesSize(files: LivePackFile[]): Promise<number> {
   if (!packFilesAvailable()) return 0;

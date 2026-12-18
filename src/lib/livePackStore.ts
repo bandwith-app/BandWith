@@ -37,7 +37,7 @@ import {
   type LiveSong,
 } from './livePack';
 import { anyPackAllowed, packAllowed, readChoice } from './livePackConsent';
-import { downloadPackFile, hasPackFile, packFilePath, packFilesAvailable, packFileTooBig, removePackFiles } from './livePackFiles';
+import { downloadPackFile, hasPackFile, listPackFiles, packFilePath, packFilesAvailable, packFileTooBig, removePackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
@@ -87,7 +87,7 @@ export async function listPacks(userId: string | null | undefined, now: Date = n
     const p = await getOfflineItem<LivePack>(k);
     if (!valid(p) || p.userId !== userId) continue;
     if (isPackExpired(p, now)) {
-      await dropPack(k, p);
+      await dropPack(k, p, { expired: true });
       continue;
     }
     out.push(loaded(p));
@@ -101,7 +101,7 @@ export async function readPack(userId: string | null | undefined, bandId: string
   const p = await getOfflineItem<LivePack>(k);
   if (!valid(p) || p.userId !== userId) return null;
   if (isPackExpired(p)) {
-    await dropPack(k, p);
+    await dropPack(k, p, { expired: true });
     return null;
   }
   return loaded(p);
@@ -211,29 +211,40 @@ async function filesStillThere(personal: Record<string, LivePackPersonal>, bandC
 }
 
 /**
- * Removes a pack and its files no other pack uses. With `claim` (a refresh
- * that found the setlist empty): only while that claim is still the latest.
- * Without: a removal is a newer request itself, so a refresh still running
- * for this event never brings the pack back.
+ * Removes a pack and its files no other pack uses.
+ * - `claim` (a refresh that found the setlist empty): only while that claim is
+ *   still the latest.
+ * - `expired`: only that expired pack, if it is still the one stored; no new
+ *   version, so a refresh of the next occurrence still saves (round 4).
+ * - Neither (the person or a sweep removes it): a newer request itself, so a
+ *   refresh still running for this event never brings the pack back.
  */
-async function dropPack(key: string, pack: LivePack | null, claim?: Claim): Promise<boolean> {
-  if (pack && !claim) nextVersion(pack.userId, pack.eventId);
+async function dropPack(key: string, pack: LivePack | null, opts: { claim?: Claim; expired?: boolean } = {}): Promise<boolean> {
+  const { claim, expired } = opts;
+  if (pack && !claim && !expired) nextVersion(pack.userId, pack.eventId);
   const removed = await withUserLock(pack?.userId ?? userOfKey(key), async () => {
     if (claim && !isCurrent(claim)) return false;
+    if (expired && pack) {
+      const now = await getOfflineItem<LivePack>(key);
+      if (!valid(now) || now.savedAt !== pack.savedAt || now.expiresAt !== pack.expiresAt) return false;
+    }
     await removeOfflineItem(key);
     if (pack) await removeOwnFiles(pack.userId, key, packFileList(pack));
     return true;
   });
-  if (removed && pack) {
-    // The gig's kept keys: the band key, the public key and an admin's private signing key (Codex on #288).
-    forgetStageKeys(pack.eventId);
-    // And what this phone remembers of the gig's signed leaders (useStageBle).
-    forgetSignedMemory(pack.userId, pack.eventId);
-    // Admins' "N of M ready" no longer counts this device.
-    void forgetPackStatus(pack.userId, [pack.eventId]);
-    changed(pack.eventId);
-  }
+  if (removed && pack) forgetDropped(pack);
   return removed;
+}
+
+/** What goes with a removed pack besides its files. */
+function forgetDropped(pack: LivePack) {
+  // The gig's kept keys: the band key, the public key and an admin's private signing key (Codex on #288).
+  forgetStageKeys(pack.eventId);
+  // And what this phone remembers of the gig's signed leaders (useStageBle).
+  forgetSignedMemory(pack.userId, pack.eventId);
+  // Admins' "N of M ready" no longer counts this device.
+  void forgetPackStatus(pack.userId, [pack.eventId]);
+  changed(pack.eventId);
 }
 
 /**
@@ -287,10 +298,48 @@ export async function deletePack(userId: string, bandId: string, eventId: string
   await dropPack(k, await getOfflineItem<LivePack>(k));
 }
 
-/** Every pack of this user ("Delete all", Settings → Offline & live). */
+/**
+ * Every pack of this user ("Delete all", Settings → Offline & live), and every
+ * file in the user's folder. In the user's lock: a save waiting for it sees
+ * the new generation and saves nothing; one that saved before is removed here.
+ */
 export async function deleteAllPacks(userId: string) {
-  generations.set(userId, generationOf(userId) + 1); // a refresh or save still running ends without saving
-  for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) await dropPack(k, await getOfflineItem<LivePack>(k));
+  const dropped = await withUserLock(userId, async () => {
+    generations.set(userId, generationOf(userId) + 1); // a refresh or save still running ends without saving
+    const out: LivePack[] = [];
+    for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
+      const p = await getOfflineItem<LivePack>(k);
+      await removeOfflineItem(k);
+      if (valid(p) && p.userId === userId) out.push(p);
+    }
+    return out;
+  });
+  dropped.forEach(forgetDropped);
+  await sweepFiles(userId);
+}
+
+/**
+ * The user's folder holds only files a stored pack points to, or that a
+ * refresh of this generation is still working with (see RefreshQueue.reserved).
+ * Anything else goes: a download a newer run no longer needed, one that landed
+ * after "Delete all". Run when an event's refreshes settle and on "Delete all".
+ */
+async function sweepFiles(userId: string): Promise<void> {
+  if (!packFilesAvailable()) return;
+  await withUserLock(userId, async () => {
+    const keep = new Set<string>();
+    for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
+      const p = await getOfflineItem<LivePack>(k);
+      if (valid(p)) for (const f of packFileList(p)) if (f.local) keep.add(f.local.path);
+    }
+    const gen = generationOf(userId);
+    for (const [qk, q] of refreshQueues) {
+      if (!qk.startsWith(`${userId}:`)) continue;
+      for (const [path, g] of q.reserved) if (g === gen) keep.add(path);
+    }
+    const gone = (await listPackFiles(userId).catch(() => [])).filter((l) => !keep.has(l.path));
+    if (gone.length) await removePackFiles(gone.map((local) => ({ local }) as LivePackFile));
+  });
 }
 
 /**
@@ -303,7 +352,8 @@ export async function sweepPacks(userId: string, bandIds: string[], now: Date = 
   for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
     const p = await getOfflineItem<LivePack>(k);
     if (!valid(p) || isPackExpired(p, now) || !keep.has(p.bandId)) {
-      await dropPack(k, valid(p) ? p : null);
+      // Expired only: just that pack goes. Out of the band: a refresh still running never brings it back.
+      await dropPack(k, valid(p) ? p : null, valid(p) && keep.has(p.bandId) ? { expired: true } : {});
       removed++;
     }
   }
@@ -316,18 +366,25 @@ const occurrenceEvent = (event: LivePackEvent, date?: string): LivePackEvent => 
  * The event was opened online: keep its songs (and keep what the pack
  * already had: my notes and files, band notes, the key). Version follows.
  */
-export async function savePackSongs(args: {
+type SaveSongsArgs = {
   userId: string;
   event: Record<string, unknown>;
   occurrenceDate?: string;
   songs: LiveSong[];
   /** live_pack off: the pack stays partial (see LivePack.partial). */
   partial?: boolean;
-}): Promise<LivePack | null> {
+};
+
+export function savePackSongs(args: SaveSongsArgs): Promise<LivePack | null> {
+  return saveSongs(args);
+}
+
+/** savePackSongs as part of a request that already claimed its version (packOpenedEvent). */
+async function saveSongs(args: SaveSongsArgs, given?: Claim): Promise<LivePack | null> {
   const event = occurrenceEvent(packEventFrom(args.event), args.occurrenceDate);
   if (!event.id || !event.band_id || !event.setlist_id || !event.event_date) return null;
   // These songs are the newest: a refresh still running for older ones never saves over them (H14).
-  const claim = claimPack(args.userId, event.id);
+  const claim = given ?? claimPack(args.userId, event.id);
   const prev = await readPack(args.userId, event.band_id, event.id);
   const personal = prev && prev.setlistId === event.setlist_id ? prev.personal : {};
   // The band's charts already on the device stay until the full refresh looks again.
@@ -464,12 +521,29 @@ async function fetchPersonal(userId: string, songIds: string[]): Promise<Record<
 interface RefreshRun {
   key: string;
   claim: Claim;
+  withFiles: boolean;
   done: Promise<LivePack | null>;
 }
-const refreshQueues = new Map<string, { pending: number; tail: Promise<unknown>; last: RefreshRun | null }>();
+interface RefreshQueue {
+  pending: number;
+  tail: Promise<unknown>;
+  last: RefreshRun | null;
+  /**
+   * Paths this event's runs download to (path → generation), noted before the
+   * download starts and kept until the queue settles: a newer run reuses them,
+   * and sweepFiles leaves them alone meanwhile (not after "Delete all").
+   */
+  reserved: Map<string, number>;
+}
+const refreshQueues = new Map<string, RefreshQueue>();
+/** The refresh still the latest for this event, waiting or running (it is displaced by a newer save). */
+const latestRun = (userId: string, eventId: string): RefreshRun | null => {
+  const last = refreshQueues.get(versionKey(userId, eventId))?.last;
+  return last && isCurrent(last.claim) ? last : null;
+};
 const READ_SETLIST = 'read';
 let unkeyed = 0;
-const refreshKey = (args: Parameters<typeof refreshPack>[0]) => {
+const refreshKey = (args: RefreshArgs) => {
   try {
     const e = packEventFrom(args.event);
     return JSON.stringify([e.band_id, e.setlist_id, args.occurrenceDate ?? e.event_date, !!args.withFiles, !!args.partial, args.songs ?? READ_SETLIST]);
@@ -497,24 +571,36 @@ export function refreshPack(args: {
   /** The setlist changed on the server (a push): read it again, never join a run already going. */
   reread?: boolean;
 }): Promise<LivePack | null> {
+  return enqueueRefresh(args);
+}
+
+type RefreshArgs = Parameters<typeof refreshPack>[0];
+
+/** refreshPack; `given`: the claim of the request it is part of (packOpenedEvent), never a new one. */
+function enqueueRefresh(args: RefreshArgs, given?: Claim): Promise<LivePack | null> {
   const id = String(args.event.id ?? '');
   const qk = versionKey(args.userId, id);
   const key = refreshKey(args);
   let queue = refreshQueues.get(qk);
-  if (!queue) refreshQueues.set(qk, (queue = { pending: 0, tail: Promise.resolve(), last: null }));
+  if (!queue) refreshQueues.set(qk, (queue = { pending: 0, tail: Promise.resolve(), last: null, reserved: new Map() }));
   const q = queue;
   const last = q.last;
-  if (!args.reread && last && last.key === key && isCurrent(last.claim)) return last.done;
-  const claim = claimPack(args.userId, id);
-  const run: RefreshRun = { key, claim, done: Promise.resolve(null) };
+  if (!given && !args.reread && last && last.key === key && isCurrent(last.claim)) return last.done;
+  const claim = given ?? claimPack(args.userId, id);
+  const run: RefreshRun = { key, claim, withFiles: !!args.withFiles, done: Promise.resolve(null) };
+  const reserve = (path: string) => q.reserved.set(path, claim.generation);
   q.pending++;
   const own = q.tail
     // Already older when its turn comes: it doesn't run at all.
-    .then(() => (isCurrent(claim) ? refreshOnce(args, claim) : null))
+    .then(() => (isCurrent(claim) ? refreshOnce(args, claim, reserve) : null))
     .finally(() => {
       q.pending--;
       if (q.last === run) q.last = null;
-      if (!q.pending && refreshQueues.get(qk) === q) refreshQueues.delete(qk);
+      if (q.pending) return;
+      // Settled: what no stored pack points to goes (a download a newer run didn't need).
+      q.reserved.clear();
+      if (refreshQueues.get(qk) === q) refreshQueues.delete(qk);
+      void sweepFiles(args.userId).catch(() => undefined);
     });
   // The queue waits for each run itself (never for what a caller is handed below).
   q.tail = own.catch(() => undefined);
@@ -551,7 +637,7 @@ try {
   /* no window */
 }
 
-async function refreshOnce(args: Parameters<typeof refreshPack>[0], claim: Claim): Promise<LivePack | null> {
+async function refreshOnce(args: RefreshArgs, claim: Claim, reserve: (path: string) => void): Promise<LivePack | null> {
   const event = occurrenceEvent(packEventFrom(args.event), args.occurrenceDate);
   if (!event.id || !event.band_id || !event.setlist_id || !event.event_date) return null;
   const prev = await readPack(args.userId, event.band_id, event.id);
@@ -564,7 +650,7 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0], claim: Claim
   }
   if (!songs.length) {
     // Only while still the latest: an empty answer read before newer songs were saved removes nothing.
-    if (prev) await dropPack(key, prev, claim);
+    if (prev) await dropPack(key, prev, { claim });
     return null;
   }
   const list = songs;
@@ -632,6 +718,8 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0], claim: Claim
         }
       }
       if (!f.local && filesWanted && !((fileRetryAt.get(rk) ?? 0) > now)) {
+        // Noted before it lands: whatever happens to this run, the file can be found and removed.
+        reserve(packFilePath(args.userId, f));
         f.local = (await downloadPackFile(args.userId, f)) ?? undefined;
         if (f.local) {
           added.push(f);
@@ -715,7 +803,9 @@ async function refreshOnce(args: Parameters<typeof refreshPack>[0], claim: Claim
       ...(args.partial || fileMissing || !complete ? { partial: true } : {}),
     };
     // Decided above, inside this lock: a request made after that check saves after this one.
-    if (!(await writePack(next, () => true))) {
+    // The version was decided above, inside this lock (a request made after that saves after this
+    // one); the generation can only move inside the lock ("Delete all"): checked again right here.
+    if (!(await writePack(next, () => claim.generation === generationOf(args.userId)))) {
       await removeOwnFiles(args.userId, key, added);
       return null;
     }
@@ -764,15 +854,23 @@ export async function packOpenedEvent(args: {
   // these songs alone are partial until the full pack loads (notes, files,
   // band notes), so no "ready" is claimed for them.
   const basics = packEventFrom(event);
-  const prev = basics.band_id && basics.id ? await readPack(userId, basics.band_id, basics.id) : null;
+  if (!basics.id) return;
+  // One claim for this whole request (save, then completion): if a newer request comes meanwhile,
+  // this one stops, and never takes a newer version for itself (round 4).
+  const displaced = latestRun(userId, basics.id);
+  const claim = claimPack(userId, basics.id);
+  const prev = basics.band_id ? await readPack(userId, basics.band_id, basics.id) : null;
   const held = !!prev && prev.setlistId === basics.setlist_id && songsKey(prev.songs) === songsKey(songs);
-  const saved = await savePackSongs({ userId, event, occurrenceDate, songs, partial: partial || !held || !!optimistic });
+  const saved = await saveSongs({ userId, event, occurrenceDate, songs, partial: partial || !held || !!optimistic }, claim);
+  if (!isCurrent(claim)) return;
   // Switched on and partial (songs not held yet, or left partial before): completed now, not at
   // the next full refresh in 5 minutes. A setlist edited while the pack was held (Mirage, 12-16)
   // left it partial for good: the member's row never counted as ready after the reminder.
-  // (savePackSongs claimed a newer version: a refresh still running for older content saves nothing.)
-  const due = args.fullDue || (livePackOn && !!saved?.partial);
-  if (due) await refreshPack({ userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles: livePackOn && args.allowFiles, partial });
+  // A refresh this save displaced (it saves nothing now) is done again on these songs: what it
+  // was bringing (my new files, notes) still comes (round 4).
+  const due = args.fullDue || (livePackOn && !!saved?.partial) || !!displaced;
+  const withFiles = livePackOn && (args.allowFiles || !!displaced?.withFiles);
+  if (due) await enqueueRefresh({ userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, partial }, claim);
 }
 
 // ── ahead of time ─────────────────────────────────────────────────────────

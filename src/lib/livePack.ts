@@ -16,6 +16,7 @@ import { asSongChart, type SongChart } from './ireal';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { occurrenceOn } from './recurrenceSkips';
+import { sha256Hex } from './sha256';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -303,15 +304,16 @@ const fnv = (s: string): string => {
 };
 
 /**
- * The pack's copy of a song's band chart: id `chart-<song id>-<fingerprint of
- * the stored file>`, named after it (`<band>/chart/<uuid>-<name>` → `<name>`).
- * A replaced chart is another file: its own id and path on the device, so the
- * old copy is never reused for it (Codex delta 12-17 H13).
+ * The pack's copy of a song's band chart: id `chart-<song id>-<SHA-256 of the
+ * stored file's ref, 128 bits>`, named after it (`<band>/chart/<uuid>-<name>`
+ * → `<name>`). A replaced chart is another file: its own id and path on the
+ * device, so the old copy is never reused for it (Codex delta 12-17 H13; a
+ * short fingerprint collided, round 4).
  */
 export const bandChartFile = (songId: string, ref: string): LivePackFile => {
   const last = ref.split('/').pop() || '';
   const name = last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '').replace(/^\d{10,}-/, '');
-  return { id: `chart-${songId}-${fnv(ref)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
+  return { id: `chart-${songId}-${sha256Hex(ref).slice(0, 32)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
 };
 
 /** My files an older pack gave up on (round 7's dead links). */
