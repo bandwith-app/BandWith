@@ -42,5 +42,7 @@ describe("the dashboard's revenue (Codex rev 2 #6)", () => {
     expect(error).toBeNull();
     expect(data?.totalRevenue).toBe(1500);
     expect(data?.otherRevenue).toEqual({ EUR: 1000 });
+    // r3 #6: the sums say which currency they are in.
+    expect(data?.currency).toBe('USD');
   });
 });

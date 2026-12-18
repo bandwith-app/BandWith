@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandMoneyStats, memberPayStats, type MoneyEvent } from '@/lib/homeMoney';
+import { bandMoneyStats, dashboardRevenueFallback, memberPayStats, type MoneyEvent } from '@/lib/homeMoney';
 
 // UX audit 12-15: A-1 (admin REVENUE mixed the admin's personal gigs into the
 // band's money) and A-7 / D-2 (member "TOTAL EARNED" was all-time, every band,
@@ -116,5 +116,20 @@ describe('a band gig in another currency', () => {
     const s = bandMoneyStats(mixed, { bandId: BAND, userId: ME, today: TODAY });
     expect(s.revenue).toBe(2700);
     expect(s.otherRevenue).toEqual({});
+  });
+});
+
+describe("Home's fallback to the dashboard's sums (Codex r3 #6)", () => {
+  it('a cache from before (no currency: $1,000 + €1,000 read as $2,000) shows nothing', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 2000 }, 'USD')).toEqual({ totalRevenue: 0, otherRevenue: {} });
+  });
+  it('sums made in another currency (the band changed it) are not relabeled', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1000, otherRevenue: { USD: 500 }, currency: 'EUR' }, 'USD')).toEqual({ totalRevenue: 0, otherRevenue: {} });
+  });
+  it('sums made without knowing the currency show nothing', () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1500, currency: null }, 'USD').totalRevenue).toBe(0);
+  });
+  it("sums in the band's currency of now are shown, the others apart", () => {
+    expect(dashboardRevenueFallback({ totalRevenue: 1500, otherRevenue: { EUR: 1000 }, currency: 'usd' }, 'USD')).toEqual({ totalRevenue: 1500, otherRevenue: { EUR: 1000 } });
   });
 });

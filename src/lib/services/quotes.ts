@@ -959,6 +959,9 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
  * date on hold is confirmed (a cancelled one stays cancelled). Throws when the
  * date was not confirmed. Returns the gig's event type.
  */
+/** r3 #3 (264, BWQ10): the client can still choose one of several prices on their page. */
+export const isOpenOfferError = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'BWQ10';
+
 export const confirmQuoteEventAsGig = async (ev: { eventId: string }): Promise<{ eventType: string }> => {
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
@@ -1085,6 +1088,9 @@ const textOrNull = (v?: string | null): string | null => textOrUndefined(v) ?? n
 const intOrUndefined = (v?: number | null): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined;
 const num = (v?: number | null): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/** A percentage to the hundredth, as numeric(5,2) keeps it (Codex r3 #2: a 12.5% deposit stays 12.5%). */
+const pctOrUndefined = (v?: number | null): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined;
 
 /** Wizard fields with no column of their own, kept in `quotes.presentation` so the PDF can be rebuilt. */
 const PRESENTATION_KEYS = [
@@ -1173,7 +1179,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     total: totals.total,
     valid_until: textOrUndefined(q.validUntil),
     deposit_required: q.depositRequired,
-    deposit_percentage: intOrUndefined(q.depositPercentage),
+    deposit_percentage: pctOrUndefined(q.depositPercentage),
     deposit_due_date: textOrUndefined(q.depositDueDate),
     balance_due_date: textOrUndefined(q.balanceDueDate),
     payment_methods: q.paymentMethods && q.paymentMethods.length > 0 ? q.paymentMethods : undefined,

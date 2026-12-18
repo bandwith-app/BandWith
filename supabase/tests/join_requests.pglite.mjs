@@ -284,6 +284,52 @@ ok(titles['en-reader'] === 'Lena P. se désiste', `other languages untouched (${
   ok((await status(REQ_B)) === 'approved', `264: a decided request keeps its answer (${await status(REQ_B)})`);
   r = await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_trg_join_requests_follow_invite()', 'EXECUTE') AS a`).catch(() => ({ rows: [{ a: null }] }));
   ok(r.rows[0].a === false, `264: the trigger function is nobody's to call (${r.rows[0].a})`);
+
+  // Codex r3 #7: an invitation whose time ran out (still "pending"): deciding
+  // ends the request for good (no raise that took the writes back).
+  const U9 = id(9);
+  await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${U9}', 'ari.relay@example.com');
+    INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${U9}', 'Ari K.', 'en');
+    INSERT INTO band_invitations (id, band_id, email, role, status, invited_by, expires_at, token) VALUES
+      ('${id(313)}', '${BAND}', 'ari@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(213)}'),
+      ('${id(314)}', '${BAND}', 'ari.k@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(214)}'),
+      ('${id(315)}', '${BAND}', 'ari.b@example.com', 'member', 'pending', '${ADMIN}', now() + interval '7 days', '${id(215)}')`);
+  r = await as(U9, `SELECT public.bw_request_join_with_invite('${id(213)}') AS j`);
+  const REQ_D = r.rows?.[0]?.j?.request_id;
+  await db.exec(`UPDATE band_invitations SET expires_at = now() - interval '1 minute' WHERE id = '${id(313)}'`);
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_D}', true) AS d`);
+  const invD = (await db.query(`SELECT status FROM band_invitations WHERE id = '${id(313)}'`)).rows[0].status;
+  ok(!r.error && r.rows[0].d.status === 'expired' && (await status(REQ_D)) === 'expired' && invD === 'expired' && (await openCards(REQ_D)) === 0,
+    `264 r3 (#7): a decision on a run-out invitation ends the request for good (${r.error ?? JSON.stringify(r.rows[0].d)}; request ${await status(REQ_D)}, invite ${invD}, ${await openCards(REQ_D)} cards open)`);
+  ok(await count(`SELECT count(*)::int AS n FROM band_members WHERE user_id = '${U9}'`) === 0, '264 r3 (#7): and no membership');
+
+  // r3 #7: the invitation renewed (the 7-day renewal, a resend): its request follows and can be approved.
+  r = await as(U9, `SELECT public.bw_request_join_with_invite('${id(214)}') AS j`);
+  const REQ_E = r.rows?.[0]?.j?.request_id;
+  await db.exec(`UPDATE band_join_requests SET expires_at = now() - interval '1 minute' WHERE id = '${REQ_E}';
+    UPDATE band_invitations SET expires_at = now() + interval '7 days' WHERE id = '${id(314)}'`);
+  const expE = (await db.query(`SELECT expires_at > now() AS live FROM band_join_requests WHERE id = '${REQ_E}'`)).rows[0].live;
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_E}', true) AS d`);
+  ok(expE && !r.error && r.rows[0].d.status === 'approved' && (await status(REQ_E)) === 'approved',
+    `264 r3 (#7): a renewed invitation renews its request, approved (${r.error ?? JSON.stringify(r.rows[0].d)})`);
+
+  // r3 #8: the admin cancels the invitation (bw_cancel_invitation deletes it): the cards are done.
+  r = await as(OTHER, `SELECT public.bw_request_join_with_invite('${id(215)}') AS j`);
+  const REQ_F = r.rows?.[0]?.j?.request_id;
+  ok(!!REQ_F && (await openCards(REQ_F)) === 2, `264 r3 (#8): a request, two cards (${r.error ?? (await openCards(REQ_F))})`);
+  await db.exec(`DELETE FROM band_invitations WHERE id = '${id(315)}'`);
+  ok((await openCards(REQ_F)) === 0 && (await count(`SELECT count(*)::int AS n FROM band_join_requests WHERE id = '${REQ_F}'`)) === 0,
+    `264 r3 (#8): a deleted invitation leaves no unread card (${await openCards(REQ_F)} open)`);
+
+  // r3 #9: a request ended meanwhile answers its status (the app tells the admin, no "joined").
+  r = await as(ADMIN, `SELECT public.bw_decide_join_request('${REQ_A}', true) AS d`);
+  ok(!r.error && r.rows[0].d.status === 'cancelled', `264 r3 (#9): approving a cancelled request answers "cancelled" (${r.error ?? JSON.stringify(r.rows[0].d)})`);
+
+  // r3 #10: the decision locks the invitation before the request, as an invitation's own end (trigger) does.
+  const def = (await db.query(`SELECT pg_get_functiondef('public.bw_decide_join_request(uuid, boolean)'::regprocedure) AS d`)).rows[0].d;
+  const inv = def.indexOf('FROM band_invitations bi WHERE bi.id = v_inv_id FOR UPDATE');
+  const req = def.indexOf('FROM band_join_requests r WHERE r.id = p_request_id FOR UPDATE');
+  ok(inv > 0 && req > inv, `264 r3 (#10): invitation, then request (${inv}, ${req})`);
 }
 
 // ── Grants: the app calls the two functions, anon none; helpers are nobody's.

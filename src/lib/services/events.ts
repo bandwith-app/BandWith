@@ -783,6 +783,8 @@ export const getEventStats = async (
     totalRevenue: number;
     /** This year's fees in other currencies than the band's, per currency (never in totalRevenue). */
     otherRevenue: Record<string, number>;
+    /** The currency totalRevenue is in (the band's), or null when it could not be read. */
+    currency: string | null;
     upcomingEvents: number;
     revenueChange: number;
   } | null;
@@ -853,6 +855,7 @@ export const getEventStats = async (
       confirmedEvents: upcomingConfirmedGigs.length,
       totalRevenue: yearFees.total,
       otherRevenue: yearFees.other,
+      currency: bandCurrency,
       upcomingEvents: events?.filter(e => e.event_date >= today && e.status !== 'cancelled').length || 0,
       revenueChange,
     };

@@ -74,6 +74,22 @@ export function feesByCurrency(
   return { total: total / 100, other: fromCents(other) };
 }
 
+/**
+ * Codex r3 #6: Home's fallback to the dashboard's own sums (event list empty
+ * or not loaded): only sums made in the band's currency of now. A cache from
+ * before (no currency) or from another currency (the band changed it), or
+ * sums made without knowing the currency, show nothing rather than a total
+ * that mixes or relabels currencies.
+ */
+export function dashboardRevenueFallback(
+  stats: { totalRevenue?: number | null; otherRevenue?: Record<string, number> | null; currency?: string | null } | null | undefined,
+  currency: string | null | undefined,
+): { totalRevenue: number; otherRevenue: Record<string, number> } {
+  const made = iso(stats?.currency);
+  if (!stats || !made || made !== iso(currency)) return { totalRevenue: 0, otherRevenue: {} };
+  return { totalRevenue: Number(stats.totalRevenue) || 0, otherRevenue: stats.otherRevenue || {} };
+}
+
 export interface BandMoneyStats {
   /** Confirmed gigs of the band from today on. */
   confirmedGigs: number;

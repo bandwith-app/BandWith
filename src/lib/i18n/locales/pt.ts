@@ -6579,6 +6579,7 @@ const dict: Dictionary = {
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "A opção {letter} está abaixo dos extras deste orçamento ({amount}). Aumente o cachê para salvar.",
   "Option {letter} has no price. Enter its fee to save.": "A opção {letter} não tem preço. Informe o cachê para salvar.",
   "Option {letter} has no price. Open the quote and enter its fee to send it.": "A opção {letter} não tem preço. Abra o orçamento e informe o cachê para enviá-lo.",
+  "The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.": "O cliente ainda pode escolher uma opção na página dele. Aguarde a escolha ou desative antes o link do orçamento.",
 };
 
 export default dict;

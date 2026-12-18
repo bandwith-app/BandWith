@@ -83,6 +83,7 @@ BEGIN
      OR to_regprocedure('public.bw_can_manage_event(uuid,uuid)') IS NULL
      OR to_regclass('public.band_files') IS NULL
      OR to_regclass('public.band_join_requests') IS NULL
+     OR to_regprocedure('public.bw_quote_snapshot_choosable(jsonb)') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'bw_band_files_member_select'
                       AND pl.polrelid = to_regclass('storage.objects'))
      OR NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_server_text'
@@ -92,7 +93,7 @@ BEGIN
   END IF;
 END $$;
 
--- 0. Rev 2 #2: three decimals of tax -----------------------------------------
+-- 0. Rev 2 #2: three decimals of tax (and r3 #2: a deposit's hundredths) ----
 -- The editor offers 8.875% (New York City); numeric(5,2) kept 8.88, and the
 -- quote's total (183's trigger) moved by cents from the client's choice.
 -- Widened only: every stored value stays as it is.
@@ -101,6 +102,12 @@ BEGIN
   IF (SELECT c.numeric_scale FROM information_schema.columns c
        WHERE c.table_schema = 'public' AND c.table_name = 'quotes' AND c.column_name = 'vat_rate') < 3 THEN
     ALTER TABLE public.quotes ALTER COLUMN vat_rate TYPE numeric(6,3);
+  END IF;
+  -- r3 #2: a deposit percentage keeps its hundredths (12.5%), as the live
+  -- column already does (numeric(5,2)); only an older integer column is widened.
+  IF (SELECT c.numeric_scale FROM information_schema.columns c
+       WHERE c.table_schema = 'public' AND c.table_name = 'quotes' AND c.column_name = 'deposit_percentage') < 2 THEN
+    ALTER TABLE public.quotes ALTER COLUMN deposit_percentage TYPE numeric(5,2);
   END IF;
 END $$;
 -- end of 0.
@@ -321,16 +328,23 @@ BEGIN
              presentation = coalesce(CASE WHEN jsonb_typeof(q.presentation) = 'object' THEN q.presentation END, '{}'::jsonb)
                             || jsonb_build_object('acceptedOptionId', v_opt ->> 'id', 'includeProposalSummary', false)
        WHERE q.id = v_link.quote_id;
-      -- 264 rev 2 (Codex #1, #2): the band records what the client accepts, to
-      -- the cent: the total and deposit 183's trigger just computed against the
-      -- page's choice. A page published before 261 (no 'src') or made from
-      -- other numbers is behind: "stale", and the block's writes roll back.
+      -- 264 rev 2 (Codex #1, #2; r3 #1): the band records what the client
+      -- accepts, to the cent: every figure 183's trigger just computed (the
+      -- subtotal, discount, net, tax, total and deposit) against the page's
+      -- choice, in the page's currency. A page published before 261 (no 'src')
+      -- or made from other numbers is behind: "stale", the block's writes roll back.
       IF EXISTS (
            SELECT 1 FROM public.quotes q
             WHERE q.id = v_link.quote_id
               AND (round(coalesce(q.total, 0), 2) <> round(public.bw_quote_num(v_final ->> 'total'), 2)
                 OR CASE WHEN NOT coalesce(q.deposit_required, true) THEN 0 ELSE round(coalesce(q.deposit_amount, 0), 2) END
-                   <> round(coalesce(public.bw_quote_num(v_final #>> '{deposit,amount}'), 0), 2))) THEN
+                   <> round(coalesce(public.bw_quote_num(v_final #>> '{deposit,amount}'), 0), 2)
+                OR (v_final ? 'subtotal' AND round(coalesce(q.subtotal, 0), 2) <> round(public.bw_quote_num(v_final ->> 'subtotal'), 2))
+                OR (v_final ? 'discount' AND round(coalesce(q.discount_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'discount'), 2))
+                OR (v_final ? 'net' AND round(coalesce(q.net_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'net'), 2))
+                OR (v_final ? 'vat' AND round(coalesce(q.vat_amount, 0), 2) <> round(public.bw_quote_num(v_final ->> 'vat'), 2))
+                OR (nullif(trim(v_final ->> 'currency'), '') IS NOT NULL
+                    AND upper(coalesce(nullif(trim(q.currency), ''), 'EUR')) <> upper(trim(v_final ->> 'currency'))))) THEN
         RAISE EXCEPTION 'The client''s page is behind the quote' USING ERRCODE = 'BWQ09';
       END IF;
 
@@ -717,6 +731,19 @@ BEGIN
     END IF;
     UPDATE public.events e SET event_type = v_type WHERE e.id = p_event_id;
   ELSE
+    -- r3 #3: the client can still choose one of several prices on their page
+    -- (a link with options, not accepted, not turned off): confirming now would
+    -- keep the date's fee while their choice could set another. The quotes are
+    -- locked above, so an acceptance can't land in between.
+    IF EXISTS (
+         SELECT 1 FROM public.quote_links l
+           JOIN public.quotes q ON q.id = l.quote_id
+          WHERE q.band_id = v_band
+            AND (q.converted_to_event_id = p_event_id OR q.id = p_event_id OR q.id = v_quote_ref)
+            AND l.revoked_at IS NULL AND l.status NOT IN ('accepted', 'draft')
+            AND public.bw_quote_snapshot_choosable(l.snapshot)) THEN
+      RAISE EXCEPTION 'The client can still choose an option on their page' USING ERRCODE = 'BWQ10';
+    END IF;
     UPDATE public.events e SET status = 'confirmed', event_type = v_type WHERE e.id = p_event_id;
     UPDATE public.quotes q
        SET status = 'accepted', responded_at = now(), response_type = 'accepted'
@@ -730,6 +757,10 @@ GRANT EXECUTE ON FUNCTION public.bw_event_confirm_as_gig(uuid) TO authenticated;
 -- end of 7.
 
 -- 8. Join requests end with their invitation ---------------------------------
+-- (#705's round 2, item 4; Codex r3 #7, #8, #10.) A pending join request
+-- follows its invitation: it ends when the invitation stops being pending
+-- (accepted, expired, revoked) or is deleted (bw_cancel_invitation), and its
+-- expiry moves with the invitation's (the 7-day renewal, a resend).
 CREATE OR REPLACE FUNCTION public.bw_trg_join_requests_follow_invite()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -740,7 +771,11 @@ AS $function$
 DECLARE
   v_ids uuid[];
 BEGIN
-  IF OLD.status = 'pending' AND NEW.status IS DISTINCT FROM 'pending' THEN
+  IF TG_OP = 'DELETE' THEN
+    -- The cascade removes the requests; their admins' cards are done first.
+    SELECT array_agg(r.id) INTO v_ids FROM band_join_requests r
+     WHERE r.invitation_id = OLD.id AND r.status = 'pending';
+  ELSIF OLD.status = 'pending' AND NEW.status IS DISTINCT FROM 'pending' THEN
     WITH done AS (
       UPDATE band_join_requests
          SET status = CASE WHEN NEW.status = 'expired' THEN 'expired' ELSE 'cancelled' END,
@@ -749,20 +784,121 @@ BEGIN
       RETURNING id
     )
     SELECT array_agg(id) INTO v_ids FROM done;
-    IF v_ids IS NOT NULL THEN
-      UPDATE notifications SET read = true
-       WHERE type = 'system' AND data ->> 'kind' = 'join_request'
-         AND data ->> 'request_id' = ANY (SELECT unnest(v_ids)::text);
-    END IF;
+  ELSIF NEW.status = 'pending' AND NEW.expires_at IS DISTINCT FROM OLD.expires_at THEN
+    UPDATE band_join_requests SET expires_at = NEW.expires_at
+     WHERE invitation_id = NEW.id AND status = 'pending';
   END IF;
-  RETURN NEW;
+  IF v_ids IS NOT NULL THEN
+    UPDATE notifications SET read = true
+     WHERE type = 'system' AND data ->> 'kind' = 'join_request'
+       AND data ->> 'request_id' = ANY (SELECT unnest(v_ids)::text);
+  END IF;
+  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.bw_trg_join_requests_follow_invite() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS band_invitations_join_requests_follow ON public.band_invitations;
 CREATE TRIGGER band_invitations_join_requests_follow
-  AFTER UPDATE OF status ON public.band_invitations
+  AFTER UPDATE OF status, expires_at ON public.band_invitations
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_join_requests_follow_invite();
+DROP TRIGGER IF EXISTS band_invitations_join_requests_gone ON public.band_invitations;
+CREATE TRIGGER band_invitations_join_requests_gone
+  BEFORE DELETE ON public.band_invitations
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_join_requests_follow_invite();
+
+-- 256's decision, re-created: the invitation locked before the request (the
+-- order of an invitation's own end and of the trigger above: no deadlock),
+-- and an invitation that ended or expired ends the request for good (its
+-- writes kept, answered with the status) instead of raising after writing,
+-- which rolled them back and left the request open.
+CREATE OR REPLACE FUNCTION public.bw_decide_join_request(p_request_id uuid, p_approve boolean)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+-- 264: the invitation locked first; an ended invitation ends the request (no raise after writing).
+DECLARE
+  v_uid uuid := auth.uid();
+  v_req band_join_requests%ROWTYPE;
+  v_inv band_invitations%ROWTYPE;
+  v_inv_id uuid;
+  v_band text;
+  v_lang text;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '28000';
+  END IF;
+
+  SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'join_request_not_found' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT * INTO v_inv FROM band_invitations bi WHERE bi.id = v_inv_id FOR UPDATE;
+  SELECT * INTO v_req FROM band_join_requests r WHERE r.id = p_request_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'join_request_not_found' USING ERRCODE = 'P0002';
+  END IF;
+  -- Only an active admin of that band decides (also hides other bands' requests).
+  IF NOT public.bw_is_band_admin(v_req.band_id, v_uid) THEN
+    RAISE EXCEPTION 'not_band_admin' USING ERRCODE = '42501';
+  END IF;
+  IF v_req.status <> 'pending' THEN
+    RETURN jsonb_build_object('status', v_req.status, 'band_id', v_req.band_id);
+  END IF;
+
+  IF v_inv.id IS NULL OR v_inv.status <> 'pending' THEN
+    UPDATE band_join_requests SET status = 'cancelled', decided_at = now(), decided_by = v_uid WHERE id = v_req.id;
+    UPDATE notifications SET read = true
+     WHERE type = 'system' AND data ->> 'kind' = 'join_request' AND data ->> 'request_id' = v_req.id::text;
+    RETURN jsonb_build_object('status', 'cancelled', 'band_id', v_req.band_id);
+  END IF;
+  IF v_inv.expires_at IS NOT NULL AND v_inv.expires_at <= now() THEN
+    -- The trigger above expires its pending requests and reads the cards.
+    UPDATE band_invitations SET status = 'expired' WHERE id = v_inv.id;
+    UPDATE band_join_requests SET status = 'expired', decided_at = now() WHERE id = v_req.id AND status = 'pending';
+    RETURN jsonb_build_object('status', 'expired', 'band_id', v_req.band_id);
+  END IF;
+
+  SELECT b.name INTO v_band FROM bands b WHERE b.id = v_req.band_id;
+  v_lang := public.bw_user_lang(v_req.user_id);
+
+  IF p_approve THEN
+    -- As bw_accept_invitation adds an invitee.
+    INSERT INTO band_members (band_id, user_id, role, is_active, left_at, instrument)
+    VALUES (
+      v_inv.band_id, v_req.user_id, COALESCE(v_inv.role, 'member')::user_role, true, NULL,
+      (SELECT nullif(btrim(p.instrument), '') FROM profiles p WHERE p.id = v_req.user_id)
+    )
+    ON CONFLICT (band_id, user_id) DO UPDATE
+      SET is_active = true,
+          left_at = NULL,
+          role = CASE WHEN band_members.role = 'admin' THEN 'admin' ELSE EXCLUDED.role END,
+          instrument = coalesce(nullif(btrim(band_members.instrument), ''), EXCLUDED.instrument);
+    UPDATE band_invitations SET status = 'accepted', accepted_at = now(), accepted_by = v_req.user_id WHERE id = v_inv.id;
+    UPDATE profiles SET user_mode = 'member' WHERE id = v_req.user_id AND (user_mode IS NULL OR user_mode = 'solo');
+    UPDATE band_join_requests SET status = 'approved', decided_at = now(), decided_by = v_uid WHERE id = v_req.id;
+    PERFORM public.bw_join_request_notify(
+      v_req.user_id, v_req.band_id, 'join_request_approved',
+      public.bw_join_request_text('approved.title', v_lang, jsonb_build_object('band', v_band)),
+      public.bw_join_request_text('approved.body', v_lang, '{}'::jsonb),
+      jsonb_build_object('request_id', v_req.id, 'band_name', v_band));
+  ELSE
+    UPDATE band_join_requests SET status = 'declined', decided_at = now(), decided_by = v_uid WHERE id = v_req.id;
+    PERFORM public.bw_join_request_notify(
+      v_req.user_id, NULL, 'join_request_declined',
+      public.bw_join_request_text('declined.title', v_lang, '{}'::jsonb),
+      public.bw_join_request_text('declined.body', v_lang, jsonb_build_object('band', v_band, 'email', v_req.accepted_email)),
+      jsonb_build_object('request_id', v_req.id, 'band_name', v_band));
+  END IF;
+
+  -- The other admins' cards for this request are done.
+  UPDATE notifications SET read = true
+   WHERE type = 'system' AND data->>'kind' = 'join_request' AND data->>'request_id' = v_req.id::text;
+
+  RETURN jsonb_build_object('status', CASE WHEN p_approve THEN 'approved' ELSE 'declined' END, 'band_id', v_req.band_id);
+END;
+$function$;
 -- end of 8.
 
 NOTIFY pgrst, 'reload schema';

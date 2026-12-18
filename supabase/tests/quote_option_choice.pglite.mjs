@@ -94,7 +94,7 @@ CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, client_name text,
   travel_fee numeric DEFAULT 0, sound_fee numeric DEFAULT 0, presentation jsonb, options jsonb, subtotal numeric DEFAULT 0,
   discount_type varchar(20) DEFAULT 'none', discount_value numeric DEFAULT 0, discount_amount numeric DEFAULT 0,
   net_amount numeric DEFAULT 0, vat_rate numeric(5,2) DEFAULT 0, vat_amount numeric DEFAULT 0, vat_exempt boolean DEFAULT false,
-  reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage numeric(5,2));
+  reverse_charge boolean DEFAULT false, deposit_required boolean DEFAULT true, deposit_percentage integer);
 CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid NOT NULL REFERENCES public.quotes(id) ON DELETE CASCADE,
   user_id uuid, name varchar(255) NOT NULL, instrument varchar(100), fee numeric(10,2) DEFAULT 0, is_external boolean DEFAULT false,
   is_available boolean DEFAULT true, created_at timestamptz DEFAULT now());
@@ -353,13 +353,14 @@ async function sentQuote({ choosable = true } = {}) {
   ok(fns.length === 2 && fns.every((f) => f.anon), `8: still two respond functions, both for anon (${fns.map((f) => f.sig).join('; ')})`);
 
   // A quote on a date on hold: lineup 3400 + travel 200, the hold at the quote's 3,960.
-  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false } = {}) => {
+  // deposit_percentage is integer here, as the repo's chain (004) has it; 264 §0 widens it (live: numeric(5,2) already).
+  const held = async ({ stored = OPTIONS, page = OPTIONS, src = false, currency = 'usd' } = {}) => {
     const Q = id(n++);
     const E = id(n++);
     await db.exec(`INSERT INTO quotes (id, band_id, client_name, client_email, status, converted_to_event_id, base_fee, travel_fee, subtotal,
                      discount_type, vat_rate, net_amount, vat_amount, total, deposit_percentage, deposit_amount, options, presentation, currency)
                    VALUES ('${Q}', '${BAND}', 'Emma Carter', 'emma.carter@example.com', 'draft', '${E}', 3400, 200, 3600,
-                     'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', 'usd')`);
+                     'none', 10, 3600, 360, 3960, 30, 1188, '${JSON.stringify(stored)}', '{"includeProposalSummary": true}', '${currency}')`);
     await db.exec(`INSERT INTO events (id, band_id, quote_id, status, payment_status, fee, currency) VALUES ('${E}', '${BAND}', '${Q}', 'tentative', 'pending', 3960, 'EUR')`);
     const snap = JSON.parse(snapOf(true));
     snap.options = page.map((o) => ({ label: o.label, detail: o.lineupLabel, total: o.totalWithVat, id: o.id, choice: choice(o),
@@ -528,6 +529,37 @@ async function sentQuote({ choosable = true } = {}) {
       `9 rev 2 (#2): accepted at the client's 3,266.25 and 979.88 deposit (${res.e || res.r?.rows[0]?.v?.status || JSON.stringify(res.r?.rows[0]?.v?.stale)}: band ${r.total} / ${r.deposit_amount}, rate ${r.vat_rate})`);
   }
 
+  // r3 #1: the same total and deposit, other terms: nothing is accepted.
+  {
+    // A page without "src": $3,000 + 10% tax on the page, $2,750 + 20% stored (both $3,300, $990 deposit).
+    const page = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-t', grossFee: 3000, discountPercent: 0, vatRate: 10, totalWithVat: 3300 }];
+    const stored = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-t', grossFee: 2750, discountPercent: 0, vatRate: 20, totalWithVat: 3300 }];
+    const { Q, T, version } = await held({ stored, page });
+    const res = await accept(T, version, 'opt-t');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r3 (#1): same total, other net and tax: "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: band net ${r.net_amount}, tax ${r.vat_amount})`);
+  }
+  {
+    // A page in dollars for a quote now in euros, same figures (with "src").
+    const { Q, T, version } = await held({ src: true, currency: 'eur' });
+    const res = await accept(T, version, 'opt-2');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.stale === true && r.status !== 'accepted' && (await accepted(Q)) === 0,
+      `9 r3 (#1): a page in USD for a quote in EUR: "stale", nothing kept (${res.e || res.r?.rows[0]?.v?.status || 'stale'})`);
+  }
+  // r3 #2: a 12.5% deposit (the band's default) is accepted to the cent.
+  {
+    const col = (await q(`SELECT data_type, numeric_scale AS s FROM information_schema.columns WHERE table_name = 'quotes' AND column_name = 'deposit_percentage'`)).rows[0];
+    ok(col.data_type === 'numeric' && col.s === 2, `9 r3 (#2): quotes.deposit_percentage keeps hundredths (${col.data_type}, scale ${col.s})`);
+    const HALF = [OPTIONS[0], { ...OPTIONS[1], id: 'opt-h', grossFee: 3000, discountPercent: 0, vatRate: 10, depositPercentage: 12.5, totalWithVat: 3300 }];
+    const { Q, T, version } = await held({ stored: HALF, page: HALF, src: true });
+    const res = await accept(T, version, 'opt-h');
+    const r = await quoteRow(Q);
+    ok(!res.e && res.r?.rows[0]?.v?.status === 'accepted' && Number(r.deposit_percentage) === 12.5 && Number(r.deposit_amount) === 412.5,
+      `9 r3 (#2): accepted with a 12.5% deposit of $412.50 (${res.e || res.r?.rows[0]?.v?.status || 'stale'}: ${r.deposit_percentage}% = ${r.deposit_amount})`);
+  }
+
   // #3, #8: Event Detail's "Confirm as Gig", one server step.
   await db.exec(part(F264, '-- 7. Rev 2 #3 #8', '-- end of 7.') || 'SELECT 1');
   const confirmAs = (E) => tryIt(asAdmin(() => q(`SELECT public.bw_event_confirm_as_gig($1) v`, [E])));
@@ -551,12 +583,28 @@ async function sentQuote({ choosable = true } = {}) {
       `9 rev 2 (#3): from "quoted" too, the type kept (${res.e || `${e.status}, ${e.fee}, ${e.event_type}`})`);
   }
   {
-    // Not accepted: confirmed at the date's own fee, its quote marked accepted (as the app did).
+    // r3 #3: the client can still choose a price on their page: no confirm at
+    // the date's fee (their choice would set another one afterwards).
+    const { Q, E, T, version } = await held({ src: true });
+    const res = await confirmAs(E);
+    const e1 = await q(`SELECT status, fee FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(res.code === 'BWQ10' && e1.status === 'tentative' && (await quoteRow(Q)).status !== 'accepted',
+      `9 r3 (#3): an open offer with options is not confirmed over (${res.code || res.e || `${e1.status}, ${e1.fee}`})`);
+    // The client chooses; then the date confirms at their price.
+    await accept(T, version, 'opt-2');
+    const after = await confirmAs(E);
+    const e2 = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
+    ok(!after.e && e2.status === 'confirmed' && Number(e2.fee) === 4158 && e2.currency === 'USD',
+      `9 r3 (#3): after the client's choice the date confirms at it (${after.e || `${e2.status}, ${e2.fee} ${e2.currency}`})`);
+  }
+  {
+    // Not accepted, the link turned off (agreed by phone): confirmed at the date's own fee, its quote marked accepted (as the app did).
     const { Q, E } = await held({ src: true });
+    await db.exec(`UPDATE quote_links SET revoked_at = now() WHERE quote_id = '${Q}'`);
     const res = await confirmAs(E);
     const e = await q(`SELECT status, fee, currency FROM events WHERE id = $1`, [E]).then((x) => x.rows[0]);
     ok(!res.e && e.status === 'confirmed' && Number(e.fee) === 3960 && e.currency === 'EUR' && (await quoteRow(Q)).status === 'accepted',
-      `9 rev 2 (#3): a date whose quote is not accepted is confirmed as before (${res.e || `${e.status}, ${e.fee} ${e.currency}`})`);
+      `9 rev 2 (#3): a date whose quote is not accepted (no offer open) is confirmed as before (${res.e || `${e.status}, ${e.fee} ${e.currency}`})`);
   }
   {
     // #8: a cancelled date stays cancelled, and says so.

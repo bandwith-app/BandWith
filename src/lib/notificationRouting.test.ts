@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
+import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToReader, strictAdminOf, notificationTarget, notificationTargetLabel, unreadPollNotificationIds, withDeclineNote } from './notificationRouting';
 
 describe('money notices (UX audit B-12, B-17, W-11)', () => {
   it('"Your fee changed" opens its gig, with "Open gig"', () => {
@@ -184,5 +184,23 @@ describe('"Sam wants to join" (256 join_request) after a hand-over (Codex rev 2 
     expect(shownToReader(card, adminOf([]))).toBe(false);
     expect(shownToReader({ type: 'event_update', band_id: 'b-1', data: { event_id: 'ev-1' } }, adminOf([]))).toBe(true);
     expect(shownToReader({ type: 'payment_due', band_id: 'b-1', data: { kind: 'payout_flagged', event_id: 'ev-1' } }, adminOf([]))).toBe(false);
+  });
+});
+
+describe('the role for admin-only notices is the one in their own band (Codex r3 #4)', () => {
+  // Admin of A and B; hands A over, then leaves A: A is gone from the list, B is active (admin).
+  const card = { type: 'system', band_id: 'band-a', data: { kind: 'join_request', request_id: 'r-1', email: 'sam.relay@example.com' } };
+  it("a band no longer in the list is not admin, whatever the active band's role", () => {
+    const strict = strictAdminOf([{ id: 'band-b', user_role: 'admin' }], true);
+    expect(strict('band-a')).toBe(false);
+    expect(shownToReader(card, strict)).toBe(false);
+    expect(strict('band-b')).toBe(true);
+  });
+  it('bands not loaded yet: the notice waits, hidden', () => {
+    expect(shownToReader(card, strictAdminOf(null, true))).toBe(false);
+  });
+  it('a notice naming no band keeps the active role', () => {
+    expect(strictAdminOf([], true)(undefined)).toBe(true);
+    expect(strictAdminOf([], false)(undefined)).toBe(false);
   });
 });

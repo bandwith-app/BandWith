@@ -138,7 +138,7 @@ import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
-import { bandMoneyStats, memberPayStats } from '@/lib/homeMoney';
+import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -186,7 +186,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError } from "@/lib/services/quotes";
 import { republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -203,7 +203,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, unreadPollNotificationIds } from "@/lib/notificationRouting";
+import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf, unreadPollNotificationIds } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -336,6 +336,10 @@ export default function AuthenticatedApp() {
     const band = bandId ? realBands?.find(b => b.id === bandId) : undefined;
     return band ? band.user_role === 'admin' : isAdmin;
   }, [realBands, isAdmin]);
+  // Codex r3 #4: admin-only notices (join requests, payouts, quotes) follow
+  // the role in their own band only: a band left is not "admin" by the
+  // active band's role.
+  const isAdminOfNoticeBand = useMemo(() => strictAdminOf(realBands, isAdmin), [realBands, isAdmin]);
 
   const isNative = Capacitor.isNativePlatform();
 
@@ -770,10 +774,10 @@ export default function AuthenticatedApp() {
   });
 
   // UX audit W-11: money news for a band's admins leaves the inbox of someone
-  // no longer admin there (the rows stay on the server). Not while bands load.
+  // no longer admin there (the rows stay on the server). Codex r3 #4: a notice whose band is not known yet (bands loading) or no longer the user's stays hidden.
   const inboxNotifications = useMemo(
-    () => (bandsLoading || !realNotifications ? realNotifications : realNotifications.filter((n) => shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfBand))),
-    [bandsLoading, realNotifications, isAdminOfBand],
+    () => (!realNotifications ? realNotifications : realNotifications.filter((n) => shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
+    [realNotifications, isAdminOfNoticeBand],
   );
 
   // Money news for admins (partner feedback 12-02, #1): a client accepted a
@@ -781,10 +785,10 @@ export default function AuthenticatedApp() {
   // (FinanceAttentionPopup), after the pop-ups that need an answer.
   const [financeSeenTick, setFinanceSeenTick] = useState(0);
   const financePending = useMemo(
-    () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand }),
+    () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand: isAdminOfNoticeBand }),
     // financeSeenTick: read the seen list again once the card is closed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [realNotifications, user?.id, isAdminOfBand, financeSeenTick],
+    [realNotifications, user?.id, isAdminOfNoticeBand, financeSeenTick],
   );
   const settleFinanceAttention = useCallback((ids: string[]) => {
     if (user?.id) markFinanceSeen(user.id, ids);
@@ -2082,14 +2086,14 @@ export default function AuthenticatedApp() {
   const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
   // The open inbox shows a snapshot: what the admin rule hides (an admin role
   // handed over while it is open, Codex rev 2 #5) and, kill switch live_pack
-  // off, its prompts leave it too. Not while bands load.
+  // off, its prompts leave it too. The same strict role (r3 #4).
   const readerSelectedNotifications = useMemo(
-    () => (bandsLoading ? selectedNotifications : selectedNotifications.filter((n) => shownToReader(n, isAdminOfBand))),
-    [bandsLoading, selectedNotifications, isAdminOfBand],
+    () => selectedNotifications.filter((n) => shownToReader(n, isAdminOfNoticeBand)),
+    [selectedNotifications, isAdminOfNoticeBand],
   );
   const readerSelectedNotification = useMemo(
-    () => (selectedNotification && (bandsLoading || shownToReader(selectedNotification, isAdminOfBand)) ? [selectedNotification] : NO_NOTIFICATIONS),
-    [bandsLoading, selectedNotification, isAdminOfBand],
+    () => (selectedNotification && shownToReader(selectedNotification, isAdminOfNoticeBand) ? [selectedNotification] : NO_NOTIFICATIONS),
+    [selectedNotification, isAdminOfNoticeBand],
   );
   const shownSelectedNotifications = useSwitchedOffHidden(readerSelectedNotifications);
   const shownSelectedNotification = useSwitchedOffHidden(readerSelectedNotification)[0] ?? null;
@@ -3712,7 +3716,12 @@ export default function AuthenticatedApp() {
       if (refetchDashboard) await refetchDashboard();
     } catch (err: any) {
       console.error('Failed to confirm quote:', err);
-      setSaveToast({ message: t('Could not confirm the quote. Check your connection and try again.'), type: 'error' });
+      setSaveToast({
+        message: isOpenOfferError(err)
+          ? t('The client can still choose an option on their page. Wait for their choice, or turn off the quote’s link first.')
+          : t('Could not confirm the quote. Check your connection and try again.'),
+        type: 'error',
+      });
     }
   };
 
@@ -4839,10 +4848,10 @@ export default function AuthenticatedApp() {
       eventStats: {
         totalEvents: bandEvents.length,
         confirmedEvents: bandMoney.confirmedGigs,
-        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : (dashboardData?.eventStats?.totalRevenue || 0),
+        totalRevenue: bandEvents.length > 0 ? bandMoney.revenue : dashboardRevenueFallback(dashboardData?.eventStats, homeCurrency).totalRevenue,
         personalRevenue: bandMoney.personalRevenue,
-        // Codex rev 2 #6: the fallback's own currencies apart too.
-        otherRevenue: bandEvents.length > 0 ? bandMoney.otherRevenue : (dashboardData?.eventStats?.otherRevenue || {}),
+        // Codex rev 2 #6, r3 #6: the fallback only in the currency it was made in.
+        otherRevenue: bandEvents.length > 0 ? bandMoney.otherRevenue : dashboardRevenueFallback(dashboardData?.eventStats, homeCurrency).otherRevenue,
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
@@ -4863,7 +4872,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
@@ -5337,7 +5346,7 @@ export default function AuthenticatedApp() {
             hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
-            isAdminOfBand={bandsLoading ? undefined : isAdminOfBand}
+            isAdminOfBand={isAdminOfNoticeBand}
           />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"

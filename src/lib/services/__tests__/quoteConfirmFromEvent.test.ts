@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: null } }),
 }));
 
-import { confirmQuoteEventAsGig } from '../quotes';
+import { confirmQuoteEventAsGig, isOpenOfferError } from '../quotes';
 
 beforeEach(() => {
   rpc.mockReset();
@@ -48,5 +48,13 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
     rpc.mockResolvedValue({ data: null, error: new Error('offline') });
     await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow('offline');
     expect(from).not.toHaveBeenCalled();
+  });
+
+  // r3 #3: the client can still choose a price: the server refuses (BWQ10), the app says why.
+  it('an offer the client can still choose from is told apart', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'BWQ10', message: 'The client can still choose an option on their page' } });
+    const err = await confirmQuoteEventAsGig({ eventId: 'e1' }).catch((e) => e);
+    expect(isOpenOfferError(err)).toBe(true);
+    expect(isOpenOfferError(new Error('offline'))).toBe(false);
   });
 });

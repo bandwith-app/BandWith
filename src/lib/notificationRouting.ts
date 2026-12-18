@@ -176,6 +176,23 @@ export function shownToReader(
   return !isAdminOnlyNotice(n.type, n.data) || isAdminOfBand(notificationBandId(n));
 }
 
+/**
+ * Codex r3 #4: the role for an admin-only notice, strictly: a band named by
+ * the notice must be one of the user's bands with the admin role. A band no
+ * longer in the list (left, removed) is not admin, whatever the active band's
+ * role. A notice that names no band keeps the active band's role.
+ */
+export function strictAdminOf(
+  bands: ReadonlyArray<{ id: string; user_role?: string | null }> | null | undefined,
+  activeIsAdmin: boolean,
+): (bandId?: string | null) => boolean {
+  return (bandId) => {
+    if (!bandId) return activeIsAdmin;
+    const band = (bands || []).find((b) => b.id === bandId);
+    return !!band && band.user_role === 'admin';
+  };
+}
+
 /** The band a notification belongs to (column or payload), if any. */
 export function notificationBandId(n: { band_id?: string | null; data?: Record<string, unknown> | null }): string | undefined {
   return (n.band_id || str(n.data?.band_id) || str(n.data?.bandId)) ?? undefined;
