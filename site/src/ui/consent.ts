@@ -78,11 +78,11 @@ export function showConsent() {
   card.setAttribute('role', 'region');
   card.setAttribute('aria-label', t('Cookie consent'));
   card.innerHTML =
-    `<p class="cns__t">${esc(t('Can we count visits?'))}</p>` +
+    `<div class="cns__txt"><p class="cns__t">${esc(t('Can we count visits?'))}</p>` +
     `<p class="cns__p">` +
       `<span class="cns__long">${esc(t('We’d like to use Google Analytics to see which pages help musicians. It sets cookies only if you accept. No ads, and we never sell data.'))}</span>` +
       `<span class="cns__short">${esc(t('Google Analytics cookies, only if you accept.'))}</span> ` +
-      `<a href="${PRIVACY_URL}">${esc(t('Privacy policy'))}</a></p>` +
+      `<a href="${PRIVACY_URL}">${esc(t('Privacy policy'))}</a></p></div>` +
     `<div class="cns__act">` +
       `<button type="button" class="btn btn--sm cns__b" data-consent="reject">${esc(t('Reject'))}</button>` +
       `<button type="button" class="btn btn--sm cns__b" data-consent="accept">${esc(t('Accept'))}</button>` +

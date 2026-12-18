@@ -22,6 +22,20 @@ const isIndexedDBAvailable = (): boolean => {
   }
 };
 
+/**
+ * For a strict read or listing: IndexedDB is there but can't be reached (its
+ * property throws). Not the same as a device without it: what it holds is
+ * unknown, so a clean-up must not take it for "nothing there".
+ */
+const indexedDBUnreachable = (): boolean => {
+  try {
+    void (typeof window !== 'undefined' && 'indexedDB' in window && window.indexedDB);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
 const getDB = (): Promise<IDBDatabase> => {
   if (dbPromise) return dbPromise;
 
@@ -114,6 +128,33 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
 };
 
 /**
+ * getOfflineItem for a decision that must not be taken on a failed read (a
+ * clean-up, an insert into an empty place): null only when the key is surely
+ * absent; any read error throws.
+ */
+export const getOfflineItemStrict = async <T>(key: string): Promise<T | null> => {
+  // A newer copy kept in localStorage that can't be read: an error (never the older IndexedDB one).
+  const fallback = readFallback<T>(key, true);
+  if (fallback.found) return fallback.value;
+  if (indexedDBUnreachable()) throw new Error('IndexedDB not reachable');
+  if (isIndexedDBAvailable()) {
+    const db = await getDB();
+    const found = await new Promise<T | undefined>((resolve, reject) => {
+      try {
+        const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result as T | undefined);
+        req.onerror = () => reject(req.error ?? new Error('IndexedDB read failed'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+    if (found !== undefined) return found;
+  }
+  const raw = localStorage.getItem(key);
+  return raw ? (JSON.parse(raw) as T) : null;
+};
+
+/**
  * localStorage copy of a write IndexedDB refused: `{ [FALLBACK_MARK]: 1, v }`.
  * Older builds wrote the bare value; that is still read, after IndexedDB.
  */
@@ -122,13 +163,15 @@ type FallbackRow = { [FALLBACK_MARK]: 1; v: unknown };
 const isFallbackRow = (x: unknown): x is FallbackRow =>
   !!x && typeof x === 'object' && (x as Record<string, unknown>)[FALLBACK_MARK] === 1 && 'v' in (x as object);
 
-function readFallback<T>(key: string): { found: boolean; value: T | null } {
+/** `strict`: a copy that can't be read throws (see getOfflineItemStrict). */
+function readFallback<T>(key: string, strict = false): { found: boolean; value: T | null } {
   try {
     const raw = localStorage.getItem(key);
     if (!raw || !raw.includes(FALLBACK_MARK)) return { found: false, value: null };
     const parsed: unknown = JSON.parse(raw);
     return isFallbackRow(parsed) ? { found: true, value: (parsed.v ?? null) as T | null } : { found: false, value: null };
-  } catch {
+  } catch (e) {
+    if (strict) throw e;
     return { found: false, value: null };
   }
 }
@@ -159,8 +202,12 @@ const WRITE_DEADLINE_MS = 8000;
 /** Writes to one key run one after the other, so an older one never lands last (it would also drop a newer fallback copy). */
 const writeChains = new Map<string, Promise<unknown>>();
 
-export const setOfflineItem = <T>(key: string, value: T): Promise<boolean> => {
-  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value));
+/**
+ * `ok`: asked right before each write starts (IndexedDB, then the
+ * localStorage fallback): false, nothing is written (false returned).
+ */
+export const setOfflineItem = <T>(key: string, value: T, ok: () => boolean = () => true): Promise<boolean> => {
+  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, ok));
   const settled = run.catch(() => {});
   writeChains.set(key, settled);
   void settled.then(() => {
@@ -169,11 +216,12 @@ export const setOfflineItem = <T>(key: string, value: T): Promise<boolean> => {
   return run;
 };
 
-const writeOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
+const writeOfflineItem = async <T>(key: string, value: T, ok: () => boolean): Promise<boolean> => {
   const hasIndexedDB = isIndexedDBAvailable();
   if (hasIndexedDB) {
     try {
       const db = await getDB();
+      if (!ok()) return false;
       await new Promise<void>((resolve, reject) => {
         const deadline = setTimeout(() => reject(new Error('IndexedDB write timed out')), WRITE_DEADLINE_MS);
         const done = (fn: () => void) => () => {
@@ -202,6 +250,8 @@ const writeOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
 
   // Fallback to localStorage: marked only when IndexedDB holds an older
   // value it would otherwise answer with; with no IndexedDB, the bare value.
+  // Still wanted? (A newer write may have come while IndexedDB refused this one.)
+  if (!ok()) return false;
   try {
     const row: FallbackRow | T = hasIndexedDB ? { [FALLBACK_MARK]: 1, v: value } : value;
     localStorage.setItem(key, JSON.stringify(row));
@@ -242,25 +292,31 @@ export const removeOfflineItem = async (key: string): Promise<void> => {
   }
 };
 
-/** Every cached key starting with `prefix` (IndexedDB and the localStorage fallback). */
-export const listOfflineKeys = async (prefix: string): Promise<string[]> => {
+/**
+ * Every cached key starting with `prefix` (IndexedDB and the localStorage
+ * fallback). `strict`: IndexedDB not answering is an error, not an empty list
+ * (for a clean-up that must never take "can't read" for "nothing there").
+ */
+export const listOfflineKeys = async (prefix: string, opts: { strict?: boolean } = {}): Promise<string[]> => {
   const keys = new Set<string>();
+  if (opts.strict && indexedDBUnreachable()) throw new Error('IndexedDB not reachable');
   if (isIndexedDBAvailable()) {
     try {
       const db = await getDB();
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve, reject) => {
         try {
           const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAllKeys();
           req.onsuccess = () => {
             for (const k of req.result) if (typeof k === 'string' && k.startsWith(prefix)) keys.add(k);
             resolve();
           };
-          req.onerror = () => resolve();
-        } catch {
-          resolve();
+          req.onerror = () => reject(new Error('IndexedDB keys not read'));
+        } catch (e) {
+          reject(e);
         }
       });
-    } catch {
+    } catch (e) {
+      if (opts.strict) throw e;
       // Fall through to localStorage
     }
   }
@@ -269,8 +325,8 @@ export const listOfflineKeys = async (prefix: string): Promise<string[]> => {
       const k = localStorage.key(i);
       if (k && k.startsWith(prefix)) keys.add(k);
     }
-  } catch {
-    // Ignore
+  } catch (e) {
+    if (opts.strict) throw e;
   }
   return [...keys];
 };

@@ -39,7 +39,7 @@ describe('home hero', () => {
   it('says what it is, for whom, and that it is free', () => {
     expect(text(hero.querySelector('#say b'))).toBe('The free app for gigging bands.');
     expect(text(hero.querySelector('#say'))).toBe(
-      'The free app for gigging bands. Dates, quotes, songs, subs and pay in one place, and the same setlist on every phone at the show.',
+      'The free app for gigging bands. Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.',
     );
   });
 
@@ -149,7 +149,10 @@ describe('"What is BandWith?" comes right after the prices', () => {
     const what = doc.querySelector('#pricing')!.nextElementSibling!;
     expect(what.id).toBe('what');
     expect(what.querySelector('h2')!.innerHTML).toBe('What is<br>BandWith?');
-    expect(what.nextElementSibling!.id).toBe('guide');
+    // 12-17 (BetaBloom review): what is not open yet (a page, a sub, an agency) comes after what works today and its answers.
+    expect(what.nextElementSibling!.id).toBe('page');
+    expect([...doc.querySelectorAll('main > section')].map((s) => s.id).filter((id) => ['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide'].includes(id)))
+      .toEqual(['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide']);
     expect([...what.querySelectorAll('summary')].slice(0, 2).map(text)).toEqual(['Who is BandWith for?', 'Is BandWith free?']);
   });
 
