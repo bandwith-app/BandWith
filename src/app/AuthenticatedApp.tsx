@@ -137,7 +137,7 @@ import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
-import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
+import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
@@ -4423,26 +4423,52 @@ export default function AuthenticatedApp() {
       let addedOnEdit: string[] = [];
       // Taken off the lineup on edit (not the editor, not who had declined): told so.
       let removedOnEdit: string[] = [];
-      const persistMembers = async (eventId: string, isEdit?: boolean): Promise<string> => {
+      /** The lineup this save writes, or why none is written. */
+      const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
         // Editing a gig down to nobody (the admin took themselves off too).
         const clearing = !!(isEdit && data._lineupCleared && !data.members?.length);
-        if (!data.members?.length && !clearing) return 'no members in payload';
+        if (!data.members?.length && !clearing) return { skip: 'no members in payload' };
         let membersToInvite = data.members || [];
         if (isRehearsalWizard && data.audienceIds?.length > 0) {
           membersToInvite = data.members.filter((m: any) => data.audienceIds.includes(m.id));
         }
-        if (!membersToInvite.length && !clearing) return 'filtered to 0 members';
+        if (!membersToInvite.length && !clearing) return { skip: 'filtered to 0 members' };
+        return { members: membersToInvite };
+      };
+      // An edit: who was taken off leaves before the event's new date or time is saved (final
+      // audit #14: the new date asked them again, 258, then they got the removal notice). The
+      // lineup as read then is the one persistMembers diffs against. Not done (no signal, an
+      // error): persistMembers reads and removes after the update, as before.
+      let lineupReadFirst: Map<string, string> | null = null;
+      const takeOutFirst = async (eventId: string): Promise<void> => {
+        const plan = lineupToSave(true);
+        if ('skip' in plan) return;
+        try {
+          const { before, removed } = await takeOutRemoved(eventId, plan.members.map((m: any) => m.id));
+          const statusOf = new Map(before.map((r) => [r.user_id, String(r.status ?? '')]));
+          removedOnEdit = removed.filter((id) => id !== user?.id && statusOf.get(id) !== 'declined');
+          lineupReadFirst = statusOf;
+        } catch (err) {
+          console.warn('Lineup removal before the update not saved:', err);
+        }
+      };
+      const persistMembers = async (eventId: string, isEdit?: boolean): Promise<string> => {
+        const plan = lineupToSave(isEdit);
+        if ('skip' in plan) return plan.skip;
+        const membersToInvite = plan.members;
+        const readFirst: Map<string, string> | null = isEdit ? lineupReadFirst : null;
 
         // Edit = diff: keep everyone's RSVP (status, responded_at, reason),
         // remove only who was taken out, add the new ones as pending.
-        const { data: existingRows, error: readErr } = isEdit
+        const { data: existingRows, error: readErr } = isEdit && !readFirst
           ? await supabase.from('event_members').select('user_id, status').eq('event_id', eventId)
           : { data: [] as { user_id: string; status: string }[], error: null };
         if (readErr) return `delete failed: ${readErr.message}`;
-        const existingStatus = new Map((existingRows || []).map((r: any) => [r.user_id, r.status]));
+        const existingStatus = readFirst ?? new Map((existingRows || []).map((r: any) => [r.user_id, r.status]));
         const wanted = new Set(membersToInvite.map((m: any) => m.id));
 
-        const removed = [...existingStatus.keys()].filter((id) => !wanted.has(id));
+        // Taken out before the update already (takeOutFirst).
+        const removed = readFirst ? [] : [...existingStatus.keys()].filter((id) => !wanted.has(id));
         if (removed.length > 0) {
           const { error: delErr } = await supabase
             .from('event_members')
@@ -4672,6 +4698,14 @@ export default function AuthenticatedApp() {
       if (data._editing && data._editingEventId) {
         // A date just moved on its own has its edits saved: only a setlist
         // made now is linked (no date/time/venue change, so no second notice).
+        if (!movedHere) await withFastTimeout(takeOutFirst(data._editingEventId), 4500).catch(() => undefined);
+        // Taken off before an update that then failed: off they stay, so they hear it now.
+        const tellTakenOff = () => {
+          if (removedOnEdit.length === 0 || !user?.id) return;
+          const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
+          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, removedOnEdit)
+            .catch((err) => console.error("Notify error:", err));
+        };
         const { error } = movedHere
           ? (setlistId ? await withFastTimeout(updateEvent(data._editingEventId, { setlist_id: setlistId }), 4500) : { error: null })
           : await withFastTimeout(updateEvent(data._editingEventId, eventData), 4500);
@@ -4712,10 +4746,12 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event updated!'), type: 'success' });
           }
         } else if (isOfflineError(error)) {
+          tellTakenOff();
           await saveEventOffline(true, data._editingEventId);
           closeWizard();
           return true;
         } else {
+          tellTakenOff();
           setSaveToast({ message: t('Save failed: {error}', { error: error.message || JSON.stringify(error) }), type: 'error' });
           return false;
         }

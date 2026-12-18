@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -822,6 +822,13 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
+      // Who was taken off leaves first: a new date asks the lineup again (258), not them (final
+      // audit #14). Not done now: the lineup step below does it, as before.
+      if (extras?.lineup) {
+        await takeOutRemoved(target.id, extras.lineup.map((r) => r.user_id), extras.lineupBase).catch((err) => {
+          console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
+        });
+      }
       const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
       if (error) return { ok: false, error };
     }
