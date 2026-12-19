@@ -21,7 +21,8 @@ describe('a residency invite answered from the inbox (Codex audit 12-17 #2)', ()
   it('the inbox sheet sends a residency through it', async () => {
     const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     const sheet = src.slice(src.indexOf('<EventRSVPSheet'), src.indexOf('</AnimatePresence>', src.indexOf('<EventRSVPSheet')));
-    expect(sheet.match(/residencyInviteAnswer\(rsvpNotification\.data, '(confirmed|declined)'\)/g)?.length).toBe(2);
+    // Going and Can't make it; the third opens the residency's page after Going (Codex 12-18 F7).
+    expect(sheet.match(/residencyInviteAnswer\(rsvpNotification\.data, '(confirmed|declined)'\)/g)?.length).toBe(3);
     // Codex round 4 (#701): with the notification, closed when nothing is left to answer.
     expect(sheet.match(/respondToOwnResidencyInvite\(series\.seriesId, series\.eventIds, series\.cant, todayLocal\(\), rsvpNotification\.id\)/g)?.length).toBe(2);
   });

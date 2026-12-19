@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import type { LoadedResidency, ResidencyNightRow } from '@/lib/services/residency';
 
 const svc = vi.hoisted(() => ({ load: vi.fn() }));
@@ -89,5 +89,18 @@ describe('residency page on a Duo in laptop pose (#1)', () => {
     const summary = await screen.findByTestId('residency-summary');
     const header = screen.getByTestId('residency-screen').querySelector(':scope > header')!;
     expect(header.contains(summary)).toBe(false);
+  });
+});
+
+// Codex 12-18 F6: a lineup that couldn't be read made an active residency look empty. The load is
+// now an error, and the page offers to read it again.
+describe('residency page: a load that fails offers a retry', () => {
+  it('shows the error and Try again; tapping it reads the residency again', async () => {
+    svc.load.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } });
+    svc.load.mockResolvedValue({ data: data(VARY), error: null });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('residency-summary')).toBeTruthy();
+    expect(svc.load).toHaveBeenCalledTimes(2);
   });
 });

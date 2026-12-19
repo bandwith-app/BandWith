@@ -142,3 +142,40 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('EventRSVPSheet: a one-night residency invite (Codex 12-18 F2)', () => {
+  const one = { ...residency, data: { ...residency.data, event_ids: ['r1'] } } as unknown as Notification;
+  const openOne = (onAccept = vi.fn(async () => {})) => {
+    render(<EventRSVPSheet notification={one} calendarEvents={[night(1)]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
+    return onAccept;
+  };
+  const oneNight = (o: { fee?: number; status?: string } = {}) => {
+    setDb({ fees: [o.fee ?? 300], status: [o.status ?? 'pending'] });
+    db.events = db.events.slice(0, 1);
+  };
+
+  it('shows the pay read now, not the invite\'s copy', async () => {
+    oneNight({ fee: 150 });
+    openOne();
+    await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€150'));
+  });
+
+  it('pay lowered after the sheet showed it: nothing is sent', async () => {
+    oneNight();
+    const onAccept = openOne();
+    await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€300'));
+    oneNight({ fee: 150 });
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await screen.findByText('Your pay changed. Check it and answer again.');
+    expect(onAccept).not.toHaveBeenCalled();
+  });
+
+  it('already declined: Going is off, with the reason', async () => {
+    oneNight({ status: 'declined' });
+    openOne();
+    await screen.findByTestId('rsvp-declined-note');
+    expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('rsvp-nights-scope')).toBeNull();
+  });
+});

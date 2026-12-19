@@ -284,8 +284,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     }
     return cleanNotificationTitle(n.title);
   };
-  const shownBody = (n: NotificationData) =>
-    isLineupPaymentNotice(n.type, n.data) ? t('Your payout is still settled by the band admin.') : withDeclineNote(n.body, n.data);
+  const shownBody = (n: NotificationData) => {
+    if (isLineupPaymentNotice(n.type, n.data)) return t('Your payout is still settled by the band admin.');
+    // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
+    // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
+    if (n.type === 'event_invite' && Number(n.data?.member_fee) > 0 && residencyInviteAnswer(n.data, 'confirmed')) return '';
+    return withDeclineNote(n.body, n.data);
+  };
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
   useEffect(() => {
@@ -663,7 +668,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
                   {detailNotif.data && (() => {
                     const d = detailNotif.data as Record<string, any>;
-                    const hasEventData = !!d.event_date;
+                    // A residency invite sent from "Edit all upcoming nights" has no event_date: its
+                    // nights, as read, are its dates (Codex 12-18 F3).
+                    const hasEventData = !!d.event_date || !!residencyKey;
+                    const firstDate = d.event_date ? String(d.event_date) : residencyNights?.[0]?.date;
                     const hasGenericFields = !!(d.invitee_email || d.inviter_name || d.member_name);
 
                     if (!hasEventData && !hasGenericFields) return inviteLineup ? <LineupSoFar lineup={inviteLineup} /> : null;
@@ -696,7 +704,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       eventTitle.trim().toLowerCase() !== cleanNotificationTitle(detailNotif.title).trim().toLowerCase();
 
                     // Conflicts: only when we actually have the user's calendar.
-                    const canCheckConflicts = isInvite && hasEventData && Array.isArray(calendarEvents);
+                    const canCheckConflicts = isInvite && !!d.event_date && Array.isArray(calendarEvents);
                     const conflicts = canCheckConflicts
                       ? findEventConflicts(calendarEvents, { eventId, date: String(d.event_date) })
                       : [];
@@ -723,9 +731,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                     </span>
                                   }
                                 />
-                              ) : (
-                                <KV k={t('Date')} v={formatEventDate(String(d.event_date))} />
-                              )}
+                              ) : firstDate ? (
+                                <KV k={t('Date')} v={formatEventDate(firstDate)} />
+                              ) : null}
                               {timings && !nightTimesVary && <KV k={t('Timings')} v={timings} />}
                               {venue && (
                                 <KV

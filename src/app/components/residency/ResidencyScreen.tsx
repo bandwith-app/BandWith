@@ -123,6 +123,12 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
     return (
       <Shell onClose={onClose} title={t('Residency')}>
         <p className="bw-body-md text-muted-foreground px-1">{loadError ?? t('Loading…')}</p>
+        {/* Codex 12-18 F6: a failed read (the lineup's included) is retried from here. */}
+        {loadError && (
+          <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => void reload()}>
+            {t('Try again')}
+          </PillButton>
+        )}
       </Shell>
     );
   }

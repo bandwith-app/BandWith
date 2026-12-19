@@ -77,3 +77,26 @@ describe('a residency invite in the inbox: every night, at its own time (#6)', (
     expect(screen.getByText(/Start 9 PM/i)).toBeTruthy();
   });
 });
+
+describe('a residency invite in the inbox: never the fee it was sent with (Codex 12-18 F3)', () => {
+  const withFee = {
+    ...invite,
+    body: 'Sam booked 2 nights at Blue Note, Jan 8 – Jan 15. Your fee: €300 a night. Tell the band once: in for every night, or mark the ones you can\'t make.',
+  };
+
+  it('lowered since: the old fee in the body is not shown, the pay now is', async () => {
+    nights.read.mockResolvedValue([row('r1', '2027-01-08', 150), row('r2', '2027-01-15', 150)]);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={withFee} notifications={[]} calendarEvents={[]} />);
+    expect((await screen.findByTestId('invite-fee')).textContent).toBe('€150');
+    expect(screen.queryByText(/€300/)).toBeNull();
+  });
+
+  it('added from "Edit all upcoming nights" (no event_date): the nights and the pay now are shown', async () => {
+    const { event_date: _drop, ...data } = withFee.data;
+    nights.read.mockResolvedValue([row('r1', '2027-01-08', 150), row('r2', '2027-01-15', 150)]);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={{ ...withFee, data }} notifications={[]} calendarEvents={[]} />);
+    expect((await screen.findByTestId('invite-fee')).textContent).toBe('€150');
+    expect(screen.getByTestId('invite-nights').children).toHaveLength(2);
+    expect(screen.queryByText(/€300/)).toBeNull();
+  });
+});
