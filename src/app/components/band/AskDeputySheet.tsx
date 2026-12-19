@@ -304,6 +304,16 @@ export const AskDeputySheet: React.FC<{
     setError(null);
     if (feeInvalid()) return;
     setBusy(d.id);
+    // Codex final F4: a fresh request for this spot, so nothing of the other one
+    // (its fee, its part) carries over: the old one is cancelled first (178 would
+    // keep a fee or part sent empty).
+    const cancelled = await cancelDeputyRequest(req.id);
+    if (cancelled.error) {
+      setBusy(null);
+      setError(t('Could not cancel the request. Try again.'));
+      await loadRequests();
+      return;
+    }
     const { error: e } = await openDeputyRequest({
       eventId: ctx.eventId,
       deputyId: d.id,
@@ -312,10 +322,7 @@ export const AskDeputySheet: React.FC<{
       fee: feeFor(d),
     });
     setBusy(null);
-    if (e) {
-      setError(t('Could not create the request. Try again.'));
-      return;
-    }
+    if (e) setError(t('Could not create the request. Try again.'));
     await loadRequests();
     onRequestsChange?.();
   };

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // loadResidency reads the series, its people, every night and the money.
 // The fake answers per table / RPC; `feesFail` breaks bw_gig_series_fees only.
-const db = vi.hoisted(() => ({ feesFail: false }));
+const db = vi.hoisted(() => ({ feesFail: false, lineupFail: false }));
 vi.mock('@/lib/supabase', () => {
   const tables: Record<string, unknown> = {
     gig_series: { id: 's1', band_id: 'b1', title: 'Blue Note', weekdays: [5, 6], currency: 'USD' },
@@ -23,7 +23,9 @@ vi.mock('@/lib/supabase', () => {
     deputy_requests: [],
   };
   const chain = (table: string) => {
-    const res = { data: tables[table], error: null };
+    const res = table === 'event_members' && db.lineupFail
+      ? { data: null, error: { message: 'Failed to fetch' } }
+      : { data: tables[table], error: null };
     const c: any = {
       select: () => c,
       eq: () => c,
@@ -58,6 +60,7 @@ import { loadResidency } from '../residency';
 
 beforeEach(() => {
   db.feesFail = false;
+  db.lineupFail = false;
 });
 
 describe('loadResidency: the fees', () => {
@@ -90,5 +93,16 @@ describe('loadResidency: the fees', () => {
     expect(member.data?.nights.map((n) => n.id)).toEqual(['e1']);
     const admin = await loadResidency('s1', { admin: true, userId: 'u-ada' });
     expect(admin.data?.nights.map((n) => n.id)).toEqual(['e1', 'e2']);
+  });
+});
+
+// Codex 12-18 F6: on a bad connection the lineup read failed, every night was filtered out and an
+// active residency said "No upcoming nights." Now it is an error the page can retry.
+describe('loadResidency: the lineup can\'t be read', () => {
+  it('members: an error, never a residency with no nights', async () => {
+    db.lineupFail = true;
+    const r = await loadResidency('s1', { admin: false, userId: 'u-ada' });
+    expect(r.data).toBeNull();
+    expect(r.error).not.toBeNull();
   });
 });

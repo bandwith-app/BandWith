@@ -538,6 +538,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     matches.forEach(e => {
       const norm = normalizeDateStr(e.date);
       if (!norm || norm >= todayStr) {
+        // A residency's cancelled night isn't upcoming here either (Codex 12-18 F8, as shownEvents).
+        if (e.seriesId && e.cancelled) return;
         upcomingMatches.push(e);
       } else {
         pastMatches.push(e);
@@ -550,7 +552,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return {
       upcomingMatches,
       pastMatches,
-      totalCount: matches.length,
+      totalCount: upcomingMatches.length + pastMatches.length,
     };
   }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr]);
 

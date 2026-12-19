@@ -5,7 +5,7 @@
  * card with the small repeat mark.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 
 const problems = vi.fn();
@@ -121,6 +121,26 @@ describe('EventsView · residencies', () => {
     expect(next.textContent).toMatch(/^8 PM\s?[–-]\s?10:30 PM$/);
     expect(card.textContent?.match(/PM/g)).toHaveLength(2);
     await waitFor(() => expect(problems).toHaveBeenCalled());
+  });
+
+  // Codex 12-18 F8: search built its own list from every event, so a cancelled night stayed among
+  // the upcoming results (as a draft, with its time). It isn't upcoming there either.
+  it('search: a cancelled night is not an upcoming result', async () => {
+    problems.mockResolvedValue(new Set());
+    const off = { ...nights[0], status: 'DRAFT', cancelled: true } as EventData;
+    const list = [off, ...nights.slice(1), other];
+    render(
+      <EventsView
+        eventFilter="ALL" setEventFilter={() => {}} eventSearch="Blue Note night" setEventSearch={() => {}} groupedEvents={[]}
+        eventView="list" allEvents={list} rawEvents={list} onEventClick={() => {}} isAdmin onOpenResidency={vi.fn()}
+      />,
+    );
+    act(() => {
+      window.dispatchEvent(new Event('bw:open-event-search'));
+    });
+    const search = await screen.findByRole('dialog', { name: 'Search events' });
+    expect(await within(search).findByText('Blue Note night 2')).toBeTruthy();
+    expect(within(search).queryByText('Blue Note night 1')).toBeNull();
   });
 
   it('a night someone can’t make, with no deputy yet, shows on its own', async () => {

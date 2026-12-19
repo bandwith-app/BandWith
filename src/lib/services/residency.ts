@@ -300,6 +300,9 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
         : supabase.rpc('bw_event_member_money', { p_event_ids: ids })
       : Promise.resolve({ data: [], error: null }),
   ]);
+  // Codex 12-18 F6: a lineup that can't be read is an error (the page offers a retry), never a
+  // residency with no nights (a member's nights are the ones they're on).
+  if ((lu as any).error) return fail((lu as any).error);
   const lineupOf = new Map<string, LoadedResidency['nights'][number]['lineup']>();
   for (const r of ((lu as any).data || []) as any[]) {
     const list = lineupOf.get(r.event_id) ?? [];
