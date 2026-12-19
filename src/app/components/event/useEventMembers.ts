@@ -72,6 +72,23 @@ export function useEventMembers({
     return () => window.removeEventListener('online', again);
   }, [moneyFailed]);
 
+  // The lineup failed to load (sim gate 12-18: "TypeError: Failed to fetch" stayed until a refresh):
+  // it loads again when the connection comes back, and, online already, after a short wait
+  // (3 s, then longer, up to 30 s).
+  const retries = useRef(0);
+  useEffect(() => {
+    if (!error) return;
+    const again = () => setReloadKey((k) => k + 1);
+    window.addEventListener('online', again);
+    const timer =
+      typeof navigator === 'undefined' || navigator.onLine ? window.setTimeout(again, Math.min(30_000, 3_000 * 2 ** retries.current++)) : undefined;
+    return () => {
+      window.removeEventListener('online', again);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+    // Each new failure (a load clears the error first) waits again, a little longer.
+  }, [error]);
+
   useEffect(() => {
     if (!eventId || disabled) {
       setMembers(null);
@@ -80,6 +97,11 @@ export function useEventMembers({
       return;
     }
     let cancelled = false;
+    // Never the raw error ("TypeError: Failed to fetch"): what happened and what happens next.
+    const failedText = () =>
+      typeof navigator !== 'undefined' && !navigator.onLine
+        ? t("You're offline. The lineup loads when you're back online.")
+        : t("Couldn't load the lineup. Trying again in a moment.");
     const load = async () => {
       // A live reload of the same event keeps the lineup on screen.
       if (shownForRef.current !== eventId) setLoading(true);
@@ -94,7 +116,7 @@ export function useEventMembers({
         .eq('event_id', eventId);
       if (cancelled) return;
       if (res.error) {
-        setError(res.error.message);
+        setError(failedText());
         setMembers(null);
         setLoading(false);
         return;
@@ -162,12 +184,13 @@ export function useEventMembers({
       setReceiptsSupported(!!money.receiptsSupported);
       receiptsRef.current = !!money.receiptsSupported;
       setMembers(resolved);
+      retries.current = 0;
       shownForRef.current = eventId;
       setLoading(false);
     };
     load().catch((e) => {
       if (cancelled) return;
-      setError(e?.message || t('Could not load the lineup.'));
+      setError(failedText());
       setLoading(false);
     });
     return () => {

@@ -273,6 +273,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const answersKnown = manyNights && nights.length > 0 && nights.every((n) => n.status !== undefined);
   const declinedCount = answersKnown ? declinedNights(nights) : 0;
   const allDeclined = answersKnown && declinedCount === nights.length;
+  // Opened from Going (sim gate 12-18 #4) while every night is declined: Going isn't on offer,
+  // so it isn't left chosen either.
+  useEffect(() => {
+    if (allDeclined && choice === 'confirmed') setChoice(null);
+  }, [allDeclined, choice]);
   const moneyText = (fee: number | null, code: string | null) =>
     fee != null && fee > 0 ? `${currencySymbol(code || feeCode)}${fee.toLocaleString(intlLocale())}` : '—';
   const creatorName = (data.creator_name as string) || (data.creator_id ? t('Band Admin') : null);

@@ -100,6 +100,9 @@ export const AskDeputySheet: React.FC<{
   const shownCode = knownCurrency ? (gigCurrency || getActiveCurrency()) : null;
   const money = (n: number, currency?: string | null) =>
     formatFee ? formatFee(n) : moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
+  // Simulator gate 12-18 #3: a sub's usual fee is saved with no currency: shown as
+  // the number it is, never with a symbol guessed from the gig or the band.
+  const usualFee = (n: number) => n.toLocaleString(intlLocale(), { maximumFractionDigits: 2 });
   const [deputies, setDeputies] = React.useState<Deputy[] | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
@@ -425,7 +428,7 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">
                         {d.instrument?.trim() && <InstrumentIcon instrumentId={d.instrument} className="w-3.5 h-3.5 shrink-0" aria-hidden />}
                         <span className="truncate">
-                          {[instrumentText(d.instrument), d.default_fee ? (knownCurrency ? t('usual fee {fee}', { fee: money(d.default_fee, shownCode) }) : null) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
+                          {[instrumentText(d.instrument), d.default_fee ? t('usual fee {fee}', { fee: usualFee(d.default_fee) }) : null, d.notes].filter(Boolean).join(' · ') || t('Sub')}
                         </span>
                       </span>
                     </span>

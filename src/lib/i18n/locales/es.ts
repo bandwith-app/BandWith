@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} más",
   "Then {dates}": "Después {dates}",
   "Residency": "Residencia",
+  "Times vary": "Horarios variables",
   "Ended early. Past nights are kept.": "Terminada antes. Las noches pasadas se conservan.",
   "This residency ends tonight: extend?": "Esta residencia termina esta noche: ¿extenderla?",
   "This residency ends in {n} days: extend?": "Esta residencia termina en {n} días: ¿extenderla?",
@@ -649,7 +650,7 @@ const dict: Dictionary = {
   "EARNINGS": "GANANCIAS",
   "My fee": "Mi caché",
   "LOADING LINEUP…": "CARGANDO FORMACIÓN…",
-  "Could not load the lineup: {error}": "No se pudo cargar la formación: {error}",
+  "You're offline. The lineup loads when you're back online.": "Estás sin conexión. La formación se carga cuando vuelvas a estar en línea.",
   "Open lineup details": "Abrir detalles de la formación",
   "No one invited yet": "Aún no hay invitados",
   "No musicians added yet": "Aún no hay músicos",
@@ -774,7 +775,7 @@ const dict: Dictionary = {
   "Band fund ({pct}%)": "Fondo de la banda ({pct}%)",
   "You": "Tú",
   "Unknown musician": "Músico desconocido",
-  "Could not load the lineup.": "No se pudo cargar la formación.",
+  "Couldn't load the lineup. Trying again in a moment.": "No se pudo cargar la formación. Lo intentamos de nuevo en un momento.",
   "Live: {title}": "Live: {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Salir de Live",
@@ -6611,6 +6612,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",
   "Ask for this spot instead": "Pedir para este puesto",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} solo paga en {only} y este pago es en {currency}. Acuerda con {name} cómo enviarlo.",
 };
 
 export default dict;

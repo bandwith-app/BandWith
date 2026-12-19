@@ -8,7 +8,7 @@
  */
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
-import { textWidth, toWinAnsi, wrapText } from './contracts';
+import { helveticaFontObject, textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -223,8 +223,8 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const title = w(`${tr('Payout statement')} · ${input.musician}`);
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;
-  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[3] = helveticaFontObject();
+  objects[4] = helveticaFontObject(true);
   objects[5] = `<< /Title ${pdfString(title)} /Producer (BandWith) >>`;
   pages.forEach((p, i) => {
     const pageId = pageIds[i];

@@ -174,6 +174,17 @@ export const PayoutSheet: React.FC<{
                     {t('Open and pay')}
                   </PillButton>
                 )}
+                {action?.onlyIn && (
+                  // Simulator gate 12-18 #1: Venmo and Cash App pay only in USD, UPI only in INR.
+                  <p className="bw-body-sm text-muted-foreground" data-testid="pay-only-in">
+                    {t('{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.', {
+                      method: methods[pay.pref.method],
+                      only: action.onlyIn,
+                      currency: String(pay.currency || '').toUpperCase(),
+                      name: pay.name,
+                    })}
+                  </p>
+                )}
                 {action?.way === 'copy' && (
                   <PillButton variant="white" onClick={copyAndPay} icon={<Copy className="w-4 h-4" />}>
                     {t('Copy and pay')}

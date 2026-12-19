@@ -45,6 +45,7 @@ import {
 import { todayLocal } from '@/lib/dates';
 import { useSystemBack } from '@/lib/backStack';
 import { useRequestId } from '@/lib/useRequestId';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 
 export interface ResidencyScreenProps {
   seriesId: string;
@@ -127,16 +128,22 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   }
 
   const endsSoon = isAdmin && residencyEndsSoon(today, lastNight, s.status);
+  // Sim gate 12-18 #3: nights that start or end at different times: the header says so, and
+  // every night shows its own (never the series' default as if it were every night's).
+  const liveTimes = new Set(nights.filter(live).map((n) => `${(n.start_time ?? '').slice(0, 5)}|${(n.end_time ?? '').slice(0, 5)}`));
+  const timesVary = liveTimes.size > 1;
 
-  return (
-    <Shell onClose={onClose} title={s.title}>
-      <div className="flex flex-col gap-1">
+  // Sim gate 12-18 #1: the summary and the actions. In Duo laptop pose they sit on the Display
+  // (the hub fold, like gig detail's hero) and the nights on the Deck.
+  const summary = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1" data-testid="residency-summary">
         <span className="bw-label-sm text-muted-foreground inline-flex items-center gap-1.5">
           <Repeat className="w-3.5 h-3.5" aria-hidden />
           {t('Residency')} · {s.venue_name || s.title} · {residencyDaysText(s.weekdays)}
         </span>
         <span className="bw-body-md text-foreground">
-          {[timeText(s.start_time, s.end_time), lastNight ? `${residencyDayText(s.start_date)} – ${residencyDayText(lastNight)}` : null].filter(Boolean).join(' · ')}
+          {[timesVary ? t('Times vary') : timeText(s.start_time, s.end_time), lastNight ? `${residencyDayText(s.start_date)} – ${residencyDayText(lastNight)}` : null].filter(Boolean).join(' · ')}
         </span>
         {s.status === 'ended' && <span className="bw-body-sm text-muted-foreground">{t('Ended early. Past nights are kept.')}</span>}
       </div>
@@ -170,6 +177,11 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           </Selector>
         </div>
       )}
+    </div>
+  );
+
+  return (
+    <Shell onClose={onClose} title={s.title} summary={summary}>
 
       {past.length > 0 && (
         <Selector size="sm" selected={showPast} onClick={() => setShowPast((v) => !v)}>
@@ -202,9 +214,12 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
                 return (
                   <li key={n.id} className={cn('flex items-center gap-3 py-3', st.cancelled && 'opacity-60')} data-testid="residency-night">
                     <button type="button" className="flex-1 min-w-0 flex flex-col items-start gap-1 text-left" onClick={() => onOpenNight?.(n.id)} disabled={st.cancelled}>
-                      <span className="bw-label-md">
-                        {dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' })}
-                        {!sameTime && n.start_time ? <span className="text-muted-foreground"> · {timeText(n.start_time, n.end_time)}</span> : null}
+                      <span className="bw-label-md flex flex-wrap gap-x-1.5">
+                        <span className="whitespace-nowrap">{dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                        {/* Kept whole: it moves to its own line rather than break mid-range (sim gate 12-18, closed Duo). */}
+                        {(timesVary || !sameTime) && n.start_time ? (
+                          <span className="text-muted-foreground whitespace-nowrap" data-testid="residency-night-time">· {timeText(n.start_time, n.end_time)}</span>
+                        ) : null}
                       </span>
                       <span className="flex flex-wrap gap-1.5">
                         {st.cancelled ? (
@@ -332,7 +347,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   );
 };
 
-const Shell: React.FC<{ onClose: () => void; title: string; children: React.ReactNode }> = ({ onClose, title, children }) => (
+const Shell: React.FC<{ onClose: () => void; title: string; summary?: React.ReactNode; children: React.ReactNode }> = ({ onClose, title, summary, children }) => {
+  const laptop = useLaptopPose();
+  return (
   <motion.div
     initial={{ x: '100%' }}
     animate={{ x: 0 }}
@@ -342,15 +359,20 @@ const Shell: React.FC<{ onClose: () => void; title: string; children: React.Reac
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"
   >
-    <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
+    <header className="sticky top-0 z-30 bg-background px-4 flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
       <div className="h-14 flex items-center gap-3">
         <BackButton onClick={onClose} />
         <h1 className="bw-h2 flex-1 min-w-0 truncate">{title}</h1>
       </div>
+      {laptop && summary && <div className="bw-hub-fold max-w-[700px] w-full mx-auto">{summary}</div>}
     </header>
-    <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[700px] w-full mx-auto">{children}</div>
+    <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[700px] w-full mx-auto">
+      {!laptop && summary}
+      {children}
+    </div>
   </motion.div>
-);
+  );
+};
 
 // ── Edit all upcoming nights ────────────────────────────────────────────────
 const EditUpcomingSheet: React.FC<{

@@ -166,6 +166,17 @@ describe('pay links', () => {
     expect(q.get('tn')).toBe('Mumbai Sangeet · Dec 6');
     expect(q.get('cu')).toBe('INR');
   });
+  // Simulator gate 12-18 #1: Venmo and Cash App pay only in USD, UPI only in INR. A £325
+  // payout never becomes a $325 link: the handle is copied and the sheet says why.
+  it('Venmo, Cash App and UPI in another currency: no link with an amount, the handle is copied', () => {
+    const gbp = { ...what, amount: 325, currency: 'GBP' };
+    expect(payAction({ method: 'venmo', handle: '@Marta-C', ...gbp })).toEqual({ way: 'copy', recipient: 'Marta-C', onlyIn: 'USD' });
+    expect(payAction({ method: 'cashapp', handle: '$martac', ...gbp })).toEqual({ way: 'copy', recipient: 'martac', onlyIn: 'USD' });
+    expect(payAction({ method: 'upi', handle: 'marta@okbank', ...gbp })).toEqual({ way: 'copy', recipient: 'marta@okbank', onlyIn: 'INR' });
+    // USD (or a currency not known): the links as before.
+    expect(payAction({ method: 'venmo', handle: '@Marta-C', ...what, currency: 'usd' }).way).toBe('open');
+    expect(payAction({ method: 'cashapp', handle: '$martac', ...what, currency: null }).url).toBe('https://cash.app/$martac/250');
+  });
   it('Revolut and Wise open the member’s link; the amount is copied, not promised in the link', () => {
     expect(payAction({ method: 'revolut', handle: '@martac', ...what })).toEqual({ way: 'open', url: 'https://revolut.me/martac', recipient: 'martac', copyAmount: true });
     expect(payAction({ method: 'wise', handle: 'martac', ...what })).toEqual({ way: 'open', url: 'https://wise.com/pay/me/martac', recipient: 'martac', copyAmount: true });

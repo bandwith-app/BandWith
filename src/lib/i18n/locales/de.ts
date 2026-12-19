@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} weitere",
   "Then {dates}": "Dann {dates}",
   "Residency": "Residency",
+  "Times vary": "Zeiten variieren",
   "Ended early. Past nights are kept.": "Vorzeitig beendet. Vergangene Abende bleiben erhalten.",
   "This residency ends tonight: extend?": "Diese Residency endet heute Abend: verlängern?",
   "This residency ends in {n} days: extend?": "Diese Residency endet in {n} Tagen: verlängern?",
@@ -649,7 +650,7 @@ const dict: Dictionary = {
   "EARNINGS": "EINNAHMEN",
   "My fee": "Meine Gage",
   "LOADING LINEUP…": "BESETZUNG LÄDT…",
-  "Could not load the lineup: {error}": "Besetzung konnte nicht geladen werden: {error}",
+  "You're offline. The lineup loads when you're back online.": "Du bist offline. Die Besetzung lädt, sobald du wieder online bist.",
   "Open lineup details": "Besetzungsdetails öffnen",
   "No one invited yet": "Noch niemand eingeladen",
   "No musicians added yet": "Noch keine Musiker",
@@ -774,7 +775,7 @@ const dict: Dictionary = {
   "Band fund ({pct}%)": "Bandkasse ({pct}%)",
   "You": "Du",
   "Unknown musician": "Unbekannter Musiker",
-  "Could not load the lineup.": "Besetzung konnte nicht geladen werden.",
+  "Couldn't load the lineup. Trying again in a moment.": "Besetzung konnte nicht geladen werden. Gleich neuer Versuch.",
   "Live: {title}": "Live: {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Live beenden",
@@ -6611,6 +6612,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Für den Platz eines anderen Musikers bei diesem Gig angefragt.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Für diesen Platz hat er schon zugesagt. Storniere zuerst diese Anfrage, um ihn für diesen Platz zu fragen.",
   "Ask for this spot instead": "Stattdessen für diesen Platz anfragen",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} zahlt nur in {only}, diese Auszahlung ist in {currency}. Sprich mit {name} ab, wie du sie sendest.",
 };
 
 export default dict;

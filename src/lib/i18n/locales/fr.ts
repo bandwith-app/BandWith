@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} de plus",
   "Then {dates}": "Puis {dates}",
   "Residency": "Résidence",
+  "Times vary": "Horaires variables",
   "Ended early. Past nights are kept.": "Terminée plus tôt. Les soirées passées sont gardées.",
   "This residency ends tonight: extend?": "Cette résidence se termine ce soir : la prolonger ?",
   "This residency ends in {n} days: extend?": "Cette résidence se termine dans {n} jours : la prolonger ?",
@@ -649,7 +650,7 @@ const dict: Dictionary = {
   "EARNINGS": "REVENUS",
   "My fee": "Mon cachet",
   "LOADING LINEUP…": "CHARGEMENT DU LINE-UP…",
-  "Could not load the lineup: {error}": "Impossible de charger le line-up : {error}",
+  "You're offline. The lineup loads when you're back online.": "Tu es hors ligne. Le line-up se charge dès que tu es de nouveau en ligne.",
   "Open lineup details": "Ouvrir le détail du line-up",
   "No one invited yet": "Personne n’est encore invité",
   "No musicians added yet": "Aucun musicien ajouté",
@@ -774,7 +775,7 @@ const dict: Dictionary = {
   "Band fund ({pct}%)": "Caisse du groupe ({pct}%)",
   "You": "Toi",
   "Unknown musician": "Musicien inconnu",
-  "Could not load the lineup.": "Impossible de charger le line-up.",
+  "Couldn't load the lineup. Trying again in a moment.": "Impossible de charger le line-up. Nouvel essai dans un instant.",
   "Live: {title}": "Live : {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Quitter Live",
@@ -6611,6 +6612,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Contacté pour la place d’un autre musicien sur cette date.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Il a déjà dit oui pour cette place. Annule d’abord cette demande pour lui proposer celle-ci.",
   "Ask for this spot instead": "Proposer cette place à la place",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} ne paie qu’en {only} et ce paiement est en {currency}. Vois avec {name} comment l’envoyer.",
 };
 
 export default dict;

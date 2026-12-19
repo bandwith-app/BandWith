@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} altre",
   "Then {dates}": "Poi {dates}",
   "Residency": "Serate fisse",
+  "Times vary": "Orari diversi",
   "Ended early. Past nights are kept.": "Chiuse in anticipo. Le serate passate restano.",
   "This residency ends tonight: extend?": "Le serate fisse finiscono stasera: prolungare?",
   "This residency ends in {n} days: extend?": "Le serate fisse finiscono tra {n} giorni: prolungare?",
@@ -649,7 +650,7 @@ const dict: Dictionary = {
   "EARNINGS": "GUADAGNI",
   "My fee": "Il mio compenso",
   "LOADING LINEUP…": "CARICO LA FORMAZIONE…",
-  "Could not load the lineup: {error}": "Impossibile caricare la formazione: {error}",
+  "You're offline. The lineup loads when you're back online.": "Sei offline. La formazione si carica appena torni online.",
   "Open lineup details": "Apri i dettagli della formazione",
   "No one invited yet": "Ancora nessun invitato",
   "No musicians added yet": "Ancora nessun musicista",
@@ -774,7 +775,7 @@ const dict: Dictionary = {
   "Band fund ({pct}%)": "Cassa della band ({pct}%)",
   "You": "Tu",
   "Unknown musician": "Musicista sconosciuto",
-  "Could not load the lineup.": "Impossibile caricare la formazione.",
+  "Couldn't load the lineup. Trying again in a moment.": "Impossibile caricare la formazione. Nuovo tentativo tra un momento.",
   "Live: {title}": "Live: {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Esci da Live",
@@ -6611,6 +6612,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Contattato per il posto di un altro musicista in questa data.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Ha detto sì per quel posto. Annulla prima quella richiesta per chiedergli questo.",
   "Ask for this spot instead": "Chiedi per questo posto",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} paga solo in {only} e questo pagamento è in {currency}. Mettiti d’accordo con {name} su come inviarlo.",
 };
 
 export default dict;

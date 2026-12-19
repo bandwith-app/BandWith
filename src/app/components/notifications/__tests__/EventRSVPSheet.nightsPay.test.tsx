@@ -116,6 +116,19 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     expect((screen.getByRole('radio', { name: "CAN'T MAKE IT" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('sim gate 12-18 #4: opened from Going with every night declined: Going is not left chosen', async () => {
+    setDb({ status: ['declined', 'declined', 'declined'] });
+    render(<EventRSVPSheet notification={residency} calendarEvents={[night(1), night(2), night(3)]} onAccept={vi.fn(async () => {})} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" initialStatus="confirmed" />);
+    await screen.findByTestId('rsvp-declined-note');
+    expect(screen.getByRole('radio', { name: 'GOING' }).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('sim gate 12-18 #4: opened from Going: Going is chosen', async () => {
+    render(<EventRSVPSheet notification={residency} calendarEvents={[night(1), night(2), night(3)]} onAccept={vi.fn(async () => {})} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" initialStatus="confirmed" />);
+    await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee')).toBeTruthy());
+    expect(screen.getByRole('radio', { name: 'GOING' }).getAttribute('aria-checked')).toBe('true');
+  });
+
   it('#5: some nights declined: Going is for the others, and the sheet says so', async () => {
     setDb({ status: ['pending', 'declined', 'pending'] });
     open();

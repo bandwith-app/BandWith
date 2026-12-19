@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} mais",
   "Then {dates}": "Depois {dates}",
   "Residency": "Residência",
+  "Times vary": "Horários variam",
   "Ended early. Past nights are kept.": "Encerrada antes. As noites passadas ficam guardadas.",
   "This residency ends tonight: extend?": "Esta residência termina hoje à noite: prolongar?",
   "This residency ends in {n} days: extend?": "Esta residência termina em {n} dias: prolongar?",
@@ -649,7 +650,7 @@ const dict: Dictionary = {
   "EARNINGS": "GANHOS",
   "My fee": "Meu cachê",
   "LOADING LINEUP…": "CARREGANDO FORMAÇÃO…",
-  "Could not load the lineup: {error}": "Não foi possível carregar a formação: {error}",
+  "You're offline. The lineup loads when you're back online.": "Você está offline. A formação carrega quando você estiver online de novo.",
   "Open lineup details": "Abrir detalhes da formação",
   "No one invited yet": "Ninguém convidado ainda",
   "No musicians added yet": "Nenhum músico adicionado",
@@ -774,7 +775,7 @@ const dict: Dictionary = {
   "Band fund ({pct}%)": "Caixa da banda ({pct}%)",
   "You": "Você",
   "Unknown musician": "Músico desconhecido",
-  "Could not load the lineup.": "Não foi possível carregar a formação.",
+  "Couldn't load the lineup. Trying again in a moment.": "Não foi possível carregar a formação. Tentando de novo daqui a pouco.",
   "Live: {title}": "Live: {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Sair do Live",
@@ -6611,6 +6612,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Chamado para a vaga de outro músico neste show.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Já disse sim para essa vaga. Cancele primeiro esse pedido para chamá-lo para esta.",
   "Ask for this spot instead": "Chamar para esta vaga",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} paga só em {only} e este pagamento é em {currency}. Combine com {name} como enviá-lo.",
 };
 
 export default dict;
