@@ -33,6 +33,8 @@ export interface PlayerTrack {
 
 export interface PlayerState {
   track: PlayerTrack | null;
+  /** The recording loaded (playTrack's ref: the song's audio_url), to tell a replaced recording from it. */
+  ref?: string | null;
   status: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
   position: number;
   duration: number;
@@ -41,7 +43,7 @@ export interface PlayerState {
   sourceUrl: string | null;
 }
 
-let state: PlayerState = { track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
+let state: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
 // on while it plays (owner, 12-11), and may sleep once it pauses, ends or stops.
@@ -57,6 +59,8 @@ const set = (patch: Partial<PlayerState>) => {
 };
 
 let audio: HTMLAudioElement | null = null;
+/** The recording stopped to wait for data, at this time (null: it isn't waiting). */
+let waiting: { at: number } | null = null;
 let loadToken = 0;
 
 const SHARE_DRIVE = () =>
@@ -130,11 +134,22 @@ const element = (): HTMLAudioElement => {
   audio = new Audio();
   audio.preload = 'auto';
   audio.setAttribute('playsinline', '');
-  audio.addEventListener('playing', () => set({ status: 'playing', error: null }));
+  audio.addEventListener('playing', () => {
+    waiting = null;
+    set({ status: 'playing', error: null });
+  });
   audio.addEventListener('pause', () => {
     if (state.status === 'playing') set({ status: 'paused' });
   });
-  audio.addEventListener('timeupdate', () => set({ position: audio!.currentTime }));
+  audio.addEventListener('timeupdate', () => {
+    // Moving on again after a wait (some browsers send no playing event): not waiting any more.
+    if (waiting && audio!.currentTime > waiting.at) waiting = null;
+    set({ position: audio!.currentTime });
+  });
+  // Waiting for data: Practice's follow holds still until the recording moves again.
+  audio.addEventListener('waiting', () => {
+    waiting = { at: audio!.currentTime };
+  });
   audio.addEventListener('durationchange', () => set({ duration: Number.isFinite(audio!.duration) ? audio!.duration : 0 }));
   audio.addEventListener('ended', () => set({ status: 'paused', position: 0 }));
   audio.addEventListener('error', () => {
@@ -161,8 +176,14 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   const a = element();
   const token = ++loadToken;
   a.pause();
+  // The file before goes now: if this one can't load, Play must not bring the old one back.
+  if (a.getAttribute('src')) {
+    a.removeAttribute('src');
+    a.load();
+  }
   dropCopy();
-  set({ track, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
+  waiting = null;
+  set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
@@ -210,13 +231,46 @@ async function start(a: HTMLAudioElement, url: string, token: number): Promise<v
 
 export function togglePlay(): void {
   const a = audio;
-  if (!a || !state.track) return;
+  // A recording that couldn't load has nothing to play (the error says why).
+  if (!a || !state.track || state.status === 'error') return;
   if (a.paused) void a.play().catch(() => set({ status: 'paused' }));
   else a.pause();
 }
 
+/**
+ * Where the recording is right now, read from the audio itself (the store's
+ * `position` comes with timeupdate, up to a quarter of a second old): for
+ * Practice's Follow the tempo. Null when nothing is loaded.
+ */
+export function playerClock(): { trackId: string; position: number; playing: boolean; stalled: boolean } | null {
+  if (!audio || !state.track) return null;
+  return {
+    trackId: state.track.id,
+    position: audio.currentTime,
+    playing: state.status === 'playing' && !audio.paused,
+    // Seeking, or waiting for data: playing, but not moving. Not the readyState: after a seek some
+    // browsers keep it under HAVE_FUTURE_DATA while the recording plays on (CI's Chrome on Linux).
+    stalled: audio.seeking || (!!waiting && audio.currentTime <= waiting.at),
+  };
+}
+
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);
+}
+
+/**
+ * Practice at another song's BPM starts (Codex 12-18 round 3, #5): a
+ * recording playing pauses and stays in the mini player; one still loading
+ * never starts (nothing was heard yet: the player closes).
+ */
+export function pausePlayer(): void {
+  if (!state.track) return;
+  if (state.status === 'loading') {
+    stopPlayer();
+    return;
+  }
+  audio?.pause();
+  if (state.status === 'playing') set({ status: 'paused' });
 }
 
 /** Stop and close the player. */
@@ -228,7 +282,8 @@ export function stopPlayer(): void {
     audio.removeAttribute('src');
     audio.load();
   }
-  set({ track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
+  waiting = null;
+  set({ track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
 }
 
 const subscribe = (l: () => void) => {

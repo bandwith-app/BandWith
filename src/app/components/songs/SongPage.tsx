@@ -32,6 +32,7 @@ import { closeLyrics, openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { practiceSongOf } from '@/lib/practiceFollow';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
@@ -277,7 +278,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   /* Practice: the song full screen in the reader, its recording playing when it has one. */
   const practice = () => {
-    if (current.audio_url && !isThisTrack) onPlay(current);
+    // Its recording, not another file of it still in the player (replaced since it was loaded).
+    if (current.audio_url && !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)) onPlay(current);
     openLyrics({
       songId: song.id,
       bandId: song.band_id,
@@ -288,6 +290,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       chart,
       view: shownView,
       notes: current.notes,
+      // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
+      practice: practiceSongOf(current),
     });
   };
 
@@ -458,7 +462,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 <PillButton
                   variant="outline"
                   icon={playing ? <Pause className="w-[18px] h-[18px]" /> : current.audio_url ? <Play className="w-[18px] h-[18px]" /> : <ArrowUpRight className="w-[18px] h-[18px]" />}
-                  onClick={() => (isThisTrack ? togglePlay() : onPlay(current))}
+                  onClick={() => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current))}
                 >
                   {playing ? t('Pause') : current.audio_url ? t('Play the recording') : current.spotify_id ? t('Open in Spotify') : t('Open in YouTube')}
                 </PillButton>

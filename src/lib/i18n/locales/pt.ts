@@ -6597,6 +6597,7 @@ const dict: Dictionary = {
   "Analyze audio": "Analisar áudio",
   "At least {amount}: every option includes the extras on this quote.": "Pelo menos {amount}: cada opção inclui os extras deste orçamento.",
   "Option {letter} is below the extras on this quote ({amount}). Raise its fee to save.": "A opção {letter} está abaixo dos extras deste orçamento ({amount}). Aumente o cachê para salvar.",
+  "Play at {bpm} BPM, after a count-in": "Tocar a {bpm} BPM, depois da contagem",
   "Option {letter} has no price. Enter its fee to save.": "A opção {letter} não tem preço. Informe o cachê para salvar.",
   "Option {letter} has no price. Open the quote and enter its fee to send it.": "A opção {letter} não tem preço. Abra o orçamento e informe o cachê para enviá-lo.",
   "Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.": "A opção {letter} foi calculada com um imposto ou sinal antigo. Abra o orçamento e salve-o para enviá-lo.",

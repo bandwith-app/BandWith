@@ -596,7 +596,8 @@
    hub without one ends its list above it, HubLayout's shells included
    (release gate 2: the player covered the last Contracts card and, on the
    iPad, "Create document"). */
-:root[data-bw-mini-player] :is(.bw-pane-hub, .bw-hub-shell) .bw-sticky-cta {
+/* The song page's pinned Practice too (Duo Laptop pose: the player sat on it). */
+:root[data-bw-mini-player] :is(.bw-pane-hub, .bw-hub-shell, .bw-song-page) .bw-sticky-cta {
   padding-bottom: max(calc(var(--safe-bottom, 0px) + 16px), var(--bw-nav-clear, 0px), var(--bw-mini-player-clear, 0px)) !important;
 }
 :root[data-bw-mini-player][data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-hub > .sticky.bottom-0 {
@@ -667,6 +668,10 @@
 }
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-song-page > .bw-sticky-cta {
   padding-bottom: var(--content-bottom-clearance) !important;
+}
+/* With the mini player up, Practise rests above it too (it sat on the button). */
+:root[data-bw-mini-player][data-bw-rail-host][data-bw-posture="tabletop"] .bw-song-page > .bw-sticky-cta {
+  padding-bottom: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px)) !important;
 }
 
 /* Lyrics reader (`.bw-fold-reader`): the song fills the Display like the

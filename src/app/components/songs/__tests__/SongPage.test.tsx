@@ -84,6 +84,16 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(lyricsSpy).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-1', title: 'Superstition', bandId: 'band-1' }));
   });
 
+  it('Practice gives the reader what it follows the song with: its recording, BPM, meter and length', () => {
+    render(<SongPage {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Practice/ }));
+    expect(lyricsSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        practice: expect.objectContaining({ bpm: 100, timeSignature: '4/4', durationSeconds: 228, audio: 'https://example.com/superstition.mp3' }),
+      }),
+    );
+  });
+
   it('admins find the status and Delete in Options; editing sits on the sections, not in Options', async () => {
     const p = props();
     render(<SongPage {...p} />);

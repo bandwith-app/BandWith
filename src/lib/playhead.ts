@@ -626,6 +626,15 @@ export const sectionOf = (timeline: Timeline, bar: number) => {
   return k;
 };
 
+/**
+ * The timeline with no bar to wait on (fermata, ad lib, vamp): Practice's,
+ * where nobody taps Continue, the recording (or the song's BPM) just goes on.
+ */
+export function withoutHolds(timeline: Timeline): Timeline {
+  if (!timeline.bars.some((b) => b.hold)) return timeline;
+  return { ...timeline, bars: timeline.bars.map(({ hold: _hold, ...b }) => b) };
+}
+
 /** Where the playhead is at `now` (my clock), with the sender's offset (their clock minus mine). */
 export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt' | 'hold'>, now: number, offset = 0): PlayheadPosition {
   const starts = barStarts(timeline, state.bpm);

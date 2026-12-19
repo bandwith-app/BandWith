@@ -69,3 +69,68 @@ describe('The shared click follows the tempo map (plan part T)', () => {
     expect(clickBeatAt(c68, 4_000 + 1_000 / 3, 0, f)).toMatchObject({ count: 1, onBeat: false });
   });
 });
+
+describe('A meter change at one BPM (Practice, Codex 12-18 #7)', () => {
+  // 120 BPM: bar 1 in 4/4 (2 s), then 3/4 (1.5 s a bar). Bar 3 starts at 3.5 s.
+  const waltz: SongChart = {
+    v: 1,
+    source: 'ireal',
+    title: 'Two Meters',
+    time: '4/4',
+    sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'], time: '3/4' }, { chords: ['G'] }, { chords: ['C'] }] }],
+  };
+  const tl = buildTimeline({ chart: waltz, bpm: 120 })!;
+
+  it('the beat light keeps the bars of the song: the downbeat of bar 3 is beat 1, not beat 4', () => {
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    expect(clickBeatAt(click, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(click, 3_500, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(click, 4_000, 0, f)).toMatchObject({ count: 2, downbeat: false });
+  });
+});
+
+describe('The click and the timeline’s meters (Codex 12-18 round 2, #6)', () => {
+  it('4/4 → 6/8 at one BPM: the 6/8 bar is counted in its two dotted beats, its eighths are not beats', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'], time: '6/8' }, { chords: ['G'] }] }] };
+    // The song's own 4/4 (a time signature of its own: counted in beats, not ticks).
+    const tl = buildTimeline({ chart, bpm: 120, timeSignature: '4/4' })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    // Bar 2 (6/8) starts at 2 s: a dotted beat every half second, an eighth every 1/6 s.
+    expect(clickBeatAt(click, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true, onBeat: true });
+    expect(clickBeatAt(click, 2_170, 0, f)).toMatchObject({ count: 1, onBeat: false });
+    expect(clickBeatAt(click, 2_500, 0, f)).toMatchObject({ count: 2, onBeat: true });
+    expect(clickBeatAt(click, 3_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+
+  it('a click counted in 4 on a song that plays only 3/4 bars (an arrangement leaving out the 4/4 intro): the song’s bars', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '3/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 120 })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    expect(clickBeatAt(click, 1_500, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+});
+
+describe('The click set at another speed than the song’s bars (Codex 12-18 round 3, #4)', () => {
+  it('a click from an intro at "= 90" on an arrangement without it (only 120 bars): the song’s bars, not 90', () => {
+    // The verse at the song's 120 in 4/4: a bar every 2 s. The click was set at the left-out intro's 90.
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 120 })!;
+    const f = { timeline: tl, playhead: head(), offset: 0 };
+    const slow = { ...click, bpm: 90 };
+    expect(clickBeatAt(slow, 2_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+    expect(clickBeatAt(slow, 2_500, 0, f)).toMatchObject({ count: 2, downbeat: false });
+    // At the song's own speed, its own beats as ever.
+    expect(clickBeatAt(click, 2_500, 0, f)).toMatchObject({ count: 2, downbeat: false });
+  });
+});
+
+describe('A song slower than the click goes (Codex 12-18 round 4, #6)', () => {
+  it('24 BPM: the click is held at 30, so the light counts the song’s bars, downbeat on bar 2', () => {
+    const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
+    const tl = buildTimeline({ chart, bpm: 24 })!;
+    const f = { timeline: tl, playhead: head({ bpm: 24 }), offset: 0 };
+    const held = { ...click, bpm: 30 };
+    // A beat is 2.5 s: bar 2 starts at 10 s.
+    expect(clickBeatAt(held, 10_000, 0, f)).toMatchObject({ count: 1, downbeat: true });
+  });
+});

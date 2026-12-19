@@ -262,11 +262,17 @@ export interface ClickFollow {
   offset: number;
 }
 
+/** A meter's beat groups as the click counts them (clickForSong): none when every tick is a beat. */
+const meterGroups = (m: Meter): number[] | null => (m.perTick || !m.beats.some((b) => b > 1) ? null : m.beats);
+/** The click set for this meter (clickForSong): its ticks and groups. */
+const clickMeterIs = (m: Meter, state: Pick<ClickState, 'beats' | 'groups'>) =>
+  m.num === state.beats && (meterGroups(m)?.join() ?? '') === (state.groups?.length ? state.groups.join() : '');
+
 const RESTING: BeatPosition = { beat: -1, phase: 0, downbeat: false, count: 0, onBeat: false, done: false };
 
 /**
  * Where the click is, for a song whose track changes tempo (a tempo map, or
- * a section's "= 92"): once the playhead runs on the song, the click ticks
+ * a section's "= 92") or meter (4/4 → 3/4): once the playhead runs on the song, the click ticks
  * on the playhead's own bars (playheadAt, the same timeline as the lit bar
  * and the track), so it slows down and speeds up with them instead of
  * drifting at one BPM. It loops with a held section and rests while the
@@ -285,7 +291,17 @@ export function clickBeatAt(
   const tl = follow?.timeline;
   const own = () => beatAt(state, now, offset);
   if (!follow || !tl || !ph?.on || state.bars != null || !tl.bars.length) return own();
-  if (!tl.bars.some((b) => b.tempo != null)) return own();
+  // One tempo, and every bar in the click's own meter: its own beats are the song's. A meter
+  // change (4/4 → 3/4, → 6/8), or bars in another meter than the click was set for (an
+  // arrangement leaving out the intro), move the downbeats: the playhead's bars count there.
+  // So does a click set at another speed (a left-out intro's "= 90"): the song's bars, at the song's tempo.
+  if (
+    !tl.bars.some((b) => b.tempo != null) &&
+    tl.bars.every((b) => clickMeterIs(b.meter, state)) &&
+    // The song's own tick speed, not held to the click's 30–300 (a 24 BPM ballad: the click goes at 30).
+    (ph.bpm == null || Math.abs((tl.bars[0].meter.perTick ? ph.bpm : tickBpm(tl.bars[0].meter, ph.bpm)) - state.bpm) < 0.01)
+  )
+    return own();
   if (state.songId != null && ph.songId != null && state.songId !== ph.songId) return own();
   if (now + follow.offset < ph.startAt) return own();
   const pos = playheadAt(tl, ph, now, follow.offset);
@@ -295,7 +311,8 @@ export function clickBeatAt(
   const tick = Math.min(m.num - 1, Math.floor(ticks + 1e-9));
   let count = tick + 1;
   let onBeat = true;
-  if (state.groups?.length) {
+  // The bar's own grouping (6/8: two dotted beats), whatever the click was set for.
+  if (meterGroups(m)) {
     count = m.starts.filter((s) => s <= tick).length;
     onBeat = m.starts.includes(tick);
   }

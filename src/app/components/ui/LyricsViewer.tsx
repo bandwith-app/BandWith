@@ -25,6 +25,8 @@ import { useMyVoicePart, useVoiceHighlight, voiceClass, VoiceLegend } from './Vo
 import { useFlag } from '@/lib/appFlags';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
+import { FollowArea } from '@/app/components/dashboard/StageFollow';
+import { PRACTICE_ACCENT, PracticeFollowSwitch, PracticeTempoButton, usePracticeFollow } from './PracticeFollow';
 
 const SIZES = [18, 21, 24, 28, 33, 40];
 const SIZE_KEY = 'bw-lyrics-size';
@@ -335,17 +337,29 @@ export const LyricsViewer: React.FC = () => {
   // Not in Laptop pose: there the controls are on the Deck, the words fill the Display.
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const tabletop = usePosture().posture === 'tabletop';
+  // Practice: the line and the chord follow the recording, or the song's BPM (PracticeFollow.tsx).
+  const practice = usePracticeFollow(doc, song.lyrics, { big: tabletop });
+  // The follow scrolls the song, and a scroll down folds the controls: opened by hand while it
+  // follows, they stay open until the reader scrolls the song by hand (a short landscape
+  // screen folded them again on the next line, before the views or the switch could be reached).
+  const [heldOpen, setHeldOpen] = React.useState(false);
+  React.useEffect(() => setHeldOpen(false), [doc?.songId]);
+  const following = practice.follow.active;
   const moreRef = React.useRef<HTMLDivElement | null>(null);
   const [collapsed, setCollapsed] = useCollapsingHeader(
     bodyRef,
-    !!doc && !tabletop,
+    !!doc && !tabletop && !(heldOpen && following),
     `${doc?.songId ?? doc?.title}:${view}`,
     // The views row and My notes, plus what the bar itself loses folded
     // (padding, the artist line): with the rows alone a song ~100 px longer
     // than the screen folded, then had nothing left to scroll (12-03).
     () => (moreRef.current?.offsetHeight ?? 0) + HEADER_FOLDS,
   );
-  const hasMore = availableViews(song).length > 1 || hasChords || !!mine;
+  const showControls = () => {
+    setCollapsed(false);
+    if (following) setHeldOpen(true);
+  };
+  const hasMore = availableViews(song).length > 1 || hasChords || !!mine || practice.showSwitch;
 
   return (
     <AnimatePresence>
@@ -376,7 +390,7 @@ export const LyricsViewer: React.FC = () => {
                 <button
                   type="button"
                   className="flex-1 min-w-0 flex flex-col text-left cursor-default disabled:cursor-default"
-                  onClick={() => collapsed && setCollapsed(false)}
+                  onClick={() => collapsed && showControls()}
                   disabled={!collapsed}
                   aria-label={collapsed ? tr('Show controls · {title}', { title: doc.title }) : undefined}
                   tabIndex={collapsed ? 0 : -1}
@@ -389,17 +403,19 @@ export const LyricsViewer: React.FC = () => {
                     label={player.status === 'playing' ? tr('Pause') : tr('Play')}
                     variant="filled"
                     size="sm"
+                    disabled={player.status === 'error'}
                     icon={player.status === 'playing' ? <Pause /> : <Play />}
                     onClick={togglePlay}
                   />
                 )}
+                <PracticeTempoButton practice={practice} />
                 {canEditChords && !collapsed && (
                   <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!)} />
                 )}
                 <IconButton label={tr('Smaller text')} size="sm" icon={<Minus />} onClick={() => step(-1)} disabled={min} />
                 <IconButton label={tr('Bigger text')} size="sm" icon={<Plus />} onClick={() => step(1)} disabled={max} />
                 {collapsed && hasMore && (
-                  <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={() => setCollapsed(false)} />
+                  <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={showControls} />
                 )}
                 <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyrics} />
               </div>
@@ -413,9 +429,10 @@ export const LyricsViewer: React.FC = () => {
                 {...((collapsed ? { inert: '' } : {}) as React.HTMLAttributes<HTMLDivElement>)}
               >
                 <div className="min-h-0 overflow-hidden flex flex-col">
-                  {(availableViews(song).length > 1 || hasChords) && (
+                  {(availableViews(song).length > 1 || hasChords || practice.showSwitch) && (
                     <div className="shrink-0 px-4 pb-2 flex flex-wrap items-center justify-between gap-2">
                       <SongViewTabs song={song} view={view} onChange={pick} />
+                      <PracticeFollowSwitch practice={practice} canEditSong={!!band?.isAdmin} />
                       {hasChords && showChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
                     </div>
                   )}
@@ -423,7 +440,12 @@ export const LyricsViewer: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div ref={bodyRef} className="bw-reader-body flex-1 min-h-0 overflow-y-auto px-4 pb-16">
+            <div
+              ref={bodyRef}
+              className="bw-reader-body flex-1 min-h-0 overflow-y-auto px-4 pb-16"
+              onTouchMove={heldOpen ? () => setHeldOpen(false) : undefined}
+              onWheel={heldOpen ? () => setHeldOpen(false) : undefined}
+            >
               {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
               {doc.songId && bandId && (
                 <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />
@@ -437,11 +459,15 @@ export const LyricsViewer: React.FC = () => {
               )}
               <TransposeProvider semitones={semitones} songKey={songKey}>
                 <VoiceAssignmentScope songId={doc.songId} songTitle={doc.title} lyrics={song.lyrics}>
-                  <SongBody song={song} view={view} size={size} />
+                  {/* Practice: the line, the bar and the chord being played light up and stay in view (Stage's FollowArea). */}
+                  <FollowArea follow={practice.follow} accent={PRACTICE_ACCENT}>
+                    <SongBody song={song} view={view} size={size} />
+                  </FollowArea>
                 </VoiceAssignmentScope>
               </TransposeProvider>
             </div>
           </PersonalLayerScope>
+          {practice.layers}
         </motion.div>
       )}
     </AnimatePresence>
