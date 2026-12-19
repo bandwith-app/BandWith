@@ -2667,7 +2667,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       <span className="bw-label-sm text-muted-foreground">{t('LOADING LINEUP…')}</span>
                     ) : membersError ? (
                       <span role="alert" className="bw-body-sm text-destructive">
-                        {t('Could not load the lineup: {error}', { error: membersError })}
+                        {/* Already plain words (never the raw error); it loads again by itself. */}
+                        {membersError}
                       </span>
                     ) : resolvedMembers.length > 0 ? (
                       <button
@@ -3398,7 +3399,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 ) : (
                   <div className="py-8 text-center bw-body-sm text-muted-foreground">
                     {membersError
-                      ? t('Could not load the lineup: {error}', { error: membersError })
+                      ? membersError
                       : t('No members assigned to this event yet.')}
                   </div>
                 )}
