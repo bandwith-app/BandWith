@@ -197,11 +197,18 @@ describe('Find a sub: the currency is the request\'s, never guessed (re-audit r3
     requestCurrency.mockReset().mockResolvedValue('EUR');
   });
 
-  it("the usual fee and the fee field show the gig's currency (EUR in a band priced in dollars)", async () => {
+  it("the fee field shows the gig's currency (EUR in a band priced in dollars)", async () => {
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
-    expect(await screen.findByText(/usual fee €120/)).toBeTruthy();
-    expect(screen.queryByText(/usual fee \$120/)).toBeNull();
     expect(await screen.findByTestId('deputy-fee-currency')).toHaveProperty('textContent', '€ EUR');
+  });
+
+  // Simulator gate 12-18 #3: a sub's usual fee is saved with no currency, so it is
+  // shown as the number it is, never with the gig's (or the band's) symbol guessed.
+  it('the usual fee is shown without a guessed currency symbol', async () => {
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    await screen.findByTestId('deputy-fee-currency');
+    expect(screen.getByText(/usual fee 120(?![\d.,])/)).toBeTruthy();
+    expect(screen.queryByText(/usual fee [€$£]/)).toBeNull();
   });
 
   it("the message uses the created request's stored currency", async () => {
