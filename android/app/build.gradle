@@ -55,6 +55,11 @@ android {
             initWith release
             matchingFallbacks = ['release']
             buildConfigField "boolean", "SELF_UPDATE", "false"
+            // R8: smaller, optimized code (Google Play asks for it above 10 MB of DEX). What must keep
+            // its name is in proguard-rules.pro. Resources are not shrunk: icons and sounds are also
+            // looked up by name (notifications), which the shrinker can't see.
+            minifyEnabled true
+            setProguardFiles([getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'])
         }
     }
 }
