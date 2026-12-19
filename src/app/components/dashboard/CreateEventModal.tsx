@@ -767,6 +767,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     new Set(ds?.memberFees && typeof ds.memberFees === 'object' ? Object.keys(ds.memberFees) : []),
   );
   const feePricedRef = useRef<Set<string>>(new Set());
+  // Codex final F1: the amount typed for each, kept while a preset takes them off the lineup.
+  const handFeesRef = useRef<Record<string, string>>(
+    ds?.memberFees && typeof ds.memberFees === 'object' ? { ...(ds.memberFees as Record<string, string>) } : {},
+  );
   const pricingLoadedRef = useRef(false);
   // Final total audit #2: an edit that leaves the money alone keeps the fee it was saved with.
   const moneyTouchedRef = useRef(false);
@@ -1041,6 +1045,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     moneyTouchedRef.current = true;
     feeByHandRef.current.delete(memberId);
     feePricedRef.current.delete(memberId);
+    delete handFeesRef.current[memberId];
     if (selectedMembers.includes(memberId)) {
       // Anyone can come off, you too: an admin who doesn't play this gig
       // still manages it (lib/eventLineup.ts).
@@ -1059,6 +1064,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const updateFee = useCallback((memberId: string, amount: string) => {
     feeByHandRef.current.add(memberId);
+    handFeesRef.current[memberId] = amount;
     moneyTouchedRef.current = true;
     setMemberFees(prev => ({ ...prev, [memberId]: amount }));
   }, []);
@@ -1072,7 +1078,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const newFees: Record<string, string> = {};
     newSelected.forEach((id, idx) => {
       if (feeByHandRef.current.has(id) || (memberFees[id] && memberFees[id] !== '0')) {
-        newFees[id] = memberFees[id] ?? '0';
+        newFees[id] = memberFees[id] ?? handFeesRef.current[id] ?? '0';
       } else {
         newFees[id] = getAutoFeeForMember(id, newSelected.slice(0, idx), pricingSettings);
         if (pricingLoadedRef.current) feePricedRef.current.add(id);
