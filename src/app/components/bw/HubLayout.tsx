@@ -305,7 +305,14 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
                 type="button"
                 aria-label={t('Close')}
                 tabIndex={-1}
-                onClick={onCloseDetail}
+                onClick={(e) => {
+                  // Owner 12-18: a tap on the dimmed tab bar or on another
+                  // row of the list goes where it was aimed at once, instead
+                  // of only closing the detail and needing a second tap.
+                  const under = elementUnderScrim(e.currentTarget, e.clientX, e.clientY);
+                  onCloseDetail?.();
+                  under?.click();
+                }}
                 className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"
               />,
               document.body,
@@ -315,3 +322,23 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     </motion.div>
   );
 };
+
+/**
+ * The tab or list row under the slide-over's scrim at (x, y), if any: the
+ * controls a tap there was meant for (the tab bar, the hub's own list).
+ */
+export function elementUnderScrim(scrim: HTMLElement, x: number, y: number): HTMLElement | null {
+  const prev = scrim.style.pointerEvents;
+  scrim.style.pointerEvents = 'none';
+  let hit: Element | null = null;
+  try {
+    hit = document.elementFromPoint(x, y);
+  } finally {
+    scrim.style.pointerEvents = prev;
+  }
+  const target = hit?.closest<HTMLElement>('button, a[href], [role="button"], [role="tab"]') ?? null;
+  if (!target || target === scrim) return null;
+  // The row whose detail is open: the tap closes it, as before.
+  if (target.getAttribute('aria-current') === 'true' || target.getAttribute('aria-selected') === 'true') return null;
+  return target.closest('.bw-nav-bar, .bw-hub-list') ? target : null;
+}
