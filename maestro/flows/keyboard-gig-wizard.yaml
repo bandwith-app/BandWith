@@ -32,7 +32,16 @@ tags: [ios, android, keyboard]
           env:
             LABEL: "(?i)\\w+, november 27, 2026"
       - tapOn: "(?i)next"
+      - scrollUntilVisible:
+          element: "(?i)name, client (&|&amp;) type.*"
+          direction: DOWN
       - tapOn: "(?i)name, client (&|&amp;) type.*"
+      # Unfolded, the field sits below the fold: a person scrolls to it.
+      - scrollUntilVisible:
+          element: "e.g. Sarah Miller or Brooklyn Bowl"
+          direction: DOWN
+          visibilityPercentage: 100
+          centerElement: true
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:

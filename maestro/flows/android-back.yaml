@@ -56,11 +56,14 @@ tags: [android]
 # Layer stack: the inbox (on Home) and the Create menu close with Back.
 # (A fresh start: "Home" as a selector also matches Android's own Home button.)
 - runFlow: ../subflows/start.yaml
+# The bell: tapped again if the first tap only met the urgent pop-up closing
+# (gate 12-19: the first tap, 2 s after launch, left Home on screen), as
+# mark-all-read does.
 - runFlow:
-    file: ../subflows/tap-label.yaml
+    file: ../subflows/tap-until.yaml
     env:
-      LABEL: "Notifications.*"
-- assertVisible: "Mark all read|MARK ALL READ"
+      TARGET: "Notifications, [1-9]\\d* unread"
+      EXPECT: "Mark all read|MARK ALL READ"
 - pressKey: back
 - assertNotVisible: "Mark all read|MARK ALL READ"
 - assertVisible: "(?i)next up"
