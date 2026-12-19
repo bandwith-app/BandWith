@@ -171,6 +171,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // audit #5: one date shown, "No schedule conflicts" with a booking on night two).
   const nightIds = useMemo(() => residencyInviteAnswer(data, 'confirmed')?.eventIds ?? [], [data]);
   const manyNights = nightIds.length > 1;
+  // Every residency invite, one night included, is read and checked (pay, answers, send); manyNights
+  // is only how the dates are shown (Codex 12-18 F2: a one-night extension skipped both checks).
+  const series = nightIds.length > 0;
   const [readNightsRows, setReadNightsRows] = useState<Night[] | null>(null);
   const [serverNights, setServerNights] = useState<Night[] | null>(null);
   /**
@@ -187,7 +190,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // Read once for every residency invite: a night not on this phone, and the pay and answers the
   // invite's copy can't tell (final total audit 12-18 #5, #7).
   useEffect(() => {
-    if (!manyNights) return;
+    if (!series) return;
     let alive = true;
     void readNights().then((rows) => {
       if (alive && rows) setReadNightsRows(rows);
@@ -195,9 +198,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     return () => {
       alive = false;
     };
-  }, [manyNights, nightIds.join(','), currentUserId]);
+  }, [series, nightIds.join(','), currentUserId]);
   const nights = useMemo<Night[]>(() => {
-    if (!manyNights) return [];
+    if (!series) return [];
     if (serverNights) return sortNights(serverNights);
     return sortNights(
       nightIds.map((id, i): Night => {
@@ -210,7 +213,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         return read ?? { id };
       }),
     );
-  }, [manyNights, serverNights, nightIds, nightsOnPhone, readNightsRows, eventId, eventDate, eventTime]);
+  }, [series, serverNights, nightIds, nightsOnPhone, readNightsRows, eventId, eventDate, eventTime]);
   const venue = (data.venue as string) || matchedEvent?.location || fetched?.venue;
   const venueAddress = (data.venue_address as string) || matchedEvent?.venueAddress || fetched?.address;
 
@@ -264,13 +267,13 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // differ (#6), the pay as it is now, night by night when it differs (#7), and the nights the
   // member already said they can't make (#5).
   const timesDiffer = manyNights && nightTimesDiffer(nights);
-  const pay = manyNights ? invitePay(nights) : null;
+  const pay = series ? invitePay(nights) : null;
   const shownPay = nights.map((n) => ({
     id: n.id,
     fee: n.fee !== undefined ? n.fee : memberFee,
     currency: n.currency !== undefined ? n.currency : feeCode,
   }));
-  const answersKnown = manyNights && nights.length > 0 && nights.every((n) => n.status !== undefined);
+  const answersKnown = series && nights.length > 0 && nights.every((n) => n.status !== undefined);
   const declinedCount = answersKnown ? declinedNights(nights) : 0;
   const allDeclined = answersKnown && declinedCount === nights.length;
   // Opened from Going (sim gate 12-18 #4) while every night is declined: Going isn't on offer,
@@ -386,7 +389,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         }
         at = fresh;
         // Every night, as shown: one moved, deleted or first known now is shown, then answered.
-        if (manyNights) {
+        if (series) {
           const freshNights = await readNights();
           if (!freshNights) {
             setError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));

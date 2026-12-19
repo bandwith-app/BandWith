@@ -5993,8 +5993,14 @@ export default function AuthenticatedApp() {
               // An availability check (still a quote) isn't on the member's
               // calendar yet: say where it will be instead of opening it.
               const quoteCheck = !!rsvpNotification.data?.tentative && !isAdminOfBand(rsvpNotification.band_id || undefined);
+              // A residency's answer covers its nights: its page shows each with its own answer. Its
+              // first night may be one declined before (263 keeps a no), which opened as "You can't
+              // make it" right after Going (Codex 12-18 F7).
+              const openSeries = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
+              const seriesBand = rsvpNotification.band_id || undefined;
               setRsvpNotification(null);
               if (quoteCheck) setSaveToast({ message: t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig."), type: 'success' });
+              else if (openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
             onDecline={async (note, shown) => {

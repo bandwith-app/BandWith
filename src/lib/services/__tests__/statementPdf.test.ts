@@ -125,3 +125,20 @@ describe('statement PDF in two currencies', () => {
     expect(out).not.toContain('$500');
   });
 });
+
+// Codex final F5: a total in two currencies is never cut short ("$200 · €3…").
+describe('statement PDF: totals in two currencies are printed whole', () => {
+  it('each currency on its own line, no ellipsis', () => {
+    const mixed: StatementRow[] = [
+      { ...rows[0], eventId: 'u', fee: 200, currency: 'USD' },
+      { ...rows[0], eventId: 'e', fee: 300, currency: 'EUR' },
+      // Another payout sent and not confirmed: five summary cells.
+      { ...rows[0], eventId: 's', fee: 150, currency: 'USD', receivedAt: null },
+      { ...rows[1], eventId: 'b', fee: 1200, currency: 'EUR', date: '2026-12-20' },
+      { ...rows[1], eventId: 'c', fee: 1100, currency: 'USD', date: '2026-12-21' },
+    ];
+    const out = text(buildStatementPdfBytes({ ...input, rows: mixed }));
+    expect(out).not.toContain('\x85');
+    for (const amount of ['($200) Tj', '(\x80300) Tj', '(\x801,200) Tj', '($1,100) Tj']) expect(out).toContain(amount);
+  });
+});

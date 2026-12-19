@@ -128,6 +128,21 @@ describe('a new gig’s fees (final total audit #3)', () => {
   });
 });
 
+// Codex final F1: Solo then Duo again brings the musician back with the fee typed for them, not $0.
+describe('a fee typed by hand survives a lineup preset (Codex final F1)', () => {
+  it('Solo, then Duo: Marta comes back with her $325', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    await pricingLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '325' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Solo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duo' }));
+    const sent = await sentWith(onCreate, 'Create gig');
+    expect(Object.fromEntries(sent.members.map((m) => [m.memberId, m.fee]))).toEqual({ 'bm-me': '400', 'bm-2': '325' });
+  });
+});
+
 describe('editing a gig’s money (final total audit #2)', () => {
   // A residency night: the venue pays $350, the two musicians $200 each.
   const night = {
