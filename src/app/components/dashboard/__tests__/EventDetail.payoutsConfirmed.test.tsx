@@ -132,7 +132,8 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
   it('client paid in full → "Pay" opens the sheet with the musician’s own method', async () => {
     mocks.members = lineup();
     mocks.prefs.mockResolvedValue({ data: { 'u-2': { method: 'venmo', handle: 'sam-ortiz' } }, error: null });
-    render(<EventDetail event={gig({ paymentStatus: 'paid' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    // A New York gig in dollars: Venmo pays only in USD (simulator gate 12-18 #1).
+    render(<EventDetail event={gig({ paymentStatus: 'paid', currency: 'USD' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
