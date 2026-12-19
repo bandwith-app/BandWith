@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} altre",
   "Then {dates}": "Poi {dates}",
   "Residency": "Serate fisse",
+  "Times vary": "Orari diversi",
   "Ended early. Past nights are kept.": "Chiuse in anticipo. Le serate passate restano.",
   "This residency ends tonight: extend?": "Le serate fisse finiscono stasera: prolungare?",
   "This residency ends in {n} days: extend?": "Le serate fisse finiscono tra {n} giorni: prolungare?",

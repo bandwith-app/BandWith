@@ -21,6 +21,7 @@ const dict: Dictionary = {
   "+{n} more": "+{n} mais",
   "Then {dates}": "Depois {dates}",
   "Residency": "Residência",
+  "Times vary": "Horários variam",
   "Ended early. Past nights are kept.": "Encerrada antes. As noites passadas ficam guardadas.",
   "This residency ends tonight: extend?": "Esta residência termina hoje à noite: prolongar?",
   "This residency ends in {n} days: extend?": "Esta residência termina em {n} dias: prolongar?",

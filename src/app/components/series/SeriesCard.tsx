@@ -30,6 +30,11 @@ export interface SeriesCardProps {
   cadenceLabel: string;
   /** "8 PM–10 PM". */
   timeLabel?: string;
+  /**
+   * The next date's own time, shown under it: a residency's nights can each start at their own
+   * time, so one time for all of them would be wrong (sim gate 12-18 #3).
+   */
+  nextTimeLabel?: string;
   place?: string;
   /** The next dates (YYYY-MM-DD), soonest first: the first is shown big. */
   nextDates: string[];
@@ -47,6 +52,7 @@ export const SeriesCard: React.FC<SeriesCardProps> = ({
   title,
   cadenceLabel,
   timeLabel,
+  nextTimeLabel,
   place,
   nextDates,
   extraChip,
@@ -99,6 +105,7 @@ export const SeriesCard: React.FC<SeriesCardProps> = ({
           <div className="flex flex-col gap-1 min-w-0">
             <span className="bw-label-xs opacity-85">{t('NEXT')}</span>
             <span className="bw-h2 whitespace-nowrap">{seriesDayLabel(next)}</span>
+            {nextTimeLabel && <span className="bw-label-md whitespace-nowrap" data-testid="series-next-time">{nextTimeLabel}</span>}
           </div>
           {later.length > 0 && (
             <span className={cn('bw-label-xs h-5 px-2 rounded-[4px] inline-flex items-center whitespace-nowrap')} style={{ backgroundColor: chipBg }}>
