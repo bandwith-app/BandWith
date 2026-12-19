@@ -81,7 +81,8 @@ interface NotificationDetailModalProps {
   onDelete?: (id?: string) => void;
   onAction?: (action: string, notificationId?: string) => void;
   /** preset: the answer already chosen in the sheet ("Can't make it" here). */
-  onOpenRSVP?: (notification: NotificationData, preset?: 'declined') => void;
+  /** The answer to open the sheet with: the one tapped, or the current one (sim gate 12-18 #4). */
+  onOpenRSVP?: (notification: NotificationData, preset?: 'confirmed' | 'declined') => void;
   onOpenPoll?: (notification: NotificationData) => void;
   /**
    * Opens the screen the notification is about (event, chat, quotes…). When
@@ -837,7 +838,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {myInviteAnswer === 'in' && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                     <span className="truncate">{myInviteAnswer === 'in' ? t('Going') : myInviteAnswer === 'maybe' ? t('Maybe') : t("Can't make it")}</span>
                   </span>
-                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif)}>
+                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
                     {t('Change your answer')}
                   </PillButton>
                 </div>
@@ -857,7 +858,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     onClick={() => {
                       // Primary CTA hands off to the RSVP sheet (accept/decline + conflicts);
                       // falls back to the direct action when no sheet is wired.
-                      if (onOpenRSVP && detailNotif) onOpenRSVP(detailNotif);
+                      if (onOpenRSVP && detailNotif) onOpenRSVP(detailNotif, 'confirmed');
                       else handleAction('accept_event');
                     }}
                   >

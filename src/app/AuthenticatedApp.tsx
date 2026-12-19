@@ -763,7 +763,8 @@ export default function AuthenticatedApp() {
   const analyticsAsk = useAnalyticsAsk();
   const [rsvpNotification, setRsvpNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // UX audit B-13: "Can't make it" in the inbox opens the sheet with it chosen (a note, then Send).
-  const [rsvpPreset, setRsvpPreset] = useState<'declined' | undefined>(undefined);
+  // Sim gate 12-18 #4: Going too, and "Change your answer" opens on the current answer.
+  const [rsvpPreset, setRsvpPreset] = useState<'confirmed' | 'declined' | undefined>(undefined);
   // Codex audit 12-17 #12: the inbox's "Can't make it" choice is for that one invite.
   useEffect(() => {
     if (!rsvpNotification) setRsvpPreset(undefined);

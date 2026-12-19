@@ -822,7 +822,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
           typeLabel={t('Residency')}
           title={event.title}
           cadenceLabel={residencyDaysText(residencyWeekdays.get(seriesId) ?? [])}
-          timeLabel={timeLabel}
+          // The next night's own time, under its date (sim gate 12-18 #3).
+          nextTimeLabel={timeLabel}
           place={place}
           nextDates={event.seriesNext}
           selected={!!selectedEventId && event.eventId === selectedEventId}

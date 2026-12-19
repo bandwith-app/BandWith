@@ -5,7 +5,7 @@
  * card with the small repeat mark.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 
 const problems = vi.fn();
@@ -104,6 +104,23 @@ describe('EventsView · residencies', () => {
     expect(card.textContent).toContain('Blue Note night 2');
     expect(screen.queryByText('Blue Note night 1')).toBeNull();
     await waitFor(() => expect(problems).toHaveBeenCalledWith(nights.slice(1).map((n) => n.eventId).sort()));
+  });
+
+  // Sim gate 12-18 #3: the card showed one time for every night; the time it shows is the next
+  // night's own, by its date.
+  it('the time on the card is the next night\'s own, beside its date', async () => {
+    problems.mockResolvedValue(new Set());
+    const list = [{ ...nights[0], time: '20:00', endTime: '22:30' } as EventData, ...nights.slice(1), other];
+    const props = {
+      eventFilter: 'ALL' as const, setEventFilter: () => {}, eventSearch: '', setEventSearch: () => {}, groupedEvents: [] as [string, EventData[]][],
+      allEvents: list, rawEvents: list, onEventClick: () => {}, isAdmin: true, onOpenResidency: vi.fn(),
+    };
+    render(<EventsView {...props} eventView="list" />);
+    const card = screen.getByTestId('series-card');
+    const next = within(card).getByTestId('series-next-time');
+    expect(next.textContent).toMatch(/^8 PM\s?[–-]\s?10:30 PM$/);
+    expect(card.textContent?.match(/PM/g)).toHaveLength(2);
+    await waitFor(() => expect(problems).toHaveBeenCalled());
   });
 
   it('a night someone can’t make, with no deputy yet, shows on its own', async () => {

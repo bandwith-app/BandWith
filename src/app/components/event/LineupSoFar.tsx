@@ -63,8 +63,8 @@ export const LineupSoFar: React.FC<{
   const t = useT();
   const [open, setOpen] = useState(false);
   if (lineup.others.length === 0) return null;
-  const { counts } = lineup;
-  // The strip sums up the others (the rows below); the heading counts everyone.
+  // The heading, the avatars, the strip and the rows all count the same people: everyone but
+  // the viewer (sim gate 12-18: "3 of 3 in" over two avatars and "2 in").
   const others: Record<string, number> = { in: 0, maybe: 0, pending: 0, out: 0 };
   for (const p of lineup.others) others[p.status] += 1;
   const summary = [
@@ -75,7 +75,7 @@ export const LineupSoFar: React.FC<{
   ]
     .filter(Boolean)
     .join(' · ');
-  const heading = t('Lineup so far · {count} of {total} in', { count: counts.in, total: lineup.total });
+  const heading = t('Lineup so far · {count} of {total} in', { count: others.in, total: lineup.others.length });
   const muted = tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground';
 
   const avatars = (
