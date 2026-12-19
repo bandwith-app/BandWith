@@ -14,6 +14,18 @@ const member = (over: Partial<ResolvedMember>): ResolvedMember => ({ userId: 'u1
 
 beforeEach(() => localStorage.clear());
 
+// Simulator gate 12-18 #1: a £325 payout and a musician on Venmo (USD only).
+describe('the payout sheet: a method that cannot pay this currency', () => {
+  it('no "Open and pay" with a dollar amount: the handle is copied and the sheet says why', () => {
+    const pay = { name: 'Marta C.', pref: { method: 'venmo' as const, handle: '@Marta-C' }, amount: 325, currency: 'GBP', note: 'Camden Assembly · Dec 6' };
+    render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="£325" today="2026-12-01" onConfirm={() => {}} pay={pay} />);
+    const block = within(screen.getByTestId('pay-block'));
+    expect(block.queryByRole('button', { name: 'Open and pay' })).toBeNull();
+    expect(block.getByRole('button', { name: 'Copy and pay' })).toBeTruthy();
+    expect(block.getByText('Venmo pays only in USD and this payout is in GBP. Agree with Marta C. how to send it.')).toBeTruthy();
+  });
+});
+
 describe('the payout sheet', () => {
   it('offers the six methods, today as the date, and hands back what was entered', () => {
     const onConfirm = vi.fn();

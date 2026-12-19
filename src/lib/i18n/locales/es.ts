@@ -6610,6 +6610,7 @@ const dict: Dictionary = {
   "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",
   "Ask for this spot instead": "Pedir para este puesto",
+  "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} solo paga en {only} y este pago es en {currency}. Acuerda con {name} cómo enviarlo.",
 };
 
 export default dict;

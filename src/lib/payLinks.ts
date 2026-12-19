@@ -78,7 +78,15 @@ export interface PayAction {
   recipient?: string;
   /** open: the link carries no amount; copy it for the admin. */
   copyAmount?: true;
+  /**
+   * copy: the service pays only in this currency and the payout is in another
+   * (Venmo and Cash App: USD; UPI: INR). No link with an amount is offered.
+   */
+  onlyIn?: 'USD' | 'INR';
 }
+
+/** The one currency a service's links pay in (simulator gate 12-18 #1). */
+const ONLY_IN: Partial<Record<PayoutMethod, 'USD' | 'INR'>> = { venmo: 'USD', cashapp: 'USD', upi: 'INR' };
 
 /** What "Pay" does for this member. No usable handle: marked by hand. */
 export function payAction(req: PayRequest): PayAction {
@@ -89,6 +97,9 @@ export function payAction(req: PayRequest): PayAction {
   const amount = payAmount(req.amount);
   const user = encodeURIComponent(recipient);
   const cur = /^[A-Za-z]{3}$/.test(req.currency || '') ? (req.currency as string).toUpperCase() : '';
+  // A £325 payout must never open as a $325 Venmo request: the handle is copied instead.
+  const onlyIn = ONLY_IN[req.method];
+  if (onlyIn && cur && cur !== onlyIn) return { way: 'copy', recipient, onlyIn };
   switch (req.method) {
     case 'paypal':
       if (recipient.includes('@')) return { way: 'copy', recipient };
