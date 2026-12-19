@@ -56,13 +56,15 @@ export interface ResidencyScreenProps {
   onClose: () => void;
   onOpenNight?: (eventId: string) => void;
   onNotify?: (message: string) => void;
+  /** A night changed here (cancelled): the app reloads the events its calendar and search read. */
+  onChanged?: () => void;
   /** Overrides today (tests). */
   today?: string;
 }
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, today: todayProp }) => {
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp }) => {
   const t = useT();
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
@@ -341,6 +343,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
                 setBusy(false);
                 if (error) return onNotify?.(t('Something went wrong. Please try again.'));
                 setSheet(null);
+                // Calendar search listed the night until a reload (final simulator pass 12-18).
+                onChanged?.();
                 await reload();
               }}
             >
