@@ -2126,6 +2126,12 @@ export default function AuthenticatedApp() {
   // can show "No notifications yet" instead of not opening at all.
   const [inboxOpen, setInboxOpen] = useState(false);
   const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
+  // The inbox as of the latest tap, not the latest render: a bell tapped while
+  // Home is loading lands between a render and its effects, and Home's
+  // next-gig effect (still seeing the inbox closed) opened the gig behind it
+  // (CI 12-19, duo-book, layers-back "inbox opened as Home loads").
+  const inboxOpenNowRef = useRef(isNotificationsOpen);
+  inboxOpenNowRef.current = isNotificationsOpen;
   // The open inbox shows a snapshot: what the admin rule hides (an admin role
   // handed over while it is open, Codex rev 2 #5) and, kill switch live_pack
   // off, its prompts leave it too. The same strict role (r3 #4).
@@ -2173,6 +2179,8 @@ export default function AuthenticatedApp() {
     setSelectedNotifications(nonChatNotifs);
     setInboxOpen(true);
     setSelectedNotification(null);
+    // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
+    inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once
     // its detail is opened or acted on; unanswered invites and polls stay
     // unread (and pinned under "Needs your answer") until answered.
@@ -3899,6 +3907,8 @@ export default function AuthenticatedApp() {
   // band is a new visit, so that band's next gig shows.
   const autoDetailBandRef = useRef(shownBandId);
   useEffect(() => {
+    // The inbox was opened after this render: wait for the render that shows it.
+    if (inboxOpenNowRef.current && !isNotificationsOpen) return;
     if (autoDetailBandRef.current !== shownBandId) {
       autoDetailBandRef.current = shownBandId;
       homeAutoDetailRef.current = false;
