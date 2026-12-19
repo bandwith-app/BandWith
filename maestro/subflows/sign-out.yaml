@@ -20,3 +20,19 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "(?i)get started"
     timeout: 45000
+    optional: true
+# The Android emulator's WebView can abort on that reload (12-12, again 12-19:
+# chromium "dangling raw_ptr" FATAL, back on the launcher): the app is gone.
+# Opened again, bw-maestro-setup.js applies the kept link at startup, as in
+# setup-link.yaml.
+- runFlow:
+    when:
+      platform: Android
+      notVisible: "(?i)get started"
+    commands:
+      - launchApp:
+          clearState: false
+          stopApp: false
+- extendedWaitUntil:
+    visible: "(?i)get started"
+    timeout: 45000
