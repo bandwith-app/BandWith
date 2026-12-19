@@ -5460,6 +5460,10 @@ export default function AuthenticatedApp() {
                 refetchEvents();
                 if (refetchDashboard) refetchDashboard();
               }}
+              onChanged={() => {
+                refetchEvents();
+                if (refetchDashboard) refetchDashboard();
+              }}
             />
           )}
 
