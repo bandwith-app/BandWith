@@ -154,12 +154,19 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     [tr('COMING UP'), sum((x) => x.upcoming)],
   ];
   const cellW = CONTENT_W / cells.length;
-  cells.forEach(([label, value], i) => {
+  // Codex final F5: an amount is never cut short. One line per currency, set
+  // smaller only when a line would not fit its cell.
+  const valueLines = cells.map(([, value]) => value.split(' · ').map((part) => w(part)));
+  const lineGap = 19;
+  cells.forEach(([label], i) => {
     const x = MARGIN + i * cellW;
     textAt(w(label), x, y, 8, true, 0.45);
-    textAt(fit(w(value), 16, cellW - 10, true), x, y - 20, 16, true);
+    valueLines[i].forEach((line, k) => {
+      const size = Math.min(16, (16 * (cellW - 10)) / Math.max(textWidth(line, 16, true), 1));
+      textAt(line, x, y - 20 - k * lineGap, size, true);
+    });
   });
-  y -= 46;
+  y -= 46 + (Math.max(...valueLines.map((l) => l.length)) - 1) * lineGap;
 
   if (input.rows.length === 0) {
     rule();
