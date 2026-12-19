@@ -81,8 +81,10 @@ test('@smoke Band members on a tablet: rail or top tabs, the list, the member be
     // Over the tab bar, full height, with the bar dimmed under the scrim (a/18 a/21).
     expect(Math.round(d.y + d.height)).toBe(H);
     await expect.poll(() => app.page.evaluate((y) => document.elementFromPoint(20, y)?.classList.contains('bw-hub-scrim') ?? false, H - 30)).toBe(true);
-    // The dimmed hub closes it.
-    await app.page.mouse.click(20, H / 2);
+    // The dimmed hub closes it (a spot with no control: a row or a tab
+    // tapped there opens what it shows instead, owner 12-18).
+    const heading = (await shell(app).getByRole('heading').first().boundingBox())!;
+    await app.page.mouse.click(heading.x + 8, heading.y + heading.height / 2);
     await expect(detail(app)).toHaveCount(0);
   }
   await app.check('Members hub shell');

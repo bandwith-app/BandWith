@@ -45,7 +45,10 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
     expect(d.width).toBeLessThanOrEqual(561);
     expect(Math.round(d.y + d.height)).toBe(H);
     await expect.poll(() => app.page.evaluate((y) => document.elementFromPoint(20, y)?.classList.contains('bw-hub-scrim') ?? false, H - 30)).toBe(true);
-    await app.page.mouse.click(20, H / 2);
+    // The dimmed hub closes it, tapped where there is no control (a row
+    // tapped through the dimming opens that row instead, owner 12-18).
+    const heading = (await shell(app).getByRole('heading').first().boundingBox())!;
+    await app.page.mouse.click(heading.x + 8, heading.y + heading.height / 2);
     await expect(detail(app)).toHaveCount(0);
   }
 }
