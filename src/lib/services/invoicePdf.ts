@@ -15,7 +15,7 @@ import { currencySymbol } from '@/lib/currency';
 import { formatMoneyExact, roundCents } from '@/lib/services/quoteMath';
 import { invoiceNumber, readClientInvoice, type InvoiceKind } from '@/lib/invoice';
 import type { ClientBalance, ClientInvoice } from '@/quote/types';
-import { textWidth, toWinAnsi, wrapText } from './contracts';
+import { helveticaFontObject, textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -223,8 +223,8 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const stream = ops.join('\n');
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = '<< /Type /Pages /Kids [6 0 R] /Count 1 >>';
-  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objects[3] = helveticaFontObject();
+  objects[4] = helveticaFontObject(true);
   objects[5] = `<< /Title ${pdfString(w(title))} /Producer (BandWith) >>`;
   objects[6] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>`;
   objects[7] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
