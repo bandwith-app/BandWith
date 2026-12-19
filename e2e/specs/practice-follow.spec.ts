@@ -314,3 +314,29 @@ test('Practice: synced lines are followed as they were tapped, not estimated', a
     .toBe('1:3');
   await inView(app, r, litLine(r));
 });
+
+test('@laptop Practice in Laptop pose: the mini player stays in view and takes taps, the Deck controls too', async ({ app }) => {
+  test.skip(test.info().project.name !== 'duo-laptop', 'the Laptop pose');
+  // Final simulator pass 12-18: the reader's controls on the Deck covered the mini player whole.
+  await serveTrack(app);
+  await steadyClock(app);
+  const r = await practise(app, 'Ferry Lights');
+  const player = app.page.locator('.bw-mini-player');
+  await expect(player.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 20_000 });
+  /** The element a tap at the middle of `l` reaches is `l` itself (or inside it). */
+  const takesTaps = (l: Locator) =>
+    l.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return b.width > 0 && b.bottom <= window.innerHeight && !!hit && el.contains(hit);
+    });
+  for (const name of [app.t('Pause'), app.t('Position')]) {
+    const control = name === app.t('Pause') ? player.getByRole('button', { name, exact: true }) : player.getByRole('slider', { name });
+    await expect.poll(() => takesTaps(control), { message: name }).toBe(true);
+  }
+  // The reader's own controls on the Deck are not covered by it.
+  const sw = (await controls(app, r)).getByRole('switch', { name: app.t('Moving highlight') });
+  await expect.poll(() => takesTaps(sw)).toBe(true);
+  await player.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  await expect(player.getByRole('button', { name: app.t('Play'), exact: true })).toBeVisible();
+});

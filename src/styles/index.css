@@ -697,6 +697,20 @@
   padding-inline-end: 1rem;
 }
 
+/* The mini player over the reader in Laptop pose (z 150), in the Deck's free space above the
+   bar: Practice opens the reader with the recording playing, and the reader's controls covered
+   it whole (final simulator pass 12-18). A modal sheet still covers it; the controls scroll
+   clear of it. */
+[data-bw-posture="tabletop"] body:has(.bw-fold-reader) .bw-mini-player {
+  z-index: 151 !important;
+}
+[data-bw-posture="tabletop"] body:has(.bw-fold-reader):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
+  z-index: 96 !important;
+}
+:root[data-bw-mini-player][data-bw-posture="tabletop"] .bw-fold-reader .bw-reader-controls {
+  padding-bottom: var(--bw-mini-player-clear, 0px);
+}
+
 /* Controls the Deck bar already offers in Laptop pose (e.g. a second Close). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-tabletop-hidden {
   display: none !important;
