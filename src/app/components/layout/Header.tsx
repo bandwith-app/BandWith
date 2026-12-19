@@ -19,6 +19,10 @@ import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
+
+/** Room the header's round buttons take on the right: `n` of 44 px, 8 apart, plus 8 px before the title. */
+const headerButtonsRoom = (n: number) => n * 44 + Math.max(0, n - 1) * 8 + 8;
+
 export { HEADER_SPRING };
 
 interface HeaderProps {
@@ -212,7 +216,9 @@ export const Header: React.FC<HeaderProps> = ({
               </motion.h1>
             </div>
           ) : (
-            <div className="flex flex-col pr-[104px]">
+            // The title fits in what the header's buttons leave it (44 px each, 8 apart, 8 of air):
+            // Home has three with its "?" (simulator gate 12-18: the band name ran under it at 412 px).
+            <div className="flex flex-col min-w-0" style={{ paddingRight: railOwnsChrome ? 104 : headerButtonsRoom(activeTab === 'Home' ? 3 : 2) }}>
               {/* Role Kicker */}
               <motion.div
                 initial={false}
