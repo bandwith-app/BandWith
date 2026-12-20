@@ -1139,7 +1139,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           ? '0'
           : isEditing && !moneyTouchedRef.current && !wasFeeTbd
             ? String(parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0)
-            : String(grandTotalFee || details.pay || '0'),
+            : // Urgent 12-20 #71: an edit brought to $0 saves 0, not the old fee.
+              String(isEditing ? grandTotalFee : grandTotalFee || details.pay || '0'),
       },
       eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
       _originalEventType: editingEvent?.eventType || eventType || 'club',

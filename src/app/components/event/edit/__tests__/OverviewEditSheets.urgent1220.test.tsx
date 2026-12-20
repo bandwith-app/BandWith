@@ -1,0 +1,128 @@
+/**
+ * Urgent 12-20, cases 70, 71 and 73 (the gig's fee, lineup and title edits).
+ * #70: a musician added in Edit lineup changed what the client pays
+ *      ($1,500 → $1,800), even after the client accepted a price. The price
+ *      stays; the band's share changes (Edit fee changes the price).
+ * #71: a total of $0 said "Event updated!" and brought the old fee back.
+ * #73: a gig with no start time: a title edit saved 20:00 (and the server
+ *      asked every yes again); 8 PM picked by hand could not be saved.
+ * Made-up band (New York).
+ */
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+
+vi.mock('@/app/components/ui/DatePicker', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/ui/DatePicker')>()),
+  DatePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (d: string) => void }) => (
+    <input id={id} data-testid={id} value={value || ''} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+vi.mock('@/app/components/ui/TimePicker', () => ({
+  TimePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (d: string) => void }) => (
+    <input id={id} data-testid={id} value={value || ''} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+const roster = [
+  { user_id: 'u1', role: 'admin', profile: { full_name: 'Leo M.' } },
+  { user_id: 'u2', role: 'member', profile: { full_name: 'Marta C.' } },
+  { user_id: 'u5', role: 'member', default_fee: 300, profile: { full_name: 'Sam O.' } },
+];
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: [], selectedBand: { id: 'b1', members: roster }, isAdmin: true }) }));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: vi.fn(async () => ({ data: null, error: null })),
+}));
+
+import { OverviewEditSheets } from '../OverviewEditSheets';
+
+const gig = {
+  id: 'g1', eventId: 'g1', band_id: 'b1', title: 'Hudson Valley Wedding', status: 'CONFIRMED', eventType: 'wedding',
+  date: '2099-06-06', time: '17:00', timeSet: true, location: 'Glenwood Manor', price: '1500', members: [], color: '',
+  paymentStatus: 'pending',
+} as any;
+// Two musicians at $250: the band keeps $1,000 of the $1,500.
+const lineup = [
+  { userId: 'u1', name: 'Leo M.', initials: 'LM', role: 'Lead vocals', status: 'confirmed', fee: 250 },
+  { userId: 'u2', name: 'Marta C.', initials: 'MC', role: 'Drums', status: 'confirmed', fee: 250 },
+] as any;
+
+const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
+/** The amount on the row of a label in the lineup sheet's footer. */
+const row = (label: string) => screen.getAllByText(label).slice(-1)[0].parentElement?.textContent ?? '';
+const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;
+const open = (card: 'lineup' | 'fee' | 'event', event = gig, extra: Record<string, unknown> = {}) => {
+  const a = api();
+  render(<OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} lineup={lineup} tasks={[]} currentUserId="u1" {...extra} />);
+  return a;
+};
+
+describe('#70 Edit lineup keeps what the client pays', () => {
+  it('a $300 musician added: the gig stays $1,500, the band’s share goes down', () => {
+    const a = open('lineup', gig, { agreed: { total: 1500, currency: 'USD', ref: 'BW-2026-0042' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sam O.' }));
+    expect(row('Total estimate')).toMatch(/1,500/);
+    expect(row('Extra band fee / services')).toMatch(/700/);
+    fireEvent.click(save());
+    expect(a.saveLineup).toHaveBeenCalledTimes(1);
+    const [wanted, eventPatch] = a.saveLineup.mock.calls[0] as unknown as [Array<{ user_id: string; fee: number }>, Record<string, unknown> | null];
+    expect(wanted.find((r) => r.user_id === 'u5')?.fee).toBe(300);
+    expect(eventPatch).toBeNull();
+  });
+
+  it('a musician taken off: the gig stays $1,500', () => {
+    const a = open('lineup');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
+    expect(row('Total estimate')).toMatch(/1,500/);
+    fireEvent.click(save());
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toBeNull();
+  });
+
+  it('the musicians cost more than the gig: says so, and the price still stays', () => {
+    const a = open('lineup', { ...gig, price: '600' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sam O.' }));
+    expect(screen.getByText('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.')).toBeTruthy();
+    fireEvent.click(save());
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toBeNull();
+  });
+});
+
+describe('#71 a total of $0 is saved as $0', () => {
+  it('Edit fee: every fee and the extra at 0', () => {
+    const a = open('fee');
+    fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Fee for Marta C.'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '0' } });
+    fireEvent.click(save());
+    expect(a.saveLineup).toHaveBeenCalledTimes(1);
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 0 });
+  });
+
+  it('Edit fee: the extra alone back to 0 on a gig with no musicians’ fees', () => {
+    const a = open('fee', { ...gig, price: '900' }, { lineup: lineup.map((m: object) => ({ ...m, fee: 0 })) });
+    fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '' } });
+    fireEvent.click(save());
+    expect(a.saveFields).toHaveBeenCalledWith({ fee: 0 });
+  });
+});
+
+describe('#73 a gig with no start time: a title edit changes only the title', () => {
+  const noTime = { ...gig, time: '19:00', timeSet: false };
+
+  it('the start time stays empty and only the title is written', () => {
+    const a = open('event', noTime);
+    expect((screen.getByTestId('ovw-start') as HTMLInputElement).value).toBe('');
+    fireEvent.change(screen.getByLabelText('Event title'), { target: { value: 'Hudson Valley Wedding (Saturday)' } });
+    expect(screen.queryByText(/asked again/i)).toBeNull();
+    fireEvent.click(save());
+    expect(a.saveFields).toHaveBeenCalledWith({ title: 'Hudson Valley Wedding (Saturday)' });
+  });
+
+  it('8 PM picked by hand can be saved', () => {
+    const a = open('event', noTime);
+    fireEvent.change(screen.getByTestId('ovw-start'), { target: { value: '20:00' } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    expect(a.saveFields).toHaveBeenCalledWith({ start_time: '20:00' });
+  });
+});
