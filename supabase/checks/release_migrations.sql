@@ -123,6 +123,7 @@
 -- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
 -- of the reminder RPC it re-creates, keeping 246's, and of its trigger function; re-audit #7: a line
 -- of the insert trigger that keeps a new quote, a duplicate too, from starting retired),
+-- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -346,6 +347,7 @@ marker(m, f, txt) AS (VALUES
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
   ('269', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
+  ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -431,7 +433,8 @@ source(m, pr) AS (VALUES
   ('266', '#709'),
   ('267', '#709'),
   ('268', '#709'),
-  ('269', '#710')
+  ('269', '#710'),
+  ('271', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -845,7 +848,10 @@ FROM (VALUES
           'trigger bw_quote_gig_retired on events, column quotes.gig_retired_at, trigger bw_quote_new_not_retired on quotes'),
   -- 269 (final total audit 12-18 #9): a cancelled event takes no answer (the proof is its line, markers above).
   ('269', EXISTS (SELECT 1 FROM body WHERE n = 'bw_answer_own_invite' AND strpos(src, 'final total audit 12-18 #9') > 0),
-          'bw_answer_own_invite: a cancelled event answers cancelled and writes nothing')
+          'bw_answer_own_invite: a cancelled event answers cancelled and writes nothing'),
+  -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
+  ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
+          'bw_quote_save_musicians: a band member sent twice is stored once')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
