@@ -2386,9 +2386,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section className="flex flex-col gap-6" aria-label={t('Setlist')}>
                   <SectionTitle
                     title={t('SETLIST · {count}', { count: shownSongs })}
-                    // The list below is the editor; the Edit page only when it can't be.
-                    actionLabel={isAdmin && onEdit && !canEditSetlist ? t('EDIT') : undefined}
-                    onAction={isAdmin && onEdit && !canEditSetlist ? onEdit : undefined}
+                    // The list below is the editor; the Edit page only when it can't be
+                    // (never while the setlist failed to load: 233, its save would replace it).
+                    actionLabel={isAdmin && onEdit && !canEditSetlist && !setlistError ? t('EDIT') : undefined}
+                    onAction={isAdmin && onEdit && !canEditSetlist && !setlistError ? onEdit : undefined}
                   />
                   {setlistLoading ? (
                     <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
@@ -3231,7 +3232,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <>
               {activeSheet === 'fee' && t('Fee & payouts')}
               {activeSheet === 'setlist' &&
-                (isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
+                // Not loaded (233): no count, "0" would say it is empty.
+                (setlistError && previewSongs.length === 0
+                  ? isRehearsal ? t('Focus songs') : t('Setlist')
+                  : isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
                 (isQuote ? t('Availability · {count}', { count: memberCount }) : t('Lineup · {count}', { count: memberCount }))}
               {activeSheet === 'notes' && t('Logistics & notes')}
@@ -3302,6 +3306,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <>
                 {previewSongs.length > 0 ? (
                   <SetlistReadOnly songs={previewSongs} />
+                ) : setlistError ? (
+                  // Not loaded and no copy on the device (233, L-A4): the setlist
+                  // may well exist, so never "No setlist assigned", and no way to
+                  // the Edit page, whose save would replace it with what it holds.
+                  <div className="py-8 flex flex-col items-center justify-center text-center gap-3" role="alert">
+                    <AlertCircle className="w-8 h-8 text-warning" />
+                    <p className="bw-h3">{t("Couldn't load the setlist")}</p>
+                    <PillButton
+                      variant="outline"
+                      size="md"
+                      fullWidth={false}
+                      className="mt-1"
+                      icon={<RotateCcw className="w-[18px] h-[18px]" />}
+                      onClick={() => setSetlistReloadKey((k) => k + 1)}
+                    >
+                      {t('Try again')}
+                    </PillButton>
+                  </div>
                 ) : (
                   <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
                     <AlertCircle className="w-8 h-8 text-warning" />

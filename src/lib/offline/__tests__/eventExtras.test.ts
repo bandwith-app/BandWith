@@ -140,11 +140,22 @@ describe('offline event extras', () => {
 
   it("replaces the songs of the event's own setlist when it has one", async () => {
     mocks.eventSetlistId = 'sl-old';
-    await replayEventExtras('e1', { setlist });
+    await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [] } } });
     expect(mocks.createSetlist).not.toHaveBeenCalled();
     // Songs in one call (188); the gig's existing setlist keeps its own name.
-    expect(mocks.replaceSetlistSongs).toHaveBeenCalledWith('sl-old', [{ song_id: 's1', set_number: 1 }], undefined);
+    expect(mocks.replaceSetlistSongs).toHaveBeenCalledWith('sl-old', [{ song_id: 's1', set_number: 1 }], { expected: { songs: [] } });
     expect(mocks.updateSetlist).not.toHaveBeenCalled();
+  });
+
+  // Urgent 12-20, case 233 (L-A4): a save that never read the setlist (the
+  // old Edit rehearsal page, or a save queued by an older build) replaced it
+  // whole. It is kept in the refused list instead, nothing written.
+  it('233: a queued setlist with no loaded version never replaces the saved one', async () => {
+    mocks.eventSetlistId = 'sl-old';
+    const failed = await replayEventExtras('e1', { setlist }, 'u-1');
+    expect(failed).toEqual([]);
+    expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   // Audit review (Claude MINOR 9): the wizard's save carries the setlist as it

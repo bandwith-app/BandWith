@@ -15,6 +15,15 @@ export class SetlistConflictError extends Error {
 }
 
 /**
+ * The editor never knew what the setlist held (233, L-A4): nothing was
+ * written. A conflict, so the offline replay keeps the songs in the refused
+ * list instead of dropping them.
+ */
+export class SetlistUnknownError extends SetlistConflictError {
+  code = 'BW_SETLIST_UNKNOWN';
+}
+
+/**
  * The gig wizard's save over the gig's existing setlist (online and the
  * offline replay). It keeps the setlist's own name, and with what the wizard
  * loaded it is written only while the setlist is still that (188): a newer
@@ -25,13 +34,16 @@ export async function saveExistingGigSetlist(
   songs: { song_id: string; set_number: number }[],
   loaded?: LoadedGigSetlist | null
 ) {
+  // No loaded version (an editor that never read the setlist, or a save
+  // queued by an older build): the songs would replace all of it, unchecked.
+  // Nothing written (233, L-A4).
+  if (!loaded) throw new SetlistUnknownError();
   // The gig now links another setlist than the one loaded: A is never
   // written over B (Codex review #292 round 6). The gig had none when the
   // wizard opened and has one now (someone else's): the same (round 7, B3).
   // Nothing written.
-  if (loaded && loaded.id !== setlistId) throw new SetlistConflictError();
-  const expected = loaded ? { songs: loaded.songs } : undefined;
-  const res = await replaceSetlistSongs(setlistId, songs, expected ? { expected } : undefined);
+  if (loaded.id !== setlistId) throw new SetlistConflictError();
+  const res = await replaceSetlistSongs(setlistId, songs, { expected: { songs: loaded.songs } });
   if (res.error) throw res.error;
   if (res.conflict) throw new SetlistConflictError();
   return res.previous ?? [];

@@ -2129,6 +2129,8 @@ const dict: Dictionary = {
   "Event updated, but the setlist was not saved.": "Evento atualizado, mas a setlist não foi salva.",
   "The setlist could not be loaded. Close and reopen the gig.": "Não foi possível carregar a setlist. Feche o show e abra-o de novo.",
   "Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.": "Evento atualizado. Outra pessoa alterou a setlist nesse meio-tempo, então suas alterações na setlist não foram salvas.",
+  "Couldn't load the setlist": "Não foi possível carregar a setlist",
+  "Event updated. The setlist already has songs, so your setlist changes were not saved.": "Evento atualizado. A setlist já tem músicas, então suas alterações na setlist não foram salvas.",
   "Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.": "Outra pessoa alterou a setlist de um show nesse meio-tempo, então suas alterações offline não foram salvas. Elas ficam em {place}.",
   "Too many unsaved changes: review them in {place}. Your gig setlist waits on this device until there’s room.": "Alterações não salvas demais: revise-as em {place}. O setlist do show aguarda neste dispositivo até haver espaço.",
   "Event updated, but the tasks were not saved.": "Evento atualizado, mas as tarefas não foram salvas.",

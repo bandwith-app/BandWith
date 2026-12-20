@@ -121,6 +121,8 @@ const TYPE_OPTIONS: {
 interface EditingEvent {
   id: number;
   eventId?: string;
+  /** The rehearsal's setlist when the page opened (233: what a save may replace). */
+  setlistId?: string;
   title: string;
   status: string;
   date: string;
@@ -573,6 +575,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         _editingEventId: editingEvent.eventId,
         _editingLocalId: editingEvent.id,
         _originalEventType: editingEvent.eventType || 'rehearsal',
+        // This page never loads the rehearsal's songs: it starts from an empty
+        // list. Its songs may replace only that (the setlist it opened with,
+        // still empty); a setlist with songs is never written over (233, L-A4).
+        _setlistExpected: { id: editingEvent.setlistId ?? null, songs: [] },
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
     };

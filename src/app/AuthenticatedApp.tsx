@@ -4756,6 +4756,9 @@ export default function AuthenticatedApp() {
           if (memberFailed) {
             console.error('Member persist issue:', memberResult);
             setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
+          } else if (setlistConflict && isRehearsalWizard) {
+            // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
+            setSaveToast({ message: t('Event updated. The setlist already has songs, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistConflict) {
             setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistFailed) {

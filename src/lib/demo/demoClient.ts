@@ -422,6 +422,17 @@ type Result = { data: any; error: any; count?: number | null; status: number; st
 /** The e2e suite took the network away (dev builds only; the public demo always answers). */
 const demoNetworkDown = () => !!import.meta.env.DEV && typeof navigator !== 'undefined' && navigator.onLine === false;
 
+/**
+ * The e2e suite makes reads of a table fail, or come back empty (dev builds
+ * only; the public demo always answers): window.__bwDemoReads =
+ * { setlist_songs: 'fail' | 'empty' }. Writes are never touched.
+ */
+const demoReadFault = (table: string): 'fail' | 'empty' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const f = (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads?.[table];
+  return f === 'fail' || f === 'empty' ? f : null;
+};
+
 class DemoQuery implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectStr: string | undefined;
@@ -694,6 +705,13 @@ class DemoQuery implements PromiseLike<Result> {
       return new Promise<Result>((r) =>
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
+    }
+    const fault = this.op === 'select' ? demoReadFault(this.name) : null;
+    if (fault) {
+      const out: Result = fault === 'empty'
+        ? { data: [], error: null, count: 0, status: 200, statusText: 'OK' }
+        : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
+      return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
     }
     try {
       res = this.run();
