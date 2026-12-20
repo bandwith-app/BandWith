@@ -6613,6 +6613,12 @@ const dict: Dictionary = {
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Já disse sim para essa vaga. Cancele primeiro esse pedido para chamá-lo para esta.",
   "Ask for this spot instead": "Chamar para esta vaga",
   "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} paga só em {only} e este pagamento é em {currency}. Combine com {name} como enviá-lo.",
+  "Open another quote?": "Abrir outro orçamento?",
+  "You are editing {current}. Keep editing, or discard your changes and open {next}.": "Está a editar {current}. Continue a editar, ou descarte as alterações e abra {next}.",
+  "You are writing a new quote. Keep editing, or discard it and open {next}.": "Está a escrever um novo orçamento. Continue a editar, ou descarte-o e abra {next}.",
+  "the other quote": "o outro orçamento",
+  "Your fee stays. This lineup comes to {amount}.": "O seu preço mantém-se. Com esta formação, o cálculo dá {amount}.",
+  "Recalculate": "Recalcular",
 };
 
 export default dict;

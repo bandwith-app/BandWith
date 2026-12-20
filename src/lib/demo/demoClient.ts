@@ -2615,6 +2615,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = { ...view, venue_address: g.status === 'available' ? g.venue_address : null };
       break;
     }
+    // An edited quote's lineup (185's saves): the demo answers as a database
+    // without them, so the app writes the quote and its quote_musicians rows
+    // directly (services/quotes.ts fallbacks). Without this a lineup edit came
+    // back with nothing and the demo said the quote was not updated.
+    case 'bw_quote_save_with_lineup':
+    case 'bw_quote_save_lineup':
+    case 'bw_quote_save_musicians':
+      error = { code: 'PGRST202', message: `Could not find the function public.${fn}` };
+      break;
     // Quote confirmation link (099): the link and timeline are real in the demo, the page is not.
     case 'bw_quote_link_publish': {
       const links = table('quote_links');

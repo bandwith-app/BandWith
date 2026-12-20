@@ -3456,6 +3456,8 @@ export default function AuthenticatedApp() {
   const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
     if (!editing || quoteSaveRunningRef.current) return;
+    // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
+    if (q.id && q.id !== editing.quote.id) return;
     quoteSaveRunningRef.current = true;
     try {
       // Only what changed, never the status the wizard was opened with (183).
@@ -5666,7 +5668,8 @@ export default function AuthenticatedApp() {
           <AnimatePresence key="nested-presence-edit-quote">
             {editingLinkedQuote && (
               <QuoteCreationWizard
-                key={`linked-quote-wizard-${linkedQuoteWizardKey}`}
+                // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
+                key={`linked-quote-wizard-${editingLinkedQuote.quote.id}-${linkedQuoteWizardKey}`}
                 bandMembers={memoizedBandMembers}
                 initialData={editingLinkedQuote.quote}
                 initialClientName={editingLinkedQuote.quote.clientName}

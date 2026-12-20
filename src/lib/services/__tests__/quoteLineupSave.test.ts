@@ -67,7 +67,7 @@ describe('both quote editors save the lineup with the gig on hold', () => {
     expect(body).toMatch(/isLineupChangedError\(error\)[\s\S]{0,400}getQuoteDB\(editing\.quote\.id\)[\s\S]{0,700}setLinkedQuoteWizardKey/);
     // r9: not reloaded: the wizard closes and the notice says the quote could not be reloaded.
     expect(body).toMatch(/if \(!fresh\.data\) \{[\s\S]{0,200}setEditingLinkedQuote\(null\);[\s\S]{0,240}could not be reloaded/);
-    expect(AuthenticatedAppSrc).toMatch(/key=\{`linked-quote-wizard-\$\{linkedQuoteWizardKey\}`\}/);
+    expect(AuthenticatedAppSrc).toMatch(/key=\{`linked-quote-wizard-\$\{editingLinkedQuote\.quote\.id\}-\$\{linkedQuoteWizardKey\}`\}/);
     expect(QuotesExpandedSrc).toMatch(/changedQuoteLineup\(quoteData\.musicians, baseline\.musicians\)/);
     expect(QuotesExpandedSrc).toMatch(/\? await saveQuoteWithLineup\(existing\.id, updates, lineupEdit\)/);
     expect(QuotesExpandedSrc).not.toMatch(/saveQuoteLineup\(/);

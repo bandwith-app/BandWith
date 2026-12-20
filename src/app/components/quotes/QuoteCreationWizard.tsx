@@ -53,7 +53,7 @@ import {
   calculateVAT,
 } from '@/app/data/quotes';
 import { useBand } from '@/lib/BandContext';
-import { todayLocal, toLocalDateString } from '@/lib/dates';
+import { todayLocal } from '@/lib/dates';
 import {
   calculateQuoteTotals,
   calculateTotalsFromSubtotal,
@@ -88,6 +88,8 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
 import { MiniNumber } from './MiniNumber';
+import { quoteAsOpened, quoteValidUntil } from './quoteEditOpen';
+import { sameQuoteMusician, uniqueQuoteMusicians } from '@/lib/quoteMusicians';
 import { NumberPickButton } from '@/app/components/ui/NumberPicker';
 import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison, optionLetter } from './QuoteOptionsComparison';
 import { firstOptionBelowExtras, firstUnpricedOption, optionExtrasFloor } from '@/lib/quoteOptionFloor';
@@ -458,11 +460,18 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   onCreate,
   initialEventTitle,
   initialClientName,
-  initialData,
+  initialData: initialDataProp,
   bandMembers,
   holdsDate = true,
 }) => {
   const t = useT();
+  // 12-20 #293: the quote this editor was opened on, for as long as it is open.
+  // Its id, number and fields go together: a parent that later passes another
+  // quote (a notification opening quote B over the open editor of quote A)
+  // never gets A's fields saved under B's id. To edit another quote the parent
+  // opens a new editor (keyed by the quote's id). A saved quote opens with the
+  // charges it bills as stored (#295).
+  const [initialData] = useState(() => quoteAsOpened(initialDataProp));
   const { selectedBand, refreshMembers } = useBand();
   // The musicians to pick from: the roster as it is now.
   useEffect(() => {
@@ -648,8 +657,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [numberOfSets, setNumberOfSets] = useState(initialData?.numberOfSets || 2);
   const [breakDuration] = useState(initialData?.breakDuration || 15);
 
-  const [selectedMusicians, setSelectedMusicians] = useState<QuoteMusician[]>(
-    initialData?.musicians?.filter(m => !m.isExternal) || []
+  // 12-20 #294: a saved lineup with someone twice opens with them once.
+  const [selectedMusicians, setSelectedMusicians] = useState<QuoteMusician[]>(() =>
+    uniqueQuoteMusicians(initialData?.musicians?.filter(m => !m.isExternal) || [])
   );
   const [externalMusicians] = useState<QuoteMusician[]>(
     initialData?.musicians?.filter(m => m.isExternal) || []
@@ -728,6 +738,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const discountValue = discountType === 'percentage' ? roundPercent(discountInput, 2) : discountInput;
   const [discountReason] = useState(initialData?.discountReason || '');
   const [validityDays, setValidityDays] = useState(initialData?.validityDays || 30);
+  // 12-20 #125: a validity picked in this editor (a saved quote keeps its date until then).
+  const [validityPicked, setValidityPicked] = useState(false);
   const [depositRequired, setDepositRequired] = useState(
     initialData?.depositRequired !== undefined ? initialData.depositRequired : true
   );
@@ -1326,11 +1338,17 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     reverseCharge,
   ]);
 
-  const validUntilDate = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() + validityDays);
-    return toLocalDateString(date);
-  }, [validityDays]);
+  // 12-20 #125: a saved quote keeps its "valid until" (an expired offer stays
+  // expired) until a validity is picked here; a new one counts from today.
+  const validUntilDate = useMemo(
+    () =>
+      quoteValidUntil({
+        saved: isEditing ? initialData?.validUntil : null,
+        validityChanged: validityPicked,
+        validityDays,
+      }),
+    [validityDays, validityPicked, isEditing, initialData?.validUntil]
+  );
 
   const calculatedDurationBadge = useMemo(() => {
     if (!eventTimeStart || !eventTimeEnd) return `${setDuration}m`;
@@ -1402,16 +1420,56 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (step > 0) setStep(step - 1);
   };
 
+  // 12-20 #129: the lineup changed while the fee was one set by hand (or a
+  // saved quote's): the fee stays, and Recalculate offers this lineup's price.
+  const [feeKeptOverLineup, setFeeKeptOverLineup] = useState(false);
+  const keepFee = () => {
+    if (!baseFeeManuallyEdited) return false;
+    setFeeKeptOverLineup(true);
+    return true;
+  };
+  const recalculatedBase = useMemo(
+    () =>
+      computeLineupBase(
+        selectedMusicians,
+        performanceType,
+        pricingSettings.pricing_mode === 'flat_packages' ? selectedPackageId || undefined : undefined,
+        eventDate,
+        pricingSettings
+      ),
+    [computeLineupBase, selectedMusicians, performanceType, selectedPackageId, eventDate, pricingSettings]
+  );
+  const showRecalculate = feeKeptOverLineup && pricingLoaded && recalculatedBase !== baseFee;
+  const recalculateFee = () => {
+    setBaseFeeManuallyEdited(false);
+    setFeeKeptOverLineup(false);
+    setBaseFee(recalculatedBase);
+  };
+  const renderRecalculate = () =>
+    showRecalculate ? (
+      <div className="flex items-center justify-between gap-3" data-testid="quote-fee-recalculate">
+        <span className="bw-body-sm text-muted-foreground min-w-0">
+          {t('Your fee stays. This lineup comes to {amount}.', {
+            amount: formatQuoteMoney(recalculatedBase, currencySymbol, intlLocale()),
+          })}
+        </span>
+        <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={recalculateFee}>
+          {t('Recalculate')}
+        </PillButton>
+      </div>
+    ) : null;
+
   // Select a Flat Lineup Package (when pricing_mode === 'flat_packages')
   const selectFlatPackage = (pkg: LineupPackagePreset) => {
     if (!pricingLoaded) return;
     setSelectedPackageId(pkg.id);
     setPerformanceType(pkg.performanceType);
-    setBaseFeeManuallyEdited(false);
 
     const targetCount = Math.min(pkg.musiciansCount, availableMusicians.length);
     const nextRoster = availableMusicians.slice(0, targetCount);
     setSelectedMusicians(nextRoster);
+    // 12-20 #129: a fee set by hand (or the saved quote's) stays; Recalculate offers the package's.
+    if (keepFee()) return;
 
     const computed = calculateLineupBaseFromSettings({
       packageId: pkg.id,
@@ -1427,7 +1485,6 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const selectPresetLineup = (type: PerformanceType) => {
     if (!pricingLoaded) return;
     setPerformanceType(type);
-    setBaseFeeManuallyEdited(false);
     const fullCount = pricingSettings.core_members_count || availableMusicians.length || 4;
     const countMap: Record<PerformanceType, number> = {
       solo: 1,
@@ -1446,6 +1503,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       return { ...m, fee };
     });
     setSelectedMusicians(updated);
+    if (keepFee()) return;
     const nextBase = computeLineupBase(updated, type, undefined, eventDate, pricingSettings);
     setBaseFee(nextBase);
   };
@@ -1453,10 +1511,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const toggleMusician = (musician: QuoteMusician) => {
     // Their fees come from the band's list.
     if (!pricingLoaded) return;
-    const isSelected = selectedMusicians.some(m => m.id === musician.id);
+    // 12-20 #294: the roster's entry and the saved quote's entry of one person
+    // match by profile: someone in the quote is ticked, and a tap takes them out.
+    const isSelected = selectedMusicians.some(m => sameQuoteMusician(m, musician));
     let updated: QuoteMusician[];
     if (isSelected) {
-      updated = selectedMusicians.filter(m => m.id !== musician.id);
+      updated = selectedMusicians.filter(m => !sameQuoteMusician(m, musician));
     } else {
       const currentIds = selectedMusicians.map(m => m.id);
       const autoFee = getAutoFeeForMusician(musician.id, currentIds, pricingSettings, musician);
@@ -1465,7 +1525,6 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     setSelectedMusicians(updated);
 
     if (pricingSettings.pricing_mode === 'per_musician') {
-      setBaseFeeManuallyEdited(false);
       const nextPerf: PerformanceType =
         updated.length <= 1
           ? 'solo'
@@ -1475,6 +1534,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               ? 'trio'
               : 'full_band';
       setPerformanceType(nextPerf);
+      // 12-20 #129: a fee set by hand (or the saved quote's) stays; Recalculate offers this lineup's.
+      if (keepFee()) return;
       const nextBase = computeLineupBase(
         updated,
         nextPerf,
@@ -1486,12 +1547,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     }
   };
 
-  const updateMusicianFee = (musicianId: string, fee: number) => {
+  const updateMusicianFee = (musician: QuoteMusician, fee: number) => {
     if (!pricingLoaded) return;
+    const keep = keepFee();
     setSelectedMusicians(prev => {
-      const updated = prev.map(m => (m.id === musicianId ? { ...m, fee } : m));
-      if (pricingSettings.pricing_mode === 'per_musician') {
-        setBaseFeeManuallyEdited(false);
+      const updated = prev.map(m => (sameQuoteMusician(m, musician) ? { ...m, fee } : m));
+      if (pricingSettings.pricing_mode === 'per_musician' && !keep) {
         const rosterSum = updated.reduce((sum, m) => sum + (m.fee || 0), 0);
         const calc = calculateLineupBaseFromSettings({
           performanceType,
@@ -2236,8 +2297,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               className="overflow-hidden flex flex-col divide-y divide-border border-y border-border"
             >
               {availableMusicians.map(musician => {
-                const isSelected = selectedMusicians.some(m => m.id === musician.id);
-                const currentMusician = selectedMusicians.find(m => m.id === musician.id);
+                // 12-20 #294: matched by profile (a saved quote's entry has the profile id).
+                const isSelected = selectedMusicians.some(m => sameQuoteMusician(m, musician));
+                const currentMusician = selectedMusicians.find(m => sameQuoteMusician(m, musician));
                 return (
                   <li key={musician.id} className="flex items-center justify-between gap-3 py-3">
                     <button
@@ -2260,7 +2322,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
                         prefix={currencySymbol}
                         className="w-28 shrink-0"
                         value={currentMusician?.fee || ''}
-                        onChange={e => updateMusicianFee(musician.id, parseFloat(e.target.value) || 0)}
+                        onChange={e => updateMusicianFee(musician, parseFloat(e.target.value) || 0)}
                         placeholder="0"
                       />
                     )}
@@ -2285,6 +2347,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {lineupBaseAmount.toLocaleString(intlLocale())}
           </span>
         </div>
+        {renderRecalculate()}
       </div>
 
       {/* Extra sets & add-ons: 1-tap chips from the band's catalog, plus requests
@@ -2751,11 +2814,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           value={baseFee || ''}
           onChange={e => {
             setBaseFeeManuallyEdited(true);
+            setFeeKeptOverLineup(false);
             setBaseFee(parseFloat(e.target.value) || 0);
           }}
           placeholder="0"
         />
       </div>
+      {renderRecalculate()}
 
       {/* Package discount */}
       <div className="flex flex-col gap-2">
@@ -2858,6 +2923,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               value={validityDays}
               onChange={e => {
                 validityTouchedRef.current = true;
+                setValidityPicked(true);
                 setValidityDays(parseInt(e.target.value) || 30);
               }}
               className="w-full h-11 pl-3 pr-7 rounded-full bg-field border border-border bw-body-lg text-foreground outline-none focus:border-foreground appearance-none cursor-pointer"

@@ -283,12 +283,12 @@ export const createQuote = async (
 
     if (insertError) throw insertError;
 
-    // Add musicians if provided
+    // Add musicians if provided (12-20 #294: nobody twice)
     if (musicians && musicians.length > 0) {
       const { error: musiciansError } = await supabase
         .from('quote_musicians')
         .insert(
-          musicians.map(m => ({
+          uniqueMusicianRows(musicians).map(m => ({
             ...m,
             quote_id: quote.id,
           }))
@@ -1320,14 +1320,35 @@ export const quoteLineupKey = (musicians?: AppQuoteMusician[]): string =>
       .sort(),
   );
 
-/** Round 5: the lineup to save (null: unchanged from the one opened, save nothing). */
+export { sameQuoteMusician, uniqueQuoteMusicians } from '@/lib/quoteMusicians';
+
+/** 12-20 #294: `quote_musicians` rows to write, a profile once (the first row stays). */
+export const uniqueMusicianRows = <T extends { user_id?: string | null }>(rows: T[]): T[] => {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const who = r.user_id ? String(r.user_id).toLowerCase() : '';
+    if (!who) return true;
+    if (seen.has(who)) return false;
+    seen.add(who);
+    return true;
+  });
+};
+
+/**
+ * Round 5: the lineup to save (null: unchanged from the one opened, save nothing).
+ * 12-20 #294: the lineup saved has nobody twice; the one it opened with is
+ * sent as stored (the server compares it with the rows it holds).
+ */
 export const changedQuoteLineup = (
   edited: AppQuoteMusician[] | undefined,
   opened: AppQuoteMusician[] | undefined,
 ): { musicians: ReturnType<typeof appMusiciansToDb>; base: ReturnType<typeof appMusiciansToDb> | null } | null => {
   if (!edited) return null;
-  if (Array.isArray(opened) && quoteLineupKey(edited) === quoteLineupKey(opened)) return null;
-  return { musicians: appMusiciansToDb(edited), base: Array.isArray(opened) ? appMusiciansToDb(opened) : null };
+  const all = appMusiciansToDb(edited);
+  const musicians = uniqueMusicianRows(all);
+  // A lineup that had someone twice is saved without the copy.
+  if (Array.isArray(opened) && musicians.length === all.length && quoteLineupKey(edited) === quoteLineupKey(opened)) return null;
+  return { musicians, base: Array.isArray(opened) ? appMusiciansToDb(opened) : null };
 };
 
 /** Maps a `quotes` row to the app's camelCase quote used by the list, detail modal and PDF. */

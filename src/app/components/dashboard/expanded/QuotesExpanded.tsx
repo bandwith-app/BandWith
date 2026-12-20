@@ -60,6 +60,7 @@ import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 interface QuotesExpandedProps {
@@ -183,13 +184,18 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [creatingGig, setCreatingGig] = useState(false);
 
   // A notification about a quote opens it (once the list has it).
+  // 12-20 #293: with a quote open in the editor, the app asks first (keep
+  // editing, or discard and open the other quote): opened over the editor,
+  // its "Edit quote" saved the open quote's fields onto the other one.
+  const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
   useEffect(() => {
     if (!focusQuoteId) return;
     const q = quotes.find((x) => x.id === focusQuoteId);
     if (!q) return;
-    setSelectedQuote(q);
+    if (isCreating) setFocusWhileEditing(q);
+    else setSelectedQuote(q);
     onFocusConsumed?.();
-  }, [focusQuoteId, quotes, onFocusConsumed]);
+  }, [focusQuoteId, quotes, onFocusConsumed, isCreating]);
 
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
@@ -719,7 +725,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           <AnimatePresence>
             {isCreating && (
               <QuoteCreationWizard
-                key={`quote-wizard-${wizardKey}`}
+                // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
+                key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
                   setIsCreating(false);
                   setEditingQuote(null);
@@ -733,6 +740,30 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               />
             )}
           </AnimatePresence>
+
+          {/* 12-20 #293: a notification about a quote while one is in the editor. */}
+          <UnsavedChangesSheet
+            open={!!focusWhileEditing}
+            title={t('Open another quote?')}
+            body={
+              editingQuote?.quoteNumber
+                ? t('You are editing {current}. Keep editing, or discard your changes and open {next}.', {
+                    current: String(editingQuote.quoteNumber),
+                    next: String(focusWhileEditing?.quoteNumber || t('the other quote')),
+                  })
+                : t('You are writing a new quote. Keep editing, or discard it and open {next}.', {
+                    next: String(focusWhileEditing?.quoteNumber || t('the other quote')),
+                  })
+            }
+            onKeepEditing={() => setFocusWhileEditing(null)}
+            onDiscard={() => {
+              const next = focusWhileEditing;
+              setFocusWhileEditing(null);
+              setIsCreating(false);
+              setEditingQuote(null);
+              if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);
+            }}
+          />
 
           {/* Quote Detail Modal */}
           <AnimatePresence>
