@@ -65,6 +65,8 @@ import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
 import { KeyField } from './KeyField';
 import { BpmField } from './BpmField';
 import { DurationField } from './DurationField';
+import { RecordingSources } from './RecordingSources';
+import type { RecordingSource } from '@/lib/recordingLinks';
 
 /*
  * The song editor (Dec 20 feedback, block 3: cases 34, 35, 36, 37, 41, 42,
@@ -189,6 +191,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const [genresFailed, setGenresFailed] = React.useState(false);
   const [genresTry, setGenresTry] = React.useState(0);
   const [newGenre, setNewGenre] = React.useState('');
+  // Add a recording (case 50): the YouTube and Spotify fields opened from its list.
+  const [linkWays, setLinkWays] = React.useState<{ youtube?: boolean; spotify?: boolean }>({});
+  const youtubeRef = React.useRef<HTMLInputElement>(null);
+  const spotifyRef = React.useRef<HTMLInputElement>(null);
   const [moved, setMoved] = React.useState(0);
   const [wordsText, setWordsText] = React.useState(false);
   const [voiceHintOff, setVoiceHintOff] = React.useState(false);
@@ -492,8 +498,24 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       <PillField label={t('Artist')} value={draft.artist} onChange={(e) => set('artist', e.target.value)} autoComplete="off" />
     </>
   );
+  // A recording four ways (case 50). YouTube and Spotify are the song's own links: their fields open under the list in
+  // Easy; in Expert they are always there, under Files.
+  const youtubeField = (
+    <PillField ref={youtubeRef} type="url" label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} value={draft.youtubeUrl} onFocus={() => setLinkWays((w) => ({ ...w, youtube: true }))} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://youtube.com/watch?v=…" />
+  );
+  const spotifyField = (
+    <PillField ref={spotifyRef} type="url" label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} value={draft.spotify} onFocus={() => setLinkWays((w) => ({ ...w, spotify: true }))} onChange={(e) => set('spotify', e.target.value)} placeholder="https://open.spotify.com/track/…" />
+  );
+  const addRecording = (way: RecordingSource, openLink: () => void) => {
+    if (way === 'file') pick('audio');
+    else if (way === 'link') openLink();
+    else {
+      setLinkWays((w) => ({ ...w, [way]: true }));
+      window.setTimeout(() => (way === 'youtube' ? youtubeRef : spotifyRef).current?.focus(), 50);
+    }
+  };
   const recordingSlot = (
-    <div data-editor-step="recording">
+    <div data-editor-step="recording" className="flex flex-col gap-3">
       <FileOrLinkSlot
         testId="slot-recording"
         label={t('Recording')}
@@ -504,7 +526,15 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         onPickFile={() => pick('audio')}
         linkLabel={t('Recording link')}
         storedLabel={draft.audio.ref ? fileNameOf(draft.audio.ref) : t('Recording uploaded')}
+        whenEmpty={(openLink) => (
+          <>
+            <RecordingSources onPick={(way) => addRecording(way, openLink)} />
+            <p className="bw-body-sm text-muted-foreground">{t('MP3, M4A, WAV · max 50 MB')}</p>
+          </>
+        )}
       />
+      {mode === 'easy' && (linkWays.youtube || !!draft.youtubeUrl) && youtubeField}
+      {mode === 'easy' && (linkWays.spotify || !!draft.spotify) && spotifyField}
     </div>
   );
 
@@ -627,8 +657,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           linkLabel={t('Sheet music link')}
           storedLabel={draft.score.ref ? fileNameOf(draft.score.ref) : t('Chart uploaded')}
         />
-        <PillField type="url" label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} value={draft.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://youtube.com/watch?v=…" />
-        <PillField type="url" label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} value={draft.spotify} onChange={(e) => set('spotify', e.target.value)} placeholder="https://open.spotify.com/track/…" />
+        {youtubeField}
+        {spotifyField}
       </section>
     </div>
   );
@@ -959,12 +989,20 @@ const FileOrLinkSlot: React.FC<{
   linkLabel: string;
   storedLabel: string;
   testId: string;
-}> = ({ label, hint, icon, value, onChange, onPickFile, linkLabel, storedLabel, testId }) => {
+  /** Shown with no file and no link, in place of the file box and "Or paste a link". */
+  whenEmpty?: (openLink: () => void) => React.ReactNode;
+}> = ({ label, hint, icon, value, onChange, onPickFile, linkLabel, storedLabel, testId, whenEmpty }) => {
   const t = useT();
   const [linkOpen, setLinkOpen] = React.useState(!!value.link);
+  const linkRef = React.useRef<HTMLInputElement>(null);
+  const openLink = () => {
+    setLinkOpen(true);
+    window.setTimeout(() => linkRef.current?.focus(), 50);
+  };
   React.useEffect(() => setLinkOpen((o) => o || !!value.link), [value.link]);
   const hasFile = !!value.file || !!value.ref;
   // Never one silently replacing the other: said before the save.
+  const empty = !!whenEmpty && !hasFile && !linkOpen;
   const replacing = (value.file && (value.link.trim() || value.ref)) || (value.link.trim() && value.ref);
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
@@ -980,6 +1018,8 @@ const FileOrLinkSlot: React.FC<{
           </button>
           <IconButton label={t('Remove {label}', { label: label.toLowerCase() })} icon={<X />} variant="ghost" size="sm" onClick={() => onChange({ ...value, file: null, ref: null })} />
         </div>
+      ) : empty ? (
+        whenEmpty(openLink)
       ) : (
         <button
           type="button"
@@ -998,6 +1038,7 @@ const FileOrLinkSlot: React.FC<{
       )}
       {linkOpen ? (
         <PillField
+          ref={linkRef}
           type="url"
           label={linkLabel}
           icon={<LinkIcon className="w-5 h-5" />}
@@ -1013,8 +1054,8 @@ const FileOrLinkSlot: React.FC<{
             ) : undefined
           }
         />
-      ) : (
-        <button type="button" onClick={() => setLinkOpen(true)} className="self-start min-h-9 bw-button-sm text-accent">
+      ) : empty ? null : (
+        <button type="button" onClick={openLink} className="self-start min-h-9 bw-button-sm text-accent">
           {t('Or paste a link')}
         </button>
       )}

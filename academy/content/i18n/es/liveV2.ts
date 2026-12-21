@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "“Compruébalo de oído.” acompaña una propuesta que conviene revisar: el primer golpe de la banda tras el silencio, golpes que no van al tempo de la canción, o una canción que aún no tiene BPM.",
           "El compás 1 se puede guardar sin ningún cambio de tempo: la fila dice entonces **Compás 1 en** y el tiempo.",
           "Con las partes de la canción marcadas en una grabación recortada, los cambios de tempo se usan (ver [[live-v2-track-sections]]).",
+            "El compás 1 pertenece a la grabación en la que lo marcaste. Si cambias la grabación, o en una canción cuyo compás 1 se guardó antes de que se recordara esto, la fila dice **Compás 1** y “Tócalo otra vez para este archivo”: toca **Reproducir y tocar** para marcarlo de nuevo.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Cambios de tempo en una pista que aún no tiene compás 1: dónde empieza la banda, y Usarlo." },

@@ -21,7 +21,10 @@ import {
   MessageSquare,
   Clock,
   AlertCircle,
+  Pencil,
 } from '@/app/components/icons';
+import { startPractice } from '@/lib/practiceSession';
+import { haptic } from '@/lib/haptics';
 import {
   countPendingSuggestions,
   openSongSuggestions,
@@ -274,6 +277,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Setlist editor state
   const [editingSetlistId, setEditingSetlistId] = useState<string | null>(null);
   const [editingSetlistName, setEditingSetlistName] = useState('');
+  // An opened setlist reads first (Practice setlist for everyone); admins tap Edit to change it (case 51).
+  const [setlistEditing, setSetlistEditing] = useState(false);
   /** The sets being edited, one block each (SetBlocks); an empty one lasts until Save. */
   const [editorBlocks, setEditorBlocks] = useState<EditorBlock[]>([]);
   /** Every song in play order, and each one's set number (as saved). */
@@ -405,7 +410,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setShowAddSetlist(false);
     // A new setlist is empty: open it and its song picker, so the next step
     // (adding songs) is right there instead of back on the list.
-    if (await openSetlistEditor(data.id)) openEditorPicker(null);
+    if (await openSetlistEditor(data.id, { edit: true })) openEditorPicker(null);
   };
 
   /**
@@ -734,7 +739,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, []);
 
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
-  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean }): Promise<boolean> => {
+  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean }): Promise<boolean> => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
     // has arrived; if it can't be fetched, nothing the user typed is lost.
@@ -753,6 +758,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorLoadedId(null);
     editorLoadedStateRef.current = null;
     setEditorConflict(null);
+    setSetlistEditing(!!opts?.edit);
     setEditingSetlistId(setlistId);
     setSetlistEditorLoading(true);
     setEditorPickerOpen(false);
@@ -1089,6 +1095,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return seconds ? `${count} · ${formatHoursMinutes(seconds)}` : count;
   };
   const editorPickerIndex = Math.max(0, editorBlocks.findIndex((b) => b.uid === editorPickerSet));
+  // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
+  const editMode = canEditSetlists && setlistEditing;
+  /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
+  const practiceSetlist = () => {
+    if (!editorSongs.length) return;
+    haptic.tap();
+    startPractice(editorSongs, 0, { name: editingSetlistName.trim() || t('Setlist') });
+  };
 
   // ── Render ──
 
@@ -1750,7 +1764,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 pane
                     onBack={requestCloseSetlistEditor}
                     backLabel={t('Back to repertoire')}
-                    overline={editorSongs.length === 1 ? t('Setlist · {count} song', { count: 1 }) : t('Setlist · {count} songs', { count: editorSongs.length })}
+                    overline={
+                      editMode
+                        ? editorSongs.length === 1
+                          ? t('Setlist · {count} song', { count: 1 })
+                          : t('Setlist · {count} songs', { count: editorSongs.length })
+                        : editorSetMeta(editorItems)
+                    }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
                     actions={
@@ -1763,7 +1783,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   />
 
                   <div className="px-4 pt-6 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full">
-                    {canEditSetlists && (
+                    {editMode && (
                       <PillField
                         label={t('Setlist name')}
                         value={editingSetlistName}
@@ -1796,7 +1816,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         <Card className="items-center text-center py-10 gap-3">
                           <ListMusic className="w-10 h-10 text-muted-foreground" />
                           <h3 className="bw-h3">{t('Setlist is empty')}</h3>
-                          {canEditSetlists && (
+                          {editMode && (
                             <p className="bw-body-sm text-muted-foreground max-w-[240px]">{t('Tap Add songs to build your set.')}</p>
                           )}
                         </Card>
@@ -1804,7 +1824,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       {/* The sets as blocks, the same as in a gig (SetBlocks). */}
                       <SetBlocks
                         sets={editorBlocks.map((b) => ({ ...b, songs: b.songs.map((it) => ({ ...it, title: songsById.get(it.songId)?.title })) }))}
-                        canEdit={canEditSetlists}
+                        canEdit={editMode}
                         layerZ={90}
                         onReorder={(setUid, list) => setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: list } : b)))}
                         onRemoveSong={handleEditorRemoveSong}
@@ -1832,7 +1852,30 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   </div>
                 </motion.div>
 
-                {canEditSetlists && <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                {/* Reading: Practice setlist for everyone, Edit apart for admins (case 51). */}
+                {!editMode && (editorSongs.length > 0 || canEditSetlists) && (
+                  <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                    <div className="max-w-2xl mx-auto w-full flex items-center gap-3">
+                      {editorSongs.length > 0 && (
+                        <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practiceSetlist}>
+                          {t('Practice setlist')}
+                        </PillButton>
+                      )}
+                      {canEditSetlists && (
+                        <PillButton
+                          variant="outline"
+                          fullWidth={editorSongs.length === 0}
+                          icon={<Pencil className="w-[18px] h-[18px]" />}
+                          disabled={editorLoadFailed}
+                          onClick={() => setSetlistEditing(true)}
+                        >
+                          {t('Edit')}
+                        </PillButton>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {editMode && <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                   <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
                     {editorError && <FormError>{editorError}</FormError>}
                     {editorConflict ? (
@@ -1852,7 +1895,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             variant="outline"
                             fullWidth={false}
                             disabled={setlistEditorSaving}
-                            onClick={() => editingSetlistId && void openSetlistEditor(editingSetlistId, { keepDraftUntilLoaded: true })}
+                            onClick={() => editingSetlistId && void openSetlistEditor(editingSetlistId, { keepDraftUntilLoaded: true, edit: true })}
                           >
                             {t('Load the latest version')}
                           </PillButton>

@@ -83,7 +83,7 @@ describe('Song form › Tempo map (plan part T)', () => {
 
 describe('Song form › Tempo map: bar 1 alone (live-ready songs §6)', () => {
   it('no map but bar 1 set: the row says where bar 1 is', async () => {
-    svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 2500, error: null });
+    svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 2500, bar1On: audioKey(AUDIO), error: null });
     field();
     await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('Bar 1 at 0:02.500'));
   });

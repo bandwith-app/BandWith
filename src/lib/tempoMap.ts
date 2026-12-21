@@ -214,8 +214,27 @@ export function bpmAt(segments: TempoSegment[], ms: number): number | null {
 }
 
 /**
+ * The label of the first section played: the order's first entry when the
+ * song is played in an order of its own (an intro left out starts on the
+ * verse), else the chart's first section. Read here without arrangement.ts
+ * (it imports this file): an order is `{ order: [{ at, label }] }`, a gig's
+ * "as written" `{ full: true }`.
+ */
+function firstPlayedLabel(chart: { sections?: { label?: string | null }[] } | null | undefined, arrangement: unknown): string | null | undefined {
+  const order = arrangement && typeof arrangement === 'object' && !('full' in arrangement) ? (arrangement as { order?: unknown }).order : null;
+  const first = Array.isArray(order) ? (order[0] as { at?: unknown; label?: unknown } | undefined) : undefined;
+  if (first && typeof first === 'object') {
+    if (typeof first.label === 'string' && first.label.trim()) return first.label;
+    if (typeof first.at === 'number' && Number.isInteger(first.at) && first.at >= 0) return chart?.sections?.[first.at]?.label;
+  }
+  return chart?.sections?.[0]?.label;
+}
+
+/**
  * Bar 1's BPM, the count-in's: the track's map at bar 1; else (with the
- * marks read, live v2) the first section's "= 92"; else the song's BPM.
+ * marks read, live v2) the "= 92" of the first section played (case 68: an
+ * intro with its own tempo left out of the order doesn't set it); else the
+ * song's BPM.
  */
 export function firstBarBpm(
   song: {
@@ -224,12 +243,14 @@ export function firstBarBpm(
     audio?: string | null;
     firstDownbeatMs?: number | null;
     chart?: { sections?: { label?: string | null }[] } | null;
+    /** The order played (arrangement.resolveArrangement, raw). */
+    arrangement?: unknown;
   },
   opts: { marks: boolean },
 ): number | null {
   if (!(song.bpm && song.bpm > 0)) return null;
   const t = opts.marks ? songTempo(song) : null;
   if (t) return bpmAt(t.segments, t.firstDownbeatMs ?? 0) ?? song.bpm;
-  const mark = opts.marks ? sectionTempo(song.chart?.sections?.[0]?.label) : null;
+  const mark = opts.marks ? sectionTempo(firstPlayedLabel(song.chart, song.arrangement)) : null;
   return mark ?? song.bpm;
 }

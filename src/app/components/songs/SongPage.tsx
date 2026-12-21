@@ -28,11 +28,11 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { closeLyrics, openLyrics, useLyricsDoc } from '@/lib/lyrics';
+import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
-import { practiceSongOf } from '@/lib/practiceFollow';
+import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
@@ -296,24 +296,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     .filter(Boolean)
     .join(' · ');
 
-  /* Practice: the song full screen in the reader, its recording playing when it has one. */
-  const practice = () => {
-    // Its recording, not another file of it still in the player (replaced since it was loaded).
-    if (current.audio_url && !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)) onPlay(current);
-    openLyrics({
-      songId: song.id,
-      bandId: song.band_id,
-      title: current.title,
-      artist: current.artist,
-      songKey: current.key,
-      lyrics: current.lyrics || '',
-      chart,
-      view: textView ?? 'lyrics',
-      notes: current.notes,
-      // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
-      practice: practiceSongOf(current),
-    });
-  };
+  /* Practice: the song full screen in the reader, its recording playing (practiceSession.ts, block 3). */
+  const practice = () => startPractice([current], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? current.audio_url) === current.audio_url ? null : () => onPlay(current) });
 
   const tellAdmin = (note: string) =>
     openSuggestChange({

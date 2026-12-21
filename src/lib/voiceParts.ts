@@ -343,23 +343,163 @@ export function applyVoiceSuggestions(lyrics: string, suggestions: VoiceSuggesti
 
 // ── Who sings what (songs.vocal_parts, setlist_songs.vocal_parts: 172) ─────
 
-/** Part → user ids of the members who sing it. 'all' is everyone: never assigned. */
-export type VocalParts = Partial<Record<Exclude<VoicePart, 'all'>, string[]>>;
-export const ASSIGNABLE_PARTS: readonly Exclude<VoicePart, 'all'>[] = ['lead', 'v2', 'bv', 'sp'];
+export type AssignablePart = Exclude<VoicePart, 'all'>;
+
+/**
+ * A singer of the song (12-20 feedback, cases 53/54): each gets a color (their
+ * place in the list) and their name next to their lines. `parts`: the marked
+ * parts they sing (none: a voice of their own, named by `label`, e.g.
+ * "Harmony above", their lines given to them by name).
+ */
+export interface Singer {
+  id: string;
+  parts: AssignablePart[];
+  label?: string;
+}
+
+/**
+ * Part → user ids of the members who sing it ('all' is everyone: never
+ * assigned), and, added 12-21 in the same json (172 checks only that it is a
+ * small object): the singers in order and the lines given to one of them by
+ * name (lineKey → user id, or 'all'). Older apps read the part lists only,
+ * so they are kept in step (withSingers).
+ */
+export type VocalParts = Partial<Record<AssignablePart, string[]>> & {
+  singers?: Singer[];
+  lines?: Record<string, string>;
+};
+export const ASSIGNABLE_PARTS: readonly AssignablePart[] = ['lead', 'v2', 'bv', 'sp'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Room kept under 172's 16 KB: singers and lines given by name. */
+const MAX_SINGERS = 24;
+const MAX_LINES = 200;
+const MAX_LABEL = 40;
+const MAX_KEY = 120;
+
+const isAssignable = (v: unknown): v is AssignablePart => typeof v === 'string' && (ASSIGNABLE_PARTS as readonly string[]).includes(v);
 
 /** The stored json, checked: known parts, uuids once each; null when empty or not an object. */
 export function parseVocalParts(raw: unknown): VocalParts | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
   const out: VocalParts = {};
   for (const p of ASSIGNABLE_PARTS) {
-    const ids = (raw as Record<string, unknown>)[p];
+    const ids = r[p];
     if (!Array.isArray(ids)) continue;
     const clean = [...new Set(ids.filter((x): x is string => typeof x === 'string' && UUID.test(x)))];
     if (clean.length) out[p] = clean;
   }
+  if (Array.isArray(r.singers)) {
+    const seen = new Set<string>();
+    const singers: Singer[] = [];
+    for (const x of r.singers as unknown[]) {
+      if (!x || typeof x !== 'object') continue;
+      const { id, parts, label } = x as Record<string, unknown>;
+      if (typeof id !== 'string' || !UUID.test(id) || seen.has(id) || singers.length >= MAX_SINGERS) continue;
+      seen.add(id);
+      const s: Singer = { id, parts: Array.isArray(parts) ? [...new Set(parts.filter(isAssignable))] : [] };
+      if (typeof label === 'string' && label.trim()) s.label = label.trim().slice(0, MAX_LABEL);
+      singers.push(s);
+    }
+    if (singers.length) out.singers = singers;
+  }
+  if (r.lines && typeof r.lines === 'object' && !Array.isArray(r.lines)) {
+    const lines: Record<string, string> = {};
+    let n = 0;
+    for (const [k, v] of Object.entries(r.lines as Record<string, unknown>)) {
+      if (n >= MAX_LINES || !k || k.length > MAX_KEY || typeof v !== 'string' || !(v === 'all' || UUID.test(v))) continue;
+      lines[k] = v;
+      n += 1;
+    }
+    if (n) out.lines = lines;
+  }
   return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The part lists are authoritative (an older app edits only them, leaving
+ * `singers` behind): a singer sits on the parts whose list has them, one
+ * only in the lists is added after the others, and one the lists dropped
+ * goes unless they have a voice of their own (a label).
+ */
+function reconcile(parts: VocalParts, singers: Singer[]): Singer[] {
+  const inLists = (id: string) => ASSIGNABLE_PARTS.filter((p) => parts[p]?.includes(id));
+  const listed = new Set(ASSIGNABLE_PARTS.flatMap((p) => parts[p] ?? []));
+  const out: Singer[] = [];
+  for (const s of singers) {
+    const own = inLists(s.id);
+    if (!own.length && !s.label && s.parts.length) continue;
+    out.push(own.length || !s.label ? { ...s, parts: own } : s);
+  }
+  for (const id of listed) if (!out.some((s) => s.id === id)) out.push({ id, parts: inLists(id) });
+  return out;
+}
+
+/** The song's singers in order: as saved, else (older data) from the parts, a person once, in part order. */
+export function singersOf(parts: VocalParts | null | undefined): Singer[] {
+  if (!parts) return [];
+  if (parts.singers?.length) return reconcile(parts, parts.singers);
+  const out: Singer[] = [];
+  for (const p of ASSIGNABLE_PARTS)
+    for (const id of parts[p] ?? []) {
+      const known = out.find((s) => s.id === id);
+      if (known) known.parts.push(p);
+      else out.push({ id, parts: [p] });
+    }
+  return out;
+}
+
+/**
+ * The singers saved, with the part lists older apps read kept in step: a
+ * singer on a part (any label) is listed under it. Lines given by name stay.
+ */
+export function withSingers(base: VocalParts | null | undefined, singers: Singer[], lines?: Record<string, string> | null): VocalParts {
+  const out: VocalParts = {};
+  const list = singers
+    .slice(0, MAX_SINGERS)
+    .map((s) => ({ id: s.id, parts: ASSIGNABLE_PARTS.filter((p) => s.parts.includes(p)), ...(s.label?.trim() ? { label: s.label.trim().slice(0, MAX_LABEL) } : {}) }));
+  for (const p of ASSIGNABLE_PARTS) {
+    const ids = list.filter((s) => s.parts.includes(p)).map((s) => s.id);
+    if (ids.length) out[p] = ids;
+  }
+  if (list.length) out.singers = list;
+  const keep = lines !== undefined ? lines : base?.lines;
+  const ids = new Set(list.map((s) => s.id));
+  const kept = Object.entries(keep ?? {}).filter(([, v]) => v === 'all' || ids.has(v)).slice(0, MAX_LINES);
+  if (kept.length) out.lines = Object.fromEntries(kept);
+  return out;
+}
+
+/** songs.vocal_parts is checked at 16 KB in the database (172): a margin under it. */
+export const VOCAL_PARTS_MAX_BYTES = 15_000;
+export const vocalPartsFit = (v: VocalParts | null): boolean => !v || JSON.stringify(v).length <= VOCAL_PARTS_MAX_BYTES;
+
+/** A line's words, to find it again: no chords, no part markers, no punctuation, any case. */
+export const lineKey = (line: string): string =>
+  foldText(stripVoiceMarkers(line).replace(BRACKET, (all, c: string) => (isChordToken(c) ? ' ' : all))).slice(0, MAX_KEY);
+
+/**
+ * Who sings a line (case 54): the singer it was given to by name, else the
+ * singers of its part (of each part on a line shared by several), or
+ * everyone. Empty when nobody is assigned.
+ */
+export function whoSingsLine(parts: VocalParts | null | undefined, line: string): { ids: string[]; everyone: boolean } {
+  if (!parts) return { ids: [], everyone: false };
+  const given = parts.lines?.[lineKey(line)];
+  if (given === 'all') return { ids: [], everyone: true };
+  if (given) return { ids: [given], everyone: false };
+  const voices = [...new Set(voiceRuns(line).filter((r) => hasWords(r.text)).map((r) => r.voice))];
+  if (!voices.length) voices.push('lead');
+  if (voices.length === 1 && voices[0] === 'all') return { ids: [], everyone: true };
+  const singers = singersOf(parts);
+  const ids: string[] = [];
+  for (const v of voices) {
+    if (v === 'all') continue;
+    const of = parts[v] ?? singers.filter((s) => s.parts.includes(v)).map((s) => s.id);
+    for (const id of of) if (!ids.includes(id)) ids.push(id);
+  }
+  return { ids, everyone: false };
 }
 
 /** For one gig: the setlist's override when it has one, else the song's. */

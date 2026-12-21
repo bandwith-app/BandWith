@@ -1,9 +1,9 @@
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LyricsText } from '../LyricsViewer';
 import { SongBody } from '../SongViews';
-import { MyVoicePartProvider, VOICE_DIM_HINT_KEY, VOICE_HIGHLIGHT_KEY } from '../VoiceParts';
+import { MyVoicePartProvider, VoiceAssignmentProvider, VOICE_DIM_HINT_KEY, VOICE_HIGHLIGHT_KEY } from '../VoiceParts';
 
 // Made-up song (no real lyrics).
 const LYRICS = [
@@ -23,6 +23,39 @@ afterEach(() => {
 });
 
 describe('voice parts in the lyrics', () => {
+  it('review H3: an admin reaches "Who sings what" on a song with no part marks', () => {
+    const open = vi.fn();
+    render(
+      <VoiceAssignmentProvider value={{ parts: {}, onAssign: open }}>
+        <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+      </VoiceAssignmentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Who sings what' }));
+    expect(open).toHaveBeenCalled();
+  });
+
+  it('no marks and no singers: "Who sings what" is under the words, without My part', () => {
+    render(
+      <MyVoicePartProvider value="lead">
+        <VoiceAssignmentProvider value={{ parts: {}, onAssign: () => {} }}>
+          <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+        </VoiceAssignmentProvider>
+      </MyVoicePartProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Who sings what' });
+    expect(screen.getByText('Verse').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'My part' })).toBeNull();
+  });
+
+  it('in Live, a song with no marks and no singers shows nothing about voices', () => {
+    render(
+      <VoiceAssignmentProvider value={{ parts: {}, onAssign: () => {}, live: true }}>
+        <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+      </VoiceAssignmentProvider>,
+    );
+    expect(screen.queryByRole('group', { name: 'Voice parts' })).toBeNull();
+  });
+
   it('draws each part with its own shape, never the markers', () => {
     const { container } = render(<LyricsText lyrics={LYRICS} size={20} />);
     expect(container.textContent).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
@@ -70,9 +103,10 @@ describe('voice parts in the lyrics', () => {
     const dimmed = dim().join('|');
     for (const t of ['Paper boats on the', 'Hudson lights', 'Count it, Brooklyn', 'Lead and']) expect(dimmed).toContain(t);
     for (const t of ['All the way home', 'ooh', 'echo']) expect(dimmed).not.toContain(t);
-    const toggle = screen.getByRole('button', { name: 'Highlight my part' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(toggle);
+    // Everyone / My part (12-20 #54): My part is on.
+    expect(screen.getByRole('button', { name: 'My part' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+    expect(screen.getByRole('button', { name: 'Everyone' })).toHaveAttribute('aria-pressed', 'true');
     expect(dim()).toEqual([]);
     expect(localStorage.getItem(VOICE_HIGHLIGHT_KEY)).toBe('off');
   });
@@ -83,7 +117,8 @@ describe('voice parts in the lyrics', () => {
         <LyricsText lyrics={LYRICS} size={20} />
       </MyVoicePartProvider>,
     );
-    expect(screen.queryByRole('button', { name: 'Highlight my part' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'My part' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Everyone' })).toBeNull();
     expect(container.querySelectorAll('[data-voice-dim="true"]')).toHaveLength(0);
   });
 
@@ -110,13 +145,13 @@ describe('voice parts in the lyrics', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 
-  it('the hint goes away when the singer turns the highlight off, and never shows when nothing is dimmed', () => {
+  it('the hint goes away when the singer picks Everyone, and never shows when nothing is dimmed', () => {
     render(
       <MyVoicePartProvider value="bv">
         <LyricsText lyrics={LYRICS} size={20} />
       </MyVoicePartProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Highlight my part' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
     expect(screen.queryByRole('note')).toBeNull();
     cleanup();
     localStorage.removeItem(VOICE_DIM_HINT_KEY);

@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "“Confira de ouvido.” acompanha uma sugestão para conferir: a primeira batida da banda depois do silêncio, batidas fora do andamento da música, ou uma música que ainda não tem BPM.",
           "O compasso 1 pode ser salvo sem nenhuma mudança de andamento: a linha mostra então **Compasso 1 em** e o tempo.",
           "Com as partes da música marcadas numa gravação cortada, as mudanças de andamento são usadas (veja [[live-v2-track-sections]]).",
+            "O compasso 1 pertence à gravação em que você o marcou. Se você troca a gravação, ou numa música cujo compasso 1 foi salvo antes de isso ser guardado, a linha diz **Compasso 1** e “Toque de novo para este arquivo”: toque em **Tocar e marcar** para marcá-lo de novo.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Mudanças de andamento numa faixa ainda sem compasso 1: onde a banda começa, e Usar." },

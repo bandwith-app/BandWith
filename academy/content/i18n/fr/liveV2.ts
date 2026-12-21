@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "« Vérifiez à l’oreille. » accompagne une proposition à vérifier : le premier coup du groupe après le silence, des coups qui ne sont pas au tempo du morceau, ou un morceau qui n’a pas encore de BPM.",
           "La mesure 1 peut être enregistrée sans aucun changement de tempo : la ligne indique alors **Mesure 1 à** et le temps.",
           "Avec les parties du morceau marquées sur un enregistrement coupé, les changements de tempo sont utilisés (voir [[live-v2-track-sections]]).",
+            "La mesure 1 appartient à l’enregistrement sur lequel tu l’as touchée. Si tu changes l’enregistrement, ou sur un morceau dont la mesure 1 a été enregistrée avant que cela soit gardé, la ligne dit **Mesure 1** et “Touchez-la à nouveau pour ce fichier” : touche **Lire et toucher** pour la fixer de nouveau.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Changements de tempo sur une piste sans mesure 1 : où le groupe commence, et L’utiliser." },

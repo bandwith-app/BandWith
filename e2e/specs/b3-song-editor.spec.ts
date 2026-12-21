@@ -127,6 +127,19 @@ test.describe('Block 3 · song page and editor', () => {
     }
   });
 
+  test('@smoke 50 no recording yet: four ways to add one, YouTube in its own field', async ({ app }, info) => {
+    await openRepertoire(app);
+    const ed = await openEditor(app, 'Paper Boats');
+    const ways = ed.getByRole('group', { name: app.t('Add a recording') });
+    await expect(ways.getByRole('button')).toHaveCount(4);
+    await ways.getByRole('button', { name: new RegExp(`^${app.t('YouTube')}`) }).click();
+    const field = ed.getByRole('textbox', { name: app.t('YouTube video'), exact: true });
+    await field.fill('https://youtu.be/abcdefghijk');
+    await shot(app, info, '50-editor');
+    await saveButton(ed, app).click();
+    await expect.poll(() => song(app, 'Paper Boats')).toMatchObject({ youtube_url: 'https://youtu.be/abcdefghijk' });
+  });
+
   test('@smoke 36 Expert: the same draft, with Words, Chords, Structure, Voices and Timing', async ({ app }, info) => {
     await openRepertoire(app);
     const ed = await openEditor(app, 'Harbor Lights');

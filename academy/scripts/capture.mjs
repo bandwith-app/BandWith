@@ -365,7 +365,7 @@ const RECIPES = {
   'people-invite': ['click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
-  // A member who sings the backing vocals, Highlight my part on (the first-time hint closed).
+  // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
   'voice-parts-stage': ['seed:live', 'seed:voices', 'member', ...STAGE, ...SONG_TAB, 'click:Got it'],
   'voice-parts-stage@wide': ['seed:live', 'seed:voices', 'member', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it'],
   'who-sings-what': ['seed:live', 'seed:voices', ...STAGE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],

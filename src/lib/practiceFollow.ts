@@ -21,7 +21,7 @@ import type { SongChart } from './ireal';
 import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
 import { parseLyrics } from './lyrics';
 import { normalizeLyrics } from './songFormat';
-import { audioKey, parseTempoMap } from './tempoMap';
+import { bar1For } from './trackBar1';
 
 /** Who "sends" the Practice playhead (never sent anywhere: it stays on the device). */
 export const PRACTICE_CLIENT = 'practice';
@@ -123,9 +123,8 @@ const optional = (v: unknown, type: 'string') => v === undefined || typeof v ===
  * the new file is followed from its start.
  */
 export function downbeatFor(song: { tempoMap?: unknown; audio?: string | null; firstDownbeatMs?: number | null }): number | null {
-  const m = parseTempoMap(song.tempoMap);
-  if (m && song.audio && m.audio !== audioKey(song.audio)) return null;
-  return song.firstDownbeatMs ?? null;
+  // A map, or bar 1 alone (its marker, case 67), made on another file: not this one's.
+  return bar1For(song.tempoMap, song.firstDownbeatMs, song.audio);
 }
 
 /**

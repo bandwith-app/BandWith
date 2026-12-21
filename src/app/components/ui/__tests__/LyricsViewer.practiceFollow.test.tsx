@@ -77,6 +77,11 @@ vi.mock('@/lib/audioPlayer', async () => {
       if (st === 'playing') player.set({ status: 'paused' });
       else if (st === 'loading') player.set({ track: null, ref: null, status: 'idle', position: 0 });
     },
+    rewindPlayer: () => player.get().track && player.set({ status: 'paused', position: 0 }),
+    stopPlayer: () => player.set({ track: null, ref: null, status: 'idle', position: 0 }),
+    seekTo: (sec: number) => player.set({ position: sec }),
+    playTrack: async () => undefined,
+    onPlayerEnded: () => () => undefined,
   };
 });
 
@@ -308,8 +313,8 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
     // No recording: only the timing saved now (synced lines), no tempo map to look for.
     expect(timing.loadPracticeTiming).toHaveBeenCalledWith({ songId: 'song-1', audio: null, userId: 'me' });
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
-    // Stage's count-in, full screen over the reader.
-    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    // The count-in strip at the top of the reader (case 48), not a full screen.
+    expect(await screen.findByTestId('practice-countin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
     // 1.5 s lead and one bar at 120: bar 1, the first line, lit about 3.5 s later.
     await waitFor(() => expect(litLine()).toBe('0:0'), { timeout: 6000 });
@@ -329,9 +334,9 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
     act(() => openLyrics(doc()));
     // The recording isn't loaded: Play at the BPM is offered.
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
-    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    expect(await screen.findByTestId('practice-countin')).toBeTruthy();
     playing(9);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('practice-countin')).toBeNull());
     expect(screen.queryByRole('button', { name: /^Play at/ })).toBeNull();
     await waitFor(() => expect(litLine()).toBe('0:2'));
   });
@@ -415,12 +420,12 @@ describe('Codex review 12-18: Practice holds up', () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({ audio: null })));
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
-    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    expect(await screen.findByTestId('practice-countin')).toBeTruthy();
     await waitFor(() => expect(beatLight()).not.toBeNull());
     // The mini player's Lyrics: the same song, no Practice.
     act(() => openLyrics({ ...doc({ audio: null }), practice: undefined }));
     await waitFor(() => expect(beatLight()).toBeNull());
-    expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull();
+    expect(screen.queryByTestId('practice-countin')).toBeNull();
     await new Promise((r) => setTimeout(r, 200));
     expect(beatLight()).toBeNull();
   });
@@ -491,7 +496,7 @@ describe('Codex review 12-18, round 2', () => {
     await waitFor(() => expect(beatLight()).not.toBeNull());
     act(() => __setAppFlagsForTest({ follow_tempo: false }));
     await waitFor(() => expect(beatLight()).toBeNull());
-    expect(screen.queryByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeNull();
+    expect(screen.queryByTestId('practice-countin')).toBeNull();
     act(() => __setAppFlagsForTest({ follow_tempo: true }));
     await new Promise((r) => setTimeout(r, 150));
     expect(beatLight()).toBeNull();
@@ -515,7 +520,7 @@ describe('Codex review 12-18, round 3', () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({ audio: null })));
     fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
-    expect(await screen.findByRole('dialog', { name: 'Count-in · Ferry Lights' })).toBeTruthy();
+    expect(await screen.findByTestId('practice-countin')).toBeTruthy();
     expect(player.get()).toMatchObject({ status: 'paused', track: { id: 'song-2' } });
   });
 

@@ -13,7 +13,7 @@ import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles } from '@/lib/songPayload';
 import { draftChanges, mergeWithTheirs, type DraftConflict, type SongDraft } from '@/lib/songDraft';
 import { formValuesOf, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
-import { audioKey } from '@/lib/tempoMap';
+import { bar1Marker, markedAudio } from '@/lib/trackBar1';
 
 export interface DraftSaveConflict {
   /** The song as stored now: the draft is rebased on it. */
@@ -97,8 +97,6 @@ export async function saveSongDraft(
  * bar 1 set and no file marker on the song's tempo map: the old file's marker
  * is written in the same update, so every reader asks for bar 1 again on the
  * new file. A real map (or a marker) is never overwritten.
- * (Same shape as bar1Marker() of Practice PR #723, trackBar1.ts: swap to it
- * once that lands.)
  */
 async function bar1KeptWithOldFile(base: Song, changes: SongColumns): Promise<Record<string, unknown> | null> {
   const old = base.audio_url;
@@ -108,9 +106,8 @@ async function bar1KeptWithOldFile(base: Song, changes: SongColumns): Promise<Re
   if (error) throw error;
   const map = (data as { tempo_map?: unknown } | null)?.tempo_map;
   const segments = map && typeof map === 'object' ? (map as { segments?: unknown }).segments : null;
-  const marked = map && typeof map === 'object' && typeof (map as { audio?: unknown }).audio === 'string' && !!(map as { audio: string }).audio;
-  if (marked || (Array.isArray(segments) && segments.length > 0)) return null;
-  return { v: 1, audio: audioKey(old), source: 'tap', segments: [] };
+  if (markedAudio(map) || (Array.isArray(segments) && segments.length > 0)) return null;
+  return { ...bar1Marker(old) };
 }
 
 async function afterSave(opened: Song, changes: SongColumns) {

@@ -1,17 +1,34 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
-import { FormError, PillButton } from '@/app/components/bw';
-import { Check } from '@/app/components/icons';
+import { FormError, IconButton, PillButton, PillField } from '@/app/components/bw';
+import { Check, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { normalizeLyrics } from '@/lib/songFormat';
-import { ASSIGNABLE_PARTS, effectiveVocalParts, instrumentVoicePart, parseVocalParts, songVoiceParts, type VocalParts, type VoicePart } from '@/lib/voiceParts';
+import {
+  ASSIGNABLE_PARTS,
+  effectiveVocalParts,
+  instrumentVoicePart,
+  lineKey,
+  parseVocalParts,
+  singersOf,
+  songVoiceParts,
+  stripVoiceMarkers,
+  whoSingsLine,
+  withSingers,
+  type AssignablePart,
+  type Singer,
+  type VocalParts,
+  type VoicePart,
+  vocalPartsFit,
+} from '@/lib/voiceParts';
+import { isChordToken } from '@/lib/lyrics';
 import { useFlag } from '@/lib/appFlags';
 import { fetchSetlistVocalParts, fetchSongVocalParts, saveSetlistVocalParts, saveSongVocalParts } from '@/lib/services/vocalParts';
-import { useMemberNames, voiceLabelClass, voicePartLabel, VoiceAssignmentProvider } from '@/app/components/ui/VoiceParts';
+import { singerColor, useMemberNames, voiceLabelClass, voicePartLabel, VoiceAssignmentProvider } from '@/app/components/ui/VoiceParts';
 
 /**
  * "Who sings what" (plan §5.2, migration 172): each voice part of a song
@@ -51,21 +68,41 @@ function useStoredParts(
   held?: { song?: unknown; setlist?: unknown },
 ) {
   useCacheTick();
+  const [failed, setFailed] = React.useState(false);
+  const [tries, setTries] = React.useState(0);
   React.useEffect(() => {
     if (!enabled) return;
+    setFailed(false);
+    // A read can fail after the screen is gone: nothing to tell then.
+    let gone = false;
+    const fail = () => {
+      if (!gone) setFailed(true);
+    };
     if (songId && !cache.has(`s:${songId}`))
       void fetchSongVocalParts([songId]).then((r) => {
         if (songId in r) put(`s:${songId}`, r[songId]);
+        else fail();
       });
     if (rowId && !cache.has(`r:${rowId}`))
       void fetchSetlistVocalParts([rowId]).then((r) => {
         if (rowId in r) put(`r:${rowId}`, r[rowId]);
+        else fail();
       });
-  }, [songId, rowId, enabled]);
+    return () => {
+      gone = true;
+    };
+  }, [songId, rowId, enabled, tries]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);
   const heldSetlist = React.useMemo(() => parseVocalParts(held?.setlist), [held?.setlist]);
   // Fetched (or just saved here) wins, also when it says "nobody assigned".
+  // A read that failed (offline, an error) with nothing from the pack: not "nobody sings".
+  const unread =
+    enabled &&
+    failed &&
+    ((!!songId && !cache.has(`s:${songId}`) && held?.song === undefined) || (!!rowId && !cache.has(`r:${rowId}`) && held?.setlist === undefined));
   return {
+    unread,
+    retry: () => setTries((n) => n + 1),
     song: songId ? (cache.has(`s:${songId}`) ? cache.get(`s:${songId}`) ?? null : heldSong) : null,
     setlist: rowId ? (cache.has(`r:${rowId}`) ? cache.get(`r:${rowId}`) ?? null : heldSetlist) : null,
   };
@@ -90,6 +127,8 @@ export interface VoiceAssignmentScopeProps {
    */
   songParts?: unknown;
   setlistParts?: unknown;
+  /** Live: a song with no voice marks and no singers shows nothing about voices. */
+  live?: boolean;
   children: React.ReactNode;
 }
 
@@ -97,19 +136,20 @@ export interface VoiceAssignmentScopeProps {
  * Gives the lyrics inside it the song's "who sings what" (my part, names in
  * the legend) and, for admins, the sheet to change it.
  */
-export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, songParts, setlistParts, children }) => {
+export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, songParts, setlistParts, live, children }) => {
   const band = useOptionalBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
   const voicesOn = useFlag('voice_parts');
-  const enabled = voicesOn && used.length > 0 && !!songId;
+  // A song with no part marks can still have singers, its lines given to them by name (case 53).
+  const enabled = voicesOn && !!songId;
   const held = React.useMemo(() => ({ song: songParts, setlist: setlistSongId ? setlistParts : undefined }), [songParts, setlistParts, setlistSongId]);
   const stored = useStoredParts(songId, setlistSongId, enabled, held);
   const [open, setOpen] = React.useState(false);
   const isAdmin = !!band?.isAdmin;
   const value = React.useMemo(
-    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled ? () => setOpen(true) : undefined }),
-    [stored.song, stored.setlist, isAdmin, enabled],
+    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled ? () => setOpen(true) : undefined, live }),
+    [stored.song, stored.setlist, isAdmin, enabled, live],
   );
   return (
     <VoiceAssignmentProvider value={enabled ? value : null}>
@@ -118,8 +158,11 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
         <WhoSingsWhatSheet
           songTitle={songTitle}
           parts={used}
+          lyrics={lyrics}
           song={stored.song}
           setlist={setlistSongId ? stored.setlist : undefined}
+          unread={stored.unread}
+          onRetry={stored.retry}
           onClose={() => setOpen(false)}
           onSave={async (next, scope) => {
             if (scope === 'gig' && setlistSongId) {
@@ -137,22 +180,39 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   );
 };
 
-const clean = (v: VocalParts): VocalParts | null => {
-  const out: VocalParts = {};
-  for (const p of ASSIGNABLE_PARTS) if (v[p]?.length) out[p] = v[p];
-  return Object.keys(out).length ? out : null;
-};
+/** What to save: null when nobody sings anything here (as before). */
+const clean = (v: VocalParts): VocalParts | null => (Object.keys(v).length ? v : null);
+
+/** The song's lines to give to singers: words only, each text once (the same words, the same singer). */
+function sungLines(lyrics: string | null | undefined): { key: string; text: string }[] {
+  const out: { key: string; text: string }[] = [];
+  for (const raw of normalizeLyrics(lyrics).split('\n')) {
+    const text = stripVoiceMarkers(raw)
+      .replace(/\[([^\]\s]{1,16})\]/g, (all, c: string) => (isChordToken(c) ? '' : all))
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text || /^#{1,6}\s/.test(raw.trim()) || /^\[[^\]]+\]$/.test(raw.trim())) continue;
+    const key = lineKey(raw);
+    if (key && !out.some((l) => l.key === key)) out.push({ key, text });
+  }
+  return out;
+}
 
 export const WhoSingsWhatSheet: React.FC<{
   songTitle?: string;
   /** The parts the song uses. */
   parts: VoicePart[];
+  /** The song's lyrics: tap a name, then their lines (case 53). */
+  lyrics?: string | null;
   song: VocalParts | null;
   /** Given on a gig: this setlist's override (null = none yet). */
   setlist?: VocalParts | null;
   onClose: () => void;
   onSave: (next: VocalParts | null, scope: 'song' | 'gig') => Promise<unknown>;
-}> = ({ songTitle, parts, song, setlist, onClose, onSave }) => {
+  /** The assignment could not be read: Save is off until it is (never an empty one over the real one). */
+  unread?: boolean;
+  onRetry?: () => void;
+}> = ({ songTitle, parts, lyrics, song, setlist, onClose, onSave, unread, onRetry }) => {
   const t = useT();
   const names = useMemberNames();
   const band = useOptionalBand();
@@ -171,19 +231,62 @@ export const WhoSingsWhatSheet: React.FC<{
   }, [band?.selectedBand?.members, parts]);
   const stored = (sc: 'song' | 'gig') => (sc === 'gig' ? setlist ?? song : song);
   const prefilled = !stored(scope) && !!fromInstruments;
-  const [draft, setDraft] = React.useState<VocalParts>(() => ({ ...(stored(scope) ?? fromInstruments ?? {}) }));
+  const startFrom = (sc: 'song' | 'gig') => stored(sc) ?? fromInstruments ?? null;
+  const [singers, setSingers] = React.useState<Singer[]>(() => singersOf(startFrom(scope)));
+  const [lines, setLines] = React.useState<Record<string, string>>(() => ({ ...(startFrom(scope)?.lines ?? {}) }));
   React.useEffect(() => {
-    setDraft({ ...(stored(scope) ?? fromInstruments ?? {}) });
+    setSingers(singersOf(startFrom(scope)));
+    setLines({ ...(startFrom(scope)?.lines ?? {}) });
+    setPicked(null);
   }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [picked, setPicked] = React.useState<string | null>(null);
+  const [adding, setAdding] = React.useState<{ id: string | null; label: string } | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const assignable = ASSIGNABLE_PARTS.filter((p) => p === 'lead' || parts.includes(p));
-  const toggle = (p: (typeof ASSIGNABLE_PARTS)[number], id: string) =>
-    setDraft((d) => {
-      const cur = d[p] ?? [];
-      return { ...d, [p]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+  const lyricLines = React.useMemo(() => sungLines(lyrics), [lyrics]);
+  const partName = (x: Singer) => x.label || x.parts.map((p) => voicePartLabel(p, t)).join(', ');
+  const colorOf = (id: string) => {
+    const i = singers.findIndex((x) => x.id === id);
+    return i < 0 ? undefined : singerColor(i);
+  };
+  // A part a line's markers give it: its singers, unless given to someone by name.
+  const partOfLine = (key: string) => {
+    const raw = normalizeLyrics(lyrics).split('\n').find((l) => lineKey(l) === key) ?? '';
+    return whoSingsLine(withSingers(null, singers), raw);
+  };
+  const togglePart = (id: string, part: AssignablePart) =>
+    setSingers((list) => list.map((x) => (x.id === id ? { ...x, parts: x.parts.includes(part) ? x.parts.filter((p) => p !== part) : [...x.parts, part] } : x)));
+  const remove = (id: string) => {
+    setSingers((list) => list.filter((x) => x.id !== id));
+    setLines((l) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== id)));
+    if (picked === id) setPicked(null);
+  };
+  const addVoice = () => {
+    if (!adding?.id) return;
+    const id = adding.id;
+    const label = adding.label.trim();
+    setSingers((list) =>
+      list.some((x) => x.id === id)
+        ? list.map((x) => (x.id === id ? { ...x, ...(label ? { label } : {}) } : x))
+        : [...list, { id, parts: [], ...(label ? { label } : {}) }],
+    );
+    setPicked(id);
+    setAdding(null);
+  };
+  const giveLine = (key: string) => {
+    if (!picked) return;
+    setLines((l) => {
+      const next = { ...l };
+      if (next[key] === picked) delete next[key];
+      else next[key] = picked;
+      return next;
     });
+  };
   const save = async (next: VocalParts | null) => {
+    if (!vocalPartsFit(next)) {
+      setError(t('Too many singers and lines for one song. Take some lines back and save again.'));
+      return;
+    }
     setSaving(true);
     setError(null);
     const e = await onSave(next, scope);
@@ -194,6 +297,7 @@ export const WhoSingsWhatSheet: React.FC<{
     }
     onClose();
   };
+  const chip = (on: boolean) => cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30 inline-flex items-center gap-1.5', on && 'bg-white text-black border-white');
   return (
     <BwSheet
       open
@@ -204,8 +308,24 @@ export const WhoSingsWhatSheet: React.FC<{
       headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant="sheet" />}
       footer={
         <div className="flex flex-col gap-2">
+          {unread && (
+            <div className="flex flex-col items-start gap-2">
+              <FormError>{t('Couldn’t load who sings what, so saving could replace it. Check your connection.')}</FormError>
+              {onRetry && (
+                <PillButton size="sm" variant="ghost" onClick={onRetry}>
+                  {t('Try again')}
+                </PillButton>
+              )}
+            </div>
+          )}
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} onClick={() => void save(clean(draft))}>
+          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={unread}
+            onClick={() => {
+              // Lines of words no longer in the song are dropped, not kept for good (16 KB room).
+              const live = new Set(lyricLines.map((l) => l.key));
+              const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
+              void save(clean(withSingers(null, singers, kept)));
+            }}>
             {t('Save')}
           </PillButton>
           {scope === 'gig' && setlist && (
@@ -219,45 +339,118 @@ export const WhoSingsWhatSheet: React.FC<{
       <div className="dark flex flex-col gap-5">
         {gigable && (
           <div className="flex gap-2" role="group" aria-label={t('For')}>
-            {(['song', 'gig'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={scope === s}
-                onClick={() => setScope(s)}
-                className={cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30', scope === s && 'bg-white text-black border-white')}
-              >
-                {s === 'song' ? t('Every gig') : t('This gig only')}
+            {(['song', 'gig'] as const).map((sc) => (
+              <button key={sc} type="button" aria-pressed={scope === sc} onClick={() => setScope(sc)} className={chip(scope === sc)}>
+                {sc === 'song' ? t('Every gig') : t('This gig only')}
               </button>
             ))}
           </div>
         )}
         <p className="bw-body-sm text-white/70">
-          {scope === 'gig' ? t('Only for this setlist, e.g. when a sub sings.') : t('Each singer sees their part highlighted.')}
+          {scope === 'gig' ? t('Only for this setlist, e.g. when a sub sings.') : t('Each singer gets a color. Tap a name, then their lines.')}
         </p>
         {prefilled && <p className="bw-body-sm text-white/70 -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
-        {assignable.map((p) => (
-          <section key={p} className="flex flex-col gap-2" aria-label={voicePartLabel(p, t)}>
-            <h3 className={voiceLabelClass(p)}>{voicePartLabel(p, t)}</h3>
-            <div className="flex flex-wrap gap-2">
-              {[...names].map(([id, name]) => {
-                const on = !!draft[p]?.includes(id);
-                return (
+        <div role="group" aria-label={t('Singers')} className="flex flex-col gap-2">
+          {singers.map((x, i) => {
+            const on = picked === x.id;
+            return (
+              <div key={x.id} className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
                   <button
-                    key={id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => toggle(p, id)}
-                    className={cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30 inline-flex items-center gap-1.5', on && 'bg-white text-black border-white')}
+                    data-singer-color={singerColor(i)}
+                    onClick={() => setPicked(on ? null : x.id)}
+                    className={cn(
+                      'flex-1 min-h-12 px-4 rounded-[16px] border text-left inline-flex items-center gap-3',
+                      on ? 'border-white bg-white/10' : 'border-white/20',
+                    )}
                   >
-                    {on && <Check className="w-4 h-4" aria-hidden />}
+                    <span className="bw-singer-dot" aria-hidden />
+                    <span className="bw-label-md text-white">{names.get(x.id) ?? t('Former member')}</span>
+                    <span className={cn('bw-body-sm text-white/70', !x.label && x.parts.length === 1 && voiceLabelClass(x.parts[0]))}>{partName(x)}</span>
+                  </button>
+                  <IconButton label={t('Remove {name}', { name: names.get(x.id) ?? t('Former member') })} size="sm" icon={<X />} onClick={() => remove(x.id)} />
+                </div>
+                {on && (
+                  <div className="flex flex-wrap gap-2" role="group" aria-label={t('Part')}>
+                    {ASSIGNABLE_PARTS.filter((p) => p === 'lead' || parts.includes(p)).map((p) => (
+                      <button key={p} type="button" aria-pressed={x.parts.includes(p)} onClick={() => togglePart(x.id, p)} className={chip(x.parts.includes(p))}>
+                        {x.parts.includes(p) && <Check className="w-4 h-4" aria-hidden />}
+                        <span className={x.parts.includes(p) ? undefined : voiceLabelClass(p)}>{voicePartLabel(p, t)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {adding ? (
+            <div role="group" aria-label={t('New voice')} className="flex flex-col gap-3 rounded-[16px] border border-white/20 p-3">
+              <div className="flex flex-wrap gap-2">
+                {[...names].map(([id, name]) => (
+                  <button key={id} type="button" aria-pressed={adding.id === id} onClick={() => setAdding({ ...adding, id })} className={chip(adding.id === id)}>
+                    {adding.id === id && <Check className="w-4 h-4" aria-hidden />}
                     {name}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+              <PillField
+                tone="sheet"
+                label={t('Their part')}
+                placeholder={t('Harmony above')}
+                value={adding.label}
+                maxLength={40}
+                onChange={(e) => setAdding({ ...adding, label: e.target.value })}
+              />
+              <div className="flex gap-2">
+                <PillButton variant="white" fullWidth={false} disabled={!adding.id} onClick={addVoice}>
+                  {t('Add')}
+                </PillButton>
+                <PillButton variant="ghost" fullWidth={false} onClick={() => setAdding(null)}>
+                  {t('Cancel')}
+                </PillButton>
+              </div>
             </div>
+          ) : (
+            <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => setAdding({ id: null, label: '' })}>
+              {t('Add a voice')}
+            </PillButton>
+          )}
+        </div>
+        {lyricLines.length > 0 && singers.length > 0 && (
+          <section className="flex flex-col gap-1" aria-label={t('Lines')}>
+            <h3 className="bw-label-sm text-white/70">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Tap a name above first, then their lines')}</h3>
+            {lyricLines.map((l) => {
+              const given = lines[l.key];
+              const who = given && given !== 'all' ? [given] : given === 'all' ? [] : partOfLine(l.key).ids;
+              const label = given === 'all' ? t('Everyone') : who.map((id) => names.get(id)).filter(Boolean).join(', ');
+              return (
+                <button
+                  key={l.key}
+                  type="button"
+                  aria-label={l.text}
+                  aria-description={label || undefined}
+                  aria-pressed={!!picked && given === picked}
+                  disabled={!picked}
+                  onClick={() => giveLine(l.key)}
+                  data-singer-color={who.length ? colorOf(who[0]) : undefined}
+                  className={cn(
+                    'min-h-11 px-3 py-2 rounded-[12px] text-left flex items-baseline gap-2 disabled:opacity-100',
+                    picked && given === picked ? 'bg-white/15' : 'hover:bg-white/5',
+                  )}
+                >
+                  {label ? (
+                    <span className="bw-singer-tag" aria-hidden>
+                      {label}
+                    </span>
+                  ) : null}
+                  <span className="bw-body-md text-white">{l.text}</span>
+                </button>
+              );
+            })}
           </section>
-        ))}
+        )}
       </div>
     </BwSheet>
   );

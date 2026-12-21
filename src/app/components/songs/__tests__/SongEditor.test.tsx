@@ -386,6 +386,24 @@ describe('Files in Words: what is there is visible and removable', () => {
     expect(lastDraft().chordsUrl).toBe('https://tabs.example.com/brooklyn');
   });
 
+  it('case 50: with no recording, Easy lists the four ways; each opens its own field, saved in its own place', async () => {
+    render(<SongPage {...props({ song: { ...song, audio_url: null, youtube_url: null, spotify_id: null } as Song })} />);
+    const editor = await openEditor('Easy');
+    const ways = () => within(editor).queryByRole('group', { name: 'Add a recording' });
+    expect(within(ways()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Upload a file', 'Dropbox or Drive linkFollows the lyrics', 'YouTubeVideo stays visible', 'SpotifyIts own player']);
+    expect(within(editor).queryByLabelText('YouTube video')).toBeNull();
+    fireEvent.click(within(ways()!).getByRole('button', { name: /^YouTube/ }));
+    fireEvent.change(within(editor).getByLabelText('YouTube video'), { target: { value: 'https://youtu.be/abcdefghijk' } });
+    fireEvent.click(within(ways()!).getByRole('button', { name: /^Dropbox/ }));
+    fireEvent.change(within(editor).getByLabelText('Recording link'), { target: { value: 'https://www.dropbox.com/s/x/take.mp3?dl=0' } });
+    // A recording is there: the list gives way to it.
+    expect(ways()).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(edit.save).toHaveBeenCalled());
+    expect(lastDraft().youtubeUrl).toBe('https://youtu.be/abcdefghijk');
+    expect(lastDraft().audio.link).toBe('https://www.dropbox.com/s/x/take.mp3?dl=0');
+  });
+
   it('a score link over an uploaded score says it replaces it, before the save', async () => {
     render(<SongPage {...props({ song: { ...song, chart_url: 'sb://song-files/band-1/chart.pdf' } as Song })} />);
     const editor = await openEditor('Expert');
