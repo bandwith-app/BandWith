@@ -63,7 +63,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
 
   // Dec 20 feedback 107: X and Back ask before what was typed is lost.
   const dirty = isOpen && !unsent && (title.trim() !== '' || selectedDays.length > 0 || notes.trim() !== '');
-  const guard = useLeaveGuard({ dirty, onLeave: onClose });
+  const guard = useLeaveGuard({ dirty, busy: submitting, onLeave: onClose });
   const close = () => guard.leave(onClose);
   useSystemBack(isOpen, () => {
     close();
@@ -150,6 +150,8 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
       // Saved, nobody told: never "Proposal sent" (Dec 20 feedback 272).
       if (notTold) {
         setUnsent(notTold);
+        // The proposal exists: the parent reads the list again.
+        onSuccess?.();
         return;
       }
 

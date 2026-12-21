@@ -67,7 +67,9 @@ const Cell: React.FC<{ kind: FreeCell }> = ({ kind }) => {
 export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, bandId, bandName, members, events, startDay, today, currentUserId }) => {
   const [anchor, setAnchor] = useState(startDay);
   const [busy, setBusy] = useState<BusyDay[]>([]);
-  const [failed, setFailed] = useState(false);
+  // Per week: the first good read, and a failed read (kept through Try again).
+  const [loadedWeek, setLoadedWeek] = useState<string | null>(null);
+  const [failedWeek, setFailedWeek] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   // Try again reads the week again.
   const [attempt, setAttempt] = useState(0);
@@ -79,15 +81,23 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
   useEffect(() => {
     if (!open || !memberIds.length) return;
     let live = true;
-    setFailed(false);
+    const week = days[0];
     listBusyDays(days[0], days[6], memberIds)
-      .then((rows) => live && setBusy(rows))
-      .catch(() => live && setFailed(true))
+      .then((rows) => {
+        if (!live) return;
+        setBusy(rows);
+        setLoadedWeek(week);
+        setFailedWeek(null);
+      })
+      .catch(() => live && setFailedWeek(week))
       .finally(() => live && setRetrying(false));
     return () => {
       live = false;
     };
   }, [open, days, memberIds, attempt]);
+  const failed = failedWeek === days[0];
+  // Until the first good read of this week there is no table: not read is not "everyone free".
+  const loaded = !memberIds.length || loadedWeek === days[0];
   const grid = useMemo(() => whoIsFreeGrid({ bandId, memberIds, days, busy, events }), [bandId, memberIds, days, busy, events]);
   // The totals count every calendar (other bands, personal gigs): the server's
   // counts, never per person (audit 12-17 02 #12). The grid's own count is the
@@ -122,6 +132,8 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
               setAttempt((n) => n + 1);
             }}
           />
+        ) : !loaded ? (
+          <p className="bw-body-sm text-sheet-foreground/70" role="status">{t('Loading…')}</p>
         ) : (
           <>
             <div className="overflow-x-auto -mx-1 px-1">

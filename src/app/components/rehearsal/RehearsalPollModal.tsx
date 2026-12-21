@@ -180,6 +180,10 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   // button (not at the top of the form, out of sight); `unsent`: the poll is
   // saved but the band wasn't told, and the button sends the notices again.
   const [publishError, setPublishError] = useState<{ message: string; unsent: boolean; retry: boolean } | null>(null);
+  // A changed slot list or vote-by day: an old "can't publish" no longer applies to it.
+  useEffect(() => {
+    setPublishError(null);
+  }, [timeSlots, voteBy, voteByTime]);
 
   // Leaving with something typed asks first (polls have no drafts).
   const snapshotOf = (v: {

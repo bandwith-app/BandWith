@@ -1496,6 +1496,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
   const venueShown = venueName === 'TBD' ? t('TBD') : venueName;
+  // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
+  const personalNoPlace = isPersonalGig && !hasValidLocation;
 
   // The series' other deleted dates still to come, for admins to restore (minor 5).
   const todayYmd = (() => {
@@ -2252,6 +2254,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
                   <div className="flex items-center gap-1.5 max-w-full">
+                  {personalNoPlace ? (
+                    onEdit && (
+                      <button
+                        type="button"
+                        onClick={onEdit}
+                        className="inline-flex items-center gap-1 text-left max-w-full cursor-pointer active:opacity-70 bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px]"
+                      >
+                        {t('Add a place')}
+                      </button>
+                    )
+                  ) : (
                   <button
                     type="button"
                     onClick={hasValidLocation ? handleOpenMaps : canEditOverview ? () => openEdit('venue') : onEdit}
@@ -2278,6 +2291,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </span>
                     )}
                   </button>
+                  )}
                   {canEditOverview && (
                     <button
                       type="button"

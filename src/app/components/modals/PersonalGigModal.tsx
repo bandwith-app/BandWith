@@ -113,6 +113,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   const draft = useFormDraft(draftKey, form, dirty);
   const guard = useLeaveGuard({
     dirty,
+    // The form's own save is running: ways out wait for it.
+    busy: isSubmitting,
     kind: 'draft',
     // Save draft: the draft stays on this device; the form closes.
     onSave: () => writeFormDraft(draftKey, form),

@@ -97,3 +97,14 @@ describe('publish poll: errors by the button', () => {
     expect(toast).toHaveBeenCalledWith('Rehearsal availability poll published to band!', 'success');
   });
 });
+
+describe('publish poll: the error follows the form (Dec 21 review)', () => {
+  it('changing the slots clears a refused publish', async () => {
+    publish.mockReset();
+    publish.mockResolvedValueOnce({ data: null, error: { message: 'x', code: '42501' } });
+    await fillAndPublish();
+    expect(screen.getAllByRole('alert').some((a) => /Failed to publish poll/.test(a.textContent ?? ''))).toBe(true);
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Remove slot' })[0]); });
+    expect(screen.queryAllByRole('alert').some((a) => /Failed to publish poll/.test(a.textContent ?? ''))).toBe(false);
+  });
+});

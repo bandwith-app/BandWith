@@ -180,3 +180,23 @@ describe('Contracts: gigs not loaded (172)', () => {
     expect(screen.queryByText('Couldn’t load your gigs')).toBeNull();
   });
 });
+
+describe('Contracts: a navigation that was asked about (164, Dec 21 review)', () => {
+  it('Discard on a navigation question closes the form and lets the move run once', async () => {
+    const { runGuarded } = await import('@/lib/unsavedGuard');
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    type('Document title *', 'Performance agreement');
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(go).not.toHaveBeenCalled();
+    expect(question()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    // Nothing dirty is left: the next move runs at once.
+    const go2 = vi.fn();
+    act(() => runGuarded(go2));
+    expect(go2).toHaveBeenCalledTimes(1);
+  });
+});

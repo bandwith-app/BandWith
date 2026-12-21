@@ -117,3 +117,25 @@ describe('personal gig: saving (111, 316)', () => {
     expect((screen.getByLabelText('Venue') as HTMLInputElement).value).toBe('');
   });
 });
+
+describe('personal gig: its own save running (Dec 21 review)', () => {
+  it('X opens no question while the create is pending; after it fails the typed text is still there', async () => {
+    let fail: (e: Error) => void = () => {};
+    m.create.mockReturnValue(new Promise((_, rej) => { fail = rej; }));
+    const onClose = vi.fn();
+    open(onClose);
+    fireEvent.change(title(), { target: { value: 'Vocal lesson' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create personal gig' }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Save as a draft?' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => {
+      fail(new Error('boom'));
+    });
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(title().value).toBe('Vocal lesson');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

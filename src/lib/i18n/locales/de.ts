@@ -6719,6 +6719,7 @@ const dict: Dictionary = {
   "Quote not saved": "Angebot nicht gespeichert",
   "Quote saved, but the lineup was not. Open the quote to add it again.": "Angebot gespeichert, aber die Besetzung nicht. Öffne das Angebot, um sie erneut hinzuzufügen.",
   "Ask an admin": "Frag einen Admin",
+  "Add a place": "Ort hinzufügen",
 };
 
 export default dict;

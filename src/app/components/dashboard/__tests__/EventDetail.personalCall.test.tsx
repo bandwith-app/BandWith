@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => {
   const builder = () => {
@@ -88,3 +88,15 @@ describe('Event detail: personal gig times (111)', () => {
     expect(screen.getAllByText('CALL').length).toBeGreaterThan(0);
   });
 });
+
+describe('Event detail: personal gig without a place (111, Dec 21 review)', () => {
+  it('shows no "TBD" venue line and an "Add a place" button that opens the edit form', async () => {
+    const onEdit = vi.fn();
+    render(<EventDetail event={{ ...personal, location: '' } as EventData} onClose={vi.fn()} onEdit={onEdit} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-2" />);
+    await screen.findAllByText('Vocal lesson');
+    expect(screen.queryAllByText('TBD')).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a place' })[0]);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+});
+
