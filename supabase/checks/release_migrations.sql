@@ -347,7 +347,7 @@ marker(m, f, txt) AS (VALUES
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
   ('269', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
   ('270', 'bw_deputy_request_reply', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
-  ('270', 'bw_trg_deputy_deleted_free_spots', 'AND (coalesce(e.event_date, e.date) IS NULL OR coalesce(e.event_date, e.date) >= v_today);'),
+  ('270', 'bw_trg_deputy_deleted_free_spots', 'WHERE r.deputy_id = OLD.id AND r.status IN (''pending'', ''maybe'', ''available'', ''unavailable'')'),
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'IF coalesce(d ->> ''kind'', '''') <> ''sub_removed'' THEN RETURN NEW; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')

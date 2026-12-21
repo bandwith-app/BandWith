@@ -101,10 +101,12 @@ BEGIN
   ELSE
     v_today := current_date;
   END IF;
+  -- The spots to lock: 'unavailable' too, as 253's reply can still turn it
+  -- to yes (third review); the update below reads again after the locks.
   SELECT array_agg(r.id ORDER BY r.id) INTO v_asked
     FROM public.deputy_requests r
     JOIN public.events e ON e.id = r.event_id
-   WHERE r.deputy_id = OLD.id AND r.status IN ('pending', 'maybe', 'available')
+   WHERE r.deputy_id = OLD.id AND r.status IN ('pending', 'maybe', 'available', 'unavailable')
      AND (coalesce(e.event_date, e.date) IS NULL OR coalesce(e.event_date, e.date) >= v_today);
   IF v_asked IS NULL THEN RETURN OLD; END IF;
   -- 253's lock of each spot, in one order, before any row (as the reply).

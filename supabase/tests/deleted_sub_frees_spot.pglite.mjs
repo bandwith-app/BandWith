@@ -269,6 +269,22 @@ ok(toVic.length === 1 && toVic[0].data?.kind === 'withdrawn' && toVic[0].data?.d
 const toWes = (await db.query(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1`, [USER_WES])).rows[0].n;
 ok(toWes === 0, `nothing changed: no notice (${toWes})`);
 
+// Third review, LOW: a request answered "can't" may still turn to yes (253's
+// reply allows unavailable -> available), so its spot is locked too: a yes
+// pressed during the delete waits, then finds the sub gone.
+const XAN = id(38);
+await db.exec(`INSERT INTO band_deputies VALUES ('${XAN}', '${BAND}', 'Xan Moore', 'Bass', null);`);
+await ask('tok-xan', XAN, 'Xan Moore', GIG4);
+await db.exec(`UPDATE deputy_requests SET status = 'unavailable' WHERE ref = 'tok-xan'`);
+const spotKey = (await db.query(`SELECT hashtextextended('bw_deputy_spot:' || event_id::text || ':' || coalesce(replaces_user_id::text, lower(btrim(coalesce(role, '')))), 0) AS k
+  FROM deputy_requests WHERE ref = 'tok-xan'`)).rows[0].k;
+await db.exec(`BEGIN; DELETE FROM band_deputies WHERE id = '${XAN}';`);
+const held = (await db.query(`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()
+  AND ((classid::bigint << 32) | objid::bigint) = ($1::bigint & x'FFFFFFFFFFFFFFFF'::bigint)`, [spotKey])).rows[0].n;
+await db.exec('COMMIT;');
+const xan = await row('tok-xan');
+ok(held === 1 && xan.status === 'unavailable', `an upcoming "can't" request: its spot is locked by the delete, the row is left as answered (held ${held}, ${xan.status})`);
+
 // The delete takes 253's lock of each spot before writing (the reply takes it first too).
 const trgSrc = (await db.query(`SELECT coalesce((SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_deputy_deleted_free_spots'), '') AS s`)).rows[0].s;
 ok(/pg_advisory_xact_lock\(hashtextextended\(v_spot, 0\)\)/.test(trgSrc) && trgSrc.includes("'bw_deputy_spot:'"), 'the delete locks each spot it frees, with 253\'s key');
