@@ -43,7 +43,8 @@ async function fresh() {
     ('billing_products', '{"pro_month": {"plan": "pro", "offering": "standard", "period": "month", "paddle_price_id": "pri_pro_m"},
                            "founding_pro_month": {"plan": "pro", "offering": "founder", "period": "month", "paddle_price_id": "pri_pro_f"},
                            "bandleader_month": {"plan": "bandleader", "offering": "standard", "period": "month", "paddle_price_id": "pri_bl_m"},
-                           "founding_bandleader_month": {"plan": "bandleader", "offering": "founder", "period": "month", "paddle_price_id": "pri_bl_f"}}');
+                           "founding_bandleader_month": {"plan": "bandleader", "offering": "founder", "period": "month", "paddle_price_id": "pri_bl_f"},
+                           "founding_pro_year": {"plan": "pro", "offering": "founder", "period": "year", "paddle_price_id": "pri_pro_fy"}}');
     INSERT INTO public.platform_switches VALUES ('plans_checkout', true);`);
   let applied = true;
   try { await db.exec(readFileSync(MIG, 'utf8')); } catch (e) { applied = false; console.log('migration error:', e.message); }
@@ -293,6 +294,217 @@ const blOffer = async (h, u) => {
   const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv2', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
   const rx = await h.row(X);
   ok(rx.sub === 'sub_mv2' && rx.founding === false, `moved to a band whose founding months are over: no founding price (got ${rx.sub}, ${rx.founding}, ${r.note})`);
+}
+
+{
+  const h = await fresh();
+  await h.people(ALICE, BOB, CAROL);
+  // Review 12-21 (3): X's founding months are over, but Carol's own founding plan on X
+  // is live (X still reads as a founder). A restore of Alice's founding Pro to X
+  // waits behind Carol's plan and must not carry the founding price there.
+  await h.band(A, 120, ALICE); await h.band(X, 400, BOB, CAROL);
+  await founding(h, A, 60); await founding(h, X, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_cx', payer_user_id: CAROL, band_id: X, price_id: 'pri_pro_f' }));
+  await h.db.exec(`UPDATE public.plan_founders SET window_until = now() - interval '3 days' WHERE band_id = '${X}'`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_mv3', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  const a = await h.acct('sub_mv3');
+  ok(a.founding === false, `a founder status lent by another payer's plan does not carry the founding price (got ${a.founding}, ${r.note})`);
+  // Review 12-21 (4): the next renewal doesn't give it back.
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  ok((await h.acct('sub_mv3')).founding === false, 'and the next renewal does not give the founding price back');
+  // Review 12-21 (5): and X is offered the standard price, as billing will decide.
+  ok((await offer(h, BOB, X, 'pro'))?.offering !== 'founder', `after X's months, Pro is not offered at the founding price (got ${JSON.stringify(await offer(h, BOB, X, 'pro'))})`);
+  // A first founder-price Pro for X, bought now, gets no founding price either: X's months are over.
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_new_x', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  ok((await h.acct('sub_new_x')).founding === false, 'a new founder-price Pro on X after its months ended has no founding price');
+}
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (3): a sandbox Bandleader covers listed bands only, and the offer says the same.
+  await h.band(Y, 300, ALICE); await founding(h, Y, 60);   // Alice is a founder: the founding price is hers
+  await h.db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('billing_sandbox', '{"band_ids": ["${A}", "${Y}"], "user_ids": ["${ALICE}"]}')`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_sb', payer_user_id: ALICE, price_id: 'pri_bl_f' }), true);
+  ok((await h.row(Y)).plan === 'bandleader', 'the sandbox Bandleader covers the listed band Y');
+  // Later: a listed founding band A and an unlisted Free band C join, cap 2. The offer is read
+  // before any sync (the member trigger, 222, would sync at once: held off here).
+  await h.db.exec('ALTER TABLE public.band_members DISABLE TRIGGER USER');
+  await h.band(A, 120, ALICE); await founding(h, A, 60); await h.band(C, 400, ALICE);
+  await h.db.exec('ALTER TABLE public.band_members ENABLE TRIGGER USER');
+  await h.db.exec(`UPDATE public.plan_settings SET value = '2' WHERE key = 'bandleader_band_cap'`);
+  const fa = (await blOffer(h, ALICE))?.bands?.find((b) => b.band_id === A);
+  ok(!!fa?.founding_until, `the unlisted Free band C does not push A out of the offer (got ${JSON.stringify(fa)})`);
+  await h.q1(`SELECT public.bw_bandleader_sync(id) FROM public.billing_accounts WHERE provider_subscription_id = 'sub_sb'`);
+  ok((await h.row(A)).plan === 'bandleader' && (await h.row(C)).plan !== 'bandleader', 'and the sync takes A, not C');
+}
+
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (5): an upgrade on the same subscription (App Store / Paddle plan change)
+  // from a standard Pro to the founder Bandleader, while Alice's founding band A is in its months.
+  await h.band(B, 400, ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_up', payer_user_id: ALICE, band_id: B, price_id: 'pri_pro_m' }));
+  ok((await h.acct('sub_up')).founding === false, 'the standard Pro has no founding price');
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_up', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  ok((await h.acct('sub_up')).founding === true, `the upgrade to the founder Bandleader is decided again: founding price (got ${JSON.stringify(r)})`);
+}
+
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (6): a founder Bandleader bought in A's months, changed down to Pro on the
+  // same subscription after A's months: decided again, no founding price.
+  await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_dn', payer_user_id: ALICE, band_id: A, price_id: 'pri_bl_f' }));
+  ok((await h.acct('sub_dn')).founding === true, 'the founder Bandleader bought in the months has the founding price');
+  await windowOver(h, A);
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_dn', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f', occurred_at: new Date().toISOString() }));
+  const d = await h.acct('sub_dn');
+  ok(d.founding === false, `a change down to Pro after the months is decided again: no founding price (got ${JSON.stringify({ plan: d.plan, founding: d.founding })})`);
+  // Inside the months the same change keeps it.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_bl_f' }));
+  await h2.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  ok((await h2.acct('sub_dn2')).founding === true, 'the same change inside the months keeps the founding price');
+}
+
+{
+  // Owner decision 174 (hub 12-21, option B): an App Store downgrade from the founder Bandleader to
+  // the founder Pro, asked for inside A's months, is applied by the store at the renewal after
+  // them: the founding price stays (decided when it was asked for).
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_d', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  ok((await h.acct('otx_d'))?.founding === true, 'the founder Bandleader (App Store) bought in the months has the founding price');
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.5), subscription_id: 'otx_d', requested_sku: 'founding_pro_month' });
+  await windowOver(h, A);
+  await h.apply('apple', ev({ subscription_id: 'otx_d', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  const d = await h.acct('otx_d');
+  ok(d.plan === 'pro' && d.founding === true, `a downgrade asked for in the months keeps the founding price at the later renewal (got ${JSON.stringify({ plan: d.plan, founding: d.founding })})`);
+  // Asked for after the months: decided then, no founding price.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_e', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await windowOver(h2, A);
+  await h2.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.01), subscription_id: 'otx_e', requested_sku: 'founding_pro_month' });
+  await h2.apply('apple', ev({ subscription_id: 'otx_e', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h2.acct('otx_e')).founding === false, 'a downgrade asked for after the months gets no founding price');
+}
+
+{
+  // Review 12-21 (8) H1: a downgrade asked for in the months, then the subscription ends; months
+  // later it starts again on the same App Store id: a new purchase, no founding price.
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.9), subscription_id: 'otx_f', requested_sku: 'founding_pro_month' });
+  await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month', status: 'ended', occurred_at: iso(-0.8) }));
+  await windowOver(h, A);
+  await h.apply('apple', ev({ subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h.acct('otx_f')).founding === false, 'a subscription that ended and starts again after the months: no founding price from the old request');
+  // Medium: the same plan starting again after it ended is a new purchase too.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month' }));
+  ok((await h2.acct('otx_g')).founding === true, 'the founder Pro bought in the months has the founding price');
+  await h2.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8) }));
+  await windowOver(h2, A);
+  await h2.apply('apple', ev({ subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h2.acct('otx_g')).founding === false, 'the same plan starting again after it ended, after the months: no founding price');
+}
+
+{
+  // Review 12-21 (9): ends that are the same subscription going on keep the founding price.
+  const run = async (sub, endEvent, backEvent, label) => {
+    const h = await fresh();
+    await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
+    ok((await h.acct(sub)).founding === true, `${sub}: the founder Pro bought in the months has the founding price`);
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8), ...endEvent }));
+    await windowOver(h, A);
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString(), ...backEvent }));
+    const a = await h.acct(sub);
+    ok(a.status === 'active' && a.founding === true, `${label} (got ${JSON.stringify({ status: a.status, founding: a.founding })})`);
+  };
+  await run('otx_r', { type: 'CANCELLATION', end_reason: 'CUSTOMER_SUPPORT' }, { type: 'REFUND_REVERSED' }, 'a refund Apple reverses after the months keeps the founding price');
+  await run('otx_b', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error Apple recovers after the months keeps the founding price');
+  await run('otx_p', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause that resumes after the months keeps the founding price');
+  // Review 12-21 (10): ends that are the band leaving: a new purchase after the months.
+  const gone = async (sub, endEvent, backEvent, label, endAt = -0.8) => {
+    const h = await fresh();
+    await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(endAt - 1) }));
+    ok((await h.acct(sub)).founding === true, `${sub}: the founder Pro bought in the months has the founding price`);
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(endAt), ...endEvent }));
+    await windowOver(h, A);
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString(), ...backEvent }));
+    const a = await h.acct(sub);
+    ok(a.status === 'active' && a.founding === false, `${label} (got ${JSON.stringify({ status: a.status, founding: a.founding })})`);
+  };
+  await gone('otx_rr', { type: 'CANCELLATION', end_reason: 'CUSTOMER_SUPPORT' }, { type: 'RENEWAL' }, 'a refund, then the band subscribes again after the months: no founding price');
+  await gone('otx_bl', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error left for over 60 days, then back after the months: no founding price', -70);
+  await gone('otx_pl', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of over 95 days, then back after the months: no founding price', -100);
+  await gone('otx_pi', { type: 'EXPIRATION', end_reason: 'PRICE_INCREASE' }, { type: 'RENEWAL' }, 'a new price declined, then back after the months: no founding price');
+  // Review 12-21 (11): the limits are the edges (59 days kept, 61 not; 94 kept, 96 not), and
+  // the webhook's UNKNOWN keeps it.
+  await run('otx_b59', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR', occurred_at: iso(-59) }, { type: 'RENEWAL' }, 'a billing error recovered at 59 days keeps the founding price');
+  await gone('otx_b61', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error at 61 days: no founding price', -61);
+  await run('otx_p94', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED', occurred_at: iso(-94) }, { type: 'RENEWAL' }, 'a pause of 94 days keeps the founding price');
+  await gone('otx_p96', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of 96 days: no founding price', -96);
+  await run('otx_unk', { type: 'EXPIRATION', end_reason: 'UNKNOWN' }, { type: 'RENEWAL' }, 'an end the store gives no reason for keeps the founding price');
+  await gone('otx_dev', { type: 'EXPIRATION', end_reason: 'DEVELOPER_INITIATED' }, { type: 'RENEWAL' }, 'a subscription BandWith revoked, back after the months: no founding price');
+  // Review 12-21 (12): an event that leaves the ended account ended (a CANCELLATION, a TRANSFER
+  // of the expired subscription) doesn't hide why it ended.
+  for (const [sub, trail] of [['rx_cancel', { type: 'CANCELLATION', keep_status: true }], ['rx_transfer', { type: 'TRANSFER' }]]) {
+    const h = await fresh();
+    await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
+    await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8) }));
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.5), ...trail }));
+    await windowOver(h, A);
+    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+    ok((await h.acct(sub)).founding === false, `${sub}: a later event on the ended account doesn't hide that the band left`);
+  }
+  // No reason recorded (events from before this release): kept.
+  await run('otx_nr', { type: 'EXPIRATION' }, { type: 'RENEWAL' }, 'an end with no reason recorded keeps the founding price');
+  // A later event that leaves it ended decides nothing.
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_t', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month' }));
+  await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: 'otx_t', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8) }));
+  await windowOver(h, A);
+  await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: 'otx_t', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: new Date().toISOString() }));
+  ok((await h.acct('otx_t')).founding === true, 'a second end after the months leaves the ended account as it was');
+}
+
+{
+  // Review 12-21 (8) H2: an older request for a product never counts once the band asked for
+  // another; an upgrade applied at once is decided now.
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.9), subscription_id: 'otx_h', requested_sku: 'founding_bandleader_month' });
+  await windowOver(h, A);
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.02), subscription_id: 'otx_h', requested_sku: 'pro_month' });
+  await h.apply('apple', ev({ subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'pro_month', occurred_at: iso(-0.01) }));
+  ok((await h.acct('otx_h')).founding === false, 'the standard Pro after the months has no founding price');
+  await h.apply('apple', ev({ type: 'PRODUCT_CHANGE', subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month', occurred_at: new Date().toISOString() }));
+  ok((await h.acct('otx_h')).founding === false, 'an upgrade back to the founder Bandleader after the months is decided now: no founding price from the old request');
+}
+
+{
+  const h = await fresh();
+  // Review 12-21 (7): a change of billing period on the same plan (month to year) after the
+  // months keeps the founding price: it is not a plan change.
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_yr', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  await windowOver(h, A);
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_yr', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_fy', occurred_at: new Date().toISOString() }));
+  const y = await h.acct('sub_yr');
+  ok(y.founding === true, `month to year after the months keeps the founding price (got ${JSON.stringify({ sku: y.sku, founding: y.founding })})`);
 }
 
 // ------------------------------------------- what stays refused --

@@ -47,9 +47,14 @@ const quote = {
 const noBank = { currency: 'USD', stripe_payment_link: '', bank_account_holder: '', bank_account_number: '' };
 const withBank = { ...noBank, bank_region: 'us', bank_account_holder: 'The Night Shift LLC', bank_account_number: '000123456789', bank_routing_number: '021000021' };
 
-/** The caller as EventDetail and QuoteDetailModal are: Pricing closes the sheet, its close opens it again. */
+/**
+ * The caller as EventDetail and QuoteDetailModal are: Pricing closes the sheet, its close opens it
+ * again with a new `resume` (review M2). "Edit band details" closes Pricing with nothing coming
+ * back; the sheet may then be opened by hand.
+ */
 const Harness: React.FC = () => {
   const [open, setOpen] = useState(true);
+  const [resume, setResume] = useState(0);
   const [inPricing, setInPricing] = useState(false);
   return (
     <>
@@ -59,20 +64,32 @@ const Harness: React.FC = () => {
         quote={quote}
         bandId="band-1"
         bandName="The Night Shift"
+        resume={resume}
         onOpenPricing={() => {
           setOpen(false);
           setInPricing(true);
         }}
       />
       {inPricing && (
-        <button
-          type="button"
-          onClick={() => {
-            setInPricing(false);
-            setOpen(true);
-          }}
-        >
-          Close Pricing
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setInPricing(false);
+              setResume((n) => n + 1);
+              setOpen(true);
+            }}
+          >
+            Close Pricing
+          </button>
+          <button type="button" onClick={() => setInPricing(false)}>
+            Edit band details
+          </button>
+        </>
+      )}
+      {!open && !inPricing && (
+        <button type="button" onClick={() => setOpen(true)}>
+          Open by hand
         </button>
       )}
     </>
@@ -113,8 +130,33 @@ describe('BalanceRequestSheet: back from Pricing (183, review L1)', () => {
     expect(screen.getByRole('button', { name: '14 days after' }).getAttribute('aria-pressed')).toBe('true');
     // Cash, on by default with no bank details, stays as the admin left it.
     expect(screen.getByRole('switch', { name: 'Cash' }).getAttribute('aria-checked')).toBe('true');
-    // Only the payment details are read again, not the client's link.
-    expect(mocks.linkState.mock.calls.length).toBe(readsBefore);
+    // Review M2: the client's link is read again too (it may have moved on), once.
+    await waitFor(() => expect(mocks.linkState.mock.calls.length).toBe(readsBefore + 1));
+  });
+
+  // Review M2: Pricing closed to open "Edit band details" never reopened the sheet, so the
+  // return stayed pending and the next open by hand skipped the read: old link, old balance.
+  it('Pricing closed without coming back: the next open by hand reads everything fresh', async () => {
+    mocks.pricing.mockResolvedValue(noBank);
+    mocks.linkState.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    render(<Harness />);
+    const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
+    fireEvent.change(note, { target: { value: 'Old draft' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Set up payments' })[0]);
+    await waitFor(() => expect(screen.queryByLabelText('Note to the client (optional)')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit band details' }));
+
+    // Meanwhile the balance was sent with a note (another admin).
+    const balance = { amount: 3000, total: 3000, currency: 'USD', dueDate: '2099-06-12', note: 'Sent by Sam', received: [] };
+    const sent = { ...link, balance_version: 1, balance_sent_at: '2027-04-02T10:00:00Z', balance, balance_sent: balance };
+    mocks.linkState.mockResolvedValue({ data: { link: sent, activity: [] }, error: null });
+    const reads = mocks.linkState.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Open by hand' }));
+
+    await waitFor(() => expect(mocks.linkState.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Note to the client (optional)') as HTMLInputElement).value).toBe('Sent by Sam'),
+    );
   });
 
   it('closed the ordinary way, the sheet opens fresh next time', async () => {

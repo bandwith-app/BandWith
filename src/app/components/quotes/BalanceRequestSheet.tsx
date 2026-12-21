@@ -77,6 +77,13 @@ export interface BalanceRequestSheetProps {
   onChanged?: () => void;
   /** Opens Pricing → Payment (bank details, Stripe link). */
   onOpenPricing?: () => void;
+  /**
+   * 183, review M2: a new value each time the caller opens the sheet again on
+   * the way back from Pricing ("Set up payments"). Only that open keeps the
+   * draft; any other open (Pricing closed to open something else, then the
+   * sheet opened by hand) reads everything fresh.
+   */
+  resume?: number;
   zIndex?: number;
   /** false: it takes the place of a sheet that was loading the quote, without rising again (177). */
   appear?: boolean;
@@ -98,6 +105,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   eventId,
   onChanged,
   onOpenPricing,
+  resume,
   zIndex = 130,
   appear,
 }) => {
@@ -135,6 +143,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   // ── Load the band's payment details, the client link and the gig.
   const alive = useAlive();
+  // Review M2: while a fresh read runs, "other payments" waits for it (never seeded from the old link).
+  const awaitingLoad = useRef(false);
   const load = useCallback(async () => {
     setLoadError(false);
     setChanged(false);
@@ -145,6 +155,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     ]);
     if (!alive.current) return;
     if (state.error || g.error) {
+      awaitingLoad.current = false;
       setLoadError(true);
       setLoaded(true);
       return;
@@ -175,6 +186,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // client's link (185 keeps the deposit before "paid" on it). None: the
     // sheet can't do its job, so it says so and offers nothing.
     if (!row) {
+      awaitingLoad.current = false;
       setLoadError(true);
       setLoaded(true);
       return;
@@ -202,15 +214,18 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       setRule(r);
       setCustomDate(r === 'custom' ? balanceDueDate('event', null, today) : '');
     }
+    awaitingLoad.current = false;
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bandId, quoteId, eventId, quote.convertedToEventId]);
 
   // Review L1 (183): "Set up payments" closes the sheet for Pricing and its
-  // caller opens it again after. That return keeps the draft (other payments,
-  // note, cash note, due date, ways) and reads only the band's payment
-  // details again: a way just set up is switched on.
+  // caller opens it again after, with a new `resume` (review M2). That return
+  // keeps the draft (other payments, note, cash note, due date, ways) and reads
+  // the client's link and the band's payment details again: a way just set up
+  // is switched on. Any other open reads everything fresh.
   const pricingReturn = useRef<{ bank: boolean; stripe: boolean } | null>(null);
+  const resumeSeen = useRef(resume);
   const goPricing = onOpenPricing
     ? () => {
         pricingReturn.current = balanceSetup(settings);
@@ -219,29 +234,37 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     : undefined;
   const refreshPayments = useCallback(
     async (before: { bank: boolean; stripe: boolean }) => {
-      const s = await getBandPricing(bandId).catch(() => null);
-      if (!alive.current || !s) return;
+      const [s, state] = await Promise.all([getBandPricing(bandId).catch(() => null), getQuoteLinkState(quoteId).catch(() => null)]);
+      if (!alive.current) return;
+      // Review M2: the client's link as it is now (answered, republished meanwhile).
+      const fresh = state && !state.error ? state.data?.link ?? null : null;
+      if (fresh) setLink(fresh);
+      if (!s) return;
       setSettings(s);
       const now = balanceSetup(s);
       const added = (['bank', 'stripe'] as const).filter((w) => now[w] && !before[w]);
       if (added.length) setWays((was) => [...new Set([...was, ...added])]);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bandId],
+    [bandId, quoteId],
   );
 
   useEffect(() => {
     if (!open) return;
     const back = pricingReturn.current;
     pricingReturn.current = null;
+    // Review M2: only the caller's reopen after Pricing (a new `resume`) is a return.
+    const returning = !!back && resume != null && resume !== resumeSeen.current;
+    resumeSeen.current = resume;
     setFlash(null);
     // A draft worth keeping: the sheet had loaded (link and all).
-    if (back && loaded && !loadError) {
+    if (returning && back && loaded && !loadError) {
       void refreshPayments(back);
       return;
     }
-    // Nothing to keep (it never loaded): read it all, other payments included.
-    if (back) otherSeeded.current = false;
+    // Nothing to keep (it never loaded, or this is not the way back from Pricing): read it all, other payments included.
+    otherSeeded.current = false;
+    awaitingLoad.current = true;
     setLoaded(false);
     void load();
     // Only the sheet opening runs this; `loaded` is read as it was then.
@@ -317,7 +340,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (!pricingReturn.current) otherSeeded.current = false;
       return;
     }
-    if (!loaded || otherSeeded.current) return;
+    if (!loaded || otherSeeded.current || awaitingLoad.current) return;
     otherSeeded.current = true;
     if (prev) {
       // 08 #6: the other payments the client was told about, kept apart from

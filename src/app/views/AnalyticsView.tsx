@@ -557,7 +557,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
         </div>
       )}
-      {!feesFailed && !dashFailed && otherTotalNote}
+      {/* Review L7: without the overview the headline already says it, under its total; once is enough
+          (an overview that did not load has no total there: said here). */}
+      {!feesFailed && !dashFailed && (overview || moFailed) ? otherTotalNote : null}
       {windowNote}
     </Card>
   );

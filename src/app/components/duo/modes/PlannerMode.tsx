@@ -190,7 +190,8 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {counts.map((c) => (
           <div key={c.label} className="flex items-baseline gap-1.5 min-w-0">
-            <dd className="bw-h3 tabular-nums">{c.value}</dd>
+            {/* Review L11: "Fees" in 2-3 currencies wraps on a narrow fold instead of overflowing. */}
+            <dd className="bw-h3 tabular-nums min-w-0 [overflow-wrap:anywhere]">{c.value}</dd>
             <dt className="bw-label-sm uppercase text-muted-foreground">{c.label}</dt>
           </div>
         ))}

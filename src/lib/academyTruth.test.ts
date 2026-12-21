@@ -226,3 +226,23 @@ describe('Academy: Past events counts what came in (review M5)', () => {
     expect(hits).toEqual([]);
   });
 });
+
+// Block 7 review L6 (case 180): the exports article said "a total row" and nothing of other
+// currencies; the files now have one total per currency, a row per musician per currency, and
+// money in another currency never counts toward the 1099-NEC check.
+describe('Academy: exports, one total per currency (review L6)', () => {
+  it('English says so, and every language has the same lines with the app’s “Sent, not confirmed”', () => {
+    const en = bodyOf(english.get('exports-and-year-end')!);
+    expect(en).toMatch(/one total row for each currency/);
+    expect(en).toMatch(/a row for each currency/);
+    expect(en).toMatch(/Only money in the band’s currency counts toward the 1099-NEC check/);
+    const hits: string[] = [];
+    for (const lang of Object.keys(ACADEMY)) {
+      const tr = bodyOf(translated(lang).get('exports-and-year-end')!);
+      if (tr.split('\n').length !== en.split('\n').length) hits.push(`${lang}: ${tr.split('\n').length} lines, English ${en.split('\n').length}`);
+      const sent = DICTS[lang]['Sent, not confirmed'];
+      if (labelsOf(tr).filter((l) => l === sent).length !== 2) hits.push(`${lang}: “${sent}” not named twice`);
+    }
+    expect(hits).toEqual([]);
+  });
+});

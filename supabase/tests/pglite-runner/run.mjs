@@ -128,4 +128,5 @@ for (const r of results) {
 const count = (s) => results.filter((r) => r.status === s).length;
 console.log(`\n${results.length} suites: ${count('pass')} pass, ${count('warn')} warn, ${count('fail')} fail (${strict ? 'strict' : 'not strict: release branches still open'})`);
 if (!results.length) console.log('no supabase/tests/*.pglite.mjs suite found');
-process.exit(count('fail') ? 1 : 0);
+// exitCode, not exit(): a long log must reach the CI page in full (exit() cut it before the failing suite).
+process.exitCode = count('fail') ? 1 : 0;

@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il passo **Tempo**."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "“Imposta dov’è la battuta 1, in Cambi di tempo.” apre **Cambi di tempo**. L’app può trovarla nella traccia."],
           ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
-          ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Se il testo cambia dopo, le righe vanno segnate di nuovo: è una cosa da sistemare.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
+          ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Modificare il testo mantiene i tempi di ogni riga che resta (una parola corretta li tiene tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Riga 9 · Batti di nuovo il suo tempo”.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
           ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le parti del brano che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "“Segna le parti del brano che suona questa traccia, in Parti del brano nella registrazione.” apre **Parti del brano nella registrazione**."],
         ],
       },
@@ -526,7 +526,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Su un dispositivo a doppio schermo piegato come un portatile, le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.",
           "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.",
           "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.",
-          "Quando tutte le righe sono segnate, tocca **Salva**.",
+          "Quando tutte le righe sono segnate, tocca **Salva**. Il passo mostra subito **Fatto**.",
+          "Serve una pausa? Chiudi (X, Indietro o un tocco fuori): chiede, per esempio, “Salvare 12 righe?”. **Salva e finisci dopo** tiene i tuoi tap su questo dispositivo, e riaprendo **Tempi del testo** riprendi dalla riga successiva. **Continua** resta, **Scarta** li toglie.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tempi del testo mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },
@@ -541,7 +542,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde. Il passo ha bisogno del testo: senza dice “Serve il testo (Testo e accordi).”",
+        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo (Testo e accordi).”",
       },
       {
         type: "note",

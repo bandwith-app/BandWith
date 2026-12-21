@@ -130,6 +130,14 @@ describe('179: numbers that did not load are not zero', () => {
 });
 
 describe('179 review: every figure that did not load says so', () => {
+  it('the money overview not read: the money of other currencies is still said, once', async () => {
+    reads.rows.mockResolvedValue({ data: null, missing: false, error: new Error('boom') });
+    const other = { ...dashboard, eventStats: { ...dashboard.eventStats, otherRevenue: { EUR: 400 } } };
+    render(<AnalyticsView onClose={() => {}} dashboardData={other} isAdmin />);
+    await alertWith('Couldn’t load the money overview');
+    await vi.waitFor(() => expect(screen.getAllByTestId('analytics-total-other')).toHaveLength(1));
+  });
+
   it('M2: the gigs list Home reads failed: no $0 / 0 figures, “Couldn’t load your numbers” with Try again', async () => {
     const retry = vi.fn();
     const empty = { eventStats: { totalRevenue: 0, totalEvents: 0, confirmedEvents: 0, upcomingEvents: 0, revenueChange: 0 }, memberStats: { totalEarned: 0, revenueChange: 0 } } as any;

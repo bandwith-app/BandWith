@@ -16,6 +16,7 @@ import type { Meter } from '@/lib/meter';
 import { tempoMapFor } from '@/lib/tempoMap';
 import { trackArrangementFor } from '@/lib/arrangement';
 import { tapLines } from '@/lib/syncLines';
+import { retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { loadLineSync, saveLineTiming, type LineSyncSource } from '@/lib/services/lineTimings';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { SyncLinesSheet } from './SyncLinesSheet';
@@ -37,7 +38,9 @@ export const SyncLinesField: React.FC<{
   pendingAudio: boolean;
   /** Goes up when the track's sections are saved in this form (TrackSectionsField): the song is read again. */
   trackSectionsRev?: number;
-}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio, trackSectionsRev = 0 }) => {
+  /** The timing was saved (null: back to the estimate): the page shows the step done at once (case 39). */
+  onSaved?: (lineTiming: LineTiming | null) => void;
+}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio, trackSectionsRev = 0, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
   const hasLines = React.useMemo(() => tapLines(lyrics).length > 0, [lyrics]);
@@ -73,7 +76,9 @@ export const SyncLinesField: React.FC<{
         : !stored.bpm
           ? t('Set the tempo first.')
           : timing
-            ? timing.mode === 'bars'
+            ? retapLineNumbers(savedLyrics, timing.retap).length
+              ? retapLabel(retapLineNumbers(savedLyrics, timing.retap), t)
+              : timing.mode === 'bars'
               ? t('Synced: bars per line')
               : cut
                 ? t('Tapped along the whole track: it now plays only some sections.')
@@ -99,6 +104,7 @@ export const SyncLinesField: React.FC<{
       </button>
       {open && stored && stored.bpm && (
         <SyncLinesSheet
+          songId={songId}
           songTitle={songTitle}
           lyrics={savedLyrics}
           meter={meter}
@@ -113,7 +119,10 @@ export const SyncLinesField: React.FC<{
           onClose={() => setOpen(false)}
           onSave={async (lineTiming: LineTiming | null) => {
             const { error } = await saveLineTiming({ songId, lineTiming });
-            if (!error) setStored((s) => (s ? { ...s, lineTiming } : s));
+            if (!error) {
+              setStored((s) => (s ? { ...s, lineTiming } : s));
+              onSaved?.(lineTiming);
+            }
             return error;
           }}
         />

@@ -41,6 +41,8 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
     if (err) {
       // A refusal is said in the app's words; anything else is most likely the connection.
       setDeleteError({ id, message: err.refused ? err.message : t('The expense was not deleted. Check your connection and try again.') });
+      // Review L9: "…or it was already deleted": read the list again, so a row already gone leaves it.
+      if (err.refused) setReloadKey((k) => k + 1);
       return false;
     }
     setExpenses((list) => list.filter((e) => e.id !== id));

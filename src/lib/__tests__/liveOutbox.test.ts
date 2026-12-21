@@ -483,3 +483,20 @@ describe('#271: a change the server never takes', () => {
     expect(ops[0]).not.toHaveProperty('firstFailedAt');
   });
 });
+
+describe('queueLiveOp says when the device refused to keep it (review 12-21 M3)', () => {
+  it('true when stored, false when storage is full', () => {
+    const op = { kind: 'order', setlistId: 'list-9', rows: [], before: [] } as never;
+    expect(queueLiveOp('u-kept', op)).toBe(true);
+    expect(readLiveOutbox('u-kept')).toHaveLength(1);
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try {
+      expect(queueLiveOp('u-kept', { kind: 'order', setlistId: 'list-10', rows: [], before: [] } as never)).toBe(false);
+    } finally {
+      spy.mockRestore();
+      localStorage.clear();
+    }
+  });
+});

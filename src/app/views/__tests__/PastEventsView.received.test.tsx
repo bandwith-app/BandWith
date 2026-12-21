@@ -12,6 +12,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
 const reads = vi.hoisted(() => ({ links: [] as { quote_id: string; deposit_received_amount: number | null }[], receipts: [] as { event_id: string; user_id: string }[] }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({ select: () => ({ in: async () => ({ data: reads.links, error: null }) }) }) },
 }));

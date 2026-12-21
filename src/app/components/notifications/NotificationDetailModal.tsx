@@ -30,9 +30,11 @@ import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
+import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
+import { clearAllSplit, needsYourAnswer } from '@/lib/inboxClear';
 import { useSystemBack } from '@/lib/backStack';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
@@ -49,6 +51,7 @@ import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { englishClockInText } from '@/lib/noticeText';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
@@ -106,8 +109,11 @@ interface NotificationDetailModalProps {
    * band: each notification then says which band it comes from.
    */
   bandNames?: Record<string, string>;
-  /** Deletes every notification in the list ("Clear all"). */
-  onClearAll?: () => void;
+  /**
+   * "Clear all": deletes these rows (12-20 #229: everything except what still
+   * needs my answer, which stays in the list).
+   */
+  onClearAll?: (ids: string[]) => void;
 }
 
 const formatTime = (dateStr: string): string => {
@@ -246,6 +252,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // Swipe left on a row reveals Delete; one row open at a time.
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  // After "Clear all": how many went and how many still wait for an answer (#229).
+  const [clearedNote, setClearedNote] = useState<{ cleared: number; kept: number } | null>(null);
   const t = useT();
   const { code: activeCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const bandsForCurrency = useOptionalBand()?.bands;
@@ -269,6 +277,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       // A row left swiped open closes with the inbox.
       setOpenRowId(null);
       setConfirmClear(false);
+      setClearedNote(null);
     }
   }, [isOpen, notification]);
 
@@ -290,7 +299,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
     if (n.type === 'event_invite' && Number(n.data?.member_fee) > 0 && residencyInviteAnswer(n.data, 'confirmed')) return '';
-    return withDeclineNote(n.body, n.data);
+    const shown = withDeclineNote(n.body, n.data);
+    // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM"); the musician's note is left as written.
+    return getLocale() === 'en' && n.body ? shown.replace(n.body, englishClockInText(n.body)) : shown;
   };
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
@@ -324,8 +335,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   // UX audit B-16: unanswered invites and polls stay unread until answered,
-  // pinned on top under "Needs your answer". "Mark all read" leaves them.
-  const needsAnswer = (n: NotificationData) => !n.read && (n.type === 'event_invite' || isPollNotif(n));
+  // pinned on top under "Needs your answer". "Mark all read" and "Clear all" (#229) leave them.
+  const needsAnswer = (n: NotificationData) => needsYourAnswer(n);
+  const clearSplit = clearAllSplit(allNotifications);
   const pinned = displayedNotifications.filter(needsAnswer);
   const others = displayedNotifications.filter((n) => !needsAnswer(n));
   const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
@@ -338,6 +350,15 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     : autoIndex !== null
       ? allNotifications[autoIndex]
       : notification;
+
+  // A notification opens at its top: the scroll left by the list (or the last card) never cuts the card's head off (Laptop pose, case 309).
+  const detailId = detailNotif?.id;
+  useEffect(() => {
+    if (!detailId) return;
+    document.querySelectorAll<HTMLElement>('[data-bw-notif-scroll]').forEach((el) => {
+      el.scrollTop = 0;
+    });
+  }, [detailId]);
 
   // Gig invitation: who else is on it so far (names, parts, answers; no fees).
   const { user: authUser } = useAuth();
@@ -482,7 +503,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           {t('Unread')}
                         </Selector>
                       </div>
-                      {((markableCount > 0 && onMarkAllAsRead) || onClearAll) && (
+                      {((markableCount > 0 && onMarkAllAsRead) || (onClearAll && clearSplit.clear.length > 0)) && (
                         // Always at the trailing edge, on the filters' line or below it.
                         <div className="flex flex-wrap items-center justify-end gap-x-4 ml-auto">
                           {markableCount > 0 && onMarkAllAsRead && (
@@ -498,7 +519,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                               {t('Mark all read')}
                             </PillButton>
                           )}
-                          {onClearAll && (
+                          {/* Only what still needs an answer: Clear would remove nothing (#229). */}
+                          {onClearAll && clearSplit.clear.length > 0 && (
                             <PillButton
                               variant="ghost"
                               size="sm"
@@ -518,15 +540,39 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   <DeleteChatSheet
                     open={confirmClear}
                     title={t('Clear all notifications?')}
-                    body={allNotifications.length === 1 ? t("This removes the notification from your list. You can't undo this.") : t("This removes all {count} notifications from your list. You can't undo this.", { count: allNotifications.length })}
+                    body={
+                      // #229: invitations and polls waiting for an answer stay, and the question says so.
+                      clearSplit.keep.length > 0
+                        ? clearSplit.clear.length === 1
+                          ? t("This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.")
+                          : t("This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.", { count: clearSplit.clear.length })
+                        : allNotifications.length === 1
+                          ? t("This removes the notification from your list. You can't undo this.")
+                          : t("This removes all {count} notifications from your list. You can't undo this.", { count: allNotifications.length })
+                    }
                     confirmLabel={t('Clear all')}
                     onCancel={() => setConfirmClear(false)}
                     onConfirm={() => {
                       setConfirmClear(false);
                       haptic.delete();
-                      onClearAll?.();
+                      const { clear, keep } = clearSplit;
+                      if (clear.length === 0) return;
+                      onClearAll?.(clear);
+                      setClearedNote(keep.length > 0 ? { cleared: clear.length, kept: keep.length } : null);
+                      // The list shows what stayed, whatever the filter was.
+                      setFilter('all');
                     }}
                   />
+                  {/* Always there, so screen readers hear the line when it fills; it goes once
+                      the rows it counts change (one answered, a new one in). */}
+                  <p role="status" className={cn('bw-body-sm text-muted-foreground', !(clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0) && 'sr-only')}>
+                    {clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0 && (
+                      <>
+                        {t('{count} cleared.', { count: clearedNote.cleared })}{' '}
+                        {clearedNote.kept === 1 ? t('1 still needs your answer.') : t('{count} still need your answer.', { count: clearedNote.kept })}
+                      </>
+                    )}
+                  </p>
 
                   {displayedNotifications.length === 0 ? (
                     /* Figma: Inbox empty — centred icon tile, no card */
@@ -804,7 +850,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 {conflicts.map((c, idx) => (
                                   <span key={String(c.eventId ?? c.id ?? idx)} className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                                     {c.title || t('Event')}
-                                    {c.time ? ` · ${c.time}` : ` · ${t('same day')}`}
+                                    {c.time ? ` · ${clockLabel(c.time) || c.time}` : ` · ${t('same day')}`}
                                   </span>
                                 ))}
                               </div>
@@ -899,6 +945,16 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {detailNotif?.type === 'rehearsal_poll' ? t('Vote on dates') : t('View proposal')}
                   </PillButton>
                 </div>
+              ) : detailNotif && inviteNoticeKind(detailNotif) ? (
+                // Dec 20 feedback 206 / 202 / 291: a request to join is answered here, and
+                // a declined invite offers the next step.
+                <InviteNoticeActions
+                  notification={detailNotif}
+                  laterLabel={viewingIndex !== null && !split ? t('Back to list') : t('Close')}
+                  onLater={viewingIndex !== null && !split ? backToList : handleClose}
+                  // Band members of that band (the switch asked as for any band screen).
+                  onOpenMembers={onNavigate ? () => onNavigate({ ...detailNotif, type: 'member_joined' }) : undefined}
+                />
               ) : detailTarget && onNavigate ? (
                 <div className="flex items-center gap-3">
                   <PillButton
@@ -944,7 +1000,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
             </div>
@@ -993,7 +1049,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderListHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderList()}
             </div>
@@ -1016,7 +1072,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderDetail()}
             </div>

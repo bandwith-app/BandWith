@@ -16,12 +16,12 @@ WITH ev AS (
 ),
 -- Applied: processed with no note, or only notes bw_billing_apply leaves on an
 -- event it applied ('refunded' on a refund, 'transfer_matched' or 'band_moved'
--- on a restore …). Any other note is a refusal or a wait and never counts.
+-- on a restore, 'founding_not_moved'). Any other note is a refusal, a wait or a
+-- defect to look at (sku_mismatch, customer_of_other_payer …: see notes) and
+-- never counts.
 ok AS (
   SELECT * FROM ev WHERE ev.processed_at IS NOT NULL
-     AND string_to_array(COALESCE(ev.error, ''), ',') <@ ARRAY['', 'refunded', 'transfer_matched', 'band_moved',
-           'founding_not_moved', 'sku_mismatch', 'multiple_items', 'payer_not_admin_of_band',
-           'customer_of_other_payer', 'founder_price_without_founder_status', 'payer_deleted']
+     AND string_to_array(COALESCE(ev.error, ''), ',') <@ ARRAY['', 'refunded', 'transfer_matched', 'band_moved', 'founding_not_moved']
 ),
 proof(provider, step, seen) AS (
   SELECT p.provider, s.step,

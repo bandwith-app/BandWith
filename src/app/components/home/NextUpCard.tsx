@@ -75,9 +75,11 @@ export const NextUpCard: React.FC<{
   myFee?: number;
   onOpen: () => void;
   onLive?: () => void;
+  /** Began the day before and still on (a show past midnight, case 85): its end time, said instead of "Today". */
+  until?: string;
   /** People in several bands: whose event it is (a tag with the band's dot). */
   band?: BandMark;
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band, until }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -129,7 +131,7 @@ export const NextUpCard: React.FC<{
         <div className="flex-1 min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
-            {isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
+            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
             {band && (
               <span data-band-chip className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />

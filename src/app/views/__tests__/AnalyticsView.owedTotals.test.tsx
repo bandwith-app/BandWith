@@ -38,9 +38,16 @@ vi.mock('@/app/components/event/QuoteSections', () => ({
   fetchLinkedQuote: async () => ({ id: 'q-wedding', status: 'ACCEPTED' }),
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
+  // Review M1: like the real sheet, it holds its draft in its own state and shows only while open.
   BalanceRequestSheet: (props: any) => {
     mocks.sheet(props);
-    return <div data-testid="balance-sheet">{props.quote.id}</div>;
+    const [draft, setDraft] = React.useState('');
+    return props.open ? (
+      <div data-testid="balance-sheet">
+        {props.quote.id}
+        <input aria-label="Note to the client (optional)" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+    ) : null;
   },
 }));
 vi.mock('@/app/components/money/YearEndSheet', () => ({
@@ -141,8 +148,25 @@ describe('178: clients who owe lead to the gig', () => {
     expect(typeof afterClose).toBe('function');
     // …and Pricing closing (saved or not) brings it back, for the same client.
     act(() => afterClose());
-    expect((await screen.findByTestId('balance-sheet')).textContent).toBe('q-wedding');
+    expect((await screen.findByTestId('balance-sheet')).textContent).toContain('q-wedding');
     expect(mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0].eventId).toBe('wedding');
+  });
+
+  // Review M1 (183): the sheet was unmounted while Pricing was open, so what the admin had typed was gone on the way back.
+  it('back from Pricing, the balance sheet still has what was typed, and is told it is the way back', async () => {
+    open();
+    const card = await screen.findByTestId('money-owing');
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
+    fireEvent.change(note, { target: { value: 'Thanks! Pay by Friday, please.' } });
+    const before = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
+    act(() => before.onOpenPricing());
+    await waitFor(() => expect(screen.queryByTestId('balance-sheet')).toBeNull());
+    act(() => onOpenBandSettings.mock.calls[0][0]());
+    expect(((await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement).value).toBe('Thanks! Pay by Friday, please.');
+    const after = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
+    expect(after.open).toBe(true);
+    expect(after.resume).not.toBe(before.resume);
   });
 
   it('a profit row opens its gig too', async () => {

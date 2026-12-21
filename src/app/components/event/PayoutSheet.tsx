@@ -202,7 +202,7 @@ export const PayoutSheet: React.FC<{
                 key={i}
                 ref={i === 1 ? nextLineRef : undefined}
                 tabIndex={i === 1 && allLines ? -1 : undefined}
-                className={`outline-none flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
+                className={`outline-none focus:ring-2 focus:ring-inset focus:ring-ring rounded-sm flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
                 <span className="bw-label-sm truncate min-w-0">{l.name}</span>
                 <span className="bw-label-md tabular-nums shrink-0">{(formatAmount ?? String)(l.amount)}</span>
               </li>

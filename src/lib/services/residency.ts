@@ -4,6 +4,7 @@
  * admins get the night fee and every musician's fee, a member only their own.
  */
 import { supabase } from '@/lib/supabase';
+import { readInChunks } from '@/lib/services/allPages';
 
 export interface GigSeries {
   id: string;
@@ -296,8 +297,8 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       : Promise.resolve({ data: [], error: null }),
     ids.length
       ? opts.admin
-        ? supabase.rpc('bw_event_private', { p_event_ids: ids })
-        : supabase.rpc('bw_event_member_money', { p_event_ids: ids })
+        ? readInChunks<any>(ids, (chunk) => supabase.rpc('bw_event_private', { p_event_ids: chunk }) as any)
+        : readInChunks<any>(ids, (chunk) => supabase.rpc('bw_event_member_money', { p_event_ids: chunk }) as any, 200)
       : Promise.resolve({ data: [], error: null }),
   ]);
   // Codex 12-18 F6: a lineup that can't be read is an error (the page offers a retry), never a

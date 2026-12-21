@@ -4,7 +4,7 @@ import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/re
 
 const m = vi.hoisted(() => ({
   status: [] as Array<{ userId: string; version: string; downloadedAt: string }> | null,
-  remind: vi.fn(async () => true),
+  remind: vi.fn(async (): Promise<'sent' | 'refused' | 'error'> => 'sent'),
 }));
 vi.mock('@/lib/livePackStatus', () => ({
   fetchEventPackStatus: vi.fn(async () => m.status),
@@ -26,6 +26,7 @@ const lineup = [
 const ready = (userId: string) => ({ userId, version: 'v1', downloadedAt: '2026-11-21T20:00:00Z' });
 
 beforeEach(() => {
+  localStorage.clear();
   m.status = [ready('u-1')];
   m.remind.mockClear();
 });
@@ -45,7 +46,7 @@ describe('Offline: N of M members ready (plan §3.4)', () => {
     fireEvent.click(row);
     fireEvent.click(screen.getByRole('button', { name: 'Remind Luis Ortiz' }));
     expect(m.remind).toHaveBeenCalledWith('ev-1', 'u-2');
-    await waitFor(() => expect(screen.getByText('Reminded')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^Reminded at /)).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Remind Ava Brooks' })).toBeTruthy();
   });
 

@@ -181,9 +181,11 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
 /**
  * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
  * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens,
- * and (183, review M1) the sheet opens again when Pricing closes, saved or not.
+ * and (183, review M1) the sheet opens again when Pricing closes, saved or not. While Pricing is
+ * open the sheet stays mounted, closed, so what was typed (other payments, note, cash note, due
+ * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
  */
-const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings, onReopen, onOpenEvent }) => {
+const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
   const t = useT();
   // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
   // place, review L4), or that the quote did not load, with Try again (never nothing, never
@@ -193,7 +195,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: st
   if (load.status !== 'ready' || !load.data) {
     const gone = load.status === 'ready';
     return (
-      <BwSheet open onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
+      <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
         <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
           {gone ? (
             <ActionError
@@ -211,19 +213,21 @@ const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: st
   }
   return (
     <BalanceRequestSheet
-      open
+      open={open}
       // The loading sheet was in this place: the balance shows there, without rising again.
-      appear={false}
+      // Back from Pricing it rises as any sheet.
+      appear={resume > 0}
       onClose={onClose}
       quote={load.data}
       bandId={bandId}
       bandName={bandName}
       eventId={client.eventId}
       onChanged={onChanged}
+      resume={resume}
       onOpenPricing={
         onOpenBandSettings
           ? () => {
-              onClose();
+              onHide();
               onOpenBandSettings(onReopen);
             }
           : undefined
@@ -305,7 +309,9 @@ export const ClientsOweCard: React.FC<{
   onOpenBandSettings?: (afterClose?: () => void) => void;
 }> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
-  const [open, setOpen] = useState<OwingClient | null>(null);
+  // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
+  const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
+  const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   return (
@@ -318,20 +324,24 @@ export const ClientsOweCard: React.FC<{
           {owing.map((c, i) => {
             const number = invoiceNumber('invoice', c.invoice, getLocale());
             return (
-              <OwingRow key={c.eventId} c={c} i={i} number={number} onAsk={setOpen} onOpenEvent={onOpenEvent} />
+              <OwingRow key={c.eventId} c={c} i={i} number={number} onAsk={ask} onOpenEvent={onOpenEvent} />
             );
           })}
         </ul>
       )}
-      {open && (
+      {balance && (
         <BalanceLayer
-          client={open}
+          key={balance.client.eventId}
+          client={balance.client}
+          open={balance.open}
+          resume={balance.resume}
           bandId={bandId}
           bandName={bandName}
-          onClose={() => setOpen(null)}
+          onClose={() => setBalance(null)}
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
-          onReopen={() => setOpen(open)}
+          onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
+          onReopen={() => setBalance((b) => (b ? { ...b, open: true, resume: b.resume + 1 } : b))}
           onOpenEvent={onOpenEvent}
         />
       )}

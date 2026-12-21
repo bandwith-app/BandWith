@@ -13,6 +13,8 @@ vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton
 vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }) },
 }));
+// Whose receipts count: the signed-in member's own.
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/payouts', () => ({
   getPayoutReceipts: async (ids: string[]) => ({ data: reads.receipts.filter((r) => ids.includes(r.event_id)), error: null, supported: reads.supported }),
 }));

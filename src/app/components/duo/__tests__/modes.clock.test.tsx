@@ -106,7 +106,11 @@ describe('Planner: one figure per currency', () => {
         selectedDate="2026-11-14"
       />,
     );
-    expect(screen.getByText('$800 · €2,100')).toBeInTheDocument();
+    const fees = screen.getByText('$800 · €2,100');
+    expect(fees).toBeInTheDocument();
+    // Review L11: the multi-currency figure wraps (min-w-0 in its flex row, overflow-wrap anywhere).
+    expect(fees.className).toContain('min-w-0');
+    expect(fees.className).toContain('[overflow-wrap:anywhere]');
     expect(screen.getByText('€2,100')).toBeInTheDocument();
     expect(screen.queryByText('$2,900')).toBeNull();
   });
