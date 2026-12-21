@@ -47,6 +47,10 @@ test.describe('317: a song and a setlist made with no signal', () => {
     await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(waiting(app, SONG)).toBeVisible();
+    // Said to the end: that the library couldn't be checked for the same song.
+    const said = app.page.locator('.bw-toast').getByText(app.t('We couldn’t check whether it’s already in your library.'));
+    await expect(said).toBeVisible();
+    expect(await said.evaluate((el) => el.scrollHeight - el.clientHeight), 'the message is not cut').toBeLessThanOrEqual(1);
     await shot(app, 'song');
 
     // New setlist with that song: the editor opens, Save keeps it waiting too.

@@ -10,6 +10,7 @@ import {
   Trash2,
   Loader2,
   Search,
+  RefreshCw,
   Play,
   ListMusic,
   Check,
@@ -341,7 +342,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   bandIdRef.current = selectedBand?.id;
   const fetchData = async () => {
     const bandId = selectedBand?.id;
-    if (!bandId) return;
+    // Asked by a sheet that finished after the band was changed: the new band's list is read already.
+    if (!bandId || bandIdRef.current !== bandId) return;
     setLoading(true);
 
     const asked = Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
@@ -1652,7 +1654,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               ].filter(Boolean).join(' ');
               setNotice(text ? { text } : null);
             }
-            if (!added.length) return;
+            // Ended after the band was changed: these songs belong to the other band's list.
+            if (!added.length || added[0].band_id !== bandIdRef.current) return;
             setSongs((prev) => [...added.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
             void fetchData();
           }}
@@ -1812,7 +1815,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             : t('{count} songs without a duration: add it with Edit for an exact total.', { count: editorTotals.missing })}
                         </p>
                       )}
-                      {editorSongs.length === 0 && (
+                      {editorSongs.length === 0 && !editorLoadFailed && (
                         <Card className="items-center text-center py-10 gap-3">
                           <ListMusic className="w-10 h-10 text-muted-foreground" />
                           <h3 className="bw-h3">{t('Setlist is empty')}</h3>
@@ -1853,20 +1856,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </motion.div>
 
                 {/* Reading: Practice setlist for everyone, Edit apart for admins (case 51). */}
-                {!editMode && (editorSongs.length > 0 || canEditSetlists) && (
+                {!editMode && (editorSongs.length > 0 || canEditSetlists || !!editorError) && (
                   <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                    {/* Not loaded, not deleted, not exported: said while reading too. */}
+                    {editorError && <div className="max-w-2xl mx-auto w-full pb-3"><FormError>{editorError}</FormError></div>}
                     <div className="max-w-2xl mx-auto w-full flex items-center gap-3">
                       {editorSongs.length > 0 && (
                         <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practiceSetlist}>
                           {t('Practice setlist')}
                         </PillButton>
                       )}
-                      {canEditSetlists && (
+                      {editorLoadFailed && editingSetlistId && (
+                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => void openSetlistEditor(editingSetlistId)}>
+                          {t('Try again')}
+                        </PillButton>
+                      )}
+                      {canEditSetlists && !editorLoadFailed && (
                         <PillButton
                           variant="outline"
                           fullWidth={editorSongs.length === 0}
                           icon={<Pencil className="w-[18px] h-[18px]" />}
-                          disabled={editorLoadFailed}
                           onClick={() => setSetlistEditing(true)}
                         >
                           {t('Edit')}

@@ -296,12 +296,25 @@ export function installKeyboardInsets(): void {
     scrolledFrom.forEach((top, scroller) => { scroller.scrollTop = top; });
     scrolledFrom.clear();
   };
+  // The song editor's head lets go by itself while typing (index.css) and takes
+  // the Display again when the keyboard closes: the field comes down clear of it.
+  let typedIn: HTMLElement | null = null;
+  const clearOfHead = () => {
+    const el = typedIn;
+    typedIn = null;
+    if (!el?.isConnected) return;
+    const scroller = scrollerOf(el);
+    const clip = clipOf(scroller, el);
+    const under = clip.top + GAP - fieldBox(el).getBoundingClientRect().top;
+    if (clip.heads.length && under > 0) scroller.scrollTop -= under;
+  };
   const close = () => {
     webViewWait?.stop();
     root.removeAttribute('data-keyboard');
     root.removeAttribute('data-keyboard-covers');
     unpad();
     repin();
+    clearOfHead();
     tell(false);
   };
   // Laptop pose: the field rests on the strip of the Deck above the keyboard
@@ -313,6 +326,7 @@ export function installKeyboardInsets(): void {
   // top while the keyboard is up and scrolls away, and the field rests on
   // the Display just above the fold.
   const revealInLaptopPose = (el: HTMLElement, bands: { displayH: number; deckTop: number }) => {
+    typedIn = el;
     const scroller = scrollerOf(el);
     const where = () => {
       const r = fieldBox(el).getBoundingClientRect();

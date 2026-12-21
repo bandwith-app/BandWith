@@ -100,7 +100,10 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   await app.settle();
   await expect(app.page.getByTestId('song-editor').filter({ visible: true }).first()).toBeVisible();
   await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeVisible();
-  // The step's tab shows whole, on narrow screens too.
+  // The step's tab shows whole, on narrow screens too: once the editor has moved to the tempo (its field takes the focus).
+  await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeFocused();
+  await app.settle();
+  await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeInViewport({ ratio: 0.99 });
   await expect(songEditor(app).getByRole('tab', { name: app.t('Timing'), exact: true })).toBeInViewport({ ratio: 0.99 });
   await app.page.screenshot({ path: `e2e/.results/shots/248-${test.info().project.name}.png` });
 });

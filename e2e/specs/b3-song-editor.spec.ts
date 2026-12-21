@@ -134,6 +134,13 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(ways.getByRole('button')).toHaveCount(4);
     await ways.getByRole('button', { name: new RegExp(`^${app.t('YouTube')}`) }).click();
     const field = ed.getByRole('textbox', { name: app.t('YouTube video'), exact: true });
+    // Opened by a tap: it has the focus and shows whole, above Save.
+    await expect(field).toBeFocused();
+    await app.settle();
+    const box = (await field.boundingBox())!;
+    const save = (await saveButton(ed, app).boundingBox())!;
+    expect(box.y + box.height, 'the field shows above Save').toBeLessThanOrEqual(save.y);
+    await expect(field).toBeInViewport({ ratio: 0.99 });
     await field.fill('https://youtu.be/abcdefghijk');
     await shot(app, info, '50-editor');
     await saveButton(ed, app).click();

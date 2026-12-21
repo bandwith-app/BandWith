@@ -53,6 +53,8 @@ describe('67 a new recording: bar 1 is tapped again', () => {
     const row = await screen.findByRole('group', { name: 'Bar 1' });
     await waitFor(() => expect(row).toHaveTextContent('Tap it again for this file'));
     expect(row).not.toHaveTextContent('0:08');
+    // As wide as its words: full width, it squeezed the text beside it into one word a line.
+    expect(screen.getByRole('button', { name: 'Play and tap' })).not.toHaveClass('w-full');
     fireEvent.click(screen.getByRole('button', { name: 'Play and tap' }));
     // The tempo screen opens on this file, to tap bar 1.
     expect(await screen.findByRole('dialog')).toBeTruthy();

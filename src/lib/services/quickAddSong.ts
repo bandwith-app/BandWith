@@ -13,7 +13,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
-import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
+import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, findWaitingDuplicate, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
 import { notifySongAdded } from '@/lib/services/notifications';
 import { removeSongFiles, safeHttpsUrl, uploadSongFile } from '@/lib/services/songFiles';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -146,6 +146,9 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let unchecked: { unchecked?: true } = {};
   if (!input.allowDuplicate && !input.waitingId) {
+    // The songs waiting on this phone first: the server doesn't know them, and one sent meanwhile is found there next.
+    const waiting = await findWaitingDuplicate(input.userId, input.bandId, title, artist);
+    if (waiting) return { duplicateOf: waiting };
     const asked = offline ? ({ done: false } as const) : await beforeCutoff(askLibrary(input.bandId, title, artist), cutoffAt);
     // No answer: the songs kept on this phone and the ones waiting are asked instead.
     // An answer that is a title (or none); a failed check asks the phone's songs instead.

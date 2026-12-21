@@ -6352,7 +6352,7 @@ export default function AuthenticatedApp() {
               ) : (
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
               )}
-              <ToastText toast={saveToast} className="flex-1 text-left line-clamp-3 [overflow-wrap:anywhere]" />
+              <ToastText toast={saveToast} className="flex-1 text-left line-clamp-6 [overflow-wrap:anywhere]" />
               {saveToast.action && (
                 <button
                   onClick={(e) => {

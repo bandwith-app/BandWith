@@ -7,11 +7,11 @@
  */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const band = vi.hoisted(() => ({ isAdmin: false }));
+const band = vi.hoisted(() => ({ isAdmin: false, id: 'band-1' }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: band.isAdmin }),
+  useBand: () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.isAdmin }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -50,7 +50,18 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// The Add song sheet, stood in for by a button that reports an import finished late.
+const sheet = vi.hoisted(() => ({ onSavedMany: null as null | ((songs: unknown[], info: unknown) => void) }));
+vi.mock('@/app/components/songs/QuickAddSong', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/songs/QuickAddSong')>()),
+  AddSongSheet: (p: { onSavedMany?: (songs: unknown[], info: unknown) => void }) => {
+    if (p.onSavedMany) sheet.onSavedMany = p.onSavedMany;
+    return null;
+  },
+}));
+
 import { SetlistManagerView } from '../SetlistManagerView';
+import { getSetlist, getSongs } from '@/lib/services/songs';
 
 vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => {
@@ -87,5 +98,44 @@ describe('51 an opened setlist reads first, Practice setlist for everyone', () =
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(await screen.findByDisplayValue('Rooftop set')).toBeTruthy();
     expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
+  });
+});
+
+describe('a setlist that can’t be loaded', () => {
+  it('says so with Try again, never “Setlist is empty”', async () => {
+    band.isAdmin = true;
+    vi.mocked(getSetlist).mockResolvedValueOnce({ data: null, error: new Error('nope') } as never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByText('Rooftop set'));
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByText(/Could not load this setlist/)).toBeTruthy();
+    expect(screen.queryByText('Setlist is empty')).toBeNull();
+    fireEvent.click(again);
+    await screen.findByRole('button', { name: 'Practice setlist' });
+    expect(screen.queryByText(/Could not load this setlist/)).toBeNull();
+  });
+});
+
+describe('an import that ends after the band was changed', () => {
+  it('leaves the new band’s list as it is, and never on the spinner', async () => {
+    band.isAdmin = true;
+    const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Superstition');
+    const fromBand1 = sheet.onSavedMany!;
+    band.id = 'band-2';
+    try {
+      vi.mocked(getSongs).mockResolvedValue({ data: [{ ...songs[1], id: 'b2', band_id: 'band-2', title: 'Harlem Nights' }], error: null } as never);
+      rerender(<SetlistManagerView onClose={() => {}} />);
+      await screen.findByText('Harlem Nights');
+      await act(async () => {
+        fromBand1([{ ...songs[1], id: 'x1', title: 'Hoboken Rain' }], { alreadyThere: 0, kept: [], late: true });
+      });
+      expect(screen.getByText('Harlem Nights')).toBeTruthy();
+      expect(screen.queryByText('Hoboken Rain')).toBeNull();
+    } finally {
+      band.id = 'band-1';
+      vi.mocked(getSongs).mockResolvedValue({ data: songs, error: null } as never);
+    }
   });
 });

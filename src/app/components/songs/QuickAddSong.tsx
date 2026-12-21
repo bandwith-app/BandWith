@@ -21,6 +21,7 @@ import { KeyField } from './KeyField';
 import { BpmField } from './BpmField';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
+import { songIdentity } from '@/lib/songPayload';
 import { useOnline } from '@/lib/offline/useOnline';
 import { showAppToast } from '@/lib/appToast';
 
@@ -81,6 +82,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
    * the sheet now open nor opens a page.
    */
   const openingRef = React.useRef(0);
+  const [opened, setOpened] = React.useState(0);
   /** 317: a song waiting to be sent, opened to change it. */
   const [waitingId, setWaitingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState(initialTitle);
@@ -116,7 +118,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   // Songs From iReal Pro added and not reported yet (an import that stopped
   // half way): Try again doesn't count them as "already there", and closing
   // the sheet reports them to the list.
-  const importedRef = React.useRef<Array<{ song: Song; queued: boolean }>>([]);
+  const importedRef = React.useRef<Array<{ song: Song; queued: boolean; from: string }>>([]);
   const lastCharts = React.useRef<SongChart[]>([]);
   /** A stopped import added songs the library couldn't be asked about. */
   const uncheckedRef = React.useRef(false);
@@ -226,10 +228,16 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     // What an import that stopped half way already added or kept.
     const before = importedRef.current;
     const done = [...before];
+    // Try again: only what isn't done yet is sent, never a second copy of the rest.
+    const identity = (c: SongChart) => songIdentity(c.title, c.composer || '');
+    const doneBefore = new Set(before.map((x) => x.from));
+    const left = charts.filter((c) => !doneBefore.has(identity(c)));
     let alreadyThere = 0;
-    let unchecked = false;
+    // Said for the whole import, its first part included.
+    let unchecked = uncheckedRef.current;
     let failed: unknown = null;
-    for (const c of charts) {
+    let notAdded = 0;
+    for (const [i, c] of left.entries()) {
       const res = await quickAddSong({
         bandId,
         isAdmin,
@@ -243,24 +251,25 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
         status: 'learning',
         chordChart: c,
       });
-      const mine = (x: { song: Song }) => x.song.title.trim().toLowerCase() === c.title.trim().toLowerCase();
-      if (res.duplicateOf && before.some(mine)) continue;
       const song = res.queued ?? res.song;
       if (res.duplicateOf) alreadyThere++;
       else if (res.error || !song) {
         failed = res.error ?? new Error('not saved');
+        notAdded = left.length - i;
         break;
       } else {
-        done.push({ song, queued: !!res.queued });
+        done.push({ song, queued: !!res.queued, from: identity(c) });
         unchecked ||= !!res.unchecked;
         if (!late()) importedRef.current = [...done];
       }
     }
     // Closed meanwhile (317): said in toasts and put in the list; a sheet opened since stays as it is.
     if (late()) {
-      if (failed) showAppToast(userMessage(failed, t('Could not add the songs.')), 'error');
-      else if (!done.length) showAppToast(alreadyThereText(alreadyThere), 'error');
-      report(done, { alreadyThere, unchecked, late: true });
+      const failure = failed
+        ? `${userMessage(failed, t('Could not add the songs.'))} ${notAdded === 1 ? t('1 song wasn’t added.') : t('{count} songs weren’t added.', { count: notAdded })}`
+        : '';
+      if (!failure && !done.length) showAppToast(alreadyThereText(alreadyThere), 'error');
+      else report(done, { alreadyThere, unchecked, late: true, failure });
       return;
     }
     savingRef.current = false;
@@ -280,12 +289,14 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   };
   const alreadyThereText = (n: number) => (n === 1 ? t('This song is already in your library.') : t('These songs are already in your library.'));
   /** Says what was kept on the phone and hands the songs to the list. */
-  const report = (items: Array<{ song: Song; queued: boolean }>, info: { alreadyThere: number; unchecked: boolean; late: boolean }) => {
-    if (!items.length) return;
+  const report = (items: Array<{ song: Song; queued: boolean }>, info: { alreadyThere: number; unchecked: boolean; late: boolean; failure?: string }) => {
+    if (!items.length && !info.failure) return;
     const added = items.filter((x) => !x.queued).map((x) => x.song);
     const kept = items.filter((x) => x.queued).map((x) => x.song);
     const { alreadyThere, late } = info;
+    // One toast for everything: the app shows one at a time, a second would hide the first.
     const said = [
+      info.failure ?? '',
       // Late, nothing else on screen says what was added.
       late && added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
       kept.length
@@ -293,9 +304,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           ? t('1 song saved on this phone, sent when you’re back online.')
           : t('{count} songs saved on this phone, sent when you’re back online.', { count: kept.length })
         : '',
-      info.unchecked ? t('We couldn’t check whether these songs are already in your library.') : '',
+      // Where the list doesn't say it itself.
+      alreadyThere && (late || !onSavedMany) ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
+      info.unchecked && items.length ? t('We couldn’t check whether these songs are already in your library.') : '',
     ].filter(Boolean);
-    if (said.length) showAppToast(said.join(' '), 'info');
+    if (said.length) showAppToast(said.join(' '), info.failure ? 'error' : 'info');
+    if (!items.length) return;
     if (onSavedMany) onSavedMany(added, { alreadyThere, kept, late });
     else {
       added.forEach((x) => (late ? onKept?.(x, { late }) : onSaved(x)));
@@ -314,8 +328,17 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const canSave = title.trim().length > 0 && !saving;
   // 317: files need a connection; offline the song goes now and the file later.
   const withoutFiles = isAdmin && !online && !!(recording || chartFile);
+  // A waiting song: only what was changed here (it stays waiting as it was).
+  const formValues = JSON.stringify([title, artist, key, bpm, duration ?? null, genre, status, lyrics, link, !!recording, !!chartFile, chart]);
+  const [waitingValues, setWaitingValues] = React.useState('');
+  React.useEffect(() => {
+    setWaitingValues(formValues);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the values each opening starts with
+  }, [opened]);
   // Work that closing would lose (the title the picker's search started with doesn't count).
-  const dirty = !!((title.trim() && title.trim() !== startTitle.current.trim()) || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
+  const dirty = waitingId
+    ? !!waitingValues && formValues !== waitingValues
+    : !!((title.trim() && title.trim() !== startTitle.current.trim()) || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
 
   const save = async () => {
     if (savingRef.current || !title.trim()) {
@@ -390,6 +413,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const reset = (from = initialTitle, waiting?: Song | null) => {
     // A new opening: a save still running from the last one no longer acts on this one.
     openingRef.current += 1;
+    setOpened(openingRef.current);
     savingRef.current = false;
     setSaving(false);
     startTitle.current = waiting ? waiting.title : from;
@@ -449,11 +473,22 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const backToChoose = (
     <button
       type="button"
+      // The sheet closes when an import ends: a song typed meanwhile would go with it.
+      disabled={importing || saving}
       onClick={() => {
         setError(null);
+        // Songs a stopped import already added go to the list now, and are said.
+        if (importedRef.current.length) {
+          const items = importedRef.current;
+          const unchecked = uncheckedRef.current;
+          importedRef.current = [];
+          uncheckedRef.current = false;
+          setImportFailed(false);
+          report(items, { alreadyThere: 0, unchecked, late: true });
+        }
         setStep('choose');
       }}
-      className="self-start -ml-1 min-h-11 pr-3 flex items-center gap-1 bw-label-md rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
+      className="disabled:opacity-50 self-start -ml-1 min-h-11 pr-3 flex items-center gap-1 bw-label-md rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
     >
       <ChevronLeft className="w-5 h-5" aria-hidden />
       {t('Other ways to start')}
@@ -814,8 +849,8 @@ export const AddSongSheet: React.FC<{
     </BwSheet>
     <UnsavedChangesSheet
       open={asking}
-      title={t('Discard this song?')}
-      body={t('It isn’t added yet: what you typed and attached here goes away.')}
+      title={form.waitingId ? t('Discard your changes?') : t('Discard this song?')}
+      body={form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.')}
       onDiscard={() => {
         setAsking(false);
         onClose();

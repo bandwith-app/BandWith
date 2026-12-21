@@ -101,7 +101,7 @@ export const TempoMapField: React.FC<{
               <span className="bw-label-sm">{t('Bar 1')}</span>
               <span className="bw-body-sm text-muted-foreground">{t('Tap it again for this file')}</span>
             </span>
-            <PillButton size="sm" icon={<Play className="w-4 h-4" />} onClick={() => setOpen(true)}>
+            <PillButton size="sm" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={() => setOpen(true)}>
               {t('Play and tap')}
             </PillButton>
           </span>

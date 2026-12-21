@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { caseShot, practise, practiceReader, serveTrack, steadyClock, stubPlayer, tinyPdf } from '../support/practice';
+import { caseShot, practise, practiceReader, serveTrack, steadyClock, stubPlayer, scorePicture } from '../support/practice';
 import { openLiveSteps, openRepertoire, openSong, songPage } from '../support/songs';
 import { FOCUS, isLaptop, openWithFocusSongs, type SeedNote } from '../support/live';
 
@@ -80,11 +80,9 @@ test.describe('@smoke block 3 Practice', () => {
 
   test('46 the score is a view like the others in Practice', async ({ app }, info) => {
     await serveTrack(app);
-    await app.page.route('**/ferry-lights-score.pdf*', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/pdf', body: tinyPdf(['Ferry Lights', 'Intro  | C  | G  | Am | F  |', 'Verse  | C  | G  | F  | C  |']) }),
-    );
+    await app.page.route('**/ferry-lights-score.png*', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: scorePicture('Ferry Lights') }));
     await app.editDb((db) => {
-      songOf(db, 'Ferry Lights').chart_url = 'sb://song-files/demo-fixtures/score/ferry-lights-score.pdf';
+      songOf(db, 'Ferry Lights').chart_url = 'https://files.example.com/ferry-lights-score.png';
     });
     const r = await practise(app, 'Ferry Lights');
     const tab = r.getByRole('tab', { name: app.t('Score'), exact: true }).or(r.getByRole('button', { name: app.t('Score'), exact: true }));
@@ -96,8 +94,11 @@ test.describe('@smoke block 3 Practice', () => {
     await tab.first().click();
     const view = r.getByTestId('score-view');
     await expect(view).toBeVisible();
-    await expect(view.locator('iframe, img, button')).not.toHaveCount(0);
-    await app.page.waitForTimeout(800);
+    // The page itself shows, not a card with a button that opens it elsewhere.
+    const sheet = view.getByRole('img', { name: app.t('Score · {title}', { title: 'Ferry Lights' }) });
+    await expect(sheet).toBeVisible();
+    await expect.poll(() => sheet.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await app.settle();
     await caseShot(app, info.project.name, '46');
   });
 
@@ -208,7 +209,7 @@ test.describe('@smoke block 3 Practice', () => {
     // Dropbox: the share page ("dl=0") is read as the file itself ("dl=1").
     const asked: string[] = [];
     app.page.on('request', (req) => {
-      if (req.url().includes('dropbox.com')) asked.push(req.url());
+      if (new URL(req.url()).hostname === 'www.dropbox.com') asked.push(req.url());
     });
     await serveTrack(app, /www\.dropbox\.com\/s\/k3x9\/ferry-lights\.m4a\?dl=1$/);
     await app.editDb((db) => {
@@ -238,6 +239,11 @@ test.describe('@smoke block 3 Practice', () => {
     await expect(again).toContainText(app.t('Tap it again for this file'));
     await expect(app.page.locator('[data-tempo-map-row]').filter({ visible: true })).not.toContainText(app.t('Bar 1 at {time}', { time: '0:01.000' }));
     await again.scrollIntoViewIfNeeded();
+    // Its words read on two lines at most, beside the button.
+    const words = (await again.getByText(app.t('Tap it again for this file')).boundingBox())!;
+    const button = (await again.getByRole('button', { name: app.t('Play and tap') }).boundingBox())!;
+    expect(words.height, 'the words are not squeezed').toBeLessThanOrEqual(48);
+    expect(words.x + words.width, 'the button never covers the words').toBeLessThanOrEqual(button.x + 1);
     await caseShot(app, info.project.name, '67');
     await again.getByRole('button', { name: app.t('Play and tap') }).click();
     await app.settle();
@@ -270,6 +276,7 @@ test.describe('@smoke block 3 Practice', () => {
     await expect(r.locator('[data-line]').filter({ hasText: /\w/ }).first()).toBeVisible();
     // Ready to practice: Harbor Lights has no recording, it plays at its BPM.
     await expect(r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 88 }) })).toBeVisible();
+    await app.settle();
     await caseShot(app, info.project.name, '57');
     await context.setOffline(false);
   });

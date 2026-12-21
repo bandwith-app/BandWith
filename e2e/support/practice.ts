@@ -155,27 +155,13 @@ export async function caseShot(app: App, project: string, name: string) {
   await app.page.screenshot({ path: `${dir}${name}-${project}.png` });
 }
 
-/** A one-page PDF with a few lines of text (a score to show; no dependency). */
-export function tinyPdf(lines: string[]): Buffer {
-  const text = lines.map((l, i) => `BT /F1 ${i === 0 ? 28 : 16} Tf 60 ${740 - i * 44} Td (${l.replace(/[()\\]/g, '')}) Tj ET`).join('\n');
-  const objs = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ];
-  let out = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objs.forEach((o, i) => {
-    offsets.push(Buffer.byteLength(out));
-    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
-  });
-  const xref = Buffer.byteLength(out);
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-  for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`;
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(out, 'latin1');
+/** A page of music as a picture (a score to show): five staves under the title. */
+export function scorePicture(title: string): string {
+  const staff = (y: number) =>
+    [0, 1, 2, 3, 4].map((l) => `<path d="M60 ${y + l * 12}H740"/>`).join('') +
+    [60, 230, 400, 570, 740].map((x) => `<path d="M${x} ${y}v48"/>`).join('') +
+    Array.from({ length: 16 }, (_, i) => `<ellipse cx="${90 + i * 41}" cy="${y + 42 - ((i * 5) % 7) * 6}" rx="8" ry="6" fill="#111"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000"><rect width="800" height="1000" fill="#fff"/><text x="400" y="80" text-anchor="middle" font-family="serif" font-size="36">${title}</text><g stroke="#111" stroke-width="1.5">${[150, 300, 450, 600, 750].map(staff).join('')}</g></svg>`;
 }
 
 /** A stand-in for an outside player (YouTube, Spotify): the suite never reaches the internet. */

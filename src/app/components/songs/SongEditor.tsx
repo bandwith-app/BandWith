@@ -235,6 +235,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     }
   };
 
+  /** The bar at the foot: the chord picker over Save. */
+  const footRef = React.useRef<HTMLDivElement>(null);
   // Asked to open at a step (openSongAt, a readiness warning, "Add a file").
   React.useEffect(() => {
     const at = placeOfStep(step);
@@ -244,8 +246,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     if (!at.focus) return;
     const id = window.setTimeout(() => {
       const el = bodyRef.current?.querySelector(`[data-editor-step="${at.focus}"]`) as HTMLElement | null;
-      el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-      (el?.querySelector('textarea, input, button') as HTMLElement | null)?.focus?.({ preventScroll: true });
+      const field = el?.querySelector('textarea, input, button') as HTMLElement | null;
+      // The tempo is the first thing in its section: scrolled to the top, it took the title and the tabs off a phone's screen.
+      if (at.focus === 'tempo' && field && footRef.current) showAboveFoot(field, footRef.current);
+      else el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      field?.focus?.({ preventScroll: true });
     }, 50);
     return () => window.clearTimeout(id);
   }, [step, stepRev]);
@@ -511,7 +516,12 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     else if (way === 'link') openLink();
     else {
       setLinkWays((w) => ({ ...w, [way]: true }));
-      window.setTimeout(() => (way === 'youtube' ? youtubeRef : spotifyRef).current?.focus(), 50);
+      window.setTimeout(() => {
+        const field = (way === 'youtube' ? youtubeRef : spotifyRef).current;
+        field?.focus({ preventScroll: true });
+        // The browser's own scroll stops at the screen's edge: the field opened under Save.
+        if (field && footRef.current) showAboveFoot(field.parentElement ?? field, footRef.current);
+      }, 50);
     }
   };
   const recordingSlot = (
@@ -751,7 +761,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   const usedParts = React.useMemo(() => songVoiceParts(normalizeLyrics(draft.lyrics)), [draft.lyrics]);
   const voices = (
-    <VoiceAssignmentScope songId={loaded.id} songTitle={draft.title} lyrics={loaded.lyrics || ''}>
+    <VoiceAssignmentScope songId={loaded.id} songTitle={draft.title} lyrics={draft.lyrics}>
       <div className="flex flex-col gap-4">
         <p className="bw-body-sm text-muted-foreground">{t('Tap a word, then pick its voice: 2nd voice, backing, all, spoken. Who sings each part is set from the legend.')}</p>
         {usedParts.length > 0 && <VoiceLegend parts={usedParts} mine={null} highlight={false} onHighlight={() => {}} />}
@@ -816,7 +826,6 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     else if (r.left < s.left) strip.scrollLeft += r.left - s.left - 16;
   }, [mode, tab]);
   // The picker opens at the foot, over what was just tapped on a short screen: bring that word above it.
-  const footRef = React.useRef<HTMLDivElement>(null);
   const at = picking ? placer.picked : null;
   const atLine = at?.line;
   const atWord = at?.word;
