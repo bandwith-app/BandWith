@@ -143,7 +143,7 @@ describe('Contracts: leaving the form (164)', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 600));
     });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create contract' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create contract' }).slice(-1)[0]);
     await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
     expect(question()).toBeNull();
     expect(svc.createContract).toHaveBeenCalledTimes(1);
