@@ -79,8 +79,14 @@ vi.mock('@/lib/services/events', async (orig) => ({
   }),
 }));
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'me', newLocalId: () => 'id-1' }));
+// One object: the rehearsal page reads its roster from it.
+const BAND = vi.hoisted(() => ({
+  id: 'band-1',
+  name: 'Testcento',
+  members: [['me', 'Ada Admin'], ['u2', 'Bo Bass'], ['u3', 'Cy Keys']].map(([user_id, full_name]) => ({ user_id, role: 'member', profile: { full_name } })),
+}));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Testcento' }, bands: [], isAdmin: true }),
+  useBand: () => ({ selectedBand: BAND, bands: [], isAdmin: true }),
   useOptionalBand: () => null,
 }));
 vi.mock('@/lib/haptics', () => ({
@@ -256,4 +262,24 @@ describe('#118: an edit on the copy of the lineup sends only what changed', () =
     expect(sent.members.map((m: any) => [m.id, m.fee])).toEqual([['me', '300'], ['u2', '400'], ['u3', '150']]);
     expect(sent.details.pay).toBe('1350');
   });
+
+  for (const takeOff of [false, true]) {
+    it(`a rehearsal on the copy: ${takeOff ? 'only who was taken off is sent' : 'untouched, nothing is sent'}`, async () => {
+      h.down = true;
+      const lineup = await readEditLineup('evt-3', COPY);
+      const onCreate = vi.fn(async () => true);
+      const rehearsal = { ...gig, eventType: 'rehearsal', status: 'REHEARSAL', price: '0' };
+      render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...rehearsal, ...lineup }} currentUserId="me" bandMembers={roster} />);
+      await act(async () => {});
+      if (takeOff) {
+        fireEvent.click(screen.getByText('Band roster'));
+        expect(document.querySelector('[data-bw-stale-copy]')).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Bo Bass/, pressed: true }));
+      }
+      fireEvent.click(screen.getAllByRole('button', { name: /Save rehearsal|Save changes/i }).slice(-1)[0]);
+      await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+      const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
+      expect(sent._lineupChanges).toEqual({ rows: [], base: takeOff ? ['u2'] : [], extra: 0 });
+    });
+  }
 });
