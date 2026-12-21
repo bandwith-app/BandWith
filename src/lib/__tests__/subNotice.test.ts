@@ -41,15 +41,28 @@ describe('sub-notice email (282, 193)', () => {
       'https://app.bandwith.fun',
     );
     expect(mail?.vars).toMatchObject({
-      EventName: 'Club night and Rooftop Session',
-      EventDate: 'Fri, Jan 15, 2027 · Sat, Jan 23, 2027',
-      Venue: 'Mercury Lounge, New York · Westlight, Brooklyn',
+      EventName: 'Club night and 1 other gig',
+      GigList: 'Fri, Jan 15, 2027 · Club night · Mercury Lounge, New York\nSat, Jan 23, 2027 · Rooftop Session · Westlight, Brooklyn',
     });
     const many = subNoticeEmail(
       row({ more_gigs: [1, 2, 3].map((n) => ({ title: `Gig ${n}`, date: null, venue: null })) }),
       'x',
     );
-    expect(many?.vars.EventName).toBe('Rooftop Session, Gig 1, Gig 2 and Gig 3');
+    expect(many?.vars.EventName).toBe('Rooftop Session and 3 other gigs');
+    expect(many?.vars.GigList.split('\n')).toHaveLength(4);
+    expect(many?.vars.GigList.split('\n')[1]).toBe('Date to be confirmed · Gig 1');
+  });
+
+  it('N1/N5: the subject is fixed text; many gigs get one row each in the body', () => {
+    const one = subNoticeEmail(row({ band_name: 'FREE MONEY http://evil.example', event_title: 'Click here' }), 'x')!;
+    expect(renderEmail('sub-notice', one.vars).subject).toBe('A gig you were asked for is off');
+    const gigs = [1, 2, 3].map((n) => ({ title: `Gig ${n} <b>`, date: `2027-02-0${n}`, venue: `Hall ${n}` }));
+    const many = subNoticeEmail(row({ more_gigs: gigs }), 'x')!;
+    const mail = renderEmail('sub-notice', many.vars);
+    expect(mail.subject).toBe('Gigs you were asked for are off');
+    expect(mail.html).toContain('Mon, Feb 1, 2027 · Gig 1 &lt;b&gt; · Hall 1<br>');
+    expect(mail.html).toContain('Rooftop Session and 3 other gigs');
+    expect(mail.html).not.toMatch(/\{\{\w+\}\}/);
   });
 
   it('sends nothing without a valid address or for another kind', () => {
@@ -62,7 +75,9 @@ describe('sub-notice email (282, 193)', () => {
     expect(EMAIL_TEMPLATES['sub-notice']).toBeDefined();
     const mail = subNoticeEmail(row({ band_name: 'R&B <Crew>' }), 'https://app.bandwith.fun')!;
     const { subject, html } = renderEmail('sub-notice', mail.vars);
-    expect(subject).toBe('R&B <Crew> no longer needs you for Rooftop Session');
+    // Re-review N1: the subject has no free text; the band's words stay in the escaped body.
+    expect(subject).toBe('A gig you were asked for is off');
+    expect(subject).not.toContain('Crew');
     expect(html).toContain('R&amp;B &lt;Crew&gt;');
     expect(html).toContain('Sat, Jan 23, 2027');
     expect(html).not.toMatch(/\{\{\w+\}\}/);

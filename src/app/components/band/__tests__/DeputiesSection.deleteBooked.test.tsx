@@ -66,7 +66,7 @@ describe('193: deleting a sub with gigs to come', () => {
     render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
     fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
-    expect(await screen.findByText('We email Nina Alvarez that they’re no longer needed. The spots open again.')).toBeTruthy();
+    expect(await screen.findByText('If Nina Alvarez answered, we let them know by email that they’re no longer needed. The spots open again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(del).not.toHaveBeenCalled();
   });

@@ -14,7 +14,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
-import { TellSubsSheet, gigChangeForSubs, subsToTell, peopleToldCount, savedToldMessage } from '../TellSubsSheet';
+import { TellSubsSheet, gigChangeForSubs, subsToTell, peopleToldCount, savedToldMessage, savedAfterChange } from '../TellSubsSheet';
 import { t } from '@/lib/i18n';
 import type { DeputyRequest } from '@/lib/services/deputies';
 
@@ -94,6 +94,10 @@ describe('194 / M2: "Saved. N people told", and a gig called off', () => {
     expect(savedToldMessage(4, t)).toBe('Saved. 4 people told');
     expect(savedToldMessage(1, t)).toBe('Saved. 1 person told');
     expect(savedToldMessage(0, t)).toBe('Event updated!');
+    // Re-review N3: the server sends one change notice per gig in 2 minutes; a save inside that window told nobody.
+    expect(savedAfterChange(4, null, 1_000, t)).toBe('Saved. 4 people told');
+    expect(savedAfterChange(4, 1_000, 1_000 + 119_000, t)).toBe('Saved');
+    expect(savedAfterChange(4, 1_000, 1_000 + 121_000, t)).toBe('Saved. 4 people told');
   });
 
   it('called off: only the booked subs we cannot reach (no account, no email) are listed', async () => {

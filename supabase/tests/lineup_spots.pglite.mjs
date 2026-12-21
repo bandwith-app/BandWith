@@ -176,7 +176,7 @@ try {
 }
 
 const one = async (q, p = []) => (await db.query(q, p)).rows[0];
-const req = (rid) => one(`SELECT id, status, fee_offered, replaces_user_id, role, closed_reason FROM deputy_requests WHERE id = $1`, [rid]);
+const req = (rid) => one(`SELECT id, status, fee_offered, replaces_user_id, role, closed_reason, responded_at, token FROM deputy_requests WHERE id = $1`, [rid]);
 const open = async (gig, deputy, replaces, role, fee) =>
   one(`SELECT * FROM bw_deputy_request_open($1, $2, $3, $4, $5)`, [gig, deputy, replaces, role, fee]);
 await as(ADMIN);
@@ -379,9 +379,10 @@ ok(!!err1 && !(await req(fake2.id)).responded_at, `N1: responded_at cannot be se
 const err2 = await trySql(`UPDATE deputy_requests SET status = 'maybe', responded_at = now() WHERE id = '${fake2.id}'`);
 ok(!!err2, `N1: nor together with a status (${err2})`);
 // The real reply (the sub's link) still counts.
-const real = await one(`SELECT * FROM bw_deputy_request_reply($1, 'maybe', null)`, [fake2.token]).catch((e) => ({ err: e.message }));
+const fake2Tok = (await req(fake2.id)).token;
+const real = await one(`SELECT * FROM bw_deputy_request_reply($1, 'maybe', null)`, [fake2Tok]).catch((e) => ({ err: e.message }));
 const fake2Row = await req(fake2.id);
-ok(fake2Row.status === 'maybe' && !!fake2Row.responded_at, `N1: the sub's own reply sets the answer (${JSON.stringify(real?.err ?? fake2Row.status)})`);
+ok(fake2Row.status === 'maybe' && !!fake2Row.responded_at, `N1: the sub's own reply sets the answer (${JSON.stringify([real?.err, fake2Row.status, fake2Row.responded_at])})`);
 await db.exec(`DELETE FROM test_dispatch`);
 await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${fake2.id}'`);
 ok((await dispatched()) === 1, 'N1: a reply through the link, then cancelled: emailed');
@@ -401,7 +402,7 @@ ok((await dispatched()) === 0 && (await mails('cap@example.com')) === 3,
 // Per address a day: 5 across all bands (spread over the day, not the hour).
 await db.exec(`DELETE FROM sub_email_outbox WHERE email = 'cap@example.com'`);
 await db.exec(`INSERT INTO sub_email_outbox (request_id, band_id, kind, email, created_at, queued_by)
-  SELECT gen_random_uuid(), CASE WHEN g % 2 = 0 THEN '${BAND}'::uuid ELSE '${BAND2}'::uuid END, 'withdrawn', 'cap@example.com', now() - (g * 3 || ' hours')::interval, '${MARTA}' FROM generate_series(1, 5) g`).catch(setupErr);
+  SELECT gen_random_uuid(), CASE WHEN g % 2 = 0 THEN '${BAND}'::uuid ELSE NULL END, 'withdrawn', 'cap@example.com', now() - (g * 3 || ' hours')::interval, '${MARTA}' FROM generate_series(1, 5) g`).catch(setupErr);
 const capGig2 = await open(GALA, KIM, LEO, 'Guitar', 100).catch(() => null);
 const capReq = capGig2 ?? (await open(GIG2, KIM, JONAH, 'Bass', 100));
 await answer(capReq.id, 'available');

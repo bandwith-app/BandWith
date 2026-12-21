@@ -102,7 +102,7 @@ describe('195: cancelling a booked sub asks first', () => {
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     const askNina = await screen.findByRole('dialog', { name: 'Cancel Nina Alvarez’s booking?' });
-    expect(within(askNina).getByText('Nina Alvarez has no account: we email them, and the spot opens again.')).toBeTruthy();
+    expect(within(askNina).getByText('Nina Alvarez has no account: if they answered, we let them know by email. The spot opens again.')).toBeTruthy();
     expect(within(askNina).getByRole('button', { name: 'Cancel booking' })).toBeTruthy();
   });
 
