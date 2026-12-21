@@ -718,14 +718,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
           <>
             {!hasEvents && <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
-              <div className="grid grid-cols-2 gap-2" data-testid="day-member-actions">
+              // Side by side while the words fit, one under the other when they don't.
+              <div className="flex flex-wrap gap-2" data-testid="day-member-actions">
                 {onAddPersonalGig && (
-                  <PillButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onAddPersonalGig(dateKey); close(); }}>
+                  <PillButton variant="primary" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onAddPersonalGig(dateKey); close(); }}>
                     {t('Personal gig')}
                   </PillButton>
                 )}
                 {onProposeRehearsal && (
-                  <PillButton variant="outline" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onProposeRehearsal(dateKey); close(); }}>
+                  <PillButton variant="outline" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onProposeRehearsal(dateKey); close(); }}>
                     {t('Propose rehearsal')}
                   </PillButton>
                 )}
@@ -1058,7 +1059,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const canEditIssues = !!event.band_id && adminOfBand(event.band_id) && !isQuote && !draftOf && (isGig || isRehearsal);
     const venue = (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || t('TBD');
     const address = event.venueAddress || event.location?.split(',').slice(1).join(',').trim();
-    const dateLabel = [event.date ? formatEventDate(event.date) : t('TBD'), event.time ? formatEventTime(event.time) : null].filter(Boolean).join(' · ');
+    const dateLabel = [event.date ? formatEventDate(event.date) : t('TBD'), event.time ? formatEventTime(event.time) : event.date && !isPast ? t('Time TBD') : null].filter(Boolean).join(' · ');
 
     const hours = (() => {
       const m1 = event.time?.match(/^(\d{1,2}):(\d{2})/);
@@ -1891,6 +1892,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           }}
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
+          // The day panel's actions, in this pose too (Dec 20 feedback 82, 83, 110).
+          onAddPersonalGig={canCreate && onCreateEvent ? undefined : onAddPersonalGig}
+          onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
+          isBusy={(date) => myBusyDays.has(date)}
+          onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
+          onWhoIsFree={whoBand && whoMembers.length >= 2 ? () => setWhoOpen(true) : undefined}
           filters={
             <>
               {bandPills}

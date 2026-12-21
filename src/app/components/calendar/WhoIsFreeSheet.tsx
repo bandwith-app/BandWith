@@ -218,18 +218,25 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             {bandChoices && bandChoices.length > 1 && onPickBand && (
               <div className="flex flex-wrap gap-2" role="group" aria-label={t('Band')}>
                 {bandChoices.map((b) => (
-                  <Selector key={b.id} size="sm" selected={b.id === bandId} onClick={() => onPickBand(b.id)}>
+                  <Selector
+                    key={b.id}
+                    size="sm"
+                    selected={b.id === bandId}
+                    onClick={() => onPickBand(b.id)}
+                    // The sheet is dark in light mode too: its own ink, or the name can't be read.
+                    className={b.id === bandId ? 'bg-sheet-foreground text-sheet' : 'border-sheet-foreground/40 text-sheet-foreground'}
+                  >
                     {b.name}
                   </Selector>
                 ))}
               </div>
             )}
             {onCreate && picked >= today && (
-              <div className="grid grid-cols-2 gap-2">
-                <PillButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('rehearsal', picked, bandId); }}>
+              <div className="flex flex-wrap gap-2">
+                <PillButton variant="primary" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('rehearsal', picked, bandId); }}>
                   {t('New rehearsal')}
                 </PillButton>
-                <PillButton variant="outline" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('gig', picked, bandId); }}>
+                <PillButton variant="outline" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('gig', picked, bandId); }}>
                   {t('New gig')}
                 </PillButton>
               </div>

@@ -13,7 +13,8 @@ import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, hhmm } from '.
 /**
  * Planner (Calendar in Laptop pose). Display: the month, with a dot per kind
  * of event on each day and the month's counts. Deck: the selected day's
- * agenda and "+ Gig" / "+ Rehearsal".
+ * agenda and what this person can do on it: "+ Gig" / "+ Rehearsal", or a
+ * personal gig and a rehearsal to propose, and "I can't make this day".
  */
 
 export interface PlannerEvent {
@@ -43,6 +44,14 @@ export interface PlannerModeProps {
   onOpenEvent?: (id: string) => void;
   onAddGig?: (date: string) => void;
   onAddRehearsal?: (date: string) => void;
+  /** Who can't create band events: a personal gig, a rehearsal to propose (Dec 20 feedback 83). */
+  onAddPersonalGig?: (date: string) => void;
+  onProposeRehearsal?: (date: string) => void;
+  /** "I can't make this day", for today and later (82, 83). */
+  isBusy?: (date: string) => boolean;
+  onToggleBusy?: (date: string) => void;
+  /** Opens "Who's free" (110). */
+  onWhoIsFree?: () => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
@@ -105,6 +114,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onOpenEvent,
   onAddGig,
   onAddRehearsal,
+  onAddPersonalGig,
+  onProposeRehearsal,
+  isBusy,
+  onToggleBusy,
+  onWhoIsFree,
   zIndex,
   filters,
   footer,
@@ -136,6 +150,10 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const stats = useMemo(() => monthStats(events, month), [events, month]);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
+  const ahead = selected >= today;
+  const busy = !!isBusy?.(selected);
+  // Two buttons side by side while their words fit, one under the other when they don't.
+  const half = 'flex-1 min-w-max';
 
   const shiftMonth = (delta: number) => {
     const target = new Date(month.getFullYear(), month.getMonth() + delta, 1);
@@ -222,7 +240,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   );
 
   const deck = (
-    <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full">
+    <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
       {filters}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">
@@ -265,11 +283,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
-                    {(e.band || e.venue || e.time || e.draft || e.hold) && (
+                    {(e.band || e.venue || e.time || e.draft || e.hold || e.kind !== 'past') && (
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
+                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}
@@ -283,20 +301,38 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
           </ul>
         )}
       </section>
-      {(onAddGig || onAddRehearsal) && (
-        <div className="grid grid-cols-2 gap-2">
-          {onAddGig && (
-            <DeckButton tone="accent" onClick={() => { haptic.tap(); onAddGig(selected); }}>
-              <Plus className="w-5 h-5" /> {t('Gig')}
-            </DeckButton>
-          )}
-          {onAddRehearsal && (
-            <DeckButton tone="inverse" onClick={() => { haptic.tap(); onAddRehearsal(selected); }}>
-              <Plus className="w-5 h-5" /> {t('Rehearsal')}
-            </DeckButton>
-          )}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 empty:hidden" data-testid="planner-actions">
+        {onAddGig && (
+          <DeckButton tone="accent" className={half} onClick={() => { haptic.tap(); onAddGig(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Gig')}
+          </DeckButton>
+        )}
+        {onAddRehearsal && (
+          <DeckButton tone="inverse" className={half} onClick={() => { haptic.tap(); onAddRehearsal(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Rehearsal')}
+          </DeckButton>
+        )}
+        {ahead && onAddPersonalGig && (
+          <DeckButton tone="accent" className={half} onClick={() => { haptic.tap(); onAddPersonalGig(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Personal gig')}
+          </DeckButton>
+        )}
+        {ahead && onProposeRehearsal && (
+          <DeckButton tone="inverse" className={half} onClick={() => { haptic.tap(); onProposeRehearsal(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Propose rehearsal')}
+          </DeckButton>
+        )}
+        {ahead && onToggleBusy && (
+          <DeckButton tone="outline" className={half} aria-pressed={busy} onClick={() => { haptic.tap(); onToggleBusy(selected); }}>
+            {busy ? t("I'm free after all") : t("I can't make this day")}
+          </DeckButton>
+        )}
+        {onWhoIsFree && (
+          <DeckButton tone="outline" className={half} data-testid="open-who-is-free" onClick={() => { haptic.tap(); onWhoIsFree(); }}>
+            {t("Who's free")}
+          </DeckButton>
+        )}
+      </div>
       {footer}
     </div>
   );
