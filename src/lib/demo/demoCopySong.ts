@@ -53,7 +53,8 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     void _gone;
     cue = { ...cue, who: rest };
   }
-  const stored = (v: unknown) => typeof v === 'string' && v.startsWith('sb://');
+  const stored = (v: unknown) => typeof v === 'string' && (v.startsWith('sb://') || v.includes('/storage/v1/object/'));
+  const audioUrl = args.p_audio_url ?? (stored(src.audio_url) ? null : src.audio_url ?? null);
   const now = new Date().toISOString();
   const id = ctx.uuid();
   ctx.table('songs').push({
@@ -66,7 +67,8 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     times_played: 0,
     last_played_at: null,
     status: src.status === 'suggested' || src.status === 'archived' ? 'learning' : src.status,
-    audio_url: args.p_audio_url ?? (stored(src.audio_url) ? null : src.audio_url ?? null),
+    audio_url: audioUrl,
+    ...(audioUrl == null ? { backing_track: false } : {}),
     chart_url: args.p_chart_url ?? (stored(src.chart_url) ? null : src.chart_url ?? null),
     ...(src.vocal_parts !== undefined ? { vocal_parts: parts } : {}),
     ...(src.tempo_map !== undefined ? { tempo_map: rekey(src.tempo_map) } : {}),
