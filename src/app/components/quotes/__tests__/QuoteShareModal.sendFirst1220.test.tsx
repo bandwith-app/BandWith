@@ -326,6 +326,34 @@ describe('review of #138/#139', () => {
     await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
   });
 
+  it('review 3 L3: the sheet closes while the email request is in flight and it goes out: the screen beneath hears it once', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    const onSent = vi.fn();
+    const onLinkChanged = vi.fn();
+    const view = open({ onSent, onLinkChanged });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} onLinkChanged={onLinkChanged} />);
+    await act(async () => { finish({ ok: true }); });
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(onSent).toHaveBeenCalledTimes(1);
+    expect(onLinkChanged).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it('review 3 L2: nothing went out but the send can’t be taken back: the sheet says the quote is still marked as sent', async () => {
+    mocks.undo.mockResolvedValue({ data: false, error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('has not received the email. The quote is still marked as sent.');
+    expect(alert.textContent).not.toContain('still a draft');
+  });
+
   it('L12: Email first, in the primary style, then WhatsApp, Text message, Copy', async () => {
     open();
     await ready();

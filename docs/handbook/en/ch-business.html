@@ -191,7 +191,7 @@
     <li>Tap <b class="ui">Send quote</b> under the live PDF. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.</li>
   </ol>
   <p>The confirmation is <b class="ui">Email sent to {email}</b>. If BandWith can't send it, the screen says <b class="ui">We couldn’t send the email</b> and a draft stays a draft: tap <b class="ui">Try again</b>, or <b class="ui">Send it from my mail app</b> to open your mail app with the same message and link (the quote is then marked <b class="ui">Sent</b>). If the answer never comes back (the connection dropped), it says <b class="ui">We couldn’t confirm the email</b> instead: the email may have gone, so the quote stays <b class="ui">Sent</b>. Check with the client, or tap <b class="ui">Send it again</b>.</p>
-  <aside class="note warning">You can send one email per minute per quote: <b class="ui">An email was just sent. Wait a minute and try again.</b> Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
+  <aside class="note warning">You can send one email per minute per quote. When one just went out, the send sheet counts down (<b class="ui">This one goes out in 40 s. Keep this screen open.</b>) and sends the email itself when the countdown ends. If you close the sheet before then, the send is taken back: nothing is emailed and the quote keeps its status. Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
 
   <h3 id="art-client-quote-page" data-roles="admin">What the client sees: the quote page</h3>
   <p>The link opens a page on the BandWith website, where the client accepts, declines or writes to the band, with no account and no app.</p>

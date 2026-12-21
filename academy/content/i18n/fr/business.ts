@@ -341,7 +341,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Dès que l’e-mail est parti, l’écran d’envoi affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, l’écran dit **Nous n’avons pas pu envoyer l’e-mail** et un brouillon reste un brouillon : touche **Réessayer**, ou **L’envoyer depuis mon app de messagerie** pour ouvrir ton app de messagerie avec le même message et le même lien (le devis est alors marqué **Envoyé**). Si la réponse n’arrive jamais (la connexion a été coupée), il indique plutôt **Nous n’avons pas pu confirmer l’e-mail** : l’e-mail est peut-être parti, le devis reste donc **Envoyé**. Vérifie auprès du client ou touche **Renvoyer**." },
-        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
+        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis. Si un e-mail vient de partir, l’écran d’envoi fait un compte à rebours (« Celui-ci part dans 40 s. Garde cet écran ouvert. ») et envoie l’e-mail tout seul à la fin. Si tu fermes l’écran avant, l’envoi est annulé : aucun e-mail ne part et le devis garde son statut. Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
       ],
     },
     {

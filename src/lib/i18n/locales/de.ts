@@ -6678,6 +6678,7 @@ const dict: Dictionary = {
   "We couldn’t send the email": "Wir konnten die E-Mail nicht senden",
   "{email} has not received the quote. It is still a draft.": "{email} hat das Angebot nicht erhalten. Es ist noch ein Entwurf.",
   "{email} has not received the email.": "{email} hat die E-Mail nicht erhalten.",
+  "{email} has not received the email. The quote is still marked as sent.": "{email} hat die E-Mail nicht erhalten. Das Angebot ist weiterhin als gesendet markiert.",
   "Send it from my mail app": "Aus meiner Mail-App senden",
   "Shared, but not marked as sent.": "Geteilt, aber nicht als gesendet markiert.",
   "Pro is on": "Pro ist aktiv",

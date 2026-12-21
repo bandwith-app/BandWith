@@ -291,12 +291,13 @@ describe('review L7: the conditions bump a version only when they changed', () =
     expect((await published(strict)).contentKey).toBe(old);
   });
 
-  it('a quote published before #127 and edited since (conditions changed): the full key, a new version', async () => {
+  it('review 3 M-B: a pre-#127 link keeps its key after a send bumped quotes.updated_at (nothing edited)', async () => {
+    // A send or outcome bumps quotes.updated_at (triggers 002 + 242): it is later than version_at.
     const old = buildClientQuoteSnapshot(usual, 'en').contentKey!;
     prevLink(old, null, '2026-12-11T09:00:00.000Z');
-    expect((await published(strict)).contentKey).toBe(buildClientQuoteSnapshot(strict, 'en').contentKey);
-    prevLink(old, null, T0);
     expect((await published(strict)).contentKey).toBe(old);
+    // and it does not read the quote's updated_at at all
+    expect(vi.mocked(supabase.from).mock.calls.map((c) => c[0])).toEqual(['quote_links']);
   });
 
   it('published since with these conditions, unedited: the same key again', async () => {

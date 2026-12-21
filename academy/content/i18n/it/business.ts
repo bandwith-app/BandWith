@@ -341,7 +341,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Appena l’email è partita, la schermata di invio mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, la schermata dice **Non siamo riusciti a inviare l’email** e una bozza resta una bozza: tocca **Riprova**, oppure **Invialo dalla mia app di posta** per aprire la tua app di posta con lo stesso messaggio e il link (allora il preventivo viene segnato come **Inviato**). Se la risposta non arriva (la connessione è caduta), dice invece **Non siamo riusciti a confermare l’email**: l’email potrebbe essere partita, quindi il preventivo resta **Inviato**. Chiedi al cliente, oppure tocca **Invialo di nuovo**." },
-        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
+        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo. Se ne è appena partita una, la schermata di invio fa un conto alla rovescia (“Questa parte tra 40 s. Tieni aperta questa schermata.”) e manda l’email da sola alla fine. Se chiudi la schermata prima, l’invio viene annullato: non parte nessuna email e il preventivo resta com’era. Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },
     {

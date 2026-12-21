@@ -200,7 +200,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
    * 12-20 #139: the email did not go out (`unconfirmed`: or it may have, the
    * answer never came back). `undone`: the send recorded for it was taken back.
    */
-  const [emailFailed, setEmailFailed] = useState<{ to: string; undone: boolean; unconfirmed?: boolean } | null>(null);
+  const [emailFailed, setEmailFailed] = useState<{ to: string; undone: boolean; unconfirmed?: boolean; stillSent?: boolean } | null>(null);
   // 12-20 #140: the PDF or the summary went out, but the quote is still a draft.
   const [notMarked, setNotMarked] = useState(false);
   // 12-20 #141: a send refused by the plan's limit (the channel tapped), and
@@ -402,13 +402,20 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id));
         onLinkChanged?.();
       };
-      if (emailWait && !closing.unconfirmed) {
+      if (emailing) {
+        // Review 3, L3: a try is in flight (it holds this same record): it
+        // announces, or takes the send back, itself once the email answers.
+        // Announcing here too would tell the screen beneath twice.
+      } else if (emailWait && !closing.unconfirmed) {
         closing.announced = true;
         void undoQuoteLinkEmailSend(String(quote.id), closing.version).then((back) => {
           if (back.data === true) onLinkChanged?.();
           else announceClosed();
         });
-      } else announceClosed();
+      } else {
+        closing.announced = true;
+        announceClosed();
+      }
     }
     setRecipientNow(null);
     autoSentRef.current = false;
@@ -755,19 +762,24 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // it (this tap, or before the countdown) is taken back, so a draft
         // stays a draft, and the sheet asks how to go on.
         let undone = false;
+        let stillSent = false;
         if (rec && !rec.unconfirmed) {
           const back = await undoQuoteLinkEmailSend(id, p.version);
           undone = back.data === true;
           if (undone) {
             recordedRef.current = null;
             setLink((l) => (l ? { ...l, status: rec.statusBefore } : l));
-          } else announceOnce();
+          } else {
+            // Review 3, L2: it could not be taken back: the quote stays marked as sent.
+            stillSent = true;
+            announceOnce();
+          }
         }
         autoPendingRef.current = false;
         setAutoNote(null);
         // Review 2, L-a: after a try that may have gone, a retry that did not
         // go out still can't say "has not received".
-        setEmailFailed({ to, undone, ...(rec?.unconfirmed ? { unconfirmed: true } : {}) });
+        setEmailFailed({ to, undone, ...(rec?.unconfirmed ? { unconfirmed: true } : {}), ...(stillSent ? { stillSent: true } : {}) });
         if (undone) onLinkChanged?.();
         return;
       }
@@ -1232,7 +1244,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   ? t('{email} may or may not have received it. The quote is marked as sent: check with them, or send it again.', { email: emailFailed.to })
                   : emailFailed.undone && wasDraft
                     ? t('{email} has not received the quote. It is still a draft.', { email: emailFailed.to })
-                    : t('{email} has not received the email.', { email: emailFailed.to })}
+                    : emailFailed.stillSent
+                      ? t('{email} has not received the email. The quote is still marked as sent.', { email: emailFailed.to })
+                      : t('{email} has not received the email.', { email: emailFailed.to })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <PillButton size="sm" fullWidth={false} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void emailLink()} disabled={!linkReady || emailing}>

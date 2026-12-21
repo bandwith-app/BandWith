@@ -340,7 +340,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Envíalo de nuevo**." },
-        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
+        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto. Si acaba de salir uno, la pantalla de envío hace una cuenta atrás («Este sale en 40 s. Mantén esta pantalla abierta.») y envía el email ella sola al terminar. Si cierras la pantalla antes, el envío se anula: no sale ningún email y el presupuesto conserva su estado. Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },
     {

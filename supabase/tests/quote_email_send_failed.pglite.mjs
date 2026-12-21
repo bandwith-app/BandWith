@@ -181,10 +181,17 @@ const countedBefore = await counted();
 ok(!(await send(Q_D)).error, 'quote D: the email send is recorded');
 await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() + interval '1 second' WHERE quote_id = '${Q_D}'`);
 ok((await failed(Q_D)).value === false, 'M-A: the email went out (stamp kept): the caller can’t take the send back');
-ok((await failed(Q_D, 1, ADMIN2)).value === false, 'M-A: nor can a second device / admin');
+// Review 3, L4: a second device of the same user. Its own attempt took the slot and
+// was released after the first email went out: the stamp is back to the delivered email's.
+await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() + interval '30 seconds' WHERE quote_id = '${Q_D}'`);
+await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() + interval '1 second' WHERE quote_id = '${Q_D}'`);
+ok((await failed(Q_D)).value === false, 'L4: same user, second device, attempt released after the first email went out: the delivered send stands');
 let d = await state(Q_D);
 ok(d.quote === 'sent' && d.link === 'sent' && d.history === 'sent', 'M-A: the delivered send is still recorded');
 ok((await counted()) === countedBefore + 1, 'M-A: it still counts as a client event (the limit is not dodged)');
+// Review 3, L1: the edge function's clock a little behind the database's (2 s before the send's moment): still delivered.
+await db.exec(`UPDATE public.quote_links SET last_emailed_at = (SELECT created_at FROM public.quote_activity WHERE quote_id = '${Q_D}' ORDER BY created_at DESC LIMIT 1) - interval '2 seconds' WHERE quote_id = '${Q_D}'`);
+ok((await failed(Q_D)).value === false, 'L1: a stamp 2 s before the send (clock skew) still means delivered');
 // send-email put the stamp back (nothing was sent): the previous stamp is older than the send.
 await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() - interval '1 hour' WHERE quote_id = '${Q_D}'`);
 ok((await failed(Q_D)).value === true, 'M-A: stamp put back (nothing sent): the send is taken back');

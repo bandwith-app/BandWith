@@ -15,7 +15,7 @@
 --     the version given, in the last 10 minutes;
 --   · and only when the email did not go out: send-email stamps the link's
 --     last_emailed_at when it takes the slot and puts it back only when
---     nothing was sent, so a stamp at or after the send's moment means the
+--     nothing was sent, so a stamp at or after the send's moment (5 seconds of clock margin) means the
 --     email (or another device's) was delivered, and nothing is taken back
 --     (a direct call can't undo a delivered send, or dodge the month's limit);
 --   · its history line goes; a first send also puts the link back to draft
@@ -71,7 +71,10 @@ BEGIN
   END IF;
   -- Review 2, M-A: send-email stamped the link after this send was recorded
   -- and kept the stamp: an email went out, so the send stands.
-  IF v_link.last_emailed_at IS NOT NULL AND v_link.last_emailed_at >= v_act.created_at THEN
+  -- Review 3, L1: the stamp is the edge function's clock, created_at the
+  -- database's: a 5-second margin, so a slightly slow clock there doesn't
+  -- read a delivered email as not sent.
+  IF v_link.last_emailed_at IS NOT NULL AND v_link.last_emailed_at >= v_act.created_at - interval '5 seconds' THEN
     RETURN false;
   END IF;
   -- Still the link's newest event: no other row at or after its moment (a

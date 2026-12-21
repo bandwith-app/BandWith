@@ -497,27 +497,28 @@ export const isVersionChangedError = (e: unknown): boolean =>
  * they changed since the summary the client has. A summary published before
  * #127 (its key had no conditions) keeps its version when nothing else
  * changed and its conditions are the same as when it was last published.
- * A summary that never said them (no signature) can't prove that: it keeps
- * its key only when the quote was not edited since that version went out
- * (quotes.updated_at <= the link's version_at); otherwise the full key.
+ * A summary that never said them (no signature, published before #127)
+ * keeps its key: its stored snapshot has no conditions rows (they are new in
+ * #127), so its conditions can't be rebuilt to compare. quotes.updated_at is
+ * no help either: a trigger bumps it on every send and outcome (002, 242), so
+ * "not edited since" never holds after a send. The accepted window: a
+ * condition changed between that old publish and the next one is not a new
+ * version for the client until the link's first republish, which stores the
+ * signature (from then on the comparison above is exact).
  */
 export async function keyAgainstPublished(quoteId: string, snapshot: ClientQuoteSnapshot): Promise<ClientQuoteSnapshot> {
   const legacy = snapshot.keyBase;
   if (!legacy || legacy === snapshot.contentKey) return snapshot;
   const { data, error } = await supabase
     .from('quote_links')
-    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig, version_at')
+    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig')
     .eq('quote_id', quoteId)
     .maybeSingle();
   if (error || !data) return snapshot;
-  const prev = data as { key?: string | null; sig?: string | null; version_at?: string | null };
+  const prev = data as { key?: string | null; sig?: string | null };
   if (prev.key !== legacy) return snapshot;
   if (prev.sig != null) return prev.sig === (snapshot.conditionsSig ?? '') ? { ...snapshot, contentKey: legacy } : snapshot;
-  // Published before #127: no signature to compare. Untouched since that version?
-  const { data: q, error: qErr } = await supabase.from('quotes').select('updated_at').eq('id', quoteId).maybeSingle();
-  const edited = (q as { updated_at?: string | null } | null)?.updated_at;
-  if (qErr || !edited || !prev.version_at) return snapshot;
-  return Date.parse(edited) <= Date.parse(prev.version_at) ? { ...snapshot, contentKey: legacy } : snapshot;
+  return { ...snapshot, contentKey: legacy };
 }
 
 /** A database before 183 has not the new optional parameter: call again without it. */
