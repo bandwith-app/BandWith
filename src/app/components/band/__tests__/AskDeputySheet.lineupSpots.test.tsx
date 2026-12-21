@@ -14,6 +14,7 @@ const open = vi.fn();
 const ping = vi.fn();
 const cancelReq = vi.fn();
 const moveReq = vi.fn();
+const emailed = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -22,6 +23,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   pingDeputyRequest: (...a: unknown[]) => ping(...a),
   cancelDeputyRequest: (...a: unknown[]) => cancelReq(...a),
   moveDeputyRequest: (...a: unknown[]) => moveReq(...a),
+  emailedRequests: (...a: unknown[]) => emailed(...a),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
   getEventCurrency: async () => ({ data: 'USD', error: null }),
@@ -62,6 +64,7 @@ beforeEach(() => {
   ping.mockReset().mockResolvedValue({ data: 'sent', error: null });
   cancelReq.mockReset().mockResolvedValue({ error: null });
   moveReq.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'm'.repeat(64), status: 'pending' }, error: null });
+  emailed.mockReset().mockResolvedValue(new Set());
   opened.urls.length = 0;
 });
 
@@ -102,8 +105,28 @@ describe('195: cancelling a booked sub asks first', () => {
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     const askNina = await screen.findByRole('dialog', { name: 'Cancel Nina Alvarez’s booking?' });
-    expect(within(askNina).getByText('Nina Alvarez has no account: if they answered, we let them know by email. The spot opens again.')).toBeTruthy();
+    expect(within(askNina).getByText('Nina Alvarez has no account: after cancelling, you’ll see whether we emailed them. The spot opens again.')).toBeTruthy();
     expect(within(askNina).getByRole('button', { name: 'Cancel booking' })).toBeTruthy();
+  });
+
+  // Review of #736, M3: a limit or a changed address can hold our email back.
+  it.each([
+    ['not emailed: the admin is told, with the message ready', [] as string[], true],
+    ['emailed by us: nothing for the admin to do', ['r1'], false],
+  ])('a sub with an email, %s', async (_name, told, panel) => {
+    emailed.mockResolvedValue(new Set(told));
+    list.mockResolvedValue({ data: [nina], error: null });
+    listRequests.mockResolvedValue({ data: [request({ deputy_id: 'd2', deputy_name: 'Nina Alvarez' })], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
+    const ask = await screen.findByRole('dialog', { name: 'Cancel Nina Alvarez’s booking?' });
+    listRequests.mockResolvedValue({ data: [request({ deputy_id: 'd2', status: 'cancelled' })], error: null });
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel booking' }));
+    });
+    await waitFor(() => expect(emailed).toHaveBeenCalledWith(['r1']));
+    expect(!!screen.queryByText('Booking cancelled. Nina Alvarez doesn’t know yet: send them a message.')).toBe(panel);
+    expect(!!screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBe(panel);
   });
 
   it('a sub on BandWith is told in the app', async () => {

@@ -1,5 +1,6 @@
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
+import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -3720,6 +3721,8 @@ export default function AuthenticatedApp() {
         }
       }
       setSaveToast({ message: t('Event deleted'), type: 'success' });
+      // Review of #736, M3: the booked subs our email did not reach.
+      void fireTellAfterDelete(selectedEvent.eventId);
       refetchEvents();
       refetchDashboard?.();
     } catch (err: any) {
@@ -6275,6 +6278,7 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
+      <TellAfterDeleteHost />
       {/* Toasts read aloud (case 311): the toast shows inside a live region
           that is always there, so screen readers announce it as it appears;
           errors at once. Its words are on screen once, not copied. */}

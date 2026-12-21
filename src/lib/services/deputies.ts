@@ -518,3 +518,26 @@ export const smsUrl = (phone: string, text: string) =>
   `sms:${phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`;
 export const emailUrl = (email: string, subject: string, text: string) =>
   `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+
+/**
+ * 292 (review of #736, M3): of these withdrawn requests, those whose sub our
+ * email goes to. The server never says why it does not (a limit, a changed
+ * address, stopped). A failed read counts as "not emailed": the admin then
+ * writes to them.
+ */
+export async function emailedRequests(requestIds: string[]): Promise<Set<string>> {
+  if (requestIds.length === 0) return new Set();
+  try {
+    const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds });
+    if (error) return new Set();
+    const latest = new Map<string, { at: string; emailed: boolean }>();
+    for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
+      if (r.kind !== 'withdrawn' && r.kind !== 'cancelled') continue;
+      const seen = latest.get(r.request_id);
+      if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+    }
+    return new Set([...latest].filter(([, v]) => v.emailed).map(([id]) => id));
+  } catch {
+    return new Set();
+  }
+}

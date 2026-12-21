@@ -884,8 +884,7 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
     if (!email) throw new HttpError(422, "The queued email can't be written");
     const { subject, html } = renderEmail("sub-withdrawn", email.vars);
     const result = await resend("/emails", {
-      from: FROM_EMAIL,
-      ...REPLY,
+      from: FROM_EMAIL, ...REPLY,
       to: [email.to],
       subject,
       html,

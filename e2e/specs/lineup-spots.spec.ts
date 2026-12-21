@@ -193,3 +193,18 @@ test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ ap
   await app.check('Find a sub: the agreed fee');
   await shot(app, '197');
 });
+
+// Review of #736 (b45-H2-GATE.md, 7): "Stop these emails" opens a page that
+// changes nothing by itself; one button stops, and it can be turned back on.
+test('"Stop these emails": nothing until the button, and it can be turned back on @smoke', async ({ app }) => {
+  await app.page.goto('/deputy.html?stop=demo&l=en');
+  const stop = app.page.getByRole('button', { name: 'Stop these emails' });
+  await expect(app.page.getByRole('heading', { name: 'Emails to this address about gigs as a sub' })).toBeVisible();
+  await expect(stop).toBeVisible();
+  await shot(app, 'sub-email-stop');
+  await stop.click();
+  await expect(app.page.getByText('They are off.')).toBeVisible();
+  await shot(app, 'sub-email-stopped');
+  await app.page.getByRole('button', { name: 'Turn back on' }).click();
+  await expect(stop).toBeVisible();
+});

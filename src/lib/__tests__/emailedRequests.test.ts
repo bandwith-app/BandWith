@@ -1,0 +1,31 @@
+// Review of #736, M3: what the admin is told comes from the server's result,
+// and a failed read never reads as "emailed".
+import { describe, it, expect, vi } from 'vitest';
+
+const rpc = vi.fn();
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) }, isDemoMode: false }));
+
+import { emailedRequests } from '../services/deputies';
+
+const row = (request_id: string, emailed: boolean, created_at: string, kind = 'withdrawn') => ({ request_id, emailed, created_at, kind });
+
+describe('emailedRequests', () => {
+  it('takes the latest withdrawn or cancelled row of each request', async () => {
+    rpc.mockResolvedValue({
+      data: [row('r1', true, '2027-01-01'), row('r1', false, '2027-01-02'), row('r2', true, '2027-01-02', 'cancelled'), row('r3', true, '2027-01-02', 'changed')],
+      error: null,
+    });
+    expect([...(await emailedRequests(['r1', 'r2', 'r3', 'r4']))]).toEqual(['r2']);
+    expect(rpc).toHaveBeenCalledWith('bw_sub_email_results', { p_request_ids: ['r1', 'r2', 'r3', 'r4'] });
+  });
+
+  it('an error, a rejection or no ids: nobody counts as emailed', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    expect((await emailedRequests(['r1'])).size).toBe(0);
+    rpc.mockRejectedValue(new Error('offline'));
+    expect((await emailedRequests(['r1'])).size).toBe(0);
+    rpc.mockClear();
+    await emailedRequests([]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

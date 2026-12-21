@@ -6,6 +6,7 @@ import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
+  emailedRequests,
   deputiesUnavailable,
   deputyRecapText,
   deputyReplyUrl,
@@ -371,9 +372,11 @@ export const AskDeputySheet: React.FC<{
     if (!r) return;
     const d = (deputies || []).find((x) => x.id === r.deputy_id);
     const ok = await doCancel(r);
+    // M3: with an email, ask the server whether ours goes to them.
+    const told = ok && d && !d.user_id && d.email ? (await emailedRequests([r.id])).has(r.id) : false;
     setConfirmCancel(null);
-    // No account and no email: the band tells them (the server emails the others, 292).
-    if (ok && d && !d.user_id && !d.email && d.phone) {
+    // No account and not emailed by us: the band tells them.
+    if (ok && d && !d.user_id && !told && (d.email || d.phone)) {
       setTellAfter({
         deputy: d,
         text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
@@ -387,7 +390,7 @@ export const AskDeputySheet: React.FC<{
     : cancelling.user_id && !noLinks
       ? t('We tell {name} in the app, and the spot opens again.', { name: cancellingName })
       : cancelling.email
-        ? t('{name} has no account: if they answered, we let them know by email. The spot opens again.', { name: cancellingName })
+        ? t('{name} has no account: after cancelling, you’ll see whether we emailed them. The spot opens again.', { name: cancellingName })
         : t('{name} has no account: tell them yourself.', { name: cancellingName });
   const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 
