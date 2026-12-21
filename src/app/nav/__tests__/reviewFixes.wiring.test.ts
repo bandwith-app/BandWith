@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import app from '@/app/AuthenticatedApp.tsx?raw';
 import gear from '@/app/views/InventoryView.tsx?raw';
-import { readFileSync } from 'node:fs';
-
-// CSS imports are empty under vitest: the file itself.
-const css = readFileSync('src/styles/duo-panes.css', 'utf8');
+// CSS imports are empty under vitest: the file itself (as StoreBanner.test does).
+const readCss = async (file: string) => {
+  const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+  return readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/${file}`, 'utf8');
+};
 
 /**
  * Block 2 review fixes, wired in the app: pages opened from inside another
@@ -48,7 +49,8 @@ describe('10: the page a gig was opened from stays', () => {
     expect(block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)')).not.toMatch(/setOpenResidency\(null\)/);
   });
 
-  it('one pane: the hub stays mounted, not drawn, while the gig is in front', () => {
+  it('one pane: the hub stays mounted, not drawn, while the gig is in front', async () => {
+    const css = await readCss('src/styles/duo-panes.css');
     expect(app).toMatch(/const detailFront = !twoPane && !!nav\.top\.detail && !!nav\.top\.hub && !nav\.top\.over;/);
     expect(app).toMatch(/toggleAttribute\('data-bw-detail-front', detailFront\)/);
     expect(css).toMatch(/html\[data-bw-detail-front\] \.bw-pane-hub \{\s*visibility: hidden !important;/);
