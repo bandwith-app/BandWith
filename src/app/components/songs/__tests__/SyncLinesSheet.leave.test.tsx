@@ -166,4 +166,13 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     const again = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     expect(within(again).getByText('0 of 6 lines')).toBeTruthy();
   });
+
+  it('every line tapped, closed before Save (app killed): opening it again keeps all 6 (review 12-21 M5)', async () => {
+    const first = open();
+    await tapLines(6);
+    first.unmount();
+    open();
+    const again = await screen.findByRole('dialog', { name: /Lyrics timing/ });
+    expect(within(again).getByText('6 of 6 lines')).toBeTruthy();
+  });
 });

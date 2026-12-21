@@ -100,4 +100,17 @@ describe('carryLineTiming (case 40)', () => {
   it('every line replaced: nothing is kept (a new song)', () => {
     expect(carryLineTiming(LYRICS, 'Something else entirely\nAnd another', timing())).toBeNull();
   });
+
+  it('every line written anew, same number of lines: nothing is kept (review 12-21 M4)', () => {
+    const n = liveLines(LYRICS).length;
+    const other = Array.from({ length: n }, (_, i) => `Brand new words number ${i} over the bridge`).join('\n');
+    expect(carryLineTiming(LYRICS, other, timing())).toBeNull();
+  });
+
+  it('a line added above the first one never gets a time before the start (review 12-21 L1)', () => {
+    const first = liveLines(LYRICS)[0].text;
+    const edited = LYRICS.replace(first, `A brand new opening line\n${first}`);
+    const res = carryLineTiming(LYRICS, edited, timing());
+    if (res) expect(Math.min(...res.timing.at)).toBeGreaterThanOrEqual(0);
+  });
 });

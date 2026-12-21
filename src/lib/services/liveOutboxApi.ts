@@ -152,7 +152,9 @@ export async function applyMyOrder(userId: string, op: Extract<LiveOp, { kind: '
   );
   const rows: OrderRow[] = merged.map((r, i) => ({ ...r, setlist_id: op.setlistId, position: i + 1 }));
   const before = now.map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
-  queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before });
+  if (!queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before })) {
+    return { error: new Error('not kept on this device') };
+  }
   await flushLiveOutbox(userId, liveOutboxApi, { force: true });
   return { error: null };
 }

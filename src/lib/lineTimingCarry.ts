@@ -46,6 +46,15 @@ function commonLines(a: string[], b: string[]): [number, number][] {
   return pairs;
 }
 
+/** Half the words (or more) still there: the same line, a word or two changed. */
+function similar(a: string, b: string): boolean {
+  const wa = a.split(/\s+/).filter(Boolean);
+  const wb = new Set(b.split(/\s+/).filter(Boolean));
+  if (!wa.length || !wb.size) return false;
+  const kept = wa.filter((w) => wb.has(w)).length;
+  return kept * 2 >= Math.max(wa.length, wb.size);
+}
+
 /** For each new line, the old line it continues (null: a new line). */
 function lineMap(oldLines: string[], newLines: string[]): { from: (number | null)[]; matched: number } {
   const pairs = commonLines(oldLines, newLines);
@@ -55,7 +64,9 @@ function lineMap(oldLines: string[], newLines: string[]): { from: (number | null
   let ni = 0;
   const fillGap = (oEnd: number, nEnd: number) => {
     // Rewritten in place: as many new lines as old ones between two that stayed.
-    if (oEnd - oi === nEnd - ni) for (let k = 0; k < nEnd - ni; k++) from[ni + k] = oi + k;
+    // Only a line that is still mostly the same keeps its time; one written anew is tapped again.
+    if (oEnd - oi === nEnd - ni)
+      for (let k = 0; k < nEnd - ni; k++) if (similar(oldLines[oi + k], newLines[ni + k])) from[ni + k] = oi + k;
   };
   for (const [o, n] of pairs) {
     fillGap(o, n);
@@ -101,7 +112,8 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
     const prev = i > 0 ? at[i - 1] : null;
     const next = j < at.length ? at[j] : null;
     // A run of new lines between two known ones shares the span; at the end, a bar each (4 ticks).
-    const lo = prev ?? (next != null ? next - (j - i) * 4 : 0);
+    // Never before the song's start (new lines added above the first timed one).
+    const lo = prev ?? (next != null ? Math.max(0, next - (j - i) * 4) : 0);
     const hi = next ?? lo + (j - i + 1) * 4;
     for (let k = i; k < j; k++) at[k] = round2(lo + ((hi - lo) * (k - i + 1)) / (j - i + 1));
     i = j - 1;

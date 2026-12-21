@@ -20,6 +20,22 @@ import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues
 import { parseGenres } from '@/lib/songGenres';
 import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { showAppToast } from '@/lib/appToast';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * The line timing stored now (another admin may have tapped it again since the
+ * editor opened: review 12-21 M1). Best effort, 1.5 s; otherwise the one opened.
+ */
+async function storedLineTiming(song: Song): Promise<unknown> {
+  try {
+    const read = Promise.resolve(supabase.from('songs').select('line_timing').eq('id', song.id).maybeSingle());
+    const late = new Promise<null>((r) => setTimeout(() => r(null), 1500));
+    const res = (await Promise.race([read, late])) as { data?: { line_timing?: unknown } | null; error?: unknown } | null;
+    return res && !res.error && res.data ? res.data.line_timing : song.line_timing;
+  } catch {
+    return song.line_timing;
+  }
+}
 import { t as translate } from '@/lib/i18n';
 
 /** Fired after a song is saved: lists and readers patch it (detail: { id, lyrics?, patch? }). */
@@ -124,9 +140,10 @@ export async function saveSongEdit(
   if (Object.keys(changes).length === 0) return { saved: song };
   // Case 40: new words keep the line timing of the lines still there (a word
   // changed keeps them all); the lines that are new are named to tap again.
+  const timingNow = 'lyrics' in changes && song.line_timing ? await storedLineTiming(song) : null;
   const carried =
-    'lyrics' in changes && song.line_timing
-      ? carryLineTiming(opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, song.line_timing)
+    'lyrics' in changes && timingNow
+      ? carryLineTiming(opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, timingNow)
       : null;
   if (carried) changes.line_timing = carried.timing;
   try {

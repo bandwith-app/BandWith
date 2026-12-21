@@ -128,7 +128,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const [playing, setPlaying] = React.useState(false);
   const [now, setNow] = React.useState(0);
   const [tap, dispatch] = React.useReducer(tapReducer, TAP_START, (start) =>
-    draft?.mode === 'tap' && draft.taps.length > 0 && draft.taps.length < order.length ? { taps: [...draft.taps] } : start,
+    draft?.mode === 'tap' && draft.taps.length > 0 && draft.taps.length <= order.length ? { taps: [...draft.taps] } : start,
   );
   React.useEffect(() => {
     if (!trackUrl) return;
@@ -256,12 +256,14 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     mode === 'bars' ? timingFromLineBars(lyrics, bars, meter) : timingFromTaps(lyrics, tap.taps, { bpm, meter, firstDownbeatMs, tempo });
   // ── Leaving with lines not saved (case 38) ─────────────────────────
   const barsChanged = bars.some((b, i) => b !== barsStart[i]);
-  const dirty = !saving && (tap.taps.length > 0 || barsChanged);
+  /** Saved: nothing left to keep or ask about (the sheet is closing). */
+  const [saved, setSaved] = React.useState(false);
+  const dirty = !saving && !saved && (tap.taps.length > 0 || barsChanged);
   // Kept on this device as I go (also if the app is closed meanwhile).
   React.useEffect(() => {
-    if (saving) return;
+    if (saving || saved) return;
     writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
-  }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving]);
+  }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
   const [asking, setAsking] = React.useState<null | { then?: () => void }>(null);
   const shut = () => {
     audio.current?.pause();
@@ -283,6 +285,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     setSaving(true);
     setError(null);
     const e = await onSave(value);
+    if (!e) setSaved(true);
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Couldn’t save the lines. Try again.')));

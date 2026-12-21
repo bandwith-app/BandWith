@@ -191,6 +191,8 @@ export const NoteEditorSheet: React.FC<{
       message: t('Note deleted'),
       run: async () => {
         controls.remove(id);
+        // The waiting delete hides it from here on; refused, it shows again (review 12-21 M2).
+        setTimeout(() => hideNote(id, false), 1000);
         return { error: null };
       },
       restore: () => hideNote(id, false),

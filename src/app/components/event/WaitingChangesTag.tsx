@@ -115,10 +115,14 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     const op = asLiveOp(item);
     if (!userId || !op) return;
     const rid = refusedId(item);
-    setBusy(rid);
     setUndo(null);
+    // Queued first: only once it is kept there does it leave this list (never in neither).
+    if (!queueLiveOp(userId, op)) {
+      setSaid({ rid, text: t('Couldn’t save. Try again.') });
+      return;
+    }
+    setBusy(rid);
     removeRefusedLiveOp(userId, rid);
-    queueLiveOp(userId, op);
     await flushLiveOutbox(userId, liveOutboxApi, { force: true });
     setBusy(null);
   };
@@ -127,14 +131,13 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     const op = asLiveOp(item);
     if (!userId || !op || op.kind !== 'order') return;
     const rid = refusedId(item);
-    const index = refused.findIndex((o) => refusedId(o) === rid);
     setBusy(rid);
     setUndo(null);
-    removeRefusedLiveOp(userId, rid);
+    // It leaves this list only once the new order is queued (applyMyOrder says so).
     const { error } = await applyMyOrder(userId, op);
     setBusy(null);
-    if (error) {
-      restoreRefusedLiveOp(userId, item, Math.max(0, index));
+    if (!error) removeRefusedLiveOp(userId, rid);
+    else {
       setSaid({ rid, text: userMessage(error, t('Couldn’t save your order. Try again.')) });
     }
   };

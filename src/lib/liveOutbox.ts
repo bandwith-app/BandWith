@@ -101,14 +101,18 @@ export function readLiveOutbox(userId: string | null | undefined): LiveOp[] {
   }
 }
 
-export function writeLiveOutbox(userId: string, ops: LiveOp[]) {
+/** False when the device refused to store it (full or blocked). */
+export function writeLiveOutbox(userId: string, ops: LiveOp[]): boolean {
+  let ok = true;
   try {
     if (ops.length) localStorage.setItem(keyOf(userId), JSON.stringify(ops));
     else localStorage.removeItem(keyOf(userId));
   } catch {
     /* storage full or blocked: the change stays in memory for this visit */
+    ok = false;
   }
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(LIVE_OUTBOX_EVENT, { detail: { userId } }));
+  return ok;
 }
 
 /**
@@ -293,8 +297,9 @@ export function queuedNotKeptOnSignOut(userId: string): number {
   return live + readOutbox(userId).filter((o) => o.kind !== 'save').length;
 }
 
-export function queueLiveOp(userId: string, op: LiveOp) {
-  writeLiveOutbox(userId, addLiveOp(readLiveOutbox(userId), op));
+/** False when it couldn't be kept on the device (the caller keeps its own copy). */
+export function queueLiveOp(userId: string, op: LiveOp): boolean {
+  return writeLiveOutbox(userId, addLiveOp(readLiveOutbox(userId), op));
 }
 
 /** Every change waiting on this phone for this person (rehearsal notes too). */
