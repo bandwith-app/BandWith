@@ -48,6 +48,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { englishClockInText } from '@/lib/noticeText';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
@@ -289,7 +290,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
     if (n.type === 'event_invite' && Number(n.data?.member_fee) > 0 && residencyInviteAnswer(n.data, 'confirmed')) return '';
-    return withDeclineNote(n.body, n.data);
+    // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM").
+    const body = getLocale() === 'en' && typeof n.body === 'string' ? englishClockInText(n.body) : n.body;
+    return withDeclineNote(body, n.data);
   };
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
@@ -791,7 +794,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 {conflicts.map((c, idx) => (
                                   <span key={String(c.eventId ?? c.id ?? idx)} className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                                     {c.title || t('Event')}
-                                    {c.time ? ` · ${c.time}` : ` · ${t('same day')}`}
+                                    {c.time ? ` · ${clockLabel(c.time) || c.time}` : ` · ${t('same day')}`}
                                   </span>
                                 ))}
                               </div>
