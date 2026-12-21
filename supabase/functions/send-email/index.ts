@@ -349,7 +349,14 @@ async function sendSubNotice(admin: SupabaseClient, data: { outboxId?: unknown }
     }
     const { subject, html } = renderEmail("sub-notice", built.vars);
     // One email per outbox row, a retry included.
-    const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [built.to], subject, html }, `sub-email-${id}`);
+    const result = await resend("/emails", {
+      from: FROM_EMAIL,
+      ...REPLY,
+      to: [built.to],
+      subject,
+      html,
+      headers: subUnsubscribeHeaders(Deno.env.get("SUPABASE_URL") ?? "", row.stop_token as string),
+    }, subEmailIdempotencyKey(id));
     await admin.rpc("bw_sub_email_sent", { p_id: id });
     console.log("Sub notice sent:", result.id);
     return { sent: 1, id: result.id };

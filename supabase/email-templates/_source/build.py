@@ -463,7 +463,7 @@ def sub_notice(variant="lime"):
             hero(variant, "{{Kicker}} &middot; {{BandName}}", "{{Headline}}", "{{Intro}}", "", "", extra=cta),
             info_card([info_block("{{WhenLabel}}", "{{When}}"),
                        only_if("Where", info_block("{{WhereLabel}}", "{{Where}}"))]),
-            footer("{{FooterReason}}", APP),
+            footer("{{FooterReason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="{{StopLabel}}"),
         ],
     )
 

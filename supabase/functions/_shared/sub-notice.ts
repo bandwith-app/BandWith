@@ -4,9 +4,10 @@
 // language of the admin who asked them (292's sub_email_outbox.payload); here
 // they are only checked, trimmed and turned into the template's values.
 //
-// Kept free of imports so the app's tests load it as it is
+// No Deno here, so the app's tests load it as it is
 // (src/lib/__tests__/subNotice.test.ts). Values are plain text: renderEmail
 // escapes them.
+import { subStopPageUrl } from "./sub-email.ts";
 
 export type SubNoticeKind = "changed" | "cancelled" | "reminder";
 
@@ -16,13 +17,15 @@ export interface SubNoticeRow {
   kind: string;
   email: string | null;
   request_id: string | null;
+  stop_token: string | null;
   payload: Record<string, unknown> | null;
 }
 
 /** The request now (deputy_requests), or null when it is gone with its gig. */
 export type SubRequest = { status: string; token: string } | null;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// As the database's check: no <, >, comma, semicolon or double quote.
+const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,6 +50,7 @@ export function subNoticeVars(
   if (!["changed", "cancelled", "reminder"].includes(kind)) return { skip: "unknown kind" };
   const to = line(row.email, 200).toLowerCase();
   if (!EMAIL_RE.test(to)) return { skip: "no address" };
+  if (!row.stop_token) return { skip: "no stop link" };
   if (kind === "changed" && !["pending", "available", "maybe"].includes(status ?? "")) return { skip: "no longer asked" };
   if (kind === "reminder" && status !== "available") return { skip: "not playing" };
 
@@ -74,6 +78,8 @@ export function subNoticeVars(
       WhereLabel: line(c.where_label, 30),
       Where: line(c.where, 160),
       FooterReason: line(c.why, 300),
+      StopURL: subStopPageUrl(appUrl, row.stop_token),
+      StopLabel: line(c.stop, 60) || "Stop these emails",
       AppURL: appUrl.replace(/\/+$/, ""),
     },
   };

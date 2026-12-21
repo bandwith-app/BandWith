@@ -112,7 +112,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Open your page",
     "mail.when": "When", "mail.where": "Where",
-    "mail.why": "You’re getting this because {band} asked you to play {title}."
+    "mail.why": "You’re getting this because {band} asked you to play {title}.",
+    "mail.stop": "Stop these emails"
   },
   "it": {
     "remind.gig.title": "Domani: {title}", "remind.rehearsal.title": "Prova domani: {title}",
@@ -144,7 +145,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Apri la tua pagina",
     "mail.when": "Quando", "mail.where": "Dove",
-    "mail.why": "Ricevi questa email perché {band} ti ha chiesto di suonare a {title}."
+    "mail.why": "Ricevi questa email perché {band} ti ha chiesto di suonare a {title}.",
+    "mail.stop": "Non ricevere più queste email"
   },
   "es": {
     "remind.gig.title": "Mañana: {title}", "remind.rehearsal.title": "Ensayo mañana: {title}",
@@ -176,7 +178,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Abrir tu página",
     "mail.when": "Cuándo", "mail.where": "Dónde",
-    "mail.why": "Recibes este email porque {band} te pidió tocar en {title}."
+    "mail.why": "Recibes este email porque {band} te pidió tocar en {title}.",
+    "mail.stop": "No recibir más estos emails"
   },
   "fr": {
     "remind.gig.title": "Demain : {title}", "remind.rehearsal.title": "Répétition demain : {title}",
@@ -208,7 +211,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Ouvrir ta page",
     "mail.when": "Quand", "mail.where": "Où",
-    "mail.why": "Tu reçois cet email parce que {band} t’a demandé de jouer à {title}."
+    "mail.why": "Tu reçois cet email parce que {band} t’a demandé de jouer à {title}.",
+    "mail.stop": "Ne plus recevoir ces emails"
   },
   "de": {
     "remind.gig.title": "Morgen: {title}", "remind.rehearsal.title": "Probe morgen: {title}",
@@ -240,7 +244,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Deine Seite öffnen",
     "mail.when": "Wann", "mail.where": "Wo",
-    "mail.why": "Du bekommst diese E-Mail, weil {band} dich gefragt hat, bei {title} zu spielen."
+    "mail.why": "Du bekommst diese E-Mail, weil {band} dich gefragt hat, bei {title} zu spielen.",
+    "mail.stop": "Diese E-Mails abbestellen"
   },
   "pt": {
     "remind.gig.title": "Amanhã: {title}", "remind.rehearsal.title": "Ensaio amanhã: {title}",
@@ -272,7 +277,8 @@ DECLARE
     "mail.reminder.intro": "{details}",
     "mail.button": "Abrir sua página",
     "mail.when": "Quando", "mail.where": "Onde",
-    "mail.why": "Você recebeu este email porque {band} pediu para você tocar em {title}."
+    "mail.why": "Você recebeu este email porque {band} pediu para você tocar em {title}.",
+    "mail.stop": "Não receber mais estes emails"
   }
 }$j$;
   v text;
@@ -883,6 +889,7 @@ BEGIN
       'when_label', public.bw_b8_text('mail.when', v_lang), 'when', v_when,
       'where_label', public.bw_b8_text('mail.where', v_lang), 'where', v_place,
       'why', public.bw_b8_text('mail.why', v_lang, v_vars),
+      'stop', public.bw_b8_text('mail.stop', v_lang),
       'band', v_band, 'day', r.day, 'changes', v_changes);
     -- False: it went out a moment ago, so this change gets its own.
     IF pass = 1 THEN
