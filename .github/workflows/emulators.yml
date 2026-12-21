@@ -1,0 +1,318 @@
+name: Emulator check
+run-name: Emulator check ${{ inputs.ref }}
+
+# The emulator gate (scripts/emulator-check.sh) on GitHub's runners instead of
+# the Mac: the same demo build with the Maestro setup script, the same flows
+# and tags, the iPhone, the iPad and the Android emulator in parallel jobs.
+# Manual for now:
+#   gh workflow run emulators.yml -f ref=<sha or branch>
+# A passing run becomes the release marker on the Mac with
+#   scripts/emulator-check.sh --from-cloud <run id>      (then --duo-ok)
+# See maestro/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit sha, branch or tag to check
+        required: true
+        default: main
+
+concurrency:
+  group: emulators-${{ inputs.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: 2.12.1
+  MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+  # CI runners are slower to start Maestro's on-device driver than the Mac.
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
+  CI_SCRIPT: .ci/scripts/emulator-ci.sh
+
+jobs:
+  web:
+    name: Demo web bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.rev.outputs.sha }}
+      started: ${{ steps.start.outputs.started }}
+    steps:
+      - id: start
+        run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
+      # whatever the commit under test has.
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-ci.sh
+            scripts/emulator-cloud.mjs
+          sparse-checkout-cone-mode: false
+      - id: rev
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: $CI_SCRIPT web web-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-demo
+          path: web-demo
+          include-hidden-files: true
+          retention-days: 3
+  ios:
+    name: ${{ matrix.device }}
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    # Standard (free for public repos) macOS arm64 runner with Xcode 27 and
+    # the iOS 27.0 simulator runtime.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.web.outputs.sha }}
+      # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
+      # whatever the commit under test has.
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-ci.sh
+            scripts/emulator-cloud.mjs
+          sparse-checkout-cone-mode: false
+      - name: Xcode 27.3 (same build as the Mac, 27C47)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
+      - name: Boot the simulator (while the app builds)
+        id: sim
+        run: echo "udid=$($CI_SCRIPT ios-sim ${{ matrix.device }})" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-demo
+          path: web-demo
+      - run: test "$(cat web-demo/.bw-sha)" = "$(git rev-parse HEAD)"
+      - uses: actions/cache@v4
+        with:
+          path: ios/App/Pods
+          key: pods-xcode27.3-${{ hashFiles('ios/App/Podfile.lock', 'pnpm-lock.yaml') }}
+          restore-keys: pods-xcode27.3-
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/bw-emulator-check
+          key: derived-xcode27.3-${{ matrix.device }}-${{ hashFiles('ios/App/Podfile.lock', 'pnpm-lock.yaml') }}
+          restore-keys: derived-xcode27.3-${{ matrix.device }}-
+      - name: Build the simulator App.app
+        run: $CI_SCRIPT ios-build web-demo build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.maestro
+          key: maestro-${{ env.MAESTRO_VERSION }}-macos
+      - name: Install Maestro
+        run: |
+          if [ ! -x ~/.maestro/bin/maestro ]; then
+            curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+            mkdir -p ~/.maestro && unzip -q /tmp/maestro.zip -d ~/.maestro && mv ~/.maestro/maestro/* ~/.maestro/ && rmdir ~/.maestro/maestro
+          fi
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Install the app
+        run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
+      - name: Maestro flows
+        run: $CI_SCRIPT flows ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" results/${{ matrix.device }}
+      - name: Device info
+        if: always()
+        run: |
+          mkdir -p results/${{ matrix.device }}
+          node -e '
+            const { execFileSync } = require("child_process");
+            const [id, udid, out] = process.argv.slice(1);
+            let model = "", os = "";
+            try {
+              const d = JSON.parse(execFileSync("xcrun", ["simctl", "list", "devices", "-j"]).toString()).devices;
+              for (const [rt, list] of Object.entries(d)) for (const x of list) if (x.udid === udid) {
+                model = execFileSync("xcrun", ["simctl", "getenv", udid, "SIMULATOR_MODEL_IDENTIFIER"]).toString().trim();
+                os = rt.replace(/^.*SimRuntime\.iOS-(\d+)-(\d+)$/, "iOS $1.$2");
+              }
+            } catch {}
+            const names = { iphone: ["BW Check iPhone", "iPhone 17 Pro Max"], ipad: ["BW Check iPad", "iPad Pro 11-inch (M5)"] };
+            const xcode = execFileSync("xcodebuild", ["-version"]).toString().split("\n").join(" ").trim();
+            require("fs").writeFileSync(out, JSON.stringify({ id, name: names[id][0], platform: "ios", model: names[id][1], modelIdentifier: model, os, udid,
+              runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim(), xcode }, null, 2));
+          ' ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" results/${{ matrix.device }}/device.json
+          cat results/${{ matrix.device }}/device.json
+          cp build/*.log results/${{ matrix.device }}/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.device }}
+          path: results/${{ matrix.device }}
+          retention-days: 14
+
+  android:
+    name: android
+    needs: web
+    # Standard Linux runner with KVM: an x86_64 Android 16 (API 36) image.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AVD_IMAGE: system-images;android-36;default;x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.web.outputs.sha }}
+      # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
+      # whatever the commit under test has.
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-ci.sh
+            scripts/emulator-cloud.mjs
+          sparse-checkout-cone-mode: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/emulator
+            ${{ env.ANDROID_HOME }}/system-images/android-36/default/x86_64
+          key: android-emulator-36-default-x86_64-v1
+      - name: Emulator and system image
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator "$AVD_IMAGE" >/dev/null
+      - name: Boot BW_Check_API36 (while the APK builds)
+        run: |
+          $CI_SCRIPT avd-create
+          mkdir -p results/android
+          $CI_SCRIPT avd-boot "$RUNNER_TEMP/emulator.log"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-demo
+          path: web-demo
+      - run: test "$(cat web-demo/.bw-sha)" = "$(git rev-parse HEAD)"
+      - name: Build the debug APK
+        run: $CI_SCRIPT android-build web-demo build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.maestro
+          key: maestro-${{ env.MAESTRO_VERSION }}-linux
+      - name: Install Maestro
+        run: |
+          if [ ! -x ~/.maestro/bin/maestro ]; then
+            curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+            mkdir -p ~/.maestro && unzip -q /tmp/maestro.zip -d ~/.maestro && mv ~/.maestro/maestro/* ~/.maestro/ && rmdir ~/.maestro/maestro
+          fi
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Install the app
+        run: $CI_SCRIPT avd-install build/app-debug.apk
+      - name: Maestro flows
+        run: $CI_SCRIPT flows android emulator-5584 results/android
+      - name: Device info
+        if: always()
+        run: |
+          mkdir -p results/android
+          prop() { adb -s emulator-5584 shell getprop "$1" 2>/dev/null | tr -d '\r'; }
+          node -e '
+            const [out, release, sdk, abi] = process.argv.slice(1);
+            require("fs").writeFileSync(out, JSON.stringify({ id: "android", name: "BW_Check_API36", platform: "android",
+              model: `Pixel 7 (AVD, ${abi || "x86_64"})`, os: `Android ${release || "?"} (API ${sdk || "?"})`, serial: "emulator-5584",
+              gpu: process.env.BW_AVD_GPU || "swiftshader_indirect", runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim() }, null, 2));
+          ' results/android/device.json "$(prop ro.build.version.release)" "$(prop ro.build.version.sdk)" "$(prop ro.product.cpu.abi)"
+          cat results/android/device.json
+          cp build/*.log "$RUNNER_TEMP/emulator.log" results/android/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-android
+          path: results/android
+          retention-days: 14
+
+  result:
+    name: Result
+    needs: [web, ios, android]
+    if: always() && needs.web.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-cloud.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+      - run: for d in results/results-*; do mv "$d" "results/${d#results/results-}"; done
+      - name: Summary
+        run: |
+          set -o pipefail
+          node .ci/scripts/emulator-cloud.mjs summarize --dir results --sha "${{ needs.web.outputs.sha }}" \
+            --maestro "$MAESTRO_VERSION" --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --started "${{ needs.web.outputs.started }}" --out result.json | tee summary.txt
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Emulator check of \`${{ needs.web.outputs.sha }}\`"
+            echo '```'
+            cat summary.txt 2>/dev/null || echo "no summary"
+            echo '```'
+            echo "On the Mac: \`scripts/emulator-check.sh --from-cloud ${{ github.run_id }}\` (then \`--duo-ok\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-result
+          path: result.json
+          retention-days: 30

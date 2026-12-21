@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# The emulator check's steps on GitHub Actions (.github/workflows/emulators.yml).
+# Same builds, devices and flows as scripts/emulator-check.sh (the local path),
+# split so each device runs in its own job:
+#
+#   scripts/emulator-ci.sh web <out>                   demo web bundle + Maestro setup script
+#   scripts/emulator-ci.sh ios-sim <iphone|ipad>       create + boot the simulator, print its udid
+#   scripts/emulator-ci.sh ios-build <web> <out>       fresh simulator App.app (CocoaPods + xcodebuild)
+#   scripts/emulator-ci.sh ios-install <udid> <app>    keyboard setting + install
+#   scripts/emulator-ci.sh avd-create                  BW_Check_API36 (Pixel 7, API 36, x86_64, hw keyboard)
+#   scripts/emulator-ci.sh avd-boot <log>              start it headless (background)
+#   scripts/emulator-ci.sh android-build <web> <out>   debug APK (JDK 21)
+#   scripts/emulator-ci.sh avd-install <apk>           wait for boot, keyboard setting, install
+#   scripts/emulator-ci.sh flows <iphone|ipad|android> <device> <out>   run the flows (exit = Maestro's)
+#
+# Run from the root of the checkout being tested (its app, native projects and
+# maestro/ flows); the workflow runs its own copy of this script, so a commit
+# from before the cloud check existed can be checked too.
+# Only for CI runners: it changes dist/ and the native projects in place
+# (the checkout is thrown away afterwards). Locally, use scripts/emulator-check.sh.
+set -euo pipefail
+[ -d maestro/flows ] && [ -d ios/App ] && [ -d android ] || { echo "Run from the root of the BandWith checkout under test." >&2; exit 1; }
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+
+IOS_RUNTIME="${BW_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
+IOS_APP_ID="app.bandwith.mobile"
+ANDROID_APP_ID="com.bandwith.app"
+AVD_NAME="BW_Check_API36"
+AVD_IMAGE="system-images;android-36;default;x86_64"
+AVD_PORT=5584
+ANDROID_SERIAL_ID="emulator-$AVD_PORT"
+DERIVED="${BW_EMULATOR_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/bw-emulator-check}"
+
+log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  web)
+    out="${1:?out dir}"
+    NODE_ENV=development VITE_DEMO_MODE=true npx vite build --mode development --outDir "$out" --emptyOutDir --logLevel error
+    cp maestro/setup/bw-maestro-setup.js "$out/"
+    node -e '
+      const fs = require("fs"); const f = process.argv[1]; const html = fs.readFileSync(f, "utf8");
+      if (!html.includes("<head>")) process.exit(1);
+      fs.writeFileSync(f, html.replace("<head>", "<head>\n    <script src=\"/bw-maestro-setup.js\"></script>"));
+    ' "$out/index.html"
+    grep -q bw-maestro-setup "$out/index.html"
+    git rev-parse HEAD >"$out/.bw-sha"
+    ;;
+
+  ios-sim)
+    case "${1:?iphone|ipad}" in
+      iphone) name="BW Check iPhone"; type="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max" ;;
+      ipad) name="BW Check iPad"; type="com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB" ;;
+      *) echo "unknown device $1" >&2; exit 1 ;;
+    esac
+    if ! udid="$(xcrun simctl create "$name" "$type" "$IOS_RUNTIME" 2>/tmp/simctl-create.err)"; then
+      cat /tmp/simctl-create.err >&2
+      xcrun simctl list runtimes >&2
+      xcrun simctl list devicetypes | grep -E 'iPhone 1[78]|iPad Pro 11' >&2
+      exit 1
+    fi
+    xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+    echo "$udid"
+    ;;
+
+  ios-build)
+    web="${1:?web dir}"; out="${2:?out dir}"
+    mkdir -p "$out"
+    rm -rf dist && cp -R "$web" dist
+    CAP_DEBUG=true npx cap copy ios >"$out/cap-ios.log" 2>&1 || { cat "$out/cap-ios.log" >&2; exit 1; }
+    log "pod install"
+    (cd ios/App && pod install >"$out/pod.log" 2>&1) || { tail -40 "$out/pod.log" >&2; exit 1; }
+    log "xcodebuild"
+    xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
+      ENABLE_MODULE_VERIFIER=NO IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+      -quiet build >"$out/xcodebuild.log" 2>&1 || { tail -60 "$out/xcodebuild.log" >&2; exit 1; }
+    rm -rf "$out/App.app" && cp -R "$DERIVED/Build/Products/Debug-iphonesimulator/App.app" "$out/App.app"
+    # Unsigned simulator build: sign it ad hoc so WebKit's processes start.
+    codesign --force --deep --sign - "$out/App.app" >/dev/null 2>&1
+    grep -q bw-maestro-setup "$out/App.app/public/index.html" || { echo "The iOS app has no Maestro setup script." >&2; exit 1; }
+    ;;
+
+  ios-install)
+    udid="${1:?udid}"; app="${2:?App.app}"
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    # Maestro types with XCTest's synthetic hardware keyboard; with automatic
+    # minimization on, the iPad then shows only its shortcut bar (see
+    # scripts/emulator-check.sh).
+    xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false
+    xcrun simctl uninstall "$udid" "$IOS_APP_ID" >/dev/null 2>&1 || true
+    xcrun simctl install "$udid" "$app"
+    ;;
+
+  avd-create)
+    avdmanager="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | head -1)"
+    echo no | "$avdmanager" create avd --force -n "$AVD_NAME" -k "$AVD_IMAGE" -d pixel_7 >/dev/null
+    cfg="$HOME/.android/avd/$AVD_NAME.avd/config.ini"
+    # Typing needs a hardware keyboard; the on-screen one still shows.
+    sed -i -e 's/^hw\.keyboard *=.*/hw.keyboard=yes/' -e 's/^hw\.ramSize *=.*/hw.ramSize=3072/' "$cfg"
+    grep -q '^hw.keyboard=yes' "$cfg" || echo 'hw.keyboard=yes' >>"$cfg"
+    grep -q '^hw.ramSize=' "$cfg" || echo 'hw.ramSize=3072' >>"$cfg"
+    ;;
+
+  avd-boot)
+    logf="${1:?log file}"
+    # No GPU on the runner: SwiftShader. The local check uses the Mac's GPU
+    # because there the two iOS simulators share the machine; here the
+    # emulator has the runner to itself.
+    nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -port "$AVD_PORT" -no-window -no-audio -no-boot-anim \
+      -no-snapshot -gpu "${BW_AVD_GPU:-swiftshader_indirect}" -accel on >"$logf" 2>&1 &
+    echo $!
+    ;;
+
+  android-build)
+    web="${1:?web dir}"; out="${2:?out dir}"
+    mkdir -p "$out"
+    rm -rf dist && cp -R "$web" dist
+    CAP_DEBUG=true npx cap sync android >"$out/cap-android.log" 2>&1 || { cat "$out/cap-android.log" >&2; exit 1; }
+    (cd android && ./gradlew assembleDebug -q >"$out/gradle.log" 2>&1) || { tail -60 "$out/gradle.log" >&2; exit 1; }
+    cp android/app/build/outputs/apk/debug/app-debug.apk "$out/app-debug.apk"
+    unzip -p "$out/app-debug.apk" assets/public/index.html | grep -q bw-maestro-setup || { echo "The APK has no Maestro setup script." >&2; exit 1; }
+    ;;
+
+  avd-install)
+    apk="${1:?apk}"
+    adb -s "$ANDROID_SERIAL_ID" wait-for-device
+    for _ in $(seq 1 240); do
+      [ "$(adb -s "$ANDROID_SERIAL_ID" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+      sleep 2
+    done
+    [ "$(adb -s "$ANDROID_SERIAL_ID" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || { echo "The Android emulator did not finish booting." >&2; exit 1; }
+    adb -s "$ANDROID_SERIAL_ID" shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1 || true
+    adb -s "$ANDROID_SERIAL_ID" uninstall "$ANDROID_APP_ID" >/dev/null 2>&1 || true
+    adb -s "$ANDROID_SERIAL_ID" install -r "$apk" >/dev/null
+    ;;
+
+  flows)
+    id="${1:?iphone|ipad|android}"; dev="${2:?device}"; out="${3:?out dir}"
+    mkdir -p "$out"
+    case "$id" in
+      iphone) app="$IOS_APP_ID"; form=phone; tags=(--include-tags ios) ;;
+      ipad) app="$IOS_APP_ID"; form=tablet; tags=(--include-tags ios --exclude-tags phone-only) ;;
+      android) app="$ANDROID_APP_ID"; form=phone; tags=(--include-tags android) ;;
+      *) echo "unknown device $id" >&2; exit 1 ;;
+    esac
+    flows=(maestro/flows)
+    [ -n "${BW_FLOWS:-}" ] && { flows=(); for f in ${BW_FLOWS//,/ }; do flows+=("maestro/flows/$f.yaml"); done; }
+    set +e
+    maestro --device "$dev" test "${flows[@]}" \
+      --test-output-dir "$out/output" --format junit --output "$out/junit.xml" \
+      -e APP_ID="$app" -e FORM="$form" -e SETUP= -e ROLE= "${tags[@]}" 2>&1 | tee "$out/maestro.log"
+    code=${PIPESTATUS[0]}
+    set -e
+    # Screenshots of every flow in one folder, like the local check.
+    mkdir -p "$out/screenshots"
+    find "$out/output" -name '*.png' 2>/dev/null | while read -r f; do
+      flow="$(echo "$f" | sed -E "s#^$out/output/[^/]+/([^/]+)/.*#\1#")"
+      cp "$f" "$out/screenshots/$id--$flow--$(basename "$f")"
+    done
+    exit "$code"
+    ;;
+
+  *)
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 1
+    ;;
+esac
