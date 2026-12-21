@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { stepOver } from '@/lib/stageLive';
-import { ChevronLeft, ChevronRight, LayoutTemplate, Minimize, Minus, Pause, Play, Plus, ScrollText, X } from '@/app/components/icons';
+import { ChevronLeft, ChevronRight, LayoutTemplate, Minimize, Minus, Plus, ScrollText, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useKeepAwake } from '@/lib/posture';
@@ -20,7 +20,7 @@ import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, use
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from '@/app/components/dashboard/StageClick';
 import { FollowCountdown, FollowLeaderButtons, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { CountInButton, CountInSheetButton } from '@/app/components/dashboard/StageCountIn';
-import { useSessionSeconds } from '@/app/components/dashboard/RehearsalSession';
+import { RehearsalDeckControls, useSessionSeconds } from '@/app/components/dashboard/RehearsalSession';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { formatClock } from '@/lib/rehearsalSession';
 import { followLabel, type StageBleStatus } from '@/lib/stageBleNotice';
@@ -135,10 +135,15 @@ export interface FloorWedgeModeProps {
   exitLabel?: string;
   /**
    * Rehearsal session (plan A1b): the wedge shows its clock instead of the
-   * time since the mode opened, and the admin can pause / resume it here
-   * (starting and ending stay in Live mode, unfolded).
+   * time since the mode opened; the admin can pause, resume and end it here (case 245;
+   * starting stays in Live mode, unfolded).
    */
   session?: RehearsalSessionControls;
+  /**
+   * Opens the rehearsal's summary (Stage mode's, which steps this wedge aside while it is up):
+   * Summary on the deck once the rehearsal ended (12-20 feedback case 245).
+   */
+  onShowSummary?: () => void;
   /** Rehearsal notes (plan A2): the notes pad on the deck. */
   notes?: LiveNotes;
 }
@@ -169,6 +174,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   onClose,
   exitLabel: exitLabelProp,
   session: sessionProp,
+  onShowSummary,
   notes: notesProp,
 }) => {
   const t = useT();
@@ -278,8 +284,6 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const session = sessionProp?.enabled && sessionProp.status !== 'idle' ? sessionProp : undefined;
   const sessionSeconds = useSessionSeconds(session?.state ?? null, session?.status ?? 'idle');
   const elapsed = session ? formatClock(sessionSeconds) : clock(Math.max(0, (now - start) / 1000));
-  const sessionToggle =
-    session?.canControl && (session.status === 'live' || session.status === 'paused') ? session : undefined;
 
   // Time left in the set, when every remaining song has a duration.
   const remaining = songs.slice(index).map((s) => durationSeconds(s.duration ?? null));
@@ -462,7 +466,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
     </div>
   ) : (
     <div className="min-h-full flex flex-col gap-3 px-4 pt-3 pb-3 text-white">
-      {(follow || hasLyrics || ownChrome || sessionToggle) && (
+      {(follow || hasLyrics || ownChrome) && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-h-11 shrink-0">
           {hasLyrics ? (
             <button
@@ -483,20 +487,6 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             <span />
           )}
           <FollowTempoSwitch follow={tempo} accent="var(--accent)" />
-          {sessionToggle && (
-            <button
-              type="button"
-              onClick={() => {
-                haptic.tap();
-                if (sessionToggle.status === 'live') sessionToggle.pause();
-                else sessionToggle.resume();
-              }}
-              className="flex items-center gap-2 min-h-11 px-4 rounded-full bw-label-md uppercase border border-white/40 text-white"
-            >
-              {sessionToggle.status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-              {sessionToggle.status === 'live' ? t('Pause') : t('Resume')}
-            </button>
-          )}
           {!follow ? null : follow.isLeader ? (
             <span className="flex items-center gap-2 bw-label-md uppercase text-white/70" role="status">
               <span
@@ -571,6 +561,11 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             </span>
           )}
         </div>
+      )}
+      {/* The rehearsal (12-20 feedback case 245): with the lyrics on the display, the next song;
+          Pause and End rehearsal for the admin, Summary once it ended (Live's own bar is under this). */}
+      {rehearsal && (
+        <RehearsalDeckControls session={session} onShowSummary={onShowSummary} next={showLyrics && next ? next.title : null} />
       )}
       {follow && (
         <StageBleNoticeLine

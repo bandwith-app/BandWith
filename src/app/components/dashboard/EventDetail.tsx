@@ -466,6 +466,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
+  // Laptop pose (case 245): the rehearsal summary is up in Stage mode, so the floor wedge steps
+  // aside; the wedge's Summary asks Stage mode for it (a bump). Its Exit goes through Stage mode's (241).
+  const [stageSummaryUp, setStageSummaryUp] = useState(false);
+  const [stageSummaryAsk, setStageSummaryAsk] = useState(0);
+  const stageExitRef = useRef<(() => void) | null>(null);
   // Stage mode's song view (lyrics / chords), shared by Book and Laptop pose.
   const [stageSongOpen, setStageSongOpen] = useState(false);
   /** The Rider & stage screen is open (phone, iPhone Duo). */
@@ -3811,6 +3816,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             regia={stageRegia}
             songOpen={stageSongOpen}
             onSongOpenChange={setStageSongOpen}
+            onSummaryOpenChange={setStageSummaryUp}
+            summaryRequest={stageSummaryAsk}
+            exitRef={stageExitRef}
             onClose={() => setIsStageOpen(false)}
           />
         )}
@@ -3819,7 +3827,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
-      {isStageOpen && laptopPose && !stageLive.v2 && (
+      {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -3851,9 +3859,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             canTakeLead: stageLive.canTakeLead,
             takeLead: stageLive.takeLead,
           }}
-          onClose={() => setIsStageOpen(false)}
+          // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
+          onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
           exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
           session={isRehearsalLive ? rehearsalSession : undefined}
+          onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
           notes={isRehearsalLive ? liveNotes : undefined}
         />
       )}
