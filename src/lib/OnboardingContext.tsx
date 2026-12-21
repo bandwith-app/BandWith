@@ -9,6 +9,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { useAuth } from './AuthContext';
+import { isDeviceAccount } from './deviceAccount';
 import { t } from './i18n';
 import {
   supabase,
@@ -1076,7 +1077,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     if (!user) return;
 
     const { data } = await getOnboardingProgress(user.id);
-    if (data) {
+    if (data && isDeviceAccount(user.id)) {
       setState((prev) => ({
         ...prev,
         path: data.path as OnboardingPath,

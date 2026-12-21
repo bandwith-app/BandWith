@@ -17,6 +17,7 @@ import * as rehearsalPollsService from '@/lib/services/rehearsalPolls';
 import { supabase, getSafeUser } from '@/lib/supabase';
 import { getOfflineItem, setOfflineItem, getCacheKey, onCachedRolesChanged } from '@/lib/offline/storage';
 import { getPendingMutations } from '@/lib/offline/syncQueue';
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { DATE_HOLDS_CHANGED, refreshesDateHolds } from '@/lib/dateHolds';
 
@@ -1541,6 +1542,9 @@ export const useChats = (bandId?: string) => {
     setLoading(true);
     const { data, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
+    // Signed out, or somebody else is in: read under their session my chats look like none, and
+    // my messages that weren't sent would go with them (below).
+    if (!isDeviceAccount(user?.id)) return;
     // A failed refetch (offline, network blip) keeps the list on screen.
     if (data) {
       setChats(data);

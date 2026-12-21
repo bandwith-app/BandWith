@@ -1,0 +1,48 @@
+/**
+ * Whose session is on this device right now, for code outside React: a
+ * request asked for one account can be answered after they signed out, or
+ * after somebody else signed in. That answer must reach neither the screen
+ * nor the copy saved on the device. AuthContext sets it, before anything
+ * else hears about the new account.
+ */
+let account: string | null | undefined;
+let epoch = 0;
+const listeners = new Set<(next: string | null) => void>();
+
+/** The signed-in account; null signed out; undefined not known yet (the app is starting). */
+export const deviceAccount = (): string | null | undefined => account;
+
+export function setDeviceAccount(userId: string | null | undefined): void {
+  const next = userId || null;
+  if (next === account) return;
+  // Known for the first time since the launch: nobody was in before, so nothing asked is somebody else's.
+  if (account !== undefined) epoch += 1;
+  account = next;
+  listeners.forEach((l) => {
+    try {
+      l(next);
+    } catch {
+      /* one listener must not stop the others */
+    }
+  });
+}
+
+/** Changes with every account change: read it before asking, compare it when the answer comes. */
+export const accountEpoch = (): number => epoch;
+
+/** False once `userId` has signed out or another account is in. True while the account isn't known yet. */
+export const isDeviceAccount = (userId: string | null | undefined): boolean =>
+  account === undefined || (!!userId && userId === account);
+
+/** `next`: who is signed in now (null: nobody). For what a module keeps in memory or outside the `bw:` cache. */
+export function onDeviceAccountChange(listener: (next: string | null) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Test helper: back to "not known yet". */
+export const __resetDeviceAccount = () => {
+  account = undefined;
+};

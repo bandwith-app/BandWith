@@ -36,6 +36,7 @@ export const rememberLastBand = (userId: string | undefined, bandId: string | nu
 
 /** With no band on the device, how long the first load may take before the retry screen shows. */
 const BANDS_WAIT_MS = 12000;
+const NO_BANDS: BandWithMembers[] = [];
 
 interface BandContextType {
   bands: BandWithMembers[];
@@ -73,6 +74,9 @@ interface BandProviderProps {
 
 export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
+  // Who is signed in now: an answer asked for before somebody else signed in, or a sign-out, is dropped.
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = isAuthenticated ? user?.id : undefined;
   const [bands, setBands] = useState<BandWithMembers[]>([]);
   const [selectedBand, setSelectedBand] = useState<BandWithMembers | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,6 +143,10 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       return;
     }
 
+    // Asked again later (a lost connection) for an account that has left meanwhile.
+    const here = () => userIdRef.current === user.id;
+    if (!here()) return;
+
     // Only set loading true on first attempt if we have no data in state or cache
     if (retryCount === 0 && bands.length === 0 && !hasLoadedCacheRef.current) {
       setLoading(true);
@@ -147,7 +155,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
     // A signal so weak that the request never answers, and nothing stored to
     // show: the retry screen, not a black one. A late answer still opens the app.
     const noAnswer = setTimeout(() => {
-      if (bandsRef.current.length > 0 || hasLoadedCacheRef.current) return;
+      if (!here() || bandsRef.current.length > 0 || hasLoadedCacheRef.current) return;
       setError(new Error('The bands did not load in time'));
       setResolvedFor(user.id);
       setLoading(false);
@@ -155,6 +163,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
 
     try {
       const { data, error: fetchError } = await getBands().finally(() => clearTimeout(noAnswer));
+      if (!here()) return;
 
       if (fetchError) {
         const errorMsg = fetchError?.message || 'Unknown error';
@@ -174,6 +183,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         // Offline / network fallback: preserve cached or current bands instead of wiping to []
         const cachedBands = await getOfflineItem<BandWithMembers[]>(bandsCacheKey);
         const cachedSelectedId = (await getOfflineItem<string>(selectedBandCacheKey)) || readLastBand(user.id);
+        if (!here()) return;
         if (cachedBands && cachedBands.length > 0 && serverAnsweredForRef.current !== user.id) {
           setBands(prev => (prev.length > 0 ? prev : cachedBands));
           setSelectedBand(prev => {
@@ -217,6 +227,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       // Robust auto-selection logic
       if (fetchedBands.length > 0) {
         const cachedSelectedId = await getOfflineItem<string>(selectedBandCacheKey);
+        if (!here()) return;
         // After a sign-out the cache is gone: fall back to the band last open on this device.
         const candidates = [selectedBand?.id, cachedSelectedId, readLastBand(user.id)];
         const updatedSelected = candidates
@@ -234,6 +245,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       setResolvedFor(user.id);
       setLoading(false);
     } catch (err: any) {
+      if (!here()) return;
       if (err?.name !== 'AbortError' && !err?.message?.includes('aborted')) {
         console.error('Error fetching bands:', err);
         setError(err);
@@ -270,12 +282,12 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
     hasLoadedCacheRef.current = false;
     serverAnsweredForRef.current = null;
     setError(null);
+    setBands([]);
+    setSelectedBand(null);
+    setResolvedFor(null);
     if (isAuthenticated) {
       fetchBands();
     } else {
-      setBands([]);
-      setSelectedBand(null);
-      setResolvedFor(null);
       setLoading(false);
     }
   }, [isAuthenticated, user?.id]);
@@ -307,6 +319,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       const { data, error: fetchError } = await getBand(bandId);
+      if (userIdRef.current !== user?.id) return;
       if (fetchError) throw fetchError;
       if (data) {
         setSelectedBand(data);
@@ -318,25 +331,28 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         });
       }
     } catch (err: any) {
+      if (userIdRef.current !== user?.id) return;
       console.error('Error selecting band:', err);
       setError(err);
     } finally {
-      setLoading(false);
+      if (userIdRef.current === user?.id) setLoading(false);
     }
   }, [bands, selectedBandCacheKey, user?.id]);
 
   const bandsKnown = !isAuthenticated || !user?.id || resolvedFor === user.id;
 
+  // Until this account's own list is known, none: the first drawing after somebody else
+  // signed in still has the previous account's bands in state.
   const value: BandContextType = {
-    bands,
-    selectedBand,
+    bands: bandsKnown ? bands : NO_BANDS,
+    selectedBand: bandsKnown ? selectedBand : null,
     loading: loading || !bandsKnown,
     error,
     selectBand,
     refreshBands: fetchBands,
     refreshMembers,
-    isAdmin,
-    currentMemberRole,
+    isAdmin: bandsKnown && isAdmin,
+    currentMemberRole: bandsKnown ? currentMemberRole : null,
   };
 
   return <BandContext.Provider value={value}>{children}</BandContext.Provider>;

@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { flushDeletes } from './deferredDelete';
+import { deviceAccount, isDeviceAccount, setDeviceAccount } from './deviceAccount';
 import { hasNativeAppleSignIn, signInWithAppleSheet } from './appleSignIn';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
 import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
@@ -160,7 +161,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // If profile doesn't exist (PGRST116), create a basic one
         if (error.code === 'PGRST116') {
           const { data: { user } } = await getSafeUser();
-          if (!user) return null;
+          // Another account signed in meanwhile: its session can't see this row, and the one to
+          // create here would be written over its own profile.
+          if (!user || user.id !== userId) return null;
 
           const fallbackProfile: Profile = {
             id: user.id,
@@ -211,7 +214,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const refreshProfile = async () => {
     if (user) {
       const profileData = await fetchProfile(user.id);
-      if (profileData) {
+      if (profileData && isDeviceAccount(user.id)) {
         setProfile(profileData);
       }
     }
@@ -263,22 +266,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const { session } = await getSessionOfflineSafe();
 
         if (session) {
+          setDeviceAccount(session.user.id);
           setSession(session);
           setUser(session.user);
           setStageCacheUser(session.user.id);
           setPlanUser(session.user.id);
           const cachedProfile = await getOfflineItem<Profile>(getCacheKey(session.user.id, 'global', 'user_profile'));
-          if (cachedProfile) {
+          if (cachedProfile && isDeviceAccount(session.user.id)) {
             setProfile(cachedProfile);
             setLoading(false);
           }
           const reading = fetchProfile(session.user.id).then((profileData) => {
-            if (profileData) setProfile(profileData);
+            if (profileData && isDeviceAccount(session.user.id)) setProfile(profileData);
           });
           // A signal that never answers: the app opens without the profile, which comes later.
           await Promise.race([reading, new Promise((r) => setTimeout(r, PROFILE_WAIT_MS))]);
         } else {
           // No session at start: no Bluetooth key stays (#288), no pushes show (#287).
+          if (deviceAccount() === undefined) setDeviceAccount(null); // (not over a sign-in that just came)
           clearStageCache();
           void forgetPushAccount().catch(() => {});
           // Signed out since the last run (no stored session, even offline): the sign-out
@@ -324,8 +329,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       }
 
+      setDeviceAccount(session?.user?.id);
       setSession(session);
       setUser(session?.user ?? null);
+      // Another account with no sign-out in between: the previous one's name and phone go now,
+      // not when (and if) the new profile loads.
+      setProfile((p) => (p && p.id !== session?.user?.id ? null : p));
       // Which app this person opens, for the owner's counts (228): once a session, quiet on failure.
       if (session?.user) {
         const uid = session.user.id;
@@ -348,7 +357,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (session?.user) {
         setTimeout(async () => {
           const profileData = await fetchProfile(session.user.id);
-          if (profileData) {
+          if (profileData && isDeviceAccount(session.user.id)) {
             setProfile(profileData);
           }
         }, 0);
@@ -529,6 +538,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {}),
         new Promise((r) => setTimeout(r, 3000)),
       ]);
+      setDeviceAccount(null);
       setUser(null);
       setProfile(null);
       clearRecoveryProof();

@@ -2,6 +2,8 @@
  * IndexedDB storage engine with localStorage fallback for BandWith offline data.
  */
 
+import { isDeviceAccount } from '../deviceAccount';
+
 const DB_NAME = 'bandwith_offline_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'keyval';
@@ -202,6 +204,20 @@ function dropFallback(key: string): void {
  * (Codex review 12-13 A2: both failures were reported as saved, so an edit
  * made offline showed "Saved offline" and was gone).
  */
+/**
+ * May this key be written now? What the app keeps of the server's answers is
+ * `bw:<account>:…` (getCacheKey): only the account signed in on the device
+ * may add to it. An answer asked for before a sign-out would put that
+ * account's data back after the clean-up, and rows kept for "anonymous"
+ * would be read by the next person. The changes waiting to be sent have
+ * their own keys (`bw:offline_queue:<account>`…) and are never refused here.
+ */
+const CACHE_OWNER = /^bw:(anonymous|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):/i;
+const ownerIsHere = (key: string): boolean => {
+  const owner = CACHE_OWNER.exec(key)?.[1];
+  return !owner || isDeviceAccount(owner === 'anonymous' ? null : owner);
+};
+
 /** A write that has not committed by then counts as refused (a hung IndexedDB, e.g. iOS backgrounding). */
 const WRITE_DEADLINE_MS = 8000;
 
@@ -213,7 +229,8 @@ const writeChains = new Map<string, Promise<unknown>>();
  * localStorage fallback): false, nothing is written (false returned).
  */
 export const setOfflineItem = <T>(key: string, value: T, ok: () => boolean = () => true): Promise<boolean> => {
-  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, ok));
+  const allowed = () => ownerIsHere(key) && ok();
+  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, allowed));
   const settled = run.catch(() => {});
   writeChains.set(key, settled);
   void settled.then(() => {
