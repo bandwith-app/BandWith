@@ -14,7 +14,10 @@
 # --from-cloud: the same check runs on GitHub (.github/workflows/emulators.yml,
 # `gh workflow run emulators.yml -f ref=<sha>`). This downloads that run's
 # result with gh and writes the same marker, refusing a run that is not a full
-# pass of HEAD (scripts/emulator-cloud.mjs). Then --duo-ok as usual.
+# pass of HEAD (scripts/emulator-cloud.mjs), or a run of the workflow from
+# another branch than main (BW_CLOUD_ALLOW_BRANCH=<branch> takes one on
+# purpose). It replaces any earlier marker of HEAD, Duo sign-off included.
+# Then --duo-ok as usual.
 #
 # What it does:
 # 1. Demo web bundle of HEAD (VITE_DEMO_MODE, dev mode) with the Maestro setup
@@ -77,7 +80,7 @@ DUO_CHECKLIST='Duo (iPhone Duo simulator, Device Hub postures; Maestro cannot se
       system Back, return to the rehearsal; Laptop: the floor wedge is off the fold.
 Then: scripts/emulator-check.sh --duo-ok'
 
-usage() { sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; }
 
 DUO_OK=""
 FROM_CLOUD=""
@@ -129,10 +132,16 @@ fi
 if [ -n "$FROM_CLOUD" ]; then
   TMP_MARKER="$CHECK_DIR/.cloud-$SHA.json"
   node scripts/emulator-cloud.mjs marker "$FROM_CLOUD" --head "$SHA" --out "$TMP_MARKER" || { rm -f "$TMP_MARKER"; exit 1; }
+  REPLACED=""
+  [ -f "$MARKER" ] && REPLACED=1
   mv "$TMP_MARKER" "$MARKER"
   publish_marker
   echo
   echo "PASSED on GitHub for ${SHA:0:12}: $MARKER"
+  if [ -n "$REPLACED" ]; then
+    echo
+    echo "This replaced the earlier marker of ${SHA:0:12}: any Duo sign-off on it was reset, so run --duo-ok again after the Duo."
+  fi
   echo
   echo "$DUO_CHECKLIST"
   exit 0

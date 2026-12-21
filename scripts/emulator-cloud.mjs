@@ -15,13 +15,17 @@
  *       result.json). A missing shard fails its device. Fewer devices than
  *       all three give "partial" (exit 0, never a marker); exit 1 on a failure.
  *
- *   node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>]
+ *   node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>] [--allow-branch <name>]
  *       On the Mac (scripts/emulator-check.sh --from-cloud <run-id> calls it):
  *       downloads that run's result with gh and writes the release marker
  *       (.emulator-check/<sha>.json) that scripts/emulator-gate.mjs checks.
- *       Refuses a run that is not finished, a run with any job not
- *       successful, a result of another commit than HEAD, a failed flow or a
- *       missing device. The Duo postures stay a manual sign-off (--duo-ok).
+ *       Refuses a run that was not started by hand (workflow_dispatch) from
+ *       main, a run that is not finished, a run with any job not successful,
+ *       a result of another commit than HEAD, a failed flow or a missing
+ *       device. The Duo postures stay a manual sign-off (--duo-ok).
+ *       --allow-branch (or BW_CLOUD_ALLOW_BRANCH) also takes a run of the
+ *       workflow as it is on that branch (to check the workflow itself
+ *       before it is merged): a deliberate choice, never the default.
  *
  * gh is $GH if set, else `gh` (the tests stand one in).
  */
@@ -33,6 +37,9 @@ import { fileURLToPath } from 'node:url';
 
 export const WORKFLOW_NAME = 'Emulator check';
 export const RESULT_ARTIFACT = 'emulator-result';
+export const REPO = 'bandwith-app/BandWith';
+/** The workflow (and so its scripts) of a release marker comes from main. */
+export const WORKFLOW_BRANCH = 'main';
 /** Every release check runs on these three devices (same as the local check). */
 export const DEVICE_IDS = ['iphone', 'ipad', 'android'];
 
@@ -99,13 +106,22 @@ const seconds = (a, b) => (a && b ? Math.round((new Date(b).getTime() - new Date
 
 /**
  * The release marker for a finished run, or why not.
- * @param {{ run: any, result: any, headSha: string }} o
+ * @param {{ run: any, result: any, headSha: string, allowBranch?: string }} o
+ *   allowBranch: also accept a run of the workflow from this branch (not only main).
  * @returns {{ ok: boolean, reason: string, marker?: any }}
  */
-export function cloudMarker({ run, result, headSha }) {
+export function cloudMarker({ run, result, headSha, allowBranch }) {
   const id = run?.databaseId;
   const no = (reason) => ({ ok: false, reason: `Run ${id}: ${reason}` });
   if (!run || run.workflowName !== WORKFLOW_NAME) return no(`not an "${WORKFLOW_NAME}" run (${run?.workflowName}).`);
+  if (run.event !== 'workflow_dispatch') return no(`not started by hand (event: ${run.event || 'unknown'}).`);
+  const branches = [WORKFLOW_BRANCH, ...(allowBranch ? [allowBranch] : [])];
+  if (!branches.includes(run.headBranch)) {
+    return no(
+      `the workflow ran from "${run.headBranch || 'unknown'}", not ${WORKFLOW_BRANCH}. ` +
+        `Start it from ${WORKFLOW_BRANCH}, or pass --allow-branch ${run.headBranch || '<branch>'} (BW_CLOUD_ALLOW_BRANCH) on purpose.`,
+    );
+  }
   if (run.status !== 'completed') return no(`not finished yet (${run.status}). Wait for it, then run this again.`);
   const jobs = Array.isArray(run.jobs) ? run.jobs : [];
   const bad = jobs.filter((j) => j.conclusion !== 'success');
@@ -189,13 +205,14 @@ function summarizeCli(a) {
 function markerCli(a) {
   const runId = a._[1];
   if (!/^\d+$/.test(String(runId || ''))) {
-    console.error('Usage: node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>]');
+    console.error('Usage: node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>] [--allow-branch <name>]');
     return 2;
   }
   const gh = process.env.GH || 'gh';
   const head = a.head || execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
+  const allowBranch = a['allow-branch'] || process.env.BW_CLOUD_ALLOW_BRANCH || undefined;
   const run = JSON.parse(
-    execFileSync(gh, ['run', 'view', runId, '--json', 'databaseId,url,workflowName,status,conclusion,headSha,jobs'], {
+    execFileSync(gh, ['run', 'view', runId, '--json', 'databaseId,url,workflowName,event,headBranch,status,conclusion,headSha,jobs', '-R', REPO], {
       stdio: ['ignore', 'pipe', 'inherit'],
     }).toString(),
   );
@@ -203,14 +220,14 @@ function markerCli(a) {
   if (run.status === 'completed' && run.conclusion === 'success') {
     const tmp = mkdtempSync(path.join(tmpdir(), 'bw-cloud-result-'));
     try {
-      execFileSync(gh, ['run', 'download', runId, '-n', RESULT_ARTIFACT, '-D', tmp], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(gh, ['run', 'download', runId, '-n', RESULT_ARTIFACT, '-D', tmp, '-R', REPO], { stdio: ['ignore', 'ignore', 'inherit'] });
       const file = path.join(tmp, 'result.json');
       if (existsSync(file)) result = JSON.parse(readFileSync(file, 'utf8'));
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
   }
-  const r = cloudMarker({ run, result, headSha: head });
+  const r = cloudMarker({ run, result, headSha: head, allowBranch });
   if (!r.ok) {
     console.error(`Refused: ${r.reason}`);
     return 1;

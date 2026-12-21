@@ -58,6 +58,8 @@ function run(over: Record<string, unknown> = {}) {
     databaseId: RUN_ID,
     url: RUN_URL,
     workflowName: 'Emulator check',
+    event: 'workflow_dispatch',
+    headBranch: 'main', // the branch the workflow was started from
     status: 'completed',
     conclusion: 'success',
     headSha: OTHER, // the workflow's own ref; the checked commit is the summary's
@@ -194,6 +196,22 @@ describe('cloudMarker', () => {
   it('refuses a run with no result', () => {
     expect(cloudMarker({ run: run(), result: null, headSha: SHA }).ok).toBe(false);
   });
+
+  it('refuses a run of the workflow from another branch than main, unless that branch is allowed on purpose', () => {
+    const r = cloudMarker({ run: run({ headBranch: 'ci/emulators-cloud' }), result: summary(), headSha: SHA });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/ran from "ci\/emulators-cloud", not main.*--allow-branch ci\/emulators-cloud/);
+    const allowed = cloudMarker({ run: run({ headBranch: 'ci/emulators-cloud' }), result: summary(), headSha: SHA, allowBranch: 'ci/emulators-cloud' });
+    expect(allowed.ok).toBe(true);
+    const other = cloudMarker({ run: run({ headBranch: 'evil' }), result: summary(), headSha: SHA, allowBranch: 'ci/emulators-cloud' });
+    expect(other.ok).toBe(false);
+  });
+
+  it('refuses a run that was not started by hand', () => {
+    const r = cloudMarker({ run: run({ event: 'push' }), result: summary(), headSha: SHA });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/not started by hand/);
+  });
 });
 
 /** The workflow's Result job: summarize over the shard folders. */
@@ -280,6 +298,7 @@ describe('scripts/emulator-check.sh --from-cloud', () => {
       `#!/usr/bin/env bash
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
+case " $* " in *" -R bandwith-app/BandWith "*) ;; *) echo "gh without -R bandwith-app/BandWith: $*" >&2; exit 2 ;; esac
 if [ "$1 $2" = "run view" ]; then cat "$here/run.json"; exit 0; fi
 if [ "$1 $2" = "run download" ]; then
   while [ $# -gt 0 ]; do [ "$1" = "-D" ] && dir="$2"; shift; done
@@ -292,11 +311,11 @@ echo "unexpected gh $*" >&2; exit 2
     return gh;
   }
 
-  const check = (gh: string, args: string[]) =>
+  const check = (gh: string, args: string[], env: Record<string, string> = {}) =>
     spawnSync('bash', [path.join(root, 'scripts', 'emulator-check.sh'), ...args], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, GH: gh },
+      env: { ...process.env, GH: gh, ...env },
     });
 
   it('writes the marker for a passing run of HEAD, and --duo-ok then signs it off', () => {
@@ -320,6 +339,24 @@ echo "unexpected gh $*" >&2; exit 2
     expect(out.status).not.toBe(0);
     expect(out.stderr).toMatch(/HEAD/);
     expect(existsSync(path.join(root, '.emulator-check', `${sha}.json`))).toBe(false);
+  });
+
+  it('a second --from-cloud replaces the marker and says the Duo sign-off has to be done again', () => {
+    const gh = fakeGh(run(), summary({ sha }));
+    expect(check(gh, ['--from-cloud', String(RUN_ID)]).status).toBe(0);
+    expect(check(gh, ['--duo-ok']).status).toBe(0);
+    const again = check(gh, ['--from-cloud', String(RUN_ID)]);
+    expect(again.status).toBe(0);
+    expect(again.stdout).toMatch(/Duo sign-off.*reset.*--duo-ok/s);
+    expect(JSON.parse(readFileSync(path.join(root, '.emulator-check', `${sha}.json`), 'utf8')).duo.ok).toBe(false);
+  });
+
+  it('takes a run of the workflow from a branch only with BW_CLOUD_ALLOW_BRANCH', () => {
+    const gh = fakeGh(run({ headBranch: 'ci/emulators-cloud' }), summary({ sha }));
+    const out = check(gh, ['--from-cloud', String(RUN_ID)]);
+    expect(out.status).not.toBe(0);
+    expect(out.stderr).toMatch(/not main/);
+    expect(check(gh, ['--from-cloud', String(RUN_ID)], { BW_CLOUD_ALLOW_BRANCH: 'ci/emulators-cloud' }).status).toBe(0);
   });
 
   it('refuses a failed run', () => {

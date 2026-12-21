@@ -3,6 +3,8 @@
 # Same builds, devices and flows as scripts/emulator-check.sh (the local path),
 # split so each device runs in its own job:
 #
+#   scripts/emulator-ci.sh checkout <ref>              fetch the commit under test into . (vetted:
+#                                                    see below); prints sha=<sha> and main=<true|false>
 #   scripts/emulator-ci.sh web <out>                   demo web bundle + Maestro setup script
 #   scripts/emulator-ci.sh ios-sim <iphone|ipad>       create + boot the simulator, print its udid
 #   scripts/emulator-ci.sh ios-build <web> <out>       fresh simulator App.app (CocoaPods + xcodebuild)
@@ -20,7 +22,50 @@
 # from before the cloud check existed can be checked too.
 # Only for CI runners: it changes dist/ and the native projects in place
 # (the checkout is thrown away afterwards). Locally, use scripts/emulator-check.sh.
+#
+# checkout: the workflow runs the commit's code (pnpm install, Gradle, pod
+# install, the flows) in jobs that can write the Actions cache, so it only
+# takes commits of this repository: a ref of a pull request (refs/pull/...,
+# which can come from a fork) is refused, and the commit has to be on one of
+# the repository's own branches (fetched without file contents to check).
+# main=true when the commit is on main: only then do the jobs save caches.
 set -euo pipefail
+
+if [ "${1:-}" = checkout ]; then
+  want="${2:?ref}"
+  url="${BW_CI_REMOTE:-https://github.com/${GITHUB_REPOSITORY:-bandwith-app/BandWith}.git}"
+  refuse() { echo "Refused \"$want\": $*" >&2; exit 1; }
+  case "$want" in
+    refs/pull/* | pull/* | */pull/*) refuse "a pull request ref (it can come from a fork). Check a commit of a branch of this repository." ;;
+    -* | *..* | *:* | *[[:space:]]*) refuse "not a branch, tag or commit sha." ;;
+  esac
+  vet="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bw-vet.XXXXXX")"
+  git init -q --bare "$vet"
+  # Commits only (no trees or blobs), and never fetch a missing object on demand:
+  # a sha that is not on a branch or tag here is not resolved at all.
+  export GIT_NO_LAZY_FETCH=1
+  git -C "$vet" fetch -q --no-tags --filter=tree:0 "$url" '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+  sha=""
+  for cand in "refs/remotes/origin/$want" "refs/tags/$want" "$want"; do
+    sha="$(git -C "$vet" rev-parse -q --verify "$cand^{commit}" 2>/dev/null)" && break
+    sha=""
+  done
+  [ -n "$sha" ] || refuse "no such branch, tag or commit in this repository."
+  [ -n "$(git -C "$vet" for-each-ref --contains "$sha" --count=1 refs/remotes/origin/)" ] ||
+    refuse "commit ${sha:0:12} is not on any branch of this repository."
+  main=false
+  git -C "$vet" merge-base --is-ancestor "$sha" refs/remotes/origin/main 2>/dev/null && main=true
+  rm -rf "$vet"
+  unset GIT_NO_LAZY_FETCH
+  git init -q .
+  git remote add origin "$url" 2>/dev/null || git remote set-url origin "$url"
+  git fetch -q --no-tags --depth=1 origin "$sha"
+  git -c advice.detachedHead=false checkout -q --detach "$sha"
+  printf '[%s] Checked out %s (%s, on main: %s)\n' "$(date +%H:%M:%S)" "$sha" "$want" "$main" >&2
+  printf 'sha=%s\nmain=%s\n' "$sha" "$main"
+  exit 0
+fi
+
 [ -d maestro/flows ] && [ -d ios/App ] && [ -d android ] || { echo "Run from the root of the BandWith checkout under test." >&2; exit 1; }
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
@@ -195,17 +240,31 @@ case "$cmd" in
     # exactly the flows the whole device would.
     if [ -n "${BW_SHARD:-}" ]; then
       k="${BW_SHARD%/*}"; n="${BW_SHARD#*/}"
-      flows=()
-      while IFS= read -r f; do flows+=("$f"); done < <(node -e '
+      # The tags line of each flow's header: inline (tags: [a, b]) or a block
+      # list. A tags: key in any other form fails the job: no flow drops out
+      # of every shard silently.
+      picked="$(node -e '
         const fs = require("fs"); const [inc, exc, k, n] = process.argv.slice(1);
+        const unq = (t) => t.trim().replace(/^(["'"'"'])(.*)\1$/, "$2");
+        const tagsOf = (f) => {
+          const lines = fs.readFileSync(`maestro/flows/${f}`, "utf8").split(/^---\s*$/m)[0].split("\n");
+          const i = lines.findIndex((l) => /^tags\s*:/.test(l));
+          if (i < 0) return [];
+          const rest = lines[i].replace(/^tags\s*:\s*/, "").replace(/\s+#.*$/, "").trim();
+          const inline = rest.match(/^\[([^\]]*)\]$/);
+          if (inline) return inline[1].split(",").map(unq).filter(Boolean);
+          const block = [];
+          for (let j = i + 1; j < lines.length && /^\s+-\s*\S/.test(lines[j]); j++) block.push(unq(lines[j].replace(/^\s+-\s*/, "").replace(/\s+#.*$/, "")));
+          if (rest === "" && block.length) return block;
+          console.error(`maestro/flows/${f}: cannot read its tags (${lines[i].trim()}). Write them as tags: [a, b] or a "- a" list.`);
+          process.exit(1);
+        };
         const files = fs.readdirSync("maestro/flows").filter((f) => f.endsWith(".yaml")).sort();
-        const tagged = files.filter((f) => {
-          const m = fs.readFileSync(`maestro/flows/${f}`, "utf8").match(/^tags:\s*\[([^\]]*)\]/m);
-          const tags = m ? m[1].split(",").map((t) => t.trim()) : [];
-          return tags.includes(inc) && !(exc && tags.includes(exc));
-        });
+        const tagged = files.filter((f) => { const tags = tagsOf(f); return tags.includes(inc) && !(exc && tags.includes(exc)); });
         tagged.forEach((f, i) => { if (i % Number(n) === Number(k) - 1) console.log(`maestro/flows/${f}`); });
-      ' "${tags[1]}" "${tags[3]:-}" "$k" "$n")
+      ' "${tags[1]}" "${tags[3]:-}" "$k" "$n")"
+      flows=()
+      while IFS= read -r f; do [ -n "$f" ] && flows+=("$f"); done <<<"$picked"
       [ "${#flows[@]}" -gt 0 ] 2>/dev/null || { echo "Shard $BW_SHARD of $id has no flows." >&2; exit 1; }
       log "Shard $BW_SHARD: ${flows[*]}"
     fi
@@ -244,7 +303,7 @@ case "$cmd" in
     ;;
 
   *)
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 1
     ;;
 esac

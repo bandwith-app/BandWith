@@ -102,9 +102,25 @@ What runs:
 Every device job uploads `results-<device>-<shard>`: Maestro's log, JUnit, the
 screenshots (`screenshots/<device>--<flow>--<name>.png`), the failing step's
 hierarchy (and a load log on iOS, the emulator log on Android). The build jobs
-upload their logs. Pods, DerivedData, Gradle, the Android emulator and system
-image, and Maestro are cached between runs. The shard counts are in the
-workflow (`SHARDS` and the two matrices).
+upload their logs. The shard counts are in the workflow (`SHARDS` and the two
+matrices).
+
+**Which commits, and the caches.** The jobs run the commit's own code (pnpm
+install, Gradle, pod install, the flows), so `ref` must be a commit on one of
+this repository's branches (a branch, a tag or a sha): a pull request ref
+(`refs/pull/...`, which can be a fork's) or a commit on no branch is refused
+(`scripts/emulator-ci.sh checkout`, in every job). The pnpm store, Gradle,
+Pods and DerivedData caches are restored and saved only for commits on main;
+other commits build without them (pnpm/Gradle) or only restore them
+(Pods/DerivedData). Maestro and the Android emulator and system image are
+saved right after their download, before any of the commit's code runs.
+Checkouts keep no git credentials.
+
+**A flaky shard: start a fresh run.** Don't use "Re-run failed jobs": the
+re-run shard uploads `results-<device>-<shard>` again into the same run
+(artifact name conflict) and the Result job then mixes the attempts. Run
+`gh workflow run emulators.yml -f ref=<sha> ...` again and use the new run id
+for `--from-cloud`.
 
 The workflow uses its own `scripts/emulator-ci.sh` and
 `scripts/emulator-cloud.mjs` (from the branch it is started on) and the app,
@@ -117,8 +133,13 @@ run's `emulator-result` with `gh` and writes the same
 the run URL and each job's time). It refuses a run that is still going, a run
 of another workflow, a run with any job not successful, a result of another
 commit than HEAD, a failed flow or a missing device (so an Android-only run
-never counts). The Duo stays a manual check on the Mac: `--duo-ok` signs off
-a cloud marker the same way.
+never counts), and a run not started by hand from main (the workflow and its
+scripts are main's). To accept a run of the workflow from another branch on
+purpose (for example while this workflow itself is on a branch), set
+`BW_CLOUD_ALLOW_BRANCH=<branch>` (`emulator-cloud.mjs marker --allow-branch`).
+The Duo stays a manual check on the Mac: `--duo-ok` signs off a cloud marker
+the same way. A new `--from-cloud` replaces the commit's marker and resets
+its Duo sign-off (it says so): run `--duo-ok` again.
 
 Differences from the Mac: the Android image is x86_64 (the Mac's is arm64)
 and renders with SwiftShader (no GPU on the runner); System UI can raise an
