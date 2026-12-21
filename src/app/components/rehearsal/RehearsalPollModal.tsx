@@ -20,6 +20,7 @@ import {
   createOrPublishAdminPoll,
   newPublishRequestId,
   cleanNotesWithoutDays,
+  type PollCarry,
   type RehearsalPoll,
 } from '@/lib/services/rehearsalPolls';
 import { toLocalDateString } from '../../../lib/dates';
@@ -33,6 +34,23 @@ import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
 import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { clockLabel, clockRange } from '@/lib/clock';
 import type { RehearsalCarry } from './types';
+
+/** What the poll keeps for the rehearsal it becomes: the to-dos and the repeat (104). */
+export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry | null {
+  if (!carry) return null;
+  const tasks = (carry.tasks ?? [])
+    .filter((x) => x.text.trim())
+    .map((x) => {
+      const who = (x.assignedTo ?? []).filter((id) => id && id !== 'all');
+      return { title: x.text.trim(), dueOffset: x.dueOffset, assignedTo: who.length === 1 ? who[0] : null, notes: x.notes?.trim() || null };
+    });
+  const recurrence = carry.recurrence && carry.recurrence !== 'once' ? carry.recurrence : undefined;
+  if (tasks.length === 0 && !recurrence) return null;
+  return {
+    ...(tasks.length > 0 ? { tasks } : {}),
+    ...(recurrence ? { recurrence, ...(carry.seriesEnd ? { seriesEnd: carry.seriesEnd } : {}) } : {}),
+  };
+}
 
 interface TimeSlotDraft {
   id: string;
@@ -523,6 +541,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       focusSongIds: focusSongs.map(s => s.id),
       invitedUserIds: invitedIds,
       voteByTime: voteBy ? voteByTime || null : null,
+      // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal wait for the lock-in.
+      carry: pollCarryOf(initialProposal ? undefined : carry),
       clientId: publishRequestId.current,
       timeSlots: slotsToSend.map((s) => ({
         proposed_date: s.proposed_date,
