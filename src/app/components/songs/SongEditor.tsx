@@ -56,7 +56,7 @@ import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { useMemberNames, VoiceLegend } from '@/app/components/ui/VoiceParts';
 import { SongLiveSection, type LiveStep } from './SongLiveSection';
-import { useChordPlacer } from './ChordEditor';
+import { editableLyrics, useChordPlacer } from './ChordEditor';
 import { useVoiceSuggestions } from './useVoiceSuggestions';
 import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
 import { KeyField } from './KeyField';
@@ -161,12 +161,20 @@ const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
     chordsUrl: t('Chords link'),
   })[k];
 
+/** The song as the editor edits it: its lyrics as words with chords inline (JSON or the old chord-line
+ *  format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
+ *  opening the editor changes nothing by itself. */
+const asEdited = (s: Song): Song => {
+  const lyrics = editableLyrics(s.lyrics);
+  return lyrics === (s.lyrics || '') ? s : ({ ...s, lyrics } as Song);
+};
+
 export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRev = 0, onDone, onSaved, onSetStatus, liveV2 }) => {
   const t = useT();
   const names = useMemberNames();
   /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
-  const [loaded, setLoaded] = React.useState<Song>(song);
-  const [draft, setDraft] = React.useState<SongDraft>(() => draftOf(song));
+  const [loaded, setLoaded] = React.useState<Song>(() => asEdited(song));
+  const [draft, setDraft] = React.useState<SongDraft>(() => draftOf(asEdited(song)));
   const [mode, setModeState] = React.useState<EditorMode>(() => placeOfStep(step).mode ?? storedMode());
   const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
@@ -186,8 +194,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   // Another song in the same page: start over from it.
   React.useEffect(() => {
-    setLoaded(song);
-    setDraft(draftOf(song));
+    setLoaded(asEdited(song));
+    setDraft(draftOf(asEdited(song)));
     setConflict(null);
     setMoved(0);
     setBeforeAnalysis(null);
@@ -231,13 +239,25 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const changed = changedFields(loaded, draft);
   const dirty = changed.length > 0;
 
+  // The placer's Undo steps hold whole texts: once the words change another way (typed, transposed,
+  // imported, discarded, a bandmate's taken), they are dropped, never put back over that change.
+  const placedText = React.useRef(draft.lyrics);
   const placer = useChordPlacer({
     text: draft.lyrics,
-    onChange: (next) => set('lyrics', next),
+    onChange: (next) => {
+      placedText.current = next;
+      set('lyrics', next);
+    },
     songKey: draft.key || null,
     chart: draft.chart,
     hint: false,
   });
+  const { reset: resetPlacer } = placer;
+  React.useEffect(() => {
+    if (draft.lyrics === placedText.current) return;
+    placedText.current = draft.lyrics;
+    resetPlacer();
+  }, [draft.lyrics, resetPlacer]);
 
   // ── Save ──
   const lyricsChanged = changed.includes('lyrics');
@@ -271,7 +291,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         result = await saveSongDraft(loaded, toWrite, t('Chords'));
         if (result.conflict) {
           if (uploaded.length) await removeSongFiles(uploaded);
-          setConflict(result.conflict);
+          // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
+          const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
+          const kept = result.conflict.draft;
+          setConflict({ ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), score: back(kept.score, draft.score) } });
           return null;
         }
       } catch (e) {
@@ -331,7 +354,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const onlyNotes = !!conflict && conflict.conflicts.every((c) => c.field === 'bandNotes');
   const resolve = (how: 'mine' | 'theirs' | 'both') => {
     if (!conflict) return;
-    const theirs = draftOf(conflict.theirs);
+    const theirsSong = asEdited(conflict.theirs);
+    const theirs = draftOf(theirsSong);
     const next = { ...conflict.draft } as SongDraft;
     for (const c of conflict.conflicts) {
       const k = c.field;
@@ -340,7 +364,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     }
     // The new base is theirs: the save goes over what they saved, with what I chose
     // (run once the new base is on screen, so the save reads it).
-    setLoaded(conflict.theirs);
+    setLoaded(theirsSong);
     setDraft(next);
     setConflict(null);
     setSaveAgain((n) => n + 1);
@@ -479,7 +503,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         )}
       </div>
       {recordingSlot}
-      {draft.audio.file && !draft.bpm && <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />}
+      {draft.audio.file && !loaded.bpm && <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />}
       <p className="bw-body-sm text-muted-foreground">{t('Key, tempo, count-in, voices, files and notes are in Expert.')}</p>
     </div>
   );
@@ -651,7 +675,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
               {r.bars === null && r.lines > 0 && (
                 <span className="bw-body-sm text-muted-foreground">· {r.lines === 1 ? t('1 line') : t('{n} lines', { n: r.lines })}</span>
               )}
-              {r.chords && <span className="bw-body-sm font-mono normal-case">· {r.chords}</span>}
+              {r.chords.length > 0 && <span className="bw-body-sm font-mono normal-case">· {r.chords.join(' ')}</span>}
             </li>
           ))}
         </ol>
@@ -696,6 +720,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           isAdmin
           onOpenFiles={() => {
             setTab('words');
+            window.setTimeout(() => (bodyRef.current?.querySelector('[data-editor-step="files"]') as HTMLElement | null)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 50);
           }}
           onSaved={(s) => {
             // A step on the recording (tempo map, parts, lines) saves itself: the base follows it.
@@ -773,7 +798,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         {picking && placer.picker}
         <SaveStatus save={persist} />
         <div className="flex items-center gap-3">
-          {(mode === 'easy' || tab === 'chords' || tab === 'voices') && (
+          {(mode === 'easy' ? !wordsText : tab === 'chords' || tab === 'voices') && (
             <IconButton label={t('Undo')} icon={<RotateCcw />} variant="outline" onClick={placer.undo} disabled={!placer.canUndo} />
           )}
           <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} onClick={() => void persist.run()} loading={persist.saving} disabled={!dirty && persist.state.status !== 'error'}>

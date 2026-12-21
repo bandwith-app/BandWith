@@ -41,6 +41,13 @@ vi.mock('@/lib/services/lineTimings', async (importOriginal) => ({
 }));
 const edit = vi.hoisted(() => ({ save: vi.fn() }));
 vi.mock('@/lib/songDraftSave', () => ({ saveSongDraft: edit.save }));
+const files = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(async () => {}) }));
+vi.mock('@/lib/services/songFiles', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/songFiles')>()),
+  uploadSongFile: files.upload,
+  removeSongFiles: files.remove,
+  prepareSongFile: async (file: File) => ({ file, error: null }),
+}));
 
 import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
@@ -94,6 +101,8 @@ const lastDraft = (): SongDraft => edit.save.mock.calls.at(-1)![1];
 afterEach(() => {
   cleanup();
   edit.save.mockReset();
+  files.upload.mockReset();
+  files.remove.mockClear();
   live.on = false;
   localStorage.clear();
 });
@@ -121,7 +130,10 @@ describe('one editor in the page (cases 34, 35, 36)', () => {
     expect(tabs).toEqual(['Words', 'Chords', 'Structure', 'Voices', 'Timing']);
     expect((within(editor).getByLabelText('Title') as HTMLInputElement).value).toBe('Brooklyn Nights (Live)');
     tab('Structure');
-    expect(within(screen.getByRole('list', { name: 'Structure' })).getAllByRole('listitem')).toHaveLength(1);
+    const rows = within(screen.getByRole('list', { name: 'Structure' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(1);
+    // Its chords spelled out, one after the other.
+    expect(rows[0].textContent).toContain('· Bb F');
     fireEvent.click(within(screen.getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: 'Easy' }));
     expect((within(editor).getByLabelText('Title') as HTMLInputElement).value).toBe('Brooklyn Nights (Live)');
   });
@@ -220,6 +232,61 @@ describe('two admins (case 251)', () => {
     await waitFor(() => expect(edit.save).toHaveBeenCalledTimes(2));
     expect(edit.save.mock.calls[1][0]).toMatchObject({ updated_at: 't2' });
     expect(lastDraft().bandNotes).toBe('Start on the bass\nSlow intro');
+  });
+});
+
+describe('placing chords in the editor (review r1 M1, M3)', () => {
+  it('JSON lyrics: the words show, not the JSON; opening changes nothing; a chord saves on the word', async () => {
+    edit.save.mockImplementation(async (l: Song) => ({ saved: l }));
+    render(<SongPage {...props({ song: { ...song, lyrics: '{"lines":["Hello again"]}' } as Song })} />);
+    const editor = await openEditor('Easy');
+    expect(editor.textContent).not.toContain('"lines"');
+    // Nothing changed yet: Save is off.
+    expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(editor).getByRole('button', { name: 'Hello' }));
+    fireEvent.change(screen.getByLabelText('New chord'), { target: { value: 'C' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(edit.save).toHaveBeenCalled());
+    expect(lastDraft().lyrics).toBe('[C]Hello again');
+  });
+
+  it('words typed after a chord: Undo has nothing left to put back over them', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.click(within(editor).getByRole('button', { name: 'on' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name: 'F', exact: true }));
+    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(editor).getByRole('button', { name: 'Edit the words' }));
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Lyrics' }), { target: { value: '[Bb]Lights [F]on the [F]bridge tonight' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Place chords' }));
+    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('a conflict while a file is picked (review r1 H1)', () => {
+  it('the upload made for the failed save is removed, and the picked file goes up again with the choice', async () => {
+    const take = new File(['x'], 'brooklyn-take.m4a', { type: 'audio/mp4' });
+    files.upload.mockResolvedValueOnce({ ref: 'sb://song-files/band-1/u1-brooklyn-take.m4a', error: null }).mockResolvedValueOnce({ ref: 'sb://song-files/band-1/u2-brooklyn-take.m4a', error: null });
+    const theirs = { ...song, title: 'Brooklyn Nights (Marta)', updated_at: 't2' } as Song;
+    edit.save
+      .mockImplementationOnce(async (_l: Song, d: SongDraft) => ({
+        conflict: { theirs, draft: d, by: 'marta', conflicts: [{ field: 'title', mine: d.title, theirs: theirs.title }] },
+      }))
+      .mockImplementation(async (_l: Song, d: SongDraft) => ({ saved: { ...theirs, title: d.title, audio_url: d.audio.ref } }));
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Expert');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn Nights (Live)' } });
+    fireEvent.change(editor.querySelector('[data-files-input]') as HTMLInputElement, { target: { files: [take] } });
+    await waitFor(() => expect(within(editor).getByText('brooklyn-take.m4a')).toBeTruthy());
+    fireEvent.click(saveButton());
+    const sheet = await screen.findByRole('dialog', { name: 'Marta C. changed this song' });
+    expect(files.remove).toHaveBeenCalledWith(['sb://song-files/band-1/u1-brooklyn-take.m4a']);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Use mine' }));
+    await waitFor(() => expect(edit.save).toHaveBeenCalledTimes(2));
+    expect(files.upload).toHaveBeenCalledTimes(2);
+    expect(lastDraft().audio.ref).toBe('sb://song-files/band-1/u2-brooklyn-take.m4a');
+    expect(lastDraft().title).toBe('Brooklyn Nights (Live)');
   });
 });
 
