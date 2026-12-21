@@ -6666,6 +6666,8 @@ const dict: Dictionary = {
   "Another admin just changed the city.": "Un altro admin ha appena cambiato la città.",
   "Another admin just changed the logo.": "Un altro admin ha appena cambiato il logo.",
   "Another admin just changed the bio.": "Un altro admin ha appena cambiato la descrizione.",
+  "Couldn’t load your calendar": "Impossibile caricare il calendario",
+  "Couldn’t load your dates": "Impossibile caricare le tue date",
 };
 
 export default dict;

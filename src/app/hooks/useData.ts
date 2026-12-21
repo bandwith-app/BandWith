@@ -188,6 +188,9 @@ export const useEvents = (
   const [events, setEvents] = useState<eventsService.Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  // Dec 20 feedback 303: after a failed read the list is the copy saved on
+  // this device; when it was saved (null when not known).
+  const [staleSince, setStaleSince] = useState<number | null>(null);
   const hasLoadedOnce = useRef(false);
   const freshKey = useFreshKey();
   const eventsRef = useRef<eventsService.Event[]>([]);
@@ -313,6 +316,8 @@ export const useEvents = (
       setEvents(merged);
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
+      setOfflineItem(`${cacheKey}:at`, Date.now()).catch(() => {});
+      setStaleSince(null);
       if (data.length > 0 || hasBands) {
         setOfflineItem(fallbackCacheKey, data).catch(() => {});
       }
@@ -320,7 +325,10 @@ export const useEvents = (
       setError(null);
     } else {
       // Offline or fetch error: preserve cached/current events and merge any newly enqueued offline events
-      if (fetchError) setError(fetchError);
+      if (fetchError) {
+        setError(fetchError);
+        setStaleSince((await getOfflineItem<number>(`${cacheKey}:at`).catch(() => null)) ?? null);
+      }
       const cached = (await getOfflineItem<eventsService.Event[]>(cacheKey))
         || (await getOfflineItem<eventsService.Event[]>(fallbackCacheKey))
         || eventsRef.current.filter(e => !e._isPendingSync);
@@ -372,7 +380,7 @@ export const useEvents = (
     };
   }, [bandId, fetchEvents]);
 
-  return { events, loading, error, refetch: fetchEvents };
+  return { events, loading, error, staleSince, refetch: fetchEvents };
 };
 
 export const useEvent = (eventId: string | null) => {

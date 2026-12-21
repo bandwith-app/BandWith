@@ -1,0 +1,77 @@
+/**
+ * Dec 20 feedback 87 (a failed first read showed "Nothing scheduled") and
+ * 303 (after a failed read the saved copy showed with no word on its age).
+ */
+import React from 'react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { EventsView } from '../EventsView';
+import type { EventData } from '@/app/components/dashboard/EventCard';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+
+const gig: EventData = {
+  id: 1,
+  eventId: 'e1',
+  band_id: 'b1',
+  title: 'Rooftop Session',
+  status: 'confirmed',
+  date: '2027-06-12',
+  time: '20:00',
+  location: 'Brooklyn Bowl, Brooklyn, NY',
+  price: '0',
+  members: [],
+  color: 'gig',
+};
+
+const view = (props: { events: EventData[]; loadFailed?: boolean; staleSince?: number | null; onRetryLoad?: () => void }) => (
+  <EventsView
+    eventFilter="ALL"
+    setEventFilter={() => {}}
+    eventSearch=""
+    setEventSearch={() => {}}
+    eventView="list"
+    groupedEvents={[]}
+    allEvents={props.events}
+    rawEvents={props.events}
+    onEventClick={() => {}}
+    isAdmin
+    loadFailed={props.loadFailed}
+    staleSince={props.staleSince}
+    onRetryLoad={props.onRetryLoad}
+  />
+);
+
+describe('Calendar when the events did not load', () => {
+  it('87: no copy on the device: "Couldn’t load your calendar" with Try again, not "Nothing scheduled"', () => {
+    const retry = vi.fn();
+    render(view({ events: [], loadFailed: true, onRetryLoad: retry }));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Couldn’t load your calendar');
+    expect(screen.queryByText('Nothing scheduled')).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('303: a saved copy says how old it is, with Try again', () => {
+    const retry = vi.fn();
+    render(view({ events: [gig], loadFailed: true, staleSince: Date.now() - 26 * 3600 * 1000, onRetryLoad: retry }));
+    const note = document.querySelector('[data-bw-stale-copy]') as HTMLElement;
+    expect(note).toBeTruthy();
+    expect(note.textContent).toMatch(/Couldn’t update\. Saved copy from/);
+    fireEvent.click(within(note).getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('a read that worked and found nothing still says "Nothing scheduled"', () => {
+    render(view({ events: [] }));
+    expect(screen.getByText('Nothing scheduled')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

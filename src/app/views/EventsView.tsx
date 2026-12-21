@@ -34,6 +34,7 @@ import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } 
 import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { FIT, FitText } from '@/app/components/bw/FitText';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { PlannerMode, type PlannerEvent } from '@/app/components/duo';
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
@@ -52,6 +53,11 @@ import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
   loading?: boolean;
+  /** The last read failed (Dec 20 feedback 87): say so, never "Nothing scheduled". */
+  loadFailed?: boolean;
+  /** When the copy shown after a failed read was saved (303). */
+  staleSince?: number | null;
+  onRetryLoad?: () => void;
   eventFilter: string;
   setEventFilter: (filter: string) => void;
   eventSearch: string;
@@ -264,6 +270,9 @@ const getEventSuggestions = (event: EventData): string[] => {
 
 export const EventsView: React.FC<EventsViewProps> = ({
   loading = false,
+  loadFailed = false,
+  staleSince = null,
+  onRetryLoad,
   eventFilter,
   setEventFilter,
   eventSearch,
@@ -1533,8 +1542,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {/* ═══ UPCOMING EVENT CARDS ═══ */}
           <div className="flex flex-col gap-4">
+            {/* A failed read with a copy on screen says how old it is (303). */}
+            {loadFailed && allEvents.length > 0 && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
+            ) : loadFailed && allEvents.length === 0 ? (
+              <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : upcomingEvents.length > 0 ? (
               listedUpcoming.map((event) => renderUpcomingCard(event))
             ) : (
