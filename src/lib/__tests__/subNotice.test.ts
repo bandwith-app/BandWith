@@ -8,12 +8,14 @@ import sendEmail from '../../../supabase/functions/send-email/index.ts?raw';
 
 const APP = 'https://app.bandwith.fun';
 const TOKEN = 'ab'.repeat(32);
+const STOP = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const req = (status: string, token = TOKEN) => ({ status, token });
 const row = (over: Partial<SubNoticeRow> = {}, payload: Record<string, unknown> = {}): SubNoticeRow => ({
   id: '3f2b8c1e-1d2a-4b5c-9e8f-0a1b2c3d4e5f',
   kind: 'changed',
   email: 'Sam@Example.com',
   request_id: '11111111-1d2a-4b5c-9e8f-0a1b2c3d4e5f',
+  stop_token: STOP,
   payload: {
     subject: 'A gig you were asked to play has changed',
     kicker: 'Gig changed',
@@ -37,7 +39,9 @@ describe('sendSubNotice', () => {
     const at = (t: string) => { expect(body, t).toContain(t); return body.indexOf(t); };
     expect(at('rpc("bw_sub_email_claim"')).toBeLessThan(at('resend("/emails"'));
     expect(at('resend("/emails"')).toBeLessThan(at('rpc("bw_sub_email_sent"'));
-    expect(at('`sub-email-${id}`')).toBeGreaterThan(0);
+    expect(at('subEmailIdempotencyKey(id)')).toBeGreaterThan(0);
+    // The mail app's own Unsubscribe button (292's shared headers).
+    expect(at('subUnsubscribeHeaders(')).toBeGreaterThan(at('resend("/emails"'));
     expect(body.slice(at('} catch (e) {'))).toContain('rpc("bw_sub_email_release"');
   });
 });
@@ -66,11 +70,28 @@ describe('subNoticeVars', () => {
     expect(html).not.toMatch(/\{\{\w+\}\}/);
   });
 
+  it('every kind has the link that stops these emails, in the email\u2019s language', () => {
+    for (const [kind, status] of [['changed', 'pending'], ['cancelled', 'cancelled'], ['reminder', 'available']]) {
+      const r = subNoticeVars(row({ kind }, { stop: 'Non ricevere più queste email' }), req(status), APP);
+      if (!('vars' in r)) throw new Error('skipped');
+      const { html } = renderEmail('sub-notice', r.vars);
+      expect(html).toContain(`href="${APP}/deputy.html?stop=${STOP}"`);
+      expect(html).toContain('Non ricevere più queste email');
+    }
+  });
+
+  it('no stop link, or an address that could be two: not sent', () => {
+    expect(subNoticeVars(row({ stop_token: null }), req('pending'), APP)).toEqual({ skip: 'no stop link' });
+    for (const email of ['a@example.com,b@example.com', '"Sam"<sam@example.com>', 'sam@example.com;x@example.com']) {
+      expect(subNoticeVars(row({ email }), req('pending'), APP), email).toEqual({ skip: 'no address' });
+    }
+  });
+
   it('a deleted gig (the request is gone) or a cancel: no button', () => {
     for (const r of [subNoticeVars(row({ kind: 'cancelled' }), null, APP), subNoticeVars(row({ kind: 'cancelled' }), req('cancelled'), APP)]) {
       if (!('vars' in r)) throw new Error('skipped');
       expect(r.vars.LinkURL).toBe('');
-      expect(renderEmail('sub-notice', r.vars).html).not.toContain('deputy.html');
+      expect(renderEmail('sub-notice', r.vars).html).not.toContain('deputy.html?t=');
     }
   });
 

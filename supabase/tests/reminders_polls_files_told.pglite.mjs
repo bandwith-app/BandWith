@@ -73,7 +73,7 @@ CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid, name text,
 CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   token text DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   band_id uuid, event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, deputy_id uuid, deputy_name text,
-  status text DEFAULT 'pending', created_by uuid, created_at timestamptz DEFAULT now());
+  status text DEFAULT 'pending', created_by uuid, created_at timestamptz DEFAULT now(), closed_reason text, responded_at timestamptz);
 CREATE TABLE public.rehearsal_polls (id uuid PRIMARY KEY, band_id uuid, created_by uuid, title text, status text);
 CREATE TABLE public.rehearsal_poll_options (id uuid PRIMARY KEY, poll_id uuid REFERENCES public.rehearsal_polls(id) ON DELETE CASCADE);
 CREATE TABLE public.rehearsal_poll_votes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -105,7 +105,8 @@ await db.exec(`
 CREATE FUNCTION public.bw_deputy_request_extras(p_token text) RETURNS jsonb LANGUAGE sql AS $f$ SELECT NULL::jsonb $f$;
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb LANGUAGE sql AS $f$ SELECT NULL::jsonb $f$;
 CREATE FUNCTION public.bw_reask_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT p_key $f$;`);
-await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/sub_email_outbox_standin.sql`, 'utf8'));
+await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/before_292.sql`, 'utf8'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/292_lineup_spots.sql`, 'utf8'));
 await db.exec(readFileSync(MIG298, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
 await db.exec(`
 INSERT INTO auth.users VALUES ('${JONAH}'), ('${LEO}'), ('${MARTA}'), ('${DAN}'), ('${NINA_U}'), ('${OLLIE_U}');
@@ -149,6 +150,10 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
   // Subs on the series (182: a request sits on the series row).
   await q(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, created_by) VALUES
            ('${BAND}', '${REH}', '${NINA_D}', 'Nina', 'available', '${JONAH}'), ('${BAND}', '${REH}', '${SAM_D}', 'Sam', 'available', '${JONAH}')`);
+
+  // Sam's yes came through the link, from this address.
+  await db.exec(`BEGIN; SELECT set_config('bw.deputy_reply', '1', true);
+    UPDATE deputy_requests SET responded_at = now(), answered_email = 'sam@example.com' WHERE deputy_id = '${SAM_D}'; COMMIT;`);
 
   const early = await q(`SELECT public.bw_event_reminder_sweep('2099-01-21 14:00+00') AS n`);
   ok(early[0]?.n === 0, `at 9 AM in New York nothing yet (${early[0]?.n ?? early[0]?.error})`);
