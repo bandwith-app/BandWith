@@ -1434,7 +1434,7 @@ const music: AreaText = {
             "**Pausa** detiene el reloj (un descanso no cuenta) y **Reanudar** sigue. **Terminar** pregunta antes: **Seguir** o **Terminar ahora**.",
             "Al final todos ven el **Resumen del ensayo**: el tiempo ensayado sin descansos y las canciones tocadas (cada canción en pantalla mientras corría el reloj cuenta una vez). El admin aún puede **Reanudar el ensayo**.",
             "La sesión se guarda: cerrar el Live o reiniciar la app la mantiene, y la página del ensayo la muestra en **SESIÓN DE ENSAYO**. Un ensayo recurrente tiene una sesión por fecha.",
-            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausa** / **Reanudar**.",
+            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausa** / **Reanudar** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Con la letra en la pantalla, dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
           ],
         },
         {
@@ -1831,7 +1831,7 @@ const music: AreaText = {
             "**Reproducir en sincronía** funciona como **Play** en Live: la banda recibe la cuenta y luego el audio y todas las pantallas empiezan juntos en el compás 1, con los acordes y la línea que se canta encendidos en su tiempo. El botón grande pasa a **Detener** y para la canción para toda la banda. Una canción sin BPM no puede tener cuenta: su audio suena solo.",
             "Una canción sin audio, o que aquí no se puede reproducir, lo dice en el reproductor, y **Reproducir** pasa a **Reproducir la siguiente** con la primera canción que sí se puede. Mientras, la banda la toca en directo.",
             "Para una canción que no está en el setlist, toca + (**Reproducir una canción fuera del setlist**) y elígela del repertorio. Entra en el setlist justo después de la canción actual, para todos.",
-            "Para pasar la cabina, el otro admin toca **Cabina: audio desde aquí** en su dispositivo y luego **Tomarla**: tu audio se detiene. **Desactivar** cierra la cabina en tu dispositivo.",
+            "Para pasar la cabina, el otro admin toca **Cabina: audio desde aquí** en su dispositivo y luego **Tomarla**: tu audio se detiene. **Desactivar** cierra la cabina en tu dispositivo. Mientras suena una canción, **Desactivar** hay que mantenerlo pulsado (**Mantén pulsado para desactivar**), como **Detener**. Si sales de Live mientras suena el audio (**Salir de Live**, Atrás u otra pestaña), antes pregunta **¿Parar el audio de la banda?**: **Seguir en Live** lo deja sonar, **Parar y salir** lo para.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "La pantalla completa de la cabina: el setlist a la izquierda, Paper Boats preparada a la derecha, y Reproducir en sincronía." },
@@ -2095,6 +2095,7 @@ const music: AreaText = {
             "Una **Nota para la banda** y los cambios sugeridos a una canción.",
             "Las notas y las marcas de ensayo.",
             "El nuevo orden de la setlist del líder en el Live.",
+            "Las canciones y setlists nuevos creados en Repertorio, y los cambios en las setlists: cada uno muestra **Pendiente de envío** en la lista hasta que llega a la banda. Los archivos necesitan conexión: **Añadir sin el archivo** añade la canción ahora y el archivo después.",
           ],
         },
         {
@@ -2108,6 +2109,7 @@ const music: AreaText = {
             "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios** y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Para enviar al momento, toca **Enviar ahora** en la barra: envía los dos tipos. Si un cambio en un concierto o un ensayo espera otro intento, la barra dice **De nuevo en línea · envío de 1 cambio en breve**. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
             "Una nota, una sugerencia o un nuevo orden que el servidor rechaza se queda en el teléfono: la etiqueta dice **1 cambio no se guardó**. Tócala para verlo, con **Copiar** (dice **Copiado**), **Reintentar** y **Quitar** (dice **Quitada** con **Deshacer**).",
             "Un nuevo orden de canciones hecho mientras otra persona cambiaba la setlist (también si tocas Salir justo después de mover) dice “Tu nuevo orden de canciones no se guardó. Alguien cambió la setlist.”: **Usar mi orden** guarda el tuyo, con las canciones que añadieron después de las tuyas; **Quedarme con el suyo** descarta el tuyo.",
+            "Una canción o setlist nueva que el servidor rechaza muestra **No guardado** en Repertorio: tócala para ver qué era, con **Copiar**, **Reintentar** y **Quitar**. Con poca señal, una canción o setlist sin respuesta en 4 segundos se queda en el teléfono, y la hoja para añadir una canción siempre se puede cerrar.",
           ],
         },
         {

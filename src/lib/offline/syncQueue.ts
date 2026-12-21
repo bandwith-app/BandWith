@@ -12,6 +12,16 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
+import { keepRefused } from '@/lib/liveOutbox';
+import {
+  isRepertoireMutation,
+  isRepertoireTransient,
+  refusedRepertoireChange,
+  refusedSongIds,
+  replayRepertoire,
+  songsBeforeSetlists,
+  type QueuedSetlist,
+} from './repertoireReplay';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
 export const OFFLINE_QUEUE_PREFIX = 'bw:offline_queue:';
@@ -26,8 +36,12 @@ const USER_RESOLVE_TIMEOUT_MS = 2000;
 
 export interface OfflineMutation {
   id: string;
-  /** rsvp: the user's own answer to an event invite, made with no signal (C-14). */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp';
+  /**
+   * rsvp: the user's own answer to an event invite, made with no signal (C-14).
+   * create_song / create_setlist / save_setlist: the repertoire made with no signal (317,
+   * repertoireReplay.ts), with ids made on the phone.
+   */
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist';
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -35,6 +49,8 @@ export interface OfflineMutation {
   lastError?: string;
   /** Epoch ms before which automatic passes leave this mutation alone (set after a rejection). */
   nextRetryAt?: number;
+  /** Bumped each time its payload is changed in place (changeQueuedMutation): a pass that sent an older one keeps it. */
+  rev?: number;
 }
 
 export interface DroppedMutation {
@@ -47,6 +63,8 @@ export interface DroppedMutation {
    * never go through, so it is not retried.
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
+  /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
+  kept?: boolean;
 }
 
 /** What a queued invite answer carries (rsvpQueue.ts builds it). */
@@ -174,7 +192,7 @@ const readQueueToChange = async (key: string): Promise<OfflineMutation[]> => {
 
 /** Best-effort owner of a queued mutation, from fields callers already put in the payload. */
 const ownerHint = (m: OfflineMutation): string | undefined =>
-  m?.payload?.personalGigInput?.userId || m?.payload?.eventData?.created_by || undefined;
+  m?.payload?.personalGigInput?.userId || m?.payload?.eventData?.created_by || m?.payload?.owner || undefined;
 
 /**
  * Moves mutations from an un-owned key (legacy global queue, or the anonymous
@@ -549,6 +567,46 @@ export const removeMutation = async (id: string): Promise<void> => {
 };
 
 /**
+ * Changes a queued mutation's payload in place (317: a waiting song or setlist
+ * edited again): it keeps its place and is still sent once. `change` gets the
+ * mutation and returns its new payload, or null to leave it. False when none
+ * matches (it was sent meanwhile) or the device didn't store the change.
+ */
+export const changeQueuedMutation = async (
+  pick: (m: OfflineMutation) => boolean,
+  change: (m: OfflineMutation) => any,
+  owner?: string | null,
+): Promise<boolean> => {
+  const userId = await resolveUser();
+  if (owner !== undefined && (owner ?? null) !== userId) return false;
+  const done = await withQueueLock(async () => {
+    const key = getOfflineQueueKey(userId);
+    const current = await readQueueToChange(key);
+    const at = current.findIndex(pick);
+    if (at < 0) return false;
+    const payload = change(current[at]);
+    if (payload == null) return false;
+    const next = [...current];
+    next[at] = { ...current[at], payload, rev: (current[at].rev ?? 0) + 1 };
+    return setOfflineItem(key, next);
+  });
+  notifySubscribers();
+  return done;
+};
+
+/** Takes queued mutations out (317: a late answer saved the song after all). Best effort. */
+export const removeQueuedMutations = async (pick: (m: OfflineMutation) => boolean): Promise<void> => {
+  const userId = await resolveUser();
+  await withQueueLock(async () => {
+    const key = getOfflineQueueKey(userId);
+    const current = await readQueue(key);
+    if (current === null || !current.some(pick)) return;
+    await setOfflineItem(key, current.filter((m) => !pick(m)));
+  }).catch(() => undefined);
+  notifySubscribers();
+};
+
+/**
  * Removes the offline queue of the given user (default: current user) plus
  * the legacy global queue. clearOfflineCache() on logout also covers this.
  */
@@ -651,6 +709,10 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 };
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
+  if (isRepertoireMutation(mutation.type)) {
+    const out = await replayRepertoire(mutation.type, mutation.payload, owner);
+    return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
+  }
   if (mutation.type === 'rsvp') {
     const p = (mutation.payload || {}) as QueuedRsvp;
     const { membershipId, status, eventId, date, startTime } = p;
@@ -994,13 +1056,27 @@ export const processSyncQueue = async (
     }
 
     // Pass 2: replay in order. Mutations still in their retry backoff wait for a later pass.
+    // 317: a setlist naming a song still waiting to be created goes after it.
+    const ordered = songsBeforeSetlists(work);
+    /** New songs of this pass still to be sent (a setlist holding one waits for it). */
+    const songsWaiting = new Set<string>(work.filter((m) => m.type === 'create_song').map((m) => m.payload?.clientId).filter(Boolean));
+    /** A refused song or setlist goes to the not-saved list; with no room there it waits, never dropped. */
+    const fileRefused = (m: OfflineMutation, error: unknown): boolean => {
+      const changed = String((error as { code?: unknown } | null)?.code ?? '') === 'BW_SETLIST_CHANGED';
+      return keepRefused(userId, refusedRepertoireChange(m.type as 'create_song', m.payload, t), 'refused', changed ? 'changed' : undefined);
+    };
     const now = Date.now();
     /** Events with to-dos / setlist / rider still waiting: later edits of them wait too, in order. */
     const extrasPending = new Set<string>();
     const eventOf = (m: OfflineMutation): string | undefined =>
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
-    for (const mutation of work) {
+    for (const mutation of ordered) {
       const target = eventOf(mutation);
+      if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
+        const gone = refusedSongIds(userId);
+        const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
+        if (needs) continue;
+      }
       if (target && extrasPending.has(target)) continue;
       if (!options.force && mutation.nextRetryAt && mutation.nextRetryAt > now) {
         if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
@@ -1042,6 +1118,7 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
+        if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
         if (mutation.type === 'rsvp' && !outcome.quiet) {
           const sent = mutation.payload as QueuedRsvp;
           result.rsvpsSent.push(outcome.previous !== undefined ? { ...sent, previousStatus: outcome.previous ?? undefined } : sent);
@@ -1074,14 +1151,20 @@ export const processSyncQueue = async (
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
 
+      const repertoire = isRepertoireMutation(mutation.type);
       if (outcome.orphaned || outcome.refused) {
+        if (repertoire && !fileRefused(mutation, outcome.error)) {
+          updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
+          continue;
+        }
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned' });
+        if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
+        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(repertoire ? { kept: true } : {}) });
         continue;
       }
 
-      if (isTransientSyncError(outcome.error)) {
+      if (isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
         if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;
@@ -1097,10 +1180,15 @@ export const processSyncQueue = async (
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
       if (retried.retryCount >= MAX_RETRIES) {
+        if (repertoire && !fileRefused(mutation, outcome.error)) {
+          updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
+          continue;
+        }
         console.warn(`[SyncQueue] Dropping mutation ${mutation.id} after ${retried.retryCount} failed attempts:`, message);
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        result.droppedMutations.push({ mutation: retried, error: message, reason: 'max_retries' });
+        if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
+        result.droppedMutations.push({ mutation: retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) });
       } else {
         updated.set(mutation.id, retried);
       }
@@ -1109,6 +1197,8 @@ export const processSyncQueue = async (
 
     // Reconcile against what is stored *now*, so mutations enqueued during the
     // sync survive and a queue cleared during the sync (logout) is not revived.
+    const snapshotRev = new Map(snapshot.map((m) => [m.id, m.rev ?? 0] as const));
+    const droppedIds = new Set(result.droppedMutations.map((d) => d.mutation.id));
     noteRemoved(processed);
     if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
@@ -1120,6 +1210,13 @@ export const processSyncQueue = async (
       // real id now: the temp -> real map lives in memory only, and after a
       // restart they would be dropped as orphaned.
       const next = stored.flatMap((m) => {
+        // Changed in place while this pass sent an older copy (317): the newer one stays to send.
+        // A song already on the server then gets those values written on it (`edited`).
+        if ((m.rev ?? 0) > (snapshotRev.get(m.id) ?? 0) && !droppedIds.has(m.id)) {
+          const u = updated.get(m.id);
+          const retry = u ? { retryCount: u.retryCount, lastError: u.lastError, nextRetryAt: u.nextRetryAt } : {};
+          return [{ ...m, ...retry, ...(m.type === 'create_song' && processed.has(m.id) ? { payload: { ...m.payload, edited: true } } : {}) }];
+        }
         const follow = followUps.get(m.id);
         if (follow) return [follow];
         if (processed.has(m.id)) return [];

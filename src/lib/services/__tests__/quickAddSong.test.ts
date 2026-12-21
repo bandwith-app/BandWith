@@ -48,14 +48,15 @@ describe('quickAddSong', () => {
     expect(first.duplicateOf).toBe('Hudson River Blues');
     expect(svc.createSong).not.toHaveBeenCalled();
     const again = await quickAddSong({ ...base, allowDuplicate: true });
-    expect(again.song?.id).toBe('new');
+    // 317: the id is made on the phone and sent with the row (a second send meets it).
+    expect(again.song?.id).toBe(svc.createSong.mock.calls[0][0].id);
   });
 
   it('an admin picks Ready or Learning; the band is told', async () => {
     const { song } = await quickAddSong({ ...base, status: 'learning', key: 'Bb', bpm: '96', durationSeconds: 210 });
     expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning', key: 'Bb', bpm: 96, duration_seconds: 210, source: 'manual', band_id: 'b1' }));
     expect(song).toBeTruthy();
-    expect(svc.notifySongAdded).toHaveBeenCalledWith('b1', expect.objectContaining({ id: 'new', title: 'Hudson River Blues' }), expect.objectContaining({ suggested: false, byName: 'Ana' }));
+    expect(svc.notifySongAdded).toHaveBeenCalledWith('b1', expect.objectContaining({ id: song?.id, title: 'Hudson River Blues' }), expect.objectContaining({ suggested: false, byName: 'Ana' }));
   });
 
   it('a member suggests: status suggested, no band notice (the server tells the admins)', async () => {
@@ -104,5 +105,16 @@ describe('linkFields', () => {
     expect(linkFields('https://youtu.be/abc')).toEqual({ youtube_url: 'https://youtu.be/abc' });
     expect(linkFields('https://example.com/demo.mp3')).toEqual({ audio_url: 'https://example.com/demo.mp3' });
     expect(linkFields('javascript:alert(1)')).toEqual({});
+  });
+
+  it('the same song added again while the first is still saving: caught as already there (317 review)', async () => {
+    let finish: (v: unknown) => void = () => {};
+    svc.createSong.mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
+    const first = quickAddSong(base);
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await quickAddSong(base);
+    expect(second.duplicateOf).toBe('Hudson River Blues');
+    finish({ data: { id: 'x', title: 'Hudson River Blues' }, error: null });
+    await first;
   });
 });
