@@ -141,9 +141,9 @@ describe('M1: a failed lineup or money read overwrites nothing', () => {
     await untouched(onCreate);
   });
 
-  it('C: both reads fail, an older lineup cached, nobody ticked', async () => {
+  it('C: both reads fail, a cached lineup without fees: closed, as with nothing cached', async () => {
     h.membersFail = h.moneyFails = true;
-    await untouched(await openForm(older));
+    await untouched(await openForm(older.map(({ userId }) => ({ userId }))));
   });
 
   it('D: only the money read fails, nobody ticked: nobody’s fee becomes 0', async () => {
