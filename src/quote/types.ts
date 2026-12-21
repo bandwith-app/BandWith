@@ -91,9 +91,19 @@ export interface ClientQuoteSnapshot {
    * own payment link). bw_quote_link_view sends it only once accepted.
    */
   pay?: ClientQuotePay | null;
+  /**
+   * 12-20 #154/#307: whether the page shows how to pay the deposit once
+   * accepted (the band has bank details or a payment link). False: the page
+   * says the band will send the payment details. Absent on older summaries.
+   */
+  payOnPage?: boolean;
   validUntil?: string | null;
   notes?: string | null;
   terms?: string | null;
+  /** 12-20 #127: cancellation, how to pay and the band's hotel, as the PDF prints them. */
+  conditions?: { label: string; value: string }[] | null;
+  /** 12-20 #127: the same terms in the content key only (never published). */
+  conditionsKey?: string;
   /** Package options shown side by side in the PDF summary page (245: the client picks one). */
   options?: ClientQuoteOption[];
   /** 245: on the final version, the option the client chose, and how many there were. */

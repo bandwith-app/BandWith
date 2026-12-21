@@ -37,6 +37,7 @@ import {
   sendQuote as sendQuoteDB,
   acceptQuote as acceptQuoteDB,
   declineQuote as declineQuoteDB,
+  recordOutcomeOnClientLink,
   appQuoteToDbRecord,
   quoteUpdateRecord,
   appMusiciansToDb,
@@ -52,6 +53,7 @@ import {
 } from '@/lib/services/quotes';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
+import { showAppToast } from '@/lib/appToast';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -405,7 +407,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const previous = quotes;
     setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, status: outcome as QuoteStatus } : q)));
     setSelectedQuote(null);
-    const { data, error } = outcome === 'ACCEPTED' ? await acceptQuoteDB(quote.id) : await declineQuoteDB(quote.id);
+    const { data, error, pageError } = outcome === 'ACCEPTED' ? await acceptQuoteDB(quote.id) : await declineQuoteDB(quote.id);
     if (error || !data) {
       setQuotes(previous);
       notify(errorText(error, t('Could not update the quote')), 'error');
@@ -420,8 +422,26 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           : t('Quote accepted. Open it to create the gig.'),
       'success',
     );
+    // 12-20 #143: the client's page still offers Accept and Decline: the admin is told, with Try again.
+    if (pageError) warnClientPageNotUpdated(quote.id, outcome === 'ACCEPTED' ? 'accepted' : 'declined');
     onQuotesChanged?.();
   };
+
+  const warnClientPageNotUpdated = (quoteId: string, outcome: 'accepted' | 'declined') =>
+    showAppToast(
+      outcome === 'accepted'
+        ? t('The client’s page was not updated: it still asks them to accept. Try again.')
+        : t('The client’s page was not updated: it still asks them to answer. Try again.'),
+      'error',
+      {
+        label: t('Try again'),
+        onClick: async () => {
+          const again = await recordOutcomeOnClientLink(quoteId, outcome);
+          if (again) warnClientPageNotUpdated(quoteId, outcome);
+          else showAppToast(t('The client’s page now shows the answer.'), 'success');
+        },
+      },
+    );
 
   const handleDuplicateQuote = async (quote: Quote) => {
     setSelectedQuote(null);

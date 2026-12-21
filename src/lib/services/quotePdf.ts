@@ -1,3 +1,4 @@
+import { quoteConditionRows } from '@/lib/quoteConditions';
 import { Quote, QuotePackageOption } from '@/app/data/quotes';
 import { builtinText } from '@/lib/i18n/builtins';
 import { BandPricingSettings, DEFAULT_BAND_PRICING, DEFAULT_QUOTE_DISCLAIMER, bankAccountLine, bankDetailRows, hasBankAccount } from '@/lib/services/pricing';
@@ -673,6 +674,26 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     y += 28;
   }
 
+  // ---- 12-20 #127: the conditions the band chose (cancellation, how to pay,
+  // the hotel), the same rows as the client's page
+  const conditionRows = quoteConditionRows(quote, lang, money);
+  if (conditionRows.length) {
+    ensure(76);
+    y += 18;
+    put(ctx!, tr('Booking conditions').toUpperCase(), M, y, fnt(500, 18, MONO), MUTE);
+    y += 32;
+    const condLabelW = 290;
+    const condValueW = WIDTH - condLabelW;
+    for (const row of conditionRows) {
+      ctx!.font = fnt(400, 21);
+      const valueLines = wrapTextLines(ctx!, row.value, condValueW).slice(0, 5);
+      ensure(valueLines.length * 28 + 12);
+      put(ctx!, row.label.toUpperCase(), M, y + 4, fnt(500, 17, MONO), MUTE, 'left', condLabelW - 20);
+      valueLines.forEach((line, k) => put(ctx!, line, M + condLabelW, y + k * 28, fnt(400, 21), BW_INK, 'left', condValueW));
+      y += valueLines.length * 28 + 12;
+    }
+  }
+
   // ---- notes and the band's own text, written as the band wrote them
   const bandDisclaimer = quote.customDisclaimer?.trim() || settings.default_quote_disclaimer;
   const disclaimer = (!bandDisclaimer || bandDisclaimer === DEFAULT_QUOTE_DISCLAIMER ? tr(DEFAULT_QUOTE_DISCLAIMER) : bandDisclaimer).replace(
@@ -1021,6 +1042,8 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
     },
     { label: tr('Logistics & Travel:'), value: travelSummary },
     { label: tr('Payment Terms:'), value: paymentTerms },
+    // 12-20 #127: cancellation, how to pay and the hotel the band chose.
+    ...quoteConditionRows(quote, lang, (n) => formatMoney(n, sym)).map((r) => ({ label: tr('{label}:', { label: r.label }), value: r.value })),
     { label: tr('Date:'), value: docDate(docDay(quote.createdAt) ?? new Date(), lang) },
     { label: tr('Validity:'), value: tr('Quote valid for {days} days', { days: validityDays }) },
     { label: tr('Client:'), value: quote.clientName || tr('Client TBD') },

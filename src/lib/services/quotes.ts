@@ -592,23 +592,32 @@ export const markQuoteViewed = async (quoteId: string): Promise<{ error: Error |
 /**
  * The client answered by phone or in person: their quote page (migration
  * 099) shows the answer too and stops offering Accept / Decline (migration
- * 105). Best effort: the quote itself is already updated, and a quote
- * without a client link, or a database before 105, has nothing to do.
+ * 105). The quote itself is already updated; a quote without a client link
+ * has nothing to do. 12-20 #143: a page that could not be updated is
+ * returned as an error, so the admin is told (and can try again).
  */
-const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined', reason?: string): Promise<void> => {
+export const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined', reason?: string): Promise<Error | null> => {
   try {
     const { error } = await supabase.rpc('bw_quote_link_set_outcome', {
       p_quote_id: quoteId,
       p_outcome: outcome,
       p_reason: reason ?? null,
     });
-    if (error) console.warn('[quotes] the client page was not updated:', error);
+    if (!error) return null;
+    console.warn('[quotes] the client page was not updated:', error);
+    return asError(error);
   } catch (err) {
     console.warn('[quotes] the client page was not updated:', err);
+    return asError(err);
   }
 };
+/** An Error (from any realm) as it is, anything else wrapped with its message. */
+const asError = (e: unknown): Error =>
+  e && typeof (e as Error).message === 'string' && typeof (e as Error).name === 'string'
+    ? (e as Error)
+    : new Error(String((e as { message?: string } | null)?.message || e || 'not updated'));
 
-export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
+export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null; pageError?: Error | null }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -634,9 +643,9 @@ export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null
         .eq('status', 'tentative');
       if (evErr) console.warn('[quotes] accepted, but the event was not confirmed:', evErr);
     }
-    await recordOutcomeOnClientLink(quoteId, 'accepted');
+    const pageError = await recordOutcomeOnClientLink(quoteId, 'accepted');
 
-    return { data, error: null };
+    return { data, error: null, pageError };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -645,7 +654,7 @@ export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null
 export const declineQuote = async (
   quoteId: string,
   reason?: string
-): Promise<{ data: Quote | null; error: Error | null }> => {
+): Promise<{ data: Quote | null; error: Error | null; pageError?: Error | null }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -660,9 +669,9 @@ export const declineQuote = async (
       .single();
 
     if (error) throw error;
-    await recordOutcomeOnClientLink(quoteId, 'declined', reason);
+    const pageError = await recordOutcomeOnClientLink(quoteId, 'declined', reason);
 
-    return { data, error: null };
+    return { data, error: null, pageError };
   } catch (error: any) {
     return { data: null, error };
   }

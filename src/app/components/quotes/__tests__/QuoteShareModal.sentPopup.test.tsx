@@ -101,10 +101,10 @@ describe('QuoteShareModal: the success popup after Send to client (item 7)', () 
     expect(screen.queryByTestId('quote-sent-hero')).toBeNull();
   });
 
-  it('sharing by hand (no automatic email): the PDF screen as before', async () => {
+  it('sharing by hand (no automatic email): the send screen as before (12-20 #138: "Send to Maya")', async () => {
     open();
     await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
-    expect(screen.getByRole('heading', { name: 'PDF ready' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Send to Maya' })).toBeTruthy();
     expect(screen.queryByTestId('quote-sent-hero')).toBeNull();
   });
 });

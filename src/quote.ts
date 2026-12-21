@@ -518,6 +518,13 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.options), opts);
   }
   if (q.notes) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.notes), h('p', { class: 'pre' }, q.notes));
+  // 12-20 #127: cancellation, how to pay and the hotel the band chose (as on the PDF).
+  const conds = Array.isArray(q.conditions) ? q.conditions.filter((c) => c && typeof c.label === 'string' && typeof c.value === 'string') : [];
+  if (conds.length) {
+    const dl = h('dl', { class: 'cond', 'data-testid': 'quote-conditions' });
+    for (const c of conds) dl.append(h('dt', {}, c.label), h('dd', {}, c.value));
+    card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.conditions), dl);
+  }
   if (q.terms) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.terms), h('p', { class: 'pre mute', style: 'font-size:15px;line-height:21px' }, q.terms));
   // 176: the PDF through the link (checked by the server each time).
   const storedPdf = b?.pdfUrl || v.pdf_url;
@@ -761,7 +768,19 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     );
   }
   const pay = q.pay;
-  if (!pay) return null;
+  if (!pay) {
+    // 12-20 #154/#307: the band has no bank details or payment link on the
+    // quote: the client reads who sends them. A quote whose page would show
+    // them (payOnPage) but gets none (its gig was cancelled) says nothing.
+    if (q.payOnPage) return null;
+    return h(
+      'section',
+      { class: 'card', role: 'status', 'data-testid': 'deposit-next' },
+      kicker,
+      h('h2', { style: 'margin-top:12px' }, S.nextTitle),
+      h('p', {}, fill(S.payDetailsLater, { ...vars(v), amount })),
+    );
+  }
   const card = h(
     'section',
     { class: 'card', 'data-testid': 'deposit-pay' },
@@ -907,7 +926,11 @@ function answerCard(v: QuoteLinkView) {
     h('div', { class: 'stack' }, h('button', { class: 'btn acc', type: 'button', disabled, onclick: accept }, S.accept, arrow())),
     // 168: the deposit asked to confirm the date, named before the client accepts.
     shown(v).deposit && shown(v).deposit!.amount > 0
-      ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(S.acceptDeposit, { ...vars(v), amount: money(shown(v).deposit!.amount) }))
+      ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(
+          // 12-20 #154/#307: "this page shows how to pay it" only when it will.
+          shown(v).payOnPage ? S.acceptDeposit : S.acceptDepositNoPay,
+          { ...vars(v), amount: money(shown(v).deposit!.amount) },
+        ))
       : null,
     h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.acceptNote, vars(v))),
     v.status !== 'declined'
@@ -1129,27 +1152,56 @@ function startKeyWatch() {
   document.addEventListener('visibilitychange', () => void check());
 }
 
-function poll() {
-  window.setInterval(async () => {
-    if (document.hidden || busy || !view) return;
-    try {
-      const next = await api.view();
-      // A new version counts too, with or without a message (183).
-      const changed = (a: QuoteLinkView, b: QuoteLinkView) =>
-        JSON.stringify([a.version, a.messages, a.balance, a.balance_paid, a.deposit_paid, a.deposit_paid_amount, a.deposit_paid_currency]) !==
-        JSON.stringify([b.version, b.messages, b.balance, b.balance_paid, b.deposit_paid, b.deposit_paid_amount, b.deposit_paid_currency]);
-      if (next && changed(next, view)) {
-        readFields();
-        // Round 4: the field the client is typing in stays focused, caret and all.
-        const mark = rememberFocus();
-        applyView(next, true);
-        render();
-        restoreFocus(mark);
-      }
-    } catch {
-      /* try again next time */
+/**
+ * What an open page shows from the server. 12-20 #143: the answer too (the
+ * band recorded "accepted" or "declined" from the app, a date given up): a
+ * page open since keeps neither Accept nor a stale status. A new version
+ * counts, with or without a message (183).
+ */
+const viewKey = (a: QuoteLinkView) =>
+  JSON.stringify([
+    a.version,
+    a.status,
+    a.accepted_at ?? null,
+    a.accepted_name ?? null,
+    a.declined_at ?? null,
+    a.decline_reason ?? null,
+    !!a.expired,
+    !!a.unavailable,
+    a.messages,
+    a.balance,
+    a.balance_paid,
+    a.deposit_paid,
+    a.deposit_paid_amount,
+    a.deposit_paid_currency,
+  ]);
+
+/** 12-20 #143: how often an open page asks (and at once when it comes back to the screen). */
+const POLL_MS = 15_000;
+
+async function refreshView() {
+  if (document.hidden || busy || !view) return;
+  try {
+    const next = await api.view();
+    if (busy || !view) return;
+    if (next && viewKey(next) !== viewKey(view)) {
+      readFields();
+      // Round 4: the field the client is typing in stays focused, caret and all.
+      const mark = rememberFocus();
+      applyView(next, true);
+      render();
+      restoreFocus(mark);
     }
-  }, 30_000);
+  } catch {
+    /* try again next time */
+  }
+}
+
+function poll() {
+  window.setInterval(() => void refreshView(), POLL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void refreshView();
+  });
 }
 
 async function load() {

@@ -71,7 +71,8 @@
     <li>Scrivere in <b class="ui">Client message / notes</b> quanto il cliente deve leggere.</li>
   </ol>
   <p>I totali sono calcolati allo stesso modo a schermo, nel PDF, sulla pagina del cliente e nel database: subtotale, meno lo sconto, più IVA, poi l'acconto come quota del totale.</p>
-  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Quando arrivano i soldi, tocca <b class="ui">Deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): il concerto viene confermato (o creato dal preventivo, con la formazione) e la pagina del cliente dice che l'acconto è arrivato. <b class="ui">PayPal</b> resta disattivato.</aside>
+  <p>La pagina del cliente e il PDF elencano le <b class="ui">Booking conditions</b> scelte: la politica di cancellazione e cosa comporta per il rimborso, come può pagare il cliente e l'alloggio (incluso, a carico del cliente o prenotato dal cliente).</p>
+  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Senza coordinate bancarie né link di pagamento, dice invece che i dati per pagare arriveranno dalla band. Quando arrivano i soldi, tocca <b class="ui">Deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): il concerto viene confermato (o creato dal preventivo, con la formazione) e la pagina del cliente dice che l'acconto è arrivato. <b class="ui">PayPal</b> resta disattivato.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Data in sospeso: chi è libero prima del sì del cliente</h3>
   <p>Non c'è nulla da attivare. Quando si salva un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto <b class="ui">Lineup availability</b>.</p>
@@ -147,7 +148,7 @@
   <p>Preventivi, contratti e rider possono partire in inglese, italiano, spagnolo, francese, tedesco o portoghese, indipendentemente dalla lingua dell'app. Ogni schermata che invia qualcosa al cliente ha un selettore <b class="ui">Client language</b> con sei chip: EN, IT, ES, FR, DE, PT. Cambia il PDF, il messaggio di accompagnamento e la pagina web del cliente; l'app resta nella lingua dell'utente.</p>
   <p class="steps-title">Dove si trova</p>
   <ul>
-    <li>Nella schermata di condivisione del preventivo (<b class="ui">PDF ready</b>), sotto l'anteprima del PDF: cambiandolo, il PDF viene ricreato nella nuova lingua.</li>
+    <li>Nella schermata di invio del preventivo (<b class="ui">Send to {name}</b>), sopra i modi per inviarlo: cambiandolo, il PDF viene ricreato nella nuova lingua.</li>
     <li>Nel compositore di preventivi su iPad, sotto il <b class="ui">Live PDF</b>.</li>
     <li>Nel pannello <b class="ui">Send to client</b> di contratti e rider.</li>
   </ul>
@@ -160,16 +161,18 @@
   <h3 id="art-share-a-quote" data-roles="admin">Condividere un preventivo con il cliente</h3>
   <p>Al cliente si invia un link personale per accettare o rifiutare, oppure solo il PDF, tramite WhatsApp, SMS, email o qualsiasi app.</p>
   <ol class="steps">
-    <li>Aprire la schermata di condivisione: <b class="ui">Save &amp; share</b> nella procedura, <b class="ui">Share quote</b> sul preventivo o <b class="ui">SHARE QUOTE</b> sul suo evento in calendario.</li>
-    <li>Attendere l'anteprima A4. Si sfogliano le pagine con i chip o le frecce; dopo una modifica toccare ↻ (<b class="ui">Regenerate PDF preview</b>).</li>
+    <li>Aprire la schermata di invio (<b class="ui">Send to {name}</b>): <b class="ui">Save &amp; share</b> nella procedura, <b class="ui">Share quote</b> sul preventivo o <b class="ui">SHARE QUOTE</b> sul suo evento in calendario. <b class="ui">Remind client</b> apre la stessa schermata come <b class="ui">Remind {name}</b>.</li>
     <li>Scegliere la <b class="ui">Client language</b>.</li>
-    <li>In <b class="ui">Send to client</b> scegliere come inviare il link personale: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
+    <li>Scegliere come inviare il link personale: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
     <li>In alternativa, in <b class="ui">PDF only</b>, toccare <b class="ui">Share PDF document</b> (foglio di condivisione di sistema) per inviare il file in autonomia, oppure <b class="ui">Open PDF</b> per guardarlo, salvarlo o stamparlo.</li>
+    <li>Per controllare il PDF, scorrere fino a <b class="ui">Preview the PDF</b>, sotto i modi per inviarlo. Si sfogliano le pagine con i chip o le frecce; dopo una modifica toccare ↻ (<b class="ui">Regenerate PDF preview</b>).</li>
     <li>Toccare <b class="ui">Done</b>.</li>
   </ol>
-  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>La schermata di condivisione: anteprima PDF, lingua del cliente, canali per il link e invio del solo PDF.</figcaption></figure>
+  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>La schermata di invio: lingua del cliente, modi per inviare, solo PDF e poi l'anteprima del PDF.</figcaption></figure>
   <p>La schermata spiega: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp e SMS usano il telefono del cliente indicato sul preventivo.</p>
-  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> da solo non cambia lo stato.</p>
+  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> da solo non cambia lo stato. Se il PDF è partito ma il preventivo non è stato segnato, la schermata dice <b class="ui">Shared, but not marked as sent.</b> con <b class="ui">Mark as sent</b>.</p>
+  <aside class="note warning">Un preventivo con acconto e senza un modo per pagarlo (né coordinate bancarie né link di pagamento) mostra <b class="ui">No payment details on this quote</b> prima dell'invio: la pagina del cliente dice allora che i dati per pagare arriveranno dalla band. <b class="ui">Add payment details</b> permette di aggiungerli prima.</aside>
+  <aside class="note tip">Quando il piano non ha posto per un altro cliente nel mese, non parte nulla e si apre il foglio del piano. Dopo <b class="ui">Try Pro free</b> la schermata di invio dice <b class="ui">Pro is on</b> con <b class="ui">Send now</b>, che lo invia nel modo scelto prima.</aside>
   <aside class="note tip">Aprire la schermata di condivisione non invia nulla. Se il link del cliente non può essere preparato, compare <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> e i canali PDF restano utilizzabili.</aside>
   <div class="devnote" data-devices="phone,tablet">Nelle app per telefono e tablet, <b class="ui">Open PDF</b> apre il file nel visualizzatore del dispositivo: un'app per i PDF su Android, Quick Look su iPhone e iPad. Da lì si salva, si condivide o si stampa.</div>
   <div class="devnote" data-devices="web">Su computer il pulsante è <b class="ui">Download PDF</b> e salva il file sul computer; non esiste un foglio di condivisione di sistema, quindi anche <b class="ui">Share PDF document</b> scarica il file.</div>
@@ -187,7 +190,7 @@
     <li>Compilare il compositore, email del cliente compresa.</li>
     <li>Toccare <b class="ui">Send quote</b> sotto il PDF live: il preventivo viene salvato, si apre la schermata di condivisione e l'email parte da sola appena link e PDF sono pronti.</li>
   </ol>
-  <p>La conferma è <b class="ui">Email sent to {email}</b>. Se BandWith non riesce a inviarla, si apre l'app di posta con lo stesso messaggio e il link: <b class="ui">Your mail app opened with the message and the link.</b> In entrambi i casi il preventivo risulta <b class="ui">Sent</b>.</p>
+  <p>La conferma è <b class="ui">Email sent to {email}</b>. Se BandWith non riesce a inviarla, la schermata dice <b class="ui">We couldn’t send the email</b> e una bozza resta bozza: toccare <b class="ui">Try again</b>, oppure <b class="ui">Send it from my mail app</b> per aprire l'app di posta con lo stesso messaggio e il link (il preventivo risulta allora <b class="ui">Sent</b>).</p>
   <aside class="note warning">Si può inviare una sola email al minuto per preventivo: <b class="ui">An email was just sent. Wait a minute and try again.</b> Senza email del cliente, <b class="ui">Send quote</b> lo segnala e gli altri canali restano disponibili.</aside>
 
   <h3 id="art-client-quote-page" data-roles="admin">Cosa vede il cliente: la pagina del preventivo</h3>

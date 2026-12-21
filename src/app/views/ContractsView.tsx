@@ -454,6 +454,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         if (data) {
           replaceContract(data);
           void notePlanUse(bandId, 'client_events_month');
+        } else {
+          // 12-20 #140: gone out, but still a draft: said, never a silent "Link copied".
+          setNotice(null);
+          setActionError(t('Shared, but not marked as sent. Share the link again to mark it as sent.'));
         }
       }
     } catch (err) {

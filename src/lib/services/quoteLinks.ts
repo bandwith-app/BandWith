@@ -8,6 +8,7 @@
  * PDF and already in the client's language. Editing a sent quote publishes
  * a new version: the same link then shows the latest one.
  */
+import { conditionsKey, quoteConditionRows } from '@/lib/quoteConditions';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { parseLocalDate } from '@/lib/dates';
@@ -296,6 +297,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const depositPct = quoteDepositPercent(quote, defaults.default_deposit_rate);
   const pay = depositPct > 0 ? clientDepositPay(quote, lang, defaults) : null;
 
+  const conditions = forKey ? [] : quoteConditionRows(quote, lang, money);
+  const condKey = forKey ? conditionsKey(quote) : null;
   const depositDue = /^\d{4}-\d{2}-\d{2}$/.test(quote.depositDueDate || '') ? { dueDate: quote.depositDueDate } : {};
   const setsText = (sets: number, minutes: number) =>
     sets > 0 && minutes > 0
@@ -416,6 +419,13 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     notes: clean(quote.clientNotes, 1500),
     terms: clean(quote.specialTerms || quote.cancellationTerms, 2000),
     ...(options.length > 1 ? { options } : {}),
+    // 12-20 #127: cancellation, how to pay and the hotel, as the PDF prints
+    // them. In the key only when they differ from what every quote had
+    // before (conditionsKey): a quote published before keeps its version.
+    ...(forKey ? (condKey ? { conditionsKey: condKey } : {}) : conditions.length ? { conditions } : {}),
+    // 12-20 #154/#307: whether this page will show how to pay the deposit
+    // once accepted (`pay` itself is sent only then). Outside the key.
+    ...(!forKey && depositPct > 0 ? { payOnPage: !!pay } : {}),
   };
 }
 
@@ -514,6 +524,18 @@ export async function markQuoteLinkSent(
   let { data, error } = await supabase.rpc('bw_quote_link_mark_sent', { ...args, ...extra });
   if (error && Object.keys(extra).length && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_link_mark_sent', args));
   return error ? { data: null, error: asError(error) } : { data: data as QuoteLinkStatus, error: null };
+}
+
+/**
+ * 12-20 #139 (migration 295): the email of a send recorded first did not go
+ * out: that send is taken back (its line in the history; a first send also
+ * puts the quote and its link back to draft, so it reads Draft again). Only
+ * the caller's own email send of `version`, still the link's last event;
+ * false otherwise (or on a database before 295: the send stays recorded).
+ */
+export async function undoQuoteLinkEmailSend(quoteId: string, version: number): Promise<Result<boolean>> {
+  const { data, error } = await supabase.rpc('bw_quote_link_send_failed', { p_quote_id: quoteId, p_version: version });
+  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
 }
 
 /**
