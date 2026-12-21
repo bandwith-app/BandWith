@@ -22,7 +22,7 @@ async function shot(app: App, name: string) {
 test('120: the weekly rehearsal shows its songs, notes and tasks @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
-  await expect(page.getByText(new RegExp(`${escapeRe(app.t('SETLIST'))}`)).first()).toBeVisible();
+  await expect(page.getByText(new RegExp(escapeRe(app.t('FOCUS SONGS')))).first()).toBeVisible();
   await expect(page.getByText(app.t('No songs yet'), { exact: true })).toHaveCount(0);
   await expect(page.getByText('Superstition').first()).toBeVisible();
   await app.check('rehearsal with songs');

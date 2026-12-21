@@ -555,7 +555,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ type: 'tween', duration: 0.25 }}
-            className="bw-pane-detail fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
+            className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
           >
             <ScreenHeader
                 pane
