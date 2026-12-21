@@ -47,6 +47,60 @@ Options, for iterating on flows (none of them writes a release marker):
 `--reuse-build` (skip the builds when they are of this commit),
 `--keep-devices` (leave the devices booted afterwards).
 
+## Run it on GitHub instead (the Mac stays free)
+
+The same check runs on GitHub's runners: `.github/workflows/emulators.yml`,
+started by hand (it is not automatic yet):
+
+```sh
+gh workflow run emulators.yml -f ref=<commit sha or branch>   # or Actions → Emulator check → Run workflow
+gh run list -w emulators.yml -L 3                              # its run id
+gh run watch <run id>
+scripts/emulator-check.sh --from-cloud <run id>                # on the Mac, with HEAD = that commit
+scripts/emulator-check.sh --duo-ok                             # after the Duo, as usual
+```
+
+What runs (jobs in parallel, on standard runners: free for this public repo):
+
+1. **Demo web bundle** (ubuntu): the demo build of the commit with
+   `setup/bw-maestro-setup.js` injected, built once and shared by the device
+   jobs (`scripts/emulator-ci.sh web`, same steps as the local check).
+2. **iphone**, **ipad** (`xcode-27` macOS runner, Xcode 27.3, same build as the
+   Mac): a fresh simulator `App.app` (CocoaPods + xcodebuild, UTF-8 locale),
+   then the simulator ("BW Check iPhone" = iPhone 17 Pro Max, "BW Check iPad" =
+   iPad Pro 11-inch (M5), both iOS 27.0), the keyboard auto-minimization off,
+   and the flows: iPhone = tag `ios`, iPad = `ios` without `phone-only`.
+3. **android** (ubuntu with KVM): a debug APK (JDK 21) and BW_Check_API36
+   (Pixel 7, API 36, `hw.keyboard=yes`, `show_ime_with_hard_keyboard=1`), flows
+   tagged `android`.
+4. **Result**: reads every device's JUnit file and writes `result.json` (the
+   artifact `emulator-result`): same shape and pass rule as the local
+   `result.json` (every flow on all three devices passed). The run fails
+   otherwise and the job summary lists `FAILED: <flow> on <device>`.
+
+Every device job uploads `results-<device>`: Maestro's log, JUnit, the
+screenshots (`screenshots/<device>--<flow>--<name>.png`), the failing step's
+hierarchy and the build logs. Pods, DerivedData, Gradle, the Android emulator
+and system image, and Maestro are cached between runs.
+
+The workflow uses its own `scripts/emulator-ci.sh` and
+`scripts/emulator-cloud.mjs` (from the branch it is started on) and the app,
+native projects and flows of the commit under test, so any commit can be
+checked.
+
+`--from-cloud <run id>` (`scripts/emulator-cloud.mjs marker`) downloads the
+run's `emulator-result` with `gh` and writes the same
+`.emulator-check/<sha>.json` as a local pass (plus `source: github-actions`,
+the run URL and each job's time). It refuses a run that is still going, a run
+of another workflow, a run with any job not successful, a result of another
+commit than HEAD, a failed flow or a missing device. The Duo stays a manual
+check on the Mac: `--duo-ok` signs off a cloud marker the same way.
+
+Differences from the Mac: the Android image is x86_64 (the Mac's is arm64) and
+renders with SwiftShader (no GPU on the runner; the emulator has the runner to
+itself, unlike on the Mac). Each device gets its own machine, so no device
+slows the others.
+
 ### The Duo
 
 Maestro can't set the iPhone Duo's postures (Device Hub does), so the Duo is a

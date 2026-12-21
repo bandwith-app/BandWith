@@ -37,6 +37,29 @@ DERIVED="${BW_EMULATOR_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/b
 abs() { mkdir -p "$1" && (cd "$1" && pwd); }
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 
+# Answers "Wait" to any "<app> isn't responding" dialog on the emulator.
+dismiss_anr() {
+  local quiet=0 xml bounds
+  for _ in $(seq 1 30); do
+    xml="$(adb -s "$ANDROID_SERIAL_ID" exec-out uiautomator dump /dev/tty 2>/dev/null || true)"
+    if printf '%s' "$xml" | grep -q "isn't responding\|isn&apos;t responding"; then
+      quiet=0
+      bounds="$(printf '%s' "$xml" | grep -o 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)"
+      log "Dismissing an ANR dialog ($bounds)"
+      if [ -n "$bounds" ]; then
+        set -- $(echo "$bounds" | tr -c '0-9' ' ')
+        adb -s "$ANDROID_SERIAL_ID" shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) || true
+      else
+        adb -s "$ANDROID_SERIAL_ID" shell input keyevent KEYCODE_ENTER || true
+      fi
+    else
+      quiet=$((quiet + 1))
+      [ "$quiet" -ge 3 ] && return 0
+    fi
+    sleep 2
+  done
+}
+
 cmd="${1:-}"; shift || true
 case "$cmd" in
   web)
@@ -136,6 +159,14 @@ case "$cmd" in
     done
     [ "$(adb -s "$ANDROID_SERIAL_ID" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || { echo "The Android emulator did not finish booting." >&2; exit 1; }
     adb -s "$ANDROID_SERIAL_ID" shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1 || true
+    # Software rendering on a busy runner: System UI can miss a deadline while
+    # the emulator boots next to the Gradle build, and its "isn't responding"
+    # dialog then covers every flow. No error dialogs (read on the next
+    # configuration change, hence the density round trip), and any one already
+    # up is answered "Wait".
+    adb -s "$ANDROID_SERIAL_ID" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+    adb -s "$ANDROID_SERIAL_ID" shell wm density 421 >/dev/null 2>&1 && adb -s "$ANDROID_SERIAL_ID" shell wm density reset >/dev/null 2>&1 || true
+    dismiss_anr
     adb -s "$ANDROID_SERIAL_ID" uninstall "$ANDROID_APP_ID" >/dev/null 2>&1 || true
     adb -s "$ANDROID_SERIAL_ID" install -r "$apk" >/dev/null
     ;;
