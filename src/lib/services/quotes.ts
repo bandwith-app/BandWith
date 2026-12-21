@@ -15,7 +15,7 @@ import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type Pip
 import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
-import { clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { clearLineupOwed, clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
 import { dropHoldEvent, linkHoldEvent, makeHoldEvent } from '@/lib/quoteSaveSteps';
 
 // Types
@@ -646,11 +646,11 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
       throw new Error('Quote not found or you do not have permission to delete it');
     }
     clearQuoteHoldFailed(quoteId);
+    clearLineupOwed(quoteId);
 
     let eventError: Error | null = null;
     // A gig on hold made for it whose reply was lost: nothing points at it, only its id kept here.
-    const lost = await dropHoldEvent(quoteId, heldId);
-    if (lost) eventError = new Error((lost as { message?: string }).message || String(lost));
+    if (!(await dropHoldEvent(quoteId, heldId))) eventError = new Error('The gig on hold was not reached');
     const byId = heldId
       ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative')
       : { error: null };
@@ -880,8 +880,8 @@ export const markQuoteOutcome = async (
     if (error) throw error;
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
-    // The quote has its gig: one that an earlier try left on hold with no reply goes.
-    if (r.gig?.event_id) await dropHoldEvent(quoteId, r.gig.event_id);
+    // Answered: a gig that an earlier try left on hold with no reply goes, whether the quote has its gig or not.
+    await dropHoldEvent(quoteId, r.gig?.event_id ?? undefined).catch(() => false);
     return {
       data: {
         quote: (await namedRow(r.quote)) as Quote,
@@ -1209,14 +1209,17 @@ export const holdQuoteDate = async (
   }
 };
 
-/** The quote's musicians on its gig, when the step that puts them there failed. Who is on it already keeps their answer. */
+/** The quote's musicians on its gig, when the step that puts them there failed. Who was put on it by hand meanwhile stays as they are, fee included. */
 export const putQuoteLineupOnGig = async (
   eventId: string,
   musicians: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null | undefined,
 ): Promise<Error | null> => {
   try {
     const { data: { user } } = await getSafeUser();
-    const rows = lineupFromQuoteMusicians(musicians, user?.id);
+    const { data: current, error } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
+    if (error) throw error;
+    const there = new Set(((current || []) as { user_id: string }[]).map((r) => r.user_id));
+    const rows = lineupFromQuoteMusicians(musicians, user?.id).filter((r) => !there.has(r.user_id));
     if (rows.length === 0) return null;
     return (await saveEventLineup(eventId, rows)).error ?? null;
   } catch (error: any) {

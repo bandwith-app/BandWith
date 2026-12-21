@@ -62,7 +62,7 @@ import {
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
-import { clearQuoteHoldFailed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import { quoteContractTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import type { ContractPrefill } from '@/app/views/ContractsView';
@@ -292,18 +292,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // is no quote (it would stay a draft in the list and the pipeline), so it is taken back.
   const unsavedCopyRef = useRef<string | null>(null);
   // Review 12-20 H1: quotes whose date is held but whose gig has no lineup yet (a failed try):
-  // the next save puts it on.
-  // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
-  // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
-  const lineupPendingRef = useRef<Set<string>>(new Set());
+  // the next save, or the answer, puts it on (kept on this device, lib/quoteHoldFailed: also after
+  // Quotes was closed, and for a new quote's first save).
   /** Before the gig is confirmed: confirming doesn't add anyone, and an accepted quote can't be saved again. True: still owed. */
   const payLineup = async (quote: Quote): Promise<boolean> => {
-    if (!lineupPendingRef.current.has(quote.id)) return false;
-    const gigId = (quote as MockQuote).convertedToEventId;
+    if (!lineupOwed(quote.id)) return false;
+    const gigId = (quote as MockQuote).convertedToEventId || quote.eventId;
     if (!gigId) return true;
     const failed = await putQuoteLineupOnGig(gigId, appMusiciansToDb(quote.musicians));
     if (failed) console.warn('[quotes] lineup not added to the gig:', failed);
-    else lineupPendingRef.current.delete(quote.id);
+    else clearLineupOwed(quote.id);
     return !!failed;
   };
   // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the hold,
@@ -565,12 +563,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const saved = { ...quoteData, ...dbQuoteToAppQuote(data), musicians: roster } as MockQuote;
         // The date on hold follows the quote (date, place, fee, lineup), so
         // accepting it confirms the gig as quoted. The quote stays saved.
-        // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
-        const lineupRetry = lineupPendingRef.current.has(existing.id) && !lineupEdit ? appMusiciansToDb(saved.musicians) : null;
         let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null; gigFound?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
-          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup ?? lineupRetry, (baseline.musicians || []).map((m) => m.userId));
-        if ((hold.data && !hold.error) || gigConfirmed || hold.confirmed) lineupPendingRef.current.delete(existing.id);
+          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
+        // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
+        if (lineupOwed(existing.id) && !hold.error) {
+          const failed = hold.data && !lineupEdit ? await putQuoteLineupOnGig(hold.data, appMusiciansToDb(saved.musicians)) : null;
+          if (failed) hold = { ...hold, lineupError: failed };
+          else if (hold.data || hold.confirmed) clearLineupOwed(existing.id);
+        }
         // 12-20 #126: a quote that has a date and no gig on hold (a copy, whose date is picked
         // now) gets it held, as a new quote's is (only through the app's own save path). Review
         // H1: whether it is held follows the stored quote (holdQuoteDate reads it), never what the
@@ -595,7 +596,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           if (hold.error) markQuoteHoldFailed(existing.id);
           else clearQuoteHoldFailed(existing.id);
           if (hold.data) saved.convertedToEventId = hold.data;
-          if (hold.lineupError) lineupPendingRef.current.add(existing.id);
+          if (hold.lineupError) markLineupOwed(existing.id);
+          else if (hold.data) clearLineupOwed(existing.id);
         }
         // Review (4) M2: this save ended with no error: nothing is owed any more (no event to keep
         // in step and nothing due to hold), so a stale flag never re-creates a removed gig.
@@ -816,7 +818,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const previous = quotes;
     replaceQuote(quote.id, q => ({ ...q, status: outcome as QuoteStatus }));
     setAnswering(true);
-    const lineupOwed = outcome === 'ACCEPTED' && (await payLineup(quote));
+    const owed = outcome === 'ACCEPTED' && (await payLineup(quote));
     const { data, error } = await markQuoteOutcome(quote.id, outcome === 'ACCEPTED' ? 'accepted' : 'declined');
     setAnswering(false);
     if (error || !data) {
@@ -838,7 +840,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     const saved = { ...quote, ...dbQuoteToAppQuote(data.quote), musicians: quote.musicians } as MockQuote;
     replaceQuote(quote.id, () => saved);
-    const msg = lineupOwed && data.gig?.confirmed ? { message: gigWithoutLineup(), type: 'error' as const } : outcomeMessage(outcome, data.gig, t);
+    const msg = owed && data.gig?.confirmed ? { message: gigWithoutLineup(), type: 'error' as const } : outcomeMessage(outcome, data.gig, t);
     const undo = data.undo;
     const toast = undo ? showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) }) : undefined;
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, undoUntil: Date.now() + 10 * 60 * 1000, ...(toast ? { toast } : {}) } }));
@@ -873,7 +875,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const handleRetryGig = async (quote: Quote) => {
     if (retryingGig) return;
     setRetryingGig(true);
-    const lineupOwed = await payLineup(quote);
+    const owed = await payLineup(quote);
     const { data, error } = await gigFromAcceptedQuote(quote.id);
     setRetryingGig(false);
     if (error || !data || data.confirmed !== true || data.reason) {
@@ -894,7 +896,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     dismissAppToast(answerStepsRef.current[quote.id]?.toast);
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: null } }));
     // A gig made just now comes with the quote's lineup.
-    if (lineupOwed && !data.created) notify(gigWithoutLineup(), 'error');
+    if (owed && !data.created) notify(gigWithoutLineup(), 'error');
     else if (data.lineupError) notify(t('Gig created, but its lineup was not added. Add the musicians in the gig.'), 'error');
     else notify(t('Gig confirmed'), 'success');
     onGigChanged?.(data.eventId);

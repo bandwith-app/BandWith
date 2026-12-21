@@ -19,7 +19,7 @@ describe('saveNewQuote (the Quotes card and the calendar)', () => {
   it('creates the tentative event holding the date, with the lineup', () => {
     expect(body).toMatch(/status: 'tentative'/);
     // The gig, then its lineup (quoteSaveSteps.test.ts).
-    expect(body).toMatch(/await holdNewQuoteDate\(holdScope, evD, memberRows/);
+    expect(body).toMatch(/await holdNewQuoteDate\(realBand\.id, evD, memberRows/);
     expect(body).toMatch(/converted_to_event_id: createdEventId/);
   });
   it('sends no availability request of its own: the server’s hold card does it (178)', () => {

@@ -15,7 +15,8 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { acceptQuote, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
+import { keptHoldEventId, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { acceptQuote, putQuoteLineupOnGig, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
 import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
@@ -166,5 +167,43 @@ describe('#145: the client answered while the quote is open', () => {
 describe('#308: a gig confirmed from the quotes screen is on the calendar at once', () => {
   it('the quotes screen tells the app, which reloads the events (the open gig page follows them)', () => {
     expect(appSource).toMatch(/onGigChanged=\{\(\) => \{ void refetchEvents\?\.\(\);/);
+  });
+});
+
+describe('third review (L3, L5)', () => {
+  it('L3: declined with no gig: the one an earlier try left on hold with no reply goes', async () => {
+    markQuoteHoldFailed('q1', 'ghost');
+    rpc.mockResolvedValue({ data: { quote: { id: 'q1', status: 'declined' }, gig: null, undo: null }, error: null });
+    const removed = vi.fn();
+    const gig = { id: 'ghost', status: 'tentative', setlist_id: null, created_at: 'x', updated_at: 'x' };
+    from.mockImplementation((table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: table === 'events' ? gig : { converted_to_event_id: null }, error: null }),
+          limit: async () => ({ data: [], error: null }),
+        }),
+      }),
+      delete: () => ({ eq: (_c: string, id: string) => ({ eq: async () => (removed(table, id), { error: null }) }) }),
+    }));
+    expect((await markQuoteOutcome('q1', 'declined')).error).toBeNull();
+    expect(removed).toHaveBeenCalledWith('events', 'ghost');
+    expect(keptHoldEventId('q1')).toBeNull();
+  });
+
+  it('L5: an owed lineup adds only who is missing: a fee typed in the gig stays', async () => {
+    const LEO = '44444444-4444-4444-8444-444444444444';
+    const MAYA = '55555555-5555-4555-8555-555555555555';
+    from.mockImplementation(() => ({ select: () => ({ eq: async () => ({ data: [{ user_id: LEO }], error: null }) }) }));
+    rpc.mockResolvedValue({ data: null, error: null });
+    const leo = { user_id: LEO, instrument: 'Bass', fee: 200 };
+    expect(await putQuoteLineupOnGig('e1', [leo, { user_id: MAYA, instrument: 'Vocals', fee: 300 }])).toBeNull();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    const sent = JSON.stringify(rpc.mock.calls[0]);
+    expect(sent).toContain(MAYA);
+    expect(sent).not.toContain(LEO);
+    // Everyone is on it already: nothing to write.
+    rpc.mockClear();
+    expect(await putQuoteLineupOnGig('e1', [leo])).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

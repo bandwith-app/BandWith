@@ -99,6 +99,7 @@ globalThis.ResizeObserver = class {
 
 import { QuotesExpanded } from '../QuotesExpanded';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
+import { lineupOwed, markLineupOwed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 
 const quote = (n: number, extra: Record<string, unknown>) =>
   ({
@@ -531,7 +532,6 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     });
     await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
-    const lineupArg = () => mocks.syncQuoteHoldEvent.mock.calls[mocks.syncQuoteHoldEvent.mock.calls.length - 1]?.[2];
     // The next save (same date) puts the lineup on.
     const edit = async () => {
       await clickAndSettle(card('Year-End Gala (copy)'));
@@ -543,20 +543,23 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     };
     // As stored now: the quote points at its gig.
     mocks.updateQuote.mockResolvedValue({ data: { ...COPY, event_date: `${Y + 1}-02-14`, converted_to_event_id: HELD }, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: HELD, error: null });
+    mocks.putQuoteLineupOnGig.mockResolvedValue(null);
     await edit();
-    expect(Array.isArray(lineupArg())).toBe(true);
+    expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
     // Confirmed since (accepted): nothing left to put on it.
-    mocks.syncQuoteHoldEvent.mockClear();
+    mocks.putQuoteLineupOnGig.mockClear();
     await clickAndSettle(card('Year-End Gala (copy)'));
     await clickAndSettle(await screen.findByText('detail accept'));
     await waitFor(() => expect(mocks.markQuoteOutcome).toHaveBeenCalled());
     await edit();
-    expect(lineupArg()).toBeNull();
+    expect(mocks.putQuoteLineupOnGig).not.toHaveBeenCalled();
   });
 
   // Confirming the gig adds nobody (261), and an accepted quote can't be saved again: the lineup
   // still owed goes on before each step that confirms it.
   describe('second review (9): a lineup still owed to the gig', () => {
+    const SENT_DATED = quote(5, { status: 'sent', client_name: 'Dana Ruiz', event_name: 'Harbor gala', event_date: `${Y + 1}-02-14`, total: 1000, converted_to_event_id: HELD });
     const dated = { ...COPY, event_date: `${Y + 1}-02-14`, musicians: [{ user_id: '44444444-4444-4444-8444-444444444444', name: 'Leo Park', instrument: 'Bass', fee: 200 }] };
     const show = async (button: string) => {
       await clickAndSettle(card('Year-End Gala (copy)'));
@@ -583,6 +586,18 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
       expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
       expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[0]).toBeLessThan(mocks.markQuoteOutcome.mock.invocationCallOrder[0]);
       expect(said(toast)).toContain('Quote accepted. The gig is confirmed.');
+    });
+
+    it('third review L4: still owed after Quotes was closed and opened, and for a new quote’s first save', async () => {
+      markLineupOwed(SENT_DATED.id);
+      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(null);
+      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...SENT_DATED, status: 'accepted' }, gig: { eventId: HELD, confirmed: true }, undo: null }, error: null });
+      renderList([SENT_DATED], {});
+      await clickAndSettle(card('Harbor gala'));
+      await clickAndSettle(await screen.findByText('detail accept'));
+      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
+      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[0]).toBeLessThan(mocks.markQuoteOutcome.mock.invocationCallOrder[0]);
+      expect(lineupOwed(SENT_DATED.id)).toBe(false);
     });
 
     it('refused again, the gig confirmed: it says the musicians are missing', async () => {
@@ -761,7 +776,7 @@ describe('review 3 M3 + L5', () => {
     await openEdit();
     await save();
     await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
-    expect(sessionStorage.getItem(`bw:quote-hold-failed:${REMOVED.id}`)).toBeNull();
+    expect(quoteHoldFailed(REMOVED.id)).toBe(false);
   });
 
   it('review 6 M1: nor is one whose old gig (linked only by quote_id) was found before the sync failed', async () => {
@@ -772,7 +787,7 @@ describe('review 3 M3 + L5', () => {
     await openEdit();
     await save();
     await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
-    expect(sessionStorage.getItem(`bw:quote-hold-failed:${REMOVED.id}`)).toBeNull();
+    expect(quoteHoldFailed(REMOVED.id)).toBe(false);
   });
 
   it('review 5 M: a copy whose first save fails after Quotes was left is discarded', async () => {

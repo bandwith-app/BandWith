@@ -3,7 +3,7 @@
  * lineup had been refused. Now the message names what is missing, and Try
  * again redoes only that step.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 const createEvent = vi.fn();
 const saveEventLineup = vi.fn();
@@ -11,8 +11,16 @@ const quoteUpdate = vi.fn();
 const eventDelete = vi.fn();
 const eventUpdate = vi.fn();
 const held = { id: null as string | null, readError: null as { message: string } | null };
-/** Quotes that point at a gig, and who is on it. */
-const db = { quotesOf: [] as { id: string }[], members: [] as { user_id: string }[] };
+const T0 = '2026-12-20T18:00:00Z';
+const UNTOUCHED = { status: 'tentative', setlist_id: null, created_at: T0, updated_at: T0 };
+/** Quotes that point at a gig, who is on it, the gig as the calendar has it (null: not there) and its to-dos. */
+const db = {
+  quotesOf: [] as { id: string }[],
+  quotes: [] as { id: string; status: string; converted_to_event_id: string | null }[],
+  members: [] as { user_id: string }[],
+  gig: UNTOUCHED as Record<string, unknown> | null,
+  todos: [] as { id: string }[],
+};
 const memberDelete = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
@@ -27,9 +35,13 @@ vi.mock('@/lib/supabase', () => ({
         }),
       }),
       select: () => ({
+        in: async () => ({ data: db.quotes, error: null }),
         eq: () => ({
-          maybeSingle: async () => (held.readError ? { data: null, error: held.readError } : { data: { converted_to_event_id: held.id }, error: null }),
-          limit: async () => ({ data: db.quotesOf, error: null }),
+          maybeSingle: async () => {
+            if (table === 'events') return { data: db.gig, error: null };
+            return held.readError ? { data: null, error: held.readError } : { data: { converted_to_event_id: held.id }, error: null };
+          },
+          limit: async () => ({ data: table === 'rehearsal_tasks' ? db.todos : db.quotesOf, error: null }),
           then: (res: (v: unknown) => void) => res({ data: db.members, error: null }),
         }),
       }),
@@ -47,8 +59,8 @@ vi.mock('@/lib/services/events', () => ({ createEvent: (e: unknown) => createEve
 vi.mock('@/lib/services/eventMemberMoney', () => ({ saveEventLineup: (id: string, rows: unknown) => saveEventLineup(id, rows) }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { dropHoldEvent, holdNewQuoteDate, makeHoldEvent, newQuoteSent, retryQuoteHold, savedQuoteMessage, settleNewQuoteHold, takeBackLooseHold } from '../quoteSaveSteps';
-import { holdEventId, keptHoldEventId, looseHold, markQuoteHoldFailed, quoteHoldFailed } from '../quoteHoldFailed';
+import { dropHoldEvent, dropSettledHolds, holdNewQuoteDate, makeHoldEvent, newQuoteSent, retryQuoteHold, savedQuoteMessage, settleNewQuoteHold, takeBackLooseHold } from '../quoteSaveSteps';
+import { holdEventId, keptHoldEventId, lineupOwed, looseHold, markQuoteHoldFailed, quoteHoldFailed } from '../quoteHoldFailed';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
 const hold = { event: { band_id: 'b1', title: 'Year-End Gala', status: 'tentative' }, lineup: [{ user_id: 'u2', status: 'pending' }] as any };
@@ -62,6 +74,9 @@ beforeEach(() => {
   held.readError = null;
   db.quotesOf = [];
   db.members = [];
+  db.quotes = [];
+  db.gig = UNTOUCHED;
+  db.todos = [];
   memberDelete.mockResolvedValue({ error: null });
   quoteUpdate.mockResolvedValue({ data: [{ id: 'q1' }], error: null });
   eventDelete.mockResolvedValue({ error: null });
@@ -143,7 +158,7 @@ describe('#160: what was saved, and what was not', () => {
 
   it('a new quote: the hold and lineup results are read, never "saved" over a refusal', () => {
     const body = appSource.slice(appSource.indexOf('const saveNewQuote'), appSource.indexOf('const handleLinkedQuoteSave'));
-    expect(body).toContain('const held = await holdNewQuoteDate(holdScope, evD, memberRows as LineupRow[])');
+    expect(body).toContain('const held = await holdNewQuoteDate(realBand.id, evD, memberRows as LineupRow[])');
     expect(body).toContain('hold.miss = held.miss');
     expect(body).toContain('savedQuoteMessage(savedQuote.quote_number, hold.miss, t)');
     expect(body).not.toContain("t('Quote {number} saved', { number: savedQuote.quote_number })");
@@ -155,7 +170,7 @@ const duplicate = { data: null, error: { code: '23505', message: 'duplicate key'
 const triedIds = () => createEvent.mock.calls.map(([e]) => e.id);
 
 describe('second review (1): a new quote saved again after a lost reply is the same gig', () => {
-  const S = 'me:b1';
+  const S = 'b1';
   const save = () => holdNewQuoteDate(S, hold.event, hold.lineup, 40);
 
   it('the gig landed, its reply was lost, and taking it back failed too: the next save takes that gig over', async () => {
@@ -227,6 +242,117 @@ describe('second review (1): a new quote saved again after a lost reply is the s
     expect(triedIds()[1]).not.toBe(triedIds()[0]);
   });
 
+  it('third review M1: a first try slower than the second writes nothing over the second’s gig', async () => {
+    let answer!: (v: unknown) => void;
+    createEvent.mockReturnValueOnce(new Promise((res) => (answer = res)));
+    await save();
+    await settleNewQuoteHold(S);
+    createEvent.mockImplementationOnce(async (e: { id: string }) => ({ data: { id: e.id }, error: null }));
+    saveEventLineup.mockResolvedValue({ error: null });
+    const second = await holdNewQuoteDate(S, { ...hold.event, title: 'Second' }, [...hold.lineup, { user_id: 'u9' }] as any, 40);
+    if (second.offline) throw new Error('not offline');
+    db.quotesOf = [{ id: 'q1' }];
+    newQuoteSent(S);
+    await settleNewQuoteHold(S, { triedId: second.triedId });
+    db.members = [{ user_id: 'u2' }, { user_id: 'u9' }];
+    eventUpdate.mockImplementation(async (id: string) => ({ data: [{ id }], error: null }));
+    answer(duplicate);
+    await new Promise((res) => setTimeout(res, 10));
+    expect(eventUpdate).not.toHaveBeenCalled();
+    expect(memberDelete).not.toHaveBeenCalled();
+    expect(eventDelete).not.toHaveBeenCalled();
+  });
+
+  it('the first try lands after the second one failed and was taken back: it goes too', async () => {
+    let answer!: (v: unknown) => void;
+    createEvent.mockReturnValueOnce(new Promise((res) => (answer = res)));
+    await save();
+    await settleNewQuoteHold(S);
+    const id = triedIds()[0];
+    createEvent.mockResolvedValueOnce({ data: { id }, error: null });
+    saveEventLineup.mockResolvedValue({ error: null });
+    await save();
+    await settleNewQuoteHold(S);
+    expect(eventDelete).toHaveBeenCalledTimes(1);
+    expect(looseHold(S)).toBeNull();
+    answer({ data: { id }, error: null });
+    await vi.waitFor(() => expect(eventDelete).toHaveBeenCalledTimes(2));
+  });
+
+  describe('third review L1: another tab', () => {
+    afterEach(() => Reflect.deleteProperty(navigator, 'locks'));
+    it('its take-back waits for no save: skipped while this tab saves, done after', async () => {
+      // Locks as the browser keeps them, shared by its tabs.
+      const busy = new Map<string, Promise<unknown>>();
+      const request = async (name: string, opts: { ifAvailable?: boolean }, run: (lock: unknown) => unknown) => {
+        if (opts.ifAvailable && busy.has(name)) return run(null);
+        while (busy.has(name)) await busy.get(name);
+        const work = Promise.resolve(run({ name }));
+        busy.set(name, work);
+        try { return await work; } finally { busy.delete(name); }
+      };
+      Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+      createEvent.mockImplementation(async (e: { id: string }) => ({ data: { id: e.id }, error: null }));
+      saveEventLineup.mockResolvedValue({ error: null });
+      await save();
+      vi.resetModules();
+      const otherTab = await import('../quoteSaveSteps');
+      expect(await otherTab.takeBackLooseHold(S)).toBe(false);
+      expect(eventDelete).not.toHaveBeenCalled();
+      await settleNewQuoteHold(S);
+      expect(eventDelete).toHaveBeenCalledTimes(1);
+      expect(busy.size).toBe(0);
+      // And this tab can save again.
+      expect(await save()).toMatchObject({ miss: null });
+      await settleNewQuoteHold(S);
+    });
+  });
+
+  it.each([
+    ['a setlist', () => { db.gig = { ...UNTOUCHED, setlist_id: 's1' }; }],
+    ['a to-do', () => { db.todos = [{ id: 't1' }]; }],
+    ['an edit', () => { db.gig = { ...UNTOUCHED, updated_at: '2026-12-20T19:00:00Z' }; }],
+    ['confirmed', () => { db.gig = { ...UNTOUCHED, status: 'confirmed' }; }],
+  ])('third review L2: a gig someone started using since (%s) is theirs: not taken back', async (_what, use) => {
+    createEvent.mockResolvedValueOnce(lost);
+    db.gig = null;
+    await save();
+    await settleNewQuoteHold(S);
+    // Not there yet: it may still land, so its id stays.
+    expect(looseHold(S)).not.toBeNull();
+    db.gig = UNTOUCHED;
+    use();
+    expect(await takeBackLooseHold(S)).toBe(false);
+    expect(eventDelete).not.toHaveBeenCalled();
+    expect(looseHold(S)).toBeNull();
+  });
+
+  it('L2: this app’s own update of a gig it found again is not someone using it', async () => {
+    createEvent.mockResolvedValueOnce(duplicate);
+    eventUpdate.mockImplementation(async (id: string) => ({ data: [{ id, updated_at: '2026-12-20T19:00:00Z' }], error: null }));
+    saveEventLineup.mockResolvedValue({ error: null });
+    await save();
+    db.gig = { ...UNTOUCHED, updated_at: '2026-12-20T19:00:00Z' };
+    await settleNewQuoteHold(S);
+    expect(eventDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('L2: the same when the date is still owed to the saved quote: declined later, its gig goes', async () => {
+    createEvent.mockResolvedValueOnce(duplicate);
+    eventUpdate.mockImplementation(async (id: string) => ({ data: [{ id, updated_at: '2026-12-20T19:00:00Z' }], error: null }));
+    db.members = [{ user_id: 'someone-else' }];
+    memberDelete.mockResolvedValue({ error: { message: 'refused' } });
+    const held = await save();
+    if (held.offline) throw new Error('not offline');
+    expect(held).toMatchObject({ eventId: null, miss: 'date' });
+    markQuoteHoldFailed('q1', held.triedId);
+    await settleNewQuoteHold(S, { triedId: held.triedId });
+    expect(eventDelete).not.toHaveBeenCalled();
+    db.gig = { ...UNTOUCHED, updated_at: '2026-12-20T19:00:00Z' };
+    expect(await dropHoldEvent('q1', null)).toBe(true);
+    expect(eventDelete).toHaveBeenCalledTimes(1);
+  });
+
   it('a lineup refused, or a gig refused, is said', async () => {
     createEvent.mockImplementationOnce(async (e: { id: string }) => ({ data: { id: e.id }, error: null })).mockResolvedValueOnce({ data: null, error: new Error('refused') });
     saveEventLineup.mockResolvedValueOnce({ error: new Error('refused') });
@@ -260,7 +386,7 @@ describe('second review (5, 6, 7): the gig of a lost reply', () => {
   it('5: not reached: its id is kept for the next time', async () => {
     markQuoteHoldFailed('q1', 'e1');
     eventDelete.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } });
-    expect(await dropHoldEvent('q1', null)).toBeTruthy();
+    expect(await dropHoldEvent('q1', null)).toBe(false);
     expect(keptHoldEventId('q1')).toBe('e1');
   });
 
@@ -290,5 +416,34 @@ describe('second review (5, 6, 7): the gig of a lost reply', () => {
     saveEventLineup.mockResolvedValue({ error: null });
     expect(await retryQuoteHold('q1', 'date', hold)).toEqual({ miss: null, eventId: 'e1' });
     expect(eventDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('third review (L3, L4)', () => {
+  it('L3: at launch, the gig left behind goes for quotes declined, deleted or with their own gig; an open quote keeps its id', async () => {
+    for (const [q, e] of [['open', 'e1'], ['declined', 'e2'], ['deleted', 'e3'], ['linked', 'e4'], ['own', 'e5']]) markQuoteHoldFailed(q, e);
+    db.quotes = [
+      { id: 'open', status: 'draft', converted_to_event_id: null },
+      { id: 'declined', status: 'declined', converted_to_event_id: null },
+      { id: 'linked', status: 'sent', converted_to_event_id: 'other' },
+      { id: 'own', status: 'sent', converted_to_event_id: 'e5' },
+    ];
+    await dropSettledHolds();
+    expect(eventDelete.mock.calls.map(([, id]) => id)).toEqual(['e2', 'e3', 'e4']);
+    expect(['open', 'declined', 'deleted', 'linked', 'own'].map(keptHoldEventId)).toEqual(['e1', null, null, null, null]);
+  });
+
+  it('L4: a lineup refused by Try again stays owed; once it is in, nothing is', async () => {
+    createEvent.mockResolvedValue({ data: { id: 'e9' }, error: null });
+    saveEventLineup.mockResolvedValueOnce({ error: new Error('refused') }).mockResolvedValueOnce({ error: null });
+    expect((await retryQuoteHold('q1', 'date', hold)).miss).toBe('lineup');
+    expect(lineupOwed('q1')).toBe(true);
+    await retryQuoteHold('q1', 'lineup', { ...hold, eventId: 'e9' });
+    expect(lineupOwed('q1')).toBe(false);
+  });
+
+  it('L4: a new quote saved without its lineup says so to the answer', () => {
+    const body = appSource.slice(appSource.indexOf('const saveNewQuote'), appSource.indexOf('const handleLinkedQuoteSave'));
+    expect(body).toContain("if (hold.miss === 'lineup') markLineupOwed(savedQuote.id);");
   });
 });

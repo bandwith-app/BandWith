@@ -156,7 +156,7 @@ describe('Review L2 · a second tap on the same notification still says so', () 
     view.rerender(<QuotesExpanded {...props} focusQuoteId={null} />);
     view.rerender(<QuotesExpanded {...props} focusQuoteId={GONE} />);
     expect(await screen.findByText('This quote was deleted.')).toBeTruthy();
-    expect(mocks.getQuote).toHaveBeenCalledTimes(2);
+    expect(mocks.getQuote.mock.calls.filter(([id]) => id === GONE)).toHaveLength(2);
   });
 });
 
