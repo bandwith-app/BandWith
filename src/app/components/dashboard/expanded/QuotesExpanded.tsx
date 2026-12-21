@@ -415,7 +415,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // 12-20 #142 #144: the band's record of the client's answer. Two steps with
   // their results (the quote, then its gig), and an Undo for a mistaken tap.
   // The quote stays open, showing the answer.
-  const [answerSteps, setAnswerSteps] = useState<Record<string, { gig: GigStep; undo: QuoteOutcomeUndo | null; toast?: string }>>({});
+  const [answerSteps, setAnswerSteps] = useState<Record<string, { gig: GigStep; undo: QuoteOutcomeUndo | null; toast?: string; undoUntil?: number }>>({});
   // (`toast` is the id showAppToast returned for the step's Undo toast.)
   const answerStepsRef = useRef(answerSteps);
   answerStepsRef.current = answerSteps;
@@ -437,10 +437,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   // An Undo is for a tap made by mistake: its button is gone after 10 minutes (the server says 'too_late' too).
-  const undoStillOpen = (undo: QuoteOutcomeUndo) => {
-    const at = Date.parse(String((undo as { at?: unknown }).at ?? ''));
-    return !Number.isFinite(at) || Date.now() - at <= 10 * 60 * 1000;
-  };
+  // `undoUntil` counts from when the step returned here (not the server's time:
+  // the device's clock may be off), and a timer re-renders when it passes.
+  const [, setUndoTick] = useState(0);
+  useEffect(() => {
+    const now = Date.now();
+    const open = Object.values(answerSteps).flatMap(s => (s.undo && s.undoUntil && s.undoUntil > now ? [s.undoUntil] : []));
+    if (!open.length) return;
+    const timer = setTimeout(() => setUndoTick(n => n + 1), Math.min(...open) - now);
+    return () => clearTimeout(timer);
+  });
 
   const undoOutcome = async (quoteId: string, undo: QuoteOutcomeUndo) => {
     if (undoingRef.current) return;
@@ -528,7 +534,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const msg = outcomeMessage(outcome, data.gig, t);
     const undo = data.undo;
     const toast = undo ? showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) }) : undefined;
-    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, ...(toast ? { toast } : {}) } }));
+    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, undoUntil: Date.now() + 10 * 60 * 1000, ...(toast ? { toast } : {}) } }));
     if (!undo) notify(msg.message, msg.type);
     if (data.gig?.confirmed) onGigChanged?.(data.gig.eventId);
     onQuotesChanged?.();
@@ -993,7 +999,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 retryingGig={retryingGig}
                 undoing={undoing}
                 onUndoOutcome={
-                  answerSteps[selectedQuote.id]?.undo && undoStillOpen(answerSteps[selectedQuote.id]!.undo!) && ['ACCEPTED', 'DECLINED'].includes(selectedQuote.status)
+                  answerSteps[selectedQuote.id]?.undo && Date.now() < (answerSteps[selectedQuote.id]!.undoUntil ?? 0) && ['ACCEPTED', 'DECLINED'].includes(selectedQuote.status)
                     ? () => undoOutcome(selectedQuote.id, answerSteps[selectedQuote.id]!.undo!)
                     : undefined
                 }

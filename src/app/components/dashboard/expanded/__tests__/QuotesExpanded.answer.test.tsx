@@ -269,11 +269,25 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     expect(screen.queryByText('undo here')).toBeNull();
   });
 
-  it('review 4 L4: the Undo button is not offered once the tap is more than 10 minutes old', async () => {
-    const old = new Date(Date.now() - 11 * 60 * 1000).toISOString();
-    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined', at: old } }, error: null });
+  it('review 5 L2: the Undo button goes by itself 10 minutes after the step returns, whatever the server time', async () => {
+    // The server's `at` is an hour off the device's clock.
+    const at = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined', at } }, error: null });
     await open();
-    await tap('tap declined');
-    expect(screen.queryByText('undo here')).toBeNull();
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(screen.getByText('tap declined'));
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      expect(screen.queryByText('undo here')).not.toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(9 * 60 * 1000); });
+      expect(screen.queryByText('undo here')).not.toBeNull();
+      // Nothing else happens: no tap, no new data.
+      await act(async () => { await vi.advanceTimersByTimeAsync(61 * 1000); });
+      expect(screen.queryByText('undo here')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

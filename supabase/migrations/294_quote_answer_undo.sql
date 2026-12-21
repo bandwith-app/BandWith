@@ -558,7 +558,9 @@ BEGIN
                     THEN jsonb_build_object('id', v_gig, 'status', v_gig_status, 'fee', v_gig_fee,
                                             'currency', v_gig_currency, 'at', v_gig_at,
                                             'status_after', v_gig_after, 'confirmed_here', v_confirmed_here) END);
-  DELETE FROM public.quote_outcome_undo u WHERE u.created_at < v_now - interval '1 hour';
+  -- Only this band's old rows: a cleanup across bands would wait on, and could
+  -- deadlock with, another band's answer.
+  DELETE FROM public.quote_outcome_undo u WHERE u.band_id = v_band AND u.created_at < v_now - interval '1 hour';
   INSERT INTO public.quote_outcome_undo (activity_id, quote_id, band_id, actor_id, created_at, record)
   VALUES (v_activity, p_quote_id, v_band, auth.uid(), v_now, v_rec);
 

@@ -296,7 +296,7 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
   ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
-  ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
+  ('246', 'bw_trg_quote_accepted_notify', 'CROSS JOIN LATERAL (SELECT public.bw_quote_accept_lang(bm.user_id) AS lang) l'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
@@ -384,6 +384,7 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_quote_outcome_undo', 'release_reason = ho ->> ''release_reason'','),
   ('294', 'bw_quote_mark_outcome', 'VALUES (v_activity, p_quote_id, v_band, auth.uid(), v_now, v_rec);'),
   ('294', 'bw_quote_outcome_undo', 'private_periods = nullif(ho ->> ''private_periods'', '''')::tstzmultirange'),
+  ('294', 'bw_quote_mark_outcome', 'DELETE FROM public.quote_outcome_undo u WHERE u.band_id = v_band AND u.created_at < v_now - interval ''1 hour'';'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),

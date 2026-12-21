@@ -632,8 +632,11 @@ const u26 = await undo(ADA, Q26, r26.undo);
 const after26 = await one(`SELECT released_at::text AS r, release_reason, announced_at::text AS a FROM event_date_holds WHERE event_id = '${EV26}'`);
 ok(!r26.error && u26?.undone === true && after26.r === before26.r && after26.release_reason === before26.release_reason && after26.a === before26.a,
   `L3: a hold already released before the step is released the same way after the Undo (${JSON.stringify(before26)} / ${JSON.stringify(after26)})`);
-ok((await count(`notifications WHERE reference_id = '${EV26}' AND type IN ('date_hold', 'date_hold_released')`)) === 0 && told26 >= 0,
-  'L3: and the step and its Undo leave no "on hold" or "free again" notice for it');
+// The step itself writes three (178's sync opens the released hold again on the quote write: "on hold" to Sam
+// and Marta, then "free again" to Marta as the gig is confirmed); the Undo takes all of them away.
+const left26 = await count(`notifications WHERE reference_id = '${EV26}' AND type IN ('date_hold', 'date_hold_released')`);
+ok(told26 === 3 && left26 === 0,
+  `L3: the step's three hold notices for it are gone after the Undo, which adds none (${told26} at the step, ${left26} left)`);
 
 // L3: the quote is past its valid_until (its hold was released as expired): Accepted and then Undo sends no new notice.
 await addQuote(Q27, EV27, { hold: true });
@@ -647,6 +650,33 @@ const h27 = await holdOf(EV27);
 ok(!r27.error && u27?.undone === true && (await count(`notifications WHERE reference_id = '${EV27}' AND type IN ('date_hold', 'date_hold_released')`)) === pre27
    && h27.release_reason === hold27.release_reason && (h27.released_at === null) === (hold27.released_at === null),
   `L3: past valid_until, Accepted then Undo: no new "on hold" / "free again" and the hold as it was (${JSON.stringify(hold27)} / ${JSON.stringify(h27)}, ${n27} at the step)`);
+
+// Review 5 L3: the step's row answers to its own band and quote, once.
+const [BAND2, Q28, Q29] = [7, 128, 129].map(id);
+const [EV29] = [229].map(id);
+await db.exec(`INSERT INTO bands VALUES ('${BAND2}', 'The Brooklyn Brass');
+  INSERT INTO band_members (band_id, user_id, role, is_active) VALUES ('${BAND2}', '${STRANGER}', 'admin', true);
+  INSERT INTO quotes (id, band_id, status, client_name, event_name, total, currency, sent_at)
+    VALUES ('${Q28}', '${BAND2}', 'sent', 'Park Slope Events', 'Block Party', 900, 'USD', now());`);
+await addQuote(Q29, EV29, { hold: true });
+const r29 = await mark(ADA, Q29, 'accepted');
+const x29 = await undo(STRANGER, Q28, r29.undo);
+ok(x29?.undone === false && x29.reason === 'changed' && !!(await srv(r29))
+   && (await one(`SELECT status FROM quotes WHERE id = '${Q29}'`)).status === 'accepted',
+  `L3: an admin of another band sending a real activity id gets "changed", and nothing moves (${JSON.stringify(x29).slice(0, 60)})`);
+const first29 = await undo(ADA, Q29, r29.undo);
+const second29 = await undo(ADA, Q29, r29.undo);
+ok(first29?.undone === true && second29?.undone === false && second29.reason === 'changed',
+  `L3: two Undos: the first undoes, the second gets "changed" (${JSON.stringify(second29).slice(0, 60)})`);
+
+// Review 5 L1: a step cleans up only its own band's old rows.
+const [OLD_OWN, OLD_OTHER] = [901, 902].map(id);
+await db.exec(`INSERT INTO quote_outcome_undo (activity_id, quote_id, band_id, actor_id, created_at, record) VALUES
+  ('${OLD_OWN}', '${Q29}', '${BAND}', '${ADA}', now() - interval '2 hours', '{}'),
+  ('${OLD_OTHER}', '${Q28}', '${BAND2}', '${STRANGER}', now() - interval '2 hours', '{}');`);
+await mark(ADA, Q29, 'accepted');
+ok((await count(`quote_outcome_undo WHERE activity_id = '${OLD_OWN}'`)) === 0, 'L1: a step removes its band\'s rows older than an hour');
+ok((await count(`quote_outcome_undo WHERE activity_id = '${OLD_OTHER}'`)) === 1, 'L1: and leaves another band\'s rows alone');
 
 // Signed-in users only.
 for (const fn of ['bw_quote_mark_outcome(uuid, text, text)', 'bw_quote_outcome_undo(uuid, jsonb)', 'bw_event_revert_to_quote(uuid)']) {
