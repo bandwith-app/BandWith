@@ -34,6 +34,7 @@ ANDROID_SERIAL_ID="emulator-$AVD_PORT"
 export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 DERIVED="${BW_EMULATOR_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/bw-emulator-check}"
 
+abs() { mkdir -p "$1" && (cd "$1" && pwd); }
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 
 cmd="${1:-}"; shift || true
@@ -68,8 +69,7 @@ case "$cmd" in
     ;;
 
   ios-build)
-    web="${1:?web dir}"; out="${2:?out dir}"
-    mkdir -p "$out"
+    web="${1:?web dir}"; out="$(abs "${2:?out dir}")"
     rm -rf dist && cp -R "$web" dist
     CAP_DEBUG=true npx cap copy ios >"$out/cap-ios.log" 2>&1 || { cat "$out/cap-ios.log" >&2; exit 1; }
     log "pod install"
@@ -119,8 +119,7 @@ case "$cmd" in
     ;;
 
   android-build)
-    web="${1:?web dir}"; out="${2:?out dir}"
-    mkdir -p "$out"
+    web="${1:?web dir}"; out="$(abs "${2:?out dir}")"
     rm -rf dist && cp -R "$web" dist
     CAP_DEBUG=true npx cap sync android >"$out/cap-android.log" 2>&1 || { cat "$out/cap-android.log" >&2; exit 1; }
     (cd android && ./gradlew assembleDebug -q >"$out/gradle.log" 2>&1) || { tail -60 "$out/gradle.log" >&2; exit 1; }
@@ -142,8 +141,7 @@ case "$cmd" in
     ;;
 
   flows)
-    id="${1:?iphone|ipad|android}"; dev="${2:?device}"; out="${3:?out dir}"
-    mkdir -p "$out"
+    id="${1:?iphone|ipad|android}"; dev="${2:?device}"; out="$(abs "${3:?out dir}")"
     case "$id" in
       iphone) app="$IOS_APP_ID"; form=phone; tags=(--include-tags ios) ;;
       ipad) app="$IOS_APP_ID"; form=tablet; tags=(--include-tags ios --exclude-tags phone-only) ;;
