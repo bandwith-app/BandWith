@@ -2,6 +2,27 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Block 3 setlists (timing kept, notes Undo, Live order, gig setlist link)
+  "Saved.": "Guardado.",
+  "Saved. Timing kept": "Guardado. Tiempos conservados",
+  "Line {n} · Tap its time again": "Línea {n} · Marca su tiempo de nuevo",
+  "Lines {list} · Tap their time again": "Líneas {list} · Marca su tiempo de nuevo",
+  "Save 1 line?": "¿Guardar 1 línea?",
+  "Save {n} lines?": "¿Guardar {n} líneas?",
+  "Save the bars per line?": "¿Guardar los compases por línea?",
+  "Save and finish later": "Guardar y terminar luego",
+  "Your taps stay on this device. Open Lyrics timing again to pick up where you left off.": "Tus taps se quedan en este dispositivo. Abre Tiempos de la letra otra vez para seguir donde lo dejaste.",
+  "Save the timing of every line, or keep going.": "Guarda el tiempo de cada línea, o sigue.",
+  "Note deleted": "Nota eliminada",
+  "Save to keep your changes, or discard them.": "Guarda para conservar tus cambios, o descártalos.",
+  "Saved, but not linked to the gig yet": "Guardada, pero aún no vinculada al concierto",
+  "Couldn’t load “{name}”. {error}": "No se pudo cargar “{name}”. {error}",
+  "“{name}” has no songs yet.": "“{name}” aún no tiene canciones.",
+  "Couldn’t copy. Select the words and copy them.": "No se pudo copiar. Selecciona el texto y cópialo.",
+  "Couldn’t save your order. Try again.": "No se pudo guardar tu orden. Inténtalo de nuevo.",
+  "Your new song order wasn’t saved. Someone changed the setlist.": "Tu nuevo orden de canciones no se guardó. Alguien cambió la setlist.",
+  "Use my order": "Usar mi orden",
+  "Keep theirs": "Quedarme con el suyo",
   // Gig residencies (250)
   "How often": "Con qué frecuencia",
   "One night": "Una noche",
@@ -6638,7 +6659,6 @@ const dict: Dictionary = {
   "Save as a draft?": "¿Guardar como borrador?",
   "You have unsaved changes. If you leave now, they are lost.": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Guarda lo que escribiste como borrador y termínalo después, o descártalo.",
-  "Save to keep your changes, or discard them.": "Guarda para conservar los cambios, o descártalos.",
   "Not saved. You can’t change this anymore: ask a band admin.": "No guardado. Ya no puedes cambiar esto: pídeselo a un admin de la banda.",
   "Couldn’t load": "No se pudo cargar",
   "Couldn’t update. Saved copy from {when}.": "No se pudo actualizar. Copia guardada de {when}.",

@@ -2,6 +2,27 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Block 3 setlists (timing kept, notes Undo, Live order, gig setlist link)
+  "Saved.": "Salvato.",
+  "Saved. Timing kept": "Salvato. Tempi mantenuti",
+  "Line {n} · Tap its time again": "Riga {n} · Batti di nuovo il suo tempo",
+  "Lines {list} · Tap their time again": "Righe {list} · Batti di nuovo il loro tempo",
+  "Save 1 line?": "Salvare 1 riga?",
+  "Save {n} lines?": "Salvare {n} righe?",
+  "Save the bars per line?": "Salvare le battute per riga?",
+  "Save and finish later": "Salva e finisci dopo",
+  "Your taps stay on this device. Open Lyrics timing again to pick up where you left off.": "I tuoi tap restano su questo dispositivo. Riapri Tempi del testo per riprendere da dove eri.",
+  "Save the timing of every line, or keep going.": "Salva i tempi di ogni riga, o continua.",
+  "Note deleted": "Nota eliminata",
+  "Save to keep your changes, or discard them.": "Salva per tenere le modifiche, o scartale.",
+  "Saved, but not linked to the gig yet": "Salvata, ma non ancora collegata al gig",
+  "Couldn’t load “{name}”. {error}": "Impossibile caricare “{name}”. {error}",
+  "“{name}” has no songs yet.": "“{name}” non ha ancora brani.",
+  "Couldn’t copy. Select the words and copy them.": "Impossibile copiare. Seleziona il testo e copialo.",
+  "Couldn’t save your order. Try again.": "Impossibile salvare il tuo ordine. Riprova.",
+  "Your new song order wasn’t saved. Someone changed the setlist.": "Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.",
+  "Use my order": "Usa il mio ordine",
+  "Keep theirs": "Tieni il loro",
   // Gig residencies (250)
   "How often": "Quanto spesso",
   "One night": "Una serata",
@@ -6638,7 +6659,6 @@ const dict: Dictionary = {
   "Save as a draft?": "Salvare come bozza?",
   "You have unsaved changes. If you leave now, they are lost.": "Hai modifiche non salvate. Se esci ora, le perdi.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Tieni quello che hai scritto come bozza e finiscilo dopo, oppure scartalo.",
-  "Save to keep your changes, or discard them.": "Salva per tenere le modifiche, oppure scartale.",
   "Not saved. You can’t change this anymore: ask a band admin.": "Non salvato. Non puoi più modificarlo: chiedi a un admin della band.",
   "Couldn’t load": "Impossibile caricare",
   "Couldn’t update. Saved copy from {when}.": "Impossibile aggiornare. Copia salvata di {when}.",

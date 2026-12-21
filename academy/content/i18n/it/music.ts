@@ -968,7 +968,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Le tue note compaiono evidenziate sotto la loro riga. Le note su tutto il brano compaiono sopra il testo.",
-            "Tocca una nota per cambiarla o tocca **Elimina nota**.",
+            "Tocca una nota per cambiarla o tocca **Elimina nota**: sparisce subito, con **Nota eliminata** e **Annulla** per 10 secondi. Chiudere una nota con parole cambiate chiede prima “Salvare le modifiche?”.",
+            "Mentre scegli la riga per una nuova nota, Indietro (o Esc) annulla solo la scelta: il testo resta aperto.",
             "Una nota resta sulla sua riga anche quando un admin modifica gli accordi o sposta le sezioni. Se la sua riga non c’è più nel brano, passa in cima, così non si perde.",
             "Disattiva **Le mie note** per nasconderle, per esempio sul palco. L’interruttore resta salvato su questo dispositivo.",
           ],
@@ -1510,6 +1511,7 @@ const music: AreaText = {
             "In Live puoi anche tenere premuta una riga del testo e toccare **Nota per la band**: la nota si apre già su quel brano, sezione e riga.",
             "Gli admin scrivono per tutta la band o per qualsiasi membro; i membri per la band o per sé. Tutta la band legge tutte le note.",
             "Chi riceve una nota tocca **Provato** dopo averci lavorato; un admin tocca **OK** quando la band ce l’ha (anche l’autore, per una nota ai membri).",
+            "**Modifica** apre la nota; **Elimina** la toglie per la band con **Nota eliminata** e **Annulla** per 10 secondi. Chiuderla con modifiche chiede prima “Salvare le modifiche?”.",
             "La pagina della prova elenca le note sotto **NOTE DELLA PROVA**, per brano. Le note arrivano subito agli altri telefoni in Live; senza internet restano sul telefono e partono quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra ha un blocco note: **Segna**, un preset con un tocco, o **Scrivi…**.",
           ],
         },
@@ -1519,7 +1521,7 @@ const music: AreaText = {
           items: [
             "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare: …**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Da fare** sulla scrivania.",
             "Nella pagina **Da studiare**, tocca l’occhio barrato su un brano per **Nascondi dalla Home**. Lo ritrovi sotto **Nascosto**; **Mostra nella Home** lo riporta. Lo vedi solo tu, su tutti i tuoi dispositivi, e una nuova nota sul brano lo rimette nella Home.",
-            "La pagina del brano mostra **Dalle prove** sopra le tue note. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …**, i membri **Suggerisci alla band**.",
+            "La pagina del brano mostra **Dalle prove** sopra le tue note. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "La pagina della prova successiva mostra **DALL’ULTIMA VOLTA**: le note aperte delle prove precedenti sui suoi brani. Gli admin toccano **OK** quando la band ci è arrivata. In Live un badge su ogni brano apre le sue note dall’ultima volta.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte come brani su cui concentrarsi, un tocco ciascuno. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
             "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push** nelle Impostazioni la spegne.",
@@ -2179,7 +2181,8 @@ const music: AreaText = {
             "Un’etichetta conta solo la parte di Live e prove, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo telefono**, poi **Salvato** quando arriva alla scaletta della band.",
             "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
-            "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** e **Rimuovi**.",
+            "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** (dice **Copiato**), **Riprova** e **Rimuovi** (dice **Rimossa** con **Annulla**).",
+            "Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche se tocchi Esci subito dopo uno spostamento) dice “Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.”: **Usa il mio ordine** salva il tuo, tenendo dopo i tuoi i brani che hanno aggiunto; **Tieni il loro** lascia perdere il tuo.",
           ],
         },
         {

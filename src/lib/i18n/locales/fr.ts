@@ -2,6 +2,27 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Block 3 setlists (timing kept, notes Undo, Live order, gig setlist link)
+  "Saved.": "Enregistré.",
+  "Saved. Timing kept": "Enregistré. Synchro conservée",
+  "Line {n} · Tap its time again": "Ligne {n} · Retape son temps",
+  "Lines {list} · Tap their time again": "Lignes {list} · Retape leur temps",
+  "Save 1 line?": "Enregistrer 1 ligne ?",
+  "Save {n} lines?": "Enregistrer {n} lignes ?",
+  "Save the bars per line?": "Enregistrer les mesures par ligne ?",
+  "Save and finish later": "Enregistrer et finir plus tard",
+  "Your taps stay on this device. Open Lyrics timing again to pick up where you left off.": "Tes taps restent sur cet appareil. Rouvre Synchro des paroles pour reprendre où tu en étais.",
+  "Save the timing of every line, or keep going.": "Enregistre le temps de chaque ligne, ou continue.",
+  "Note deleted": "Note supprimée",
+  "Save to keep your changes, or discard them.": "Enregistre pour garder tes modifications, ou abandonne-les.",
+  "Saved, but not linked to the gig yet": "Enregistrée, mais pas encore liée au concert",
+  "Couldn’t load “{name}”. {error}": "Impossible de charger “{name}”. {error}",
+  "“{name}” has no songs yet.": "“{name}” n’a pas encore de morceaux.",
+  "Couldn’t copy. Select the words and copy them.": "Impossible de copier. Sélectionne le texte et copie-le.",
+  "Couldn’t save your order. Try again.": "Impossible d’enregistrer ton ordre. Réessaie.",
+  "Your new song order wasn’t saved. Someone changed the setlist.": "Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist.",
+  "Use my order": "Utiliser mon ordre",
+  "Keep theirs": "Garder le leur",
   // Gig residencies (250)
   "How often": "À quelle fréquence",
   "One night": "Une soirée",
@@ -6638,7 +6659,6 @@ const dict: Dictionary = {
   "Save as a draft?": "Enregistrer comme brouillon ?",
   "You have unsaved changes. If you leave now, they are lost.": "Tu as des modifications non enregistrées. Si tu quittes maintenant, elles sont perdues.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Garde ce que tu as écrit comme brouillon et termine-le plus tard, ou abandonne-le.",
-  "Save to keep your changes, or discard them.": "Enregistre pour garder tes modifications, ou abandonne-les.",
   "Not saved. You can’t change this anymore: ask a band admin.": "Non enregistré. Tu ne peux plus modifier ceci : demande à un admin du groupe.",
   "Couldn’t load": "Chargement impossible",
   "Couldn’t update. Saved copy from {when}.": "Mise à jour impossible. Copie enregistrée de {when}.",
