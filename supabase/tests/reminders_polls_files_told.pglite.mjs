@@ -105,6 +105,7 @@ await db.exec(`
 CREATE FUNCTION public.bw_deputy_request_extras(p_token text) RETURNS jsonb LANGUAGE sql AS $f$ SELECT NULL::jsonb $f$;
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb LANGUAGE sql AS $f$ SELECT NULL::jsonb $f$;
 CREATE FUNCTION public.bw_reask_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT p_key $f$;`);
+await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/sub_email_outbox_standin.sql`, 'utf8'));
 await db.exec(readFileSync(MIG298, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
 await db.exec(`
 INSERT INTO auth.users VALUES ('${JONAH}'), ('${LEO}'), ('${MARTA}'), ('${DAN}'), ('${NINA_U}'), ('${OLLIE_U}');
@@ -165,10 +166,10 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
                          AND reference_id = '${await reqOf(GIG, NINA_D)}'`);
   ok(nina.length === 1 && nina[0]?.title === 'Tomorrow: Rooftop Session', `Nina (sub, yes) gets it too: "${nina[0]?.title}"`);
   ok((await q(`SELECT 1 FROM notifications WHERE user_id = '${OLLIE_U}'`)).length === 0, 'Ollie (sub, not answered) does not');
-  const sam = await q(`SELECT * FROM bw_sub_email_queue WHERE kind = 'reminder' AND event_id = '${GIG}'`);
-  ok(sam.length === 1 && sam[0]?.to_email === 'sam@example.com' && /Tomorrow: Rooftop Session/.test(sam[0]?.content?.subject ?? ''),
-     `Sam (no account) gets an email: "${sam[0]?.content?.subject ?? sam[0]?.error}"`);
-  ok(/Load-in 6 PM · Start 8 PM · The Roof, Brooklyn/.test(sam[0]?.content?.intro ?? ''), `… with the details: "${sam[0]?.content?.intro}"`);
+  const sam = await q(`SELECT * FROM sub_email_outbox WHERE kind = 'reminder' AND request_id = '${await reqOf(GIG, SAM_D)}'`);
+  ok(sam.length === 1 && sam[0]?.email === 'sam@example.com' && sam[0]?.payload?.subject === 'Reminder for tomorrow' && sam[0]?.payload?.headline === 'Rooftop Session',
+     `Sam (no account) gets an email: "${sam[0]?.payload?.subject ?? sam[0]?.error}"`);
+  ok(/Load-in 6 PM · Start 8 PM · The Roof, Brooklyn/.test(sam[0]?.payload?.intro ?? ''), `… with the details: "${sam[0]?.payload?.intro}"`);
   const reh = await q(`SELECT * FROM notifications WHERE user_id = '${LEO}' AND reference_id = '${REH}' AND type = 'rehearsal_reminder'`);
   ok(reh.length === 1 && reh[0]?.title === 'Rehearsal tomorrow: Thursday rehearsal' && reh[0]?.data?.event_date === '2099-01-22',
      `a weekly rehearsal, for its next date: "${reh[0]?.title}" ${reh[0]?.data?.event_date}`);
@@ -176,19 +177,19 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
   await q(`SELECT public.bw_event_reminder_sweep('2099-01-21 16:30+00')`);
   ok((await q(`SELECT 1 FROM notifications WHERE user_id = '${LEO}' AND reference_id = '${GIG}' AND type = 'event_reminder'`)).length === 1,
      'once: the next hour sends nothing again');
-  ok((await q(`SELECT 1 FROM bw_sub_email_queue WHERE kind = 'reminder' AND event_id = '${GIG}'`)).length === 1, 'and Sam’s email is not queued twice');
+  ok((await q(`SELECT 1 FROM sub_email_outbox WHERE kind = 'reminder' AND request_id = '${await reqOf(GIG, SAM_D)}'`)).length === 1, 'and Sam’s email is not queued twice');
 
   // Review 12-21 r2 (M3): subs on a weekly rehearsal, each date.
   const ninaReh = await q(`SELECT * FROM notifications WHERE reference_id = '${await reqOf(REH, NINA_D)}' AND data ->> 'kind' = 'reminder'`);
   ok(ninaReh.length === 1 && ninaReh[0]?.title === 'Rehearsal tomorrow: Thursday rehearsal' && ninaReh[0]?.data?.event_date === '2099-01-22',
      `Nina (sub on the series): "${ninaReh[0]?.title}" ${ninaReh[0]?.data?.event_date}`);
-  const samReh = () => q(`SELECT * FROM bw_sub_email_queue WHERE kind = 'reminder' AND event_id = '${REH}' ORDER BY created_at`);
+  const samReh = async () => q(`SELECT * FROM sub_email_outbox WHERE kind = 'reminder' AND request_id = '${await reqOf(REH, SAM_D)}' ORDER BY created_at`);
   const s1 = await samReh();
-  ok(s1.length === 1 && s1[0]?.content?.day === '2099-01-22' && /Jan 22/.test(s1[0]?.content?.when ?? ''),
-     `Sam's email names that date, not the series' first (${s1[0]?.content?.day} ${s1[0]?.content?.when})`);
+  ok(s1.length === 1 && s1[0]?.payload?.day === '2099-01-22' && /Jan 22/.test(s1[0]?.payload?.when ?? ''),
+     `Sam's email names that date, not the series' first (${s1[0]?.payload?.day} ${s1[0]?.payload?.when})`);
   await q(`SELECT public.bw_event_reminder_sweep('2099-01-28 15:30+00')`);
   const s2 = await samReh();
-  ok(s2.length === 2 && s2[1]?.content?.day === '2099-01-29', `and again the week after (${s2.map((x) => x.content?.day).join(', ')})`);
+  ok(s2.length === 2 && s2[1]?.payload?.day === '2099-01-29', `and again the week after (${s2.map((x) => x.payload?.day).join(', ')})`);
 }
 
 // 287: an open poll deleted.

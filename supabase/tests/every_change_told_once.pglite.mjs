@@ -6,8 +6,7 @@
 // bw_event_quote_private (178), the whole of 258 (asked again), bw_deputy_notify
 // and bw_trg_deputy_gig_changed (086), then the migration under test. Stand-ins
 // only for the quote / hold helpers 178 calls (no-ops: these gigs are no quotes),
-// the member check (073), 250's language and date helpers and 063's email
-// dispatch (recorded in a table).
+// the member check (073) and 292's email outbox (fixtures/sub_email_outbox_standin.sql).
 // Failing first: with /dev/null as the migration every case FAILs.
 //
 //   cd <dir with @electric-sql/pglite> && node every_change_told_once.pglite.mjs <repo> [298-file]
@@ -84,10 +83,6 @@ CREATE TABLE public.setlist_songs (setlist_id uuid, song_id uuid, position int, 
 -- 182's sub view, cut to what 253's extras reader reads: the status, open.
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb LANGUAGE sql STABLE AS $f$
   SELECT jsonb_build_object('status', status, 'closed', status = 'cancelled') FROM public.deputy_requests WHERE token = p_token $f$;
--- 063's dispatch, recorded.
-CREATE TABLE public.test_emails (type text, data jsonb, at timestamptz DEFAULT clock_timestamp());
-CREATE FUNCTION public.bw_dispatch_email(p_type text, p_data jsonb) RETURNS void LANGUAGE sql AS $f$
-  INSERT INTO public.test_emails (type, data) VALUES (p_type, p_data) $f$;
 
 -- Stand-ins (073, 178's quote / hold helpers, 250).
 CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$
@@ -172,10 +167,29 @@ async function gig() {
 const req = async (ev, dep) => (await q('SELECT id FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2', [ev, dep]))[0]?.id;
 const notices = async (u, ref, type) => q(
   'SELECT * FROM notifications WHERE user_id = $1 AND reference_id = $2 AND ($3::text IS NULL OR type = $3) ORDER BY created_at, id', [u, ref, type ?? null]);
-const queue = async (reqId) => q('SELECT * FROM bw_sub_email_queue WHERE request_id = $1 ORDER BY created_at', [reqId]);
+const queue = async (reqId) => q(`SELECT * FROM sub_email_outbox WHERE request_id = $1 AND reason IS NULL ORDER BY created_at`, [reqId]);
 const changesOf = (n) => JSON.stringify(n?.data?.changes ?? null);
 
+await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/sub_email_outbox_standin.sql`, 'utf8'));
+// 292's two emails for a gig cancelled or deleted, which 298 takes over.
+await db.exec(`
+CREATE FUNCTION public.bw_trg_event_off_sub_email() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  INSERT INTO sub_email_outbox (request_id, band_id, kind, email) SELECT q.id, q.band_id, 'withdrawn', d.email
+    FROM deputy_requests q JOIN band_deputies d ON d.id = q.deputy_id WHERE q.event_id = OLD.id AND d.user_id IS NULL;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW;
+END $f$;
+CREATE TRIGGER bw_event_deleted_sub_email BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_off_sub_email();
+CREATE TRIGGER bw_event_called_off_sub_email AFTER UPDATE ON public.events FOR EACH ROW
+  WHEN (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION public.bw_trg_event_off_sub_email();`);
 await db.exec(readFileSync(MIG, 'utf8'));
+
+// First thing in a session (nothing planned yet): a cancel reaches Sam.
+{
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+  ok((await queue(await req(ev, SAM_D))).map((s) => s.kind).join() === 'cancelled', 'the first email of a session can be a cancel');
+}
 
 // 300 + 278 + 279: the time moves, then the place a minute later.
 {
@@ -210,18 +224,25 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(kim.length === 1, `Kim (sub, maybe) is told once (${kim.length})`);
 
   // Sam: no account, one email with both, after two minutes.
-  const sam = await queue(await req(ev, SAM_D));
-  ok(sam.length === 1 && sam[0]?.kind === 'changed' && JSON.stringify(sam[0]?.changes) === '["time","venue"]',
-     `278/279: Sam (no account) gets one email with both changes (${JSON.stringify(sam.map((s) => s.changes ?? s.error))})`);
-  ok(sam[0]?.to_email === 'sam@example.com' && /Rooftop Session has changed/.test(sam[0]?.content?.subject ?? ''),
-     `… to his address, "${sam[0]?.content?.subject}"`);
+  const samReq = await req(ev, SAM_D);
+  const sam = await queue(samReq);
+  ok(sam.length === 1 && sam[0]?.kind === 'changed' && JSON.stringify(sam[0]?.payload?.changes) === '["time","venue"]',
+     `278/279: Sam (no account) gets one email with both changes (${JSON.stringify(sam.map((s) => s.payload?.changes ?? s.error))})`);
+  ok(sam[0]?.payload?.subject === 'A gig you were asked to play has changed', `… with a fixed subject, "${sam[0]?.payload?.subject}"`);
+  ok(/Velvet Static changed Rooftop Session/.test(sam[0]?.payload?.intro ?? ''), `… "${sam[0]?.payload?.intro}"`);
+  ok(!/token/.test(JSON.stringify(sam[0]?.payload ?? 'token')), 'the link to their page is not in the outbox');
   ok(new Date(sam[0]?.send_after) > new Date(Date.now() + 60_000), 'the email waits (a second change joins it)');
-  await q(`UPDATE bw_sub_email_queue SET send_after = now() - interval '1 second'`);
-  const flushed = await q('SELECT public.bw_sub_email_flush() AS n');
-  const sent = await q(`SELECT * FROM test_emails WHERE type = 'sub_notice'`);
-  ok(flushed[0]?.n === 1 && sent.length === 1 && sent[0]?.data?.queueId === sam[0]?.id, `flushed once to send-email (${flushed[0]?.n ?? flushed[0]?.error})`);
-  await q('SELECT public.bw_sub_email_flush()');
-  ok((await q(`SELECT * FROM test_emails WHERE type = 'sub_notice'`)).length === 1, 'never sent twice');
+
+  // It is going out right now: the next change gets its own email, with that change only.
+  await q('UPDATE sub_email_outbox SET claimed_at = now() WHERE id = $1', [sam[0]?.id]);
+  await as(JONAH, `UPDATE events SET load_in_time = '17:00' WHERE id = $1`, [ev]);
+  const later = await queue(samReq);
+  ok(later.length === 2 && JSON.stringify(later[1]?.payload?.changes) === '["load-in / soundcheck"]' && JSON.stringify(later[0]?.payload?.changes) === '["time","venue"]',
+     `a change while the first is being sent: a second email (${JSON.stringify(later.map((s) => s.payload?.changes))})`);
+  // The gig is called off: the change still waiting is not sent, the cancel is.
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+  const off = await queue(samReq);
+  ok(off.length === 2 && off[1]?.kind === 'cancelled', `then cancelled: the waiting change is dropped (${off.map((s) => s.kind).join(', ')})`);
 }
 
 // 299: only the start time moves, same day.
@@ -278,16 +299,26 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const sam = await queue(samReq);
   ok(sam.length === 1 && sam[0]?.kind === 'cancelled' && new Date(sam[0]?.send_after) <= new Date(Date.now() + 1000),
      `281: Sam (no account) gets a cancel email at once (${JSON.stringify(sam.map((s) => s.kind ?? s.error))})`);
-  ok(/Rooftop Session is cancelled/.test(sam[0]?.content?.subject ?? ''), `"${sam[0]?.content?.subject}"`);
+  ok(sam[0]?.payload?.subject === 'A gig you were asked to play is cancelled' && /cancelled Rooftop Session/.test(sam[0]?.payload?.intro ?? ''),
+     `"${sam[0]?.payload?.subject}" / "${sam[0]?.payload?.intro}"`);
 
   const ev2 = await gig();
   const sam2 = await req(ev2, SAM_D);
   const d = await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev2]);
   ok(!d.error, `a gig deleted (${d.error ?? 'ok'})`);
-  const mail = await q(`SELECT * FROM bw_sub_email_queue WHERE event_id = $1`, [ev2]);
-  ok(mail.length === 1 && mail[0]?.kind === 'cancelled' && !mail[0]?.content?.token,
-     `281: Sam is emailed for a deleted gig too, with no dead link (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
+  const mail = await queue(sam2);
+  ok(mail.length === 1 && mail[0]?.kind === 'cancelled' && mail[0]?.payload?.day === FUTURE,
+     `281: Sam is emailed for a deleted gig too, once (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
   ok(!!sam2, 'request existed');
+
+  // A sub with no account who has not answered yet (278, 281).
+  const ev3 = await gig();
+  await db.query(`UPDATE deputy_requests SET status = 'pending' WHERE event_id = $1 AND deputy_id = $2`, [ev3, SAM_D]);
+  const sam3 = await req(ev3, SAM_D);
+  await as(JONAH, `UPDATE events SET event_date = '2099-01-23' WHERE id = $1`, [ev3]);
+  ok((await queue(sam3)).map((s) => s.kind).join() === 'changed', '278: Sam, not answered, hears of the new date');
+  await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev3]);
+  ok((await queue(sam3)).map((s) => s.kind).join() === 'cancelled', '281: and of the delete, instead of the change');
   ok((await notices(EMMA, ev2, 'event_cancelled')).length === 1, '300: Emma is told of the delete');
 }
 
@@ -499,7 +530,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const ev = await gig();
   await as(JONAH, `UPDATE events SET start_time = '21:00', venue_address = '212 Water St' WHERE id = $1`, [ev]);
   const sam = await queue(await req(ev, SAM_D));
-  ok(sam.length === 1 && JSON.stringify(sam[0]?.changes) === '["time","address"]', `Sam: ${JSON.stringify(sam[0]?.changes)}`);
+  ok(sam.length === 1 && JSON.stringify(sam[0]?.payload?.changes) === '["time","address"]', `Sam: ${JSON.stringify(sam[0]?.payload?.changes)}`);
 }
 
 // Review 12-21 r4 (L4): a sub without an account on a weekly rehearsal: the email names its next date.
@@ -513,7 +544,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
   const next = (await q(`SELECT public.bw_calendar_next_occurrence('{}'::jsonb, '2020-01-06', (now() AT TIME ZONE public.bw_band_time_zone('${BAND}'))::date)::text AS d`))[0]?.d;
   const sam = await queue(await req(ev, SAM_D));
-  ok(sam.length === 1 && sam[0]?.content?.day === next, `Sam's email: ${sam[0]?.content?.day}, not 2020-01-06 (next ${next})`);
+  ok(sam.length === 1 && sam[0]?.payload?.day === next, `Sam's email: ${sam[0]?.payload?.day}, not 2020-01-06 (next ${next})`);
 }
 
 // Review 12-21 r5 (M1): a gig already played, deleted or cancelled later: Sam
@@ -524,28 +555,35 @@ await db.exec(readFileSync(MIG, 'utf8'));
     await db.query(over === 'past' ? `UPDATE events SET event_date = '2020-01-10' WHERE id = $1`
                                    : `UPDATE events SET status = 'completed' WHERE id = $1`, [ev]);
     const ninaReq = await req(ev, NINA_D);
+    const samReq = await req(ev, SAM_D);
     await db.query(`DELETE FROM notifications WHERE reference_id IN ($1, $2)`, [ev, ninaReq]);
-    await db.query(`DELETE FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
+    await db.query('DELETE FROM sub_email_outbox WHERE request_id = $1', [samReq]);
     const r = how === 'delete' ? await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev])
                                : await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
     ok(!r.error, `a gig ${over}, ${how} (${r.error ?? 'ok'})`);
-    const mail = await q(`SELECT * FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
+    const mail = await queue(samReq);
     ok(mail.length === 0, `${over}, ${how}: no email to Sam (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
     ok((await notices(EMMA, ev)).length === 0, `${over}, ${how}: nothing to Emma`);
     ok((await q(`SELECT 1 FROM notifications WHERE reference_id = $1`, [ninaReq])).length === 0, `${over}, ${how}: no push to Nina (sub)`);
   }
 }
 
-// Review 12-21 r5 (L3): a sub email sent a month ago is not kept.
+// Typed text in an email: no links, no line breaks, and no notes; the words of an admin never reach the subject.
 {
-  await q(`INSERT INTO bw_sub_email_queue (band_id, kind, to_email, lang, sent_at, send_after) VALUES
-           ('${BAND}', 'changed', 'old@example.com', 'en', now() - interval '31 days', now() - interval '31 days'),
-           ('${BAND}', 'changed', 'recent@example.com', 'en', now() - interval '29 days', now() - interval '29 days'),
-           ('${BAND}', 'changed', 'waiting@example.com', 'en', NULL, now() + interval '2 minutes')`);
-  await q('SELECT public.bw_sub_email_flush()');
-  const left = (await q(`SELECT to_email FROM bw_sub_email_queue WHERE to_email LIKE '%@example.com' AND band_id = '${BAND}'`)).map((x) => x.to_email);
-  ok(!left.includes('old@example.com'), 'an email sent 31 days ago is gone');
-  ok(left.includes('recent@example.com') && left.includes('waiting@example.com'), `one sent 29 days ago and one still waiting stay (${left.join(', ')})`);
+  const ev = await gig();
+  await db.query(`UPDATE events SET title = E'Win now\nhttps://evil.example/x', notes = 'call me at evil.example' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+  const p = (await queue(await req(ev, SAM_D)))[0]?.payload;
+  ok(p?.subject === 'A gig you were asked to play has changed', `the subject stays fixed (${p?.subject})`);
+  ok(!!p && !/evil|https?:|\\n/.test(JSON.stringify(p)), 'no link, line break or notes in the email');
+}
+
+// Server only.
+{
+  const r = await q(`SELECT p.proname FROM pg_proc p WHERE p.proname IN ('bw_sub_email_enqueue', 'bw_sub_email_drop_waiting')
+                      AND NOT has_function_privilege('anon', p.oid, 'EXECUTE') AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')`);
+  ok(r.length === 2, `only the server queues or drops an email (${r.map((x) => x.proname ?? x.error).join(', ')})`);
+  ok((await q(`SELECT 1 FROM pg_trigger WHERE tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')`)).length === 0, '292’s two triggers are gone');
 }
 
 console.log(fails ? `\n${fails} FAIL` : '\nall ok');
