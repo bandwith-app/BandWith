@@ -91,3 +91,20 @@ describe('LoadFailed / StaleCopyNote', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Saved copy from yesterday/);
   });
 });
+
+describe('useLoad across deps (review fix)', () => {
+  it('another band’s failed read never shows the first band’s data', async () => {
+    const Probe: React.FC<{ band: string }> = ({ band }) => {
+      const l = useLoad(() => (band === 'B' ? Promise.reject(new Error('x')) : Promise.resolve([`${band}-file`])), [band]);
+      return (
+        <span data-testid="out">
+          {l.status}:{l.data?.join(',') ?? ''}
+        </span>
+      );
+    };
+    const view = render(<Probe band="A" />);
+    await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent('ready:A-file'));
+    view.rerender(<Probe band="B" />);
+    await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent(/^error:$/));
+  });
+});

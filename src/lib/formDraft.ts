@@ -103,11 +103,12 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
   const latest = useRef({ key, value, dirty });
   latest.current = { key, value, dirty };
   // The value as it was when the draft was cleared: no write until it changes.
-  const clearedAt = useRef<{ value: T } | null>(null);
+  // Compared by content: a form usually passes a fresh object each render.
+  const clearedAt = useRef<{ value: string } | null>(null);
   const writable = () => {
     const c = clearedAt.current;
     if (!c) return true;
-    if (Object.is(c.value, latest.current.value)) return false;
+    if (c.value === JSON.stringify(latest.current.value)) return false;
     clearedAt.current = null;
     return true;
   };
@@ -119,7 +120,7 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
   }, [key, value, dirty, delayMs]);
 
   const clearRef = useRef(() => {
-    clearedAt.current = { value: latest.current.value };
+    clearedAt.current = { value: JSON.stringify(latest.current.value) };
     clearFormDraft(latest.current.key);
   });
 

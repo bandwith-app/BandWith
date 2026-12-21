@@ -567,6 +567,16 @@ export default function AuthenticatedApp() {
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
   const [saveToast, setSaveToast] = useSaveToast();
+  // Each toast its own node in the live regions, so the same words twice ("Saved", "Saved") are read twice (311).
+  const toastKeys = useRef({ map: new WeakMap<object, number>(), next: 0 });
+  const toastKey = (toast: object): number => {
+    const keys = toastKeys.current;
+    const known = keys.map.get(toast);
+    if (known !== undefined) return known;
+    keys.next += 1;
+    keys.map.set(toast, keys.next);
+    return keys.next;
+  };
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -6232,10 +6242,10 @@ export default function AuthenticatedApp() {
       {/* Toasts read aloud (case 311): live regions that are always there, so
           screen readers announce the text when it changes; errors at once. */}
       <div className="sr-only" role="status" aria-live="polite" data-bw-toast-live="">
-        {saveToast && saveToast.type !== 'error' ? saveToast.message : ''}
+        {saveToast && saveToast.type !== 'error' ? <span key={toastKey(saveToast)}>{saveToast.message}</span> : null}
       </div>
       <div className="sr-only" role="alert" aria-live="assertive" data-bw-toast-alert="">
-        {saveToast?.type === 'error' ? saveToast.message : ''}
+        {saveToast?.type === 'error' ? <span key={toastKey(saveToast)}>{saveToast.message}</span> : null}
       </div>
       <AnimatePresence>
         {saveToast && (
