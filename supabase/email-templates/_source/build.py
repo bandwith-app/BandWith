@@ -623,13 +623,14 @@ def quote_balance(variant="lime"):
 # Lime: a band moment. English: the sub has no account, so no language.
 def sub_notice(variant="lime"):
     return document(
-        "{{BandName}} no longer needs you for {{EventName}}",
+        "{{Subject}}",
         "Your request for {{EventName}} is withdrawn. Nothing to do.",
         [
             hero(variant, "No longer needed &middot; {{BandName}}", "Not needed<br>this time.",
                  "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.",
                  None, None,
-                 details([("Gig", "{{EventName}}"), ("Date", "{{EventDate}}"), ("Where", "{{Venue}}")], variant)),
+                 "<!--if:GigList-->" + details([("Gigs", "{{GigList}}")], variant) + "<!--/if:GigList-->"
+                 "<!--ifnot:GigList-->" + details([("Gig", "{{EventName}}"), ("Date", "{{EventDate}}"), ("Where", "{{Venue}}")], variant) + "<!--/ifnot:GigList-->"),
             info_card([
                 info_block("Your link",
                            "The reply link you got for this gig now says it is closed. {{BandName}} can ask you again for another date."),
@@ -704,7 +705,7 @@ APP_EMAILS = {
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
-    "sub-notice": "{{BandName}} no longer needs you for {{EventName}}",
+    "sub-notice": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"

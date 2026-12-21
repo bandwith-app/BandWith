@@ -74,7 +74,7 @@ import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
-import { TellSubsSheet, gigChangeForSubs, peopleToldCount, savedToldMessage, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { TellSubsSheet, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -444,6 +444,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // opened an event again, which onClose (whatever is open) must not close.
   const isPresent = useIsPresent();
   const closedCount = useRef(0);
+  // N3: when the last gig change that told people was saved (the server sends one notice per 2 minutes).
+  const lastNoticeAt = useRef<number | null>(null);
   useEffect(() => {
     if (!isPresent) closedCount.current += 1;
   }, [isPresent]);
@@ -469,6 +471,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
+  // Delete first reads the gig's subs (N4): reading, or the read failed.
+  const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const deleteSeq = useRef(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
   // Stage mode's song view (lyrics / chords), shared by Book and Laptop pose.
@@ -645,6 +650,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onFieldsSaved: (patch) => {
       if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return false;
       const bandId = event.band_id;
+      // N3: when this save was made, to tell whether the server's 2-minute throttle swallowed its notice.
+      const savedAt = Date.now();
+      const prevNotice = lastNoticeAt.current;
+      if (prevNotice == null || savedAt - prevNotice >= NOTICE_WINDOW_MS) lastNoticeAt.current = savedAt;
       // Who hears of it in the app now: the lineup (as loaded) and the subs on BandWith.
       const lineup = dbMembers;
       void (async () => {
@@ -656,7 +665,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           return;
         }
         // Case 194 as drawn: "Saved. 4 people told".
-        onToast?.(savedToldMessage(peopleToldCount(lineup, currentUserId, subs.linked), t), 'success');
+        onToast?.(savedAfterChange(peopleToldCount(lineup, currentUserId, subs.linked), prevNotice, savedAt, t), 'success');
         if (!reqs.error) setDeputyRequests(reqs.data);
         if (subs.data.length > 0) setTellSubs(subs.data);
       })();
@@ -1343,10 +1352,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }
   const askDelete = async () => {
     if (!canFindDeputy || !event.eventId || !event.band_id) return setAsk('delete');
+    // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
+    const seq = ++deleteSeq.current;
+    setDeleteCheck('loading');
+    setAsk('delete');
     const reqs = await listDeputyRequests(event.eventId);
     const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
-    if (subs && !subs.error && subs.data.length > 0) setTellOff(subs.data);
-    else setAsk('delete');
+    if (seq !== deleteSeq.current) return;
+    if (!subs || subs.error) return setDeleteCheck('failed');
+    setDeleteCheck('idle');
+    if (subs.data.length > 0) {
+      setAsk(null);
+      setTellOff(subs.data);
+    }
   };
   if (canManage && onDelete) {
     optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => void askDelete() });
@@ -3693,13 +3711,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <ConfirmSheet
             open={ask === 'delete'}
             title={t('Delete {name}?', { name: event.title })}
-            confirmLabel={t('Confirm delete')}
-            destructive
+            body={deleteCheck === 'failed' ? t('Couldn’t check the subs on this gig.') : undefined}
+            confirmLabel={deleteCheck === 'failed' ? t('Try again') : t('Confirm delete')}
+            destructive={deleteCheck !== 'failed'}
+            busy={deleteCheck === 'loading'}
             onConfirm={() => {
+              if (deleteCheck === 'failed') return void askDelete();
               setAsk(null);
               onDelete?.();
             }}
-            onCancel={() => setAsk(null)}
+            onCancel={() => {
+              deleteSeq.current += 1;
+              setDeleteCheck('idle');
+              setAsk(null);
+            }}
             zIndex={120}
           />
         )}

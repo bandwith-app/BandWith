@@ -29,10 +29,6 @@ export function subNoticeDate(day: string | null | undefined): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-/** "A and B", "A, B and C" (titles as written). */
-const joinTitles = (titles: string[]): string =>
-  titles.length <= 1 ? titles.join("") : `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
-
 /** Recipient and template values for a withdrawn request; null when the row can't be sent. */
 export function subNoticeEmail(row: SubEmailRow | null | undefined, appUrl: string): { to: string; vars: Record<string, string> } | null {
   if (!row || row.kind !== "withdrawn") return null;
@@ -40,17 +36,23 @@ export function subNoticeEmail(row: SubEmailRow | null | undefined, appUrl: stri
   if (!EMAIL_RE.test(to)) return null;
   const more = (Array.isArray(row.more_gigs) ? row.more_gigs : []).slice(0, 20);
   const gigs = [{ title: row.event_title, date: row.event_date, venue: row.venue }, ...more];
-  const venues = [...new Set(gigs.map((g) => clean(g.venue, "")).filter(Boolean))];
+  const lines = gigs.map((g) => [subNoticeDate(g.date), clean(g.title, "a gig"), clean(g.venue, "")].filter(Boolean).join(" · "));
+  const several = gigs.length > 1;
   return {
     to,
     vars: {
       To: to,
       AppURL: appUrl,
+      // Never free text: the band's words stay in the body, escaped (re-review of #736, N1).
+      Subject: several ? "Gigs you were asked for are off" : "A gig you were asked for is off",
       DeputyName: clean(row.deputy_name, "there"),
       BandName: clean(row.band_name, "The band"),
-      EventName: more.length === 0 ? clean(row.event_title, "the gig") : joinTitles(gigs.map((g) => clean(g.title, "a gig"))),
-      EventDate: gigs.map((g) => subNoticeDate(g.date)).join(" · "),
-      Venue: venues.length > 0 ? venues.join(" · ") : "To be confirmed",
+      // Many gigs: "Club night and 3 other gigs"; each gig has its own row below.
+      EventName: several ? `${clean(row.event_title, "a gig")} and ${gigs.length - 1} other ${gigs.length === 2 ? "gig" : "gigs"}` : clean(row.event_title, "the gig"),
+      EventDate: subNoticeDate(row.event_date),
+      Venue: clean(row.venue, "") || "To be confirmed",
+      // One row per gig (several only): date, title and venue together.
+      GigList: several ? lines.join("\n") : "",
     },
   };
 }

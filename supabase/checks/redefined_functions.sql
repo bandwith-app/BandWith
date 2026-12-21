@@ -53,7 +53,9 @@ FROM (VALUES
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,
   -- so the marker is 270's own.
-  ('bw_deputy_request_reply', '270', '084, 233, 253', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
+  -- 292 re-creates 270's reply with one more line: the only writer of an answer (responded_at),
+  -- guarded by bw_trg_deputy_answer_guard (270 → 292, hard: 270's lines stay, so the marker is 292's own).
+  ('bw_deputy_request_reply', '292', '084, 233, 253, 270', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   -- 270 re-creates 086's cancel push trigger: quiet while a sub is being deleted (one notice
   -- instead). 086 is on main: applied again after 270 it would send one push per request.
   ('bw_trg_deputy_request_cancelled', '270', '086', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),

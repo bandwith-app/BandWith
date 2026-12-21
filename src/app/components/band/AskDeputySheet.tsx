@@ -387,7 +387,7 @@ export const AskDeputySheet: React.FC<{
     : cancelling.user_id && !noLinks
       ? t('We tell {name} in the app, and the spot opens again.', { name: cancellingName })
       : cancelling.email
-        ? t('{name} has no account: we email them, and the spot opens again.', { name: cancellingName })
+        ? t('{name} has no account: if they answered, we let them know by email. The spot opens again.', { name: cancellingName })
         : t('{name} has no account: tell them yourself.', { name: cancellingName });
   const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 

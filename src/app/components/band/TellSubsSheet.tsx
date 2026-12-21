@@ -67,6 +67,21 @@ export const peopleToldCount = (
 export const savedToldMessage = (count: number, tr: (key: string, vars?: Record<string, string | number>) => string): string =>
   count <= 0 ? tr('Event updated!') : count === 1 ? tr('Saved. 1 person told') : tr('Saved. {count} people told', { count });
 
+/** The server sends one change notice per gig in this window (046's bw_notify: 2 minutes). */
+export const NOTICE_WINDOW_MS = 2 * 60 * 1000;
+
+/**
+ * The toast after saving a change the lineup is told of. A second save inside
+ * the window told nobody (the server throttles it), so it says just "Saved"
+ * (re-review of #736, N3). `lastNoticeAt`: when the last save that told people was made.
+ */
+export const savedAfterChange = (
+  count: number,
+  lastNoticeAt: number | null,
+  now: number,
+  tr: (key: string, vars?: Record<string, string | number>) => string,
+): string => (lastNoticeAt != null && now - lastNoticeAt < NOTICE_WINDOW_MS ? tr('Saved') : savedToldMessage(count, tr));
+
 /**
  * After the gig's date, times or place changed: "Sam has no account. Send
  * them the change." with the message ready (Email, WhatsApp, Text message).

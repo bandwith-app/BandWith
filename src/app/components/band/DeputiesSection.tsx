@@ -412,7 +412,7 @@ export const DeputiesSection: React.FC<{
                     ? t('We tell {name} in the app. The spots open again.', { name: deletingName })
                     : deleting?.email
                       ? liveGigs.gigs.some((g) => g.status === 'available' || g.status === 'maybe')
-                        ? t('We email {name} that they’re no longer needed. The spots open again.', { name: deletingName })
+                        ? t('If {name} answered, we let them know by email that they’re no longer needed. The spots open again.', { name: deletingName })
                         : // H1 (review of #736): our email goes only to a sub who answered.
                           t('{name} hasn’t answered yet: their reply link closes. The spots open again.', { name: deletingName })
                       : deleting?.phone
