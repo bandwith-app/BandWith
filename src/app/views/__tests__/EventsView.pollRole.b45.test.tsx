@@ -18,9 +18,10 @@ globalThis.ResizeObserver = class {
 
 import { EventsView } from '../EventsView';
 
-const proposal = {
-  id: 'p1', band_id: 'other', created_by: 'someone', creator_role: 'member', title: 'Horns proposal', status: 'proposed',
-  created_at: new Date().toISOString(), updated_at: new Date().toISOString(), options: [],
+const poll = {
+  id: 'p1', band_id: 'other', created_by: 'someone', creator_role: 'admin', title: 'Horns poll', status: 'polling',
+  created_at: new Date().toISOString(), updated_at: new Date().toISOString(), total_members_count: 3,
+  options: [{ id: 'o1', poll_id: 'p1', proposed_date: '2099-11-26', start_time: '19:00:00', vote_count: 1, has_voted: true }],
 } as unknown as RehearsalPoll;
 
 const view = (adminThere: boolean) =>
@@ -38,21 +39,20 @@ const view = (adminThere: boolean) =>
       currentUserId="me"
       isAdmin
       isAdminOfBand={(id) => (id === 'other' ? adminThere : true)}
-      rehearsalPolls={[proposal]}
-      onConvertProposal={() => {}}
+      rehearsalPolls={[poll]}
     />,
   );
 
 afterEach(cleanup);
 
 describe('217: the Calendar card', () => {
-  it('a plain member of the poll\'s band gets no admin action, admin elsewhere or not', () => {
+  it('a plain member of the poll\'s band is offered no Lock in, admin elsewhere or not', () => {
     view(false);
-    expect(screen.queryByRole('button', { name: 'Build poll' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Details · Lock in' })).toBeNull();
   });
-  it('an admin of the poll\'s band does', () => {
+  it('an admin of the poll\'s band is', () => {
     view(true);
-    expect(screen.getByRole('button', { name: 'Build poll' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Details · Lock in' })).toBeTruthy();
   });
 });
