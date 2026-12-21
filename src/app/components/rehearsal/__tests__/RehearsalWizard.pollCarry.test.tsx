@@ -89,3 +89,32 @@ describe('New rehearsal ↔ poll keeps what was typed', () => {
     expect(carryDraft({}, { userId: 'me' })).toBeNull();
   });
 });
+
+describe('back from the poll, everything set comes back (Dec 20 feedback 104)', () => {
+  it('people, songs, tasks, cost, repeat and session are in the draft', () => {
+    const song = { id: 's1', title: 'Golden Hour', artist: '', duration: '3:30', priority: 'medium' as const, type: 'song' as const };
+    const task = { id: 't1', text: 'Bring the new charts', type: 'bring' as const, assignedTo: ['all'], completed: false };
+    const draft = carryDraft(
+      {
+        date: '2099-11-27',
+        audienceIds: ['me', 'u2'],
+        setlist: [song],
+        tasks: [task],
+        cost: { venueType: 'paid', showCost: true, totalCost: '40', splitMethod: 'equal' },
+        recurrence: 'weekly',
+        type: 'vocals',
+      },
+      { userId: 'me', bandId: 'band-1' },
+    );
+    expect(draft?.state.data).toMatchObject({
+      date: '2099-11-27',
+      audienceIds: ['me', 'u2'],
+      setlist: [song],
+      tasks: [task],
+      venueType: 'paid',
+      totalCost: '40',
+      recurrence: 'weekly',
+      type: 'vocals',
+    });
+  });
+});

@@ -189,8 +189,8 @@ describe('the admin on the lineup', () => {
   ];
   const lineupDraft = {
     ...draft,
-    // Who's playing is the second (last) step of the phone wizard.
-    state: { ...draft.state, step: 1, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
+    // Who and fees is the third step of the phone wizard (Dec 20 feedback 96).
+    state: { ...draft.state, step: 2, wizard: 4, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
   };
   const row = (name: RegExp) => screen.getAllByRole('checkbox').find((el) => name.test(el.textContent || ''))!;
 
@@ -202,6 +202,7 @@ describe('the admin on the lineup', () => {
     expect(me.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(me);
     expect(row(/Ada Admin/).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
