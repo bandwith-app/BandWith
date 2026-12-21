@@ -6,7 +6,8 @@ import { rewindPlayer, seekTo, stopPlayer, togglePlay, type PlayerState } from '
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { openSongResource } from '@/lib/services/songFiles';
-import { spotifyEmbedUrl, youTubeEmbedUrl } from '@/lib/recordingLinks';
+import { cn } from './utils';
+import { spotifyEmbedUrl, youTubeEmbedUrl, youTubeWatchUrl } from '@/lib/recordingLinks';
 
 export const playerClockText = (s: number) => {
   const t = Math.max(0, Math.floor(s || 0));
@@ -147,32 +148,53 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
  * (its terms don't allow the sound alone); Spotify's player has its own
  * time, so the lyrics don't follow it.
  */
-export const PracticeEmbed: React.FC<{ video?: string | null; spotify?: string | null; title: string }> = ({ video, spotify, title }) => {
+export const PracticeEmbed: React.FC<{
+  video?: string | null;
+  spotify?: string | null;
+  title: string;
+  /** The reader's header is folded (reading): the player folds with it, kept loaded so it goes on playing. */
+  folded?: boolean;
+}> = ({ video, spotify, title, folded }) => {
   const t = useT();
-  const youtube = youTubeEmbedUrl(video);
+  const youtube = youTubeEmbedUrl(video, typeof window === 'undefined' ? undefined : window.location.origin);
+  const watch = youTubeWatchUrl(video);
   const sp = youtube ? null : spotifyEmbedUrl(spotify);
   if (!youtube && !sp) return null;
   return (
-    <div className="bw-practice-embed shrink-0 px-4 pb-2" data-testid="practice-embed">
-      {youtube ? (
-        // 200 px high at least: the size YouTube's player needs.
-        <iframe
-          src={youtube}
-          title={t('Video · {title}', { title })}
-          className="block rounded-[16px] bg-black border-0 w-full max-w-[356px] h-[200px]"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
-      ) : (
-        <iframe
-          src={sp!}
-          title={t('Spotify · {title}', { title })}
-          className="block rounded-[12px] border-0 w-full max-w-[480px] h-[80px]"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          loading="lazy"
-        />
-      )}
+    <div
+      className={cn('bw-practice-embed shrink-0 grid transition-[grid-template-rows] duration-200 ease-out', folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
+      data-testid="practice-embed"
+      data-folded={folded ? '' : undefined}
+      aria-hidden={folded || undefined}
+      {...((folded ? { inert: '' } : {}) as React.HTMLAttributes<HTMLDivElement>)}
+    >
+      <div className="min-h-0 overflow-hidden px-4 pb-2 flex flex-col gap-1.5">
+        {youtube ? (
+          // 200 px high at least: the size YouTube's player needs.
+          <iframe
+            src={youtube}
+            title={t('Video · {title}', { title })}
+            className="block rounded-[16px] bg-black border-0 w-full max-w-[356px] h-[200px]"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        ) : (
+          <iframe
+            src={sp!}
+            title={t('Spotify · {title}', { title })}
+            className="block rounded-[12px] border-0 w-full max-w-[480px] h-[80px]"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          />
+        )}
+        {youtube && watch && (
+          // The small player can refuse a video (embedding off, or the app's origin): YouTube itself always plays it.
+          <a href={watch} target="_blank" rel="noreferrer" className="bw-label-sm text-muted-foreground underline w-fit min-h-9 inline-flex items-center">
+            {t('Open in YouTube')}
+          </a>
+        )}
+      </div>
     </div>
   );
 };

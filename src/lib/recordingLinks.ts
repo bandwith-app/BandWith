@@ -82,11 +82,28 @@ export function youTubeId(url: string | null | undefined): string | null {
   return m ? m[1] : null;
 }
 
-/** YouTube's privacy-enhanced player for the video (no cookies until it plays). */
-export function youTubeEmbedUrl(url: string | null | undefined): string | null {
+/** The page address YouTube gets as the embedding site when the app's own is not a web one (capacitor://localhost). */
+export const APP_WEB_ORIGIN = 'https://app.bandwith.fun';
+
+/**
+ * YouTube's privacy-enhanced player for the video (no cookies until it plays).
+ * In the iPhone and iPad app the page's origin is capacitor://localhost, which
+ * YouTube refuses to embed in ("Error 153"): `pageOrigin` not being http(s),
+ * the app's web address is given as origin and widget_referrer.
+ */
+export function youTubeEmbedUrl(url: string | null | undefined, pageOrigin?: string): string | null {
   const id = youTubeId(url);
-  return id ? `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0` : null;
+  if (!id) return null;
+  const base = `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`;
+  if (!pageOrigin || /^https?:\/\//.test(pageOrigin)) return base;
+  return `${base}&origin=${encodeURIComponent(APP_WEB_ORIGIN)}&widget_referrer=${encodeURIComponent(APP_WEB_ORIGIN)}`;
 }
+
+/** The video in YouTube itself (the fallback when the small player won't play it). */
+export const youTubeWatchUrl = (url: string | null | undefined): string | null => {
+  const id = youTubeId(url);
+  return id ? `https://www.youtube.com/watch?v=${id}` : null;
+};
 
 /** Spotify's player for a track (songs.spotify_id, or a track link). */
 export function spotifyEmbedUrl(idOrLink: string | null | undefined): string | null {

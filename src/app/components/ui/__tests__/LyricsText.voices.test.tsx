@@ -1,9 +1,9 @@
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LyricsText } from '../LyricsViewer';
 import { SongBody } from '../SongViews';
-import { MyVoicePartProvider, VOICE_DIM_HINT_KEY, VOICE_HIGHLIGHT_KEY } from '../VoiceParts';
+import { MyVoicePartProvider, VoiceAssignmentProvider, VOICE_DIM_HINT_KEY, VOICE_HIGHLIGHT_KEY } from '../VoiceParts';
 
 // Made-up song (no real lyrics).
 const LYRICS = [
@@ -23,6 +23,17 @@ afterEach(() => {
 });
 
 describe('voice parts in the lyrics', () => {
+  it('review H3: an admin reaches "Who sings what" on a song with no part marks', () => {
+    const open = vi.fn();
+    render(
+      <VoiceAssignmentProvider value={{ parts: {}, onAssign: open }}>
+        <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+      </VoiceAssignmentProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Who sings what' }));
+    expect(open).toHaveBeenCalled();
+  });
+
   it('draws each part with its own shape, never the markers', () => {
     const { container } = render(<LyricsText lyrics={LYRICS} size={20} />);
     expect(container.textContent).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);

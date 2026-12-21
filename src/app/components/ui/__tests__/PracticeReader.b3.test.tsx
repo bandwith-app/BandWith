@@ -159,6 +159,49 @@ describe('48 the count-in is a strip at the top, not a black full screen', () =>
   });
 });
 
+describe('48 (review H1) the count-in switched off can be switched back on', () => {
+  it('with bars off, the choice is still in the reader: 1 bar turns it back on', async () => {
+    const { setPracticeCountIn } = await import('@/lib/practiceCountIn');
+    act(() => setPracticeCountIn({ bars: 0 }));
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    const strip = await within(reader()).findByTestId('practice-countin');
+    const bars = within(strip).getByRole('group', { name: 'Count-in' });
+    expect(within(bars).getByRole('button', { name: 'Count-in off' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(bars).getByRole('button', { name: '1 bar' }));
+    const { getPracticeCountIn } = await import('@/lib/practiceCountIn');
+    expect(getPracticeCountIn().bars).toBe(1);
+    // Nothing started by choosing: Play still counts in.
+    expect(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' })).toBeTruthy();
+  });
+});
+
+describe('57 (review H2) opening or failed: no "No lyrics" under the message', () => {
+  it('loading shows Loading… only; a failed open shows its message, never an empty song', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics({ songId: 'song-1', title: 'Ferry Lights', lyrics: '', loading: true }));
+    expect(within(reader()).getByText('Loading…')).toBeTruthy();
+    expect(within(reader()).queryByText('No lyrics for this song yet.')).toBeNull();
+    act(() => openLyrics({ songId: 'song-1', title: 'Ferry Lights', lyrics: '', failed: 'Could not open it.', retry: () => undefined }));
+    expect(within(reader()).getByText('Could not open it.')).toBeTruthy();
+    expect(within(reader()).queryByText('No lyrics for this song yet.')).toBeNull();
+  });
+});
+
+describe('52 (review L3) a song that came on by itself starts once', () => {
+  it('Stop, then the same song updated: it does not start again', async () => {
+    render(<LyricsViewer />);
+    const d = doc({ audio: null }, { autoStart: true });
+    act(() => openLyrics(d));
+    await waitFor(() => expect(document.querySelector('[data-practice-tempo="stop"]')).not.toBeNull());
+    fireEvent.click(document.querySelector('[data-practice-tempo="stop"]')!);
+    expect(document.querySelector('[data-practice-tempo="play"]')).not.toBeNull();
+    act(() => openLyrics({ ...d, notes: 'Band notes arrived' }));
+    expect(document.querySelector('[data-practice-tempo="play"]')).not.toBeNull();
+    expect(document.querySelector('[data-practice-tempo="stop"]')).toBeNull();
+  });
+});
+
 describe('68 the strip counts at the tempo the song starts at', () => {
   it('an intro marked "= 60" left out of the order: 120 BPM, not 60', async () => {
     const chart: SongChart = {
@@ -189,6 +232,17 @@ describe('46 the score is a view like the others', () => {
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
     await waitFor(() => expect(view.querySelector('iframe, img, object')?.getAttribute('src') ?? view.querySelector('object')?.getAttribute('data')).toContain('ferry-chart.pdf'));
+  });
+});
+
+describe('46 (review M3) a PDF score always has the phone’s own viewer one tap away', () => {
+  it('the file in the page, and Open the score under it', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { score: 'https://example.com/ferry-chart.pdf' })));
+    fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
+    const view = await within(reader()).findByTestId('score-view');
+    await waitFor(() => expect(view.querySelector('iframe')).not.toBeNull());
+    expect(within(view).getByRole('button', { name: 'Open the score' })).toBeTruthy();
   });
 });
 
@@ -225,6 +279,27 @@ describe('49 YouTube stays visible next to the lyrics; 50 Spotify has its own pl
     expect(video.tagName).toBe('IFRAME');
     expect(video.getAttribute('src')).toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
     expect(document.querySelector('[data-line="0:0"]')).toHaveTextContent('Ferry lights across the water');
+  });
+
+  it('review M5: YouTube in the app (capacitor://localhost) gets the web origin, and Open in YouTube is there', async () => {
+    const { youTubeEmbedUrl } = await import('@/lib/recordingLinks');
+    const url = youTubeEmbedUrl('https://youtu.be/dQw4w9WgXcQ', 'capacitor://localhost')!;
+    expect(url).toContain('origin=https%3A%2F%2Fapp.bandwith.fun');
+    expect(url).toContain('widget_referrer=https%3A%2F%2Fapp.bandwith.fun');
+    expect(youTubeEmbedUrl('https://youtu.be/dQw4w9WgXcQ', 'https://app.bandwith.fun')).not.toContain('origin=');
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null }, { video: 'https://youtu.be/dQw4w9WgXcQ' })));
+    const link = within(reader()).getByRole('link', { name: 'Open in YouTube' });
+    expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  });
+
+  it('review M4: the player folds with the header while reading, still loaded', async () => {
+    const { PracticeEmbed } = await import('../PracticePlayer');
+    const { rerender } = render(<PracticeEmbed video="https://youtu.be/dQw4w9WgXcQ" title="Ferry Lights" />);
+    expect(screen.getByTestId('practice-embed').hasAttribute('data-folded')).toBe(false);
+    rerender(<PracticeEmbed video="https://youtu.be/dQw4w9WgXcQ" title="Ferry Lights" folded />);
+    expect(screen.getByTestId('practice-embed').hasAttribute('data-folded')).toBe(true);
+    expect(screen.getByTitle('Video · Ferry Lights')).toBeTruthy();
   });
 
   it('a song with a Spotify track: Spotify’s own player in the reader', () => {

@@ -6745,7 +6745,6 @@ const dict: Dictionary = {
   "Score": "Noten",
   "Score · {title}": "Noten · {title}",
   "Open the score": "Noten öffnen",
-  "This phone shows PDF scores in its own viewer.": "Dieses Handy zeigt PDF-Noten in seinem eigenen Viewer.",
   "Count-in off": "Ohne Einzähler",
   "Vibration": "Vibration",
   "My part": "Meine Stimme",
@@ -6773,9 +6772,14 @@ const dict: Dictionary = {
   "Tap it again for this file": "Für diese Datei erneut antippen",
   "Play and tap": "Abspielen und tippen",
   "Offline copy": "Offline-Kopie",
-  "This song isn’t saved on this phone yet. Connect to the internet to open it.": "Dieser Song ist noch nicht auf diesem Handy gespeichert. Verbinde dich mit dem Internet, um ihn zu öffnen.",
+  "This song isn’t saved on this device yet. Connect to the internet to open it.": "Dieser Song ist noch nicht auf diesem Gerät gespeichert. Verbinde dich mit dem Internet, um ihn zu öffnen.",
   "Couldn’t open this song. Check your connection and try again.": "Dieser Song ließ sich nicht öffnen. Prüfe deine Verbindung und versuche es erneut.",
   "This song isn’t in the band’s repertoire any more.": "Dieser Song ist nicht mehr im Repertoire der Band.",
+  "Too many singers and lines for one song. Take some lines back and save again.": "Zu viele Sänger und Zeilen für einen Song. Nimm einige Zeilen zurück und speichere erneut.",
+  "Couldn’t load who sings what, so saving could replace it. Check your connection.": "Wer was singt, konnte nicht geladen werden; Speichern könnte es ersetzen. Prüfe deine Verbindung.",
+  "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Diese OneDrive-Datei lässt sich nicht abspielen. Gib sie in OneDrive für „Jeden mit dem Link“ frei oder lade die Aufnahme (MP3, M4A…) beim Song hoch.",
+  "Tap a name above first, then their lines": "Tippe zuerst oben auf einen Namen, dann auf seine Zeilen",
+  "This device shows PDF scores in its own viewer.": "Dieses Gerät zeigt PDF-Noten in seinem eigenen Viewer.",
 };
 
 export default dict;

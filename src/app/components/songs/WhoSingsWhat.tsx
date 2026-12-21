@@ -23,6 +23,7 @@ import {
   type Singer,
   type VocalParts,
   type VoicePart,
+  vocalPartsFit,
 } from '@/lib/voiceParts';
 import { isChordToken } from '@/lib/lyrics';
 import { useFlag } from '@/lib/appFlags';
@@ -67,21 +68,33 @@ function useStoredParts(
   held?: { song?: unknown; setlist?: unknown },
 ) {
   useCacheTick();
+  const [failed, setFailed] = React.useState(false);
+  const [tries, setTries] = React.useState(0);
   React.useEffect(() => {
     if (!enabled) return;
+    setFailed(false);
     if (songId && !cache.has(`s:${songId}`))
       void fetchSongVocalParts([songId]).then((r) => {
         if (songId in r) put(`s:${songId}`, r[songId]);
+        else setFailed(true);
       });
     if (rowId && !cache.has(`r:${rowId}`))
       void fetchSetlistVocalParts([rowId]).then((r) => {
         if (rowId in r) put(`r:${rowId}`, r[rowId]);
+        else setFailed(true);
       });
-  }, [songId, rowId, enabled]);
+  }, [songId, rowId, enabled, tries]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);
   const heldSetlist = React.useMemo(() => parseVocalParts(held?.setlist), [held?.setlist]);
   // Fetched (or just saved here) wins, also when it says "nobody assigned".
+  // A read that failed (offline, an error) with nothing from the pack: not "nobody sings".
+  const unread =
+    enabled &&
+    failed &&
+    ((!!songId && !cache.has(`s:${songId}`) && held?.song === undefined) || (!!rowId && !cache.has(`r:${rowId}`) && held?.setlist === undefined));
   return {
+    unread,
+    retry: () => setTries((n) => n + 1),
     song: songId ? (cache.has(`s:${songId}`) ? cache.get(`s:${songId}`) ?? null : heldSong) : null,
     setlist: rowId ? (cache.has(`r:${rowId}`) ? cache.get(`r:${rowId}`) ?? null : heldSetlist) : null,
   };
@@ -138,6 +151,8 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
           lyrics={lyrics}
           song={stored.song}
           setlist={setlistSongId ? stored.setlist : undefined}
+          unread={stored.unread}
+          onRetry={stored.retry}
           onClose={() => setOpen(false)}
           onSave={async (next, scope) => {
             if (scope === 'gig' && setlistSongId) {
@@ -184,7 +199,10 @@ export const WhoSingsWhatSheet: React.FC<{
   setlist?: VocalParts | null;
   onClose: () => void;
   onSave: (next: VocalParts | null, scope: 'song' | 'gig') => Promise<unknown>;
-}> = ({ songTitle, parts, lyrics, song, setlist, onClose, onSave }) => {
+  /** The assignment could not be read: Save is off until it is (never an empty one over the real one). */
+  unread?: boolean;
+  onRetry?: () => void;
+}> = ({ songTitle, parts, lyrics, song, setlist, onClose, onSave, unread, onRetry }) => {
   const t = useT();
   const names = useMemberNames();
   const band = useOptionalBand();
@@ -255,6 +273,10 @@ export const WhoSingsWhatSheet: React.FC<{
     });
   };
   const save = async (next: VocalParts | null) => {
+    if (!vocalPartsFit(next)) {
+      setError(t('Too many singers and lines for one song. Take some lines back and save again.'));
+      return;
+    }
     setSaving(true);
     setError(null);
     const e = await onSave(next, scope);
@@ -276,8 +298,24 @@ export const WhoSingsWhatSheet: React.FC<{
       headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant="sheet" />}
       footer={
         <div className="flex flex-col gap-2">
+          {unread && (
+            <div className="flex flex-col items-start gap-2">
+              <FormError>{t('Couldn’t load who sings what, so saving could replace it. Check your connection.')}</FormError>
+              {onRetry && (
+                <PillButton size="sm" variant="ghost" onClick={onRetry}>
+                  {t('Try again')}
+                </PillButton>
+              )}
+            </div>
+          )}
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} onClick={() => void save(clean(withSingers(null, singers, lines)))}>
+          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={unread}
+            onClick={() => {
+              // Lines of words no longer in the song are dropped, not kept for good (16 KB room).
+              const live = new Set(lyricLines.map((l) => l.key));
+              const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
+              void save(clean(withSingers(null, singers, kept)));
+            }}>
             {t('Save')}
           </PillButton>
           {scope === 'gig' && setlist && (
@@ -372,7 +410,7 @@ export const WhoSingsWhatSheet: React.FC<{
         </div>
         {lyricLines.length > 0 && singers.length > 0 && (
           <section className="flex flex-col gap-1" aria-label={t('Lines')}>
-            <h3 className="bw-label-sm text-white/70">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Lines')}</h3>
+            <h3 className="bw-label-sm text-white/70">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Tap a name above first, then their lines')}</h3>
             {lyricLines.map((l) => {
               const given = lines[l.key];
               const who = given && given !== 'all' ? [given] : given === 'all' ? [] : partOfLine(l.key).ids;

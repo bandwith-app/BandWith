@@ -65,6 +65,8 @@ let loadToken = 0;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
+const SHARE_ONEDRIVE = () =>
+  t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
@@ -169,7 +171,9 @@ const element = (): HTMLAudioElement => {
         ? Capacitor.isNativePlatform()
           ? SHARE_DRIVE()
           : WEB_DRIVE()
-        : t("Can't play this recording here."),
+        : /api\.onedrive\.com|\/\/(1drv\.ms|onedrive\.live\.com)\//.test(src)
+          ? SHARE_ONEDRIVE()
+          : t("Can't play this recording here."),
     });
   });
   return audio;

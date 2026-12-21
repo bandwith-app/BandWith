@@ -69,7 +69,7 @@ describe('57 the song to practice really opens', () => {
     expect(await openSongPage('s2', 'band-1', { title: 'Ferry Lights', userId: 'me' })).toBe(false);
     const doc = currentLyricsDoc();
     expect(doc?.title).toBe('Ferry Lights');
-    expect(doc?.failed).toMatch(/isn’t saved on this phone/);
+    expect(doc?.failed).toMatch(/isn’t saved on this device/);
     expect(doc?.loading).toBeFalsy();
     expect(typeof doc?.retry).toBe('function');
   });

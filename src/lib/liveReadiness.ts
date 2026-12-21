@@ -15,6 +15,7 @@
  * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
  * Admins see the fixes, members the status (decision D5). Pure.
  */
+import { bar1For } from './trackBar1';
 import { asSongChart, type SongChart } from './ireal';
 import { asLineTiming, validLineTiming } from './lineTiming';
 import { chordRow, parseLyrics, splitChords } from './lyrics';
@@ -161,6 +162,8 @@ export interface SongRowLike {
   duration_seconds?: number | null;
   audio_url?: string | null;
   first_downbeat_ms?: number | null;
+  /** Which file bar 1 was set on (trackBar1.bar1Marker): a new recording asks for it again. */
+  tempo_map?: unknown;
   line_timing?: unknown;
   track_arrangement?: unknown;
 }
@@ -173,7 +176,7 @@ export const readinessOfSong = (s: SongRowLike) =>
     timeSignature: s.time_signature,
     durationSeconds: s.duration_seconds,
     audio: s.audio_url,
-    firstDownbeatMs: s.first_downbeat_ms,
+    firstDownbeatMs: bar1For(s.tempo_map, s.first_downbeat_ms ?? null, s.audio_url),
     lineTiming: s.line_timing,
     trackArrangement: s.track_arrangement,
   });

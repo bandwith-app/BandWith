@@ -26,7 +26,7 @@ const listeners = new Set<() => void>();
 const readChoice = (): SongView | null => {
   try {
     const v = localStorage.getItem(VIEW_KEY);
-    return v && ([...SONG_VIEWS, 'score'] as string[]).includes(v) ? (v as SongView) : null;
+    return v && (SONG_VIEWS as readonly string[]).includes(v) ? (v as SongView) : null;
   } catch {
     return null;
   }
@@ -52,6 +52,11 @@ export function useSongViewPreference(): [SongView, (v: SongView) => void] {
     };
   }, []);
   const set = React.useCallback((v: SongView) => {
+    // The score belongs to the one song that has it: not kept as the view for every other song (review M9).
+    if (v === 'score') {
+      setChoice(v);
+      return;
+    }
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {

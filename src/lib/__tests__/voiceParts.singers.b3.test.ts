@@ -11,6 +11,24 @@ const LEO = '11111111-1111-4111-8111-111111111111';
 const MARTA = '22222222-2222-4222-8222-222222222222';
 const SAM = '33333333-3333-4333-8333-333333333333';
 
+describe('review M1: the part lists are authoritative when an older app edited them', () => {
+  it('a singer an older app moved or removed follows the lists; a new one is added', () => {
+    const parts = parseVocalParts({
+      lead: [MARTA],
+      bv: [SAM],
+      singers: [
+        { id: LEO, parts: ['lead'] },
+        { id: MARTA, parts: ['v2'] },
+        { id: SAM, parts: [], label: 'Harmony above' },
+      ],
+    })!;
+    expect(singersOf(parts)).toEqual([
+      { id: MARTA, parts: ['lead'] },
+      { id: SAM, parts: ['bv'], label: 'Harmony above' },
+    ]);
+  });
+});
+
 describe('53 singers: a color and a name each, more than five voices', () => {
   it('old data (parts → people) reads as singers in part order, a person once with all their parts', () => {
     const parts = parseVocalParts({ lead: [LEO], v2: [MARTA], bv: [SAM, LEO] })!;

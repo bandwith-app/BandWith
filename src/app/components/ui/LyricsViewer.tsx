@@ -273,7 +273,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const singerOf = useLineSingers();
   const whoOf = voicesOn && singerOf ? singerOf : null;
   const uid = useOptionalAuth()?.user?.id;
-  const singers = singersOf(useVoiceAssignment()?.parts);
+  const voiceAssignment = useVoiceAssignment();
+  const singers = singersOf(voiceAssignment?.parts);
   const amSinger = !!uid && singers.some((s) => s.id === uid);
   // Everyone / My part shows for anyone who sings here (a voice of their own counts).
   const legendMine = myPart ?? (whoOf && amSinger ? [] : null);
@@ -282,7 +283,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const dimmedOf = (w: LineSinger | null | undefined) => (byName && w ? !(w.everyone || (!!uid && w.ids.includes(uid))) : undefined);
   return (
     <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
-      {(parts.length > 0 || !!whoOf) && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      {/* An admin reaches "Who sings what" on a song with no part marks too (review H3). */}
+      {(parts.length > 0 || !!whoOf || !!voiceAssignment?.onAssign) && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
       ) : (
@@ -387,9 +389,14 @@ export const LyricsViewer: React.FC = () => {
   const autoStart = !!doc?.autoStart;
   const startRun = practice.start;
   const offersTempo = practice.mode === 'tempo';
+  const autoStarted = React.useRef<string | null>(null);
+  const autoKey = `${doc?.songId ?? ''}:${doc?.queue?.index ?? ''}`;
   React.useEffect(() => {
-    if (autoStart && offersTempo) startRun();
-    // Once per song that came on by itself.
+    // Once per song that came on by itself: Stop, or the tempo being offered again, doesn't restart it.
+    if (autoStart && offersTempo && autoStarted.current !== autoKey) {
+      autoStarted.current = autoKey;
+      startRun();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, autoStart, offersTempo]);
   // The follow scrolls the song, and a scroll down folds the controls: opened by hand while it
@@ -502,7 +509,7 @@ export const LyricsViewer: React.FC = () => {
               {/* The count-in (case 48): a strip at the top, the song readable under it. */}
               {practice.strip}
               {/* No recording of its own: its YouTube video or Spotify player stays in view (cases 49, 50). */}
-              {!doc.practice?.audio && <PracticeEmbed video={doc.video} spotify={doc.spotify} title={doc.title} />}
+              {!doc.practice?.audio && <PracticeEmbed video={doc.video} spotify={doc.spotify} title={doc.title} folded={collapsed} />}
             </div>
             <div
               ref={bodyRef}
@@ -534,25 +541,30 @@ export const LyricsViewer: React.FC = () => {
                   )}
                 </div>
               )}
-              {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
-              {doc.songId && bandId && (
-                <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />
+              {/* Opening or failed: no "No lyrics", no song under the message (review H2). */}
+              {!doc.loading && !doc.failed && (
+                <>
+                  {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
+                  {doc.songId && bandId && (
+                    <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />
+                  )}
+                  {/* The band's notes on the song (songs.notes): what admins wrote or accepted from a suggestion. */}
+                  {doc.notes?.trim() && (
+                    <details className="mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3">
+                      <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{tr('Band notes')}</summary>
+                      <p className="pt-2 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.notes.trim()}</p>
+                    </details>
+                  )}
+                  <TransposeProvider semitones={semitones} songKey={songKey}>
+                    <VoiceAssignmentScope songId={doc.songId} songTitle={doc.title} lyrics={song.lyrics}>
+                      {/* Practice: the line, the bar and the chord being played light up and stay in view (Stage's FollowArea). */}
+                      <FollowArea follow={practice.follow} accent={PRACTICE_ACCENT}>
+                        <SongBody song={song} view={view} size={size} songId={doc.songId} title={doc.title} />
+                      </FollowArea>
+                    </VoiceAssignmentScope>
+                  </TransposeProvider>
+                </>
               )}
-              {/* The band's notes on the song (songs.notes): what admins wrote or accepted from a suggestion. */}
-              {doc.notes?.trim() && (
-                <details className="mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3">
-                  <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{tr('Band notes')}</summary>
-                  <p className="pt-2 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.notes.trim()}</p>
-                </details>
-              )}
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <VoiceAssignmentScope songId={doc.songId} songTitle={doc.title} lyrics={song.lyrics}>
-                  {/* Practice: the line, the bar and the chord being played light up and stay in view (Stage's FollowArea). */}
-                  <FollowArea follow={practice.follow} accent={PRACTICE_ACCENT}>
-                    <SongBody song={song} view={view} size={size} songId={doc.songId} title={doc.title} />
-                  </FollowArea>
-                </VoiceAssignmentScope>
-              </TransposeProvider>
             </div>
           </PersonalLayerScope>
           {/* The recording's player, in the reader (case 47): Stop goes back to 0:00, X closes it. */}

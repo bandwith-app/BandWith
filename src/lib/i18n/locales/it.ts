@@ -6745,7 +6745,6 @@ const dict: Dictionary = {
   "Score": "Spartito",
   "Score · {title}": "Spartito · {title}",
   "Open the score": "Apri lo spartito",
-  "This phone shows PDF scores in its own viewer.": "Questo telefono mostra gli spartiti PDF nel suo visualizzatore.",
   "Count-in off": "Senza conteggio",
   "Vibration": "Vibrazione",
   "My part": "La mia parte",
@@ -6773,9 +6772,14 @@ const dict: Dictionary = {
   "Tap it again for this file": "Toccala di nuovo per questo file",
   "Play and tap": "Riproduci e tocca",
   "Offline copy": "Copia offline",
-  "This song isn’t saved on this phone yet. Connect to the internet to open it.": "Questo brano non è ancora salvato su questo telefono. Connettiti a internet per aprirlo.",
+  "This song isn’t saved on this device yet. Connect to the internet to open it.": "Questo brano non è ancora salvato su questo dispositivo. Connettiti a internet per aprirlo.",
   "Couldn’t open this song. Check your connection and try again.": "Impossibile aprire questo brano. Controlla la connessione e riprova.",
   "This song isn’t in the band’s repertoire any more.": "Questo brano non è più nel repertorio della band.",
+  "Too many singers and lines for one song. Take some lines back and save again.": "Troppi cantanti e righe per un solo brano. Togli qualche riga e salva di nuovo.",
+  "Couldn’t load who sings what, so saving could replace it. Check your connection.": "Impossibile caricare chi canta cosa: salvando potresti sostituirlo. Controlla la connessione.",
+  "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossibile riprodurre questo file OneDrive. In OneDrive condividilo come “Chiunque abbia il link”, oppure carica la registrazione (MP3, M4A…) sul brano.",
+  "Tap a name above first, then their lines": "Tocca prima un nome qui sopra, poi le sue righe",
+  "This device shows PDF scores in its own viewer.": "Questo dispositivo mostra gli spartiti PDF nel suo visualizzatore.",
 };
 
 export default dict;

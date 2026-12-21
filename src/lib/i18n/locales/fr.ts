@@ -6745,7 +6745,6 @@ const dict: Dictionary = {
   "Score": "Partition",
   "Score · {title}": "Partition · {title}",
   "Open the score": "Ouvrir la partition",
-  "This phone shows PDF scores in its own viewer.": "Ce téléphone affiche les partitions PDF dans sa propre visionneuse.",
   "Count-in off": "Sans décompte",
   "Vibration": "Vibration",
   "My part": "Ma partie",
@@ -6773,9 +6772,14 @@ const dict: Dictionary = {
   "Tap it again for this file": "Touchez-la à nouveau pour ce fichier",
   "Play and tap": "Lire et toucher",
   "Offline copy": "Copie hors ligne",
-  "This song isn’t saved on this phone yet. Connect to the internet to open it.": "Ce morceau n’est pas encore enregistré sur ce téléphone. Connectez-vous à internet pour l’ouvrir.",
+  "This song isn’t saved on this device yet. Connect to the internet to open it.": "Ce morceau n’est pas encore enregistré sur cet appareil. Connectez-vous à internet pour l’ouvrir.",
   "Couldn’t open this song. Check your connection and try again.": "Impossible d’ouvrir ce morceau. Vérifiez votre connexion et réessayez.",
   "This song isn’t in the band’s repertoire any more.": "Ce morceau n’est plus dans le répertoire du groupe.",
+  "Too many singers and lines for one song. Take some lines back and save again.": "Trop de chanteurs et de lignes pour un seul morceau. Retire quelques lignes et enregistre à nouveau.",
+  "Couldn’t load who sings what, so saving could replace it. Check your connection.": "Impossible de charger qui chante quoi : enregistrer pourrait le remplacer. Vérifie ta connexion.",
+  "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossible de lire ce fichier OneDrive. Dans OneDrive, partage-le avec « Toute personne disposant du lien », ou ajoute l’enregistrement (MP3, M4A…) au morceau.",
+  "Tap a name above first, then their lines": "Touche d’abord un nom ci-dessus, puis ses lignes",
+  "This device shows PDF scores in its own viewer.": "Cet appareil affiche les partitions PDF dans sa propre visionneuse.",
 };
 
 export default dict;

@@ -33,14 +33,15 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: LEO } }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const svc = vi.hoisted(() => ({ fetchSong: async (): Promise<Record<string, unknown>> => ({}) }));
 vi.mock('@/lib/services/vocalParts', () => ({
-  fetchSongVocalParts: async () => ({}),
+  fetchSongVocalParts: () => svc.fetchSong(),
   fetchSetlistVocalParts: async () => ({}),
   saveSongVocalParts: async () => ({ error: null }),
   saveSetlistVocalParts: async () => ({ error: null }),
 }));
 
-import { WhoSingsWhatSheet, clearVocalPartsCache } from '../WhoSingsWhat';
+import { VoiceAssignmentScope, WhoSingsWhatSheet, clearVocalPartsCache } from '../WhoSingsWhat';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { VoiceAssignmentProvider } from '@/app/components/ui/VoiceParts';
 import { lineKey, withSingers } from '@/lib/voiceParts';
@@ -134,5 +135,58 @@ describe('54 in Practice each line says who sings it', () => {
     fireEvent.click(everyone);
     expect(everyone).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelectorAll('[data-voice-dim]').length).toBe(0);
+  });
+});
+
+describe('review L7: lines are off until a name is picked, and it says so', () => {
+  it('the heading asks for a name first', () => {
+    render(<WhoSingsWhatSheet parts={['lead']} lyrics={LYRICS} song={{ lead: [LEO] }} onClose={() => undefined} onSave={async () => null} />);
+    expect(screen.getByText('Tap a name above first, then their lines')).toBeTruthy();
+  });
+});
+
+describe('review M2 / M8: what is saved, and a read that failed', () => {
+  it('M2: lines of words no longer in the song are not saved', async () => {
+    const onSave = vi.fn(async () => null);
+    render(
+      <WhoSingsWhatSheet
+        parts={['lead']}
+        lyrics={LYRICS}
+        song={{ lead: [LEO], singers: [{ id: LEO, parts: ['lead'] }], lines: { 'a line that was cut': LEO, [lineKey('Hold the rail and sing it')]: LEO } }}
+        onClose={() => undefined}
+        onSave={onSave}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const saved = (onSave.mock.calls[0] as unknown[])[0] as { lines?: Record<string, string> };
+    expect(Object.keys(saved.lines ?? {})).toEqual([lineKey('Hold the rail and sing it')]);
+  });
+
+  it('M2: too much for the 16 KB the database keeps says so and saves nothing', async () => {
+    const lyrics = Array.from({ length: 150 }, (_, i) => `Line number ${i} ${'la '.repeat(30)}`).join('\n');
+    const lines = Object.fromEntries(lyrics.split('\n').map((l) => [lineKey(l), SAM]));
+    const onSave = vi.fn(async () => null);
+    render(
+      <WhoSingsWhatSheet parts={['lead']} lyrics={lyrics} song={{ singers: [{ id: SAM, parts: [] , label: 'Echo' }], lines }} onClose={() => undefined} onSave={onSave} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Too many singers and lines/)).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('M8: when it could not be read, Save is off and Try again is there', async () => {
+    svc.fetchSong = async () => ({});
+    render(
+      <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+        <LyricsText lyrics={LYRICS} size={20} />
+      </VoiceAssignmentScope>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+    expect(await screen.findByText(/Couldn’t load who sings what/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    svc.fetchSong = async () => ({ 'song-1': { lead: [LEO] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled());
   });
 });

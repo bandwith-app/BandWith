@@ -18,7 +18,7 @@ import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import { songFullColumns } from './services/songs';
 import { t } from './i18n';
 
-export const SONG_NOT_ON_PHONE = () => t('This song isn’t saved on this phone yet. Connect to the internet to open it.');
+export const SONG_NOT_ON_PHONE = () => t('This song isn’t saved on this device yet. Connect to the internet to open it.');
 const SONG_NOT_READ = () => t('Couldn’t open this song. Check your connection and try again.');
 
 /** The copy of the song kept on this phone for offline use, if any. */

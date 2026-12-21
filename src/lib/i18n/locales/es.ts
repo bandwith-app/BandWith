@@ -6745,7 +6745,6 @@ const dict: Dictionary = {
   "Score": "Partitura",
   "Score · {title}": "Partitura · {title}",
   "Open the score": "Abrir la partitura",
-  "This phone shows PDF scores in its own viewer.": "Este teléfono muestra las partituras PDF en su propio visor.",
   "Count-in off": "Sin cuenta",
   "Vibration": "Vibración",
   "My part": "Mi parte",
@@ -6773,9 +6772,14 @@ const dict: Dictionary = {
   "Tap it again for this file": "Tócalo otra vez para este archivo",
   "Play and tap": "Reproducir y tocar",
   "Offline copy": "Copia sin conexión",
-  "This song isn’t saved on this phone yet. Connect to the internet to open it.": "Esta canción aún no está guardada en este teléfono. Conéctate a internet para abrirla.",
+  "This song isn’t saved on this device yet. Connect to the internet to open it.": "Esta canción aún no está guardada en este dispositivo. Conéctate a internet para abrirla.",
   "Couldn’t open this song. Check your connection and try again.": "No se pudo abrir esta canción. Revisa la conexión e inténtalo de nuevo.",
   "This song isn’t in the band’s repertoire any more.": "Esta canción ya no está en el repertorio de la banda.",
+  "Too many singers and lines for one song. Take some lines back and save again.": "Demasiados cantantes y líneas para una sola canción. Quita algunas líneas y guarda de nuevo.",
+  "Couldn’t load who sings what, so saving could replace it. Check your connection.": "No se pudo cargar quién canta qué, y guardar podría reemplazarlo. Revisa tu conexión.",
+  "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "No se puede reproducir este archivo de OneDrive. En OneDrive, compártelo como “Cualquier persona con el vínculo”, o sube la grabación (MP3, M4A…) a la canción.",
+  "Tap a name above first, then their lines": "Toca primero un nombre arriba y luego sus líneas",
+  "This device shows PDF scores in its own viewer.": "Este dispositivo muestra las partituras PDF en su propio visor.",
 };
 
 export default dict;

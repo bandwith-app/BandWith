@@ -273,16 +273,17 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
 
   const countBpm = (countSong && firstBarBpm(countSong, { marks: true })) ?? bpm ?? 0;
   const strip =
-    tempoOffered && countState?.on && counting ? (
+    tempoOffered && ((countState?.on && counting) || (bars === 0 && !running)) ? (
       <PracticeCountInStrip
-        state={countState}
+        state={countState?.on && counting ? countState : null}
         bpm={countBpm}
         bars={bars}
         accent={PRACTICE_ACCENT}
         onStop={stop}
         onBars={(n) => {
           setPracticeCountIn({ bars: n });
-          begin(n);
+          // Counting: restart it at the new length. At rest (count-in off) it only sets the choice.
+          if (counting) begin(n);
         }}
       />
     ) : null;
