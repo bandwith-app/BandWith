@@ -72,6 +72,30 @@ describe('hub page on a wide window (rail layout)', () => {
     expect(screen.getByTestId('members-hub').hasAttribute('data-bw-hub-folded')).toBe(false);
   });
 
+  it('265: what the page keeps in reach shows over the list only while the rail is folded', () => {
+    const Page: React.FC<{ open: boolean }> = ({ open }) => (
+      <HubLayout
+        title="Gear & kits"
+        onBack={() => {}}
+        extra={<div data-testid="filters">Filters</div>}
+        detailOpen={open}
+        onCloseDetail={() => {}}
+        folded={{ action: <button type="button">Add equipment</button>, tools: <div data-testid="folded-tools">Filters</div> }}
+      >
+        <div data-testid="list" />
+      </HubLayout>
+    );
+    const { rerender } = render(<Page open={false} />);
+    expect(screen.queryByTestId('folded-tools')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add equipment' })).toBeNull();
+
+    rerender(<Page open />);
+    expect(screen.queryByTestId('filters')).toBeNull();
+    const column = screen.getByTestId('list').parentElement!;
+    expect(column.contains(screen.getByTestId('folded-tools'))).toBe(true);
+    expect(column.contains(screen.getByRole('button', { name: 'Add equipment' }))).toBe(true);
+  });
+
   it('portrait keeps its slide-over: nothing folds', () => {
     layout.navDock = 'bottom';
     try {

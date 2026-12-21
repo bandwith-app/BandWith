@@ -69,6 +69,11 @@ export interface HubLayoutProps {
    * may hold unsaved changes passes false and closes it itself, guarded.
    */
   closeDetailOnTab?: boolean;
+  /**
+   * With the rail folded away (landscape, a detail open): what stays in reach
+   * over the list. `action` sits beside "← {title}", `tools` (search, filters) under it.
+   */
+  folded?: { action?: React.ReactNode; tools?: React.ReactNode };
   /** Caption of the empty detail column (landscape). */
   emptyDetail?: React.ReactNode;
   className?: string;
@@ -147,6 +152,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   detailOpen = false,
   onCloseDetail,
   closeDetailOnTab = true,
+  folded: whenFolded,
   emptyDetail,
   className,
   'data-testid': testId,
@@ -286,7 +292,13 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               paddingBottom: 'var(--bw-nav-clear)',
             }}
           >
-            {folded && onCloseDetail && <SectionBack label={title} onClick={onCloseDetail} />}
+            {folded && onCloseDetail && (
+              <div className="flex items-center justify-between gap-3">
+                <SectionBack label={title} onClick={onCloseDetail} />
+                {whenFolded?.action}
+              </div>
+            )}
+            {folded && whenFolded?.tools}
             {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
             {children}
           </section>

@@ -183,6 +183,22 @@ test.describe('navigation model', () => {
     await expect(app.page.locator('.bw-hub-rail')).toBeVisible();
   });
 
+  test('2/1: Gear with an item open keeps search, filters and Add over the list', async ({ app }) => {
+    await openHubPage(app, 'Gear');
+    test.skip((await shell(app)) !== 'rail', 'the rail layout only (tablet sideways, computer)');
+    await visible(app, /XR18 mixer/).click();
+    await app.settle();
+    const list = app.page.locator('.bw-hub-list');
+    await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
+    await expect(list.getByRole('button', { name: app.t('Add equipment'), exact: true })).toBeVisible();
+    await expect(list.getByRole('textbox', { name: app.t('Search equipment') }).or(list.getByRole('searchbox', { name: app.t('Search equipment') }))).toBeVisible();
+    await list.getByRole('group', { name: app.t('Category') }).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Microphones'))}`, 'i') }).click();
+    await expect(list.getByText('Shure SM58')).toBeVisible();
+    await expect(list.getByText('XR18 mixer')).toHaveCount(0);
+    // The item stays open beside the filtered list.
+    await expect(app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true })).toBeVisible();
+  });
+
   test('14: another tab closes the person open beside the list @duo-book', async ({ app }) => {
     await openHubPage(app, 'Members');
     test.skip((await shell(app)) !== 'book', 'tabs beside an open detail: the Duo book');

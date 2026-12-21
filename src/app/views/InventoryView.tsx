@@ -498,18 +498,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   );
   /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
      starts above the fold; in the tablet rail the chips wrap. py-1: room for the 44 px tap. */
-  const categoryChips = (
+  const categoryChips = (wrap: boolean) => (
     <div
       role="group"
       aria-label={t('Category')}
-      className={hubShell === 'rail' ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
+      className={wrap ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
     >
       {categories.map((cat) => {
         const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
         return (
           <Selector
             key={cat}
-            size={hubShell === 'rail' ? 'sm' : 'md'}
+            size={wrap ? 'sm' : 'md'}
             selected={selectedCategory === cat}
             onClick={() => {
               setJustAdded(null);
@@ -838,7 +838,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <>
         {!hubShell && searchField}
 
-        {!hubShell && categoryChips}
+        {!hubShell && categoryChips(false)}
 
         {listError && <FormError>{listError}</FormError>}
 
@@ -1151,7 +1151,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           extra={
             showKits ? undefined : (
               <>
-                {categoryChips}
+                {categoryChips(hubShell === 'rail')}
                 {hubShell === 'rail' && !loading && items.length > 0 && (
                   <dl className="flex flex-col gap-2 pt-2" data-testid="gear-stats">
                     {[
@@ -1183,6 +1183,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             ) : undefined
           }
           detailOpen={!!openKit || !!editing || !!viewing}
+          // With an item open the rail folds away: search, filters and Add stay over the
+          // list, so the next item is one tap away (265).
+          folded={
+            showKits
+              ? undefined
+              : {
+                  action: gearCta && editing !== 'new' && (
+                    <IconButton label={canEdit ? t('Add equipment') : t('Add my gear')} variant="filled" icon={<Plus />} onClick={openAdd} />
+                  ),
+                  tools: (
+                    <>
+                      {searchField}
+                      {categoryChips(false)}
+                    </>
+                  ),
+                }
+          }
           onCloseDetail={() => {
             closeSheet();
             setViewing(null);
