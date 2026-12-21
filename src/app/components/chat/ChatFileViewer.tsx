@@ -204,7 +204,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
                 icon={native ? undefined : <Download className="w-[18px] h-[18px]" />}
                 onClick={() => void openElsewhere(native ? 'open' : 'download')}
               >
-                {native ? t('Open') : t('Download')}
+                {native ? t('Open', { context: 'verb' }) : t('Download')}
               </PillButton>
             </div>
           )}

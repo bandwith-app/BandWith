@@ -385,7 +385,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   /** Your own saved message: one more thing to do than reply (B-2). */
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
-  const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
+  const markErased = (id: string) => {
+    // Its file, if open, closes with it (deleted for everyone elsewhere too).
+    const gone = messagesRef.current.find((m) => m.id === id)?.file_path;
+    if (gone) setViewerFile((v) => (v?.path === gone ? null : v));
+    setMessages(prev => markMessageErased(prev, id));
+  };
   /** The quoted message was deleted for everyone: its own row or a quote of it says so. */
   const replyGone = (id: string, list: Message[] = messagesRef.current) =>
     list.some((m) => (m.id === id && m.deleted) || (m.reply_to_id === id && !!m.reply_to?.deleted));
@@ -2157,7 +2162,7 @@ const ChatFileRow: React.FC<{ message: Message; isMe: boolean; onOpen: () => voi
             isMe ? "border-accent-foreground text-accent-foreground" : "border-foreground text-foreground"
           )}
         >
-          {media ? t('Play') : t('Open')}
+          {media ? t('Play', { context: 'verb' }) : t('Open', { context: 'verb' })}
         </button>
       )}
     </div>
