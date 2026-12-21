@@ -768,7 +768,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
             </div>
           )}
           <div className="flex items-center justify-between gap-3">
-            <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
+            <span className="bw-label-sm text-muted-foreground">{t('Gig fee')}</span>
             <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(gigFee)}</span>
           </div>
           {!tbd && bandShare < 0 && (
@@ -831,12 +831,18 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 
   const memberFee = (id: string) => (tbd ? 0 : amountOf(id in fees ? fees[id] : initial.fees[id]));
   const feesChanged = members.some((m) => memberFee(m.userId) !== amountOf(initial.fees[m.userId]));
-  const feePatch = gigFeePatch({
-    memberFees: members.map((m) => memberFee(m.userId)),
-    extra: tbd ? 0 : amountOf(extra),
-    tbd,
-    wasTbd,
-  });
+  // Nothing touched: the gig keeps the fee it has. The lineup may cost more
+  // than it (Edit lineup keeps the client's price, #70), and the musicians
+  // plus the extra would then raise it by itself (review of 15f6cebd9).
+  const untouched = !tbd && !wasTbd && !feesChanged && amountOf(extra) === amountOf(initial.extra);
+  const feePatch = untouched
+    ? { fee: amountOf(event.price) }
+    : gigFeePatch({
+        memberFees: members.map((m) => memberFee(m.userId)),
+        extra: tbd ? 0 : amountOf(extra),
+        tbd,
+        wasTbd,
+      });
   const newFee = amountOf(feePatch.fee);
   const offAgreed = !!agreed && !tbd && differsFromAgreed(newFee, agreed);
   const missingReason = offAgreed && !reason.trim();
@@ -847,7 +853,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   });
   const dirty = feesChanged || !!eventPatch;
   const services = (pricing.custom_services || []).filter((s) => s.is_active);
-  const total = members.reduce((n, m) => n + memberFee(m.userId), 0) + (tbd ? 0 : amountOf(extra));
+  const total = untouched ? amountOf(event.price) : members.reduce((n, m) => n + memberFee(m.userId), 0) + (tbd ? 0 : amountOf(extra));
   const match = agreed ? extraToMatch(members.map((m) => memberFee(m.userId)), agreed.total) : null;
 
   const save = () =>

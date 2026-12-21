@@ -46,7 +46,7 @@ test('70: a musician added in Edit lineup keeps what the client pays; the bandâ€
   // Four at $250 and Sam at $300 out of $1,500: the band keeps $200.
   await expect(sheet).toContainText(/1,500/);
   await expect(sheet).toContainText(/200/);
-  await sheet.getByText(app.t('Total estimate'), { exact: true }).scrollIntoViewIfNeeded();
+  await sheet.getByText(app.t('Gig fee'), { exact: true }).scrollIntoViewIfNeeded();
   await app.check('lineup sheet: the gig fee stays');
   await shot(app, '70-lineup-sheet');
   await saveSheet(app, sheet);
@@ -75,6 +75,26 @@ test('70: musicians costing more than the gig: the sheet says so, the fee stays 
   await app.check('lineup sheet: musicians over the gig fee');
   await shot(app, '70-lineup-over');
   await saveSheet(app, sheet);
+  expect(await feeOf(app, EVENT_IDS.wedding)).toBe(1000);
+});
+
+// Review of 15f6cebd9: the lineup costs more than the gig fee ($1,300 for a
+// $1,000 gig). Edit fee opened on $1,300, already changed, and Save raised the
+// client's price. It opens on the gig fee, with nothing to save.
+test('70: Edit fee opens on the gig fee when the musicians cost more', async ({ app }) => {
+  await weddingAt1500(app);
+  await app.editDb((db) => {
+    db.events.find((e) => e.id === EVENT_IDS.wedding)!.fee = 1000;
+    for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding) m.fee = 325;
+  });
+  await openEvent(app, SEED.wedding);
+  const sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
+  await expect(sheet).toContainText(/1,000/);
+  await expect(sheet).not.toContainText(/1,300/);
+  await expect(sheet.getByRole('button', { name: app.t('Save'), exact: true })).toBeDisabled();
+  await app.check('fee sheet: the gig fee, not the musicians');
+  await sheet.getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+  await expect(sheet).toBeHidden();
   expect(await feeOf(app, EVENT_IDS.wedding)).toBe(1000);
 });
 

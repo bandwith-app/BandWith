@@ -3331,7 +3331,7 @@ export default function AuthenticatedApp() {
           event_type: q.eventType || 'other',
           status: 'tentative' as const,
           event_date: q.eventDate || todayLocal(),
-          start_time: q.eventTimeStart || '20:00',
+          start_time: q.eventTimeStart || null,
           end_time: q.eventTimeEnd || null,
           venue_name: q.venueName || 'TBD',
           venue: q.venueName || 'TBD',
@@ -3504,7 +3504,7 @@ export default function AuthenticatedApp() {
       const { error: eventErr } = await updateEvent(editing.eventId, {
         title: merged.eventName || merged.clientName || t('Quote Event'),
         event_date: merged.eventDate,
-        start_time: merged.eventTimeStart || '20:00',
+        start_time: merged.eventTimeStart || null,
         end_time: merged.eventTimeEnd || null,
         venue_name: merged.venueName || null,
         venue: merged.venueName || null,
@@ -4743,7 +4743,7 @@ export default function AuthenticatedApp() {
                 // Each new musician's own fee, as on a new gig.
                 const perMemberFees: Record<string, number> = {};
                 (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || "20:00", eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || null, eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
               }
               if (removedOnEdit.length > 0) {
                 await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
@@ -4799,7 +4799,7 @@ export default function AuthenticatedApp() {
               (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
               // A gig with nobody on it invites no one (an empty list would mean the whole band).
               const invites = newEventInvites(!!isRehearsalWizard, invitedIds, user.id, realBand.member_count || 1);
-              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || "20:00", eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || null, eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
               const invitedCount = invites.pendingCount;
               if (invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, saved.id, title || "Event", eventType, invitedCount);
             } catch (err) { console.error("Notify error:", err); }

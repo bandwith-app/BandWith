@@ -35,6 +35,7 @@ vi.mock('@/lib/services/pricing', async (orig) => ({
 }));
 
 import { OverviewEditSheets } from '../OverviewEditSheets';
+import fr from '@/lib/i18n/locales/fr';
 
 const gig = {
   id: 'g1', eventId: 'g1', band_id: 'b1', title: 'Hudson Valley Wedding', status: 'CONFIRMED', eventType: 'wedding',
@@ -61,7 +62,7 @@ describe('#70 Edit lineup keeps what the client pays', () => {
   it('a $300 musician added: the gig stays $1,500, the band’s share goes down', () => {
     const a = open('lineup', gig, { agreed: { total: 1500, currency: 'USD', ref: 'BW-2026-0042' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sam O.' }));
-    expect(row('Total estimate')).toMatch(/1,500/);
+    expect(row('Gig fee')).toMatch(/1,500/);
     expect(row('Extra band fee / services')).toMatch(/700/);
     fireEvent.click(save());
     expect(a.saveLineup).toHaveBeenCalledTimes(1);
@@ -73,7 +74,7 @@ describe('#70 Edit lineup keeps what the client pays', () => {
   it('a musician taken off: the gig stays $1,500', () => {
     const a = open('lineup');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
-    expect(row('Total estimate')).toMatch(/1,500/);
+    expect(row('Gig fee')).toMatch(/1,500/);
     fireEvent.click(save());
     expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toBeNull();
   });
@@ -125,4 +126,39 @@ describe('#73 a gig with no start time: a title edit changes only the title', ()
     fireEvent.click(save());
     expect(a.saveFields).toHaveBeenCalledWith({ start_time: '20:00' });
   });
+});
+
+// Review of 15f6cebd9 (HIGH): the lineup can cost more than the gig fee (#70
+// keeps the fee). Edit fee then opened on the musicians' total ($1,300), dirty,
+// and Save wrote it: the client price went up by itself.
+describe('#70 Edit fee opens on the saved fee when the musicians cost more', () => {
+  const over = [
+    { userId: 'u1', name: 'Leo M.', initials: 'LM', role: 'Lead vocals', status: 'confirmed', fee: 650 },
+    { userId: 'u2', name: 'Marta C.', initials: 'MC', role: 'Drums', status: 'confirmed', fee: 650 },
+  ] as any;
+
+  it('shows $1,000, is not dirty, and writes nothing', () => {
+    const a = open('fee', { ...gig, price: '1000' }, { lineup: over, agreed: { total: 1000, currency: 'USD', ref: 'BW-2026-0042' } });
+    expect(row('Total estimate')).toMatch(/1,000/);
+    expect(screen.queryByLabelText('Why it differs (required)')).toBeNull();
+    expect(save().disabled).toBe(true);
+    fireEvent.click(save());
+    expect(a.saveFields).not.toHaveBeenCalled();
+    expect(a.saveLineup).not.toHaveBeenCalled();
+  });
+
+  it('a fee changed by hand is an explicit new price', () => {
+    const a = open('fee', { ...gig, price: '1000' }, { lineup: over });
+    fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '600' } });
+    expect(row('Total estimate')).toMatch(/1,250/);
+    fireEvent.click(save());
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 1250 });
+  });
+});
+
+// Review of 15f6cebd9 (LOW 3): French speaks "tu" to the user, as its "Edit fee" key does.
+it('the new French line uses the tu form', () => {
+  const line = (fr as Record<string, string>)['The musicians cost more than the gig fee. To change what the client pays, use Edit fee.'];
+  expect(line).toContain(`utilise ${(fr as Record<string, string>)['Edit fee']}`);
+  expect(line).not.toMatch(/utilisez/);
 });

@@ -788,7 +788,8 @@ export const notifyEventMembersCreated = async (
   eventId: string,
   eventTitle: string,
   eventDate: string,
-  eventTime: string,
+  /** No start time yet: null, and the text gives the day only (urgent 12-20 #73). */
+  eventTime: string | null,
   eventType: string,
   creatorId: string,
   creatorName: string,
@@ -836,10 +837,11 @@ export const notifyEventMembersCreated = async (
     
     // Build per-member notification body (shows their personal fee, not total)
     const tentative = !!additionalData?.tentative;
+    const when = eventTime ? `${formattedDate} at ${eventTime}` : formattedDate;
     const buildBody = (userId: string) => {
       let b = tentative
-        ? `${creatorName} is quoting "${eventTitle}" for ${formattedDate} at ${eventTime}. Not confirmed yet: the client hasn't accepted.`
-        : `${creatorName} scheduled "${eventTitle}" for ${formattedDate} at ${eventTime}.`;
+        ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`
+        : `${creatorName} scheduled "${eventTitle}" for ${when}.`;
       if (additionalData?.venue) b += ` @ ${additionalData.venue}`;
       const personalFee = additionalData?.memberFees?.[userId];
       if (additionalData?.feeTbd && eventType !== 'rehearsal') {
@@ -863,7 +865,7 @@ export const notifyEventMembersCreated = async (
         event_id: eventId, 
         event_title: eventTitle,
         event_date: eventDate,
-        event_time: eventTime,
+        event_time: eventTime || null,
         event_type: eventType,
         creator_id: creatorId,
         creator_name: creatorName,
