@@ -385,6 +385,8 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
   ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
   ('292', 'bw_sub_email_gate', 'PERFORM pg_advisory_xact_lock(hashtext(''bw_sub_email_outbox''));'),
+  ('292', 'bw_event_next_day', 'THEN coalesce(public.bw_calendar_next_occurrence(p_rule, p_first, p_today), p_first)'),
+  ('292', 'bw_sub_email_gate', '-- The gig''s own day decides if it is past, never a date in the payload.'),
   ('292', 'bw_sub_email_claim', 'v_reason := ''obsolete'';'),
   ('292', 'bw_sub_email_flush', 'DELETE FROM public.sub_email_outbox WHERE greatest(created_at, send_after) < now() - interval ''30 days'';'),
   ('292', 'bw_sub_email_results', 'AND public.bw_is_band_admin(o.band_id)'),

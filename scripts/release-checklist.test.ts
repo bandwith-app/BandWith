@@ -227,6 +227,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checklist).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
     // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
     before('178', '292');
+    before('182', '292');
     before('270', '292');
     expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
   });
