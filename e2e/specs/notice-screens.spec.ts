@@ -271,14 +271,13 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await app.settle();
   }
 
-  /** From the inbox: the invitation, then its Going (the same sheet). */
-  async function openSheetFromInbox(app: App) {
+  /** From the inbox: the invitation, its Going one tap away (case 115). */
+  async function openInviteInInbox(app: App) {
     await app.page.reload();
     await app.settle();
     await bell(app).click();
     await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
-    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
-    await expect(sheetOf(app)).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.settle();
   }
 
@@ -316,25 +315,24 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await expect.poll(() => martaNotices(app, 'member_dropped_out')).toBe(1);
   });
 
-  test('from the inbox, Going: not told, then "You\'re confirmed!" once Marta is', async ({ app }) => {
+  // Case 115: Going in the inbox is one tap, and that answer says it too when the admins weren't told.
+  test('from the inbox, one tap on Going: not told, then "You\'re going" once Marta is @smoke', async ({ app }) => {
     await invite(app);
-    await openSheetFromInbox(app);
+    await openInviteInInbox(app);
     await writesFail(app, true);
-    const sheet = sheetOf(app);
-    const going = sheet.getByRole('radio', { name: app.t('GOING'), exact: true });
-    if ((await going.getAttribute('aria-checked')) !== 'true') await going.click();
-    await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
-    await expect(sheet).toBeHidden();
+    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    await expect(sheetOf(app)).toHaveCount(0);
 
     await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByText(app.t("You're confirmed!"), { exact: true })).toHaveCount(0);
+    await expect(app.page.getByText(app.t("You're going"), { exact: true })).toHaveCount(0);
     expect(await martaNotices(app, 'event_confirmed')).toBe(0);
+    expect((await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
     await app.settle();
     await shot(app, '288-inbox-not-told');
 
     await writesFail(app, false);
     await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(app.t("You're confirmed!"), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(app.t("You're going"), { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect.poll(() => martaNotices(app, 'event_confirmed')).toBe(1);
   });
 });

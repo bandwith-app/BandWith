@@ -90,8 +90,5 @@
 270 #718 fix/urgent-1220 bc719d8d
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
-<<<<<<< HEAD
-289 #734 b45/e2-answer a9e6f667
+289 #734 b45/e2-answer cb67c9fc
 293 #737 b45/h3-invites cd224854
-=======
->>>>>>> 83eccd813 (chore(b45-e2): 289's proofs checked at 757fa729)
