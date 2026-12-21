@@ -100,7 +100,7 @@ describe('158 · "Mark as sent" says so, with Undo', () => {
     await act(async () => {
       await undo.onClick();
     });
-    expect(mocks.undo).toHaveBeenCalledWith(QUOTE);
+    expect(mocks.undo).toHaveBeenCalledWith(QUOTE, '2026-12-21T17:00:00Z');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('DRAFT'));
   });
 });
@@ -128,6 +128,7 @@ describe('Review M3 · Undo only while the quote is still sent', () => {
   it('changed since (viewed, answered): "Couldn’t undo: the quote changed since.", and it stays Sent', async () => {
     mocks.sendQuote.mockResolvedValue({ data: { ...row, status: 'sent', sent_at: '2026-12-21T17:00:00Z' }, error: null });
     mocks.undo.mockResolvedValue({ data: null, changed: true, error: null });
+    mocks.getQuote.mockResolvedValue({ data: { ...row, status: 'sent', sent_at: '2026-12-21T17:00:00Z' }, error: null });
     const onShowToast = vi.fn();
     render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={onShowToast} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
     await act(async () => {
@@ -138,7 +139,7 @@ describe('Review M3 · Undo only while the quote is still sent', () => {
     await act(async () => {
       await undo.onClick();
     });
-    expect(mocks.undo).toHaveBeenCalledWith(QUOTE);
+    expect(mocks.undo).toHaveBeenCalledWith(QUOTE, '2026-12-21T17:00:00Z');
     expect(mocks.updateQuote).not.toHaveBeenCalled();
     await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Couldn’t undo: the quote changed since.', 'error'));
     expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('SENT');
@@ -168,10 +169,71 @@ describe('Review H1 · a confirm that failed is remembered for the quote', () =>
       fireEvent.click(await screen.findByRole('button', { name: 'Confirm gig' }));
     });
     await waitFor(() => expect(isQuoteConfirmFailed(QUOTE)).toBe(true));
-    mocks.gigFromQuote.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    mocks.gigFromQuote.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false, confirmed: true }, error: null });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm gig' }));
     });
     await waitFor(() => expect(isQuoteConfirmFailed(QUOTE)).toBe(false));
+  });
+});
+
+describe('Round 2 · L-4 Undo that fails shows the quote as it is now', () => {
+  const sendThenUndo = async (onQuotesChanged: () => void, onShowToast = vi.fn()) => {
+    mocks.sendQuote.mockResolvedValue({ data: { ...row, status: 'sent', sent_at: '2026-12-21T17:00:00Z' }, error: null });
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={onShowToast} onQuotesChanged={onQuotesChanged} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+    });
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
+    const undo = mocks.toast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await undo.onClick();
+    });
+    return onShowToast;
+  };
+
+  it('changed: the quote is read again (it is Accepted now), the list is told', async () => {
+    mocks.undo.mockResolvedValue({ data: null, changed: true, error: null });
+    mocks.getQuote.mockResolvedValue({ data: { ...row, status: 'accepted' }, error: null });
+    const onQuotesChanged = vi.fn();
+    const onShowToast = await sendThenUndo(onQuotesChanged);
+    await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('ACCEPTED'));
+    expect(onQuotesChanged).toHaveBeenCalledTimes(2); // after the send, and after the failed undo
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Couldn’t undo: the quote changed since.', 'error'));
+  });
+
+  it('gone or refused: not "changed since"', async () => {
+    mocks.undo.mockResolvedValue({ data: null, changed: false, gone: true, error: new Error('gone') });
+    mocks.getQuote.mockResolvedValue({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
+    const onQuotesChanged = vi.fn();
+    const onShowToast = await sendThenUndo(onQuotesChanged);
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Couldn’t undo: the quote was deleted or you can’t change it.', 'error'));
+    expect(onQuotesChanged).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Round 2 · H-1 / L-6 the confirm step', () => {
+  const accepted = { ...row, status: 'accepted' } as unknown as DbQuote;
+  it('the server says confirmed:false: never "Gig confirmed", marked, and the message is about confirming', async () => {
+    mocks.gigFromQuote.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false, confirmed: false }, error: null });
+    const onShowToast = vi.fn();
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[accepted]} onShowToast={onShowToast} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirm gig' }));
+    });
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('The gig was not confirmed. Open it to see why.', 'error'));
+    expect(onShowToast).not.toHaveBeenCalledWith('Gig confirmed', 'success');
+    expect(isQuoteConfirmFailed(QUOTE)).toBe(true);
+  });
+
+  it('a failed confirm says "Could not confirm the gig", not "create"', async () => {
+    mocks.gigFromQuote.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    const onShowToast = vi.fn();
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[accepted]} onShowToast={onShowToast} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirm gig' }));
+    });
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith(expect.stringMatching(/Could not confirm the gig|Failed to fetch/), 'error'));
+    expect(onShowToast).not.toHaveBeenCalledWith('Could not create the gig', 'error');
   });
 });

@@ -443,10 +443,19 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       onClick: async () => {
         setQuoteStatus(quote.id, { status: 'DRAFT' as QuoteStatus, sentAt: undefined });
         // Review M3: only while it is still sent (not viewed or answered since).
-        const back = await undoQuoteSent(quote.id);
+        const back = await undoQuoteSent(quote.id, (data as { sent_at?: string | null }).sent_at ?? null);
         if (back.error || !back.data) {
           setQuoteStatus(quote.id, { status: saved.status, sentAt: saved.sentAt });
-          notify(back.changed ? t('Couldn’t undo: the quote changed since.') : errorText(back.error, t('Couldn’t undo. Try again.')), 'error');
+          // L-4: when it changed, show it as it is now (not as it was sent) and refresh the list.
+          if (back.changed || back.gone) {
+            const fresh = await getQuote(quote.id);
+            if (fresh.data) {
+              const now = dbQuoteToAppQuote(fresh.data);
+              setQuoteStatus(quote.id, { status: now.status, sentAt: now.sentAt, updatedAt: now.updatedAt });
+            }
+            onQuotesChanged?.();
+          }
+          notify(back.changed ? t('Couldn’t undo: the quote changed since.') : back.gone ? t('Couldn’t undo: the quote was deleted or you can’t change it.') : errorText(back.error, t('Couldn’t undo. Try again.')), 'error');
           return;
         }
         onQuotesChanged?.();
@@ -526,11 +535,19 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       // Review H1: the quote's "Not confirmed yet" turns red, with Try again.
       markQuoteConfirmFailed(quote.id);
       // An account deletion in the way (180) says so, in the app's words.
-      notify(deletionRefusalMessage(error) ?? errorText(error, t('Could not create the gig')), 'error');
+      notify(deletionRefusalMessage(error) ?? errorText(error, t('Could not confirm the gig')), 'error');
+      return;
+    }
+    setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, convertedToEventId: data.eventId, eventId: data.eventId } : q)));
+    // H-1: the server did not confirm it (cancelled, say): never "Gig confirmed". A retry
+    // cannot fix that, so the row offers Open gig.
+    if (data.confirmed !== true) {
+      markQuoteConfirmFailed(quote.id, 'open');
+      notify(t('The gig was not confirmed. Open it to see why.'), 'error');
+      onQuotesChanged?.();
       return;
     }
     clearQuoteConfirmFailed(quote.id);
-    setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, convertedToEventId: data.eventId, eventId: data.eventId } : q)));
     notify(
       data.lineupError
         ? t('Gig created, but its lineup was not added. Add the musicians in the gig.')
@@ -884,6 +901,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onQuotesChanged?.();
                 }}
                 onCreateGig={handleCreateGig}
+                onOpenGig={(q) => {
+                  const id = q.convertedToEventId || q.eventId;
+                  if (!id) return;
+                  setSelectedQuote(null);
+                  onOpenEvent?.(id);
+                }}
                 onDepositChanged={(q, eventId) => {
                   if (eventId) setQuotes(prev => prev.map(x => (x.id === q.id ? { ...x, convertedToEventId: eventId, eventId } : x)));
                   onQuotesChanged?.();

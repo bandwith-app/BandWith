@@ -29,6 +29,8 @@ export interface DepositReceivedSheetProps {
   quote: Quote;
   /** The deposit changed: the caller refreshes (gig, quote list). */
   onChanged?: (result: QuoteDepositResult & { amount: number | null }) => void;
+  /** Opens the gig as it is (a gig that cannot be confirmed from here: a retry would not help). */
+  onOpenGig?: () => void;
   zIndex?: number;
 }
 
@@ -50,7 +52,13 @@ function depositReceived(activity: QuoteActivity[] | undefined): { at: string | 
   return { at, method };
 }
 
-export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open, onClose, quote, onChanged, zIndex = 140 }) => {
+/** M-1: confirmed, or already played. */
+const isGigDone = (status: string | null | undefined): boolean => {
+  const s = String(status || '').toLowerCase();
+  return s === 'confirmed' || s === 'completed';
+};
+
+export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open, onClose, quote, onChanged, onOpenGig, zIndex = 140 }) => {
   const t = useT();
   const [gig, setGig] = useState<BalanceGigRow | null>(null);
   const [receivedAt, setReceivedAt] = useState<string | null>(null);
@@ -63,6 +71,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   // 142: the deposit is recorded but the gig is not confirmed: Try again confirms it.
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // H-1: the gig is not tentative (cancelled, say): Try again cannot fix it, Open gig can show it.
+  const [unconfirmedOpen, setUnconfirmedOpen] = useState<string | null>(null);
 
   // Round 5: the deposit is recorded in the quote's currency (the RPC), so
   // the sheet names that one; the gig's only for a quote without one.
@@ -108,6 +118,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     if (open) {
       setFlash(null);
       setUnconfirmed(false);
+      setUnconfirmedOpen(null);
       setChanging(false);
     }
   }, [open, quote.id]);
@@ -132,6 +143,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setBusy(on ? 'save' : 'undo');
     setFlash(null);
     setUnconfirmed(false);
+    setUnconfirmedOpen(null);
     const { data, error } = await recordQuoteDeposit(String(quote.id), { method, amount: on ? value : null, received: on });
     setBusy(null);
     if (error || !data) {
@@ -162,8 +174,9 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       setFlash({ text: t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.'), tone: 'error' });
       return;
     }
-    // 142: "confirmed" only when the server says the gig is.
-    if (data.confirmed !== true) {
+    // 142: "confirmed" only when the server says the gig is. M-1: a gig already played
+    // (completed) counts as confirmed, as on the quote's Next steps.
+    if (data.confirmed !== true && !isGigDone(gig?.status)) {
       setUnconfirmed(true);
       markQuoteConfirmFailed(quote.id);
       return;
@@ -179,10 +192,21 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   const confirmGig = async () => {
     if (confirming) return;
     setConfirming(true);
+    setFlash(null);
     const res = await gigFromAcceptedQuote(String(quote.id));
     setConfirming(false);
-    const confirmed = !res.error && !!res.data && (res.data as { confirmed?: boolean }).confirmed !== false;
-    if (!confirmed || !res.data) return; // still not confirmed: the error stays, with Try again
+    // L-1: a failed Try again says so (it used to do nothing visible).
+    if (res.error || !res.data) {
+      setFlash({ text: t('Could not confirm the gig. Try again.'), tone: 'error' });
+      return;
+    }
+    // H-1: only the server's "confirmed" counts (or a gig already played).
+    if (res.data.confirmed !== true && !isGigDone(gig?.status)) {
+      markQuoteConfirmFailed(quote.id, 'open');
+      setUnconfirmedOpen(res.data.eventId || gig?.id || '');
+      return;
+    }
+    setUnconfirmedOpen(null);
     clearQuoteConfirmFailed(quote.id);
     setUnconfirmed(false);
     setGig((g) => (g ? { ...g, id: res.data!.eventId || g.id, status: 'confirmed' } : g));
@@ -279,8 +303,14 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
               </>
             )}
 
-            {unconfirmed && (
+            {unconfirmed && unconfirmedOpen === null && (
               <ActionError message={t('Deposit recorded. The gig is not confirmed yet.')} onRetry={() => void confirmGig()} retrying={confirming} />
+            )}
+            {unconfirmed && unconfirmedOpen !== null && (
+              <ActionError
+                message={t('Deposit recorded. The gig was not confirmed: open it to see why.')}
+                action={onOpenGig && unconfirmedOpen ? { label: t('Open gig'), onClick: onOpenGig } : undefined}
+              />
             )}
 
             {flash && (

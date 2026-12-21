@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Dal preventivo",
           items: [
             "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
-            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**.",
+            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**; se il gig non si può confermare (per esempio perché è annullato), la riga propone invece **Apri il gig**.",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
         },

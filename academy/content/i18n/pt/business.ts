@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Pelo orçamento",
           items: [
             "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
-            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show ainda não confirmado mostra **Ainda não confirmado**, e **Confirmar e abrir o show** confirma e abre o show; se a confirmação falhar, ele fica vermelho com **Tentar de novo**.",
+            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show ainda não confirmado mostra **Ainda não confirmado**, e **Confirmar e abrir o show** confirma e abre o show; se a confirmação falhar, ele fica vermelho com **Tentar de novo**; se o show não puder ser confirmado (por exemplo, porque foi cancelado), a linha oferece **Abrir o show** no lugar.",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
         },

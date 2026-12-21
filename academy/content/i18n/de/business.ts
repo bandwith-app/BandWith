@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Aus dem Angebot",
           items: [
             "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
-            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**.",
+            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**; lässt sich der Gig nicht bestätigen (etwa weil er abgesagt wurde), bietet die Zeile stattdessen **Gig öffnen** an.",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
         },

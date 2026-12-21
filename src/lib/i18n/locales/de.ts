@@ -6708,6 +6708,11 @@ const dict: Dictionary = {
   "Use the saved prices": "Gespeicherte Preise verwenden",
   "Confirmed|gig": "Bestätigt",
   "Couldn’t undo: the quote changed since.": "Rückgängig nicht möglich: Das Angebot hat sich inzwischen geändert.",
+  "Could not confirm the gig": "Gig konnte nicht bestätigt werden",
+  "Could not confirm the gig. Try again.": "Gig konnte nicht bestätigt werden. Versuch es noch einmal.",
+  "The gig was not confirmed. Open it to see why.": "Der Gig wurde nicht bestätigt. Öffne ihn, um den Grund zu sehen.",
+  "Deposit recorded. The gig was not confirmed: open it to see why.": "Anzahlung erfasst. Der Gig wurde nicht bestätigt: Öffne ihn, um den Grund zu sehen.",
+  "Couldn’t undo: the quote was deleted or you can’t change it.": "Rückgängig nicht möglich: Das Angebot wurde gelöscht oder du kannst es nicht mehr ändern.",
 };
 
 export default dict;

@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   answers: [] as Answer[],
   band: { id: 'band-1', name: 'Velvet Static', home_base_address: '48 Ingraham St, Brooklyn, NY' } as Record<string, unknown>,
   bandFails: 0,
+  /** When set, the next prices read waits for it (a slow read). */
+  gate: null as Promise<void> | null,
 }));
 const saveBandPricingChanges = vi.hoisted(() => vi.fn());
 const uploadBandBrandingAsset = vi.hoisted(() => vi.fn());
@@ -41,7 +43,13 @@ vi.mock('@/lib/services/pricing', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/services/pricing')>();
   return {
     ...real,
-    getBandPricing: vi.fn(async (bandId: string) => ({ ...real.DEFAULT_BAND_PRICING, band_id: bandId, ...(h.answers.shift() ?? {}) })),
+    getBandPricing: vi.fn(async (bandId: string) => {
+      const answer = { ...real.DEFAULT_BAND_PRICING, band_id: bandId, ...(h.answers.shift() ?? {}) };
+      const gate = h.gate;
+      h.gate = null;
+      if (gate) await gate;
+      return answer;
+    }),
     isFallbackPricing: () => false,
     isCachedPricing: () => false,
     isNeverSavedPricing: () => false,
@@ -68,6 +76,7 @@ beforeEach(() => {
   h.answers = [];
   h.band = { id: 'band-1', name: 'Velvet Static', home_base_address: '48 Ingraham St, Brooklyn, NY' };
   h.bandFails = 0;
+  h.gate = null;
   updateBand.mockClear();
   uploadBandBrandingAsset.mockReset();
   saveBandPricingChanges.mockReset();
@@ -238,5 +247,57 @@ describe('Review of 6c08dd81f', () => {
     await screen.findByText(/^Address not saved\./);
     const alerts = screen.getAllByRole('alert').filter((a) => /Address not saved/.test(a.textContent || ''));
     expect(alerts).toHaveLength(1);
+  });
+});
+
+describe('Round 2 · M-2 a slow re-read never brings the old prices back over a save', () => {
+  it('a read started before a Save and answering after it is dropped', async () => {
+    await open();
+    // The window comes back: a read starts, and is slow ($333, as it was).
+    let release!: () => void;
+    h.gate = new Promise<void>((r) => (release = r));
+    h.answers.push({ ...BAND });
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    // Meanwhile: type $400 and save it.
+    fireEvent.change(fee()!, { target: { value: '400' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^saved$/i })).toBeTruthy());
+    // The old answer arrives now.
+    await act(async () => {
+      release();
+    });
+    expect(fee()?.value).toBe('400');
+  });
+});
+
+describe('Round 2 · L-3 a re-read keeps the open sections as they are', () => {
+  it('the sub-rate section stays open', async () => {
+    await open();
+    const toggle = screen.getByRole('button', { name: /External \/ guest musician fee/ });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    h.answers.push({ ...BAND });
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    await waitFor(() => expect(h.answers.length).toBe(0));
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: /External \/ guest musician fee/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('the reset confirmation stays', async () => {
+    await open({ initialTab: 'commercial' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to recommended defaults' }));
+    expect(screen.getByText(/Reset rates and services to the recommended defaults\?/)).toBeTruthy();
+    h.answers.push({ ...BAND });
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    await waitFor(() => expect(h.answers.length).toBe(0));
+    await act(async () => {});
+    expect(screen.getByText(/Reset rates and services to the recommended defaults\?/)).toBeTruthy();
   });
 });

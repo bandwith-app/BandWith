@@ -452,7 +452,7 @@ const business: AreaText = {
           title: "Desde el presupuesto",
           items: [
             "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
-            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**.",
+            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**; si el concierto no se puede confirmar (por ejemplo, porque está cancelado), la fila ofrece **Abrir el concierto** en su lugar.",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
         },

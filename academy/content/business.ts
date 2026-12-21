@@ -461,7 +461,7 @@ const business: AreaModule = {
           title: 'From the quote',
           items: [
             'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
-            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig not confirmed yet shows **Not confirmed yet**, and **Confirm & open gig** confirms it and opens it; if confirming fails, it turns red with **Try again**.',
+            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig not confirmed yet shows **Not confirmed yet**, and **Confirm & open gig** confirms it and opens it; if confirming fails, it turns red with **Try again**; if the gig cannot be confirmed (it was cancelled, say), the row offers **Open gig** instead.',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
         },

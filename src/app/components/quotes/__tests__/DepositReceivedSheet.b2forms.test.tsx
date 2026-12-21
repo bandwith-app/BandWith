@@ -84,7 +84,7 @@ describe('142 · "confirmed" only when it is', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Deposit recorded. The gig is not confirmed yet.');
     expect(screen.queryByText('Deposit recorded. The gig is confirmed.')).toBeNull();
-    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false, confirmed: true }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(mocks.confirm).toHaveBeenCalledWith(quote.id));
     expect(await screen.findByText('Deposit recorded. The gig is confirmed.')).toBeTruthy();
@@ -129,7 +129,7 @@ describe('Review H1 · a deposit that didn’t confirm the gig is remembered', (
     fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
     await screen.findByRole('alert');
     expect(isQuoteConfirmFailed(quote.id)).toBe(true);
-    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false, confirmed: true }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('Deposit recorded. The gig is confirmed.');
     expect(isQuoteConfirmFailed(quote.id)).toBe(false);
@@ -152,5 +152,50 @@ describe('Review L4 · Change keeps the way it arrived', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '1000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocks.record).toHaveBeenCalledWith(quote.id, expect.objectContaining({ amount: 1000, method: 'cash' })));
+  });
+});
+
+describe('Round 2 · H-1 the server said the gig is not confirmed', () => {
+  it('Try again returns confirmed:false: no "confirmed", no more Try again, Open gig instead', async () => {
+    const onOpenGig = vi.fn();
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} onOpenGig={onOpenGig} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false, confirmed: false }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    const open = await screen.findByRole('button', { name: 'Open gig' });
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByText('Deposit recorded. The gig is confirmed.')).toBeNull();
+    expect(isQuoteConfirmFailed(quote.id)).toBe(true);
+    fireEvent.click(open);
+    expect(onOpenGig).toHaveBeenCalled();
+  });
+});
+
+describe('Round 2 · M-1 a played gig counts as confirmed', () => {
+  it('a completed gig: recording the deposit is not "not confirmed yet"', async () => {
+    mocks.gig.mockResolvedValue(gig({ status: 'completed' }));
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    expect(await screen.findByText('Deposit recorded. The gig is confirmed.')).toBeTruthy();
+    expect(screen.queryByText('Deposit recorded. The gig is not confirmed yet.')).toBeNull();
+    expect(isQuoteConfirmFailed(quote.id)).toBe(false);
+  });
+});
+
+describe('Round 2 · L-1 a failed Try again says so', () => {
+  it('the confirm fails: an error shows, and Try again stays', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    mocks.confirm.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Could not confirm the gig. Try again.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });

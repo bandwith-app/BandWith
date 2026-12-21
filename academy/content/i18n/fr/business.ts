@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Depuis le devis",
           items: [
             "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À vous** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
-            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert pas encore confirmé affiche **Pas encore confirmé**, et **Confirmer et ouvrir le concert** le confirme et l’ouvre ; si la confirmation échoue, il passe en rouge avec **Réessayer**.",
+            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert pas encore confirmé affiche **Pas encore confirmé**, et **Confirmer et ouvrir le concert** le confirme et l’ouvre ; si la confirmation échoue, il passe en rouge avec **Réessayer** ; si le concert ne peut pas être confirmé (par exemple parce qu’il est annulé), la ligne propose **Ouvrir le concert** à la place.",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
         },

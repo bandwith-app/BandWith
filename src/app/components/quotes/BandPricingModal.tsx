@@ -438,6 +438,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   // What is on screen now, for a later read to tell whether the admin is typing.
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  // M-2: counted up by every save; a read answers only if no save started or ended since it began.
+  const readGenRef = useRef(0);
   // 133 (review M1): another admin may save the prices alone (no band detail changes):
   // the sheet reads them again when this window comes back.
   const [focusTick, setFocusTick] = useState(0);
@@ -469,6 +471,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     }
     let current = true;
     const reread = pricesReadForRef.current === effectiveBandId;
+    const readGen = readGenRef.current;
     if (!reread) {
       touchedBandKeysRef.current = new Set();
       setPricesLoad('loading');
@@ -477,6 +480,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     getBandPricing(effectiveBandId)
       .then((res) => {
         if (!current) return;
+        // M-2: a save came in between: this answer is older than what was saved.
+        if (reread && readGen !== readGenRef.current) return;
         // The app's defaults answered in place of the band's prices (offline, no copy
         // here): nothing to show or save. Prices already read stay as they are.
         if (isFallbackPricing(res)) {
@@ -498,13 +503,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         setComparing(false);
         pricesReadForRef.current = effectiveBandId;
         showPrices(res);
-        setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
+        // L-3: a re-read keeps the sub-rate section as the admin left it.
+        if (!reread) setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
         setPricesLoad('ready');
       })
       .catch(() => {
         if (current && !reread) setPricesLoad('failed');
       });
-    setConfirmingReset(false);
+    // L-3: a re-read must not close the reset confirmation.
+    if (!reread) setConfirmingReset(false);
     return () => {
       current = false;
     };
@@ -635,7 +642,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   // 136: a card link that isn't https:// is never saved (the balance would drop it).
   const linkInvalid = !!settings.stripe_payment_link && !safePaymentUrl(settings.stripe_payment_link);
 
-  const persist = async () => {
+  const persistNow = async () => {
     // Never the app's defaults over the band's prices: only what was read can be saved.
     if (!pricesReady) throw new UserError(t("Couldn't load your prices."));
     if (linkInvalid) throw new UserError(t('Fix the link to save.'));
@@ -706,6 +713,16 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       } catch {
         /* the band list catches up on its next read */
       }
+    }
+  };
+  // M-2: a read of the prices that started before a save (or while it ran) must not put the
+  // old prices back over it: the save moves the generation on, at its start and at its end.
+  const persist = async () => {
+    readGenRef.current += 1;
+    try {
+      await persistNow();
+    } finally {
+      readGenRef.current += 1;
     }
   };
   const save = useSaveAction(persist, { fallback: t('Not saved'), savedFor: 2000 });

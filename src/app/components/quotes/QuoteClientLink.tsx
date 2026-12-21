@@ -41,7 +41,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
-import { useQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
+import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -59,6 +59,8 @@ export interface QuoteClientLinkProps {
   /** The quote's status changed on the client's side (refresh the list). */
   onStatusSeen?: (status: string) => void;
   onCreateGig?: () => void;
+  /** Opens the quote's gig as it is (a gig that cannot be confirmed: a retry would not help). */
+  onOpenGig?: () => void;
   creatingGig?: boolean;
   /** Unused since 148: the gig itself is read (confirmed or not). */
   hasGig?: boolean;
@@ -87,6 +89,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   refreshKey = 0,
   onStatusSeen,
   onCreateGig,
+  onOpenGig,
   creatingGig,
   onPrepareContract,
   onBalance,
@@ -174,7 +177,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // 148, 142: after the yes, the gig as it is (confirmed or not, the deposit recorded on it).
   const wantsSteps = quote.status === 'ACCEPTED' && !!(onCreateGig || onDeposit || onBalance);
   // Review H1: a tentative gig is normal after the yes; red only once a confirm failed here.
-  const confirmFailed = useQuoteConfirmFailed(quote.id);
+  const confirmFailure = useQuoteConfirmFailure(quote.id);
+  const confirmFailed = confirmFailure !== null;
   const gigLoad = useLoad(
     async () => {
       const res = await getBalanceGig(String(quote.id), quote.convertedToEventId || null);
@@ -185,6 +189,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     { enabled: wantsSteps },
   );
   const reloadGig = gigLoad.reload;
+  // L-2: a read that shows the gig confirmed or played ends an old failure.
+  const gigReadStatus = gigLoad.data ? gigLoad.data.status : undefined;
+  useEffect(() => {
+    if (gigReadStatus) noteQuoteGigStatus(quote.id, gigReadStatus);
+  }, [gigReadStatus, quote.id]);
   const wantsStepsRef = useRef(wantsSteps);
   wantsStepsRef.current = wantsSteps;
   useEffect(() => {
@@ -317,7 +326,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         // 142: confirming it failed here: Try again confirms it and opens it. Not failed and
         // the deposit button comes first: the gig can still be confirmed from its row.
         action:
-          onCreateGig && gigFailed
+          gigFailed && confirmFailure === 'open' && onOpenGig
+            ? { label: t('Open gig'), onClick: onOpenGig }
+            : onCreateGig && gigFailed && confirmFailure !== 'open'
             ? { label: t('Try again'), onClick: onCreateGig, loading: creatingGig }
             : onCreateGig && gigState === 'pending' && depositFirst
               ? { label: t('Confirm & open gig'), onClick: onCreateGig, loading: creatingGig }
@@ -335,7 +346,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         label: t('Balance'),
         value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
         done: balancePaid,
-        action: { label: t('Open', { context: 'verb' }), onClick: onBalance },
+        // L-5: a cancelled or missing gig has no balance to open.
+        action: gigState === 'cancelled' || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
       });
     }
     const primary =
