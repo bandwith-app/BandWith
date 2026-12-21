@@ -25,6 +25,8 @@ import {
 import {
   countPendingSuggestions,
   openSongSuggestions,
+  closeSongSuggestions,
+  useSongSuggestionsScreen,
   openSuggestChange,
   SUGGESTIONS_CHANGED,
 } from '@/lib/services/songSuggestions';
@@ -286,6 +288,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Suggestions from members (108): admins see how many wait for them,
   // members how many of theirs are still waiting.
   const [pendingSuggestions, setPendingSuggestions] = useState(0);
+  const suggestionsScreen = useSongSuggestionsScreen();
   useEffect(() => {
     const bandId = selectedBand?.id;
     if (!bandId) return;
@@ -634,6 +637,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const state = rowState(song.id);
     if (state === 'waiting') setWaitingSong(song);
     else if (state === 'notSaved') window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT));
+    // A setlist open beside the list gives its place to the song (1), asking first about unsaved changes.
+    else if (editingSetlistId) guardEditor(() => {
+      closeSetlistEditor();
+      setOpenSongId(song.id);
+    });
     else setOpenSongId(open ? null : song.id);
   };
 
@@ -1933,10 +1941,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           }}
           tabs={repTabs}
           tab={viewMode}
+          // 12-20 case 1: the setlist open on the right closes with its tab
+          // (asking first when it has changes), so a song picked next shows.
+          closeDetailOnTab={false}
           onTab={(k) => {
             if (k === viewMode) return;
-            setOpenSongId(null);
-            setViewMode(k as ViewMode);
+            guardEditor(() => {
+              if (editingSetlistId) closeSetlistEditor();
+              setOpenSongId(null);
+              setViewMode(k as ViewMode);
+            });
           }}
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
@@ -1946,9 +1960,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
           ) : undefined}
-          detailOpen={!!editingSetlistId || (viewMode === 'songs' && !!openSong)}
+          // Landscape: the suggestions (opened from a notice or the rail's row)
+          // are the detail too, so the filter rail folds: list | detail, never
+          // three columns (12-20 case 2). Elsewhere they cover the hub on their
+          // own (z-74) and must not get the hub's scrim over them.
+          detailOpen={!!editingSetlistId || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
           onCloseDetail={() => {
-            if (openSongId) setOpenSongId(null);
+            if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
+            else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}
           emptyDetail={viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.')}

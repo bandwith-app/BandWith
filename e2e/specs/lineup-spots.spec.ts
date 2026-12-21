@@ -210,8 +210,9 @@ test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ ap
 
 // Security review of #736, M2: our email never went. A tap on the push opens the
 // notice itself, with the message ready.
-test('"We couldn’t email Noa": the push opens the notice with the message ready @smoke', async ({ app }) => {
-  const id = '1000ab09-0000-4000-8000-000000000009';
+const NOTICE = '1000ab09-0000-4000-8000-000000000009';
+async function noaNotEmailed(app: App) {
+  const id = NOTICE;
   await app.editDb((db) => {
     db.notifications = [
       {
@@ -225,12 +226,30 @@ test('"We couldn’t email Noa": the push opens the notice with the message read
       ...(db.notifications ?? []),
     ];
   });
-  await app.page.evaluate((noticeId) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'notice', noticeId } })), id);
+}
+const tapPush = (app: App) =>
+  app.page.evaluate((noticeId) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'notice', noticeId } })), NOTICE);
+
+test('"We couldn’t email Noa": the push opens the notice with the message ready @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await tapPush(app);
   const message = app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) });
   await expect(message).toBeVisible();
   await expect(message.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
   await app.check('the notice opened from its push');
   await shot(app, 'sub-not-emailed');
+});
+
+// Fourth check of #736, L-b: with no signal the notice can't be read; the Inbox opens with its list, never empty.
+test('"We couldn’t email Noa": the notice can’t be read, the Inbox opens and lists it @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await app.page.evaluate(() => {
+    (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { notifications: 'fail' };
+  });
+  await tapPush(app);
+  await expect(app.page.getByText('We couldn’t email Noa B.').filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('No notifications yet'))).toHaveCount(0);
+  await shot(app, 'sub-not-emailed-offline');
 });
 
 // Review of #736 (b45-H2-GATE.md, 7): "Stop these emails" opens a page that
