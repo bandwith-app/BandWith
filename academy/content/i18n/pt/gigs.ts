@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Abrir o assistente",
           items: [
             "Toque em **Criar** (o botão + na barra de baixo) e escolha **Novo show**. Você também pode tocar num dia livre do calendário e escolher **Show**, ou tocar em **Show** num calendário vazio.",
-            "O assistente abre em **Etapa 1 de 2 · Quando e onde**. Os dois segmentos no alto mostram onde você está: toque num segmento para pular para uma etapa que você já alcançou.",
+            "O assistente pergunta na mesma ordem de um ensaio novo: **O quê**, **Quando e onde**, **Quem e cachês** e depois **Revisar e criar**. Ele abre em **Etapa 1 de 4 · O quê**. Os quatro segmentos no alto mostram onde você está: toque num segmento para pular para uma etapa que você já alcançou.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: data, horários e local." },
         {
           type: "steps",
-          title: "Etapa 1 · Quando e onde",
+          title: "Etapa 1 · O quê",
+          items: [
+            "Escolha **Uma noite** ou **Residência** (uma residência reserva o mesmo local toda semana de uma vez: veja [[gig-residency]]).",
+            "Digite um **Título do evento** (se ficar vazio, o app cria um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (**Clube** no início). Os três são opcionais. Toque em **Próximo**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 2 do assistente de show: data, horários e local." },
+        {
+          type: "steps",
+          title: "Etapa 2 · Quando e onde",
           items: [
             "Escolha a **Data do evento**: o calendário está aberto sem dia escolhido, então toque no dia do show. É o único campo obrigatório desta etapa; **Próximo** sem data avisa. Abaixo da data, o dia escolhido mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
             "Defina **Início** e **Fim** (20:00 e 23:30 de início). A duração aparece ao lado de **Fim**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Etapa 2 · Quem toca",
+          title: "Etapa 3 · Quem e cachês",
           items: [
             "A formação começa com a de sempre da banda: a do último show que você criou, ou então a formação base da banda. Em **Quem toca**, escolha **Solo**, **Duo**, **Trio** ou **Banda completa**. O cartão Músicos mostra quem está na formação: toque em **Ajustar** para marcar os músicos um a um e conferir o cachê de cada um ao lado do nome, e em **Pronto** para recolhê-lo.",
-            "Confira o cartão de resumo: título, data e horários, local e formação. Toque em **Editar data e local** para voltar.",
-            "Tudo o que vem abaixo é opcional e fica recolhido. Abra **Nome, cliente e tipo** para digitar um **Título do evento** (deixando em branco, o app monta um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (de início, **Clube**).",
-            "Abra **Cachês** para ativar **Cachê a definir**, ou para adicionar um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]].",
-            "Abra **Setlist e músicas** para adicionar músicas. Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
+            "Abra **Cachês** para ativar **Cachê a definir**, ou para adicionar um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]]. Toque em **Próximo**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Etapa 4 · Revisar e criar",
+          items: [
+            "Aqui tudo é opcional e fica recolhido. Abra **Setlist e músicas** para adicionar músicas. Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
             "Abra **Logística, convidados e ambiente**: **Ambiente** (**Interno** ou **Externo**), **Convidados estimados** e **Duração da apresentação**.",
             "Abra **Tarefas e notas para a banda**: carregue uma lista em **Carregar uma lista de tarefas**, digite tarefas e toque em **Adicionar**, e escreva **Notas para a banda** com indicações ou detalhes.",
+            "Por último vem o cartão de resumo, o show do jeito que vai ser salvo: título, data e horários, local e formação. Toque em **Editar data e local** para voltar.",
             "Leia a linha abaixo do cartão de resumo: ela diz quem recebe uma notificação e precisa dizer se topa, e que cada músico vê só o próprio cachê. Depois toque em **Criar show**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Um novo show abre numa tela só, com prévia ao vivo, em vez das duas etapas. Veja [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "Na etapa 1, a página da esquerda mostra o show do jeito que a banda vai ver, sendo preenchido enquanto você digita. Na etapa 2, o calendário fica na página da esquerda." },
+            { devices: ["tablet"], text: "Um novo show abre numa tela só, com prévia ao vivo, em vez das quatro etapas. Veja [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "Nas etapas 1 e 2, a página da esquerda mostra o show do jeito que a banda vai ver, sendo preenchido enquanto você digita. Nas etapas 3 e 4, o calendário fica na página da esquerda." },
             { devices: ["duoClosed"], text: "**Fechar assistente de show** fica na barra lateral, abaixo do relógio." },
             { devices: ["android"], text: "O gesto de voltar fecha primeiro o seletor de músicas aberto e depois pergunta se você quer salvar um rascunho." },
           ],

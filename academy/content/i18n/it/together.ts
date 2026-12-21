@@ -28,16 +28,17 @@ const together: AreaText = {
           title: "Su un telefono",
           items: [
             "Tocca **Crea** (il pulsante + nella barra in basso) e scegli **Nuova prova**. Puoi anche aprire il **Calendario**, toccare un giorno vuoto e scegliere **Prova**.",
-            "Lascia **Modalità di programmazione** su **Programma ora**.",
+            "La procedura chiede nello stesso ordine di un nuovo gig: **Cosa**, **Quando e dove**, **Chi e compensi**, poi **Controlla e crea**.",
+            "In **Cosa**, lascia **Modalità di programmazione** su **Programma ora**.",
             "Se vuoi, scrivi un **Titolo della prova (facoltativo)**. Senza titolo, la prova prende il nome dal tipo di sessione, per esempio “Prova · Band al completo”.",
-            "Scegli un **Tipo di sessione**: **Band al completo**, **Voci**, **Ritmica**, **Acustica** o **Altro**. Voci, Ritmica e Acustica preselezionano i membri con lo strumento corrispondente; Altro apre l’organico completo.",
-            "Controlla l’**Organico**. Tocca un membro per aggiungerlo o toglierlo, oppure tocca **Seleziona tutti**. Tocca **Avanti**.",
-            "In **Cerca locale o sala…** scrivi il luogo, oppure tocca uno dei luoghi dove la band ha provato di recente. Tocca **Non ancora prenotato** se non hai ancora prenotato una sala.",
+            "Scegli un **Tipo di sessione**: **Band al completo**, **Voci**, **Ritmica**, **Acustica** o **Altro**. Voci, Ritmica e Acustica preselezionano i membri con lo strumento corrispondente; Altro apre l’organico completo. Tocca **Avanti**.",
+            "In **Quando e dove**, in **Cerca locale o sala…** scrivi il luogo, oppure tocca uno dei luoghi dove la band ha provato di recente. Tocca **Non ancora prenotato** se non hai ancora prenotato una sala.",
             "Imposta **Data della prova**, **Inizio** e **Fine**.",
-            "Scegli una **Ricorrenza**: **Una volta**, **Ogni sett.**, **Ogni 15 gg** o **Mensile**.",
+            "Scegli una **Ricorrenza**: **Una volta**, **Ogni sett.**, **Ogni 15 gg** o **Mensile**. Tocca **Avanti**.",
+            "In **Chi e compensi**, controlla l’**Organico**. Tocca un membro per aggiungerlo o toglierlo, oppure tocca **Seleziona tutti**. Se nessuno è adatto alla sessione (nessuno canta per Voci, per esempio), non viene scelto nessuno e l’organico lo dice: scegli le persone una per una.",
             "In **Costo del locale** scegli **Gratis** o **Pagato**. Per una sala a pagamento, inserisci il **Costo totale sala**: la scheda mostra l’importo **A persona**. Tocca **Avanti**.",
-            "In **RIEPILOGO E CONFERMA**, controlla il riepilogo. Tocca **Sessione e organico** o **Data e sala** per tornare indietro e cambiare qualcosa.",
-            "Se vuoi, aggiungi brani e compiti di preparazione (vedi [[rehearsal-songs-and-prep-tasks]]).",
+            "In **Controlla e crea**, se vuoi, aggiungi brani e compiti di preparazione (vedi [[rehearsal-songs-and-prep-tasks]]).",
+            "Per ultimo viene il riepilogo. Tocca **Organico** o **Data e sala** per tornare indietro e cambiare qualcosa.",
             "Sopra il pulsante, una riga dice quanti membri ricevono una notifica. Tocca **Crea prova**.",
           ],
         },
@@ -90,7 +91,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Brani e compiti si aggiungono all’ultimo passaggio della procedura (**RIEPILOGO E CONFERMA**) o più tardi da [[edit-a-rehearsal]]. I brani diventano la scaletta della prova, che i membri vedono come **BRANI DA PROVARE** nella pagina della prova.",
+          text: "Brani e compiti si aggiungono all’ultimo passaggio della procedura (**Controlla e crea**) o più tardi da [[edit-a-rehearsal]]. I brani diventano la scaletta della prova, che i membri vedono come **BRANI DA PROVARE** nella pagina della prova.",
         },
         {
           type: "steps",
@@ -431,7 +432,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con il titolo, il posto, le note e giorno e orari della prima data che hai scritto (passando dalla prova al sondaggio restano anche loro). **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date, il costo della sala o i membri esclusi): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
+          text: "Sei partito da **Nuova prova**? Il sondaggio tiene quello che hai impostato lì: il titolo, il posto, le note, il giorno e gli orari (come prima data), le persone scelte, i brani e il costo della sala. **Già impostato** in alto li elenca. Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con tutto questo, e con i compiti, la ricorrenza e il tipo di sessione che avevi impostato. **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date oltre la prima): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
         },
         {
           type: "list",

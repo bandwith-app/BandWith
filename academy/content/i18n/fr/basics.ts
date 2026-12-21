@@ -1141,7 +1141,7 @@ const basics: AreaText = {
           items: [
             "Touche **+** au milieu de la barre d’onglets, puis **Nouveau concert** ([[create-a-gig]]).",
             "Sur **Quand et où**, indique la date, les horaires et le **Nom de la salle**.",
-            "Sur **Qui joue**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
+            "Sur **Qui et cachets**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
             "Ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
           ],
         },

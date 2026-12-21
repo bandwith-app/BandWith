@@ -28,9 +28,12 @@ export function fitsSession(type: string, role: string | null | undefined): bool
   return (EXTRA_WORDS[type] || []).some((w) => text.includes(w));
 }
 
-/** Members picked for a session type; everyone when nobody fits (or the type has no filter). */
+/**
+ * Members picked for a session type (everyone when the type has no filter).
+ * Nobody fits: nobody, and the wizard says so (Dec 20 feedback 106); never the
+ * whole band without a word.
+ */
 export function sessionAudience<M extends { id: string; role?: string | null }>(type: string, members: M[]): string[] {
   if (!SESSION_INSTRUMENTS[type]) return members.map((m) => m.id);
-  const ids = members.filter((m) => fitsSession(type, m.role)).map((m) => m.id);
-  return ids.length > 0 ? ids : members.map((m) => m.id);
+  return members.filter((m) => fitsSession(type, m.role)).map((m) => m.id);
 }

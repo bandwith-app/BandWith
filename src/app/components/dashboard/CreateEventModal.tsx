@@ -44,6 +44,7 @@ import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
 import { stageUnitsFor } from '@/lib/stageUnits';
+import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -116,12 +117,8 @@ const EVENT_TYPE_OPTIONS: { value: EventType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-// Phone wizard (owner, Dec 15): two short steps, the key facts first.
-// When & where, then who's playing; the rest is optional and folded.
-const STEPS = [
-  { id: 'where', title: 'When & where' },
-  { id: 'lineup', title: 'Who’s playing' },
-];
+// Phone wizard (Dec 20 feedback 96): src/lib/createWizardSteps.ts.
+const STEPS = GIG_STEPS;
 
 export const DURATION_15M_OPTIONS = [
   15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 270, 300, 360,
@@ -463,9 +460,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Drafts from the three-step wizard (before Dec 15) may say step 2: the last step now.
   // 250: the residency being typed in its form (null when closed), for the live preview.
   const [residencyPreview, setResidencyPreview] = useState<ResidencyPreview | null>(null);
-  const [step, setStep] = useState<number>(() =>
-    typeof ds?.step === 'number' ? Math.max(0, Math.min(ds.step, STEPS.length - 1)) : 0,
-  );
+  const [step, setStep] = useState<number>(() => gigStepOfDraft(ds));
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
   /** "Start from a saved setlist" (SavedSetlistSheet). */
@@ -479,7 +474,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Lineup bar expansion in Step 1 (Figma: open by default)
   // Folded: the lineup starts right (the band's usual one); Customize opens it.
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
-  const [isReviewDetailsExpanded, setIsReviewDetailsExpanded] = useState(false);
   const [isReviewFeesExpanded, setIsReviewFeesExpanded] = useState(false);
 
   // Accordion state for Edit mode
@@ -683,7 +677,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
-    title: [t('When & where'), t('Who’s playing')][i] ?? st.title,
+    title: [t('What'), t('When and where'), t('Who and fees'), t('Check and create')][i] ?? st.title,
   }));
   const skyLabel = (sky: string) =>
     (({
@@ -1023,7 +1017,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const maxAccessibleStep = useMemo(() => {
     if (isEditing) return STEPS.length - 1;
-    if (!details.date) return 0;
+    // What, and when and where, until there is a date.
+    if (!details.date) return 1;
     return STEPS.length - 1;
   }, [isEditing, eventType, details.date]);
 
@@ -1055,7 +1050,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Next without a date: say a date is needed, instead of a dead button.
   const [dateNudge, setDateNudge] = useState(false);
   const handleNext = () => {
-    if (step === 0 && !details.date) {
+    if (step === 1 && !details.date) {
       setDateNudge(true);
       return;
     }
@@ -1228,6 +1223,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // What the user typed (fees filled in automatically don't count).
   const draftState = {
     step,
+    wizard: CREATE_WIZARD_LAYOUT,
     eventType,
     performanceType,
     setting,
@@ -1392,7 +1388,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       accentFg={activeAccentFg}
     />
   );
-  useLeadingCompanion(gigPreview, !isEditing && step === 0 && eventType !== 'rehearsal' && !composerOn);
+  useLeadingCompanion(gigPreview, !isEditing && step <= 1 && eventType !== 'rehearsal' && !composerOn);
 
   // Members never see quotes (the effect above closes the wizard). This sits
   // after every hook above so the hook order never changes with the role.
@@ -2129,7 +2125,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── STEP 01: WHEN & WHERE ───────────────────────────────────
   const renderStep1 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {residencyEntry}
       {renderDateField()}
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
@@ -2290,20 +2285,43 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </p>
     );
 
-  // ── STEP 02: WHO'S PLAYING, THEN WHAT'S OPTIONAL ────────────
-  const detailsSummary = [t('Optional'), eventType ? eventTypeLabels[eventType]?.label ?? rawWord(eventType) : null, details.clientName.trim() || null]
-    .filter(Boolean)
-    .join(' · ');
+  // ── STEPS 3 AND 4: WHO AND FEES, THEN CHECK AND CREATE ───────
   const feesSummary = feeTbd
     ? t('Fee to be discussed (TBD)')
     : [t('Optional'), grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null].filter(Boolean).join(' · ');
 
-  const renderStep2 = () => (
+  // Step 1, what (96): the name, the client and the kind of gig.
+  const renderWhatStep = () => (
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {/* One night or a residency (#660): what it is, first. */}
+      {residencyEntry}
+      {renderTitleField()}
+      {renderClientField()}
+      {renderEventTypeGrid()}
+    </div>
+  );
+
+  // Step 3, who and fees (96).
+  const renderWhoStep = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {renderPresets()}
       {renderRosterCard()}
+      {isAdmin && (
+        <EditAccordionCard
+          isOpen={isReviewFeesExpanded}
+          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
+          title={t('Fees')}
+          summary={feesSummary}
+        >
+          {renderExtraFee()}
+        </EditAccordionCard>
+      )}
+    </div>
+  );
 
-      {/* Summary card (event colour) */}
+  // Step 4, check and create (96): the optional extras, then the gig as it
+  // will be saved, last, right above Create.
+  const renderSummaryCard = () => (
       <div
         className="rounded-[24px] p-5 flex flex-col gap-3"
         style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
@@ -2336,38 +2354,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </div>
 
         <div className="pt-1">
-          <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(0)}>
+          <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
             {t('Edit date & venue')}
           </PillButton>
         </div>
       </div>
+  );
 
-      {renderNextStep()}
-
-      {/* Optional, folded: name, client & type */}
-      <EditAccordionCard
-        isOpen={isReviewDetailsExpanded}
-        onToggle={() => setIsReviewDetailsExpanded(!isReviewDetailsExpanded)}
-        title={t('Name, client & type')}
-        summary={detailsSummary}
-      >
-        {renderTitleField()}
-        {renderClientField()}
-        {renderEventTypeGrid()}
-      </EditAccordionCard>
-
-      {/* Optional, folded: fees (admins) */}
-      {isAdmin && (
-        <EditAccordionCard
-          isOpen={isReviewFeesExpanded}
-          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
-          title={t('Fees')}
-          summary={feesSummary}
-        >
-          {renderExtraFee()}
-        </EditAccordionCard>
-      )}
-
+  const renderStep2 = () => (
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {/* Accordion 1: Setlist & songs */}
       <EditAccordionCard
         isOpen={isReviewSetlistExpanded}
@@ -2399,6 +2394,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         {renderTasksEditor()}
       </EditAccordionCard>
+
+      {renderSummaryCard()}
+      {renderNextStep()}
     </div>
   );
 
@@ -2554,10 +2552,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const canProceed = (() => {
     switch (step) {
       case 0:
+        return eventType !== null;
+      case 1:
         // Tapping Next without a date explains it (dateNudge).
         return true;
-      case 1:
-        return eventType !== null;
       default:
         return true;
     }
@@ -3173,13 +3171,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
         {/* Scrollable body */}
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
-          {step === 0 && renderStep1()}
-          {step === 1 && renderStep2()}
+          {step === 0 && renderWhatStep()}
+          {step === 1 && renderStep1()}
+          {step === 2 && renderWhoStep()}
+          {step === 3 && renderStep2()}
         </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
-          {step === 0 && dateNudge && !details.date && (
+          {step === 1 && dateNudge && !details.date && (
             <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
               <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
               {t('Pick the gig’s date to go on. You can change it later.')}

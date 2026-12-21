@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Avvia la procedura",
           items: [
             "Tocca **Crea** (il pulsante + nella barra in basso) e scegli **Nuovo gig**. Puoi anche toccare un giorno libero nel calendario e scegliere **Gig**, oppure toccare **Gig** su un calendario vuoto.",
-            "La procedura si apre su **Passo 1 di 2 · Quando e dove**. I due segmenti in alto mostrano dove sei: tocca un segmento per saltare a un passaggio che hai già raggiunto.",
+            "La procedura chiede nello stesso ordine di una nuova prova: **Cosa**, **Quando e dove**, **Chi e compensi**, poi **Controlla e crea**. Si apre su **Passo 1 di 4 · Cosa**. I quattro segmenti in alto mostrano dove sei: tocca un segmento per saltare a un passaggio che hai già raggiunto.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: data, orari e locale." },
         {
           type: "steps",
-          title: "Passo 1 · Quando e dove",
+          title: "Passo 1 · Cosa",
+          items: [
+            "Scegli **Una serata** o **Serate fisse** (le serate fisse prenotano lo stesso locale ogni settimana in un colpo solo: vedi [[gig-residency]]).",
+            "Scrivi un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: «Matrimonio - Emma Parker» da tipo e cliente, «Gig al Blue Lantern» dal locale, oppure «Gig in club»), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**). Sono tutti e tre facoltativi. Tocca **Avanti**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Passo 2 della procedura del gig: data, orari e locale." },
+        {
+          type: "steps",
+          title: "Passo 2 · Quando e dove",
           items: [
             "Scegli la **Data dell’evento**: il calendario è aperto senza giorni scelti, quindi tocca il giorno del gig. È l’unico campo obbligatorio di questo passaggio; **Avanti** senza data lo ricorda. Sotto la data, il giorno scelto mostra quanti membri sono liberi ([[free-slots-and-conflicts]]).",
             "Imposta **Inizio** e **Fine** (all’inizio 20:00 e 23:30). La durata compare accanto a **Fine**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Passo 2 · Chi suona",
+          title: "Passo 3 · Chi e compensi",
           items: [
             "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Sotto **Chi suona**, scegli **Solo**, **Duo**, **Trio** o **Band al completo**. La scheda Musicisti mostra chi è in formazione: tocca **Modifica** per spuntare i musicisti uno per uno e controllare il compenso di ognuno accanto al suo nome, e **Fatto** per richiuderla.",
-            "Controlla la scheda di riepilogo: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
-            "Tutto quello che segue è facoltativo e richiuso. Apri **Nome, cliente e tipo** per scrivere un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: “Matrimonio - Emma Parker” dal tipo e dal cliente, “Gig al Blue Lantern” dal locale, o “Club Gig”), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**).",
-            "Apri **Compensi** per attivare **Compenso da definire**, oppure per aggiungere **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]].",
-            "Apri **Scaletta e brani** per aggiungere brani. Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
+            "Apri **Compensi** per attivare **Compenso da definire**, oppure per aggiungere **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]]. Tocca **Avanti**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Passo 4 · Controlla e crea",
+          items: [
+            "Qui è tutto facoltativo e richiuso. Apri **Scaletta e brani** per aggiungere brani. Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
             "Apri **Logistica, ospiti e ambiente**: **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
             "Apri **Attività e note per la band**: carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
+            "Per ultima viene la scheda di riepilogo, il gig così come verrà salvato: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
             "Leggi la riga sotto la scheda di riepilogo: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, invece dei due passaggi. Vedi [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "Al passo 1 la pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi. Al passo 2 il calendario resta sulla pagina sinistra." },
+            { devices: ["tablet"], text: "Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, invece dei quattro passaggi. Vedi [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "Ai passi 1 e 2 la pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi. Ai passi 3 e 4 il calendario resta sulla pagina sinistra." },
             { devices: ["duoClosed"], text: "**Chiudi creazione gig** si trova nella barra laterale, sotto l’orologio." },
             { devices: ["android"], text: "Il gesto indietro chiude prima il selettore di brani aperto, poi chiede se salvare una bozza." },
           ],

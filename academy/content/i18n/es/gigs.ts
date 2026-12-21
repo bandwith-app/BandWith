@@ -219,13 +219,21 @@ const gigs: AreaText = {
           title: "Abre el asistente",
           items: [
             "Toca **Crear** (el botón + de la barra inferior) y elige **Nuevo concierto**. También puedes tocar un día libre del calendario y elegir **Concierto**, o tocar **Concierto** en un calendario vacío.",
-            "El asistente se abre en **Paso 1 de 2 · Cuándo y dónde**. Los dos segmentos de arriba muestran dónde estás: toca un segmento para saltar a un paso al que ya hayas llegado.",
+            "El asistente pregunta en el mismo orden que un ensayo nuevo: **Qué**, **Cuándo y dónde**, **Quién y cachés** y luego **Revisa y crea**. Se abre en **Paso 1 de 4 · Qué**. Los cuatro segmentos de arriba muestran dónde estás: toca un segmento para saltar a un paso al que ya hayas llegado.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: fecha, horarios y sala." },
         {
           type: "steps",
-          title: "Paso 1 · Cuándo y dónde",
+          title: "Paso 1 · Qué",
+          items: [
+            "Elige **Una noche** o **Residencia** (una residencia reserva la misma sala cada semana de una vez: consulta [[gig-residency]]).",
+            "Escribe un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» con el tipo y el cliente, «Concierto en Blue Lantern» con la sala, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (**Club** al principio). Los tres son opcionales. Toca **Siguiente**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Paso 2 del asistente de concierto: fecha, horarios y sala." },
+        {
+          type: "steps",
+          title: "Paso 2 · Cuándo y dónde",
           items: [
             "Elige la **Fecha del evento**: el calendario está abierto sin ningún día elegido, así que toca el día del concierto. Es el único campo obligatorio de este paso; **Siguiente** sin fecha lo avisa. Debajo de la fecha, el día elegido muestra cuántos miembros están libres ([[free-slots-and-conflicts]]).",
             "Fija el **Inicio** y el **Fin** (de entrada, 20:00 y 23:30). La duración aparece junto a **Fin**.",
@@ -236,15 +244,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Paso 2 · Quién toca",
+          title: "Paso 3 · Quién y cachés",
           items: [
             "La formación empieza con la habitual de la banda: la del último concierto que creaste, o si no la formación base de la banda. En **Quién toca**, elige **Solo**, **Dúo**, **Trío** o **Banda completa**. La tarjeta Músicos muestra quién está en la formación: toca **Ajustar** para marcar los músicos uno a uno y revisar el caché de cada uno junto a su nombre, y **Listo** para plegarla.",
-            "Revisa la tarjeta de resumen: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
-            "Todo lo de abajo es opcional y está plegado. Abre **Nombre, cliente y tipo** para escribir un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» a partir del tipo y del cliente, «Concierto en Blue Lantern» a partir del lugar, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (de entrada, **Club**).",
-            "Abre **Cachés** para activar **Caché por definir**, o para añadir un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]].",
-            "Abre **Setlist y canciones** para añadir canciones. Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
+            "Abre **Cachés** para activar **Caché por definir**, o para añadir un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]]. Toca **Siguiente**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Paso 4 · Revisa y crea",
+          items: [
+            "Aquí todo es opcional y está plegado. Abre **Setlist y canciones** para añadir canciones. Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
             "Abre **Logística, invitados y espacio**: **Espacio** (**Interior** o **Exterior**), **Invitados estimados** y **Duración de la actuación**.",
             "Abre **Tareas y notas para la banda**: carga una lista en **Cargar una lista de tareas**, escribe tareas y toca **Añadir**, y escribe **Notas para la banda** con indicaciones o detalles.",
+            "Al final va la tarjeta de resumen, el concierto tal como se guardará: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
             "Lee la línea bajo la tarjeta de resumen: dice quién recibe una notificación y debe decir si se apunta, y que cada músico ve solo su propio caché. Luego toca **Crear concierto**.",
           ],
         },
@@ -263,8 +276,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un concierto nuevo se abre como un editor en una sola pantalla con vista previa en directo, en lugar de los dos pasos. Consulta [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "En el paso 1, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes. En el paso 2, el calendario se queda en la página izquierda." },
+            { devices: ["tablet"], text: "Un concierto nuevo se abre como un editor en una sola pantalla con vista previa en directo, en lugar de los cuatro pasos. Consulta [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "En los pasos 1 y 2, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes. En los pasos 3 y 4, el calendario se queda en la página izquierda." },
             { devices: ["duoClosed"], text: "**Cerrar asistente de concierto** está en la barra lateral, bajo el reloj." },
             { devices: ["android"], text: "El gesto de volver cierra primero el selector de canciones abierto y luego pregunta si guardar un borrador." },
           ],

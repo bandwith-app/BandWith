@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Den Assistenten starten",
           items: [
             "Tippe auf **Erstellen** (den +-Button in der unteren Leiste) und wähle **Neuer Gig**. Du kannst auch im Kalender auf einen freien Tag tippen und **Gig** wählen oder in einem leeren Kalender auf **Gig** tippen.",
-            "Der Assistent öffnet sich bei **Schritt 1 von 2 · Wann & wo**. Die zwei Segmente oben zeigen, wo du bist: Tippe auf ein Segment, um zu einem Schritt zu springen, den du schon erreicht hast.",
+            "Der Assistent fragt in derselben Reihenfolge wie bei einer neuen Probe: **Was**, **Wann und wo**, **Wer und Gagen**, dann **Prüfen und erstellen**. Er öffnet sich bei **Schritt 1 von 4 · Was**. Die vier Segmente oben zeigen, wo du bist: Tippe auf ein Segment, um zu einem Schritt zu springen, den du schon erreicht hast.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: Datum, Zeiten und Location." },
         {
           type: "steps",
-          title: "Schritt 1 · Wann & wo",
+          title: "Schritt 1 · Was",
+          items: [
+            "Wähle **Ein Abend** oder **Residency** (eine Residency bucht dieselbe Location jede Woche in einem Schritt: siehe [[gig-residency]]).",
+            "Gib einen **Eventtitel** ein (leer gelassen, bildet die App einen: „Hochzeit - Emma Parker“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**). Alle drei sind optional. Tippe auf **Weiter**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 2 des Gig-Assistenten: Datum, Zeiten und Location." },
+        {
+          type: "steps",
+          title: "Schritt 2 · Wann und wo",
           items: [
             "Wähle das **Eventdatum**: Der Kalender ist offen, ohne gewählten Tag, also tippe auf den Tag des Gigs. Es ist das einzige Pflichtfeld in diesem Schritt; **Weiter** ohne Datum weist darauf hin. Unter dem Datum zeigt der gewählte Tag, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
             "Lege **Beginn** und **Ende** fest (anfangs 20:00 und 23:30). Die Dauer steht neben **Ende**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Schritt 2 · Wer spielt",
+          title: "Schritt 3 · Wer und Gagen",
           items: [
             "Die Besetzung startet mit der üblichen der Band: der Besetzung des letzten Gigs, den du erstellt hast, sonst der Stammbesetzung. Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**. Die Musiker-Karte zeigt, wer in der Besetzung ist: Tippe auf **Anpassen**, um die Musiker einzeln anzuhaken und die Gage jedes Musikers neben seinem Namen zu prüfen, und auf **Fertig**, um sie zuzuklappen.",
-            "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Datum & Location**, um zurückzugehen.",
-            "Alles Weitere ist optional und zugeklappt. Öffne **Name, Kunde & Art**, um einen **Eventtitel** einzugeben (leer gelassen, bildet die App einen: „Hochzeit - Kunde A“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**).",
-            "Öffne **Gagen**, um **Gage noch offen** einzuschalten oder einen **Band-Zuschlag / Leistungen** zu ergänzen, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]].",
-            "Öffne **Setlist & Songs**, um Songs hinzuzufügen. Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
+            "Öffne **Gagen**, um **Gage noch offen** einzuschalten oder einen **Band-Zuschlag / Leistungen** zu ergänzen, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]]. Tippe auf **Weiter**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Schritt 4 · Prüfen und erstellen",
+          items: [
+            "Hier ist alles optional und zugeklappt. Öffne **Setlist & Songs**, um Songs hinzuzufügen. Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
             "Öffne **Logistik, Gäste & Ort**: **Ort** (**Drinnen** oder **Draußen**), **Geschätzte Gäste** und **Spieldauer**.",
             "Öffne **Aufgaben & Band-Notizen**: Lade eine Liste über **To-do-Liste laden**, tippe Aufgaben ein und tippe auf **Hinzufügen**, und schreib **Band-Notizen** für Anfahrt oder Details.",
+            "Zuletzt kommt die Übersichtskarte, der Gig so, wie er gespeichert wird: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Datum & Location**, um zurückzugehen.",
             "Lies die Zeile unter der Übersichtskarte: Sie sagt, wer benachrichtigt und gefragt wird, ob er dabei ist, und dass jeder Musiker nur die eigene Gage sieht. Tippe dann auf **Gig erstellen**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein neuer Gig öffnet sich statt der zwei Schritte als Editor auf einem Bildschirm mit Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "In Schritt 1 zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen. In Schritt 2 bleibt der Kalender auf der linken Seite." },
+            { devices: ["tablet"], text: "Ein neuer Gig öffnet sich statt der vier Schritte als Editor auf einem Bildschirm mit Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "In den Schritten 1 und 2 zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen. In den Schritten 3 und 4 bleibt der Kalender auf der linken Seite." },
             { devices: ["duoClosed"], text: "**Gig-Assistent schließen** sitzt in der Leiste unter der Uhr." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die offene Songauswahl und fragt dann, ob ein Entwurf gespeichert werden soll." },
           ],

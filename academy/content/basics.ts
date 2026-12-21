@@ -1134,8 +1134,8 @@ const basics: AreaModule = {
           title: "Create the gig (about 4 minutes)",
           items: [
             "Tap **+** in the middle of the tab bar, then **New gig** ([[create-a-gig]]).",
-            "On **When & where**, set the date, times and **Venue name**.",
-            "On **Who’s playing**, tap the musicians who play under **Customize** and type each one's **Fee**, or open **Fees** and tick **Fee to be discussed (TBD)** ([[gig-lineup-and-fees]]).",
+            "On **When and where**, set the date, times and **Venue name**.",
+            "On **Who and fees**, tap the musicians who play under **Customize** and type each one's **Fee**, or open **Fees** and tick **Fee to be discussed (TBD)** ([[gig-lineup-and-fees]]).",
             "Add songs under **Setlist & songs** ([[build-a-setlist]]), then tap **Create gig**.",
           ],
         },
