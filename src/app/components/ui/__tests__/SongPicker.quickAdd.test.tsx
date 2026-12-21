@@ -31,6 +31,11 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SongPicker } from '../SongPicker';
+import { scrambleMusic } from '@/lib/ireal';
+
+const PLAIN = '{*AT44C^7 A-7 |D-7 G7 |N1E-7 A7 }|N2D-7 G7 |C6 |x Z';
+const songField = (title: string) => [title, 'Doe Jane', '', 'Ballad', 'G', '', scrambleMusic(PLAIN), 'Jazz-Ballad', '72', '1'].join('=');
+const LIST = `irealb://${encodeURIComponent([songField('Harbor Lights'), songField('Harbor Lights (live)'), 'Hudson Book'].join('==='))}`;
 
 beforeEach(() => {
   qa.quickAddSong.mockClear();
@@ -62,5 +67,24 @@ describe('SongPicker: New song', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
     expect(await screen.findByText(/already in your library/)).toBeTruthy();
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a gig’s picker: an import that stops half way, then another way to start: the song added is picked', async () => {
+    const onSelect = vi.fn();
+    qa.quickAddSong.mockImplementation(async (input: Record<string, unknown>) =>
+      input.title === 'Harbor Lights'
+        ? { song: { id: 'new-2', band_id: 'band-1', title: 'Harbor Lights', artist: 'Jane Doe', status: 'learning' } }
+        : ({ error: new Error('refused') } as never),
+    );
+    render(<SongPicker isOpen onClose={() => {}} onSelect={onSelect} />);
+    await screen.findByText('Empire State of Mind');
+    fireEvent.click(screen.getByRole('button', { name: 'New song' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^From iReal Pro/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search the forum' }), { target: { value: 'Harbor Lights' } });
+    fireEvent.paste(screen.getByLabelText('iReal Pro link'), { clipboardData: { getData: () => LIST } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways to start' }));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-2', title: 'Harbor Lights' }));
   });
 });

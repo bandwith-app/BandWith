@@ -141,6 +141,33 @@ describe('closed during an import that then fails', () => {
   });
 });
 
+describe('the screen goes away during an import', () => {
+  it('a song refused after that is said all the same', async () => {
+    let release = () => {};
+    server.wait = new Promise<void>((r) => (release = r));
+    server.refuse = ['Harbor Lights (live)'];
+    const { unmount } = render(sheet({ onSavedMany: vi.fn() }));
+    await importTwo();
+    unmount();
+    await act(async () => release());
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(toast.mock.calls[0][0]).toContain('1 song wasn’t added.');
+  });
+
+  it('the band is changed after an import stopped: Try again goes on in the band it started in', async () => {
+    server.refuse = ['Harbor Lights (live)'];
+    const onSavedMany = vi.fn();
+    const { rerender } = render(sheet({ onSavedMany }));
+    await importTwo();
+    await screen.findByRole('button', { name: 'Try again' });
+    server.refuse = [];
+    rerender(sheet({ onSavedMany, bandId: 'band-2' }));
+    await tap('Try again');
+    await waitFor(() => expect(onSavedMany).toHaveBeenCalledTimes(1));
+    expect(server.songs.map((x) => (x as { band_id?: string }).band_id)).toEqual(['band-1', 'band-1']);
+  });
+});
+
 describe('Other ways to start', () => {
   it('waits for a running import: a song typed meanwhile can’t be lost', async () => {
     let release = () => {};

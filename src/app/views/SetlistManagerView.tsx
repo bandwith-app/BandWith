@@ -292,10 +292,29 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [setlistEditorSaving, setSetlistEditorSaving] = useState(false);
 
   const alive = useAlive();
+  /** The band of the setlist in the editor: a band changed meanwhile never takes its draft. */
+  const editorBandRef = useRef<string | undefined>(undefined);
+  /** That band's songs, while its setlist stays open after the change. */
+  const [editorBandSongs, setEditorBandSongs] = useState<Song[]>([]);
+  const lastBandRef = useRef(selectedBand?.id);
   useEffect(() => {
+    if (lastBandRef.current && lastBandRef.current !== selectedBand?.id) {
+      // Nothing of the band left behind stays listed, also when the new one can't be read.
+      setSongs([]);
+      setSetlists([]);
+      setSongsFor(null);
+      setWaitingSong(null);
+      if (editorDirty) {
+        setEditorBandSongs(shownSongs);
+        setEditorPickerOpen(false);
+        setEditorLeaveAction(() => closeSetlistEditor);
+      } else if (editingSetlistId) closeSetlistEditor();
+    }
+    lastBandRef.current = selectedBand?.id;
     if (selectedBand?.id) {
       fetchData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the band's change only
   }, [selectedBand?.id]);
 
   // The song reader opened from a row belongs to Repertoire: leaving Repertoire
@@ -412,7 +431,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setShowAddSetlist(false);
     // A new setlist is empty: open it and its song picker, so the next step
     // (adding songs) is right there instead of back on the list.
-    if (await openSetlistEditor(data.id, { edit: true })) openEditorPicker(null);
+    if (await openSetlistEditor(data.id, { edit: true, name: data.name })) openEditorPicker(null);
   };
 
   /**
@@ -740,8 +759,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return kept ? { data: kept, error: null } : answer;
   }, []);
 
+  const namesRef = useRef(new Map<string, string>());
+  namesRef.current = new Map(shownSetlists.map((x) => [x.id, x.name]));
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
-  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean }): Promise<boolean> => {
+  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean; name?: string }): Promise<boolean> => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
     // has arrived; if it can't be fetched, nothing the user typed is lost.
@@ -762,6 +783,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorConflict(null);
     setSetlistEditing(!!opts?.edit);
     setEditingSetlistId(setlistId);
+    editorBandRef.current = bandIdRef.current;
+    // Its own name from the start: one that can't be loaded never wears the last one's.
+    setEditingSetlistName(opts?.name ?? namesRef.current.get(setlistId) ?? '');
     setSetlistEditorLoading(true);
     setEditorPickerOpen(false);
     setEditorError(null);
@@ -846,6 +870,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditingSetlistId(null);
     setEditorPickerOpen(false);
     setEditorError(null);
+    setEditorBandSongs([]);
   };
   // Leaving the editor with changes not saved asks first.
   const editorDirty =
@@ -886,7 +911,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const titles = new Map(shownSongs.map((x) => [x.id, x.title]));
       const res = await saveSetlistOrQueue({
         setlistId: editingSetlistId,
-        bandId: selectedBand?.id ?? '',
+        bandId: editorBandRef.current ?? selectedBand?.id ?? '',
         name,
         songs: rows.map((r) => ({ ...r, ...(titles.get(r.song_id) ? { title: titles.get(r.song_id) } : {}) })),
         ...(expected ? { expected } : {}),
@@ -1045,7 +1070,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: b.songs.filter((it) => it.uid !== uid) } : b)));
 
   // Adding to a set: a song in another set moves here (a song is in a setlist once).
-  const handleEditorAddSongs = (picked: PickedSong[]) =>
+  // `opening`: the setlist it was picked for; one that ends later never lands in another.
+  const handleEditorAddSongs = (picked: PickedSong[], opening: number) =>
+    editorRequestRef.current === opening &&
     setEditorBlocks((prev) =>
       addSongsToSet<EditorItem, EditorBlock>(
         prev,
@@ -1064,7 +1091,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     openEditorPicker(uid);
   };
 
-  const songsById = useMemo(() => new Map(shownSongs.map((s) => [s.id, s])), [shownSongs]);
+  const songsById = useMemo(() => new Map([...editorBandSongs, ...shownSongs].map((s) => [s.id, s])), [editorBandSongs, shownSongs]);
 
   /** Editor rows whose song is in the library (with their position in `editorItems`). */
   const editorRows = useMemo(
@@ -1096,9 +1123,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const count = items.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: items.length });
     return seconds ? `${count} · ${formatHoursMinutes(seconds)}` : count;
   };
+  const pickingFor = editorRequestRef.current;
   const editorPickerIndex = Math.max(0, editorBlocks.findIndex((b) => b.uid === editorPickerSet));
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
-  const editMode = canEditSetlists && setlistEditing;
+  // One that couldn't be loaded has nothing to change yet: Try again first.
+  const editMode = canEditSetlists && setlistEditing && !editorLoadFailed;
   /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
@@ -1577,18 +1606,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             multiSelect
             withWaiting
             zIndex={95}
-            bandId={selectedBand?.id}
+            bandId={editorBandRef.current ?? selectedBand?.id}
             overline={editorBlocks.length > 1 ? t('Set {n}', { n: editorPickerIndex + 1 }) : editingSetlistName.trim() || t('Setlist')}
             selectedIds={(editorBlocks[editorPickerIndex]?.songs ?? []).map((it) => it.songId)}
             elsewhere={setNamesBySong(editorBlocks, editorBlocks[editorPickerIndex]?.uid ?? null, (n) => t('Set {n}', { n }))}
             onClose={() => setEditorPickerOpen(false)}
-            onSelect={(song) => handleEditorAddSongs([song])}
+            onSelect={(song) => handleEditorAddSongs([song], pickingFor)}
             onRemoveSelected={(ids) => {
               const uid = editorBlocks[editorPickerIndex]?.uid;
               if (uid) setEditorBlocks((prev) => prev.map((b) => (b.uid === uid ? { ...b, songs: b.songs.filter((it) => !ids.includes(it.songId)) } : b)));
             }}
             onSelectMultiple={(picked) => {
-              handleEditorAddSongs(picked);
+              handleEditorAddSongs(picked, pickingFor);
               setEditorPickerOpen(false);
             }}
           />,
@@ -1625,6 +1654,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           isAdmin={isAdmin}
           onSaved={(song) => {
             setShowAddSong(false);
+            // Saved after the band was changed: it belongs to the other band's list.
+            if (song.band_id && song.band_id !== bandIdRef.current) return;
             setViewMode('songs');
             // In the list first, so its page opens with the song.
             setSongs((prev) => (prev.some((x) => x.id === song.id) ? prev : [song, ...prev]));
@@ -1655,8 +1686,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               setNotice(text ? { text } : null);
             }
             // Ended after the band was changed: these songs belong to the other band's list.
-            if (!added.length || added[0].band_id !== bandIdRef.current) return;
-            setSongs((prev) => [...added.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
+            const mine = added.filter((x) => x.band_id === bandIdRef.current);
+            if (!mine.length) return;
+            setSongs((prev) => [...mine.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
             void fetchData();
           }}
         />
@@ -1768,11 +1800,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     onBack={requestCloseSetlistEditor}
                     backLabel={t('Back to repertoire')}
                     overline={
-                      editMode
-                        ? editorSongs.length === 1
-                          ? t('Setlist · {count} song', { count: 1 })
-                          : t('Setlist · {count} songs', { count: editorSongs.length })
-                        : editorSetMeta(editorItems)
+                      editorLoadFailed
+                        ? undefined
+                        : editMode
+                          ? editorItems.length === 1
+                            ? t('Setlist · {count} song', { count: 1 })
+                            : t('Setlist · {count} songs', { count: editorItems.length })
+                          : editorSetMeta(editorItems)
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
@@ -1798,10 +1832,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {/* Its recordings on this device, for every member (nothing without recordings). */}
                     <OfflineAudioCard personal songs={editorAudio} />
 
-                    {/* Setlist order */}
-                    <section className="flex flex-col gap-3">
+                    {/* Setlist order: nothing to say about one that couldn't be loaded. */}
+                    {!editorLoadFailed && <section className="flex flex-col gap-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="bw-label-sm text-muted-foreground">{editorSongs.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorSongs.length })}</h2>
+                        <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
                             {t('Total {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}
@@ -1815,7 +1849,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             : t('{count} songs without a duration: add it with Edit for an exact total.', { count: editorTotals.missing })}
                         </p>
                       )}
-                      {editorSongs.length === 0 && !editorLoadFailed && (
+                      {editorItems.length === 0 && (
                         <Card className="items-center text-center py-10 gap-3">
                           <ListMusic className="w-10 h-10 text-muted-foreground" />
                           <h3 className="bw-h3">{t('Setlist is empty')}</h3>
@@ -1851,7 +1885,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           );
                         }}
                       />
-                    </section>
+                    </section>}
                   </div>
                 </motion.div>
 
@@ -1867,7 +1901,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </PillButton>
                       )}
                       {editorLoadFailed && editingSetlistId && (
-                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => void openSetlistEditor(editingSetlistId)}>
+                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => void openSetlistEditor(editingSetlistId, { edit: setlistEditing, name: editingSetlistName })}>
                           {t('Try again')}
                         </PillButton>
                       )}

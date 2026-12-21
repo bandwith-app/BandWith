@@ -76,6 +76,18 @@ describe('53 Who sings what: a color and a name for each singer', () => {
     expect(screen.getByRole('button', { name: 'Add a voice' })).toBeTruthy();
   });
 
+  it('in the editor, a line reworded but not saved yet keeps its singer: the draft can still be thrown away', async () => {
+    const onSave = vi.fn(async () => null);
+    const given = { lead: [LEO], v2: [MARTA], bv: [SAM], lines: { [lineKey('Hold the rail and sing it')]: MARTA, [lineKey('Words cut long ago')]: SAM } };
+    const draft = LYRICS.replace('Hold the rail and sing it\n', 'Hold the rope and sing it\n');
+    render(<WhoSingsWhatSheet songTitle="Ferry Lights" parts={['lead', 'v2', 'bv']} lyrics={draft} savedLyrics={LYRICS} song={given} onClose={() => undefined} onSave={onSave} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const saved = (onSave.mock.calls[0] as unknown[])[0] as { lines?: Record<string, string> };
+    // The saved song's line keeps Marta; words in neither text go, as before.
+    expect(saved.lines).toEqual({ [lineKey('Hold the rail and sing it')]: MARTA });
+  });
+
   it('Add a voice: a sixth voice with its own name, saved with the parts older apps read', async () => {
     const onSave = open();
     fireEvent.click(screen.getByRole('button', { name: 'Add a voice' }));

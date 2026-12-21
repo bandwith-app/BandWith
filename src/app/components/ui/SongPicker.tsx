@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -187,6 +187,11 @@ export const SongPicker: React.FC<SongPickerProps> = ({
 
   // The new song, saved by the quick add sheet: in the list and picked for the set.
   // `late`: it arrives after its sheet was closed (317), so a sheet opened since stays open.
+  const openRef = useRef(isOpen);
+  useEffect(() => {
+    openRef.current = isOpen;
+    return () => void (openRef.current = false);
+  }, [isOpen]);
   const handleAdded = useCallback((created: Song, late?: boolean) => {
     if (!late) setAddOpen(false);
     setSongs(prev => (prev.some(x => x.id === created.id) ? prev : [created, ...prev]));
@@ -386,8 +391,10 @@ export const SongPicker: React.FC<SongPickerProps> = ({
           isAdmin={!!isAdmin}
           initialTitle={addTitle}
           onSaved={(song) => handleAdded(song)}
-          // Kept on the phone: picked here only where a waiting song can be.
-          onKept={withWaiting ? (song, how) => handleAdded(song, how?.late) : undefined}
+          // Kept on the phone: picked here only where a waiting song can be. Saved late: while this picker is open.
+          onKept={(song, how) => {
+            if (withWaiting || (!how?.queued && openRef.current)) handleAdded(song, how?.late);
+          }}
           zIndex={zIndex + 10}
         />
       )}

@@ -138,8 +138,10 @@ function clipOf(scroller: HTMLElement, field: HTMLElement): Span & { heads: HTML
  * Scrolls `el` clear of a bar pinned at the foot (`foot`: the chord picker over
  * Save) and of the pinned headers, by as little as it takes; nothing when it
  * already shows whole. For a tap that opens the bar over what was tapped.
+ * `now`: without the glide, for a field that takes the focus at the same time
+ * (on some screens Chromium then drops the smooth scroll, and nothing moves).
  */
-export function showAboveFoot(el: HTMLElement, foot: HTMLElement): void {
+export function showAboveFoot(el: HTMLElement, foot: HTMLElement, now = false): void {
   const scroller = scrollerOf(el);
   const clip = clipOf(scroller, el);
   const bottom = Math.min(clip.bottom, foot.getBoundingClientRect().top);
@@ -149,7 +151,7 @@ export function showAboveFoot(el: HTMLElement, foot: HTMLElement): void {
   if (Math.abs(delta) < 1) return;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // To a place, not by a distance: a second scrollBy during the first one's smooth scroll adds to it and goes too far.
-  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: calm ? 'auto' : 'smooth' });
+  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: calm || now ? 'auto' : 'smooth' });
 }
 
 /**
@@ -297,24 +299,38 @@ export function installKeyboardInsets(): void {
     scrolledFrom.clear();
   };
   // The song editor's head lets go by itself while typing (index.css) and takes
-  // the Display again when the keyboard closes: the field comes down clear of it.
+  // the Display again when the keyboard closes: the field comes down clear of
+  // it. Only the field typed in last, and only if it showed until then: a page
+  // scrolled away from it stays where it is.
   let typedIn: HTMLElement | null = null;
-  const clearOfHead = () => {
+  const shownField = (): HTMLElement | null => {
     const el = typedIn;
     typedIn = null;
-    if (!el?.isConnected) return;
+    if (!el?.isConnected || getPosture().posture !== 'tabletop') return null;
+    const r = fieldBox(el).getBoundingClientRect();
+    const clip = clipOf(scrollerOf(el), el);
+    return r.bottom > clip.top && r.top < clip.bottom ? el : null;
+  };
+  const clearOfHead = (el: HTMLElement) => {
     const scroller = scrollerOf(el);
     const clip = clipOf(scroller, el);
-    const under = clip.top + GAP - fieldBox(el).getBoundingClientRect().top;
-    if (clip.heads.length && under > 0) scroller.scrollTop -= under;
+    if (!clip.heads.length) return;
+    const r = fieldBox(el).getBoundingClientRect();
+    // The foot of the page as it will be: the view has its height back only after this.
+    const bars = laidOutChildren(scroller).filter((c) => !clip.heads.includes(c) && !c.contains(el) && getComputedStyle(c).position === 'sticky');
+    const foot = freeH - bars.reduce((h, c) => h + c.getBoundingClientRect().height, 0);
+    // A box taller than the room left keeps its end in sight, where the person types.
+    const down = Math.min(clip.top + GAP - r.top, Math.max(clip.top + GAP, foot - GAP) - r.bottom);
+    if (down > 0) scroller.scrollTop -= down;
   };
   const close = () => {
     webViewWait?.stop();
+    const shown = shownField();
     root.removeAttribute('data-keyboard');
     root.removeAttribute('data-keyboard-covers');
     unpad();
     repin();
-    clearOfHead();
+    if (shown) clearOfHead(shown);
     tell(false);
   };
   // Laptop pose: the field rests on the strip of the Deck above the keyboard
@@ -326,7 +342,6 @@ export function installKeyboardInsets(): void {
   // top while the keyboard is up and scrolls away, and the field rests on
   // the Display just above the fold.
   const revealInLaptopPose = (el: HTMLElement, bands: { displayH: number; deckTop: number }) => {
-    typedIn = el;
     const scroller = scrollerOf(el);
     const where = () => {
       const r = fieldBox(el).getBoundingClientRect();
@@ -352,6 +367,7 @@ export function installKeyboardInsets(): void {
   const reveal = (early = false) => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || !(el.matches(FIELD) || el.isContentEditable)) return;
+    typedIn = el;
     // Measure only once fixed layers sit where they will be painted
     // (fixedLayoutStale); the next frame usually has them.
     if (fixedLayoutStale()) {

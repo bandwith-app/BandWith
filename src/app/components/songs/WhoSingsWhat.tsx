@@ -120,6 +120,8 @@ export interface VoiceAssignmentScopeProps {
   setlistSongId?: string;
   songTitle?: string;
   lyrics?: string | null;
+  /** In the editor `lyrics` is the draft: the song's words as saved, whose lines keep their singers. */
+  savedLyrics?: string | null;
   /**
    * The assignment the setlist song came with (songs.vocal_parts and, on a
    * gig, setlist_songs.vocal_parts, as livePack.songFromRow reads them): used
@@ -136,7 +138,7 @@ export interface VoiceAssignmentScopeProps {
  * Gives the lyrics inside it the song's "who sings what" (my part, names in
  * the legend) and, for admins, the sheet to change it.
  */
-export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, songParts, setlistParts, live, children }) => {
+export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, savedLyrics, songParts, setlistParts, live, children }) => {
   const band = useOptionalBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
@@ -159,6 +161,7 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
           songTitle={songTitle}
           parts={used}
           lyrics={lyrics}
+          savedLyrics={savedLyrics}
           song={stored.song}
           setlist={setlistSongId ? stored.setlist : undefined}
           unread={stored.unread}
@@ -204,6 +207,8 @@ export const WhoSingsWhatSheet: React.FC<{
   parts: VoicePart[];
   /** The song's lyrics: tap a name, then their lines (case 53). */
   lyrics?: string | null;
+  /** The song's words as saved, when `lyrics` is a draft that can still be thrown away. */
+  savedLyrics?: string | null;
   song: VocalParts | null;
   /** Given on a gig: this setlist's override (null = none yet). */
   setlist?: VocalParts | null;
@@ -212,7 +217,7 @@ export const WhoSingsWhatSheet: React.FC<{
   /** The assignment could not be read: Save is off until it is (never an empty one over the real one). */
   unread?: boolean;
   onRetry?: () => void;
-}> = ({ songTitle, parts, lyrics, song, setlist, onClose, onSave, unread, onRetry }) => {
+}> = ({ songTitle, parts, lyrics, savedLyrics, song, setlist, onClose, onSave, unread, onRetry }) => {
   const t = useT();
   const names = useMemberNames();
   const band = useOptionalBand();
@@ -322,7 +327,7 @@ export const WhoSingsWhatSheet: React.FC<{
           <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={unread}
             onClick={() => {
               // Lines of words no longer in the song are dropped, not kept for good (16 KB room).
-              const live = new Set(lyricLines.map((l) => l.key));
+              const live = new Set([...lyricLines, ...sungLines(savedLyrics)].map((l) => l.key));
               const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
               void save(clean(withSingers(null, singers, kept)));
             }}>

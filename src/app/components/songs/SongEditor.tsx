@@ -248,7 +248,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       const el = bodyRef.current?.querySelector(`[data-editor-step="${at.focus}"]`) as HTMLElement | null;
       const field = el?.querySelector('textarea, input, button') as HTMLElement | null;
       // The tempo is the first thing in its section: scrolled to the top, it took the title and the tabs off a phone's screen.
-      if (at.focus === 'tempo' && field && footRef.current) showAboveFoot(field, footRef.current);
+      if (at.focus === 'tempo' && field && footRef.current) showAboveFoot(field, footRef.current, true);
       else el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
       field?.focus?.({ preventScroll: true });
     }, 50);
@@ -520,7 +520,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         const field = (way === 'youtube' ? youtubeRef : spotifyRef).current;
         field?.focus({ preventScroll: true });
         // The browser's own scroll stops at the screen's edge: the field opened under Save.
-        if (field && footRef.current) showAboveFoot(field.parentElement ?? field, footRef.current);
+        if (field && footRef.current) showAboveFoot(field.parentElement ?? field, footRef.current, true);
       }, 50);
     }
   };
@@ -761,7 +761,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   const usedParts = React.useMemo(() => songVoiceParts(normalizeLyrics(draft.lyrics)), [draft.lyrics]);
   const voices = (
-    <VoiceAssignmentScope songId={loaded.id} songTitle={draft.title} lyrics={draft.lyrics}>
+    <VoiceAssignmentScope songId={loaded.id} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div className="flex flex-col gap-4">
         <p className="bw-body-sm text-muted-foreground">{t('Tap a word, then pick its voice: 2nd voice, backing, all, spoken. Who sings each part is set from the legend.')}</p>
         {usedParts.length > 0 && <VoiceLegend parts={usedParts} mine={null} highlight={false} onHighlight={() => {}} />}
