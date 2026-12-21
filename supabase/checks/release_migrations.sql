@@ -913,7 +913,7 @@ FROM (VALUES
           AND to_regclass('public.sub_email_stops') IS NOT NULL
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'deputy_requests' AND c.column_name = 'answered_email')
           AND (SELECT count(DISTINCT n) FROM fn WHERE n IN ('bw_sub_email_reserve', 'bw_sub_email_update', 'bw_sub_email_drop', 'bw_sub_email_flush', 'bw_sub_email_claim',
-                 'bw_sub_email_sent', 'bw_sub_email_release', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_stop_state', 'bw_sub_email_text')) = 11
+                 'bw_sub_email_sent', 'bw_sub_email_release', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_stop_state', 'bw_sub_email_text', 'bw_sub_email_unsent')) = 12
           AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),

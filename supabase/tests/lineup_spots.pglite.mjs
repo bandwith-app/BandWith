@@ -67,7 +67,7 @@ CREATE TABLE public.setlist_songs (id uuid PRIMARY KEY DEFAULT gen_random_uuid()
 CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
   name text, instrument text, user_id uuid, email text, phone text);
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title text,
-  body text, data jsonb, read boolean DEFAULT false, reference_id uuid, reference_type text, created_at timestamptz DEFAULT now());
+  body text, data jsonb, read boolean DEFAULT false, priority text, reference_id uuid, reference_type text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   token text UNIQUE DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   calendar_token text, gig_calendar_token text,
@@ -457,7 +457,7 @@ const refused = [(await tryOne(`SELECT bw_sub_email_update($1, '{}') AS v`, [now
 ok(refused.join() === 'false,false', `update / drop refused once claimed (${refused})`);
 await tryOne(`SELECT bw_sub_email_release($1)`, [now1.id]);
 let attempts = 1;
-for (let i = 0; i < 6; i++) { if ((await claim(now1.id)).length) { attempts++; await tryOne(`SELECT bw_sub_email_release($1)`, [now1.id]); } }
+for (let i = 0; i < 6; i++) { await trySql(`UPDATE sub_email_outbox SET next_try_at = now() - interval '1 second'`); if ((await claim(now1.id)).length) { attempts++; await tryOne(`SELECT bw_sub_email_release($1)`, [now1.id]); } }
 ok(attempts === 5 && (await results([q1.req]))[0]?.emailed === false, `release: retried, given up after 5 attempts, then not emailed (${attempts})`);
 const now2 = await reserve(q1.req, 'reminder');
 await claim(now2.id);
@@ -588,9 +588,145 @@ ok(mine.some((r) => r.request_id === r1.req && r.emailed === true) && mine.some(
 ok((await seen(GMEMBER)).length === 0 && (await seen(GADMIN3)).length === 0 && (await seen(MARTA)).length === 0, 'results: only the admins of that band');
 ok((await results([r1.req], new Date(Date.now() + 60e3).toISOString())).length === 0, 'results: p_since');
 
+{
+// ── security review of #736 (GATE section 9) ──
+const fresh = async () => { await clearMail(); await clearStops(); await db.exec(`DELETE FROM notifications`); };
+const notices = () => rows(`SELECT user_id, type, title, body, data FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' ORDER BY user_id`);
+const retryDue = () => trySql(`UPDATE sub_email_outbox SET next_try_at = now() - interval '1 second', dispatched_at = dispatched_at - interval '3 minutes'`);
+const [GE20, GE21, GE22] = [id(90), id(91), id(92)];
+await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, venue_name, status) VALUES
+  ('${GE20}', '${GB}', 'Sec night', '2027-06-01', '2027-06-01', 'Hall', 'confirmed'),
+  ('${GE21}', '${GB}', 'Sec two', '2027-06-02', '2027-06-02', 'Hall', 'confirmed'),
+  ('${GE22}', '${GB}', 'Sec three', '2027-06-03', '2027-06-03', 'Hall', 'confirmed')`);
+
+// H1: one inbox, however it is spelled.
+await fresh();
+const vic = await sub('victim@gmail.com', { event: GE20 });
+const vicRow = await reserve(vic.req, 'reminder');
+const token = (await outboxOf(vic.req))[0]?.stop_token;
+await tryOne(`SELECT bw_sub_email_stop($1)`, [token]);
+const spelled = [];
+for (const e of ['v.ictim@gmail.com', 'victim@googlemail.com', 'V.I.C.T.I.M+x@GoogleMail.com']) spelled.push(await why((await sub(e, { event: GE20 })).req, 'reminder'));
+ok(vicRow.id && spelled.join() === 'stopped,stopped,stopped', `H1: a stop holds for gmail dots and googlemail.com (${spelled})`);
+const odd = [];
+for (const e of ['victim(a)@gmail.com', 'victim@gmail.com.', 'victim@\uff47mail.com', 'victim@gm\u200bail.com', '\uff56ictim@gmail.com', 'vic\u00adtim@gmail.com', '\u212aim@example.com', 'x@[127.0.0.1]'])
+  odd.push(await why((await sub(e, { event: GE20 })).req, 'reminder'));
+ok(odd.every((r) => r === 'no_address'), `H1: only plain ASCII addresses are written to (${odd})`);
+const fine = [];
+for (const e of ["o'neil@example.com", 'sam.o+x@mail.example.co.uk', 'v@xn--bcher-kva.de']) fine.push(await why((await sub(e, { event: GE20 })).req, 'reminder'));
+ok(fine.join() === 'ok,ok,ok', `H1: ordinary addresses still are (${fine})`);
+await fresh();
+const dots = [];
+for (const e of ['dot.cap@gmail.com', 'dotcap@gmail.com', 'd.otcap@googlemail.com']) dots.push(await why((await sub(e, { event: GE20, answered: false })).req, 'changed'));
+ok(dots.join() === 'ok,ok,cap', `H1: the caps count respellings as one inbox (${dots})`);
+
+// M1: 10 a week to one address, answered or not.
+await fresh();
+const tenth = [];
+for (let i = 0; i < 11; i++) {
+  tenth.push(await why((await sub('weekly@example.com', { event: GE20 })).req, 'reminder'));
+  await age('26 hours');
+  if (i % 5 === 4) await trySql(`UPDATE sub_email_outbox SET created_at = now() - interval '2 days'`);
+}
+ok(tenth.slice(0, 10).every((r) => r === 'ok') && tenth[10] === 'cap', `M1: the 11th email to one address in 7 days is refused (${tenth})`);
+
+// M2: a row that ends unsent tells the admins, once.
+await fresh();
+const f = await sub('fails@example.com', { event: GE20 });
+const fr = await reserve(f.req, 'cancelled');
+const waits = [];
+for (let i = 0; i < 5; i++) {
+  await claim(fr.id); await tryOne(`SELECT bw_sub_email_release($1)`, [fr.id]);
+  const n = (await outboxOf(f.req))[0];
+  waits.push(Math.round((new Date(n.next_try_at) - Date.now()) / 60000));
+  if (i === 0) ok((await claim(fr.id)).length === 0, 'M2: a retry waits its turn');
+  await retryDue();
+}
+ok(waits.slice(0, 4).join() === '2,10,60,240', `M2: retries after 2, 10, 60 and 240 minutes (${waits})`);
+let told = await notices();
+const admins = (await one(`SELECT count(*)::int AS n FROM band_members WHERE band_id = $1 AND role = 'admin'`, [GB])).n;
+ok(told.length === admins && told.every((n) => n.type === 'system' && n.data.request_id === f.req && n.data.event_id === GE20 && n.data.email === 'fails@example.com' && n.data.event_title === 'Sec night'),
+  `M2: the 5th failure writes one notification to each admin (${told.length}: ${JSON.stringify(told[0]?.data)})`);
+ok(told[0]?.title === 'We couldn’t email Gate Sub' && told[0]?.body.includes('Sec night'), `M2: it says who and which gig (${told[0]?.title} / ${told[0]?.body})`);
+await flush(); await flush();
+ok((await notices()).length === admins, 'M2: and only once');
+await fresh();
+const ex = await sub('expired@example.com', { event: GE20 });
+await reserve(ex.req, 'cancelled');
+await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+await flush(); await flush();
+ok((await notices()).length === admins, 'M2: 24 hours with nobody claiming: told once');
+for (const [label, spoil] of [
+  ['stopped', async (s) => { await tryOne(`SELECT bw_sub_email_stop($1)`, [(await outboxOf(s.req))[0].stop_token]); }],
+  ['address_changed', async (s) => { await trySql(`UPDATE band_deputies SET email = 'elsewhere@example.com' WHERE id = '${s.dep}'`); }],
+]) {
+  await fresh();
+  const s1 = await sub(`${label.slice(0, 4)}@example.com`, { event: GE20 });
+  const row = await reserve(s1.req, 'cancelled');
+  await spoil(s1); await claim(row.id);
+  ok((await notices()).length === admins, `M2: ${label} at claim: the admins are told`);
+}
+await fresh();
+const ob = await sub('obs@example.com', { event: GE20 });
+const obRow = await reserve(ob.req, 'reminder');
+await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${ob.req}'`);
+await db.exec(`DELETE FROM notifications`);
+await claim(obRow.id); await flush();
+ok((await notices()).length === 0, "M2: 'obsolete' tells nobody");
+await db.exec(`INSERT INTO profiles (id, preferred_language) VALUES ('${GADMIN}', 'it') ON CONFLICT (id) DO UPDATE SET preferred_language = 'it'`);
+await fresh();
+const itf = await sub('it@example.com', { event: GE20 });
+await reserve(itf.req, 'cancelled');
+await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+await flush();
+ok((await notices()).some((n) => n.user_id === GADMIN && n.title === 'Non siamo riusciti a scrivere a Gate Sub'), 'M2: in the admin’s language');
+await db.exec(`UPDATE profiles SET preferred_language = NULL WHERE id = '${GADMIN}'`);
+
+// M4: what typed text can't carry.
+const text = async (v) => (await tryOne(`SELECT bw_sub_email_text($1) AS v`, [v])).row?.v ?? '';
+const phones = [];
+for (const v of ['212\u2013555\u20130199', '212/555/0199', '212\u00b7555\u00b70199', '212\u2011555\u20110199', '\uff12\uff11\uff12 555 0199', '2\u200b1\u200b2 555 0199', '212 | 555 | 0199']) phones.push(await text(`Call ${v}`));
+ok(phones.every((v) => v === 'Call'), `M4: no phone number, however it is written (${JSON.stringify(phones)})`);
+const links = [];
+for (const v of ['evil\u2024com', 'evil\ufe52com', 'evil.\u00adcom']) links.push(await text(v));
+ok(links.every((v) => v === 'evil. com'), `M4: no look-alike dot makes a link (${JSON.stringify(links)})`);
+ok((await text('Sam\u202e moc.live')) === 'Sam moc. live' && (await text('J.J. Trio, 2027 tour')) === 'J.J. Trio, 2027 tour', 'M4: direction characters go; names stay');
+
+// L1: called off, restored, then deleted: the deletion emails too.
+await fresh();
+const again = await sub('again@example.com', { event: GE21 });
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${GE21}'`);
+await age('3 hours');
+await db.exec(`UPDATE events SET status = 'confirmed' WHERE id = '${GE21}'`);
+await db.exec(`DELETE FROM events WHERE id = '${GE21}'`);
+ok((await sentFor(again.req)).length === 2, `L1: a second call-off 3 hours later is emailed (${(await sentFor(again.req)).length})`);
+
+// L2 (the deadlock itself by reading): two gigs deleted in one statement queue every email.
+await fresh();
+const [GE23, GE24] = [id(93), id(94)];
+await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, status) VALUES
+  ('${GE23}', '${GB}', 'Series one', '2027-06-04', '2027-06-04', 'confirmed'), ('${GE24}', '${GB}', 'Series two', '2027-06-05', '2027-06-05', 'confirmed')`);
+const s23 = await sub('s23@example.com', { event: GE23 });
+const s24 = await sub('s24@example.com', { event: GE24 });
+await db.exec(`DELETE FROM events WHERE id IN ('${GE23}', '${GE24}')`);
+ok((await emailsTo('s23@example.com')).length === 1 && (await emailsTo('s24@example.com')).length === 1, 'L2: both gigs’ subs are queued');
+const trig = (await one(`SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_event_off_sub_email'`)).prosrc;
+ok(/band_id = OLD\.band_id[\s\S]*ORDER BY id\s+FOR UPDATE/.test(trig), 'L2: the band’s open requests are locked before the queue (by reading)');
+
+// L4: one refusal per 10 minutes; results bounded.
+await fresh();
+const rf = await sub(null, { event: GE22 });
+for (let i = 0; i < 5; i++) await why(rf.req, 'cancelled');
+ok((await outboxOf(rf.req)).length === 1, `L4: the same refusal is recorded once (${(await outboxOf(rf.req)).length})`);
+await age('11 minutes'); await why(rf.req, 'cancelled');
+ok((await outboxOf(rf.req)).length === 2, 'L4: again after 10 minutes');
+await age('31 days');
+ok((await results([rf.req], '2000-01-01')).length === 0, 'L4: results looks back 30 days at most');
+}
+
 // ── no client role reaches the internals or the tables ──
 const INTERNAL = ['bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)', 'bw_sub_email_update(uuid, jsonb)', 'bw_sub_email_drop(uuid)',
-  'bw_sub_email_flush()', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
+  'bw_sub_email_flush()', 'bw_sub_email_unsent(uuid)', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
 const priv = async (role, fn) => (await tryOne(`SELECT has_function_privilege($1, $2, 'EXECUTE') AS v`, [role, `public.${fn}`])).row?.v;
 const open2 = [];
 for (const fn of INTERNAL) for (const role of ['anon', 'authenticated']) if ((await priv(role, fn)) !== false) open2.push(`${role}:${fn}`);

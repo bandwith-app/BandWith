@@ -42,11 +42,13 @@
 --    admins, bw_sub_email_text for typed text, and the cron job
 --    bw-sub-email-flush (every minute: retries, 30-day pruning).
 --
--- Additive: one column (deputy_requests.answered_email, no client grant), two
+-- Additive: one column (deputy_requests.answered_email, no client write), two
 -- tables (server only, RLS on, no policy, no grant), functions, triggers and
 -- one cron job. One backfill: answered_email of the requests already answered,
 -- from the sub's address now, once, when the column is added. Safe to run more
--- than once. Needs 178 (bw_event_deputy_hidden), 086 (bw_deputy_notify), 270
+-- than once. answered_email has no grant of its own, but 084 grants SELECT on
+-- the whole table: the band's admins (RLS) can read it, accepted (security
+-- review of #736, L3). Needs 178 (bw_event_deputy_hidden), 086 (bw_deputy_notify), 270
 -- (bw.deputy_deleting); uses 216's bw_band_time_zone, 088's
 -- bw_i18n_short_date, 063's bw_dispatch_email and pg_cron when they are there.
 -- ============================================================================
@@ -385,7 +387,8 @@ CREATE TRIGGER bw_band_member_left_spots
 
 -- 4 ---------------------------------------------------------------------------
 -- M1 (third review of #736): the address a request was answered from. Written
--- by the sub's own reply (the guard below), never by a client (no grant).
+-- by the sub's own reply (the guard below), never by a client (no write grant;
+-- the band's admins can read it through 084's table grant: accepted, L3).
 -- Requests answered before this migration: the address on file now, recorded
 -- once, when the column is added, so nobody who already said yes loses the email.
 DO $b$
@@ -409,14 +412,17 @@ $b$;
 -- "answered through the link, from the address on file": the caps and the
 -- stop link are what protect a stranger.
 
--- "+tag" and case don't make another inbox.
+-- One inbox, one key: lower case, "+tag" removed; Gmail also ignores the dots
+-- and googlemail.com is gmail.com (security review of #736, H1).
 CREATE OR REPLACE FUNCTION public.bw_sub_email_address_key(p_email text)
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
 SET search_path = public
 AS $$
-  SELECT regexp_replace(lower(btrim(coalesce(p_email, ''))), '\+[^@]*@', '@')
+  SELECT CASE WHEN split_part(k, '@', 2) IN ('gmail.com', 'googlemail.com')
+              THEN replace(split_part(k, '@', 1), '.', '') || '@gmail.com' ELSE k END
+    FROM (SELECT regexp_replace(lower(btrim(coalesce(p_email, ''))), '\+[^@]*@', '@') AS k) x
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_address_key(text) FROM PUBLIC, anon, authenticated;
 
@@ -430,14 +436,19 @@ IMMUTABLE
 SET search_path = public
 AS $$
 DECLARE
-  v text := translate(coalesce(p_text, ''), U&'\3002\FF0E\FF61\FF20', '...@');
+  -- NFKC first: full-width letters and digits, look-alike dots and dashes
+  -- become plain (security review of #736, M4).
+  v text := translate(normalize(coalesce(p_text, ''), NFKC), U&'\3002\FF0E\FF61\FF20', '...@');
 BEGIN
+  -- Invisible and direction characters: they hide a link, or turn the fixed words round.
+  v := regexp_replace(v, '[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]', '', 'g');
   v := regexp_replace(v, '[[:cntrl:]\u0085\u2028\u2029]+', ' ', 'g');
   v := regexp_replace(v, '[a-z][a-z0-9+.-]*://\S*', ' ', 'gi');
   v := regexp_replace(v, '(mailto|tel|sms):\S*', ' ', 'gi');
   v := regexp_replace(v, '\S*@\S*', ' ', 'g');
   v := regexp_replace(v, 'www\.\S*', ' ', 'gi');
-  v := regexp_replace(v, '\+?\(?\d(?:[\s().-]*\d){8,}', ' ', 'g');
+  -- 9 digits or more with only punctuation or spaces between: a phone number.
+  v := regexp_replace(v, '\+?\(?\d(?:[^[:alnum:]]*\d){8,}', ' ', 'g');
   v := regexp_replace(v, '\d{1,3}(?:\.\d{1,3}){3}', ' ', 'g');
   v := regexp_replace(v, '([^[:space:].])\.(?=[[:alpha:]]{2})', '\1. ', 'g');
   v := btrim(regexp_replace(v, '\s+', ' ', 'g'));
@@ -474,7 +485,17 @@ CREATE TABLE IF NOT EXISTS public.sub_email_outbox (
   claimed_at timestamptz,
   sent_at timestamptz,
   attempts integer NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  -- A failed send waits this long before the next try.
+  next_try_at timestamptz,
+  -- Set: the band's admins were told it never went (M2), once.
+  told_at timestamptz,
+  -- What that notice says, kept as the gig and the sub may be gone by then.
+  event_id uuid,
+  event_title text,
+  venue text,
+  sub_name text,
+  sub_role text
 );
 ALTER TABLE public.sub_email_outbox ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.sub_email_outbox FROM PUBLIC, anon, authenticated;
@@ -563,6 +584,7 @@ AS $$
 DECLARE
   v_q record;
   v_dep record;
+  v_ev record;
   v_day date;
   v_email text;
   v_key text;
@@ -576,16 +598,22 @@ BEGIN
   IF p_kind IS NULL OR p_kind NOT IN ('withdrawn', 'changed', 'cancelled', 'reminder', 'rehearsal') THEN
     RAISE EXCEPTION 'Unknown sub email kind' USING ERRCODE = '22023';
   END IF;
-  SELECT q.id, q.band_id, q.event_id, q.deputy_id, q.status, q.closed_reason, q.responded_at, q.answered_email INTO v_q
+  SELECT q.id, q.band_id, q.event_id, q.deputy_id, q.deputy_name, q.role, q.status, q.closed_reason, q.responded_at, q.answered_email INTO v_q
     FROM public.deputy_requests q WHERE q.id = p_request_id;
   IF v_q.id IS NULL THEN RETURN jsonb_build_object('id', NULL, 'reason', 'no_request'); END IF;
-  SELECT d.user_id, lower(btrim(coalesce(d.email, ''))) AS email INTO v_dep
+  SELECT d.user_id, lower(btrim(coalesce(d.email, ''))) AS email, btrim(coalesce(d.email, '')) AS typed, d.name INTO v_dep
     FROM public.band_deputies d WHERE d.id = v_q.deputy_id;
   IF v_dep.user_id IS NOT NULL THEN RETURN jsonb_build_object('id', NULL, 'reason', 'has_account'); END IF;
 
-  SELECT coalesce(p_day, e.event_date, e.date) INTO v_day FROM public.events e WHERE e.id = v_q.event_id;
-  -- No <, >, comma, semicolon or double quote: never a second recipient or a display name.
-  IF coalesce(v_dep.email, '') ~ '^[^[:space:]@<>,;"]+@[^[:space:]@<>,;"]+\.[^[:space:]@<>,;"]+$' AND length(v_dep.email) <= 200 THEN
+  SELECT coalesce(p_day, e.event_date, e.date) AS day, e.title,
+         concat_ws(', ', nullif(btrim(coalesce(e.venue_name, '')), ''), nullif(btrim(coalesce(e.venue_city, '')), '')) AS venue
+    INTO v_ev FROM public.events e WHERE e.id = v_q.event_id;
+  v_day := v_ev.day;
+  -- Plain ASCII only, as typed (H1: no look-alike letter or hidden character
+  -- makes a second spelling of an inbox), and nothing that could add a second
+  -- recipient or a display name. Anything else: the admin writes to them.
+  IF length(v_dep.typed) <= 200 AND v_dep.typed ~ '^[!-~]+$'
+     AND v_dep.email ~ '^[a-z0-9.!#$%&''*+/=?^_`{|}~-]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$' THEN
     v_email := v_dep.email;
     v_key := public.bw_sub_email_address_key(v_email);
   END IF;
@@ -623,6 +651,8 @@ BEGIN
   IF v_reason IS NULL AND (
        (SELECT count(*) FILTER (WHERE o.created_at > now() - interval '1 hour') >= 3
                OR count(*) FILTER (WHERE o.created_at > now() - interval '1 day') >= 5
+               -- In 7 days, all kinds, answered or not (M1: an admin can answer for them).
+               OR count(*) >= 10
                OR (NOT v_answered AND (count(*) FILTER (WHERE NOT o.answered AND o.created_at > now() - interval '1 day') >= 2
                                        OR count(*) FILTER (WHERE NOT o.answered) >= 4))
           FROM public.sub_email_outbox o
@@ -644,8 +674,16 @@ BEGIN
     INSERT INTO public.sub_email_stops (address_hash) VALUES (public.bw_sub_email_hash(v_email)) ON CONFLICT (address_hash) DO NOTHING;
     SELECT s.token INTO v_token FROM public.sub_email_stops s WHERE s.address_hash = public.bw_sub_email_hash(v_email);
   END IF;
-  INSERT INTO public.sub_email_outbox (request_id, band_id, deputy_id, queued_by, kind, email, address_key, dedupe, event_day, answered, payload, stop_token, reason, send_after)
-  VALUES (p_request_id, v_q.band_id, v_q.deputy_id, v_actor, p_kind, v_email, v_key, p_dedupe, v_day, v_answered, coalesce(p_payload, '{}'::jsonb), v_token, v_reason, v_after)
+  -- The same refusal again within 10 minutes is not written again (L4).
+  IF v_reason IS NOT NULL AND EXISTS (SELECT 1 FROM public.sub_email_outbox o
+                                       WHERE o.request_id = p_request_id AND o.kind = p_kind AND o.reason = v_reason
+                                         AND o.created_at > now() - interval '10 minutes') THEN
+    RETURN jsonb_build_object('id', NULL, 'reason', v_reason);
+  END IF;
+  INSERT INTO public.sub_email_outbox (request_id, band_id, deputy_id, queued_by, kind, email, address_key, dedupe, event_day, answered, payload, stop_token, reason, send_after,
+                                       event_id, event_title, venue, sub_name, sub_role)
+  VALUES (p_request_id, v_q.band_id, v_q.deputy_id, v_actor, p_kind, v_email, v_key, p_dedupe, v_day, v_answered, coalesce(p_payload, '{}'::jsonb), v_token, v_reason, v_after,
+          v_q.event_id, v_ev.title, nullif(v_ev.venue, ''), coalesce(nullif(btrim(v_dep.name), ''), v_q.deputy_name), v_q.role)
   RETURNING id INTO v_id;
   IF v_reason IS NOT NULL THEN RETURN jsonb_build_object('id', NULL, 'reason', v_reason); END IF;
   IF v_after <= now() THEN PERFORM public.bw_sub_email_dispatch(v_id); END IF;
@@ -686,6 +724,74 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_drop(uuid) FROM PUBLIC, anon, authenticated;
 
+-- M2 (security review of #736): an email that was queued and never goes (5
+-- failures, a day with no send, stopped or a changed address at claim) tells
+-- the band's admins once, so they write to the sub themselves. The app opens
+-- the ready message from the notice's data.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_unsent(p_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v public.sub_email_outbox;
+  v_dep record;
+  v_band text;
+  v_data jsonb;
+  v_lang text;
+  v_name text;
+  v_title text;
+  v_body text;
+  v_user uuid;
+  v_id uuid;
+BEGIN
+  UPDATE public.sub_email_outbox SET told_at = now()
+   WHERE id = p_id AND told_at IS NULL AND replaced_at IS NULL AND sent_at IS NULL AND band_id IS NOT NULL
+  RETURNING * INTO v;
+  IF v.id IS NULL THEN RETURN; END IF;
+  SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v.band_id;
+  IF v_band IS NULL THEN RETURN; END IF;
+  SELECT nullif(btrim(d.name), '') AS name, nullif(btrim(d.phone), '') AS phone, nullif(btrim(d.email), '') AS email INTO v_dep
+    FROM public.band_deputies d WHERE d.id = v.deputy_id;
+  v_name := coalesce(v_dep.name, v.sub_name, '');
+  v_data := jsonb_build_object('kind', 'sub_not_emailed', 'server', true, 'email_kind', v.kind,
+    'request_id', v.request_id, 'event_id', v.event_id, 'band_id', v.band_id, 'band_name', v_band,
+    'deputy_id', v.deputy_id, 'deputy_name', v_name, 'email', coalesce(v_dep.email, v.email), 'phone', v_dep.phone,
+    'event_title', v.event_title, 'event_date', v.event_day, 'venue', v.venue, 'role', v.sub_role);
+  FOR v_user IN SELECT DISTINCT m.user_id FROM public.band_members m
+                 WHERE m.band_id = v.band_id AND m.role::text = 'admin' AND coalesce(m.is_active, true) AND m.user_id IS NOT NULL LOOP
+    SELECT lower(left(btrim(p.preferred_language), 2)) INTO v_lang FROM public.profiles p WHERE p.id = v_user;
+    v_title := CASE coalesce(v_lang, '')
+      WHEN 'it' THEN 'Non siamo riusciti a scrivere a {name}'
+      WHEN 'es' THEN 'No pudimos enviar un email a {name}'
+      WHEN 'fr' THEN 'Nous n’avons pas pu envoyer d’e-mail à {name}'
+      WHEN 'de' THEN 'Wir konnten {name} keine E-Mail schicken'
+      WHEN 'pt' THEN 'Não conseguimos enviar email para {name}'
+      ELSE 'We couldn’t email {name}' END;
+    v_body := CASE coalesce(v_lang, '')
+      WHEN 'it' THEN '{event}: mandagli un messaggio.'
+      WHEN 'es' THEN '{event}: envíale un mensaje.'
+      WHEN 'fr' THEN '{event} : envoie-lui un message.'
+      WHEN 'de' THEN '{event}: Schick eine Nachricht.'
+      WHEN 'pt' THEN '{event}: envie uma mensagem.'
+      ELSE '{event}: send them a message.' END;
+    v_title := left(replace(v_title, '{name}', v_name), 255);
+    v_body := replace(v_body, '{event}', coalesce(nullif(btrim(v.event_title), ''), v_band));
+    INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, priority, created_at)
+    VALUES (v_user, v.band_id, 'system', v_title, v_body, v_data, false, 'high', now())
+    RETURNING id INTO v_id;
+    -- 293's push, when it is there.
+    IF to_regprocedure('public.bw_invite_role_push(uuid, text, text, jsonb)') IS NOT NULL THEN
+      PERFORM public.bw_invite_role_push(v_user, v_title, v_body, v_data || jsonb_build_object('type', 'system', 'notification_id', v_id));
+    END IF;
+  END LOOP;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_sub_email_unsent: %', SQLERRM;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_unsent(uuid) FROM PUBLIC, anon, authenticated;
+
 -- send-email takes a due row, once. It checks again that the email still makes
 -- sense ('changed': still asked or booked; 'reminder': still booked;
 -- 'rehearsal': still booked or "will confirm later"; the gig day not past;
@@ -707,7 +813,7 @@ BEGIN
   SELECT * INTO v FROM public.sub_email_outbox WHERE id = p_id FOR UPDATE;
   IF v.id IS NULL OR v.reason IS NOT NULL OR v.replaced_at IS NOT NULL OR v.sent_at IS NOT NULL OR v.attempts >= 5
      OR v.send_after > now() OR v.send_after <= now() - interval '24 hours'
-     OR v.claimed_at > now() - interval '10 minutes' THEN
+     OR v.claimed_at > now() - interval '10 minutes' OR v.next_try_at > now() THEN
     RETURN;
   END IF;
   SELECT q.status INTO v_status FROM public.deputy_requests q WHERE q.id = v.request_id AND q.closed_reason IS NULL;
@@ -728,6 +834,8 @@ BEGIN
   END IF;
   IF v_reason IS NOT NULL THEN
     UPDATE public.sub_email_outbox SET reason = v_reason WHERE id = v.id;
+    -- 'obsolete': nobody missed anything.
+    IF v_reason <> 'obsolete' THEN PERFORM public.bw_sub_email_unsent(v.id); END IF;
     RETURN;
   END IF;
   RETURN QUERY UPDATE public.sub_email_outbox SET claimed_at = now(), attempts = attempts + 1 WHERE id = v.id RETURNING *;
@@ -747,14 +855,25 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_sent(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bw_sub_email_sent(uuid) TO service_role;
 
--- It failed: the flush tries again, 5 attempts in all, within a day.
+-- It failed: the flush tries again after 2, 10, 60 and 240 minutes, 5 attempts
+-- in all; after the 5th the admins are told.
 CREATE OR REPLACE FUNCTION public.bw_sub_email_release(p_id uuid)
 RETURNS void
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  UPDATE public.sub_email_outbox SET claimed_at = NULL WHERE id = p_id AND sent_at IS NULL;
+DECLARE
+  v_attempts integer;
+BEGIN
+  UPDATE public.sub_email_outbox
+     SET claimed_at = NULL,
+         next_try_at = now() + CASE attempts WHEN 1 THEN interval '2 minutes' WHEN 2 THEN interval '10 minutes'
+                                             WHEN 3 THEN interval '60 minutes' ELSE interval '240 minutes' END
+   WHERE id = p_id AND sent_at IS NULL AND claimed_at IS NOT NULL
+  RETURNING attempts INTO v_attempts;
+  IF v_attempts >= 5 THEN PERFORM public.bw_sub_email_unsent(p_id); END IF;
+END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_release(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bw_sub_email_release(uuid) TO service_role;
@@ -776,11 +895,22 @@ BEGIN
             WHERE o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL AND o.attempts < 5
               AND o.send_after <= now() AND o.send_after > now() - interval '24 hours'
               AND (o.claimed_at IS NULL OR o.claimed_at <= now() - interval '10 minutes')
+              AND (o.next_try_at IS NULL OR o.next_try_at <= now())
               AND (o.dispatched_at IS NULL OR o.dispatched_at <= now() - interval '2 minutes')
             ORDER BY o.send_after LIMIT 100
               FOR UPDATE SKIP LOCKED LOOP
     PERFORM public.bw_sub_email_dispatch(r.id);
     v_n := v_n + 1;
+  END LOOP;
+  -- M2: given up (5 attempts, or a day with nobody sending): tell the admins.
+  FOR r IN SELECT o.id FROM public.sub_email_outbox o
+            WHERE o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL AND o.told_at IS NULL
+              AND o.band_id IS NOT NULL
+              AND (o.claimed_at IS NULL OR o.claimed_at <= now() - interval '10 minutes')
+              AND (o.attempts >= 5 OR o.send_after <= now() - interval '24 hours')
+            ORDER BY o.send_after LIMIT 100
+              FOR UPDATE SKIP LOCKED LOOP
+    PERFORM public.bw_sub_email_unsent(r.id);
   END LOOP;
   -- pg_cron keeps a row per run, for ever: keep a day of this job's (as 174).
   IF to_regclass('cron.job_run_details') IS NOT NULL THEN
@@ -851,17 +981,15 @@ AS $$
            OR coalesce(o.claimed_at > now() - interval '10 minutes', false)
            OR (o.attempts < 5 AND o.send_after > now() - interval '24 hours')),
          o.created_at
-    FROM public.sub_email_outbox o
+    FROM (SELECT DISTINCT u AS rid FROM unnest(p_request_ids[1:200]) u) x
    CROSS JOIN LATERAL (
-     SELECT o.request_id AS rid
+     SELECT * FROM public.sub_email_outbox a WHERE a.request_id = x.rid
      UNION
-     SELECT (g ->> 'request_id')::uuid
-       FROM jsonb_array_elements(CASE WHEN o.kind = 'withdrawn' AND jsonb_typeof(o.payload -> 'gigs') = 'array'
-                                      THEN o.payload -> 'gigs' ELSE '[]'::jsonb END) g
-   ) x
-   WHERE x.rid = ANY (p_request_ids)
-     AND o.replaced_at IS NULL AND o.reason IS DISTINCT FROM 'obsolete'
-     AND o.created_at >= coalesce(p_since, now() - interval '1 day')
+     SELECT * FROM public.sub_email_outbox b
+      WHERE b.kind = 'withdrawn' AND b.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', x.rid))
+   ) o
+   WHERE o.replaced_at IS NULL AND o.reason IS DISTINCT FROM 'obsolete'
+     AND o.created_at >= greatest(coalesce(p_since, now() - interval '1 day'), now() - interval '30 days')
      AND public.bw_is_band_admin(o.band_id)
    ORDER BY o.created_at DESC
 $$;
@@ -918,7 +1046,9 @@ BEGIN
       RETURN;
     END IF;
   END IF;
-  PERFORM public.bw_sub_email_reserve(v_req.id, 'withdrawn', 'once', NULL, now(), jsonb_build_object(
+  -- No dedupe key (L1): the 10-minute rule covers a burst; called off, restored
+  -- and deleted later is news again.
+  PERFORM public.bw_sub_email_reserve(v_req.id, 'withdrawn', NULL, NULL, now(), jsonb_build_object(
     'deputy_name', public.bw_sub_email_text(v_req.deputy_name), 'band_name', public.bw_sub_email_text(v_band),
     'gigs', jsonb_build_array(v_gig)));
 END;
@@ -1141,6 +1271,14 @@ BEGIN
              AND lower(coalesce(OLD.status::text, '')) NOT IN ('cancelled', 'canceled', 'draft')) THEN
     RETURN NULL;
   END IF;
+  -- The band's open requests first, then the queue lock (in reserve): one
+  -- statement deleting several gigs would otherwise hold the queue for gig A
+  -- and then want gig B's rows, against someone cancelling one of them
+  -- (security review of #736, L2; by reading).
+  PERFORM 1 FROM public.deputy_requests
+    WHERE band_id = OLD.band_id AND status IN ('pending', 'maybe', 'available') AND closed_reason IS NULL
+    ORDER BY id
+    FOR UPDATE;
   -- One block per request (L4): one failure never drops the others, and an
   -- email never blocks the calendar.
   FOR r IN SELECT q.id FROM public.deputy_requests q
