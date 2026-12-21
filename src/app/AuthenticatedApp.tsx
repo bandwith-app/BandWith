@@ -726,7 +726,7 @@ export default function AuthenticatedApp() {
     const kept = me
       ? eventChanges.filter((d) =>
           keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused'),
-        ).length
+        ).length + dropped.filter((d) => d.kept).length // 317: songs and setlists, kept by the queue
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     setSaveToast({
