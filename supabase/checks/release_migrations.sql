@@ -126,6 +126,8 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
+-- of each function it re-creates from 241 and 244, which keep 244's lines, and its two new helpers),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -355,6 +357,11 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
+  ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
+  ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
+  ('280', 'bw_bandleader_sync', 'public.bw_founding_grant_open(bp.grant_reason, b.id, now()))'),
+  ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -443,7 +450,8 @@ source(m, pr) AS (VALUES
   ('268', '#709'),
   ('269', '#710'),
   ('270', '#718'),
-  ('271', '#718')
+  ('271', '#718'),
+  ('280', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -869,7 +877,11 @@ FROM (VALUES
           'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot'),
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
-          'bw_quote_save_musicians: a band member sent twice is stored once')
+          'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
+  ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, '280 (12-20 #174)') > 0),
+          'bw_founding_window_open, bw_founding_grant_open; bw_checkout_offer offers Pro and Bandleader over a founding band''s free months')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -41,7 +41,8 @@
 -- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer), 240 → 241 → 243 → 244 (241
 -- re-creates 240's bw_billing_apply and calls its bw_billing_sku_for_price; 243 re-creates
 -- 241's, 244 re-creates 243's and 241's bw_billing_reconcile), 233 → 253 (253 re-creates
--- 233's bw_deputy_request_reply with the first yes booked, keeping 233's lines).
+-- 233's bw_deputy_request_reply with the first yes booked, keeping 233's lines), 244 → 280 and
+-- 241 → 280 (280 re-creates 244's billing functions and 241's Bandleader sync, keeping their lines).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -120,8 +121,14 @@ FROM (VALUES
   -- 243 re-creates 241's with the store events, 244 re-creates 243's with one payment,
   -- one plan (240 → 241 → 243 → 244, soft: each keeps the earlier lines, so the marker
   -- is 244's own). 244 also re-creates 241's daily job (241 → 244).
-  ('bw_billing_apply', '244', '240, 241, 243', 'v_flags := array_append(v_flags, ''band_granted'');'),
-  ('bw_billing_reconcile', '244', '241', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
+  -- 280 (12-20 #174) re-creates 244's writer, daily job, offer and attach helper, and 241's
+  -- Bandleader sync, for a founding band's free months (244 → 280 and 241 → 280, soft: each
+  -- keeps the earlier lines, so the marker is 280's own).
+  ('bw_billing_apply', '280', '240, 241, 243, 244', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
+  ('bw_billing_reconcile', '280', '241, 244', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
+  ('bw_checkout_offer', '280', '244', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
+  ('bw_billing_attach_waiting', '280', '244', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
+  ('bw_bandleader_sync', '280', '241', 'public.bw_founding_grant_open(bp.grant_reason, b.id, now()))'),
   ('bw_plan_count', '218', '183, 217', 'GROUP BY s.engagement HAVING min(s.sent_at) >= v_month) x)
     WHEN ''admins'' THEN'),
   ('bw_band_plan_usage', '218', '217', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),

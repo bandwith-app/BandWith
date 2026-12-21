@@ -1,0 +1,193 @@
+// Local check of migration 280 (feedback 12-20 #174, Terms §6): a founding
+// band can subscribe at the founding price during its free months. 244 (F15)
+// answered 'granted' to Pro over the founding months and 'nothing_to_cover'
+// to Bandleader, so the founding price was never reachable.
+// Now: Pro and Bandleader are offered at the founder offering inside the
+// window; the payment takes the band at once and keeps the founding price
+// after the window; a plan that ends early (refund, cancel, daily job) gives
+// the band back its founding months until they end; once they are over the
+// band goes to Free. Every other offer from BandWith still answers 'granted'.
+// Tables: supabase/tests/fixtures/billing_base.sql; 222, 220, 224, 225, 240,
+// 241, 243 and 244 are loaded from the repository first.
+// Failing first: with /dev/null as the migration the offer, payment, Bandleader
+// and early-end checks fail.
+//
+//   node supabase/tests/pglite-runner/run.mjs . plans_founding_in_window.pglite.mjs
+//   node plans_founding_in_window.pglite.mjs <repo> <280>
+//   node plans_founding_in_window.pglite.mjs <repo> /dev/null    # before: FAILs expected
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/280_founding_price_in_free_months.sql`;
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+
+const iso = (days) => new Date(Date.now() + days * 86400e3).toISOString();
+let n = 0;
+async function fresh() {
+  const db = new PGlite();
+  await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/billing_base.sql`, 'utf8'));
+  for (const m of ['222_plans_bandleader_coverage', '220_plans_founding_bands', '224_plans_billing', '225_plans_billing_plan_change',
+    '240_billing_paddle_price_payer', '241_billing_period_end_backstop', '243_billing_store_events', '244_billing_one_payment_one_plan']) {
+    await db.exec(readFileSync(`${REPO}/supabase/migrations/${m}.sql`, 'utf8'));
+  }
+  await db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('bandleader_band_cap', '5'), ('grace_days', '7'),
+    ('billing_products', '{"pro_month": {"plan": "pro", "offering": "standard", "period": "month", "paddle_price_id": "pri_pro_m"},
+                           "founding_pro_month": {"plan": "pro", "offering": "founder", "period": "month", "paddle_price_id": "pri_pro_f"},
+                           "bandleader_month": {"plan": "bandleader", "offering": "standard", "period": "month", "paddle_price_id": "pri_bl_m"},
+                           "founding_bandleader_month": {"plan": "bandleader", "offering": "founder", "period": "month", "paddle_price_id": "pri_bl_f"}}');
+    INSERT INTO public.platform_switches VALUES ('plans_checkout', true);`);
+  let applied = true;
+  try { await db.exec(readFileSync(MIG, 'utf8')); } catch (e) { applied = false; console.log('migration error:', e.message); }
+  const q1 = async (sql) => { try { return (await db.query(sql)).rows[0] ?? {}; } catch (e) { return { error: e.message }; } };
+  return {
+    db, q1, applied,
+    plan: async (b, at = 'now()') => (await q1(`SELECT public.bw_band_effective_plan('${b}', ${at}) AS p`)).p ?? null,
+    row: (b) => q1(`SELECT bp.*, a.provider_subscription_id AS sub, a.founding FROM public.band_plans bp
+                     LEFT JOIN public.billing_accounts a ON a.id = bp.billing_account_id WHERE bp.band_id = '${b}'`),
+    people: (...u) => db.exec(u.map((x) => `INSERT INTO public.profiles VALUES ('${x}');`).join('')),
+    band: (b, days, ...admins) => db.exec(`INSERT INTO public.bands (id, name, created_at) VALUES ('${b}', 'b', now() - interval '${days} days');` +
+      admins.map((x) => `INSERT INTO public.band_members (band_id, user_id, role) VALUES ('${b}', '${x}', 'admin');`).join('')),
+    acct: (s) => q1(`SELECT * FROM public.billing_accounts WHERE provider_subscription_id = '${s}'`),
+    apply: async (provider, e, sandbox = false) => {
+      const res = await q1(`SELECT public.bw_billing_apply('${provider}', '${JSON.stringify(e).replace(/'/g, "''")}'::jsonb, ${sandbox}) AS r`);
+      return res.r ?? res;
+    },
+  };
+}
+const ev = (o) => ({ event_id: `e_${++n}`, type: 'RENEWAL', kind: 'subscription', occurred_at: iso(-1 + n / 1000),
+  status: 'active', period_end: iso(30), ...o });
+const [A, B, C] = [1, 2, 3].map(id);
+const [ALICE, BOB] = [10, 11].map(id);
+
+const offer = async (h, u, b, p) => {
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${u}"}', false)`);
+  const o = (await h.q1(`SELECT public.bw_checkout_offer('${b}', '${p}') AS o`)).o ?? null;
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '', false)`);
+  return o;
+};
+// What bw_founding_grant (220) writes on launch day: the founder row and the grant.
+const founding = (h, b, days) => h.db.exec(`
+  INSERT INTO public.plan_founders (band_id, reason, window_until) VALUES ('${b}', 'founding', now() + interval '${days} days')
+  ON CONFLICT (band_id) DO UPDATE SET window_until = EXCLUDED.window_until, ended_at = NULL;
+  INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason, grant_until)
+  VALUES ('${b}', 'pro', 'grant', 'active', 'founding', now() + interval '${days} days')
+  ON CONFLICT (band_id) DO UPDATE SET plan = 'pro', source = 'grant', status = 'active', grant_reason = 'founding',
+    grant_until = EXCLUDED.grant_until, billing_account_id = NULL`);
+// The window passes (both the founder row and the grant).
+const windowOver = (h, b) => h.db.exec(`
+  UPDATE public.plan_founders SET window_until = now() - interval '1 hour' WHERE band_id = '${b}';
+  UPDATE public.band_plans SET grant_until = now() - interval '1 hour' WHERE band_id = '${b}' AND source = 'grant'`);
+
+// ------------------------------------------- Pro inside the window --
+{
+  const h = await fresh();
+  ok(h.applied, 'the migration applies');
+  await h.people(ALICE); await h.band(A, 90, ALICE);
+  await founding(h, A, 60);
+  const o = await offer(h, ALICE, A, 'pro');
+  ok(o?.ok === true && o?.offering === 'founder', `Pro is offered at the founding price during the free months (got ${JSON.stringify(o)})`);
+
+  const r = await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_f', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  const row = await h.row(A);
+  ok(r.result === 'applied' && !String(r.note ?? '').includes('band_granted'), `the payment is not flagged for a refund (got ${JSON.stringify(r)})`);
+  ok(row.source === 'paddle' && row.sub === 'sub_f' && row.founding === true, `the payment takes the band at once, founding price (got ${row.source}, ${row.sub}, ${row.founding})`);
+  ok((await h.plan(A)) === 'pro', 'the band reads Pro');
+
+  // The window ends: the founding price stays with the live subscription.
+  await h.db.exec(`UPDATE public.plan_founders SET window_until = now() - interval '1 hour' WHERE band_id = '${A}'`);
+  const st = (await h.q1(`SELECT public.bw_founder_status_at('${A}', '${ALICE}', now()) AS s`)).s;
+  ok(st?.founder === true, `after the window, the live subscription keeps the founding status (got ${JSON.stringify(st)})`);
+  const renew = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_f', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f', period_end: iso(60) }));
+  ok(renew.founding === true && !String(renew.note ?? '').includes('founder_price_without_founder_status'), `a renewal after the window keeps the founding price (got ${JSON.stringify(renew)})`);
+  ok((await offer(h, ALICE, A, 'pro'))?.reason === 'already_paid', 'a second Pro is still refused (already_paid)');
+}
+
+// ---------------------------------- refund inside the window: back --
+{
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 90, ALICE);
+  await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_r', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  await h.apply('paddle', { event_id: `e_${++n}`, type: 'adjustment.updated', kind: 'refund', occurred_at: iso(0), subscription_id: 'sub_r' });
+  const row = await h.row(A);
+  ok((await h.plan(A)) === 'pro' && row.source === 'grant' && row.grant_reason === 'founding',
+    `a refund inside the window gives back the founding months (got ${await h.plan(A)}, ${row.source}, ${row.grant_reason})`);
+  const until = await h.q1(`SELECT abs(extract(epoch FROM (bp.grant_until - pf.window_until))) < 1 AS same FROM public.band_plans bp
+                             JOIN public.plan_founders pf ON pf.band_id = bp.band_id WHERE bp.band_id = '${A}'`);
+  ok(until.same === true, 'the founding months end on the same day as before');
+  ok((await offer(h, ALICE, A, 'pro'))?.ok === true, 'the band can subscribe again inside the window');
+
+  // A cancellation that ends the subscription (ended event) inside the window: same.
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_c', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  ok((await h.row(A)).sub === 'sub_c', 'subscribed again');
+  await h.apply('paddle', ev({ type: 'subscription.canceled', subscription_id: 'sub_c', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f', status: 'ended' }));
+  const row2 = await h.row(A);
+  ok(row2.source === 'grant' && (await h.plan(A)) === 'pro', `an ended subscription inside the window gives back the founding months (got ${row2.source})`);
+}
+
+// ------------------------------- the daily job, inside and after --
+{
+  const h = await fresh();
+  await h.people(ALICE, BOB); await h.band(A, 90, ALICE); await h.band(B, 90, BOB);
+  await founding(h, A, 60); await founding(h, B, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_a', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_b', payer_user_id: BOB, band_id: B, price_id: 'pri_pro_f' }));
+  // Both subscriptions are past their end (no webhook came); B's window is over too.
+  await h.db.exec(`UPDATE public.billing_accounts SET current_period_end = now() - interval '30 days', cancel_at = now() - interval '30 days'`);
+  await h.db.exec(`UPDATE public.plan_founders SET window_until = now() - interval '1 hour' WHERE band_id = '${B}'`);
+  const r = await h.q1(`SELECT public.bw_billing_reconcile() AS n`);
+  ok(!r.error && r.n === 2, `the daily job ends both (got ${JSON.stringify(r)})`);
+  ok((await h.row(A)).source === 'grant' && (await h.plan(A)) === 'pro', 'A, inside its window, goes back to its founding months');
+  ok((await h.plan(B)) === 'free' && (await h.row(B)).source === 'paddle', 'B, past its window, goes to Free');
+}
+
+// ------------------------------------------ Bandleader in the window --
+{
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 90, ALICE); await h.band(B, 90, ALICE);
+  await founding(h, A, 60); await founding(h, B, 60);
+  const o = await offer(h, ALICE, A, 'bandleader');
+  ok(o?.ok === true && o?.offering === 'founder', `Bandleader is offered at the founding price over founding months (got ${JSON.stringify(o)})`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_bl', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  const [ra, rb] = [await h.row(A), await h.row(B)];
+  ok(ra.plan === 'bandleader' && rb.plan === 'bandleader' && ra.sub === 'sub_bl' && ra.founding === true,
+    `Bandleader covers both founding bands at once (got ${ra.plan}/${rb.plan}, ${ra.sub}, ${ra.founding})`);
+  await h.apply('paddle', ev({ type: 'subscription.canceled', subscription_id: 'sub_bl', payer_user_id: ALICE, price_id: 'pri_bl_f', status: 'ended' }));
+  ok((await h.row(A)).source === 'grant' && (await h.row(B)).source === 'grant' && (await h.plan(B)) === 'pro',
+    'Bandleader ended inside the window: both bands go back to their founding months');
+}
+
+// ------------------------------------------- what stays refused --
+{
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 90, ALICE); await h.band(B, 90, ALICE); await h.band(C, 90, ALICE);
+  // A partner band (Pro forever, offered by BandWith).
+  await h.db.exec(`INSERT INTO public.plan_founders (band_id, reason, window_until) VALUES ('${A}', 'partner', NULL);
+    INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason) VALUES ('${A}', 'pro', 'grant', 'active', 'partner')`);
+  ok((await offer(h, ALICE, A, 'pro'))?.reason === 'granted', 'the partner band still answers granted');
+  // A founding band whose founding months were ended by hand (support).
+  await founding(h, B, 60);
+  await h.db.exec(`UPDATE public.plan_founders SET ended_at = now() WHERE band_id = '${B}'`);
+  ok((await offer(h, ALICE, B, 'pro'))?.reason === 'granted', 'founding months ended by hand: granted, as before');
+  // A grant by hand with the founding reason but no founder row (244's own test case).
+  await h.db.exec(`INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason, grant_until)
+    VALUES ('${C}', 'pro', 'grant', 'active', 'founding', now() + interval '30 days')`);
+  ok((await offer(h, ALICE, C, 'pro'))?.reason === 'granted', 'a founding grant without a founder row: granted, as before');
+  // With checkout off, the founding band reads 'off' (nothing is sold).
+  await founding(h, C, 60);
+  await h.db.exec(`UPDATE public.platform_switches SET enabled = false WHERE key = 'plans_checkout'`);
+  const off = await offer(h, ALICE, C, 'pro');
+  ok(off?.ok === false && off?.reason === 'off' && off?.offering === 'founder', `checkout off: 'off', founder offering shown (got ${JSON.stringify(off)})`);
+  // After the window, no subscription: Free, and the price is standard.
+  await h.db.exec(`UPDATE public.platform_switches SET enabled = true WHERE key = 'plans_checkout'`);
+  await windowOver(h, C);
+  ok((await h.q1(`SELECT public.bw_billing_reconcile() AS n`)).n === 0 && (await h.plan(C)) === 'free', 'window over with no subscription: Free, nothing given back');
+  ok((await offer(h, ALICE, C, 'pro'))?.offering === 'standard', 'window over: the standard price');
+}
+
+console.log(fails ? `\n${fails} FAIL` : '\nall ok');
+process.exit(fails ? 1 : 0);
