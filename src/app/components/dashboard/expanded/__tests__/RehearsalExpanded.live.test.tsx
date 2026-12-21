@@ -8,7 +8,7 @@ vi.mock('@/lib/haptics', () => ({
 vi.mock('@/lib/services/eventTasks', () => ({
   useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }),
 }));
-vi.mock('@/app/components/rehearsal/useRehearsalSetlist', () => ({ useRehearsalSetlist: () => ({ songs: [], failed: false, retry: () => {} }) }));
+vi.mock('@/app/components/rehearsal/useRehearsalSetlist', () => ({ useRehearsalSetlist: () => ({ songs: [], failed: false, loading: false, retry: () => {} }) }));
 
 import { RehearsalExpanded } from '../RehearsalExpanded';
 import type { EventItem } from '@/app/data/events';

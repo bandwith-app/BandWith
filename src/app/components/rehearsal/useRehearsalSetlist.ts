@@ -21,16 +21,20 @@ export const useRehearsalSetlist = (setlistId: string | undefined) => {
   const t = useT();
   const [setlist, setSetlist] = useState<RehearsalSetlistSong[]>([]);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(!!setlistId);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     setFailed(false);
     if (!setlistId) {
       setSetlist([]);
+      setLoading(false);
       return;
     }
+    setLoading(true);
     let cancelled = false;
     getSetlist(setlistId).then(({ data, error }) => {
       if (cancelled) return;
+      setLoading(false);
       if (error || !data) {
         setSetlist([]);
         setFailed(true);
@@ -50,11 +54,14 @@ export const useRehearsalSetlist = (setlistId: string | undefined) => {
         }),
       );
     }, () => {
-      if (!cancelled) setFailed(true);
+      if (!cancelled) {
+        setLoading(false);
+        setFailed(true);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [setlistId, t, attempt]);
-  return { songs: setlist, failed, retry: () => setAttempt((n) => n + 1) };
+  return { songs: setlist, failed, loading, retry: () => setAttempt((n) => n + 1) };
 };

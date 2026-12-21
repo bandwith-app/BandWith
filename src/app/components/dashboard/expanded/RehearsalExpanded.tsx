@@ -89,7 +89,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
   // Real data of the rehearsal shown: its saved tasks and setlist.
   const { tasks, toggle: toggleTask, error: tasksError } = useEventTasks(currentRehearsal?.eventId);
   // Dec 20 feedback 232: a setlist that couldn't be read says so, never "No setlist yet".
-  const { songs: setlist, failed: setlistFailed, retry: retrySetlist } = useRehearsalSetlist(currentRehearsal?.setlistId);
+  const { songs: setlist, failed: setlistFailed, loading: setlistLoading, retry: retrySetlist } = useRehearsalSetlist(currentRehearsal?.setlistId);
 
   const timeline = useMemo(() => {
     const steps: { time: string; label: string; active?: boolean }[] = [];
@@ -329,6 +329,8 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
               )}
               {setlistFailed ? (
                 <LoadFailed message={t("Couldn't load the setlist")} onRetry={retrySetlist} />
+              ) : setlistLoading ? (
+                <span className="bw-label-sm text-muted-foreground">{t('Loading…')}</span>
               ) : songCount === 0 ? (
                 <Card className="items-center text-center py-8">
                   <h3 className="bw-h3">{t('No setlist yet')}</h3>

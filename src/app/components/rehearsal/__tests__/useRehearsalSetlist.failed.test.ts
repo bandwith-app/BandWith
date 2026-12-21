@@ -34,4 +34,13 @@ describe('useRehearsalSetlist (232)', () => {
     expect(result.current.failed).toBe(false);
     expect(result.current.songs).toEqual([]);
   });
+
+  it('while it reads, it is loading (never "No setlist yet")', async () => {
+    let finish!: (v: unknown) => void;
+    getSetlist.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    const { result } = renderHook(() => useRehearsalSetlist('sl-1'));
+    expect(result.current.loading).toBe(true);
+    await act(async () => finish({ data: { songs: [] }, error: null }));
+    expect(result.current.loading).toBe(false);
+  });
 });
