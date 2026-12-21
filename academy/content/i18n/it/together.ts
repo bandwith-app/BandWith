@@ -505,7 +505,7 @@ const together: AreaText = {
           type: "steps",
           title: "Dalla scheda del sondaggio",
           items: [
-            "Nella Home, in **Tocca a te**, tocca **Scegli la data della prova** (o il suo pulsante **Vota**); oppure trova la scheda **Sondaggio · Attivo** nel **Calendario**. Un badge dice **Vota ora**, **Votato** o **Nessuna va**.",
+            "Nella Home, in **Tocca a te**, tocca **Scegli la data della prova** (o il suo pulsante **Vota**); oppure trova la scheda **Sondaggio · Attivo** nel **Calendario** e tocca **Vota ora**: si apre il voto. Dopo che hai risposto, un badge dice **Votato** o **Nessuna va**.",
             "Tocca ogni tasto della data che ti va bene. Toccalo di nuovo per togliere il voto. Puoi scegliere più date.",
             "Tocca **Dettagli** per vedere ogni data con “{count}/{total} disponibili”, la **Preferita** e chi ha votato. Dopo il voto i dettagli si chiudono da soli (“Chiusura tra …s”); tocca **Tieni aperto** per evitarlo.",
             "Se hai votato e alla fine nessuna data va bene, tocca **Nessuna va** nei dettagli.",
@@ -522,7 +522,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Nessuna va** cancella i tuoi voti e dice all’admin che nessuna data ti va bene: gli admin vedono “Nessuna data va bene per …”. Se poi voti una data, questa risposta viene sostituita.",
+          text: "**Nessuna va** cancella i tuoi voti e dice all’admin che nessuna data ti va bene: gli admin vedono “Nessuna data va bene per …”. Se poi voti una data, questa risposta viene sostituita. Se non si riesce a inviarla, i tuoi voti restano com’erano: “Non inviato. I tuoi voti sono ancora qui.” con **Riprova**.",
         },
         {
           type: "list",
@@ -600,6 +600,7 @@ const together: AreaText = {
             "Apri **Dettagli · Conferma** del sondaggio, oppure aprilo dalla sua notifica.",
             "Tocca **Elimina sondaggio**.",
             "In **Eliminare il sondaggio prova?**, tocca di nuovo **Elimina sondaggio**, oppure **Annulla**.",
+            "Se non si riesce a eliminarlo (niente connessione), non si perde nulla: “Non eliminato. I voti sono al sicuro.” Le date e i voti restano; riprova.",
           ],
         },
         {

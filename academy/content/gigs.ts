@@ -1397,7 +1397,7 @@ const gigs: AreaModule = {
           title: 'What happens',
           items: [
             'Accepting shows **You’re in** (from the inbox: **You’re going**) and tells the band’s admins.',
-            'If you said you can’t make it and the gig then moves, the **New date** notification shows the new day and the old one: tap **I can play** to say yes in one tap, or **Still can’t**.',
+            'If you said you can’t make it and the gig then moves, its notification shows the new day and the old one ("Was …"): tap **I can play** to say yes in one tap, or **Still can’t**.',
             'Declining removes the gig from your calendar. If you had not accepted it yet, the admins get a calm **Declined** notice that you can\'t make it, with your note. If you had said Going, they are told you dropped out and a replacement is needed.',
           ],
         },

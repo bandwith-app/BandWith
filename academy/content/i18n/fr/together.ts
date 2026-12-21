@@ -505,7 +505,7 @@ const together: AreaText = {
           type: "steps",
           title: "Depuis la carte du sondage",
           items: [
-            "Sur l’accueil, dans **À vous**, touche **Choisissez la date de répétition** (ou son bouton **Voter**) ; ou trouve la carte **Sondage · Actif** dans le **Calendrier**. Un badge indique **Vote**, **Voté** ou **Pas dispo**.",
+            "Sur l’accueil, dans **À vous**, touche **Choisissez la date de répétition** (ou son bouton **Voter**) ; ou trouve la carte **Sondage · Actif** dans le **Calendrier** et touche **Vote** : le vote s’ouvre. Une fois que tu as répondu, un badge indique **Voté** ou **Pas dispo**.",
             "Touche chaque case de date qui te va. Touche-la de nouveau pour retirer ton vote. Tu peux choisir plusieurs dates.",
             "Touche **Détails** pour voir chaque date avec « {count}/{total} dispos », la **Favorite** et qui a voté. Après ton vote, les détails se ferment tout seuls (« Fermeture dans …s ») ; touche **Garder ouvert** pour l’éviter.",
             "Si tu as voté et qu’au final aucune date ne te va, touche **Pas dispo** dans les détails.",
@@ -522,7 +522,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Pas dispo** efface tes votes et indique à l’admin qu’aucune date ne te convient : les admins voient « Aucune date ne convient à … ». Si tu votes ensuite pour une date, cette réponse est remplacée.",
+          text: "**Pas dispo** efface tes votes et indique à l’admin qu’aucune date ne te convient : les admins voient « Aucune date ne convient à … ». Si tu votes ensuite pour une date, cette réponse est remplacée. Si elle ne peut pas être envoyée, tes votes restent comme ils étaient : « Non envoyé. Tes votes sont toujours là. » avec **Réessayer**.",
         },
         {
           type: "list",
@@ -600,6 +600,7 @@ const together: AreaText = {
             "Ouvre **Détails · Valider** sur le sondage, ou ouvre-le depuis sa notification.",
             "Touche **Supprimer sondage**.",
             "Dans **Supprimer le sondage répétition ?**, touche de nouveau **Supprimer sondage**, ou **Annuler**.",
+            "S’il ne peut pas être supprimé (pas de connexion), rien n’est perdu : « Non supprimé. Les votes sont en sécurité. » Les dates et les votes restent ; réessaie.",
           ],
         },
         {

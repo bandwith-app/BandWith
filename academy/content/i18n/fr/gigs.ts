@@ -1357,7 +1357,7 @@ const gigs: AreaText = {
           title: "Depuis le concert",
           items: [
             "Ouvre le concert depuis la notification ou le calendrier. L’en-tête affiche **INVITATION EN ATTENTE**.",
-            "Dans la barre en bas de l’écran, **Tu en es ?**, touche **ACCEPTER** ou **REFUSER**.",
+            "Dans la barre en bas de l’écran, **Tu en es ?**, touche **ACCEPTER** ou **REFUSER**. Après **ACCEPTER**, le concert reste ouvert, avec **Ta réponse · Présent**, pour que tu lises les détails.",
             "Si tu avais répondu peut-être, la carte affiche « Ta réponse était Peut-être. Choisis PRÉSENT ou ABSENT. » : choisis l’une des deux.",
           ],
         },
@@ -1368,7 +1368,9 @@ const gigs: AreaText = {
             "Ouvre la cloche et touche l’**Invitation concert**.",
             "Vérifie les **Détails de l’invitation** : date, **Horaires**, salle et **Ton cachet**.",
             "Vérifie **Conflit d’agenda**, ou **Aucun conflit dans ton calendrier**.",
-            "Touche **Présent** ou **Je ne peux pas** : la feuille de réponse s’ouvre avec ton choix déjà fait, pour que tu ajoutes une note avant de l’envoyer. **Ajouter au calendrier** ajoute la date à ton calendrier.",
+            "Touche **Présent** : une seule touche répond, et l’invitation reste ouverte avec ta réponse, **Ajouter une note** et **Modifier ta réponse**. Si tu as un autre événement le même jour, la fiche de réponse s’ouvre à la place, pour que tu le vérifies d’abord.",
+            "Touche **Je ne peux pas** : la fiche de réponse s’ouvre avec ton choix déjà fait, pour que tu ajoutes une note avant de l’envoyer. **Ajouter au calendrier** ajoute la date à ton calendrier.",
+            "Si tu réponds sans connexion, l’invitation reste sous **Envoi** avec « Ta réponse : … » jusqu’à l’envoi, et sa page indique qu’elle **part dès que tu es en ligne**.",
           ],
         },
         {
@@ -1378,14 +1380,15 @@ const gigs: AreaText = {
             "Dans **Tu seras là ?**, vérifie la date, l’heure, les **Horaires**, la salle et **Ton cachet**.",
             "Regarde **Formation pour l’instant · {count} sur {total} partants** : qui d’autre joue, avec son instrument et sa réponse.",
             "Choisis **PRÉSENT** ou **JE NE PEUX PAS**.",
-            "Ajoute une **Note pour le groupe (facultatif)** et touche **Envoyer la réponse**.",
+            "Ajoute une **Note pour le groupe (facultatif)** et touche **Envoyer la réponse**. Hors ligne, ta réponse et ta note restent sur l’appareil et partent ensemble dès que tu es de nouveau en ligne.",
           ],
         },
         {
           type: "list",
           title: "Ce qui se passe",
           items: [
-            "Accepter affiche **Tu es confirmé !** et prévient la personne qui a créé le concert.",
+            "Accepter affiche **Tu en es** (depuis la boîte de réception : **Tu y vas**) et prévient les admins du groupe.",
+            "Si tu as dit que tu ne pouvais pas et que le concert change de date, sa notification montre le nouveau jour et l’ancien (« Avant : … ») : touche **Je peux jouer** pour dire oui d’une seule touche, ou **Toujours pas**.",
             "Refuser retire le concert de ton calendrier. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Présent, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
           ],
         },
@@ -1481,7 +1484,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Ouvre le concert et touche la carte **LINE-UP** pour ouvrir **Line-up · {count}**.",
-            "À côté d’un musicien marqué comme ayant refusé, touche **Trouver un remplaçant**.",
+            "À côté d’un musicien marqué comme ayant refusé, touche **Trouver un remplaçant**. Il est aussi dans **MODIFIER** sur la formation, où chaque nom montre sa réponse et où ceux qui ne peuvent pas venir affichent **Je ne peux pas**.",
             "La feuille **À la place de {name}** liste les remplaçants du groupe, ceux du même instrument en premier, avec leur cachet habituel.",
             "Pour un remplaçant inscrit sur BandWith, touche **Demander dans l'app** : il reçoit une notification.",
             "Pour les autres, envoie la demande par message (WhatsApp, Messages ou Mail, avec les détails déjà remplis) ou **Copier le lien**. Le remplaçant répond d’une touche, sans app, et tu reçois une notification.",

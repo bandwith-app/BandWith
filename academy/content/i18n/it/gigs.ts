@@ -1357,7 +1357,7 @@ const gigs: AreaText = {
           title: "Dal gig",
           items: [
             "Apri il gig dalla notifica o dal calendario. L’intestazione mostra **INVITO IN ATTESA**.",
-            "Nella barra in fondo allo schermo, **Ci sei?**, tocca **ACCETTA** o **RIFIUTA**.",
+            "Nella barra in fondo allo schermo, **Ci sei?**, tocca **ACCETTA** o **RIFIUTA**. Dopo **ACCETTA** il gig resta aperto, con **La tua risposta · Ci sono**, così puoi leggere i dettagli.",
             "Se prima avevi risposto forse, la scheda dice “La tua risposta era Forse. Scegli CI SONO o NON POSSO.”: scegline una.",
           ],
         },
@@ -1368,7 +1368,9 @@ const gigs: AreaText = {
             "Apri la campanella e tocca l’**Invito al gig**.",
             "Controlla i **Dettagli invito**: data, **Orari**, locale e **Il tuo compenso**.",
             "Controlla **Conflitto di calendario**, oppure **Nessun conflitto nel tuo calendario**.",
-            "Tocca **Ci sono** o **Non posso esserci**: si apre il foglio della risposta con la tua scelta già fatta, così puoi aggiungere una nota prima di inviarla. **Aggiungi al calendario** aggiunge la data al tuo calendario.",
+            "Tocca **Ci sono**: basta un tocco per rispondere, e l’invito resta aperto con la tua risposta, **Aggiungi una nota** e **Cambia risposta**. Se nello stesso giorno hai un altro evento, si apre invece il foglio della risposta, così puoi controllarlo prima.",
+            "Tocca **Non posso esserci**: si apre il foglio della risposta con la tua scelta già fatta, così puoi aggiungere una nota prima di inviarla. **Aggiungi al calendario** aggiunge la data al tuo calendario.",
+            "Se rispondi senza connessione, l’invito resta sotto **Invio** con “La tua risposta: …” finché non parte, e la sua pagina dice che **parte quando torni online**.",
           ],
         },
         {
@@ -1378,14 +1380,15 @@ const gigs: AreaText = {
             "In **Ci sarai?**, controlla data, orario, **Orari**, locale e **Il tuo compenso**.",
             "Guarda **Formazione finora · {count} su {total} ci sono**: chi altro suona, con strumento e risposta.",
             "Scegli **CI SONO** o **NON POSSO ESSERCI**.",
-            "Aggiungi una **Nota per la band (facoltativa)** e tocca **Invia risposta**.",
+            "Aggiungi una **Nota per la band (facoltativa)** e tocca **Invia risposta**. Offline, la risposta e la nota restano sul dispositivo e partono insieme quando torni online.",
           ],
         },
         {
           type: "list",
           title: "Cosa succede",
           items: [
-            "Accettando compare **Sei confermato!** e chi ha creato il gig viene avvisato.",
+            "Accettando compare **Ci sei** (dalle notifiche: **Ci sarai**) e gli admin della band vengono avvisati.",
+            "Se hai detto che non puoi esserci e poi il gig cambia data, la sua notifica mostra il nuovo giorno e quello vecchio (“Era …”): tocca **Posso suonare** per dire di sì con un tocco, oppure **Ancora no**.",
             "Rifiutando, il gig sparisce dal tuo calendario. Se non lo avevi ancora accettato, gli admin ricevono un avviso tranquillo **Rifiutato**: non puoi esserci, con la tua nota. Se avevi detto Ci sono, vengono avvisati che ti sei ritirato e che serve un sostituto.",
           ],
         },
@@ -1481,7 +1484,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Apri il gig e tocca la scheda **FORMAZIONE** per aprire **Formazione · {count}**.",
-            "Accanto a un musicista segnato come rifiutato, tocca **Trova un sostituto**.",
+            "Accanto a un musicista segnato come rifiutato, tocca **Trova un sostituto**. C’è anche in **MODIFICA** sulla formazione, dove ogni nome mostra la sua risposta e chi non può esserci riporta **Non posso esserci**.",
             "Il foglio **Al posto di {name}** elenca i sostituti della band, prima quelli con lo stesso strumento, con il loro compenso abituale.",
             "Per un sostituto che usa BandWith, tocca **Chiedi nell'app**: riceve una notifica.",
             "Per chiunque altro, manda la richiesta con un messaggio (WhatsApp, Messaggi o Mail, con i dettagli già compilati) oppure **Copia link**. Il sostituto risponde con un tocco, senza bisogno dell’app, e tu ricevi una notifica.",

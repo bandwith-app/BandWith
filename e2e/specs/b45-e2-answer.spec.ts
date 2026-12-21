@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
-import { openPollDetails, toPollCards } from '../models/poll.steps';
+import { ME, openPollDetails, toPollCards } from '../models/poll.steps';
 
 /**
  * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
@@ -93,22 +93,23 @@ test.describe('member', () => {
   });
 
   test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
-    await app.editDb((db, { me }) => {
-      const poll = db.rehearsal_polls.find((p) => p.title === SEED.poll)!;
-      const opt = db.rehearsal_poll_options.filter((o) => o.poll_id === poll.id)[0];
-      db.rehearsal_poll_votes.push({ id: 'e2e00000-0000-4000-8000-0000000b4e30', poll_id: poll.id, option_id: opt.id, user_id: me, created_at: new Date().toISOString() });
-    });
-    await app.page.reload();
-    await app.settle();
-    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_poll_unavailable.upsert': 'fail' }; });
+    // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
     await toPollCards(app);
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { pressed: false, name: /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/ }).first().click();
+    const myVotes = async () => {
+      const db = await app.readDb();
+      const poll = db.rehearsal_polls.find((p) => p.title === SEED.poll)!;
+      return db.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id && v.user_id === ME).length;
+    };
+    await expect.poll(myVotes).toBe(1);
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_poll_unavailable.upsert': 'fail' }; });
     await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
     await expect(sheet.getByTestId('poll-write-failed')).toContainText(app.t('Not sent. Your votes are still here.'));
     // The vote given before is still there.
-    expect((await app.readDb()).rehearsal_poll_votes.filter((v) => v.id === 'e2e00000-0000-4000-8000-0000000b4e30')).toHaveLength(1);
+    expect(await myVotes()).toBe(1);
     await shot(app, '274');
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });
