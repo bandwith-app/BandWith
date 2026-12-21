@@ -94,8 +94,8 @@ test.describe('member', () => {
       const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
       const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
       const now = new Date().toISOString();
-      // No urgent popup over the page (as the other cases here).
-      db.notifications = db.notifications.filter((n) => n.priority !== 'high');
+      // No pop-up over the page: unread invites and polls open one on start.
+      db.notifications = db.notifications.filter((n) => n.priority !== 'high' && !['event_invite', 'rehearsal_poll', 'rehearsal_proposal'].includes(String(n.type)));
       db.gig_series = db.gig_series ?? [];
       db.gig_series_members = db.gig_series_members ?? [];
       db.gig_series.push({
