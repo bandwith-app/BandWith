@@ -30,6 +30,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
+import { pendingRsvps } from '@/lib/offline/rsvpQueue';
 import { residencyOfflineRefusal } from '@/lib/residency';
 import { declinedNights, invitePay, invitePayKey, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
@@ -108,6 +109,20 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   const data = notification.data || {};
   const eventId = data.event_id as string | undefined;
+  // An answer waiting on this phone keeps its note: changed, it is still there to send (case 116).
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    void pendingRsvps()
+      .then((waiting) => {
+        const kept = [...waiting].reverse().find((w) => w.eventId === eventId)?.note;
+        if (alive && kept) setNote((typed) => typed || kept);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [eventId]);
   // Calendar items keep a numeric `id` and the UUID in `eventId`.
   const matchedEvent = useMemo<any>(() => findCalendarEvent(inviteEvents ?? calendarEvents, eventId), [inviteEvents, calendarEvents, eventId]);
 

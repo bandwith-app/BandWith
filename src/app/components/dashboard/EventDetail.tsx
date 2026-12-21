@@ -1908,16 +1908,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
-  // Case 77: a band gig I said yes to shows my answer, with Change (the page stays open on it).
+  // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
+  // are in the lineup too.
   const showGigAnswered =
     eventType === 'gig' &&
     !isPast &&
     !isPersonalGig &&
-    !isAdmin &&
     !isQuote &&
     !event.seriesId &&
     userResponse === 'accepted' &&
-    canRespond !== false;
+    (isAdmin ? canRespond === true : canRespond !== false);
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
