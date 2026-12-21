@@ -147,8 +147,8 @@ export const DeputyGigCard: React.FC<{
     date: t('Date'),
     load_in: t('Load-in'),
     soundcheck: t('Soundcheck'),
-    start: t('Show'),
-    end: t('Show'),
+    start: rehearsal ? t('Time') : t('Show'),
+    end: rehearsal ? t('Time') : t('Show'),
     venue: t('Venue'),
     city: t('City'),
     address: t('Address'),
@@ -173,7 +173,7 @@ export const DeputyGigCard: React.FC<{
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
   if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
   if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
-  if (gig.start_time) rows.push([t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
+  if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
   if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
   if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
   if (address) rows.push([t('Address'), address, 'address']);

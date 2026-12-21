@@ -26,6 +26,7 @@ test('120: the weekly rehearsal shows its songs, notes and tasks @smoke', async 
   await expect(page.getByText(app.t('No songs yet'), { exact: true })).toHaveCount(0);
   await expect(page.getByText('Superstition').first()).toBeVisible();
   await app.check('rehearsal with songs');
+  await page.getByText('Superstition').first().scrollIntoViewIfNeeded();
   await shot(app, '120-weekly');
 });
 
@@ -87,7 +88,8 @@ test('231: New rehearsal starts from a saved setlist @smoke', async ({ app }) =>
 test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
-  const edits = page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: ${escapeRe(app.t('SETLIST'))}`) });
+  await page.getByText('Superstition').first().scrollIntoViewIfNeeded();
+  const edits = page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: ${escapeRe(app.t('FOCUS SONGS'))}`) });
   if (await edits.count()) {
     await edits.first().click();
     await app.settle();

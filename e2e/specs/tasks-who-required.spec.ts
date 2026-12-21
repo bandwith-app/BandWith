@@ -94,6 +94,7 @@ test('236: New rehearsal saves the task typed but not added @smoke', async ({ ap
   }
   const field = app.page.getByLabel(app.t('New task'), { exact: true }).filter({ visible: true }).first();
   await field.fill('Bring the new mics');
+  await field.scrollIntoViewIfNeeded();
   await shot(app, '236-typed');
   await app.button(phoneSteps ? 'Create rehearsal' : 'Schedule rehearsal', { exact: true }).last().click();
   await expect

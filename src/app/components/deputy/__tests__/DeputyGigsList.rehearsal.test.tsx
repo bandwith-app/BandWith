@@ -49,6 +49,12 @@ const rehearsal = (over: Partial<DeputyGig> = {}): DeputyGig => ({
 });
 
 describe('191: a rehearsal for a gig, as the sub sees it', () => {
+  it('calls the rehearsal’s hours “Time”, not “Show”', () => {
+    render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
+    expect(screen.getByText('Time')).toBeTruthy();
+    expect(screen.queryByText('Show')).toBeNull();
+  });
+
   it('says new rehearsal, for which gig, and lists its songs', () => {
     render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
     expect(screen.getByText('New rehearsal')).toBeTruthy();
