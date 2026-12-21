@@ -130,7 +130,8 @@ export function editQueuedSong(id: string, row: Partial<Song> & { title: string 
       // the ones it shows are as saved now (one left empty is cleared).
       const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !SHEET_FIELDS.has(k)));
       // The fields this person emptied (they had a value here and now have none): only these are cleared on the server.
-      const was = new Set([...Object.keys(before), ...((m.payload as QueuedSong).cleared ?? [])]);
+      const had = Object.keys(before).filter((k) => before[k] != null && before[k] !== '');
+      const was = new Set([...had, ...((m.payload as QueuedSong).cleared ?? [])]);
       const cleared = [...SHEET_FIELDS].filter((k) => k !== 'title' && k !== 'status' && was.has(k) && !(k in row));
       return {
         ...(m.payload as QueuedSong),

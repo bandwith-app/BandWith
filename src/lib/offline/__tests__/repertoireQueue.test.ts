@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   notifySongAdded: vi.fn(),
   notifySetlistSaved: vi.fn(),
   order: [] as string[],
+  updates: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/lib/services/songs', async (importOriginal) => ({
@@ -23,7 +24,16 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: mocks.notif
 vi.mock('@/lib/services/events', () => ({}));
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
-  supabase: { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+  supabase: {
+    auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) },
+    from: () => ({
+      update: (fields: Record<string, unknown>) => {
+        mocks.updates.push(fields);
+        const chain = { eq: () => chain, select: async () => ({ data: [{ id: 'x' }], error: null }) };
+        return chain;
+      },
+    }),
+  },
   getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
 }));
 
@@ -136,6 +146,21 @@ describe('317: a song added with no signal', () => {
     const p = queued()[0].payload;
     expect(p.cleared).toEqual(['key']);
     expect(p.row.key).toBeUndefined();
+  });
+
+  it('saved already (23505) and edited meanwhile: only the emptied field is cleared on the server', async () => {
+    setOnline(false);
+    const added = await r.createSongOrQueue({ ...song('Ferry Fog'), key: 'G', lyrics: '' } as never, { bandId: 'band-1', owner: USER });
+    await r.editQueuedSong(added.queued!.id, { title: 'Ferry Fog', status: 'ready' } as never, USER);
+    setOnline(true);
+    mocks.updates.length = 0;
+    mocks.createSong.mockResolvedValueOnce({ data: null, error: pg('23505', 'duplicate key value violates unique constraint "songs_pkey"') });
+    await q.processSyncQueue();
+    expect(mocks.updates).toHaveLength(1);
+    expect(mocks.updates[0].key).toBeNull();
+    // Never had lyrics here: a bandmate's lyrics on the saved song stay.
+    expect('lyrics' in mocks.updates[0]).toBe(false);
+    expect(queued()).toEqual([]);
   });
 
   it('weak signal: no answer within 4 s, the song is kept on the phone', async () => {
