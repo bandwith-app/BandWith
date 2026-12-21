@@ -581,6 +581,34 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(!!p && !/evil|https?:|\\n/.test(JSON.stringify(p)), 'no link, line break or notes in the email');
 }
 
+// Review 12-21 (H1): a placeholder typed in a title or a band's name stays as
+// typed: filled in after the cleaning, it put a working link in the email.
+{
+  const ev = await gig();
+  await db.query(`UPDATE events SET title = 'https:/{changes}/evil.{changes}com/free' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+  const off = (await queue(await req(ev, SAM_D)))[0]?.payload;
+  ok(!!off && !/https?:\/\/|evil\.com/i.test(JSON.stringify(off)), `cancelled: no link built from {changes} (${off?.intro})`);
+
+  const [{ name }] = await q('SELECT name FROM bands WHERE id = $1', [BAND]);
+  const ev2 = await gig();
+  await db.query(`UPDATE bands SET name = 'Go to evil.{title} now' WHERE id = $1`, [BAND]);
+  await db.query(`UPDATE events SET title = 'com/login' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  const moved = (await queue(await req(ev2, SAM_D)))[0]?.payload;
+  ok(!!moved && !/evil\.com/i.test(JSON.stringify(moved)), `changed: no link built from {title} (${moved?.intro})`);
+  await db.query('UPDATE bands SET name = $2 WHERE id = $1', [BAND, name]);
+  const words = (await q(`SELECT bw_b8_text('mail.why', 'en', '{"band":"The {title} Band","title":"Club {band} Night"}') AS w`))[0]?.w;
+  ok(words === 'You’re getting this because The {title} Band asked you to play Club {band} Night.', `typed braces stay as typed (${words})`);
+}
+
+// Review 12-21 (L1): only the changes the server knows are joined: words an
+// app put in a notice of its own never reach the server's.
+{
+  const u = (await q(`SELECT bw_b8_change_union('["pay Leo at evil.example","venue"]', '["date"]') AS u`))[0]?.u;
+  ok(JSON.stringify(u) === '["date","venue"]', `only known changes are joined (${JSON.stringify(u)})`);
+}
+
 // 292 and 298 together: what send-email is given.
 {
   const claim = async (rowId) => q('SELECT * FROM bw_sub_email_claim($1)', [rowId]);

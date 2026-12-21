@@ -982,8 +982,9 @@ FROM (VALUES
   -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
   ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
-          AND to_regclass('public.bw_event_reminders_sent') IS NOT NULL,
-          'triggers bw_band_files_added_notify on band_files and bw_rehearsal_poll_gone_delete on rehearsal_polls; table bw_event_reminders_sent')
+          AND to_regclass('public.bw_event_reminders_sent') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-event-reminders'),
+          'triggers bw_band_files_added_notify on band_files and bw_rehearsal_poll_gone_delete on rehearsal_polls; table bw_event_reminders_sent; cron job bw-event-reminders')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

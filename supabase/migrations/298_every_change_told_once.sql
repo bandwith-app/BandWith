@@ -282,13 +282,20 @@ DECLARE
   }
 }$j$;
   v text;
-  k text;
+  v_out text := '';
+  m text[];
 BEGIN
   v := coalesce(d -> coalesce(nullif(p_lang, ''), 'en') ->> p_key, d -> 'en' ->> p_key, p_key);
-  FOR k IN SELECT jsonb_object_keys(coalesce(p_args, '{}'::jsonb)) LOOP
-    v := replace(v, '{' || k || '}', coalesce(p_args ->> k, ''));
+  -- One pass over our own words: a value is never read again, so "{title}"
+  -- typed in a band's name stays as typed (it could rebuild a link that
+  -- bw_sub_email_text had taken apart).
+  LOOP
+    m := regexp_match(v, '^(.*?)\{([a-z_]+)\}(.*)$');
+    EXIT WHEN m IS NULL;
+    v_out := v_out || m[1] || CASE WHEN p_args ? m[2] THEN coalesce(p_args ->> m[2], '') ELSE '{' || m[2] || '}' END;
+    v := m[3];
   END LOOP;
-  RETURN v;
+  RETURN v_out || v;
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
@@ -302,15 +309,17 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_time(time, text) FROM PUBLIC, anon, authenticated;
 
--- The order changes are named in, whatever order they came in.
+-- The order changes are named in, whatever order they came in. Only the ones
+-- the server writes: an app can insert a notice of its own with any words.
 CREATE OR REPLACE FUNCTION public.bw_b8_change_union(p_a jsonb, p_b jsonb)
 RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
-  SELECT coalesce(jsonb_agg(c ORDER BY coalesce(array_position(
-           ARRAY['date', 'time', 'load-in / soundcheck', 'venue', 'address', 'title', 'notes'], c), 99), c), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(c ORDER BY array_position(k.known, c)), '[]'::jsonb)
     FROM (SELECT DISTINCT x AS c
             FROM jsonb_array_elements_text(
                    CASE WHEN jsonb_typeof(p_a) = 'array' THEN p_a ELSE '[]'::jsonb END
-                || CASE WHEN jsonb_typeof(p_b) = 'array' THEN p_b ELSE '[]'::jsonb END) AS x) s
+                || CASE WHEN jsonb_typeof(p_b) = 'array' THEN p_b ELSE '[]'::jsonb END) AS x) s,
+         (SELECT ARRAY['date', 'time', 'load-in / soundcheck', 'venue', 'address', 'title', 'notes'] AS known) k
+   WHERE c = ANY (k.known)
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_change_union(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
 
@@ -936,8 +945,14 @@ BEGIN
     IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled', 'completed')
        AND NOT public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)
        AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+      -- The band's open requests first, then 292's queue lock: the order a
+      -- request cancelled at the same moment takes them in. The whole band's,
+      -- so a series or a band deleted in one go holds them all from its first gig.
+      PERFORM 1 FROM public.deputy_requests q
+        WHERE q.event_id = OLD.id OR (q.band_id = OLD.band_id AND q.status IN ('pending', 'maybe', 'available'))
+        ORDER BY q.id FOR UPDATE;
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+                WHERE q.event_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
         IF r.user_id IS NOT NULL THEN
           PERFORM public.bw_deputy_notify(r.id, 'cancelled');
         ELSE
