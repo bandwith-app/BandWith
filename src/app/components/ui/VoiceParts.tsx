@@ -238,7 +238,7 @@ export const VoiceLegend: React.FC<{
       )}
       {/* Everyone / My part (case 54): every line alike, or mine bright and the others dimmed. */}
       {mine && (
-        <span className="ml-auto inline-flex gap-1.5">
+        <span className="ml-auto inline-flex items-center gap-1.5">
           {([false, true] as const).map((on) => (
             <button
               key={String(on)}
@@ -257,10 +257,12 @@ export const VoiceLegend: React.FC<{
               {on ? t('My part') : t('Everyone')}
             </button>
           ))}
+          {/* What My part does; in with the chips, so it never wraps to a line of its own. */}
+          <AcademyHelpButton article="highlight-my-part" size="sm" variant="event" className={muted} />
         </span>
       )}
-      {/* Someone with a part: what My part does; otherwise the marks themselves. */}
-      <AcademyHelpButton article={mine ? 'highlight-my-part' : 'voice-parts'} size="sm" variant="event" className={cn(!mine && 'ml-auto', muted)} />
+      {/* Nobody to highlight: the marks themselves. */}
+      {!mine && <AcademyHelpButton article="voice-parts" size="sm" variant="event" className={cn('ml-auto', muted)} />}
       {dims && !seen && (
         <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
           <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>

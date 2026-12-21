@@ -47,6 +47,8 @@ test.describe('@smoke block 3 Practice', () => {
     // No black full screen over the song; its first line is already lit.
     await expect(app.page.locator('.bw-countin')).toHaveCount(0);
     await expect(r.locator('[data-practice-first]')).toHaveCount(1);
+    // The strip counts: its number is there (empty only for the moment before the first beat).
+    await expect(strip.getByTestId('practice-countin-number')).not.toHaveText('');
     await caseShot(app, info.project.name, '48');
   });
 
@@ -185,6 +187,9 @@ test.describe('@smoke block 3 Practice', () => {
     const box = (await video.boundingBox())!;
     expect(box.height).toBeLessThanOrEqual(201);
     await expect(r.locator('[data-line]').filter({ hasText: /\w/ }).first()).toBeInViewport();
+    // The song's title keeps its room beside the video.
+    const title = r.getByTestId('reader-header').getByText('Last Train to Bay Ridge');
+    expect((await title.boundingBox())?.width ?? 0).toBeGreaterThan(100);
     await caseShot(app, info.project.name, '49');
   });
 
