@@ -1054,7 +1054,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           }
           onChanged?.();
           // Not confirmed: the deposit step stays open, with its Try again / Open gig (it used to vanish with the message).
-          if (r.received && r.confirmed) setDepositOpen(false);
+          // A lineup error stays on screen: its message would vanish with the step.
+          if (r.received && r.confirmed && !r.lineupError) setDepositOpen(false);
         }}
       />
     </>

@@ -478,6 +478,8 @@ export default function AuthenticatedApp() {
   activeTabRef.current = activeTab;
   /** Where a gig opened from another tab returns on close (see navigateToEvent). */
   const eventReturnTabRef = useRef<TabName | null>(null);
+  /** True while a gig page is open (navigateToEvent keeps its return target for a gig-to-gig jump). */
+  const selectedEventOpenRef = useRef(false);
   // A gig opened from a chat's event strip: Back returns to that chat.
   const eventReturnChatRef = useRef<ChatItem | null>(null);
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
@@ -504,6 +506,7 @@ export default function AuthenticatedApp() {
   const [eventFilter, setEventFilter] = useState("All");
   const [localEvents, setLocalEvents] = useState<EventItem[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null);
+  selectedEventOpenRef.current = !!selectedEvent;
   const [selectedEventMembership, setSelectedEventMembership] = useState<EventMember | null>(null);
   /** The open event's answer given with no signal, still waiting on this phone (C-14). */
   const [rsvpWaiting, setRsvpWaiting] = useState<'confirmed' | 'declined' | null>(null);
@@ -1542,8 +1545,11 @@ export default function AuthenticatedApp() {
     // One pane: closing the gig goes back to the tab it was opened from
     // (Home's "Review payouts", a notification) instead of the calendar.
     const from = activeTabRef.current;
-    eventReturnTabRef.current = !twoPaneRef.current && from !== "Events" ? from : null;
-    eventReturnChatRef.current = null;
+    // A jump from one open gig to another keeps where the first one returns to.
+    if (!selectedEventOpenRef.current) {
+      eventReturnTabRef.current = !twoPaneRef.current && from !== "Events" ? from : null;
+      eventReturnChatRef.current = null;
+    }
     setActiveTab("Events");
     setEventLoadError(null);
     setTimeout(async () => {

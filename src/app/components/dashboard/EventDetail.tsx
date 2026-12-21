@@ -3732,9 +3732,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           eventId={event.eventId}
           onChanged={onEventUpdated}
           onOpenGig={(id) => {
-            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig.
-            setIsBalanceOpen(false);
-            if (id && id !== event.eventId) onOpenEvent?.(id);
+            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig:
+            // the sheet stays until the unsaved-changes question lets the jump happen.
+            if (!id || id === event.eventId || !onOpenEvent) {
+              setIsBalanceOpen(false);
+              return;
+            }
+            guardUnsaved(() => {
+              setIsBalanceOpen(false);
+              onOpenEvent(id);
+            });
           }}
           onOpenPricing={
             onOpenBandSettings

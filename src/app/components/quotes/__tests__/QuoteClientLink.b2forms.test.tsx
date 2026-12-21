@@ -290,3 +290,18 @@ describe('Round 2 · L-5 no "Open" on the balance of a cancelled or missing gig'
     expect(row.querySelector('button')).toBeNull();
   });
 });
+
+describe('Review 4 · L2 a stale "open" failure does not outrank a confirmed gig', () => {
+  it('failure marked while the gig reads confirmed: the normal Open, no Open gig', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'confirmed' }));
+    const onOpenGig = vi.fn();
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Confirmed');
+    act(() => markQuoteConfirmFailed(QUOTE_ID, 'open'));
+    expect(screen.queryByRole('button', { name: 'Open gig' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Open' }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(false));
+  });
+});

@@ -903,7 +903,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onCreateGig={handleCreateGig}
                 onOpenGig={(q, eventId) => {
                   const id = eventId || q.convertedToEventId || q.eventId;
-                  if (!id) return;
+                  if (!id) {
+                    notify(t('Could not find the gig. Refresh and try again.'), 'error');
+                    return;
+                  }
                   setSelectedQuote(null);
                   onOpenEvent?.(id);
                 }}
