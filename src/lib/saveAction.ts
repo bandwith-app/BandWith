@@ -121,7 +121,7 @@ export class NotSavedError extends UserError {}
  */
 export function requireWritten<T>(
   res: { data: T[] | T | null; error: unknown },
-  notSaved: string = translate('Not saved. You can’t change this any more: ask a band admin.')
+  notSaved: string = translate('Not saved. You can’t change this anymore: ask a band admin.')
 ): T[] {
   // `.single()` on zero rows answers PGRST116: the same quiet refusal.
   const code = (res.error as { code?: unknown } | null)?.code;

@@ -107,4 +107,19 @@ describe('useLoad across deps (review fix)', () => {
     view.rerender(<Probe band="B" />);
     await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent(/^error:$/));
   });
+
+  it('switched off for another band, the first band’s data goes (review 2)', async () => {
+    const Probe: React.FC<{ band: string | null }> = ({ band }) => {
+      const l = useLoad(() => Promise.resolve([`${band}-file`]), [band], { enabled: !!band });
+      return (
+        <span data-testid="out">
+          {l.status}:{l.data?.join(',') ?? ''}
+        </span>
+      );
+    };
+    const view = render(<Probe band="A" />);
+    await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent('ready:A-file'));
+    view.rerender(<Probe band={null} />);
+    await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent(/^loading:$/));
+  });
 });

@@ -75,6 +75,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const [failed, setFailed] = useState(false);
   const pendingRef = useRef<Pending | null>(null);
   pendingRef.current = pending;
+  const savingRef = useRef(false);
 
   const ask = useCallback((next: Pending) => {
     // A second request while the question is open: the first one is answered "keep editing".
@@ -87,6 +88,23 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   }, []);
 
   useUnsavedGuard(dirty, (proceed, cancel) => ask({ proceed, cancel, fromNav: true }));
+
+  // The form closed or saved under the question (not by the question's own
+  // Save): nothing is left to lose, so the question goes and whoever asked
+  // hears "keep editing". Also on unmount.
+  const drop = useCallback(() => {
+    const p = pendingRef.current;
+    if (!p) return;
+    pendingRef.current = null;
+    setPending(null);
+    setError(null);
+    setFailed(false);
+    p.cancel();
+  }, []);
+  useEffect(() => {
+    if (!dirty && !savingRef.current) drop();
+  }, [dirty, drop]);
+  useEffect(() => drop, [drop]);
 
   useEffect(() => {
     if (!dirty || !beforeUnload) return;
@@ -117,25 +135,30 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   };
 
   const save = async () => {
-    const p = pending;
     const onSave = opts.current.onSave;
-    if (!p || !onSave || saving) return;
+    if (!pendingRef.current || !onSave || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     setFailed(false);
+    let ok = true;
     try {
       if ((await onSave()) === false) {
-        setSaving(false);
+        ok = false;
         setFailed(true);
-        return;
       }
     } catch (e) {
-      setSaving(false);
+      ok = false;
       setError(userMessage(e, t('Not saved')));
-      return;
     }
+    savingRef.current = false;
     setSaving(false);
-    finish(p);
+    // Whoever asks now: another move may have replaced the first one while saving.
+    const p = pendingRef.current;
+    if (!p) return;
+    if (ok) finish(p);
+    // Not saved and the form is gone meanwhile: nothing more to ask.
+    else if (!opts.current.dirty) drop();
   };
 
   const draft = kind === 'draft';

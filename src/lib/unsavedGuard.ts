@@ -58,6 +58,11 @@ function runFrom(list: Guard[], start: number, action: () => void, cancel: () =>
  * The same question as a promise, for a step that must know the answer
  * before it goes on: true once the user saved or discarded (or there was
  * nothing to ask about), false if they kept editing.
+ *
+ * Prefer `runGuarded(next)`: four older screens (event setlist draft,
+ * setlist editor, rider stage, chord editor) never call `cancel`, so over
+ * them this promise stays pending after Keep editing until they move to
+ * useLeaveGuard.
  */
 export function confirmLeave(): Promise<boolean> {
   return new Promise((resolve) => runGuarded(() => resolve(true), () => resolve(false)));

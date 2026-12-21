@@ -72,7 +72,7 @@ describe('formDraft', () => {
     expect(listFormDraftKeys('chat').sort()).toEqual(['chat:u1:a', 'chat:u1:b']);
     clearFormDraft('chat:u1:a');
     expect(listFormDraftKeys('chat')).toEqual(['chat:u1:b']);
-    localStorage.setItem('bw-form-draft-v1:old', JSON.stringify({ value: 1, savedAt: '2020-01-01T00:00:00Z' }));
+    localStorage.setItem('bw:form-draft:v1:old', JSON.stringify({ value: 1, savedAt: '2020-01-01T00:00:00Z' }));
     expect(readFormDraft('old')).toBeNull();
   });
 });
