@@ -654,7 +654,7 @@ def sub_rehearsal(variant="lime"):
                 fallback_link("{{ReplyURL}}"),
                 info_block("{{NoteTitle}}", "{{Note}}"),
             ]),
-            footer("{{Reason}}", APP),
+            footer("{{Reason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="Stop these emails"),
         ],
     )
 

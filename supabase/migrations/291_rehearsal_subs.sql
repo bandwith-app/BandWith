@@ -283,7 +283,6 @@ BEGIN
       'day', v_ev.day,
       'start', v_ev.start_at,
       'end', v_ev.end_at,
-      'token', v_req.token,
       'rehearsal_request_id', v_req.id
     )));
   RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;

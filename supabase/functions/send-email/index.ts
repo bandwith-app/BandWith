@@ -32,6 +32,7 @@ import {
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
+import { subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
 import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
 import {
   type ClaimClient,
@@ -899,57 +900,46 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
   }
 }
 
-// A sub with no account, about a rehearsal (migration 291's bw_sub_rehearsal_notify,
-// server only). The recipient, link, band and rehearsal come from the database
-// row the payload names; the payload only says which notice it is.
-const SUB_KINDS: SubRehearsalKind[] = ["rehearsal", "changed", "cancelled", "skipped", "setlist", "poll"];
-async function sendSubRehearsalEmail(admin: SupabaseClient, data: Record<string, unknown>) {
-  const kind = SUB_KINDS.find((k) => k === data?.kind);
-  const requestId = typeof data?.deputy_request_id === "string" ? data.deputy_request_id : "";
-  if (!kind || !/^[0-9a-f-]{36}$/i.test(requestId)) throw new HttpError(400, "Unknown sub notice");
-  const { data: req } = await admin
-    .from("deputy_requests")
-    .select("id, token, status, band_id, event_id, deputy_id, deputy_name")
-    .eq("id", requestId)
-    .maybeSingle();
-  if (!req || !req.deputy_id || !["pending", "available", "maybe"].includes(req.status)) {
-    return { skipped: "request closed" };
+// A sub with no BandWith account, asked to a rehearsal (migration 291 reserves
+// it in 292's outbox): as sub_withdrawn, claim, send, then sent or released.
+// The reply link is the rehearsal request's, read now.
+async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string } | null): Promise<Response> {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const id = typeof data?.outboxId === "string" ? data.outboxId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Missing outboxId");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: rows, error } = await admin.rpc("bw_sub_email_claim", { p_id: id });
+  if (error) throw new HttpError(500, "Could not read the email to send");
+  const row = (Array.isArray(rows) ? rows[0] : rows) as RehearsalEmailRow | null;
+  if (!row?.id) return json({ success: true, skipped: "not to be sent" });
+  try {
+    const requestId = String(row.payload?.rehearsal_request_id ?? "");
+    const { data: req, error: reqError } = await admin.from("deputy_requests").select("token, status").eq("id", requestId).maybeSingle();
+    if (reqError) throw new HttpError(500, "Could not read the rehearsal");
+    // The rehearsal was removed meanwhile: nothing to ask; settle the row.
+    if (!req || req.status === "cancelled") {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "rehearsal gone" });
+    }
+    const email = subRehearsalEmail(row, appUrl(), req.token);
+    if (!email) throw new HttpError(422, "The queued email can't be written");
+    const { subject, html } = renderEmail("sub-rehearsal", email.vars);
+    const result = await resend("/emails", {
+      from: FROM_EMAIL,
+      ...REPLY,
+      to: [email.to],
+      subject,
+      html,
+      headers: subUnsubscribeHeaders(Deno.env.get("SUPABASE_URL") ?? "", row.stop_token as string),
+    }, subEmailIdempotencyKey(id));
+    await admin.rpc("bw_sub_email_sent", { p_id: id });
+    console.log("Sub rehearsal email sent:", result.id);
+    return json({ success: true, id: result.id });
+  } catch (e) {
+    await admin.rpc("bw_sub_email_release", { p_id: id });
+    throw e;
   }
-  const { data: dep } = await admin.from("band_deputies").select("email, user_id, name").eq("id", req.deputy_id).maybeSingle();
-  const to = String(dep?.email ?? "").trim().toLowerCase();
-  if (!dep || dep.user_id || !EMAIL_RE.test(to)) return { skipped: "no address" };
-  const { data: band } = await admin.from("bands").select("name").eq("id", req.band_id).maybeSingle();
-  const { data: ev } = await admin
-    .from("events")
-    .select("title, event_date, date, start_time, time, end_time, venue_name, venue, venue_city, for_event_id")
-    .eq("id", req.event_id)
-    .maybeSingle();
-  let forGig = "";
-  if (kind === "poll") forGig = clean(ev?.title);
-  else if (ev?.for_event_id) {
-    const { data: gig } = await admin.from("events").select("title").eq("id", ev.for_event_id).maybeSingle();
-    forGig = clean(gig?.title);
-  }
-  const iso = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : "");
-  const vars = subRehearsalVars({
-    kind,
-    name: clean(req.deputy_name || dep.name),
-    band: clean(band?.name, "Your band"),
-    title: clean(ev?.title),
-    forGig,
-    date: kind === "poll" ? "" : iso(ev?.event_date ?? ev?.date),
-    start: kind === "poll" ? "" : String(ev?.start_time ?? ev?.time ?? ""),
-    end: kind === "poll" ? "" : String(ev?.end_time ?? ""),
-    venue: kind === "poll" ? "" : clean(ev?.venue_name ?? ev?.venue),
-    city: kind === "poll" ? "" : clean(ev?.venue_city),
-    changes: Array.isArray(data?.changes) ? (data.changes as unknown[]).map(String).slice(0, 8) : [],
-    skippedDate: iso(data?.skipped_date),
-    replyUrl: `${appUrl()}/deputy.html?t=${encodeURIComponent(String(req.token))}`,
-    appUrl: appUrl(),
-  });
-  const { subject, html } = renderEmail("sub-rehearsal", { To: to, ...vars });
-  const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [to], subject, html });
-  return { id: result.id };
 }
 
 serve(async (req) => {
@@ -999,13 +989,8 @@ serve(async (req) => {
       return await sendSubWithdrawn(admin, requestData as never);
     }
     if ((type as string) === "sub_rehearsal") {
-      if (!dispatchSecret) throw new HttpError(403, "This email is sent by the server only");
-      if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
-      const result = await sendSubRehearsalEmail(admin, requestData as unknown as Record<string, unknown>);
-      return new Response(
-        JSON.stringify({ success: true, ...result }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
+      return await sendSubRehearsal(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

@@ -55,12 +55,12 @@ CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_lan
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
 CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE,
   user_id uuid, role text, is_active boolean DEFAULT true, instrument text);
-CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, fee numeric, role text,
-  status text DEFAULT 'pending', responded_at timestamptz);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, title text, event_type text,
   status text DEFAULT 'confirmed', event_date date, date date, start_time time, time time, end_time time, load_in_time time, soundcheck_time time,
   venue_name text, venue text, venue_city text, venue_address text, setlist_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb,
   currency text, updated_at timestamptz DEFAULT now());
+CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, fee numeric, role text,
+  status text DEFAULT 'pending', responded_at timestamptz);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int);
 CREATE TABLE public.setlist_songs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), setlist_id uuid, song_id uuid, position int, set_number int);
 CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
@@ -149,7 +149,7 @@ CREATE FUNCTION cron.unschedule(n text) RETURNS boolean LANGUAGE sql AS $f$ DELE
 await db.exec(`
 INSERT INTO bands VALUES ('${BAND}', 'The Hudson Line'), ('${OTHER_BAND}', 'Jersey Shore Brass');
 INSERT INTO profiles VALUES ('${ADMIN}', 'Ana Ortiz', 'en'), ('${MARTA}', 'Marta Diaz', 'en'), ('${LEO}', 'Leo Park', 'en'), ('${USER_NINA}', 'Nina Alvarez', 'it'), ('${OUTSIDER}', 'Olly', 'en');
-INSERT INTO band_members VALUES ('${BAND}', '${ADMIN}', 'admin'), ('${BAND}', '${MARTA}', 'member'), ('${BAND}', '${LEO}', 'member');
+INSERT INTO band_members (band_id, user_id, role) VALUES ('${BAND}', '${ADMIN}', 'admin'), ('${BAND}', '${MARTA}', 'member'), ('${BAND}', '${LEO}', 'member');
 INSERT INTO events (id, band_id, title, event_type, event_date, date, start_time, end_time, venue_name, venue_city) VALUES
   ('${GIG}', '${BAND}', 'Rooftop Session', 'gig', '2027-01-23', '2027-01-23', '21:00', '23:30', 'Westlight', 'Brooklyn'),
   ('${REH}', '${BAND}', 'Rehearsal', 'rehearsal', '2027-01-12', '2027-01-12', '19:00', '21:00', 'Blackbox Studios', 'Queens'),
@@ -233,8 +233,8 @@ ok(nina.length === 1 && nina[0].type === 'deputy_request' && nina[0].data?.kind 
 let mail = await emails();
 const samGigReq = (await q(`SELECT id FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [GIG, SAM]))[0].id;
 ok(mail.length === 1 && mail[0].email === 'sam@example.com' && mail[0].kind === 'rehearsal' && mail[0].request_id === samGigReq
-  && mail[0].data?.for_title === 'Rooftop Session' && /^[0-9a-f]{64}$/.test(mail[0].data?.token ?? ''),
-  `191: Sam (no account) gets the invite from 292's outbox, asked for the gig's request, with his reply link (${JSON.stringify(mail)})`);
+  && mail[0].data?.for_title === 'Rooftop Session' && /^[0-9a-f-]{36}$/.test(mail[0].data?.rehearsal_request_id ?? '') && !('token' in mail[0].data),
+  `191: Sam (no account) gets the invite from 292's outbox, asked for the gig's request, with the rehearsal request the sender reads the link from (${JSON.stringify(mail)})`);
 ok((await q(`SELECT to_regclass('public.deputy_request_emails') AS t`))[0].t === null, '291 keeps no email table of its own');
 await tryRpc(`SELECT public.bw_rehearsal_invite_subs($1, $2::uuid[]) AS v`, [REH, `{${NINA},${SAM}}`]);
 ok((await q(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1`, [REH]))[0].n === 2 && (await emails()).length === 1,

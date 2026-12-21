@@ -4,13 +4,16 @@
 // bw_sub_email_reserve; every typed text in its payload went through
 // bw_sub_email_text and is escaped by renderEmail. The subject is fixed.
 //
-// Kept free of imports so the app's tests load it as it is
-// (src/lib/__tests__/subRehearsalEmail.test.ts). Values are plain text.
+// The reply link is not in the payload (GATE section 8): send-email reads the
+// rehearsal request's token when it sends. Kept apart from send-email so the
+// app's tests can check it without Deno. Values are plain text.
+import { subStopPageUrl } from "./sub-email.ts";
 
 export interface RehearsalEmailRow {
   id: string;
   kind: string;
-  email: string;
+  email: string | null;
+  stop_token: string | null;
   payload: Record<string, unknown> | null;
 }
 
@@ -39,11 +42,15 @@ export function clock(hhmm: string): string {
 const clean = (value: unknown): string => String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 120);
 
 /** Recipient and template values; null when the row can't be sent. */
-export function subRehearsalEmail(row: RehearsalEmailRow | null | undefined, appUrl: string): { to: string; vars: Record<string, string> } | null {
-  if (!row || row.kind !== "rehearsal") return null;
+export function subRehearsalEmail(
+  row: RehearsalEmailRow | null | undefined,
+  appUrl: string,
+  replyToken: string | null | undefined,
+): { to: string; vars: Record<string, string> } | null {
+  if (!row || row.kind !== "rehearsal" || !row.stop_token) return null;
   const to = String(row.email ?? "").trim().toLowerCase();
   const p = row.payload ?? {};
-  const token = clean(p.token);
+  const token = clean(replyToken);
   if (!EMAIL_RE.test(to) || !token) return null;
   const name = clean(p.name);
   const band = clean(p.band) || "The band";
@@ -73,6 +80,7 @@ export function subRehearsalEmail(row: RehearsalEmailRow | null | undefined, app
       Note: "The link is yours: it shows the rehearsal and its songs. You can answer without signing up.",
       Reason: `You’re getting this because ${band} added you as a sub on BandWith.`,
       AppURL: appUrl,
+      StopURL: subStopPageUrl(appUrl, row.stop_token),
     },
   };
 }
