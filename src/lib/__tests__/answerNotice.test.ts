@@ -20,7 +20,7 @@ vi.mock('@/lib/services/notifications', () => ({
   declineNotice: (previous: string | null | undefined) => (String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined'),
 }));
 
-import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
+import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, forgetUntoldFor, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
 
@@ -150,6 +150,32 @@ describe('a notice that did not go is kept and sent again (#288)', () => {
     expect(untoldAnswers('jonah')).toHaveLength(1);
     await sendAnswerNotice({ ...base, requestId: 'req-out' });
     expect(untoldAnswers('jonah')).toHaveLength(0);
+    svc.notifyAdminsOfAnswer.mockClear();
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 0 });
+    expect(svc.notifyAdminsOfAnswer).not.toHaveBeenCalled();
+  });
+
+  it('a resend settles only itself: a newer answer kept meanwhile stays to be told', async () => {
+    const yes = { ...base, status: 'confirmed' as const, previousStatus: 'pending', requestId: 'req-yes' };
+    svc.notifyAdminsOfAnswer.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice(yes);
+    // The resend of the Going hangs a moment; meanwhile a drop out is given, and its notice fails.
+    let release: (v: { error: Error | null }) => void = () => {};
+    svc.notifyAdminsOfAnswer.mockImplementationOnce(() => new Promise((res) => { release = res; }));
+    const resend = resendUntold('jonah');
+    await Promise.resolve();
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice({ ...base, requestId: 'req-out' });
+    release({ error: null });
+    await resend;
+    expect(untoldAnswers('jonah').map((x) => x.requestId)).toEqual(['req-out']);
+  });
+
+  it('an older answer replaced before its resend is not sent at all', async () => {
+    svc.notifyAdminsOfAnswer.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'pending', requestId: 'req-yes' });
+    // A drop out waits on this phone (no signal): the Going's notice goes.
+    forgetUntoldFor('jonah', 'ev-1');
     svc.notifyAdminsOfAnswer.mockClear();
     expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 0 });
     expect(svc.notifyAdminsOfAnswer).not.toHaveBeenCalled();

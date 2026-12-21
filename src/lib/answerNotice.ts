@@ -39,14 +39,14 @@ export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
 /** A notice that hangs (a stalled connection) counts as not told after this long. */
 export const NOTICE_TIMEOUT_MS = 15_000;
 
-export async function sendAnswerNotice(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
+export async function sendAnswerNotice(r: AnswerNoticeInput, opts: { resend?: boolean } = {}): Promise<AnswerNoticeOutcome> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<Sent>((res) => {
     timer = setTimeout(() => res({ kind: 'failed' }), NOTICE_TIMEOUT_MS);
   });
   const sent = await Promise.race([sendOnce(r), late]);
   clearTimeout(timer);
-  settleUntold(r, sent);
+  settleUntold(r, sent, !!opts.resend);
   return { kind: sent.kind };
 }
 
@@ -59,11 +59,17 @@ type Sent = AnswerNoticeOutcome & { error?: unknown };
  * once: the same request id). One per event: the newest answer wins, so an old
  * Going never reaches the admins after a drop out that did.
  */
-function settleUntold(r: AnswerNoticeInput, sent: Sent) {
+function settleUntold(r: AnswerNoticeInput, sent: Sent, resend: boolean) {
   if (!r.memberUserId || !r.eventId) return;
   const list = readUntold(r.memberUserId);
   const others = list.filter((x) => x.eventId !== r.eventId);
   const kept = list.find((x) => x.eventId === r.eventId);
+  // A kept notice sent again settles only itself: a newer answer kept meanwhile stays as it is.
+  if (resend) {
+    if (kept && sameRequest(kept, r) && sent.kind !== 'failed') writeUntold(r.memberUserId, others);
+    else if (kept && sameRequest(kept, r) && refusedForGood(sent.error)) writeUntold(r.memberUserId, others);
+    return;
+  }
   if (sent.kind === 'failed' && !refusedForGood(sent.error)) {
     writeUntold(r.memberUserId, [...others, { ...r, keptAt: new Date().toISOString() }]);
   } else if (sent.kind === 'none' && kept && kept.status === r.status) {
@@ -110,6 +116,15 @@ function writeUntold(memberUserId: string, list: KeptAnswer[]) {
   }
 }
 
+const sameRequest = (a: AnswerNoticeInput, b: AnswerNoticeInput) => (a.requestId ?? a.status) === (b.requestId ?? b.status) && a.status === b.status;
+
+/** A new answer to this event (saved, or waiting on this phone): the notice kept for an older one goes. */
+export function forgetUntoldFor(memberUserId: string | undefined, eventId: string | undefined) {
+  if (!memberUserId || !eventId) return;
+  const list = readUntold(memberUserId);
+  if (list.some((x) => x.eventId === eventId)) writeUntold(memberUserId, list.filter((x) => x.eventId !== eventId));
+}
+
 /** This member's notices kept as not told. */
 export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
   return readUntold(memberUserId);
@@ -119,12 +134,28 @@ export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
  * Sends this member's kept notices again (on reconnect, at launch). How many
  * went: the app says so then; the ones that fail again stay kept.
  */
+let resending = false;
+
 export async function resendUntold(memberUserId: string): Promise<{ told: number; failed: number }> {
+  // One at a time (launch and reconnect can come together).
+  if (resending) return { told: 0, failed: 0 };
+  resending = true;
+  try {
+    return await resendEach(memberUserId);
+  } finally {
+    resending = false;
+  }
+}
+
+async function resendEach(memberUserId: string): Promise<{ told: number; failed: number }> {
   let told = 0;
   let failed = 0;
-  for (const kept of untoldAnswers(memberUserId)) {
-    const { keptAt: _keptAt, ...r } = kept as KeptAnswer;
-    const o = await sendAnswerNotice(r);
+  for (const snap of untoldAnswers(memberUserId)) {
+    // Read again before each: a newer answer may have replaced or cleared it meanwhile.
+    const kept = readUntold(memberUserId).find((x) => x.eventId === snap.eventId);
+    if (!kept || !sameRequest(kept, snap)) continue;
+    const { keptAt: _keptAt, ...r } = kept;
+    const o = await sendAnswerNotice(r, { resend: true });
     if (o.kind === 'failed') failed++;
     else if (o.kind === 'told') told++;
   }

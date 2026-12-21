@@ -237,13 +237,14 @@ test.describe('288: a member drops out, and the admins are told, or the member k
 
   /** A new gig invitation for Leo (a member), Marta the admin to tell. */
   async function invite(app: App) {
+    const day = await dayFromToday(app, 30);
     await app.editDb((db, { me }) => {
       const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
       const marta = db.profiles.find((p) => String(p.full_name).startsWith('Marta'))!;
       for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
       const now = new Date().toISOString();
       db.events.push({
-        id: EV, band_id: band, title: TITLE, event_type: 'gig', status: 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
+        id: EV, band_id: band, title: TITLE, event_type: 'gig', status: 'confirmed', event_date: day, date: day,
         start_time: '21:00', end_time: null, venue: 'Harbor Lights Bar', venue_name: 'Harbor Lights Bar', venue_city: 'Brooklyn',
         fee: 0, price: 0, currency: 'USD', notes: null, created_by: marta.id, created_at: now, updated_at: now, payment_status: 'pending',
       });
@@ -252,7 +253,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
       db.notifications.push({
         id: 'e2e28800-0000-4000-8000-0000000f0001', user_id: me, band_id: band, type: 'event_invite', title: `Gig invitation: ${TITLE}`,
         body: 'Are you in?',
-        data: { event_id: EV, event_title: TITLE, event_date: '2027-01-16', event_time: '21:00', event_type: 'gig', requires_rsvp: true },
+        data: { event_id: EV, event_title: TITLE, event_date: day, event_time: '21:00', event_type: 'gig', requires_rsvp: true },
         read: false, priority: 'high', reference_id: EV, reference_type: 'event', created_at: now,
       });
     });

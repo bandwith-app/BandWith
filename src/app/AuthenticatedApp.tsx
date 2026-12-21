@@ -20,7 +20,7 @@ import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
 import { needsYourAnswer } from "@/lib/inboxClear";
-import { adminNamesToTell, answerDoneToast, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
+import { adminNamesToTell, answerDoneToast, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { carryDraft } from "@/lib/rehearsalCarry";
@@ -589,15 +589,12 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     const me = user?.id;
     if (!me) return;
-    let busy = false;
     const resend = () => {
-      if (busy || untoldAnswers(me).length === 0) return;
-      busy = true;
-      void resendUntold(me)
-        .then(({ told, failed }) => {
-          if (told > 0 && failed === 0) setSaveToast({ message: t('Done. The band’s admins were told.'), type: 'success' });
-        })
-        .finally(() => { busy = false; });
+      if (untoldAnswers(me).length === 0) return;
+      // One at a time (resendUntold); never over a newer "wasn't told yet" with its Try again.
+      void resendUntold(me).then(({ told, failed }) => {
+        if (told > 0 && failed === 0) setSaveToast((cur) => (cur?.action ? cur : { message: t('Done. The band’s admins were told.'), type: 'success' }));
+      });
     };
     resend();
     window.addEventListener('online', resend);
@@ -4115,6 +4112,7 @@ export default function AuthenticatedApp() {
     // Kept, it is checked against the row as this phone has it (none: never answered).
     const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null } });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
+    forgetUntoldFor(user.id, eventId); // a newer answer: the older one's untold notice goes (#288)
     showInviteAnswerKept(eventId, status);
     return true;
   };
@@ -4172,6 +4170,7 @@ export default function AuthenticatedApp() {
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
     });
     if (outcome.kind === 'queued') {
+      forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
       return;
     }
@@ -4274,6 +4273,7 @@ export default function AuthenticatedApp() {
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
+      forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return;
     }
@@ -6101,7 +6101,7 @@ export default function AuthenticatedApp() {
                 if (changed) {
                   const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, memberUserId: user.id, status: 'confirmed', requestId });
+                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: (rsvpNotification.data?.event_title as string) || "Event", eventType, date: answeredDate(shown, rsvpNotification.data), memberName, memberUserId: user.id, status: 'confirmed', requestId });
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
