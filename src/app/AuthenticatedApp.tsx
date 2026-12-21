@@ -592,7 +592,7 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+      if (d?.message) setSaveToast({ message: d.message, type: d.type, action: d.action, duration: d.type === 'error' ? 8000 : undefined });
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
     return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
@@ -6248,6 +6248,14 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
+      {/* Toasts read aloud (case 311): live regions that are always there, so
+          screen readers announce the text when it changes; errors at once. */}
+      <div className="sr-only" role="status" aria-live="polite" data-bw-toast-live="">
+        {saveToast && saveToast.type !== 'error' ? saveToast.message : ''}
+      </div>
+      <div className="sr-only" role="alert" aria-live="assertive" data-bw-toast-alert="">
+        {saveToast?.type === 'error' ? saveToast.message : ''}
+      </div>
       <AnimatePresence>
         {saveToast && (
           saveToast.minimal ? (

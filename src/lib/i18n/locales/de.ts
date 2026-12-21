@@ -6666,6 +6666,15 @@ const dict: Dictionary = {
   // Block 7 review (12-21): a refused delete, a gig expense not deleted.
   "Not deleted: only band admins can delete this, or it was already deleted.": "Nicht gelöscht: Nur Band-Admins können das löschen, oder es wurde schon gelöscht.",
   "The expense was not deleted. Check your connection and try again.": "Die Ausgabe wurde nicht gelöscht. Prüfe die Verbindung und versuche es erneut.",
+  "Leave without saving?": "Ohne Speichern verlassen?",
+  "Save as a draft?": "Als Entwurf speichern?",
+  "You have unsaved changes. If you leave now, they are lost.": "Du hast ungespeicherte Änderungen. Wenn du jetzt gehst, sind sie weg.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Behalte das Geschriebene als Entwurf und mach später weiter, oder verwirf es.",
+  "Save to keep your changes, or discard them.": "Speichere, um deine Änderungen zu behalten, oder verwirf sie.",
+  "Not saved. You can’t change this any more: ask a band admin.": "Nicht gespeichert. Du kannst das nicht mehr ändern: frag einen Admin der Band.",
+  "Couldn’t load": "Konnte nicht geladen werden",
+  "Couldn’t update. Saved copy from {when}.": "Aktualisierung nicht möglich. Gespeicherte Kopie von {when}.",
+  "Couldn’t update. This is a saved copy.": "Aktualisierung nicht möglich. Das ist eine gespeicherte Kopie.",
 };
 
 export default dict;
