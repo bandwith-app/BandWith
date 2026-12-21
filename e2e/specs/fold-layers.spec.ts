@@ -375,9 +375,11 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
       await app.settle();
       const sheet = await editSongSection(app, 'Paper Boats', 'info');
-      const fields = sheet.locator('textarea:visible');
+      const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
       await expect(fields.first()).toBeVisible();
-      // The title sits in the editor's pinned head on the Display (the keyboard never reaches it): the fields below the fold are the ones that must rest in sight.
+      await typeOnDisplay(app, fields.first(), duo!.foldBand!);
+      await typeOnDisplay(app, fields.last(), duo!.foldBand!);
+      // The words box too: the pinned Save above the keyboard must not cover it.
       await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
     });

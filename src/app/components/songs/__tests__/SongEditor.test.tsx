@@ -162,6 +162,16 @@ describe('one editor in the page (cases 34, 35, 36)', () => {
   });
 });
 
+describe('the status chips (shot check, 12-21)', () => {
+  it('the chosen status shows one check, not two', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Expert');
+    tab('Words');
+    const chosen = within(within(editor).getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Ready' });
+    expect(chosen.querySelectorAll('svg')).toHaveLength(1);
+  });
+});
+
 describe('Timing: one Save for tempo, meter and count-in (case 41)', () => {
   it('values set, another tab and back: all three written by the one Save', async () => {
     edit.save.mockImplementation(async () => ({ saved: song }));
