@@ -149,7 +149,7 @@ export const FOUNDING = {
   /** The three steps, [when, what]. */
   steps: [
     ['At the launch', `${F.founding.months} months of Pro, free.`],
-    [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months.`],
+    [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months. The first payment is the day you subscribe.`],
     ['While you’re subscribed', 'The founding price stays as long as the subscription is active.'],
   ] as [string, string][],
   keep: 'Switching between monthly and yearly keeps it. Going back to Free ends it.',
