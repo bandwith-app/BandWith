@@ -130,6 +130,8 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
+-- of bw_copy_song_to_band and its grant to authenticated),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -378,6 +380,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -469,7 +472,8 @@ source(m, pr) AS (VALUES
   ('270', '#718'),
   ('271', '#718'),
   ('280', '#720'),
-  ('281', '#720')
+  ('281', '#720'),
+  ('284', '#732')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -918,7 +922,13 @@ FROM (VALUES
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
-          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 284 (Dec 20 feedback case 55): Copy to my bands, an admin of both bands (the proof is its line, markers above,
+  -- and its grant to authenticated).
+  ('284', EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'Copy to my bands (case 55)') > 0)
+          AND CASE WHEN to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text)') IS NULL THEN false
+                   ELSE has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid, uuid, text, text)', 'EXECUTE') END,
+          'bw_copy_song_to_band: copies a song to another band of an admin of both, granted to authenticated')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -86,20 +86,39 @@ const music: AreaModule = {
     {
       id: "add-a-song",
       title: "Add a song to the repertoire",
-      summary: "Add a song in one short sheet; only the title is required. You get it ready later, on its own page.",
+      summary: "Write a song, bring it in from iReal Pro or start from a file; only the title is required. You get it ready later, on its own page.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["new song", "create song", "add track", "add song", "quick add"],
+      keywords: ["new song", "create song", "add track", "add song", "quick add", "write it", "from ireal pro", "from a file"],
       related: ["song-fields", "suggest-a-song", "import-a-song-list", "import-chords-and-lyrics"],
       body: [
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Add song**. With an empty library you can also tap **Add first song**.",
-            "Type the **Song title \\***. As you type, songs from our list show up under the field: tap one to fill in the artist, the genre and the length. Add the **Original artist** if you know it.",
-            "If you know them, fill in **Key**, **BPM** and **Duration** on the row below. Tap **Tap** in time with the song to find the BPM. Type the length as 3:30 or 330.",
-            "To bring in chords or lyrics now, tap **Add lyrics & chords**: iReal Pro, a file or a paste (see [[import-chords-and-lyrics]]). To add the recording, tap **Add a recording**, then **Choose a file** or paste a link in **Or paste a link**.",
-            "Pick **Ready** or **Learning** under **Status** and tap **Add song**. The song's page opens: get it ready there whenever you like (see [[song-menu-actions]]).",
+            "In the Repertoire, on **Songs**, tap **Add song**. With an empty library you can also tap **Add first song**. The sheet asks how to start: **Write it**, **From iReal Pro** or **From a file**.",
+            "Tap **Write it** and type the **Song title \\***. As you type, songs from our list show up under the field: tap one to fill in the artist, the genre and the length. Add the **Original artist** if you know it.",
+            "If you have the words, type or paste them in **Lyrics**. It's optional, and chords in [brackets] stay with their words (see [[lyrics-and-chords-format]]).",
+            "Tap **More options** for **Key**, **BPM** and **Duration** (tap **Tap** in time with the song to find the BPM; type the length as 3:30 or 330), **Add lyrics & chords** (iReal Pro, a file or a paste: see [[import-chords-and-lyrics]]) and **Add a recording** (**Choose a file**, or a link in **Or paste a link**).",
+            "**Status** is **Ready** unless you pick **Learning**. Tap **Add song**. The song's page opens: get it ready there whenever you like (see [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Add songs from iReal Pro",
+          items: [
+            "Tap **From iReal Pro** and type the title in **Search the forum**.",
+            "Tap **Search the iReal Pro forum**: the forum opens on that search. Tap a song or a playlist, or paste an irealb:// link into **iReal Pro link** (see [[import-from-ireal-pro]]).",
+            "Its whole list shows, and the songs named like your search come ticked. Tick any others you want, then tap **Import 2 songs** (the count follows your ticks).",
+            "They are added all at once, with their chords, key and tempo, and the list says so, for example “Added 2 songs.” A song already in your library is left out and counted: “1 was already in your library.”",
+          ],
+        },
+        {
+          type: "list",
+          title: "The other ways to start",
+          items: [
+            "**From a file**: pick a file. A recording or a PDF chart is attached and, if no title is typed, names the song. A lyrics or chords file (ChordPro, MusicXML, text) fills in the lyrics & chords. The form then opens with it.",
+            "**More options**, under the three choices, opens the whole form at once.",
+            "**Other ways to start**, at the top of **Write it** and **From iReal Pro**, goes back to the three choices.",
           ],
         },
         {
@@ -157,7 +176,7 @@ const music: AreaModule = {
             ["**Duration**", "**Add song**, **Song info**", "Minutes and seconds, typed as 3:30 or 330. Used for setlist totals."],
             ["**Genre**", "**Song info**", "Tags to pick from the band's genres, or new ones typed in the field under them, like “Funk, Soul”. Genres filter the library when you build a setlist."],
             ["**Status**", "**Add song**, **Song info**", "**Ready** or **Learning**. A member's song starts as **Suggested**."],
-            ["**Lyrics**", "**Lyrics & chords**", "The song's words, with chords inline if you want: chords go in square brackets right before the word, like [Am]Hello. See [[lyrics-and-chords-format]]. Lyrics over 20,000 characters can't be saved: the sheet says so and keeps your text until you shorten it. If someone else changed the lyrics while you were editing, it asks: **Load the latest version** (your changes are dropped) or **Save mine instead**."],
+            ["**Lyrics**", "**Add song**, **Lyrics & chords**", "The song's words, with chords inline if you want: chords go in square brackets right before the word, like [Am]Hello. See [[lyrics-and-chords-format]]. Lyrics over 20,000 characters can't be saved: the sheet says so and keeps your text until you shorten it. If someone else changed the lyrics while you were editing, it asks: **Load the latest version** (your changes are dropped) or **Save mine instead**."],
             ["**Import chords and lyrics**", "**Add song** (**Add lyrics & chords**), **Lyrics & chords**", "Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a **Chord chart** card shows its key, style, tempo, bars and sections, with **Preview chords**, **Replace** and an X to remove it."],
             ["**Transpose for the band**", "**Lyrics & chords**", "Moves the key, the chord chart and the chords in the lyrics for everyone. Shown only when there is something to transpose."],
             ["**Recording**", "**Add song** (**Add a recording**), **Audio & files**", "An audio file (MP3, M4A, WAV, max 50 MB) or a link to one."],
@@ -229,6 +248,7 @@ const music: AreaModule = {
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
             ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar, outside the app.", "Everyone"],
+            ["**Copy to my bands**", "Lists the other bands where you are an admin; a band that already has the song shows **Already has this song** and can't be picked. Tick the bands and tap **Copy to 2 bands**. Lyrics, chords, structure, files and the band's notes are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with **Try again**, and the bands already done show **Copied**.", "Admins who are also an admin of another band"],
             ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
         },
@@ -725,7 +745,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In **Add song**, tap **Add lyrics & chords**. On a song's page, tap the pencil **Edit lyrics & chords**, then **Import chords and lyrics**.",
+            "In **Add song**, tap **More options**, then **Add lyrics & chords**. On a song's page, tap the pencil **Edit lyrics & chords**, then **Import chords and lyrics**.",
             "Pick a tab: **From the forum**, **From file** or **Lyrics**.",
             "**From file**: tap **Choose a file** and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) or text (.txt) file.",
             "**Lyrics**: copy the lyrics elsewhere, then tap **Paste from clipboard**, or paste them into the box and tap **Preview**.",
@@ -761,19 +781,19 @@ const music: AreaModule = {
     {
       id: "import-from-ireal-pro",
       title: "Import a chord chart from iReal Pro",
-      summary: "Tap a song or playlist link on the iReal Pro forum to bring its chords, form, key and tempo into a song.",
+      summary: "Search the iReal Pro forum for your song and bring a song's or a playlist's chords, form, key and tempo into BandWith.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ireal", "ireal pro", "irealb", "chord chart", "playlist", "forum"],
+      keywords: ["ireal", "ireal pro", "irealb", "chord chart", "playlist", "forum", "search the forum"],
       related: ["import-chords-and-lyrics", "read-a-song", "chord-editor"],
       body: [
         {
           type: "steps",
           title: "In the phone and tablet apps",
           items: [
-            "In **Add song**, tap **Add lyrics & chords** (on a song's page, **Import chords and lyrics** in the **Lyrics & chords** sheet) and stay on **From the forum**.",
-            "Tap **Browse the iReal Pro forum**. The forum opens inside the app.",
-            "Tap a song or a playlist link. Its chords come straight back to the song.",
+            "In **Add song**, tap **More options**, then **Add lyrics & chords** (on a song's page, **Import chords and lyrics** in the **Lyrics & chords** sheet) and stay on **From the forum**. To add new songs straight from the forum, tap **From iReal Pro** in **Add song** instead.",
+            "Check the title in **Search the forum** and tap **Search the iReal Pro forum** (with no title, the button reads **Browse the iReal Pro forum**). The forum opens inside the app, already on its own search for the song.",
+            "Tap a song or a playlist link. Its chords come straight back.",
             "Or paste an irealb:// link into **iReal Pro link**.",
           ],
         },
@@ -781,15 +801,15 @@ const music: AreaModule = {
           type: "steps",
           title: "On the web",
           items: [
-            "In **Add song**, tap **Add lyrics & chords** (on a song's page, **Import chords and lyrics** in the **Lyrics & chords** sheet) and stay on **From the forum**.",
-            "Tap **Open the iReal Pro forum**. The forum opens in its own window.",
-            "Right-click a song or playlist link and choose Copy Link.",
-            "Back in BandWith, tap **Paste link**, paste into **iReal Pro link**, or drag the link onto the box (it says **Drop the link here**). The forum window closes once the link is in.",
+            "In **Add song**, tap **More options**, then **Add lyrics & chords** (on a song's page, **Import chords and lyrics** in the **Lyrics & chords** sheet) and stay on **From the forum**. To add new songs straight from the forum, tap **From iReal Pro** in **Add song** instead.",
+            "Check the title in **Search the forum** and tap **Search the iReal Pro forum** (with no title, the button reads **Open the iReal Pro forum**). The forum opens in a window beside the app, already on its own search for the song.",
+            "Drag a song or playlist link from the forum window onto the box (it says **Drop the link here**).",
+            "Or copy the link and tap **Paste link**, or paste it into **iReal Pro link**. The forum window closes once the link is in.",
           ],
         },
         {
           type: "p",
-          text: "A playlist link shows its songs (“… · 12 songs”). Songs matching your title are listed first; type in **Find a song** to narrow the list, and tap a song to use it. **Change** goes back to the link.",
+          text: "A playlist link opens as the whole list (“… · 12 songs”), never narrowed to your title; type in **Find a song** to narrow a long list. In a song's own import, tap the song to use. In **Add song** › **From iReal Pro**, the songs named like your search come ticked: tick others too, and **Import 2 songs** brings the ticked ones in together. **Change** goes back to the link.",
         },
         {
           type: "list",
@@ -808,7 +828,7 @@ const music: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "The forum can't open inside the page, so it opens in a separate window and you bring the link back with **Paste link**, a paste, or a drag." },
+            { devices: ["web"], text: "The forum can't open inside the page, so it opens in a window beside the app, on its search. Bring the link back by dragging it onto the box, with **Paste link**, or with a paste." },
           ],
         },
       ],
@@ -837,6 +857,7 @@ const music: AreaModule = {
             "For a new song, add the song first: the file waits in **Import chords and lyrics** › **From file** › **Received file**, where **Use it** attaches it.",
             "Tap **Discard the file** if you don't want it.",
             "A score with lyrics but no chord symbols gives no chart; to use its lyrics, open the song's **Lyrics & chords** sheet › **Import chords and lyrics** › **From file**.",
+            "If your songs can't load, the sheet says “Couldn’t load your songs” with **Try again**. It never tells you the repertoire is empty when it just couldn't read it.",
           ],
         },
         {
@@ -863,7 +884,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Options** (•••) at the top, then **Import song list**. With an empty library you can also tap **Import list (CSV/TXT)**.",
             "Pick a .csv, .tsv or .txt file, up to 2 MB.",
-            "A preview lists the songs found, all ticked. Above it: how many lines were left out (single letters, headings like “Set 1”; blank lines are not counted) and how many songs are already in your library. Untick the ones you don't want, then tap **Add** (it shows how many songs are ticked). **Cancel** adds nothing.",
+            "A preview lists the songs found, all ticked. Above it: how many lines were left out (single letters, headings like “Set 1”; blank lines are not counted) and how many songs are already in your library. Untick the ones you don't want, then tap **Add** (it shows how many songs are ticked). **Cancel** adds nothing. If adding them fails, the preview stays with your ticks, says it couldn't import, and offers **Try again**.",
             "Changed your mind? Tap **Undo** on the line that confirms the import: it removes the songs you just added.",
           ],
         },
@@ -884,7 +905,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Pick from our song list",
           items: [
-            "In **Add song**, type a few letters of the title or the artist: songs from our list show up under the field.",
+            "In **Add song**, tap **Write it**, then type a few letters of the title or the artist: songs from our list show up under the field.",
             "Tap one to fill in the title, artist, genre and duration. Nothing goes into your library until you add the song.",
           ],
         },
@@ -1038,18 +1059,22 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the song, then tap **Suggest a change** beside its chips (it is in **Options** (•••) too).",
-            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**.",
+            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**. You can fill in more than one: each tab you filled shows a count on its button, like **Note for the band · 1**.",
             "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
             "Add a **Message for the admin (optional)** if it helps.",
             "For a note, type it in **Note for the whole band**.",
-            "Tap **Send suggestion**. The sheet says **Sent to the admin** and closes.",
+            "Tap **Send suggestion**. With more than one tab filled, the button reads **Send 2 changes** and sends them together; each arrives as its own suggestion. The sheet says **Sent to the admin** and closes.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "The band's song stays the same for everyone until the admin accepts your suggestion.",
+        },
+        {
+          type: "p",
+          text: "Closing the sheet with something written asks **Send your suggestion?**: **Send 2 changes** (or **Send suggestion**), **Keep as a draft** or **Discard**. A draft stays on this device and is back the next time you suggest a change to that song.",
         },
         {
           type: "p",
@@ -1110,7 +1135,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Suggestions from members** (it shows “… to review”). You can also tap the push you received.",
             "On **Waiting**, tap a suggestion. It says who suggested it and when, with their message.",
-            "Look at **Changes** (lines added and removed), **Before** and **After**. For a new song, a summary lists what it includes.",
+            "Look at **Changes** (lines added and removed), **Before** and **After**. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
             "Optionally write a **Reason (optional, … will see it)**.",
             "Tap **Accept**, **Accept with changes** or **Reject**.",
           ],
@@ -1120,7 +1145,7 @@ const music: AreaModule = {
           head: ["Button", "What happens"],
           rows: [
             ["**Accept**", "The change is applied to the band song. A new song moves to Learning."],
-            ["**Accept with changes**", "You edit the text first, then tap **Accept with these changes**. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
+            ["**Accept with changes**", "You edit the text first, then tap **Accept with these changes**; going **Back** with edits asks **Keep your edits?**, with **Keep** and **Discard**. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
             ["**Reject**", "Nothing changes. A suggested new song is deleted, with its files."],
           ],
         },
@@ -1132,6 +1157,7 @@ const music: AreaModule = {
             "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
+            "While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with **Try again**, never that there is nothing to review.",
           ],
         },
         {

@@ -12,7 +12,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, prof
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn() } }));
 const qa = vi.hoisted(() => ({
-  quickAddSong: vi.fn(async (input: Record<string, unknown>) => ({ song: { id: `new-${String(input.title)}`, band_id: 'b1', title: input.title } })),
+  quickAddSong: vi.fn(async (input: Record<string, unknown>) => ({ song: { id: `new-${String(input?.title)}`, band_id: 'b1', title: input?.title } })),
 }));
 vi.mock('@/lib/services/quickAddSong', async (orig) => ({ ...(await orig<object>()), quickAddSong: qa.quickAddSong }));
 vi.mock('@/lib/services/songFiles', () => ({
