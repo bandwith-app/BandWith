@@ -233,6 +233,19 @@ describe('what Save says about the line timing (case 40, review 12-21)', () => {
   afterEach(() => window.removeEventListener(APP_TOAST_EVENT, heard));
 
   it('a chord row added: the line to tap again is named, not just "Chords saved"', async () => {
+    const opened = { ...song, lyrics: '# Verse\n[Bb]Lights on the [F]bridge' } as Song;
+    // Before the section's header the row stands alone: a line of its own to tap.
+    const lyrics = `[C] [G] [Am] [F]\n${opened.lyrics}`;
+    edit.save.mockImplementation(async () => ({ saved: { ...opened, lyrics }, timing: { kept: true, retap: [0] } }));
+    render(<SongPage {...props({ song: opened })} />);
+    await openEditor('Expert');
+    tab('Words');
+    type(lyrics);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(toasts).toContain('Saved. Line 1 · Tap its time again'));
+  });
+
+  it('a chord row over a line: nothing to tap, so "Chords saved"', async () => {
     const lyrics = '[C] [G] [Am] [F]\n[Bb]Lights on the [F]bridge';
     edit.save.mockImplementation(async () => ({ saved: { ...song, lyrics }, timing: { kept: true, retap: [0] } }));
     render(<SongPage {...props()} />);
@@ -240,7 +253,7 @@ describe('what Save says about the line timing (case 40, review 12-21)', () => {
     tab('Words');
     type(lyrics);
     fireEvent.click(saveButton());
-    await waitFor(() => expect(toasts).toContain('Saved. Line 1 · Tap its time again'));
+    await waitFor(() => expect(toasts).toEqual(['Chords saved']));
   });
 
   it('the words saved but the status not: Try again still names the line', async () => {

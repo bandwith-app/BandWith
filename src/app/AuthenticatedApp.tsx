@@ -91,6 +91,7 @@ import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChange
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions } from "@/lib/services/songSuggestions";
+import { openSongAt } from "@/lib/songEdit";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -6020,6 +6021,21 @@ export default function AuthenticatedApp() {
                 setShowContracts(true);
               });
             }}
+            // Case 248: a setlist song at the step that fixes it, in the gig's band. The gig (and whatever
+            // else covers the Repertoire) closes, or the song would open beneath it.
+            onOpenSong={
+              !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
+                ? (target) =>
+                    inItemBand(selectedEvent.band_id, "open it", async () => {
+                      // A band just switched to: let it render first, as a notification does.
+                      if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
+                      window.dispatchEvent(new Event('bw:close-event-search'));
+                      closeLayersFor("view");
+                      setShowSetlistManager(true);
+                      openSongAt(target);
+                    })
+                : undefined
+            }
             rsvpWaiting={rsvpWaiting}
             userResponse={selectedEventMembership?.status === "confirmed" ? "accepted" : selectedEventMembership?.status === "declined" ? "declined" : selectedEventMembership?.status === "maybe" ? "maybe" : selectedEventMembership?.status === "pending" ? "pending" : "accepted"}
             onAccept={handleEventAccept}

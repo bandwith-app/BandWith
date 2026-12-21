@@ -109,7 +109,7 @@ import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
 import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK } from '@/app/components/songs/SongLiveSection';
-import { openSongAt } from '@/lib/songEdit';
+import type { SongTarget } from '@/lib/songEdit';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
@@ -207,6 +207,8 @@ interface EventDetailProps {
    * Contracts & docs, with a new contract for this gig when it has none.
    */
   onOpenContract?: (newForThisGig: boolean) => void;
+  /** Case 248: opens a setlist song at the step that fixes it (not given: no Open there). */
+  onOpenSong?: (target: SongTarget) => void;
   /** Calendar events (for the personal-gig schedule conflict). */
   allEvents?: EventData[];
   /** Personal gig clashes with a band event: tell that band's admin. */
@@ -414,6 +416,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onShareQuote,
   onOpenBandSettings,
   onOpenContract,
+  onOpenSong,
   allEvents,
   onNotifyConflict,
   onEventUpdated,
@@ -1166,7 +1169,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
-    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} onOpen={(s, key) => s.songId && openSongAt({ id: s.songId, step: LIVE_STEP_OF_CHECK[key] })} /> : null;
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} onOpen={
+          onOpenSong
+            ? (s, key) => {
+                // Setlist changes not saved: asked first, like Back.
+                const { songId } = s;
+                if (songId) guardUnsaved(() => onOpenSong({ id: songId, step: LIVE_STEP_OF_CHECK[key] }));
+              }
+            : undefined
+        } /> : null;
   // Live mode with no signal (plan §3.4): this event's pack on the device.
   const packable =
     !isPersonalGig && !isQuote && !isPast && !!event.setlistId && !!event.band_id && !setlistLoading && setlistSongs.length > 0;

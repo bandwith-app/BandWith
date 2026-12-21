@@ -37,6 +37,7 @@ import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
 import { timingSavedText, type SongStep } from '@/lib/songEdit';
+import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
 import {
   changedFields,
@@ -273,6 +274,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
   });
 
+  /** Lines to tap again after a save whose status then failed: said by the save that ends well. */
+  const retapOwed = React.useRef<number[] | undefined>(undefined);
   const persist = useSaveAction(
     async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[] } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
@@ -316,7 +319,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       if (draft.status !== loaded.status && draft.status !== saved.status) {
         const ok = await onSetStatus(saved, draft.status);
         if (ok === false) {
-          // The rest is saved; the status stays in the draft, for Try again.
+          // The rest is saved; the status stays in the draft, for Try again (which still names the lines to tap).
+          if (result.timing) retapOwed.current = result.timing.retap;
           setLoaded(saved);
           setDraft((d) => ({ ...d, audio: slotOf(saved.audio_url), score: slotOf(saved.chart_url) }));
           onSaved(saved);
@@ -324,7 +328,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         }
         saved = { ...saved, status: draft.status };
       }
-      return { saved, chordsOnly, retap: result.timing?.retap };
+      return { saved, chordsOnly, retap: result.timing?.retap ?? retapOwed.current };
     },
     {
       fallback: t('Not saved. Nothing is lost.'),
@@ -334,7 +338,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         setLoaded(r.saved);
         setDraft(draftOf(r.saved));
         onSaved(r.saved);
-        showAppToast(r.chordsOnly ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
+        retapOwed.current = undefined;
+        showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
         onDone();
       },
     },
