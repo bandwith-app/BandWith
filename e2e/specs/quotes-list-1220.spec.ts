@@ -46,7 +46,9 @@ async function openQuote(app: App, id: string) {
   await app.settle();
 }
 
-test('@smoke Quotes: one total per currency, gig dates, search and filters (#150, #155)', async ({ app }) => {
+test('@smoke Quotes: one total per currency, gig dates, search and filters (#150, #155)', async ({ app }, testInfo) => {
+  // Laptop pose: Home has no Quotes card to tap (the fold layout), as in create-wizards.spec.ts.
+  test.skip(testInfo.project.name === 'duo-laptop', 'no Quotes card on the laptop-pose Home');
   await app.editDb((db) => addQuoteInEuros(db as Record<string, Row[]>));
   await openQuotes(app);
 
