@@ -58,12 +58,13 @@ describe('67 a new recording: bar 1 is tapped again', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
-  it('review H4: bar 1 saved before files were marked (no marker) is asked again too', async () => {
+  it('review round 2: bar 1 saved before files were marked (no marker) reads as bar1For does: kept, like Ready for Live', async () => {
     svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 8000, bar1On: null, error: null });
     field();
-    const row = await screen.findByRole('group', { name: 'Bar 1' });
-    await waitFor(() => expect(row).toHaveTextContent('Tap it again for this file'));
-    expect(row).not.toHaveTextContent('0:08');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('Bar 1 at 0:08'));
+    expect(screen.queryByRole('button', { name: 'Play and tap' })).toBeNull();
+    // The same answer as readiness, Live and line timing (trackBar1.bar1For).
+    expect(bar1For(null, 8000, NEW)).toBe(8000);
   });
 
   it('bar 1 tapped on this very file: where it is, as before', async () => {
