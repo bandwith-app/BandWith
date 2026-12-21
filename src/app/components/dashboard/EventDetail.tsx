@@ -49,6 +49,7 @@ import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved'
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
@@ -1379,6 +1380,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+  // The app's messages show above the answer bar (Dec 20 feedback 115).
+  const answerBarRef = useToastClear();
 
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
@@ -3152,6 +3155,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section
+                ref={answerBarRef}
                 data-testid="ed-answer-bar"
                 aria-label={t('Your RSVP')}
                 className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"

@@ -102,16 +102,24 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
     });
 
   return (
-    <div className="flex flex-col gap-2.5" data-testid="residency-answer">
-      <h2 className="bw-label-md">{t('Are you in for the residency?')}</h2>
-      <p className="bw-body-sm opacity-80">{t('Answer once for every night. You can still change a single night later.')}</p>
-      {!picking && movedNote}
-      <div className="grid grid-cols-2 gap-2">
-        <PillButton variant="primary" size="md" onClick={() => send([])} disabled={busy}>
+    // A phone on its side has room for the words or the buttons, not both one above the other:
+    // there they sit side by side, so the buttons are never cut by the edge (case 103).
+    <div
+      className="flex flex-col gap-2.5 [@media(max-height:480px)_and_(min-width:640px)]:flex-row [@media(max-height:480px)_and_(min-width:640px)]:items-center [@media(max-height:480px)_and_(min-width:640px)]:gap-5"
+      data-testid="residency-answer"
+    >
+      <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+        <h2 className="bw-label-md">{t('Are you in for the residency?')}</h2>
+        <p className="bw-body-sm opacity-80">{t('Answer once for every night. You can still change a single night later.')}</p>
+        {!picking && movedNote}
+      </div>
+      {/* Side by side when both labels fit, else one above the other: never past the button's edge. */}
+      <div className="flex flex-wrap gap-2 [@media(max-height:480px)_and_(min-width:640px)]:flex-col [@media(max-height:480px)_and_(min-width:640px)]:shrink-0">
+        <PillButton variant="primary" size="md" fullWidth={false} className="flex-1 min-w-max [@media(max-height:480px)_and_(min-width:640px)]:flex-none" onClick={() => send([])} disabled={busy}>
           <Check className="w-4 h-4" />
           {t("I'm in for all nights")}
         </PillButton>
-        <PillButton variant="white" size="md" onClick={openPicker} disabled={busy}>
+        <PillButton variant="white" size="md" fullWidth={false} className="flex-1 min-w-max [@media(max-height:480px)_and_(min-width:640px)]:flex-none" onClick={openPicker} disabled={busy}>
           {t("Some nights I can't")}
         </PillButton>
       </div>

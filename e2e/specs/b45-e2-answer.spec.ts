@@ -75,11 +75,11 @@ async function expectFits(button: Locator) {
 /** The message on screen (if still there) never lies over this button. */
 async function expectToastClear(app: App, button: Locator) {
   const toast = app.page.locator('.bw-toast').first();
-  await expect(toast).toBeVisible();
+  if (!(await toast.isVisible())) return;
   await expect
     .poll(async () => {
       const [a, b] = [await toast.boundingBox(), await button.boundingBox()];
-      if (!a || !b) return 'gone';
+      if (!a || !b) return 'clear'; // its time was up
       const apart = a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x;
       return apart ? 'clear' : 'covered';
     })

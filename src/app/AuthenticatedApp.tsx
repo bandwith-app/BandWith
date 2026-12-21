@@ -6328,7 +6328,7 @@ export default function AuthenticatedApp() {
               exit={{ opacity: 0, y: 12 * toastRise, scale: 0.95 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
               className="bw-toast fixed -translate-x-1/2 z-[250] px-4 py-2 rounded-full bw-label-sm text-white/95 bg-black/65 dark:bg-zinc-900/75 backdrop-blur-md border border-white/10 shadow-lg text-center whitespace-nowrap pointer-events-none select-none max-w-[85vw]"
-              style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)', left: 'var(--bw-toast-center, calc((100vw - var(--bw-rail-w, 0px)) / 2))' }}
+              style={{ bottom: 'var(--bw-toast-bottom)', left: 'var(--bw-toast-center, calc((100vw - var(--bw-rail-w, 0px)) / 2))' }}
             >
               <ToastText toast={saveToast} />
             </motion.div>
@@ -6346,7 +6346,7 @@ export default function AuthenticatedApp() {
                   ? "bg-zinc-900/95 text-white border-white/20"
                   : "bg-success text-success-foreground border-white/10"
               )}
-              style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
+              style={{ bottom: 'var(--bw-toast-bottom)' }}
               onClick={() => !saveToast.action && setSaveToast(null)}
             >
               {saveToast.type === 'error' ? (

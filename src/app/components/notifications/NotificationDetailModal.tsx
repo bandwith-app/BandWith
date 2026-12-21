@@ -50,6 +50,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { englishClockInText } from '@/lib/noticeText';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 
@@ -342,6 +343,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const split = twoPane && !notification;
   // Two pages: the list and the detail are one modal dialog with one focus
   // trap, so the keyboard moves between them.
+  // The app's messages show above the answers, on the phone's page and on the split's (115, 298).
+  const barRef = useToastClear();
+  const paneBarRef = useToastClear();
   const splitRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(splitRef, isOpen && split);
   // One page: the inbox is a modal dialog with its own trap. Folding the Duo
@@ -1115,6 +1119,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
           {/* ═══ CTA BAR ═══ (Laptop pose: Close is already in the Deck bar) */}
           <div
+            ref={barRef}
             className={cn('shrink-0 bg-background px-4 pt-3', isListView && 'bw-tabletop-hidden')}
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
           >
@@ -1186,7 +1191,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           </div>
 
           {/* ═══ CTA BAR ═══ */}
-          <div className="shrink-0 bg-background px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div ref={paneBarRef} className="shrink-0 bg-background px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <div className="max-w-xl mx-auto w-full">
               {renderDetailCta()}
             </div>

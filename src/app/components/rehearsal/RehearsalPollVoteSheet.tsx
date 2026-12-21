@@ -130,14 +130,20 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     loadPoll();
   }, [loadPoll]);
 
+  /** "None work" tapped and not saved yet. */
+  const noneSentRef = React.useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
   const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
     onSaved: () => {
       if (notification?.id) markAsRead(notification.id).catch(() => {});
+      // Said once it is saved, never before (274): a failure showed "Marked" and "Not sent" together.
+      if (noneSentRef.current) onShowToast?.(t('Marked unavailable for all dates.'), 'info');
+      noneSentRef.current = false;
       onPollUpdated?.();
       void loadPoll({ silent: true });
     },
     onFailed: (step) => {
+      noneSentRef.current = false;
       setDeclinedAll(!!fetchedPollRef.current?.declined_all);
       // "None work" not saved: the votes are as they were (274), said here with Try again.
       if (step.kind === 'none') setFailure('none');
@@ -162,6 +168,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll || votingClosed || !canVoteInPoll(poll, currentUserId)) return;
     haptic.selection();
     if (!poll.options?.find((o) => o.id === optionId)?.has_voted) setDeclinedAll(false);
+    noneSentRef.current = false;
     toggleVote(optionId);
   };
 
@@ -171,8 +178,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     haptic.selection();
     setFailure(null);
     setDeclinedAll(true);
+    noneSentRef.current = true;
     markNoneWork();
-    onShowToast?.(t('Marked unavailable for all dates.'), 'info');
   };
 
   // Admin finalize option into confirmed rehearsal

@@ -955,6 +955,12 @@
   }
 }
 
+/* Messages sit above the tab bar, and above a bar of answers when the page has one
+   (hooks/useToastClear). On .bw-toast, not :root: the clearance changes with the pose. */
+.bw-toast {
+  --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 8px);
+}
+
 /* Minimal toasts centre on the content area, whichever side the rail is on. */
 :root { --bw-toast-center: calc((100vw - var(--bw-rail-w, 0px)) / 2); }
 [data-bw-rail-edge="left"] { --bw-toast-center: calc(var(--bw-rail-w, 0px) + (100vw - var(--bw-rail-w, 0px)) / 2); }

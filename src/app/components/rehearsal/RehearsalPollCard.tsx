@@ -27,6 +27,7 @@ import { notifyProposalDeclined } from '@/lib/services/pollNotices';
 import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
 import { haptic } from '@/lib/haptics';
+import { showAppToast } from '@/lib/appToast';
 import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 import { StepPad, Card, Tag, PillButton, PillField } from '@/app/components/bw';
 import { personName } from '@/lib/personName';
@@ -251,7 +252,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
 
     if (error) {
       // 273: all or nothing, so the poll is as it was.
-      onShowToast?.(t('Not deleted. Votes are safe.'), 'error');
+      showAppToast(t('Not deleted. Votes are safe.'), 'error', { label: t('Try again'), onClick: handleDeletePoll });
       onPollUpdated?.();
     } else {
       onShowToast?.(t('Rehearsal poll deleted.'), 'info');
