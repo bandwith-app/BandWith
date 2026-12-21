@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { songIdentity } from '@/lib/songPayload';
-import { SONG_FILES_BUCKET } from '@/lib/services/songFiles';
+import { removeSongFiles, SONG_FILES_BUCKET } from '@/lib/services/songFiles';
+import { NOT_ARCHIVED } from '@/lib/services/songs';
 import { audioKey } from '@/lib/tempoMap';
 
 /**
@@ -11,7 +12,8 @@ import { audioKey } from '@/lib/tempoMap';
  * then migration 284's bw_copy_song_to_band makes the copy on the server:
  * admin of both bands, everything the band shares, never My notes. A band
  * whose copy failed leaves no stray file behind (what was copied for it is
- * removed; a removal Storage refuses is collected by 197's sweep).
+ * removed through 197's claim, as every song file delete; one that can't be
+ * claimed is collected by 197's sweep).
  */
 export interface CopySource {
   id: string;
@@ -33,11 +35,10 @@ const UUID_PREFIX = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`);
 
-/** `sb://song-files/<band>/…/<kind>/<id>-<name>` → `<target>/<kind>/<new id>-<name>`. */
-const targetPath = (ref: string, bandId: string, fallbackKind: string) => {
+/** `sb://song-files/<band>/…/<id>-<name>` → `<target>/<audio|chart>/<new id>-<name>` (the field's own folder). */
+const targetPath = (ref: string, bandId: string, kind: 'audio' | 'chart') => {
   const parts = ref.slice(PREFIX.length).split('/');
   const file = parts[parts.length - 1] || 'file';
-  const kind = parts.length >= 3 ? parts[parts.length - 2] : fallbackKind;
   return `${bandId}/${kind}/${newId()}-${file.replace(UUID_PREFIX, '') || 'file'}`;
 };
 
@@ -54,7 +55,7 @@ async function copyToBand(song: CopySource, bandId: string): Promise<{ id?: stri
     const to = targetPath(ref, bandId, kind);
     const { error } = await bucket.copy(ref.slice(PREFIX.length), to);
     if (error) {
-      if (made.length) await bucket.remove(made);
+      if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
       return { error };
     }
     made.push(to);
@@ -71,7 +72,7 @@ async function copyToBand(song: CopySource, bandId: string): Promise<{ id?: stri
     p_audio_key_to: refs.audio ? audioKey(refs.audio) : null,
   });
   if (error) {
-    if (made.length) await bucket.remove(made);
+    if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
     return { error };
   }
   return { id: data as string };
@@ -99,6 +100,7 @@ export async function bandsWithSong(bandIds: string[], title: string, artist?: s
     .from('songs')
     .select('band_id, title, artist')
     .in('band_id', bandIds)
+    .or(NOT_ARCHIVED)
     .ilike('title', title.trim().replace(/[\\%_]/g, (c) => `\\${c}`));
   if (error) throw error;
   const want = songIdentity(title, artist);

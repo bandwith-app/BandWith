@@ -9,10 +9,11 @@ type Call = { fn: string; args: Record<string, unknown> };
 const s = vi.hoisted(() => ({
   copies: [] as Array<{ from: string; to: string }>,
   removed: [] as string[][],
+  claimedRemoves: [] as string[][],
   rpcs: [] as Call[],
   rpcError: null as null | { message: string; code?: string },
   copyError: null as null | { message: string },
-  songs: [] as Array<{ band_id: string; title: string; artist: string | null }>,
+  songs: [] as Array<{ band_id: string; title: string; artist: string | null; status?: string }>,
 }));
 vi.mock('@/lib/supabase', () => {
   const bucket = {
@@ -31,7 +32,7 @@ vi.mock('@/lib/supabase', () => {
     const b: Record<string, unknown> = {
       select: () => b,
       in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), b),
-      or: () => b,
+      or: () => (filters.push((r) => r.status !== 'archived'), b),
       ilike: (k: string, v: string) => (filters.push((r) => String(r[k]).toLowerCase() === v.replace(/\\/g, '').toLowerCase()), b),
       then: (res: (v: unknown) => unknown) => Promise.resolve({ data: s.songs.filter((r) => filters.every((f) => f(r))), error: null }).then(res),
     };
@@ -49,6 +50,11 @@ vi.mock('@/lib/supabase', () => {
     isDemoMode: false,
   };
 });
+// A copied file is removed only through 197's claim (a bare Storage remove is refused).
+vi.mock('@/lib/services/songFiles', async (orig) => ({
+  ...(await orig<object>()),
+  removeSongFiles: async (refs: string[]) => void s.claimedRemoves.push(refs),
+}));
 vi.stubGlobal('crypto', { randomUUID: () => 'fixed-id' });
 
 import { bandsWithSong, copySongToBands } from '../copySong';
@@ -62,6 +68,7 @@ const song = {
 
 beforeEach(() => {
   s.copies = [];
+  s.claimedRemoves = [];
   s.removed = [];
   s.rpcs = [];
   s.rpcError = null;
@@ -109,7 +116,8 @@ describe('copySongToBands', () => {
     expect(res.copied).toEqual([]);
     expect(res.failed).toEqual(['band-b']);
     expect(res.error).toBeTruthy();
-    expect(s.removed).toEqual([['band-b/audio/fixed-id-ferry-lights.mp3']]);
+    expect(s.claimedRemoves).toEqual([['sb://song-files/band-b/audio/fixed-id-ferry-lights.mp3']]);
+    expect(s.removed).toEqual([]);
   });
 
   it('a file that can’t be copied stops that band before the song is made', async () => {
@@ -127,5 +135,10 @@ describe('bandsWithSong', () => {
       { band_id: 'band-c', title: 'Ferry Lights', artist: 'Someone Else' },
     ];
     expect([...(await bandsWithSong(['band-b', 'band-c'], 'Ferry Lights', 'The Hudson Trio'))]).toEqual(['band-b']);
+  });
+
+  it('an archived copy doesn’t count (as Add song’s duplicate check)', async () => {
+    s.songs = [{ band_id: 'band-b', title: 'Ferry Lights', artist: 'The Hudson Trio', status: 'archived' }];
+    expect([...(await bandsWithSong(['band-b'], 'Ferry Lights', 'The Hudson Trio'))]).toEqual([]);
   });
 });

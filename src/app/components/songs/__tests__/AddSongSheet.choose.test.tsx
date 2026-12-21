@@ -118,7 +118,7 @@ describe('Add song: first choose how to start (43)', () => {
     expect(onSavedMany).not.toHaveBeenCalled();
     // Try again: the first is found as a duplicate of the one just added, not "already in your library".
     qa.quickAddSong.mockImplementationOnce(async () => ({ duplicateOf: 'Harbor Lights' }) as never);
-    fireEvent.click(screen.getByRole('button', { name: 'Import 2 songs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(onSavedMany).toHaveBeenCalled());
     expect(onSavedMany.mock.calls[0][0].map((x: { title: string }) => x.title)).toEqual(['Harbor Lights', 'Harbor Lights (live)']);
     expect(onSavedMany.mock.calls[0][1]).toEqual({ alreadyThere: 0 });
