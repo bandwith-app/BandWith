@@ -371,11 +371,10 @@ export const SongSuggestionsView: React.FC = () => {
                 {loadError && (
                   <div className="flex flex-col items-start gap-2">
                     <FormError className="w-full">{loadError}</FormError>
-                    {listFailed && (
-                      <PillButton size="md" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void load()}>
-                        {t('Try again')}
-                      </PillButton>
-                    )}
+                    {/* Also over an older list: the read can be tried again from here. */}
+                    <PillButton size="md" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void load()}>
+                      {t('Try again')}
+                    </PillButton>
                   </div>
                 )}
                 {focusError && focusError === selectedId && (

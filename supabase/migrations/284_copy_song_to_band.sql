@@ -20,8 +20,8 @@
 --     never played; a suggested or archived song arrives as learning;
 --     voice parts keep only singers who are active members of the target
 --     band (none left: no voice parts);
---   - every other column is copied as it is (to_jsonb of the row), so a
---     column added later travels too; the tempo map and the track's
+--   - the shared columns are copied by name (a column added later takes
+--     its default until it is added to the list); the tempo map and the track's
 --     sections made from the original recording follow the copied one
 --     (p_audio_key_from / p_audio_key_to: the app's key of each path), and
 --     who starts the song loses a member who is not in the target band.
@@ -114,10 +114,13 @@ BEGIN
          'times_played', 0,
          'last_played_at', NULL,
          'status', CASE WHEN v_src.status IN ('suggested', 'archived') THEN 'learning' ELSE v_src.status END,
+         -- A stored file (or a storage link to one) of the first band never travels as is.
          'audio_url', CASE WHEN p_audio_url IS NOT NULL THEN p_audio_url
-                           WHEN v_src.audio_url LIKE 'sb://%' THEN NULL ELSE v_src.audio_url END,
+                           WHEN v_src.audio_url LIKE 'sb://%' OR v_src.audio_url LIKE '%/storage/v1/object/%' THEN NULL
+                           ELSE v_src.audio_url END,
          'chart_url', CASE WHEN p_chart_url IS NOT NULL THEN p_chart_url
-                           WHEN v_src.chart_url LIKE 'sb://%' THEN NULL ELSE v_src.chart_url END);
+                           WHEN v_src.chart_url LIKE 'sb://%' OR v_src.chart_url LIKE '%/storage/v1/object/%' THEN NULL
+                           ELSE v_src.chart_url END);
   -- The tempo map and the track's sections are tied to the recording by a key
   -- of its path (203, 215): the copied recording has a new path, so a map made
   -- from the original moves to the copy's key (the app sends both keys).
@@ -141,7 +144,17 @@ BEGIN
     v_row := v_row || jsonb_build_object('vocal_parts', CASE WHEN v_parts = 'null'::jsonb THEN NULL ELSE v_parts END);
   END IF;
 
-  INSERT INTO public.songs SELECT * FROM jsonb_populate_record(NULL::public.songs, v_row);
+  -- No recording on the copy: it isn't played with a backing track.
+  IF v_row ->> 'audio_url' IS NULL THEN
+    v_row := v_row || jsonb_build_object('backing_track', false);
+  END IF;
+
+  -- The columns that travel, by name (the live table on Dec 21): a column
+  -- added later (a member id, a band's own stats) takes its default until
+  -- this list says it is shared.
+  INSERT INTO public.songs (id, band_id, title, artist, duration_seconds, bpm, key, notes, created_at, updated_at, genre, category, status, priority, audio_url, lyrics, spotify_id, times_played, added_by, chart_url, apple_music_id, youtube_url, last_played_at, chord_chart, vocal_parts, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, source, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement)
+  SELECT id, band_id, title, artist, duration_seconds, bpm, key, notes, created_at, updated_at, genre, category, status, priority, audio_url, lyrics, spotify_id, times_played, added_by, chart_url, apple_music_id, youtube_url, last_played_at, chord_chart, vocal_parts, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, source, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement
+    FROM jsonb_populate_record(NULL::public.songs, v_row);
   RETURN v_new;
 END;
 $$;

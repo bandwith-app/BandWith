@@ -47,13 +47,15 @@ CREATE TABLE public.songs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
   title varchar(255) NOT NULL, artist varchar(255), key varchar(10), bpm integer, duration_seconds integer,
-  genre varchar(100), genres text[], status varchar(20) DEFAULT 'learning' CHECK (status IN ('ready','learning','suggested','archived')),
+  genre varchar(100), category varchar, status varchar(20) DEFAULT 'learning' CHECK (status IN ('ready','learning','suggested','archived')),
   priority varchar(10), lyrics text, notes text, audio_url text, chart_url text, youtube_url text, spotify_id varchar, apple_music_id varchar,
   chord_chart jsonb, tempo_map jsonb, arrangement jsonb, track_arrangement jsonb, start_cue jsonb, line_timing jsonb, vocal_parts jsonb,
-  first_downbeat_ms integer, time_signature text, count_in_bars smallint, count_in_style text, pickup_beats smallint, backing_track boolean,
+  first_downbeat_ms integer, time_signature text, count_in_bars smallint, pickup_beats smallint, backing_track boolean,
   source text DEFAULT 'manual' CONSTRAINT songs_source_check CHECK (source IN ('manual','import','catalog')),
   added_by uuid, times_played integer DEFAULT 0, last_played_at timestamp,
-  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz DEFAULT now(),
+  -- A column added later that names a member: it must not travel.
+  updated_by uuid
 );
 -- 109's personal layer: never read by the copy.
 CREATE TABLE public.song_personal_notes (song_id uuid, user_id uuid, body text);
@@ -89,6 +91,9 @@ VALUES
    'sb://song-files/${VELVET}/suggestions/${MARTA}/audio/x-lantern.mp3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '${MARTA}', 0, NULL, 'manual'),
   ('${LINKED}', '${VELVET}', 'Route 9 Diner', NULL, 'G', 120, NULL, NULL, 'learning', NULL, NULL,
    'https://example.com/route9.mp3', 'sb://song-files/${VELVET}/chart/${LINKED}-route9.pdf', NULL, NULL, '{"v":1,"audio":"linkkey1","source":"tap","segments":[{"at":0,"bpm":120}]}', NULL, NULL, '{"who":{"userId":"${MARTA}"}}', NULL, NULL, NULL, NULL, 0, NULL, 'manual');
+UPDATE songs SET updated_by = '${MARTA}', category = 'cover', backing_track = true WHERE id = '${SONG}';
+UPDATE songs SET backing_track = true,
+  chart_url = 'https://xyz.supabase.co/storage/v1/object/sign/song-files/${VELVET}/chart/route9.pdf?token=t' WHERE id = '${LINKED}';
 INSERT INTO song_personal_notes VALUES ('${SONG}', '${LEO}', 'My own cue: breathe before the bridge');
 `);
 
@@ -127,6 +132,8 @@ if (r1.id) {
   ok(JSON.stringify(c.start_cue) === JSON.stringify({ who: { instrument: 'Drums' }, first: 'D' }),
     `who starts: a member not active in the target band leaves, the instrument stays (${JSON.stringify(c.start_cue)})`);
   ok(c.added_by === LEO && c.times_played === 0 && c.last_played_at === null, 'added by Leo, never played');
+  ok(c.category === 'cover' && c.backing_track === true, 'category and backing track (with its recording) copied');
+  ok(c.updated_by === null, `a column added later (a member id) does not travel (${c.updated_by})`);
   ok(c.audio_url === AUDIO, 'the recording: the copy the app made in the target folder');
   ok(c.chart_url === 'https://example.com/ferry-lights.pdf', 'a linked chart is kept as a link');
   ok(JSON.stringify(c.vocal_parts) === JSON.stringify({ lead: [MARTA] }), `voice parts: only active members of the target band (${JSON.stringify(c.vocal_parts)})`);
@@ -140,7 +147,7 @@ const r2 = await copy(LEO, LINKED, OWLS);
 ok(!!r2.id, 'a song with a stored chart and a linked recording copies');
 if (r2.id) {
   const c = await row(r2.id);
-  ok(c.chart_url === null, 'a stored chart not copied by the app is left out (never a ref to the other band)');
+  ok(c.chart_url === null, 'a storage link to the first band\u2019s chart is left out (never a link into the other band)');
   ok(c.audio_url === 'https://example.com/route9.mp3', 'a linked recording is kept');
   ok(c.vocal_parts === null, 'no voice parts stay none');
   ok(c.tempo_map?.audio === 'linkkey1', 'a linked recording keeps its tempo map as it is');
@@ -151,6 +158,7 @@ if (r2.id) {
 const r3 = await copy(LEO, SUGGESTED, OWLS);
 ok(!!r3.id && (await row(r3.id)).status === 'learning', 'a suggested song arrives as learning');
 ok(!!r3.id && (await row(r3.id)).audio_url === null, 'its suggestion file is left out');
+ok(!!r3.id && (await row(r3.id)).backing_track === false, 'no recording on the copy: not a backing track');
 
 // 4. Refusals, nothing written.
 const before = await count();

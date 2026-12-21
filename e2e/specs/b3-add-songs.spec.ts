@@ -156,6 +156,7 @@ test.describe('Adding songs (admin)', () => {
     await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t('Couldn’t load the suggestions'))).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByText(/^Nothing to review/)).toHaveCount(0);
     await shot(app, '61-failed');
   });
