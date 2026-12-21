@@ -93,7 +93,9 @@ test.describe('navigation model', () => {
   });
 
   test('13: Calendar from the menu or Home’s link opens it with nothing on the right @duo-book', async ({ app }) => {
-    test.skip(!(await isWide(app)), 'two panes only');
+    // Two columns: a wide screen, or the iPhone Duo's two screens (book).
+    const twoColumns = await app.page.evaluate(() => ['data-bw-wide', 'data-bw-two-pane'].some((a) => document.documentElement.hasAttribute(a)));
+    test.skip(!twoColumns, 'two columns only');
     const calendar = app.page.getByRole('heading', { name: new RegExp(`^${app.t('Calendar')}$`, 'i') }).filter({ visible: true });
     for (const via of ['menu', 'home link'] as const) {
       await tapItem(app, 'Home');
