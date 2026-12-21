@@ -40,7 +40,7 @@ export const AcademySheet: React.FC<{ target: AcademyTarget | undefined; onClose
 /** The device the guide's screenshots should show (phone, iPad, web, a Duo posture). */
 function useAcademyDevice(laptop: boolean): AcademyDevice {
   const { railEdge } = usePosture();
-  const { twoPane, wide, rail } = useRailLayout();
+  const { twoPane, wide } = useRailLayout();
   return academyDevice({
     duo: laptop || railEdge !== null,
     laptop,
@@ -56,6 +56,8 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
   const { resolvedTheme } = useTheme();
   const laptop = useLaptopPose();
   const device = useAcademyDevice(laptop);
+  // iPhone Duo: the rail stays above the guide (12).
+  const { rail } = useRailLayout();
   useCloseOnBack(true, onClose);
   // Another menu item, or a page opened from a notification: the guide goes
   // with the screen it was about (12). Opened again, it starts on its topic.

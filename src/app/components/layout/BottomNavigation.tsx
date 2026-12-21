@@ -574,6 +574,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             setIsPlusMenuOpen(!isPlusMenuOpen);
           }}
           isProfileOpen={isIdentityOpen}
+          profileLit={isSettingsActive}
           profileLocked={railProfileLocked}
           onProfile={() => {
             if (isPlusMenuOpen) setIsPlusMenuOpen(false);

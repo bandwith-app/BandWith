@@ -2662,10 +2662,13 @@ export default function AuthenticatedApp() {
   // Its profile editor (two panes) and the pages opened from it go with it (the stack).
   const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (activeTabRef.current === "More") setActiveTab("Home"); };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
+  // A gig opened from a chat (its strip) is the page in front instead: it
+  // takes the chat's column and Back returns to the chat (6).
+  const chatInFront = nav.top.detail?.id === 'chat';
   useEffect(() => {
-    const on = twoPane && !!selectedChat && !!selectedEvent;
+    const on = twoPane && !!selectedChat && !!selectedEvent && chatInFront;
     document.documentElement.toggleAttribute('data-bw-chat-over-event', on);
-  }, [twoPane, selectedChat, selectedEvent]);
+  }, [twoPane, selectedChat, selectedEvent, chatInFront]);
 
   // A hub (members, library, gear, documents, templates, analytics,
   // settings, archive) takes the list column: the navigation model opens it

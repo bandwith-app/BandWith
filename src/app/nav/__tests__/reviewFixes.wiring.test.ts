@@ -164,3 +164,19 @@ describe('b2-forms review 12-21', () => {
     expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve\)\);/);
   });
 });
+
+describe('CI 50873474454', () => {
+  it('6: the gig stays on the left only for a chat opened from it, not for a gig opened from a chat', () => {
+    expect(app).toMatch(/const on = twoPane && !!selectedChat && !!selectedEvent && chatInFront;/);
+    expect(app).toMatch(/const chatInFront = nav\.top\.detail\?\.id === 'chat';/);
+  });
+});
+
+describe('3 on the iPhone Duo', () => {
+  it('the rail’s profile is the lit item while Settings or one of its pages is open', async () => {
+    const rail = (await import('../../components/layout/DuoRail.tsx?raw')).default as string;
+    const nav = (await import('../../components/layout/BottomNavigation.tsx?raw')).default as string;
+    expect(rail).toMatch(/aria-current=\{isProfileOpen \|\| profileLit \? 'page' : undefined\}/);
+    expect(nav).toMatch(/profileLit=\{isSettingsActive\}/);
+  });
+});

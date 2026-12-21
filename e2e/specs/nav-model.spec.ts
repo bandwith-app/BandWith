@@ -54,7 +54,7 @@ test.describe('navigation model', () => {
     await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
     await app.settle();
     // The Settings item (on the iPhone Duo's rail, the profile that opens it).
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Settings')}|${app.t('Close profile')}`));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
     expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
   });
 
