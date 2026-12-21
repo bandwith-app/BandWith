@@ -186,7 +186,8 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     showCreateModal && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || newTaskTitle.trim() !== '');
   const canSaveForm = !!formName.trim() && tasksToSave.length > 0;
   const guard = useLeaveGuard({
-    dirty: formDirty && !saving,
+    dirty: formDirty,
+    busy: saving,
     onSave: canSaveForm ? () => persist.run() : undefined,
     saveError: persist.error,
     title: editingId ? t('Save your changes?') : t('Save this list?'),

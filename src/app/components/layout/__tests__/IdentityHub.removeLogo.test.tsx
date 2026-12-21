@@ -25,6 +25,9 @@ const state = vi.hoisted(() => ({
   bandSaveFails: false,
   // No price list saved yet: the band was made in onboarding (review 6 of 130).
   pricesNeverSaved: false,
+  description: null as string | null,
+  // What the server answers to the band's update (276): null = as bands.ts on success in these tests.
+  bandAnswer: null as null | ((updates: Record<string, unknown>) => { data: unknown; error: unknown }),
 }));
 const getBandPricing = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -49,6 +52,7 @@ const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => {
     // As in bands.ts: a failed save is answered, not thrown.
     if (state.bandSaveFails) return { data: null, error: new Error('Failed to fetch') };
+    if (state.bandAnswer) return state.bandAnswer(_updates);
     return { data: null, error: null };
   }),
 );
@@ -63,7 +67,7 @@ vi.mock('@/lib/AuthContext', () => ({
 vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ mode: 'system', setMode: vi.fn(), resolvedTheme: 'light' }) }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => {
-    const band = { id: 'b1', name: 'Hudson Line', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo, home_base_address: state.home };
+    const band = { id: 'b1', name: 'Hudson Line', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo, home_base_address: state.home, description: state.description };
     return { isAdmin: state.isAdmin, selectedBand: band, bands: [band], loading: false, error: null, refreshBands: vi.fn(async () => {}) };
   },
 }));
@@ -102,10 +106,23 @@ vi.mock('@/lib/services/pricing', () => ({
 }));
 // A place picked from the suggestions (with its coordinates).
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ onSelect }: { onSelect: (p: Record<string, unknown>) => void }) => (
-    <button type="button" onClick={() => onSelect({ name: 'Queens', city: 'Queens', country: 'US', latitude: 40.73, longitude: -73.79 })}>
-      Pick Queens
-    </button>
+  VenueAutocomplete: ({
+    onSelect,
+    inputId,
+    value,
+    onChange,
+  }: {
+    onSelect: (p: Record<string, unknown>) => void;
+    inputId?: string;
+    value?: string;
+    onChange?: (v: string) => void;
+  }) => (
+    <>
+      <input id={inputId} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />
+      <button type="button" onClick={() => onSelect({ name: 'Queens', city: 'Queens', country: 'US', latitude: 40.73, longitude: -73.79 })}>
+        Pick Queens
+      </button>
+    </>
   ),
 }));
 
@@ -129,6 +146,8 @@ beforeEach(() => {
   state.home = null;
   state.bandSaveFails = false;
   state.pricesNeverSaved = false;
+  state.description = null;
+  state.bandAnswer = null;
   clearBandPricingIfUnchanged.mockClear();
   getBandPricing.mockClear();
   updateBand.mockClear();
@@ -283,7 +302,7 @@ describe('Band details: the prices, reviewed', () => {
     openEdit();
     fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
     save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Band details not saved. Check your connection and try again.');
     // Nothing half-saved: the band keeps its logo when its quotes couldn't take the change.
     expect(updateBand).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
@@ -303,7 +322,7 @@ describe('Band details: review 2 of 130', () => {
     openEdit();
     fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
     save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Band details not saved. Check your connection and try again.');
     await waitFor(() => expect(saveBandPricing).toHaveBeenCalledTimes(2));
     expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: '' });
     expect(saveBandPricing.mock.calls[1][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/hudson-quotes.png' });
@@ -320,7 +339,7 @@ describe('Band details: review 2 of 130', () => {
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
-    expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC', home_base_address: undefined });
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC', home_base_address: null });
     expect(saveBandPricing).not.toHaveBeenCalled();
   });
 });
@@ -361,10 +380,108 @@ describe('Band details: a band whose price list was never saved (review 6 of 130
     openEdit();
     fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
     save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Band details not saved. Check your connection and try again.');
     await waitFor(() => expect(clearBandPricingIfUnchanged).toHaveBeenCalledTimes(1));
     expect(clearBandPricingIfUnchanged.mock.calls[0][0]).toBe('b1');
     expect(clearBandPricingIfUnchanged.mock.calls[0][1]).toMatchObject({ band_logo_url: '' });
     expect(saveBandPricing).toHaveBeenCalledTimes(1);
   });
 });
+
+// Dec 20 feedback, block 2: 275 (an emptied city or bio came back), 276 (a
+// detail the server kept as it was looked saved), 277 (another admin's save
+// closed my form), 270 (Saved only when saved), 134 (a picture not taken
+// said nothing).
+describe('Band details: saved only when saved (Dec 20 feedback)', () => {
+  it('275: an emptied city and bio are sent as empty, on the band and on its quotes', async () => {
+    state.home = 'Brooklyn, NY';
+    state.description = 'Four-piece from Brooklyn';
+    renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band bio / tagline (optional)'), { target: { value: '' } });
+    fireEvent.change(document.getElementById('hub-band-city') as HTMLInputElement, { target: { value: '' } });
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ description: null, home_base_address: null });
+    await waitFor(() => expect(saveBandPricing).toHaveBeenCalled());
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_origin_address: '' });
+  });
+
+  it('276: the server keeps the old name: "Name not saved" by Save, with Try again; the form stays', async () => {
+    state.bandAnswer = (u) => ({ data: { ...u, id: 'b1', name: 'Hudson Line' }, error: null });
+    renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
+    save();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Name not saved');
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.getByLabelText('Band name')).toHaveValue('Velvet Static NYC');
+    expect(screen.queryByText('Saved')).toBeNull();
+  });
+
+  it('276: a refused update (no row) is not saved either', async () => {
+    state.bandAnswer = () => ({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } });
+    renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
+    save();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Not saved. You can’t change this anymore: ask a band admin.');
+    expect(alert.textContent).not.toMatch(/JSON object/);
+  });
+
+  it('277: another admin saves while I type: the form stays, my text stays, their change shows', async () => {
+    state.home = 'Brooklyn, NY';
+    state.description = 'Funk band';
+    const view = renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band bio / tagline (optional)'), { target: { value: 'Four-piece from Brooklyn' } });
+    state.home = 'Queens, NY';
+    view.rerender(hub());
+    expect(await screen.findByText('Another admin just changed the city.')).toBeTruthy();
+    expect(screen.getByLabelText('Band bio / tagline (optional)')).toHaveValue('Four-piece from Brooklyn');
+    expect((document.getElementById('hub-band-city') as HTMLInputElement).value).toBe('Queens, NY');
+    expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
+  });
+
+  it('134: a picture that can’t be used says why under the logo, with Choose another', async () => {
+    const { uploadBandBrandingAsset } = await import('@/lib/services/pricing');
+    vi.mocked(uploadBandBrandingAsset).mockRejectedValueOnce(new Error('Image too large'));
+    renderHub();
+    openEdit();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'huge.png', { type: 'image/png' })] } });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This picture is too large. Choose a smaller one.');
+    expect(within(alert).getByRole('button', { name: 'Choose another' })).toBeTruthy();
+  });
+
+  it('typed in the band details: closing the hub asks first; Discard closes it', async () => {
+    const onClose = vi.fn();
+    render(
+      <IdentityHub
+        isOpen
+        showCloseButton
+        onClose={onClose}
+        bands={[]}
+        selectedBand={{ id: 1, name: 'Hudson Line', role: 'ADMIN', initials: 'HL', members: 5, genre: '', plan: 'Free' } as Band}
+        setSelectedBand={() => {}}
+        entityCounts={{ templates: 0, documents: 0, inventory: 0, repertoire: 0 }}
+        onEditBand={vi.fn()}
+        onEntityDetailClick={vi.fn()}
+        onAddEntity={vi.fn()}
+        onOpenPricing={vi.fn()}
+        onOpenBandSettings={vi.fn()}
+      />,
+    );
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+});
+

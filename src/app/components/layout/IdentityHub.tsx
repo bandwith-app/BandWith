@@ -69,6 +69,33 @@ import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
+import { UserError } from '@/lib/userError';
+import { NotSavedError, useSaveAction } from '@/lib/saveAction';
+import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
+import { brandingImageError } from '@/lib/brandingImageError';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useSystemBack } from '@/lib/backStack';
+import { t as translate } from '@/lib/i18n';
+
+/**
+ * What the band row that came back did not take (276): the server can keep
+ * a detail as it was (a rule on the name, another admin's write first).
+ * Null when everything sent is there.
+ */
+export function unsavedBandDetails(
+  sent: { name: string; description: string | null; home_base_address: string | null; logo_url: string | null },
+  saved: { name?: string | null; description?: string | null; home_base_address?: string | null; logo_url?: string | null } | null | undefined,
+): string | null {
+  if (!saved) return null;
+  const norm = (v: string | null | undefined) => (v ?? '').trim();
+  const missed: string[] = [];
+  if (norm(saved.name) !== norm(sent.name)) missed.push(translate('Name not saved'));
+  if ('description' in saved && norm(saved.description) !== norm(sent.description)) missed.push(translate('Bio not saved'));
+  if ('home_base_address' in saved && norm(saved.home_base_address) !== norm(sent.home_base_address)) missed.push(translate('City not saved'));
+  if ('logo_url' in saved && norm(saved.logo_url) !== norm(sent.logo_url)) missed.push(translate('Logo not saved'));
+  if (missed.length === 0) return null;
+  return missed.length === 1 ? missed[0] : translate('Some band details were not saved');
+}
 
 interface NotificationGroup {
   type: string;
@@ -212,23 +239,52 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     ? resolveBandColors((realBandsList ?? []).map((b) => (b.id === activeBandDetails.id ? { id: b.id } : b)))[activeBandDetails.id]?.key
     : undefined;
   const [uploadingBandLogo, setUploadingBandLogo] = useState(false);
-  const [savingBandDetails, setSavingBandDetails] = useState(false);
-  // A logo or home base change also goes on the band's quotes, which needs the band's
-  // prices read first: never the app's defaults or an old copy written over them (12-20,
-  // case 130). 'prices': they couldn't be read; 'save': a save didn't go through.
-  const [bandSaveProblem, setBandSaveProblem] = useState<'prices' | 'save' | null>(null);
+  // A picture that was not taken, said under its button (134).
+  const [bandLogoError, setBandLogoError] = useState<string | null>(null);
   const bandLogoInputRef = useRef<HTMLInputElement | null>(null);
 
+  // The band's details as the form last took them from the server: another
+  // admin's save (277) changes what they changed, never what I typed.
+  const serverBandDetails = {
+    id: activeBandDetails?.id ?? null,
+    name: activeBandDetails?.name || selectedBand.name || '',
+    description: activeBandDetails?.description || '',
+    city: activeBandDetails?.home_base_address || '',
+    logo: activeBandDetails?.logo_url || '',
+  };
+  const bandFormBase = useRef(serverBandDetails);
+  const editingBandRef = useRef(isEditingBandDetails);
+  editingBandRef.current = isEditingBandDetails;
+  const savingBandRef = useRef(false);
+  /** Which details another admin changed while the form was open. */
+  const [bandChangedElsewhere, setBandChangedElsewhere] = useState<Array<'name' | 'description' | 'city' | 'logo'>>([]);
+
   useEffect(() => {
-    setEditBandName(activeBandDetails?.name || selectedBand.name || '');
-    setEditBandDescription(activeBandDetails?.description || '');
-    setEditBandCity(activeBandDetails?.home_base_address || '');
-    setEditBandLogoUrl(activeBandDetails?.logo_url || '');
+    const server = serverBandDetails;
+    const base = bandFormBase.current;
+    bandFormBase.current = server;
+    const sameBand = base.id === server.id;
+    if (sameBand && editingBandRef.current && !savingBandRef.current) {
+      // Typing while another admin saved (277): the form stays open; a detail
+      // I left alone takes their value, one I changed keeps mine.
+      const changed = (['name', 'description', 'city', 'logo'] as const).filter((k) => base[k] !== server[k]);
+      if (changed.length === 0) return;
+      const setters = { name: setEditBandName, description: setEditBandDescription, city: setEditBandCity, logo: setEditBandLogoUrl };
+      for (const k of changed) setters[k]((mine) => (mine === base[k] ? server[k] : mine));
+      setBandChangedElsewhere((was) => Array.from(new Set([...was, ...changed])));
+      return;
+    }
+    setEditBandName(server.name);
+    setEditBandDescription(server.description);
+    setEditBandCity(server.city);
+    setEditBandLogoUrl(server.logo);
     setEditBandColor(savedBandColor);
     // A place picked before belongs to that edit only.
     setEditBandCoords(null);
-    setIsEditingBandDetails(false);
-    setBandSaveProblem(null);
+    setBandChangedElsewhere([]);
+    setBandLogoError(null);
+    if (!sameBand || !savingBandRef.current) setIsEditingBandDetails(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     savedBandColor,
     activeBandDetails?.id,
@@ -247,24 +303,25 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingBandLogo(true);
+    setBandLogoError(null);
     try {
       const bandIdStr = activeBandDetails?.id || String(selectedBand.id || 'default');
       const url = await uploadBandBrandingAsset(bandIdStr, file, 'logo');
       setEditBandLogoUrl(url);
     } catch (err) {
       console.error('Band logo upload failed:', err);
+      setBandLogoError(brandingImageError(err, t('The logo was not uploaded')));
     } finally {
       setUploadingBandLogo(false);
       e.target.value = '';
     }
   };
 
-  const handleSaveBandIdentity = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /** Saves the band's details; throws, in words, whatever was not saved (270, 275, 276). */
+  const writeBandIdentity = async () => {
     const trimmedName = editBandName.trim();
-    if (!trimmedName) return;
-    setSavingBandDetails(true);
-    setBandSaveProblem(null);
+    if (!trimmedName) throw new UserError(t('Give the band a name.'));
+    savingBandRef.current = true;
     try {
       if (activeBandDetails?.id) {
         // The quotes' copy of the logo and home base changes only with them: a new name
@@ -275,11 +332,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           // Removed here: off the quotes too.
           ...(logoChanged ? { band_logo_url: editBandLogoUrl || '' } : {}),
           // A home base taken away leaves the quotes' starting point as it is.
-          ...(cityChanged && editBandCity.trim()
-            ? {
-                band_origin_address: editBandCity.trim(),
-                ...(editBandCoords ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng } : {}),
-              }
+          ...(cityChanged
+            ? editBandCity.trim()
+              ? {
+                  band_origin_address: editBandCity.trim(),
+                  ...(editBandCoords ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng } : {}),
+                }
+              : // Emptied here: emptied on the quotes too, never back on reopening (275).
+                { band_origin_address: '' }
             : {}),
         };
         // A band with no price list yet (made in onboarding): the one written now also gets the
@@ -310,24 +370,30 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           } catch (err) {
             if (err instanceof PricesNotReadError) {
               // The band's prices couldn't be read: nothing is saved, Try again sends it all again.
-              setBandSaveProblem('prices');
-              return;
+              throw new UserError(t("Couldn't load your prices."));
             }
             throw err;
           }
         }
         try {
           // updateBand answers a failure instead of throwing it.
-          const { error: bandError } = await updateBand(activeBandDetails.id, {
+          const sent = {
             name: trimmedName,
-            description: editBandDescription.trim() || undefined,
-            home_base_address: editBandCity.trim() || undefined,
+            // null empties it; undefined left the old text in place (275).
+            description: editBandDescription.trim() || null,
+            home_base_address: editBandCity.trim() || null,
             // null takes the logo away; leaving the key out kept the old one (12-06).
             logo_url: editBandLogoUrl || null,
             // Only when changed: the other settings are not rewritten from a copy that may be old.
             ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
-          });
-          if (bandError) throw bandError;
+          };
+          const res = await updateBand(activeBandDetails.id, sent as Parameters<typeof updateBand>[1]);
+          // A refused update answers no row (PGRST116): not "Saved".
+          if ((res.error as { code?: string } | null)?.code === 'PGRST116') throw new NotSavedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
+          if (res.error) throw res.error;
+          // The server can keep a detail as it was (276): what came back says what was saved.
+          const notSaved = unsavedBandDetails(sent, res.data);
+          if (notSaved) throw new NotSavedError(notSaved);
         } catch (err) {
           // The band didn't take it: its quotes get back what they had, so both still agree.
           const before = pricesBefore as BandPricingSettings | null;
@@ -350,15 +416,64 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         await refreshBands();
         onBandUpdated?.();
       }
-      setEditBandCoords(null);
-      setIsEditingBandDetails(false);
-    } catch (err) {
-      console.error('Failed to update band details:', err);
-      setBandSaveProblem('save');
     } finally {
-      setSavingBandDetails(false);
+      savingBandRef.current = false;
     }
   };
+  // The error stays by Save with Try again; "Saved" as the toast once the form closes.
+  const bandSave = useSaveAction(writeBandIdentity, {
+    fallback: t('Band details not saved'),
+    toast: true,
+    onSaved: () => {
+      setEditBandCoords(null);
+      setBandChangedElsewhere([]);
+      setIsEditingBandDetails(false);
+    },
+  });
+  const savingBandDetails = bandSave.saving;
+  // Something typed in the band's details: closing the hub or Back asks first.
+  const bandFormDirty =
+    isEditingBandDetails &&
+    (editBandName.trim() !== serverBandDetails.name.trim() ||
+      editBandDescription.trim() !== serverBandDetails.description.trim() ||
+      editBandCity.trim() !== serverBandDetails.city.trim() ||
+      editBandLogoUrl !== serverBandDetails.logo ||
+      editBandColor !== savedBandColor ||
+      !!editBandCoords);
+  const closeBandForm = () => {
+    setEditBandName(serverBandDetails.name);
+    setEditBandDescription(serverBandDetails.description);
+    setEditBandCity(serverBandDetails.city);
+    setEditBandLogoUrl(serverBandDetails.logo);
+    setEditBandColor(savedBandColor);
+    setEditBandCoords(null);
+    setBandChangedElsewhere([]);
+    setBandLogoError(null);
+    bandSave.reset();
+    setIsEditingBandDetails(false);
+  };
+  const bandGuard = useLeaveGuard({
+    dirty: bandFormDirty,
+    busy: savingBandDetails,
+    onSave: editBandName.trim() ? () => bandSave.run() : undefined,
+    saveError: bandSave.error,
+    onLeave: closeBandForm,
+  });
+  useSystemBack(bandFormDirty, () => {
+    bandGuard.leave(closeBandForm);
+    return true;
+  });
+  const handleSaveBandIdentity = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editBandName.trim()) return;
+    void bandSave.run();
+  };
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetBandSave } = bandSave;
+  useEffect(() => {
+    resetBandSave();
+  }, [editBandName, editBandDescription, editBandCity, editBandLogoUrl, editBandColor, resetBandSave]);
+
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));
   const [emailEnabled, setEmailEnabled] = useState(() => readLocalPref('email'));
   useEffect(() => {
@@ -647,7 +762,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     variant="filled"
                     railProminent={false}
                     icon={<X />}
-                    onClick={onClose}
+                    onClick={() => bandGuard.leave(onClose)}
                     className="absolute top-2 right-0 bw-status-clear-shift"
                   />
                 )}
@@ -818,6 +933,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         </div>
                       </div>
 
+                      {bandLogoError && (
+                        <ActionError
+                          message={bandLogoError}
+                          action={{ label: t('Choose another'), onClick: () => bandLogoInputRef.current?.click() }}
+                        />
+                      )}
+
                       <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
 
                       <PillField
@@ -869,42 +991,29 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
                       />
 
-                      {bandSaveProblem && (
-                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                          <p role="alert" className="bw-body-sm text-destructive">
-                            {bandSaveProblem === 'prices'
-                              ? t("Couldn't load your prices.")
-                              : t('Not saved. Check your connection and try again.')}
-                          </p>
-                          <PillButton
-                            type="submit"
-                            size="sm"
-                            variant="outline"
-                            fullWidth={false}
-                            disabled={savingBandDetails || !editBandName.trim()}
-                            icon={<RotateCcw aria-hidden className="w-3.5 h-3.5" />}
-                          >
-                            {t('Try again')}
-                          </PillButton>
-                        </div>
+                      {bandChangedElsewhere.length > 0 && (
+                        <p role="status" className="bw-body-sm text-muted-foreground">
+                          {bandChangedElsewhere.length > 1
+                            ? t('Another admin just changed these details.')
+                            : bandChangedElsewhere[0] === 'name'
+                              ? t('Another admin just changed the name.')
+                              : bandChangedElsewhere[0] === 'city'
+                                ? t('Another admin just changed the city.')
+                                : bandChangedElsewhere[0] === 'logo'
+                                  ? t('Another admin just changed the logo.')
+                                  : t('Another admin just changed the bio.')}
+                        </p>
                       )}
+
+                      <SaveStatus save={bandSave} />
 
                       <div className="flex items-center gap-3">
                         <PillButton
                           size="md"
                           variant="outline"
                           className="flex-1 min-w-0"
-                          onClick={() => {
-                            // Cancel forgets the edit, a picked place included.
-                            setEditBandName(activeBandDetails?.name || selectedBand.name || '');
-                            setEditBandDescription(activeBandDetails?.description || '');
-                            setEditBandCity(activeBandDetails?.home_base_address || '');
-                            setEditBandLogoUrl(activeBandDetails?.logo_url || '');
-                            setEditBandColor(savedBandColor);
-                            setEditBandCoords(null);
-                            setBandSaveProblem(null);
-                            setIsEditingBandDetails(false);
-                          }}
+                          // Cancel forgets the edit, a picked place included.
+                          onClick={closeBandForm}
                         >
                           {t('Cancel')}
                         </PillButton>
@@ -923,6 +1032,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   </motion.form>
                 )}
               </AnimatePresence>
+              {bandGuard.sheet}
 
               {/* Members pill (opens lineup). No band, no members to open. */}
               {!isSolo && <button

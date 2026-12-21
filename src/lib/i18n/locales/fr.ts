@@ -6650,6 +6650,22 @@ const dict: Dictionary = {
   "Save this list?": "Enregistrer cette liste ?",
   "Your profile was not saved. Try again.": "Ton profil n’a pas été enregistré. Réessaie.",
   "Your profile was not saved": "Ton profil n’a pas été enregistré",
+  "Choose another": "Choisis-en une autre",
+  "The logo was not uploaded": "Le logo n’a pas été envoyé",
+  "This picture can’t be opened. Choose a JPG or PNG.": "Cette image ne s’ouvre pas. Choisis un JPG ou un PNG.",
+  "This picture is too large. Choose a smaller one.": "Cette image est trop grande. Choisis-en une plus petite.",
+  "Band details not saved": "Les infos du groupe n’ont pas été enregistrées",
+  "Give the band a name.": "Donne un nom au groupe.",
+  "Name not saved": "Nom non enregistré",
+  "Bio not saved": "Description non enregistrée",
+  "City not saved": "Ville non enregistrée",
+  "Logo not saved": "Logo non enregistré",
+  "Some band details were not saved": "Certaines infos du groupe n’ont pas été enregistrées",
+  "Another admin just changed these details.": "Un autre admin vient de modifier ces infos.",
+  "Another admin just changed the name.": "Un autre admin vient de modifier le nom.",
+  "Another admin just changed the city.": "Un autre admin vient de modifier la ville.",
+  "Another admin just changed the logo.": "Un autre admin vient de modifier le logo.",
+  "Another admin just changed the bio.": "Un autre admin vient de modifier la description.",
 };
 
 export default dict;

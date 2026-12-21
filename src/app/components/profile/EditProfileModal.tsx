@@ -199,7 +199,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   // Something typed: every way out asks the same question first (21).
   const guard = useLeaveGuard({
-    dirty: isOpen && dirty && !saving,
+    dirty: isOpen && dirty,
+    busy: saving,
     onSave: () => persist.run(),
     saveError: persist.error,
     onLeave: onClose,
