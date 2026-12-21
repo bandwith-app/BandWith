@@ -7,9 +7,19 @@
 import type { EditCard } from './eventOverviewEdit';
 
 let pending: { eventId: string; card: EditCard; at: number } | null = null;
+const listeners = new Set<() => void>();
 
 export function requestEventEdit(eventId: string, card: EditCard): void {
   pending = { eventId, card, at: Date.now() };
+  listeners.forEach((l) => l());
+}
+
+/** A page already on screen (two panes) hears of a request made after it opened. */
+export function subscribeEventEdit(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** The editor asked for this event, once (it is cleared). A request older than 10 s is dropped. */

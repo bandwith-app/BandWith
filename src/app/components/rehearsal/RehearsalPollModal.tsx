@@ -241,7 +241,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     // What came from "New rehearsal" and the poll has no field for (tasks,
     // the repeat, the session) goes back as it came; people, songs and the
     // room as they are now here (Dec 20 feedback 104).
-    const picked = excluded.length > 0 ? roster.filter((m) => !excluded.includes(m.id)).map((m) => m.id) : undefined;
+    // Still nobody but you, as it came (106): it goes back as nobody.
+    const nobody = !!carry?.audienceNone && excluded.length > 0 && excluded.length === roster.length - 1;
+    const picked = excluded.length > 0 && !nobody ? roster.filter((m) => !excluded.includes(m.id)).map((m) => m.id) : undefined;
     const songIds = focusSongs.map((s) => s.id);
     const keptSongs = (carry?.setlist || []).filter((s) => songIds.includes(s.id));
     const setlist = focusSongs.map(
@@ -392,7 +394,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         setTimeSlots([{ id: `slot-carry-${carry.date}`, proposed_date: carry.date, start_time: carry.start || presetStartTime, end_time: carry.end || '' }]);
       }
       // Dec 20 feedback 104: the people, songs and room picked there.
-      if (carry.audienceIds?.length) setExcludedFromCarry(carry.audienceIds);
+      // Nobody picked (106): only you are ticked to vote.
+      if (carry.audienceIds?.length || carry.audienceNone) setExcludedFromCarry(carry.audienceIds ?? []);
       if (carry.setlist?.length) setFocusSongs(carry.setlist.filter((s) => s.type !== 'break').map((s) => ({ id: s.id, title: s.title })));
       if (carry.cost?.venueType === 'paid' && parseFloat(carry.cost.totalCost) > 0) setRoomCost(String(parseFloat(carry.cost.totalCost)));
     }
@@ -583,6 +586,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       focusSongs.length > 0 ? (focusSongs.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: focusSongs.length })) : null,
       parseFloat(roomCost) > 0 ? `${sym()}${parseFloat(roomCost)}` : null,
       taskCount > 0 ? (taskCount === 1 ? t('{count} task', { count: 1 }) : t('{count} tasks', { count: taskCount })) : null,
+      carry.recurrence === 'weekly' ? t('Weekly') : carry.recurrence === 'biweekly' ? t('Biweekly') : carry.recurrence === 'monthly' ? t('Monthly') : null,
     ].filter(Boolean);
     if (parts.length === 0) return null;
     return (
@@ -591,7 +595,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         <div className="flex flex-col min-w-0">
           <span className="bw-label-sm">{t('Already set')}</span>
           <span className="bw-body-sm [overflow-wrap:anywhere]">{parts.join(' · ')}</span>
-          {taskCount > 0 && <span className="bw-body-sm text-muted-foreground">{t('Tasks come back with Schedule directly.')}</span>}
+          {taskCount > 0 && <span className="bw-body-sm text-muted-foreground">{t('Tasks come back when the date is locked in.')}</span>}
         </div>
       </div>
     );

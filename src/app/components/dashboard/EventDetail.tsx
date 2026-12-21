@@ -158,7 +158,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
-import { takeEventEdit } from '@/lib/pendingEventEdit';
+import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
 
@@ -661,8 +661,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // editor opens with the event, once what it edits has loaded.
   const [askedEdit, setAskedEdit] = useState<EditCard | null>(() => takeEventEdit(event.eventId));
   useEffect(() => {
-    const card = takeEventEdit(event.eventId);
-    if (card) setAskedEdit(card);
+    const take = () => {
+      const card = takeEventEdit(event.eventId);
+      if (card) setAskedEdit(card);
+    };
+    take();
+    return subscribeEventEdit(take);
   }, [event.eventId]);
   useEffect(() => {
     if (!askedEdit) return;
@@ -673,8 +677,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Waits for the role and, for lineup and fee, the lineup (no editor for who can't edit).
     if (!canEditOverview || ((askedEdit === 'lineup' || askedEdit === 'fee') && !lineupReady)) return;
     setAskedEdit(null);
-    setEditCard(askedEdit);
-  }, [askedEdit, canEditOverview, editKind, lineupReady]);
+    // Another editor open: it asks about what was typed first.
+    if (editCard && editCard !== askedEdit) setSwitchTo(askedEdit);
+    else setEditCard(askedEdit);
+  }, [askedEdit, canEditOverview, editKind, lineupReady, editCard]);
   const onEditSwitch = useCallback(
     (go: boolean) => {
       if (go && switchTo) setEditCard(switchTo);

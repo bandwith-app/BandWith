@@ -94,19 +94,26 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cardKey stands for card
   }, [open, format, cardKey, canvas]);
 
-  const save = async (patch: PublicGigPatch): Promise<PublicGig | null> => {
-    if (!isAdmin || !linkable) return null;
-    setBusy('save');
-    try {
-      const next = await savePublicGig(eventId, { title, showVenue, ...patch });
-      onLinkChange(next);
-      return next;
-    } catch {
-      showAppToast(t('Couldn’t save. Try again.'), 'error');
-      return null;
-    } finally {
-      setBusy(null);
-    }
+  // One save after the other. Only a switch's own save holds the switches: the
+  // title's save starts on the field's blur, under the finger that taps one.
+  const saving = React.useRef<Promise<unknown>>(Promise.resolve());
+  const save = (patch: PublicGigPatch, holdsSwitches = true): Promise<PublicGig | null> => {
+    if (!isAdmin || !linkable) return Promise.resolve(null);
+    if (holdsSwitches) setBusy('save');
+    const run = saving.current.then(async () => {
+      try {
+        const next = await savePublicGig(eventId, { title, showVenue, ...patch });
+        onLinkChange(next);
+        return next;
+      } catch {
+        showAppToast(t('Couldn’t save. Try again.'), 'error');
+        return null;
+      } finally {
+        if (holdsSwitches) setBusy(null);
+      }
+    });
+    saving.current = run;
+    return run;
   };
 
   // Saved with the gig even before it has a public link (Dec 20 feedback 108):
@@ -117,11 +124,11 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
   };
   const titleChanged = linkable && (link?.title ?? '') !== title.trim();
   const saveTitle = () => {
-    if (titleChanged) void save({ title });
+    if (titleChanged) void save({ title }, false);
   };
   // Closed with the title still in the field (X, swipe, Back): it is saved too.
   const close = () => {
-    if (isAdmin && titleChanged && busy !== 'save') void save({ title });
+    if (isAdmin && titleChanged && busy !== 'save') void save({ title }, false);
     onClose();
   };
   // Public gig just turned on here: its link line comes into view, with the switch above it.
