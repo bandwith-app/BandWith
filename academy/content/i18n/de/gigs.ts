@@ -1489,7 +1489,7 @@ const gigs: AreaText = {
             "Unter **Angefragte Aushilfen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Verfügbar**, **Gibt später Bescheid** oder **Kann nicht**.",
             "Ändert sich der Gig, nachdem eine Vertretung geantwortet hat, zeigt die Zeile **Nach der Antwort geändert · Update senden**. Öffne sie und schick **Update senden** (oder **Update in der App**).",
             "Nach einer Zusage kannst du eine Zusammenfassung schicken (**Zusammenfassung senden** / **Zusammenfassung in der App**).",
-            "**Anfrage absagen** zieht eine Anfrage zurück.",
+            "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, bereitet BandWith die Nachricht für gebuchte Vertretungen ohne Konto vor (**… Bescheid geben**).",
           ],
         },
         { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },

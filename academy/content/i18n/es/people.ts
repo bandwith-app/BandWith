@@ -201,7 +201,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "En **Miembros de la banda**, toca **⋯** en la fila de la persona y toca **Quitar de la banda**. O abre su página y toca **Quitar de la banda** abajo.",
-            "Lee la hoja **¿Quitar de la banda?** y toca **Quitar**. Toca **Cancelar** para dejarla.",
+            "Lee la hoja **¿Quitar de la banda?**: muestra los conciertos por venir que la pierden. Toca **Quitar**, o **Cancelar** para dejarla. Después, cada uno de esos conciertos tiene **Sustituir** y los otros admins reciben una notificación con la lista.",
           ],
         },
         {
@@ -389,7 +389,7 @@ const people: AreaText = {
           items: [
             "Toca el sustituto en la lista.",
             "Cambia los campos y toca **Guardar**.",
-            "Para eliminarlo, toca **Eliminar sustituto** y luego **Eliminar** en «¿Eliminar sustituto?».",
+            "Para eliminarlo, toca **Eliminar sustituto**. La hoja muestra los conciertos en los que está confirmado o pedido y quién le avisa: la app para un sustituto en BandWith, nuestro email para quien solo tiene email; para quien solo tiene teléfono, BandWith prepara el mensaje. Toca **Eliminar y avisar a …** (o **Mantener**).",
           ],
         },
         {
@@ -433,7 +433,7 @@ const people: AreaText = {
             "El primer sustituto que dice que sí queda contratado. Los demás a los que pediste el mismo puesto leen «Ya está cubierto, gracias.» y aquí muestran **Cubierto por otro sustituto**.",
             "Después de un sí, los botones envían en su lugar el resumen (**Enviar resumen**, **Resumen en la app**) con la dirección completa y el enlace del calendario.",
             "Si cambias la fecha, los horarios o la sala después de que haya respondido, el sustituto aparece marcado con «La actuación cambió después de su respuesta: envíale la actualización.» Los botones envían la actualización (**Enviar actualización**, **Actualización en la app**).",
-            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira; un sustituto vinculado recibe una notificación.",
+            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira: un sustituto vinculado recibe una notificación, quien solo tiene email recibe nuestro email y para quien solo tiene teléfono el mensaje está listo. Con un sustituto que dijo que sí, BandWith pregunta antes (**¿Cancelar la reserva de …?**), y la tarifa acordada se mantiene.",
             "La hoja de la formación muestra todas las solicitudes abiertas en **Sustitutos contactados**.",
           ],
         },

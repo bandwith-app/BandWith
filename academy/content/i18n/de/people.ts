@@ -202,7 +202,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Tippe bei **Bandmitglieder** in der Zeile der Person auf **⋯** und dann auf **Aus der Band entfernen**. Oder öffne ihre Seite und tippe unten auf **Aus der Band entfernen**.",
-            "Lies das Fenster **Aus der Band entfernen?** und tippe auf **Entfernen**. Tippe auf **Abbrechen**, um die Person zu behalten.",
+            "Lies das Fenster **Aus der Band entfernen?**: Es listet die kommenden Gigs, die die Person verlieren. Tippe auf **Entfernen** oder auf **Abbrechen**, um sie zu behalten. Danach hat jeder dieser Gigs **Ersetzen**, und die anderen Admins bekommen eine Mitteilung mit der Liste.",
           ],
         },
         {
@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Tippe in der Liste auf die Vertretung.",
             "Ändere die Felder und tippe auf **Speichern**.",
-            "Zum Löschen tippe auf **Vertretung löschen** und dann bei „Vertretung löschen?“ auf **Löschen**.",
+            "Zum Löschen tippe auf **Vertretung löschen**. Das Fenster listet die Gigs, für die sie gebucht oder angefragt ist, und wer sie informiert: die App bei einer Vertretung auf BandWith, unsere E-Mail bei nur einer E-Mail-Adresse; bei nur einer Telefonnummer bereitet BandWith die Nachricht vor. Tippe auf **Löschen und … Bescheid geben** (oder **Behalten**).",
           ],
         },
         {
@@ -436,7 +436,7 @@ const people: AreaText = {
             "Die erste Vertretung, die zusagt, ist gebucht. Die anderen, die für denselben Platz angefragt wurden, lesen „Schon besetzt, danke.“ und zeigen hier **Von einer anderen Aushilfe besetzt**.",
             "Nach einer Zusage senden die Buttons stattdessen die Zusammenfassung (**Zusammenfassung senden**, **Zusammenfassung in der App**) mit der ganzen Adresse und dem Kalenderlink.",
             "Änderst du Datum, Zeiten oder Location nach der Antwort, wird die Vertretung markiert: „Der Gig hat sich nach der Antwort geändert: Schick das Update.“ Die Buttons senden dann das Update (**Update senden**, **Update in der App**).",
-            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück; eine verknüpfte Vertretung bekommt eine Mitteilung.",
+            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück: Eine verknüpfte Vertretung bekommt eine Mitteilung, eine mit nur E-Mail-Adresse unsere E-Mail, und bei nur einer Telefonnummer ist die Nachricht bereit. Bei einer Vertretung, die zugesagt hat, fragt BandWith zuerst (**Buchung von … stornieren?**), und die vereinbarte Gage bleibt, wie sie war.",
             "Das Besetzungsfenster listet jede offene Anfrage unter **Angefragte Aushilfen**.",
           ],
         },

@@ -1494,7 +1494,7 @@ const gigs: AreaText = {
             "Sous **Remplaçants contactés** dans la feuille du line-up : chaque remplaçant, qui il remplace, et **Demandé · pas encore de réponse**, **Dispo**, **Confirmera plus tard** ou **Je ne peux pas**.",
             "Si le concert change après la réponse d’un remplaçant, la ligne indique **Changé après sa réponse · envoie la mise à jour**. Ouvre-la et utilise **Envoyer la mise à jour** (ou **Mise à jour dans l'app**).",
             "Après un oui, tu peux envoyer un récapitulatif (**Envoyer le récapitulatif** / **Récap dans l'app**).",
-            "**Annuler la demande** retire une demande.",
+            "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith prépare le message pour les remplaçants réservés sans compte (**Prévenir …**).",
           ],
         },
         { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },

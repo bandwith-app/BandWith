@@ -1486,7 +1486,7 @@ const gigs: AreaText = {
             "En **Sustitutos contactados**, en la hoja de la formación: cada sustituto, a quién sustituye y **Preguntado · sin respuesta aún**, **Disponible**, **Confirmará después** o **No puedo ir**.",
             "Si el concierto cambia después de que un sustituto haya respondido, la línea dice **Cambió tras su respuesta · envía la actualización**. Ábrela y toca **Enviar actualización** (o **Actualización en la app**).",
             "Después de un sí puedes enviar un resumen (**Enviar resumen** / **Resumen en la app**).",
-            "**Cancelar solicitud** retira una petición.",
+            "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith prepara el mensaje para los sustitutos confirmados sin cuenta (**Avisar a …**).",
           ],
         },
         { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },

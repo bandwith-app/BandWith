@@ -202,7 +202,7 @@ const people: AreaText = {
           type: 'steps',
           items: [
             'Em **Membros da banda**, toque em **⋯** na linha da pessoa e em **Remover da banda**. Ou abra a página dela e toque em **Remover da banda** embaixo.',
-            'Leia a janela **Remover da banda?** e toque em **Remover**. Toque em **Cancelar** para mantê-la.',
+            'Leia a janela **Remover da banda?**: ela lista os shows por vir que a perdem. Toque em **Remover**, ou em **Cancelar** para mantê-la. Depois, cada um desses shows tem **Substituir**, e os outros admins recebem uma notificação com a lista.',
           ],
         },
         {
@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             'Toque no substituto na lista.',
             'Mude os campos e toque em **Salvar**.',
-            'Para excluir, toque em **Excluir substituto** e depois em **Excluir** em “Excluir substituto?”.',
+            'Para excluir, toque em **Excluir substituto**. A janela lista os shows em que ele está confirmado ou foi chamado e quem o avisa: o app para um substituto no BandWith, nosso e-mail para quem só tem e-mail; para quem só tem telefone, o BandWith prepara a mensagem. Toque em **Excluir e avisar …** (ou **Manter**).',
           ],
         },
         {
@@ -436,7 +436,7 @@ const people: AreaText = {
             'O primeiro substituto que disser sim fica com a vaga. Os outros chamados para a mesma vaga leem “Já está coberto, obrigado.” e aparecem aqui como **Coberto por outro substituto**.',
             'Depois de um sim, os botões enviam o resumo (**Enviar resumo**, **Resumo no app**) com o endereço completo e o link do calendário.',
             'Se você mudar a data, os horários ou o local depois da resposta, o substituto fica marcado com “O show mudou depois da resposta: envie a atualização.” Os botões enviam a atualização (**Enviar atualização**, **Atualização no app**).',
-            '**Copiar link** copia o link de resposta. **Cancelar pedido** o retira; um substituto vinculado recebe uma notificação.',
+            '**Copiar link** copia o link de resposta. **Cancelar pedido** o retira: um substituto vinculado recebe uma notificação, quem só tem e-mail recebe nosso e-mail e, para quem só tem telefone, a mensagem fica pronta. Para um substituto que disse sim, o BandWith pergunta antes (**Cancelar a contratação de …?**), e o cachê combinado continua como estava.',
             'A janela da formação lista todos os pedidos abertos em **Substitutos contatados**.',
           ],
         },
