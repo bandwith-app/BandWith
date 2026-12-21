@@ -175,7 +175,10 @@ BEGIN
     ) THEN
       v_reason := 'granted';
     END IF;
-    v_founder := COALESCE((v_status ->> 'founder')::boolean, false);
+    -- 280 (review 12-21): offered at the founding price only while the band's
+    -- founding months are open, as bw_billing_apply decides it.
+    v_founder := COALESCE((v_status ->> 'founder')::boolean, false)
+                 AND public.bw_founding_window_open(p_band_id, now());
     v_sandbox := p_band_id = ANY (sb.band_ids);
   ELSE
     IF (SELECT count(*) FROM band_members m
@@ -536,11 +539,13 @@ BEGIN
   END IF;
 
   -- The founding price: kept once given; given only when the status allows it.
-  -- 280: decided by the subscription's first event only (a later event never
-  -- gives it back), and for Pro only while the band's founding months are open
+  -- 280: decided by the subscription's first event only (a later event of the
+  -- same plan never gives it back), and for Pro only while the band's founding months are open
   -- (a founder status lent by another payer's live founding plan doesn't count).
   v_founding := COALESCE(a.founding, false);
-  IF prod.offering = 'founder' AND NOT v_founding AND a.id IS NULL THEN
+  -- (A change of plan on the same subscription, e.g. an App Store upgrade from
+  -- Pro to Bandleader, is a new purchase: decided again.)
+  IF prod.offering = 'founder' AND NOT v_founding AND (a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan) THEN
     v_founding := CASE prod.plan
       WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false)
                       AND public.bw_founding_window_open(v_band, v_at)

@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   events: [] as { id: string; currency: string | null }[],
   eventsError: null as { message: string } | null,
   bandCurrency: 'USD' as string | null,
+  bandError: null as { message: string } | null,
 }));
 
 vi.mock('../../supabase', () => {
@@ -31,7 +32,7 @@ vi.mock('../../supabase', () => {
       in: async (_col: string, ids: string[]) => (db.eventsError ? { data: null, error: db.eventsError } : { data: db.events.filter((e) => ids.includes(e.id)), error: null }),
     }),
   });
-  const bands = () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { pricing_currency: db.bandCurrency }, error: null }) }) }) });
+  const bands = () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (db.bandError ? { data: null, error: db.bandError } : { data: { pricing_currency: db.bandCurrency }, error: null }) }) }) });
   return {
     getSafeUser: async () => ({ data: { user: { id: 'u1' } } }),
     supabase: { from: (table: string) => (table === 'events' ? events() : table === 'bands' ? bands() : tx()) },
@@ -53,6 +54,7 @@ beforeEach(() => {
   ];
   db.eventsError = null;
   db.bandCurrency = 'USD';
+  db.bandError = null;
 });
 
 describe('the ledger, one total per currency (review M5)', () => {
@@ -85,6 +87,13 @@ describe('the ledger as the app reads it', () => {
 
   it("a failed read of the gigs' currencies is an error, not one total of everything", async () => {
     db.eventsError = { message: 'timeout' };
+    const { data, error } = await getFinancialStats('b1', 2026);
+    expect(data).toBeNull();
+    expect(error).not.toBeNull();
+  });
+
+  it("a failed read of the band's currency is an error too", async () => {
+    db.bandError = { message: 'timeout' };
     const { data, error } = await getFinancialStats('b1', 2026);
     expect(data).toBeNull();
     expect(error).not.toBeNull();

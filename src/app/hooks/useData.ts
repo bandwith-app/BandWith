@@ -1313,6 +1313,9 @@ export const useExpandedFinanceData = (bandId: string | null) => {
         setData(fresh);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
+      } else {
+        // Review 12-21 (5): a failed read says so (the totals are never a sum of every currency).
+        setError(statsRes.error || transactionsRes.error);
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);

@@ -55,6 +55,13 @@ const gigCurrencies = async (eventIds: (string | null | undefined)[], strict = f
   }
 };
 
+/** The band's own currency, read when not given. A failed read is an error (review 12-21 (5)). */
+const bandPricingCurrency = async (bandId: string): Promise<string | null> => {
+  const { data, error } = await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle();
+  if (error) throw error;
+  return (data as { pricing_currency?: string | null } | null)?.pricing_currency ?? null;
+};
+
 /** Money in and out in one currency other than the band's (review M5): never in the band's totals. */
 export interface LedgerOtherTotals {
   currency: string;
@@ -234,7 +241,7 @@ export const getFinancialStats = async (
     // not be the active one), so nothing falls back to adding every row together.
     const band = bandCurrency
       ?? bandCurrencyIfActive(bandId)
-      ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+      ?? (await bandPricingCurrency(bandId))
       ?? null;
     // In cents, per currency ('' = the band's).
     const sums = new Map<string, { income: number; expense: number }>();

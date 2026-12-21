@@ -312,6 +312,8 @@ const blOffer = async (h, u) => {
   // Review 12-21 (4): the next renewal doesn't give it back.
   await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
   ok((await h.acct('sub_mv3')).founding === false, 'and the next renewal does not give the founding price back');
+  // Review 12-21 (5): and X is offered the standard price, as billing will decide.
+  ok((await offer(h, BOB, X, 'pro'))?.offering !== 'founder', `after X's months, Pro is not offered at the founding price (got ${JSON.stringify(await offer(h, BOB, X, 'pro'))})`);
   // A first founder-price Pro for X, bought now, gets no founding price either: X's months are over.
   await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_new_x', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
   ok((await h.acct('sub_new_x')).founding === false, 'a new founder-price Pro on X after its months ended has no founding price');
@@ -334,6 +336,18 @@ const blOffer = async (h, u) => {
   ok(!!fa?.founding_until, `the unlisted Free band C does not push A out of the offer (got ${JSON.stringify(fa)})`);
   await h.q1(`SELECT public.bw_bandleader_sync(id) FROM public.billing_accounts WHERE provider_subscription_id = 'sub_sb'`);
   ok((await h.row(A)).plan === 'bandleader' && (await h.row(C)).plan !== 'bandleader', 'and the sync takes A, not C');
+}
+
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (5): an upgrade on the same subscription (App Store / Paddle plan change)
+  // from a standard Pro to the founder Bandleader, while Alice's founding band A is in its months.
+  await h.band(B, 400, ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_up', payer_user_id: ALICE, band_id: B, price_id: 'pri_pro_m' }));
+  ok((await h.acct('sub_up')).founding === false, 'the standard Pro has no founding price');
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_up', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  ok((await h.acct('sub_up')).founding === true, `the upgrade to the founder Bandleader is decided again: founding price (got ${r.note})`);
 }
 
 // ------------------------------------------- what stays refused --
