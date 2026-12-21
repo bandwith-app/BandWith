@@ -151,7 +151,7 @@ describe('317: a song added with no signal', () => {
   it('saved already (23505) and edited meanwhile: only the emptied field is cleared on the server', async () => {
     setOnline(false);
     const added = await r.createSongOrQueue({ ...song('Ferry Fog'), key: 'G', lyrics: '' } as never, { bandId: 'band-1', owner: USER });
-    await r.editQueuedSong(added.queued!.id, { title: 'Ferry Fog', status: 'ready' } as never, USER);
+    await r.editQueuedSong(added.queued!.id, { title: 'Ferry Fog', status: 'ready', key: '', lyrics: '  ' } as never, USER);
     setOnline(true);
     mocks.updates.length = 0;
     mocks.createSong.mockResolvedValueOnce({ data: null, error: pg('23505', 'duplicate key value violates unique constraint "songs_pkey"') });

@@ -121,7 +121,12 @@ const SHEET_FIELDS = new Set(['title', 'artist', 'key', 'bpm', 'duration_seconds
  * A waiting song changed (its sheet saved again): the waiting copy takes the
  * new values, same id. False when it isn't waiting any more.
  */
-export function editQueuedSong(id: string, row: Partial<Song> & { title: string }, owner?: string | null): Promise<boolean> {
+/** A value that says nothing (null, blank text, an empty list). */
+const blank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length);
+
+export function editQueuedSong(id: string, edit: Partial<Song> & { title: string }, owner?: string | null): Promise<boolean> {
+  // An empty field of the sheet is left out: it is either never sent or named in `cleared`, never sent as ''.
+  const row = Object.fromEntries(Object.entries(edit).filter(([k, v]) => k === 'title' || !blank(v))) as typeof edit;
   return changeQueuedMutation(
     (m) => m.type === 'create_song' && m.payload?.clientId === id,
     (m) => {
@@ -130,7 +135,7 @@ export function editQueuedSong(id: string, row: Partial<Song> & { title: string 
       // the ones it shows are as saved now (one left empty is cleared).
       const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !SHEET_FIELDS.has(k)));
       // The fields this person emptied (they had a value here and now have none): only these are cleared on the server.
-      const had = Object.keys(before).filter((k) => before[k] != null && before[k] !== '');
+      const had = Object.keys(before).filter((k) => !blank(before[k]));
       const was = new Set([...had, ...((m.payload as QueuedSong).cleared ?? [])]);
       const cleared = [...SHEET_FIELDS].filter((k) => k !== 'title' && k !== 'status' && was.has(k) && !(k in row));
       return {
