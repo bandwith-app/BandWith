@@ -2170,7 +2170,7 @@ const music: AreaText = {
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
-            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später.",
+            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später. Ohne Empfang kann die App nicht prüfen, ob ein Song schon in deiner Bibliothek ist, und sagt das auch.",
           ],
         },
         {

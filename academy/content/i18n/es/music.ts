@@ -2121,7 +2121,7 @@ const music: AreaText = {
             "Una **Nota para la banda** y los cambios sugeridos a una canción.",
             "Las notas y las marcas de ensayo.",
             "El nuevo orden de la setlist del líder en el Live.",
-            "Las canciones y setlists nuevos creados en Repertorio, y los cambios en las setlists: cada uno muestra **Pendiente de envío** en la lista hasta que llega a la banda. Los archivos necesitan conexión: **Añadir sin el archivo** añade la canción ahora y el archivo después.",
+            "Las canciones y setlists nuevos creados en Repertorio, y los cambios en las setlists: cada uno muestra **Pendiente de envío** en la lista hasta que llega a la banda. Los archivos necesitan conexión: **Añadir sin el archivo** añade la canción ahora y el archivo después. Sin señal, la app no puede comprobar si una canción ya está en tu biblioteca, y te lo dice.",
           ],
         },
         {

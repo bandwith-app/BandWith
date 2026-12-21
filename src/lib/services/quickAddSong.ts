@@ -46,22 +46,28 @@ const ADDING_HOLD_MS = 30_000;
 /** Tests: forget the adds still running. */
 export const resetAddingNow = () => addingNow.clear();
 
-/** Title of a song with the same title and artist in the band's library, if any. */
-export async function findDuplicateSong(bandId: string, title: string, artist: string): Promise<string | null> {
+/** The band's library asked: the title of the same song, null for none, undefined when it couldn't be asked. */
+async function askLibrary(bandId: string, title: string, artist: string): Promise<string | null | undefined> {
   try {
     const wanted = songIdentity(title, artist);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('songs')
       .select('title, artist')
       .eq('band_id', bandId)
       // An archived song (catalogue clean-up) is not in the library any more.
       .or(NOT_ARCHIVED)
       .ilike('title', title.trim().replace(/[\\%_]/g, (c) => `\\${c}`));
+    if (error) return undefined;
     const hit = ((data || []) as Array<{ title: string; artist?: string | null }>).find((s) => songIdentity(s.title, s.artist) === wanted);
     return hit ? hit.title : null;
   } catch {
-    return null; // offline: the save says so
+    return undefined;
   }
+}
+
+/** Title of a song with the same title and artist in the band's library, if any. */
+export async function findDuplicateSong(bandId: string, title: string, artist: string): Promise<string | null> {
+  return (await askLibrary(bandId, title, artist)) ?? null;
 }
 
 /** A file's name as a song title ("brooklyn_nights-demo.mp3" → "brooklyn nights demo"). */
@@ -104,6 +110,8 @@ export interface QuickAddResult {
   /** Kept because the server didn't answer in time. */
   timedOut?: boolean;
   duplicateOf?: string;
+  /** Added or kept, but the band's library couldn't be asked for the same song: only this phone's was. */
+  unchecked?: boolean;
   error?: Error;
 }
 
@@ -136,13 +144,15 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
   // 317: an answer within 4 s from the tap, or the song is kept on the phone.
   const cutoffAt = Date.now() + SEND_CUTOFF_MS;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  let unchecked: { unchecked?: true } = {};
   if (!input.allowDuplicate && !input.waitingId) {
-    const asked = offline ? ({ done: false } as const) : await beforeCutoff(findDuplicateSong(input.bandId, title, artist), cutoffAt);
+    const asked = offline ? ({ done: false } as const) : await beforeCutoff(askLibrary(input.bandId, title, artist), cutoffAt);
     // No answer: the songs kept on this phone and the ones waiting are asked instead.
     // An answer that is a title (or none); a failed check asks the phone's songs instead.
     const answered = asked.done && (asked.value === null || typeof asked.value === 'string');
     const dup = answered ? (asked.value as string | null) : await findDuplicateNearby(input.userId, input.bandId, title, artist);
     if (dup) return { duplicateOf: dup };
+    if (!answered) unchecked = { unchecked: true };
   }
   // Files need a connection (the sheet offers "Add without the file" first).
   if (offline && (input.recording || input.chart)) return { error: new UserError(t('Files need a connection. Add the song now and the file later.')) };
@@ -195,7 +205,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     });
     if (sent.queued) {
       uploaded.length = 0; // the waiting song names its file: it stays
-      return { queued: sent.queued, ...(sent.timedOut ? { timedOut: true } : {}) };
+      return { queued: sent.queued, ...(sent.timedOut ? { timedOut: true } : {}), ...unchecked };
     }
     const data = sent.song;
     if (sent.error || !data) throw sent.error ?? new Error('not saved');
@@ -203,7 +213,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     // Inbox note to the rest of the band (no push). A suggested song reaches
     // the admins from the server instead (108: push + review).
     if (!suggested) void notifySongAdded(input.bandId, { id: data.id, title: data.title || title, artist: data.artist ?? undefined }, { suggested, byName: input.byName });
-    return { song: data };
+    return { song: data, ...unchecked };
   } catch (error) {
     if (uploaded.length) await removeSongFiles(uploaded);
     return { error: error as Error };

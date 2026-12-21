@@ -1609,17 +1609,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             // Saved on the server (not waiting here): read the list again.
             if (!how?.queued) void fetchData();
           }}
-          onSavedMany={(added, { alreadyThere }) => {
+          onSavedMany={(added, { alreadyThere, late }) => {
             // Several songs from an iReal Pro playlist (case 44): the list, with what was added.
-            setShowAddSong(false);
-            setViewMode('songs');
-            setSongs((prev) => [...added.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
-            setNotice({
-              text: [
-                added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length }),
+            // Ones kept on the phone (317) are listed from the queue, "Waiting to send".
+            // Late (the sheet was closed meanwhile): a sheet opened since stays as it is.
+            if (!late) {
+              setShowAddSong(false);
+              setViewMode('songs');
+              const text = [
+                added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
                 alreadyThere ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
-              ].filter(Boolean).join(' '),
-            });
+              ].filter(Boolean).join(' ');
+              setNotice(text ? { text } : null);
+            }
+            if (!added.length) return;
+            setSongs((prev) => [...added.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
             void fetchData();
           }}
         />

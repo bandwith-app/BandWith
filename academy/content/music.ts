@@ -2191,7 +2191,7 @@ const music: AreaModule = {
             "A **Note for the band** and suggested changes to a song.",
             "Rehearsal notes and marks.",
             "The leader's new setlist order in Live.",
-            "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add without the file** adds the song now and the file later.",
+            "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add without the file** adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.",
           ],
         },
         {

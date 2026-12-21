@@ -121,7 +121,7 @@ describe('Add song: first choose how to start (43)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(onSavedMany).toHaveBeenCalled());
     expect(onSavedMany.mock.calls[0][0].map((x: { title: string }) => x.title)).toEqual(['Harbor Lights', 'Harbor Lights (live)']);
-    expect(onSavedMany.mock.calls[0][1]).toEqual({ alreadyThere: 0 });
+    expect(onSavedMany.mock.calls[0][1]).toEqual({ alreadyThere: 0, kept: [], late: false });
     view.unmount();
   });
 
@@ -136,7 +136,7 @@ describe('Add song: first choose how to start (43)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
     await screen.findByRole('alert');
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
-    expect(onSavedMany).toHaveBeenCalledWith([expect.objectContaining({ title: 'Harbor Lights' })], { alreadyThere: 0 });
+    expect(onSavedMany).toHaveBeenCalledWith([expect.objectContaining({ title: 'Harbor Lights' })], { alreadyThere: 0, kept: [], late: false });
   });
 
   it('members still suggest with title, artist and a link (no choice to make)', () => {

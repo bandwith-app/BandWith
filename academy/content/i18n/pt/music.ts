@@ -2192,7 +2192,7 @@ const music: AreaText = {
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
             "A nova ordem da setlist feita pelo líder no Live.",
-            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois.",
+            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois. Sem sinal, o app não consegue verificar se uma música já está na sua biblioteca, e avisa.",
           ],
         },
         {

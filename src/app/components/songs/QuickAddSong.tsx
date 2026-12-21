@@ -43,6 +43,12 @@ import { showAppToast } from '@/lib/appToast';
 /** How a song left the sheet (317): kept on the phone, and/or after the sheet was closed. */
 export type KeptHow = { late?: boolean; queued?: boolean };
 
+/**
+ * How an import of several songs went besides the ones added: already in the
+ * library, kept on the phone (317), and whether the sheet was closed meanwhile.
+ */
+export type ManyInfo = { alreadyThere: number; kept: Song[]; late: boolean };
+
 export interface QuickAddOptions {
   bandId: string;
   isAdmin: boolean;
@@ -57,8 +63,8 @@ export interface QuickAddOptions {
   initialTitle?: string;
   /** Layers opened from the form (the import sheet) sit above this. */
   zIndex?: number;
-  /** Several songs added at once (From iReal Pro): without it, onSaved runs for each. */
-  onSavedMany?: (songs: Song[], info: { alreadyThere: number }) => void;
+  /** Several songs added at once (From iReal Pro): without it, onSaved / onKept run for each. */
+  onSavedMany?: (songs: Song[], info: ManyInfo) => void;
 }
 
 /** Text files with lyrics or chords (read here), as opposed to a recording or a PDF (uploaded). */
@@ -110,8 +116,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   // Songs From iReal Pro added and not reported yet (an import that stopped
   // half way): Try again doesn't count them as "already there", and closing
   // the sheet reports them to the list.
-  const importedRef = React.useRef<Song[]>([]);
+  const importedRef = React.useRef<Array<{ song: Song; queued: boolean }>>([]);
   const lastCharts = React.useRef<SongChart[]>([]);
+  /** A stopped import added songs the library couldn't be asked about. */
+  const uncheckedRef = React.useRef(false);
   const [importFailed, setImportFailed] = React.useState(false);
   const sectionNames = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
@@ -209,11 +217,17 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const importMany = async (charts: SongChart[]) => {
     if (savingRef.current || !charts.length) return;
     savingRef.current = true;
+    const opening = openingRef.current;
+    const late = () => openingRef.current !== opening;
     lastCharts.current = charts;
     setImporting(true);
     setImportFailed(false);
     setError(null);
+    // What an import that stopped half way already added or kept.
+    const before = importedRef.current;
+    const done = [...before];
     let alreadyThere = 0;
+    let unchecked = false;
     let failed: unknown = null;
     for (const c of charts) {
       const res = await quickAddSong({
@@ -229,36 +243,72 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
         status: 'learning',
         chordChart: c,
       });
-      const mine = (x: Song) => x.title.trim().toLowerCase() === c.title.trim().toLowerCase();
-      if (res.duplicateOf && importedRef.current.some(mine)) continue;
+      const mine = (x: { song: Song }) => x.song.title.trim().toLowerCase() === c.title.trim().toLowerCase();
+      if (res.duplicateOf && before.some(mine)) continue;
+      const song = res.queued ?? res.song;
       if (res.duplicateOf) alreadyThere++;
-      else if (res.error || !res.song) {
+      else if (res.error || !song) {
         failed = res.error ?? new Error('not saved');
         break;
-      } else importedRef.current = [...importedRef.current, res.song];
+      } else {
+        done.push({ song, queued: !!res.queued });
+        unchecked ||= !!res.unchecked;
+        if (!late()) importedRef.current = [...done];
+      }
+    }
+    // Closed meanwhile (317): said in toasts and put in the list; a sheet opened since stays as it is.
+    if (late()) {
+      if (failed) showAppToast(userMessage(failed, t('Could not add the songs.')), 'error');
+      else if (!done.length) showAppToast(alreadyThereText(alreadyThere), 'error');
+      report(done, { alreadyThere, unchecked, late: true });
+      return;
     }
     savingRef.current = false;
     setImporting(false);
     if (failed) {
       // The songs added so far stay (closing hands them to the list); Try again goes on from there.
+      uncheckedRef.current ||= unchecked;
       setError(userMessage(failed, t('Could not add the songs.')));
       setImportFailed(true);
       return;
     }
-    if (!importedRef.current.length) {
-      setError(alreadyThere === 1 ? t('This song is already in your library.') : t('These songs are already in your library.'));
+    if (!done.length) {
+      setError(alreadyThereText(alreadyThere));
       return;
     }
-    reportImported(alreadyThere);
+    reportImported(alreadyThere, unchecked);
   };
-  /** Hands the added songs to the list (true: there were some, the sheet closes with them). */
-  const reportImported = (alreadyThere = 0): boolean => {
-    const added = importedRef.current;
+  const alreadyThereText = (n: number) => (n === 1 ? t('This song is already in your library.') : t('These songs are already in your library.'));
+  /** Says what was kept on the phone and hands the songs to the list. */
+  const report = (items: Array<{ song: Song; queued: boolean }>, info: { alreadyThere: number; unchecked: boolean; late: boolean }) => {
+    if (!items.length) return;
+    const added = items.filter((x) => !x.queued).map((x) => x.song);
+    const kept = items.filter((x) => x.queued).map((x) => x.song);
+    const { alreadyThere, late } = info;
+    const said = [
+      // Late, nothing else on screen says what was added.
+      late && added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
+      kept.length
+        ? kept.length === 1
+          ? t('1 song saved on this phone, sent when you’re back online.')
+          : t('{count} songs saved on this phone, sent when you’re back online.', { count: kept.length })
+        : '',
+      info.unchecked ? t('We couldn’t check whether these songs are already in your library.') : '',
+    ].filter(Boolean);
+    if (said.length) showAppToast(said.join(' '), 'info');
+    if (onSavedMany) onSavedMany(added, { alreadyThere, kept, late });
+    else {
+      added.forEach((x) => (late ? onKept?.(x, { late }) : onSaved(x)));
+      kept.forEach((x) => onKept?.(x, { late, queued: true }));
+    }
+  };
+  /** Hands the imported songs to the list (true: there were some, the sheet closes with them). */
+  const reportImported = (alreadyThere = 0, unchecked = false): boolean => {
+    const items = importedRef.current;
     importedRef.current = [];
-    if (!added.length) return false;
-    if (onSavedMany) onSavedMany(added, { alreadyThere });
-    else added.forEach((x) => onSaved(x));
-    return true;
+    report(items, { alreadyThere, unchecked: unchecked || uncheckedRef.current, late: false });
+    uncheckedRef.current = false;
+    return items.length > 0;
   };
 
   const canSave = title.trim().length > 0 && !saving;
@@ -296,11 +346,18 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       savingRef.current = false;
       setSaving(false);
     }
+    // The library couldn't be asked for the same song: never let that read as "there is none".
+    const notChecked = res.unchecked ? t('We couldn’t check whether it’s already in your library.') : '';
     if (res.queued) {
       showAppToast(
-        res.timedOut
-          ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
-          : t('Saved on this phone, sent when you’re back online.'),
+        [
+          res.timedOut
+            ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
+            : t('Saved on this phone, sent when you’re back online.'),
+          notChecked,
+        ]
+          .filter(Boolean)
+          .join(' '),
         'info',
       );
       onKept?.(res.queued, { late, queued: true });
@@ -309,7 +366,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     // Closed while it was saving: said in a toast, in the list, without opening its page.
     if (late) {
       if (res.song) {
-        showAppToast(t('“{title}” added.', { title: res.song.title }), 'success');
+        showAppToast([t('“{title}” added.', { title: res.song.title }), notChecked].filter(Boolean).join(' '), 'success');
         onKept?.(res.song, { late });
       } else if (res.duplicateOf) {
         showAppToast(t('“{title}” wasn’t added: it’s already in your library.', { title: res.duplicateOf }), 'error');
@@ -326,6 +383,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       setError(userMessage(res.error, isAdmin ? t('Could not add the song.') : t('Could not send the suggestion.')));
       return;
     }
+    if (notChecked) showAppToast(notChecked, 'info');
     onSaved(res.song);
   };
 
@@ -338,6 +396,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setWaitingId(waiting?.id ?? null);
     // A waiting song opens on its form, with its values (317).
     importedRef.current = [];
+    uncheckedRef.current = false;
     setImportFailed(false);
     setStep(waiting ? 'write' : firstStep(from));
     setMore(!!waiting);
@@ -429,6 +488,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     <div className="flex flex-col gap-4" data-quick-add data-quick-add-step="ireal">
       {backToChoose}
       <IrealForumImport tone="light" query={search} onQuery={setSearch} editableQuery onPickMany={(charts) => void importMany(charts)} busy={importing} />
+      {!online && (
+        <p className="bw-body-sm text-muted-foreground" role="status">
+          {t('No signal: we can’t check whether these songs are already in your library.')}
+        </p>
+      )}
       {errorLine}
       {importFailed && error && (
         <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => void importMany(lastCharts.current)} loading={importing}>
@@ -593,6 +657,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           {t('“{title}” is already in your library. Save again to add a second copy.', { title: duplicateOf })}
         </p>
       )}
+      {!online && !waitingId && !duplicateOf && (
+        <p className="bw-body-sm text-muted-foreground" role="status">
+          {t('No signal: we can’t check whether this song is already in your library.')}
+        </p>
+      )}
       {withoutFiles && (
         <p className="bw-body-sm text-muted-foreground" role="status">
           {t('Files need a connection. Add the song now and the file later.')}
@@ -684,7 +753,7 @@ export const AddSongSheet: React.FC<{
   /** 317: a song waiting to be sent, to change before it goes. */
   waiting?: Song | null;
   /** Several songs added at once (From iReal Pro). */
-  onSavedMany?: (songs: Song[], info: { alreadyThere: number }) => void;
+  onSavedMany?: (songs: Song[], info: ManyInfo) => void;
 }> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, onSavedMany, waiting = null, zIndex = 110, initialTitle = '' }) => {
   const t = useT();
   const form = useQuickAddSong({

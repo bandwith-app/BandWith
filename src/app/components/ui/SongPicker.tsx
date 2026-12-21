@@ -186,8 +186,9 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected, onClose]);
 
   // The new song, saved by the quick add sheet: in the list and picked for the set.
-  const handleAdded = useCallback((created: Song) => {
-    setAddOpen(false);
+  // `late`: it arrives after its sheet was closed (317), so a sheet opened since stays open.
+  const handleAdded = useCallback((created: Song, late?: boolean) => {
+    if (!late) setAddOpen(false);
     setSongs(prev => (prev.some(x => x.id === created.id) ? prev : [created, ...prev]));
     onSelect({
       id: created.id,
@@ -384,9 +385,9 @@ export const SongPicker: React.FC<SongPickerProps> = ({
           bandId={bandId}
           isAdmin={!!isAdmin}
           initialTitle={addTitle}
-          onSaved={handleAdded}
+          onSaved={(song) => handleAdded(song)}
           // Kept on the phone: picked here only where a waiting song can be.
-          onKept={withWaiting ? handleAdded : undefined}
+          onKept={withWaiting ? (song, how) => handleAdded(song, how?.late) : undefined}
           zIndex={zIndex + 10}
         />
       )}
