@@ -60,6 +60,11 @@ const stable = (v: unknown): unknown =>
       ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, stable((v as Record<string, unknown>)[k])]))
       : v;
 const same = (a: unknown, b: unknown) => JSON.stringify(stable(a ?? null)) === JSON.stringify(stable(b ?? null));
+/** A section that is not there reads as its empty value (a stage leaves empty details out). */
+const EMPTY_SECTION: Partial<Record<StageField, unknown>> = { plots: [], inputs: [], inputDetails: {}, monitorMixes: [], bandBrings: [], venueProvides: [], showInfo: {} };
+const section = (f: StageField, v: unknown) => (v === undefined ? EMPTY_SECTION[f] : v);
+/** Same section, whatever the key order or a missing empty value. */
+export const sameSection = (f: StageField, a: unknown, b: unknown) => same(section(f, a), section(f, b));
 
 type Item = { id: string };
 const isList = (v: unknown): v is Item[] => Array.isArray(v) && v.every((x) => !!x && typeof x === 'object' && typeof (x as Item).id === 'string');
@@ -104,7 +109,7 @@ function mergeSection(from: unknown, mine: unknown, theirs: unknown): unknown {
  */
 export function mineFields(from: StageData | null, mine: StageData, theirs?: StageData): StageField[] | undefined {
   if (!from) return undefined;
-  return STAGE_FIELDS.filter((f) => !same(from[f], mine[f]) && (!theirs || !same(theirs[f], mine[f])));
+  return STAGE_FIELDS.filter((f) => !sameSection(f, from[f], mine[f]) && (!theirs || !sameSection(f, theirs[f], mine[f])));
 }
 
 /** Their stage with what I changed since `from` on top (see `mineFields`, `mergeSection`). */
@@ -115,7 +120,7 @@ export function mergeMine(from: StageData | null, mine: StageData, theirs: Stage
     // With nothing to compare with, the venue's answer is never mine to undo.
     if (f === 'venueAgreed' && !changed) continue;
     if (changed && !changed.includes(f)) continue;
-    (out as unknown as Record<string, unknown>)[f] = from ? mergeSection(from[f], mine[f], theirs[f]) : mine[f];
+    (out as unknown as Record<string, unknown>)[f] = from ? mergeSection(section(f, from[f]), mine[f], section(f, theirs[f])) : mine[f];
   }
   // The plot extras ride with the plots (toStageRow writes them from the items).
   if (!changed || changed.includes('plots')) out.extrasLoaded = mine.extrasLoaded ?? theirs.extrasLoaded;

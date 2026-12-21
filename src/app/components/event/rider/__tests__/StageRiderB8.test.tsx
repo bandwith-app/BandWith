@@ -75,11 +75,11 @@ function FailingHarness({ initial, save }: { initial: StageData; save: (next: St
 }
 
 /** The page with a stage that saves (or not) like the real one. */
-function Harness({ initial, save }: { initial: StageData; save: (next: StageData) => Promise<boolean> }) {
+function Harness({ initial, save }: { initial: StageData; save: (next: StageData, from?: StageData | null) => Promise<boolean> }) {
   const [stage, setStage] = useState(initial);
   const state = stateWith(stage, {
-    save: async (next: StageData) => {
-      const ok = await save(next);
+    save: async (next: StageData, from?: StageData | null) => {
+      const ok = await save(next, from);
       if (ok) setStage(next);
       return ok;
     },
@@ -232,7 +232,7 @@ describe('260: two admins on the same stage', () => {
 });
 
 describe('261 + 314: stage layouts change calmly', () => {
-  const editFull = (save = vi.fn(async (_n: StageData) => true)) => {
+  const editFull = (save = vi.fn(async (_n: StageData, _from?: StageData | null) => true)) => {
     render(<Harness initial={base} save={save} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit the stage plot' }));
     return save;
@@ -261,6 +261,21 @@ describe('261 + 314: stage layouts change calmly', () => {
     // The rename was dropped; the new layout has its own name (314).
     expect(names).toEqual(['Full band', 'Trio', 'Trio 2']);
     expect((screen.getByLabelText('Layout name') as HTMLInputElement).value).toBe('Trio 2');
+  });
+
+  it('260: after Save from "Save your changes?", the next layout starts from the saved stage', async () => {
+    const save = editFull(vi.fn(async (_n: StageData, _from?: StageData | null) => true));
+    fireEvent.change(screen.getByLabelText('Layout name'), { target: { value: 'Full band XL' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Trio' }));
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect((screen.getByLabelText('Layout name') as HTMLInputElement).value).toBe('Trio'));
+    fireEvent.change(screen.getByLabelText('Layout name'), { target: { value: 'Trio acoustic' } });
+    fireEvent.click(screen.getByRole('button', { name: /SAVE PLOT/ }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    // Mine is measured from the stage with Full band XL saved, not from before it.
+    expect((save.mock.calls[1][1] as StageData).plots.map((p) => p.name)).toEqual(['Full band XL', 'Trio']);
   });
 
   it('the other layout tabs respond while editing', async () => {

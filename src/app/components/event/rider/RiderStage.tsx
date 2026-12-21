@@ -229,6 +229,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     setEditingMixes(false);
     setEditingInputs(false);
     setEditingPlot(null);
+    setConfirmRebuild(false);
   };
 
   useEffect(() => {
@@ -255,7 +256,19 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     setEditWasOpen(editorOpen);
     setEditFrom(editorOpen ? stage ?? null : null);
   }
-  const save = (next: StageData) => state.save(next, editorOpen && editFrom ? editFrom : stage ?? undefined);
+  // After a save that went through, the stored stage is where my next edit
+  // starts, even inside one tap (Save, then the next layout) with the editor
+  // still open. Opening or closing an editor starts over.
+  const savedFrom = useRef<StageData | null>(null);
+  useEffect(() => {
+    savedFrom.current = null;
+  }, [editorOpen]);
+  const save = async (next: StageData) => {
+    const from = savedFrom.current ?? (editorOpen && editFrom ? editFrom : stage ?? undefined);
+    const ok = await state.save(next, from);
+    if (ok) savedFrom.current = state.stored?.() ?? next;
+    return ok;
+  };
   /** The mixes key only when they were loaded (a database before 209 has none to write). */
   const withMixes = (m: MonitorMix[] | undefined) => (m !== undefined ? { monitorMixes: m } : {});
   const base: StageData = stage ?? { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
@@ -747,7 +760,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ok = !!(await state.resolveConflict?.('mine'));
             });
             if (!ok) return;
+            savedFrom.current = state.stored?.() ?? null;
             closeEditors();
+            setDeleted(null);
             setNotice(t('Your changes are saved.'));
             const now = state.stored?.();
             if (ask?.kind === 'leave') ask.go();
@@ -759,6 +774,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           const ask = plotAsk;
           void state.resolveConflict?.('theirs');
           closeEditors();
+          setDeleted(null);
           // Leaving still leaves; my edit is dropped either way.
           if (ask?.kind === 'leave') ask.go();
         }}

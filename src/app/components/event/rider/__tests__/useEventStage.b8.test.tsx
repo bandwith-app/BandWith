@@ -297,6 +297,11 @@ describe('260: two admins on the same stage', () => {
       ['p2', 'Trio (acoustic)', PLOT.widthM],
       ['p3', 'Duo', PLOT.widthM],
     ]);
+    // Channel details she added stay when none existed as my editor opened.
+    const noDetails: StageData = { ...stored, inputs: [{ id: 'c1', source: 'Kick', mic: 'Beta 52', kind: 'mic', who: 'Leo' }] as StageData['inputs'] };
+    const hers: StageData = { ...noDetails, inputDetails: { c1: { phantom: true } } as StageData['inputDetails'] };
+    const myInputs: StageData = { ...noDetails, inputs: [...noDetails.inputs, { id: 'c2', source: 'Snare', mic: 'SM57', kind: 'mic', who: 'Leo' }] as StageData['inputs'], inputDetails: {} };
+    expect(mergeMine(noDetails, myInputs, hers).inputDetails).toEqual({ c1: { phantom: true } });
     // Deleting a layout I had removes it, keeps hers.
     const del = mergeMine(from, { ...from, plots: [PLOT] }, theirs);
     expect(del.plots.map((p) => p.id)).toEqual(['p1', 'p3']);

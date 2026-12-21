@@ -3,7 +3,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import type { StageData } from '@/lib/stagePlot';
-import { STAGE_FIELDS, type StageConflict, type StageField } from './useEventStage';
+import { STAGE_FIELDS, sameSection, type StageConflict, type StageField } from './useEventStage';
 
 type T = ReturnType<typeof useT>;
 
@@ -17,7 +17,6 @@ export function conflictTitle(c: StageConflict, t: T): string {
   return t('Another admin changed the stage');
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** One section of the stage in a few words, to set side by side. */
 function summary(f: StageField, s: StageData, t: T): string {
@@ -92,7 +91,7 @@ export const StageConflictSheet: React.FC<{
     setBoth(false);
   }
   const who = c ? (c.byMe ? t('Other screen') : !c.by ? t('Venue') : c.byName ? firstName(c.byName) : t('Other admin')) : '';
-  const rows = c ? STAGE_FIELDS.filter((f) => !same(c.mine[f], c.theirs[f])) : [];
+  const rows = c ? STAGE_FIELDS.filter((f) => !sameSection(f, c.mine[f], c.theirs[f])) : [];
   return (
     <BwSheet
       open={!!c}
