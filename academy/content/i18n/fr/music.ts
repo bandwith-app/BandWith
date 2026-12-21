@@ -2166,6 +2166,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard.",
           ],
         },
         {
@@ -2179,6 +2180,7 @@ const music: AreaText = {
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
             "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** (il indique **Copié**), **Réessayer** et **Retirer** (il indique **Retirée** avec **Annuler**).",
             "Un nouvel ordre des morceaux fait pendant que quelqu’un d’autre modifiait la setlist (aussi quand tu touches Quitter juste après un déplacement) indique « Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist. » : **Utiliser mon ordre** enregistre le tien, en gardant après les tiens les morceaux ajoutés ; **Garder le leur** abandonne le tien.",
+            "Un nouveau morceau ou une nouvelle setlist que le serveur refuse affiche **Non enregistré** dans Répertoire : touche-le pour voir ce que c’était, avec **Copier**, **Réessayer** et **Retirer**. Avec peu de réseau, un morceau ou une setlist sans réponse en 4 secondes reste sur le téléphone, et la fiche d’ajout de morceau peut toujours être fermée.",
           ],
         },
         {

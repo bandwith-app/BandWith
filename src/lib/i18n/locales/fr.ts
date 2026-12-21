@@ -6757,6 +6757,18 @@ const dict: Dictionary = {
   "Keep the band": "Garder le groupe",
   "Your name · from your invite": "Ton nom · de ton invitation",
   "Your instrument * · from your invite": "Ton instrument * · de ton invitation",
+  // 317: songs and setlists made with no signal.
+  "Waiting to send": "En attente d’envoi",
+  "No answer from the server. Saved on this phone, it will be sent when the signal is back.": "Pas de réponse du serveur. Enregistré sur ce téléphone, il sera envoyé quand le réseau reviendra.",
+  "Files need a connection. Add the song now and the file later.": "Les fichiers demandent une connexion. Ajoute le morceau maintenant et le fichier plus tard.",
+  "Add without the file": "Ajouter sans le fichier",
+  "Setlist changes": "Modifications de la setlist",
+  "Someone changed this setlist meanwhile, so yours wasn’t saved.": "Quelqu’un a modifié cette setlist entre-temps, la tienne n’a donc pas été enregistrée.",
+  "Couldn’t send it. Try again.": "Envoi impossible. Réessaie.",
+  "This song was sent meanwhile. Open it from the list to change it.": "Ce morceau a été envoyé entre-temps. Ouvre-le depuis la liste pour le modifier.",
+  "“{title}” added.": "« {title} » ajouté.",
+  "“{title}” wasn’t added: it’s already in your library.": "« {title} » n’a pas été ajouté : il est déjà dans ta bibliothèque.",
+  "Could not restore the setlist": "Impossible de restaurer la setlist",
 };
 
 export default dict;

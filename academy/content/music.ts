@@ -2165,6 +2165,7 @@ const music: AreaModule = {
             "A **Note for the band** and suggested changes to a song.",
             "Rehearsal notes and marks.",
             "The leader's new setlist order in Live.",
+            "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add without the file** adds the song now and the file later.",
           ],
         },
         {
@@ -2178,6 +2179,7 @@ const music: AreaModule = {
             "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
             "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
+            "A new song or setlist the server refuses shows **Not saved** in Repertoire: tap it to see what it was, with **Copy**, **Try again** and **Remove**. With a weak signal, a song or setlist with no answer within 4 seconds is kept on the phone, and the Add song sheet can always be closed.",
           ],
         },
         {

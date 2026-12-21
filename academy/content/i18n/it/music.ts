@@ -2170,6 +2170,7 @@ const music: AreaText = {
             "Una **Nota per la band** e le modifiche suggerite a un brano.",
             "Le note e i segni della prova.",
             "Il nuovo ordine della scaletta del leader in Live.",
+            "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi senza il file** aggiunge ora il brano e il file più tardi.",
           ],
         },
         {
@@ -2183,6 +2184,7 @@ const music: AreaText = {
             "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
             "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** (dice **Copiato**), **Riprova** e **Rimuovi** (dice **Rimossa** con **Annulla**).",
             "Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche se tocchi Esci subito dopo uno spostamento) dice “Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.”: **Usa il mio ordine** salva il tuo, tenendo dopo i tuoi i brani che hanno aggiunto; **Tieni il loro** lascia perdere il tuo.",
+            "Un brano o una scaletta nuovi che il server rifiuta mostrano **Non salvato** in Repertorio: toccali per vedere cos’erano, con **Copia**, **Riprova** e **Rimuovi**. Con poco campo, un brano o una scaletta senza risposta entro 4 secondi restano sul telefono, e il foglio per aggiungere un brano si può sempre chiudere.",
           ],
         },
         {
