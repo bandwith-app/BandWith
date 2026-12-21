@@ -87,3 +87,28 @@ describe('Laptop modes: times on the language clock', () => {
     expect(screen.queryByText(/19:00/)).toBeNull();
   });
 });
+
+// Review M4 (180): the Planner's "Fees" added a gig saved in euros into the dollars, and its agenda
+// row read "$2,100".
+describe('Planner: one figure per currency', () => {
+  it('Fees: the dollars, then the euros apart; the euro gig reads in euros', async () => {
+    const { setActiveCurrency } = await import('@/lib/currency');
+    setLocale('en');
+    setActiveCurrency('USD', 'band-1', true);
+    tabletop();
+    render(
+      <PlannerMode
+        events={[
+          { id: '1', title: 'Club', date: '2026-11-07', kind: 'gig', fee: 800, currency: 'USD' },
+          { id: '2', title: 'Festival Lyon', date: '2026-11-14', kind: 'gig', fee: 2100, currency: 'EUR' },
+        ]}
+        isAdmin
+        selectedDate="2026-11-14"
+      />,
+    );
+    expect(screen.getByText('$800 · €2,100')).toBeInTheDocument();
+    expect(screen.getByText('€2,100')).toBeInTheDocument();
+    expect(screen.queryByText('$2,900')).toBeNull();
+  });
+});
+

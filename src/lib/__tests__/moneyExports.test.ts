@@ -212,3 +212,81 @@ describe('isUsBand', () => {
     expect(isUsBand(null)).toBe(false);
   });
 });
+
+/**
+ * Block 7 review H1 (case 180): the exports and the year-end pack took the
+ * first gig's currency for every row and added every currency into one total;
+ * a euro payout counted toward the $2,000 1099-NEC threshold. Now each row is
+ * in its gig's own currency, there is one total per currency, and only the
+ * band's currency counts toward the 1099 check.
+ */
+describe('H1: exports, one total per currency', () => {
+  const abroad = parseOverviewRows({
+    gigs: [
+      { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-07-04', status: 'completed', event_type: 'festival', currency: 'USD', fee: 1500, payment_status: 'paid', paid_on: '2026-07-05', client_name: 'City Parks' },
+      // Saved in euros, in a dollar band (added only here: the demo stays in dollars).
+      { id: 'lyon', title: 'Festival Lyon', event_date: '2026-10-17', status: 'completed', event_type: 'festival', currency: 'EUR', fee: 3000, payment_status: 'paid', paid_on: '2026-10-20', client_name: 'Festival Lyon' },
+    ],
+    payouts: [
+      { event_id: 'fest', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 1300, paid_at: '2026-07-06T10:00:00Z', paid_on: '2026-07-06', paid_method: 'zelle' },
+      // Paid only in euros, more than the $2,000 threshold: no 1099 for that.
+      { event_id: 'lyon', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 2500, paid_at: '2026-10-21T10:00:00Z', paid_on: '2026-10-21', paid_method: 'bank' },
+      { event_id: 'lyon', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 300, paid_at: null },
+    ],
+    deputies: [{ event_id: 'lyon', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 250 }],
+    expenses: [
+      { id: 'x1', event_id: 'fest', date: '2026-07-04', title: 'Van rental', category: 'RENTAL', amount: 180 },
+      { id: 'x2', event_id: 'lyon', date: '2026-10-16', title: 'Train', category: 'TRAVEL', amount: 120 },
+      { id: 'x3', event_id: null, date: '2026-11-12', title: 'Rehearsal room', category: 'RENT', amount: 200 },
+    ],
+  });
+
+  it('income: the euro payment in EUR, a total per currency; the dollars add up to the overview', () => {
+    const out = lines(incomeCsv(abroad, 2026, L, 'USD'));
+    expect(out).toContain('2026-10-20,2026-10-17,Festival Lyon,Festival Lyon,Payment,3000.00,EUR,');
+    expect(out).toContain(',,,,Total,1500.00,USD,');
+    expect(out).toContain(',,,,Total,3000.00,EUR,');
+    expect(out.join('\n')).not.toContain('4500.00');
+    expect(moneyOverview(abroad, { year: 2026, today: '2026-12-31', currency: 'USD' }).cash.in).toBe(1500);
+  });
+
+  it('expenses: a gig’s expense in its gig’s currency, a band expense in the band’s', () => {
+    const out = lines(expensesCsv(abroad, 2026, L, { us: false, currency: 'USD' }));
+    expect(out).toContain('2026-10-16,TRAVEL,Train,Festival Lyon,120.00,EUR,,,');
+    expect(out).toContain('2026-11-12,RENT,Rehearsal room,,200.00,USD,,,');
+    expect(out).toContain(',,,Total,380.00,USD,,,');
+    expect(out).toContain(',,,Total,120.00,EUR,,,');
+  });
+
+  it('payouts: the euro payout in EUR, a total per currency', () => {
+    const out = lines(payoutsCsv(abroad, 2026, L, 'USD'));
+    expect(out).toContain('2026-10-21,Nina K.,Festival Lyon,2026-10-17,2500.00,EUR,Bank transfer');
+    expect(out).toContain(',,,Total,1300.00,USD,');
+    expect(out).toContain(',,,Total,2500.00,EUR,');
+  });
+
+  it('year-end pack: euros kept apart and never toward the 1099-NEC threshold', () => {
+    const pack = yearEndPack(abroad, { year: 2026, us: true, currency: 'USD' });
+    const nina = pack.payees.find((p) => p.id === 'nina')!;
+    expect(nina).toMatchObject({ paid: 0, reaches1099: false, gigs: 1 });
+    expect(nina.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 2500, due: 0, unconfirmed: 0, agreed: 0 }]);
+    const leo = pack.payees.find((p) => p.id === 'leo')!;
+    expect(leo).toMatchObject({ paid: 1300, due: 0, gigs: 2 });
+    expect(leo.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 0, due: 300, unconfirmed: 0, agreed: 0 }]);
+    expect(pack.payees.find((p) => p.kind === 'deputy')).toMatchObject({ agreed: 0, other: [{ currency: 'EUR', gigs: 1, paid: 0, due: 0, unconfirmed: 0, agreed: 250 }] });
+    expect(pack.totals).toEqual({ paid: 1300, due: 0, unconfirmed: 0, agreed: 0 });
+    expect(pack.otherTotals).toEqual([{ currency: 'EUR', paid: 2500, due: 300, unconfirmed: 0, agreed: 250 }]);
+  });
+
+  it('year-end CSV: a row per currency and a total per currency', () => {
+    const out = lines(yearEndCsv(yearEndPack(abroad, { year: 2026, us: true, currency: 'USD' }), L, 'USD'));
+    expect(out).toContain('Leo M.,Musician,1,1300.00,0.00,,USD,No,No');
+    expect(out).toContain('Leo M.,Musician,1,0.00,300.00,,EUR,,');
+    // Only euros: no empty dollar row, no 1099 answer.
+    expect(out).toContain('Nina K.,Musician,1,2500.00,0.00,,EUR,,');
+    expect(out.filter((x) => x.startsWith('Nina K.'))).toHaveLength(1);
+    expect(out).toContain('Dana Ruiz,Sub,1,,,250.00,EUR,,');
+    expect(out).toContain('Total,,,1300.00,0.00,0.00,USD,,');
+    expect(out).toContain('Total,,,2500.00,300.00,250.00,EUR,,');
+  });
+});

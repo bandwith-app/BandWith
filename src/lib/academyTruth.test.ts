@@ -203,3 +203,26 @@ describe('Academy English: US examples, generic devices (low findings)', () => {
     expect(hits).toEqual([]);
   });
 });
+
+// Block 7 review M5 (case 186): Past events no longer has "Earned"; its figures are "Received in
+// {year}" and "Still to collect" (earlier years included), other currencies apart.
+describe('Academy: Past events counts what came in (review M5)', () => {
+  const LABELS = ['Received in {year}', 'Still to collect', 'Played in {year}'];
+  it('English and every language name the archive’s figures as the app does, never Earned', () => {
+    const hits: string[] = [];
+    for (const id of ['past-events', 'personal-gigs']) {
+      const en = labelsOf(bodyOf(english.get(id)!));
+      if (en.includes('Earned')) hits.push(`en ${id}: Earned`);
+      for (const lang of Object.keys(ACADEMY)) {
+        const tr = labelsOf(bodyOf(translated(lang).get(id)!));
+        const earned = [DICTS[lang]['Earned']].filter(Boolean);
+        for (const l of tr) if (earned.includes(l) || ['Earned', 'Guadagnato', 'Ganado', 'Gagné', 'Verdient', 'Ganho'].includes(l)) hits.push(`${lang} ${id}: ${l}`);
+        if (id === 'past-events') for (const label of LABELS) if (!tr.includes(DICTS[lang][label])) hits.push(`${lang} ${id}: no “${DICTS[lang][label]}”`);
+      }
+    }
+    const past = bodyOf(english.get('past-events')!);
+    for (const label of LABELS) if (!labelsOf(past).includes(label)) hits.push(`en past-events: no ${label}`);
+    expect(past).toMatch(/another currency/);
+    expect(hits).toEqual([]);
+  });
+});

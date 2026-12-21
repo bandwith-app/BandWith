@@ -4930,6 +4930,7 @@ export default function AuthenticatedApp() {
       confirmedCount: s.comingUpCount,
       year: s.year,
       otherPay: s.otherPay,
+      otherEarned: s.otherPlayed,
     };
   }, [user?.id, masterEventsList, eventMembersMap, realBand?.id, isSolo, homeToday, homeCurrency]);
   const bandMoney = useMemo(
@@ -5446,9 +5447,9 @@ export default function AuthenticatedApp() {
               // Two pages (Duo open): the month opens in the calendar beside it.
               onSelectMonth={twoPane ? (yyyyMm) => { setCalendarFocusMonth(yyyyMm); setActiveTab("Events"); } : undefined}
               // 178: a client who owes (or a profit row) opens its gig; "Set up payments" opens
-              // Pricing over Analytics, as from the gig.
+              // Pricing over Analytics, as from the gig, and the balance sheet comes back after (183).
               onOpenEvent={(eventId) => { setShowAnalytics(false); setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
-              onOpenBandSettings={isAdmin ? () => { setPricingModalInitialTab('branding'); setPricingReturnTo(null); setShowPricingModal(true); } : undefined}
+              onOpenBandSettings={isAdmin ? openPricingThenReturn : undefined}
             />
           )}
           {showInventory && realBand && (

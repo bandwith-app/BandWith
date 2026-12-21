@@ -757,6 +757,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           time: ev.time || null,
           venue: ev.venueName || (ev.location && ev.location !== 'TBD' ? ev.location : null),
           fee: feeForViewer(ev.band_id, Number.isFinite(fee) && fee > 0 ? fee : null, adminOfBand),
+          currency: ev.currency ?? null,
           draft: !!ev.draftOf,
           hold: !!ev.holdOf,
           band: bandMarkOf(ev),

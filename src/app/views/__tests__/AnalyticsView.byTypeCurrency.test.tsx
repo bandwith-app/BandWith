@@ -73,3 +73,23 @@ describe('180: revenue by event type never adds a gig in euros into dollars', ()
     expect(row.textContent).not.toContain('3,600');
   });
 });
+
+describe('review L4 and M3: other currencies are said, not added', () => {
+  it('L4: revenue by event type says the euro gig is left out', async () => {
+    render(<AnalyticsView onClose={() => {}} dashboardData={{ eventStats: { totalRevenue: 1500, totalEvents: 2, confirmedEvents: 2, upcomingEvents: 0, revenueChange: 0 } } as any} isAdmin />);
+    expect((await screen.findByTestId('by-type-left-out')).textContent).toBe('Gigs in EUR are not counted here.');
+  });
+
+  it('M3: a member’s Total earned is in dollars; the euros are shown apart', async () => {
+    render(
+      <AnalyticsView
+        onClose={() => {}}
+        dashboardData={{ eventStats: { totalEvents: 2, confirmedEvents: 2, upcomingEvents: 0 }, memberStats: { totalEarned: 300, otherEarned: { EUR: 250 }, revenueChange: 0 } } as any}
+        isAdmin={false}
+      />,
+    );
+    expect(screen.getByRole('img', { name: /^Total earned: / }).getAttribute('aria-label')).toBe('Total earned: $300');
+    const notes = await screen.findAllByTestId('analytics-total-other');
+    expect(notes[0].textContent).toBe('Also on gigs in other currencies: €250');
+  });
+});

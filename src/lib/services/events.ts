@@ -972,7 +972,16 @@ export const getMemberPersonalStats = async (
   userId: string,
   year?: number
 ): Promise<{
-  data: { totalEarned: number; confirmedFee: number; pendingFee: number; revenueChange: number; confirmedCount: number } | null;
+  data: {
+    /** Own fees on gigs played this year, in the band's currency. */
+    totalEarned: number;
+    confirmedFee: number;
+    pendingFee: number;
+    revenueChange: number;
+    confirmedCount: number;
+    /** Review M3 (180): `totalEarned`'s gigs in other currencies than the band's, per currency (never added in). */
+    otherEarned: Record<string, number>;
+  } | null;
   error: Error | null;
 }> => {
   try {
@@ -989,7 +998,7 @@ export const getMemberPersonalStats = async (
     // Query user's event_memberships
     let query = supabase
       .from('event_members')
-      .select('event_id, status, events!inner(band_id, event_date, status, event_type, created_by)')
+      .select('event_id, status, events!inner(band_id, event_date, status, event_type, created_by, currency)')
       .eq('user_id', userId);
 
     if (year) {
@@ -1022,17 +1031,26 @@ export const getMemberPersonalStats = async (
     const upcomingConfirmed = confirmed.filter(r => (r.events?.event_date || '') >= today);
     const pastConfirmed = confirmed.filter(r => (r.events?.event_date || '') < today);
 
-    const confirmedFee = upcomingConfirmed.reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const totalEarned = pastConfirmed.reduce((s: number, r: any) => s + (r.fee || 0), 0);
+    // Review M3 (180): sums in the band's currency, as getEventStats; a band gig saved in another
+    // currency apart (a personal gig counts in the band's, as on Home).
+    const bandCurrency = bandId && bandId !== 'all'
+      ? bandCurrencyIfActive(bandId)
+        ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+        ?? null
+      : null;
+    const sums = (list: any[]) => feesByCurrency(list.map((r) => ({ fee: r.fee, currency: r.events?.band_id ? r.events?.currency : null })), bandCurrency);
+    const confirmedFee = sums(upcomingConfirmed).total;
+    const earned = sums(pastConfirmed);
+    const totalEarned = earned.total;
     const pending = rows.filter(r => r.status === 'pending');
-    const pendingFee = pending.reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const curMonth = confirmed.filter((r: any) => r.events?.event_date >= curStart && r.events?.event_date <= curEnd).reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const prevMonth = confirmed.filter((r: any) => r.events?.event_date >= prevStart && r.events?.event_date <= prevEnd).reduce((s: number, r: any) => s + (r.fee || 0), 0);
+    const pendingFee = sums(pending).total;
+    const curMonth = sums(confirmed.filter((r: any) => r.events?.event_date >= curStart && r.events?.event_date <= curEnd)).total;
+    const prevMonth = sums(confirmed.filter((r: any) => r.events?.event_date >= prevStart && r.events?.event_date <= prevEnd)).total;
     let revenueChange = 0;
     if (prevMonth > 0) revenueChange = Math.round(((curMonth - prevMonth) / prevMonth) * 100);
     else if (curMonth > 0) revenueChange = 100;
 
-    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: upcomingConfirmed.length }, error: null };
+    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: upcomingConfirmed.length, otherEarned: earned.other }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

@@ -65,7 +65,13 @@ export const MyMoneySheet: React.FC<{
   const focusYear = Number(String(focusDate || '').slice(0, 4));
   const openYear = Number.isInteger(focusYear) && focusYear > 1900 ? focusYear : thisYear;
   const [year, setYear] = useState(openYear);
-  const bandList = useMemo(() => (bands && bands.length > 1 ? bands : []), [bands]);
+  // Review L5: the band it was opened for is always one of the chips (and in All bands), even when
+  // the list handed in does not have it.
+  const bandList = useMemo(() => {
+    if (!bands || bands.length === 0) return [];
+    const list = bands.some((b) => b.id === bandId) ? bands : [{ id: bandId, name: bandName || '', currency: null }, ...bands];
+    return list.length > 1 ? list : [];
+  }, [bands, bandId, bandName]);
   const [scope, setScope] = useState<string>(bandId);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');
@@ -292,14 +298,22 @@ export const MyMoneySheet: React.FC<{
                 {String(y)}
               </Selector>
             ))}
-            <button
-              type="button"
-              onClick={() => setOtherPeriod(true)}
-              className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
-            >
-              {t('Another period')}
-            </button>
+            {/* A custom range is one band's statement (review L5): in All bands, pick a band first. */}
+            {scope !== ALL_BANDS && (
+              <button
+                type="button"
+                onClick={() => setOtherPeriod(true)}
+                className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
+              >
+                {t('Another period')}
+              </button>
+            )}
           </div>
+          {scope === ALL_BANDS && (
+            <p className="-mt-2 bw-body-sm text-muted-foreground" data-testid="my-money-period-hint">
+              {t('For another period, pick one band.')}
+            </p>
+          )}
 
           {loadError && <FormError>{loadError}</FormError>}
           {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
@@ -354,6 +368,7 @@ export const MyMoneySheet: React.FC<{
                   onFlag={notes ? (id) => void flag(id) : undefined}
                   flagging={flagging}
                   focusEventId={focusEventId}
+                  bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
                 />
               )}
               {(totals.due > 0 || totals.upcoming > 0) && (

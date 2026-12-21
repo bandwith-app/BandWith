@@ -76,3 +76,27 @@ describe('187: every year with gigs, and every band', () => {
     expect(screen.queryByText('Brooklyn Bowl')).toBeNull();
   });
 });
+
+// Block 7 review L5: in All bands "Another period" opened one band's statement, the gig list did not
+// say which band, and a band missing from the list had no chip selected.
+describe('review L5: All bands', () => {
+  it('each gig says its band, and a custom period asks to pick one band first', async () => {
+    render(<MyMoneySheet {...props} bands={bands} />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'All bands' }));
+    const row = (await screen.findByText('Night Owls at the Bell House')).closest('li')!;
+    expect(row.textContent).toContain('Night Owls ·');
+    expect(screen.getByText('Brooklyn Bowl').closest('li')!.textContent).toContain('Velvet Static');
+    expect(screen.queryByRole('button', { name: 'Another period' })).toBeNull();
+    expect(screen.getByTestId('my-money-period-hint').textContent).toBe('For another period, pick one band.');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'Night Owls' }));
+    expect(screen.getByRole('button', { name: 'Another period' })).toBeTruthy();
+    expect(screen.queryByText('Night Owls ·', { exact: false })).toBeNull();
+  });
+
+  it('the band it opened for is a chip, selected, even when the list does not have it', async () => {
+    render(<MyMoneySheet {...props} bandId="b3" bandName="Brass Pals" bands={bands} />);
+    const chip = within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'Brass Pals' });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+

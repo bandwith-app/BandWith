@@ -374,7 +374,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // sheet does (a EUR gig of a USD band is "€200", never "$200"); none saved: the band's. Until
   // it is read, no amount.
   const inviteOwnCurrency = /^[A-Za-z]{3}$/.test(String(detailNotif?.data?.currency ?? '').trim());
-  const inviteGigCurrency = useGigCurrency(residencyKey ? null : inviteEventId, inviteOwnCurrency);
+  // Review L6: an invite with no fee to show has no amount to put a currency on: nothing is read.
+  const inviteHasFee = inviteFeeToShow(detailNotif?.data as Record<string, unknown> | undefined) != null;
+  const inviteGigCurrency = useGigCurrency(residencyKey ? null : inviteEventId, inviteOwnCurrency || !inviteHasFee);
   const inviteCurrencyKnown = inviteOwnCurrency || !inviteEventId || !!residencyKey || typeof inviteGigCurrency === 'object';
   const inviteFeeCode = (d: Record<string, unknown>) => {
     const gig = typeof inviteGigCurrency === 'object' ? inviteGigCurrency.code : null;
