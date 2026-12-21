@@ -5453,7 +5453,7 @@ export default function AuthenticatedApp() {
 
       <React.Suspense fallback={null}>
         <AnimatePresence>
-          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} />}
+          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
           {showSetlistManager && <SetlistManagerView key="setlist-manager" onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} />}
           {showSettings && (
             <SettingsView

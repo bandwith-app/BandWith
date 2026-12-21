@@ -31,6 +31,7 @@ import {
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
+import { subNoticeEmail, type SubEmailRow } from "../_shared/sub-notice.ts";
 import {
   type ClaimClient,
   claimQuoteEmailSlot,
@@ -860,6 +861,35 @@ async function sendQuoteBalanceEmail(
   }
 }
 
+/**
+ * 292 (cases 282, 193): a sub with no account, told by email that a request
+ * of theirs was withdrawn. The database queued the row (sub_email_outbox);
+ * it is claimed once here, so a repeated call sends nothing, and released
+ * again when Resend refuses it.
+ */
+async function sendSubNotice(admin: SupabaseClient, data: { outboxId?: string } | null): Promise<Response> {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const id = typeof data?.outboxId === "string" ? data.outboxId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Missing outboxId");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: rows, error } = await admin.rpc("bw_sub_email_claim", { p_id: id });
+  if (error) throw new HttpError(500, "Could not read the email to send");
+  const row = (Array.isArray(rows) ? rows[0] : rows) as SubEmailRow | null;
+  if (!row) return json({ success: true, skipped: "already sent or not found" });
+  const email = subNoticeEmail(row, appUrl());
+  if (!email) return json({ success: true, skipped: "no valid address" });
+  const { subject, html } = renderEmail("sub-notice", email.vars);
+  try {
+    const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [email.to], subject, html });
+    console.log("Sub notice sent:", result.id);
+    return json({ success: true, id: result.id });
+  } catch (e) {
+    await admin.rpc("bw_sub_email_release", { p_id: id });
+    throw e;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -897,6 +927,10 @@ serve(async (req) => {
     }
     if ((type as string) === "quote_final") {
       return await sendQuoteFinalEmail(admin, caller, requestData as never);
+    }
+    if ((type as string) === "sub_notice") {
+      if (!dispatchSecret) throw new HttpError(403, "Sub notices are sent by the server only");
+      return await sendSubNotice(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

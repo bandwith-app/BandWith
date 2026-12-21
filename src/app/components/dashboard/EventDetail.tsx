@@ -73,7 +73,8 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
-import { AskDeputySheet, deputyMessageMode, deputyStatusLabel } from '@/app/components/band/AskDeputySheet';
+import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
+import { TellSubsSheet, gigChangeForSubs, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -458,6 +459,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
+  // Case 194: booked subs with no account, to tell of a new date, time or place.
+  const [tellSubs, setTellSubs] = useState<SubToTell[] | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
@@ -636,6 +639,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     currentUserId,
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
+    onFieldsSaved: (patch) => {
+      if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return;
+      const bandId = event.band_id;
+      void (async () => {
+        const reqs = await listDeputyRequests(event.eventId!);
+        const subs = reqs.error ? reqs : await subsToTell(bandId, reqs.data);
+        if (subs.error) {
+          // Never "nobody to tell" when the subs could not be read.
+          onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
+          return;
+        }
+        if (!reqs.error) setDeputyRequests(reqs.data);
+        const list = (subs as { data: SubToTell[] }).data;
+        if (list.length > 0) setTellSubs(list);
+      })();
+    },
     onToast,
     reloadMembers,
     reloadTasks,
@@ -2102,6 +2121,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         ]
       : [];
 
+
+  // "Find a sub" and the booked subs' message (case 194): the gig as a sub reads it.
+  const deputyCtx: DeputyRequestContext = {
+    bandId: event.band_id!,
+    bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || 'the band',
+    eventId: event.eventId!,
+    eventTitle: event.title,
+    dateLabel: heroDate
+      ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      : t('date to be confirmed'),
+    timeLabel: event.time ? formatEventTime(event.time) : null,
+    loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
+    venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
+    venueFull: fullLocationQuery || null,
+  };
   return (
     <>
       <motion.div
@@ -3670,20 +3704,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               fee: deputyFor.fee,
             }
           }
-          ctx={{
-            bandId: event.band_id!,
-            bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || 'the band',
-            eventId: event.eventId!,
-            eventTitle: event.title,
-            dateLabel: heroDate
-              ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-              : t('date to be confirmed'),
-            timeLabel: event.time ? formatEventTime(event.time) : null,
-            loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
-            venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
-            venueFull: fullLocationQuery || null,
-          }}
+          ctx={deputyCtx}
         />
+      )}
+      {canFindDeputy && (
+        <TellSubsSheet open={!!tellSubs && tellSubs.length > 0} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs ?? []} />
       )}
 
       <QuoteShareModal

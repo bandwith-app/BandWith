@@ -55,7 +55,7 @@ import { PendingInvitesSection } from '@/app/components/band/PendingInvitesSecti
 import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
 import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
 import { userMessage } from '@/lib/userError';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { isValidEmail } from '@/lib/services/contracts';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -63,6 +63,7 @@ import { instrumentText } from '@/lib/instruments';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { useAlive } from '@/lib/useAlive';
+import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -140,6 +141,8 @@ interface BandMembersViewProps {
   onClose: () => void;
   /** No band (solo schedule): "Band required" offers this. */
   onCreateBand?: () => void;
+  /** Case 192: "Find a sub" on a gig that lost a removed member opens it over Band members. */
+  onOpenEvent?: (eventId: string) => void;
 }
 
 interface SearchUser {
@@ -153,7 +156,7 @@ interface SearchUser {
 
 type MemberTab = 'all' | 'band' | 'deputies' | 'admins';
 
-export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand }) => {
+export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand, onOpenEvent }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, refreshMembers, loading: bandsLoading } = useBand();
   // No real band (src/lib/bandFeatures.ts): there are no members to load, ever.
@@ -256,30 +259,65 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const adminCount = members.filter((m) => m.role === 'admin').length;
   const isLastAdmin = (member: BandMember) => member.role === 'admin' && adminCount <= 1;
 
+  // Case 192: the gigs to come that count the member, read before Remove (never an
+  // empty list when they can't be read); after it, each offers "Find a sub".
+  const [removalGigs, setRemovalGigs] = useState<{ state: 'loading' | 'ok' | 'failed'; gigs: MemberGig[] }>({ state: 'loading', gigs: [] });
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<{ name: string; gigs: MemberGig[] } | null>(null);
+  const loadRemovalGigs = async (member: BandMember) => {
+    setRemovalGigs({ state: 'loading', gigs: [] });
+    if (!selectedBand?.id || !member.user_id) return setRemovalGigs({ state: 'ok', gigs: [] });
+    const { data, error } = await listMemberGigsToCome(String(selectedBand.id), member.user_id);
+    if (!alive.current) return;
+    setRemovalGigs(error ? { state: 'failed', gigs: [] } : { state: 'ok', gigs: data });
+  };
+  const gigDay = (day: string | null) => {
+    if (!day) return t('Date to be confirmed');
+    const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  };
+  // "Club night · Jan 15 · Needs bass" (the D wireframe of case 192).
+  const gigLine = (g: MemberGig) =>
+    [gigDay(g.date), g.role ? t('Needs {part}', { part: intlLocale().startsWith('de') ? instrumentText(g.role) : instrumentText(g.role).toLowerCase() }) : null].filter(Boolean).join(' · ');
+  const closeRemoval = () => {
+    if (removing) return;
+    setPendingRemoval(null);
+    setRemoved(null);
+    setRemoveError(null);
+  };
+
   const handleRemoveMember = (member: BandMember) => {
     setActionMenuId(null);
     if (isLastAdmin(member)) {
       flashNotice(t('A band needs at least one admin. Make someone else admin first.'));
       return;
     }
+    setRemoved(null);
+    setRemoveError(null);
     setPendingRemoval(member);
+    void loadRemovalGigs(member);
   };
 
   const confirmRemoveMember = async () => {
-    if (!pendingRemoval || removing) return;
+    if (!pendingRemoval || removing || removalGigs.state !== 'ok') return;
     setRemoving(true);
+    setRemoveError(null);
     const { error } = await removeMember(pendingRemoval.id);
     setRemoving(false);
     if (error) {
-      flashNotice(deletionRefusalMessage(error) ?? (error.message || t('Could not remove the member. Try again.')));
+      // Plain words, never the server's text (rule 6).
+      setRemoveError(deletionRefusalMessage(error) ?? t('Could not remove the member. Try again.'));
       return;
     }
-    // The database notifies the removed member and the band (migration 046).
+    // The database notifies the removed member and the band (migration 046), frees
+    // their spots on the gigs to come and tells the other admins (292).
     setMembers((prev) => prev.filter((m) => m.id !== pendingRemoval.id));
+    if (removalGigs.gigs.length > 0) setRemoved({ name: personName(pendingRemoval.profile, t('This member')), gigs: removalGigs.gigs });
     setPendingRemoval(null);
     // Off the lineup pickers too, without waiting for the band's notice.
     void refreshMembers?.();
   };
+  const removalName = personName(pendingRemoval?.profile, t('This member'));
 
   // Leave band: the signed-in user's own row. A member always can; an admin
   // only while another admin stays (a band needs one).
@@ -929,25 +967,102 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
       {/* Invite member (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!!pendingRemoval}
-        onClose={() => !removing && setPendingRemoval(null)}
+        open={!!pendingRemoval || !!removed}
+        onClose={closeRemoval}
         overline={selectedBand?.name}
-        title={t('Remove from band?')}
+        title={removed ? t('{name} removed', { name: removed.name }) : t('Remove from band?')}
         zIndex={102}
         footer={
-          <div className="grid grid-cols-2 gap-2">
-            <PillButton variant="outline" onClick={() => setPendingRemoval(null)} disabled={removing}>
+          removed ? (
+            <PillButton variant="white" onClick={closeRemoval}>
+              {t('Done')}
+            </PillButton>
+          ) : removalGigs.state !== 'ok' ? (
+            <PillButton variant="outline" onClick={closeRemoval} disabled={removing}>
               {t('Cancel')}
             </PillButton>
-            <PillButton variant="danger" loading={removing} icon={<Trash2 className="w-4 h-4" />} onClick={confirmRemoveMember}>
-              {t('Remove')}
-            </PillButton>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <PillButton variant="outline" onClick={closeRemoval} disabled={removing}>
+                {t('Cancel')}
+              </PillButton>
+              <PillButton variant="danger" loading={removing} icon={<Trash2 className="w-4 h-4" />} onClick={confirmRemoveMember}>
+                {t('Remove')}
+              </PillButton>
+            </div>
+          )
         }
       >
-        <p className="bw-body-md text-sheet-foreground/80">
-          {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: personName(pendingRemoval?.profile, t('This member')) })}
-        </p>
+        {removed ? (
+          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+            <p>{t('Their spot is open on these gigs. Find a sub on each:')}</p>
+            <ul className="flex flex-col gap-2" aria-label={t('Gigs that need a sub')}>
+              {removed.gigs.map((g) => (
+                <li key={g.eventId} className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
+                  <span className="flex-1 min-w-0 flex flex-col">
+                    <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                    <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
+                  </span>
+                  {onOpenEvent && (
+                    <PillButton
+                      size="sm"
+                      variant="white"
+                      fullWidth={false}
+                      className="shrink-0"
+                      onClick={() => {
+                        // The gig opens over Band members (closing it comes back here); only this sheet closes.
+                        setRemoved(null);
+                        onOpenEvent(g.eventId);
+                      }}
+                    >
+                      {t('Find a sub', { context: 'button' })}
+                    </PillButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+            <p>
+              {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: removalName })}
+            </p>
+            {removalGigs.state === 'loading' ? (
+              <p role="status" className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                {t('Checking {name}’s gigs…', { name: removalName })}
+              </p>
+            ) : removalGigs.state === 'failed' ? (
+              <div role="alert" className="flex flex-col gap-2 items-start">
+                <p className="text-destructive">{t('Couldn’t check {name}’s gigs. Try again.', { name: removalName })}</p>
+                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => pendingRemoval && void loadRemovalGigs(pendingRemoval)}>
+                  {t('Try again')}
+                </PillButton>
+              </div>
+            ) : removalGigs.gigs.length > 0 ? (
+              <>
+                <ul className="flex flex-col gap-2" aria-label={t('Gigs that lose {name}', { name: removalName })}>
+                  {removalGigs.gigs.map((g) => (
+                    <li key={g.eventId} className="flex flex-col rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
+                      <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                      <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {removalGigs.gigs.length === 1
+                    ? t('Their spot opens on 1 gig: you find a sub there, and the other admins are told.')
+                    : t('Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.', { count: removalGigs.gigs.length })}
+                </p>
+              </>
+            ) : null}
+            {removeError && (
+              <p role="alert" className="bw-body-sm text-destructive">
+                {removeError}
+              </p>
+            )}
+          </div>
+        )}
       </BwSheet>
 
       <BwSheet open={showInvite} onClose={closeInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}>

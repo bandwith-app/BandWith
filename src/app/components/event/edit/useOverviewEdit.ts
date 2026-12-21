@@ -35,11 +35,13 @@ export function useOverviewEdit(opts: {
   currentUserId?: string;
   onPatched: (patch: Partial<EventData>) => void;
   onSaved?: () => void;
+  /** A card's event fields were saved (case 194: booked subs with no account are told of a new date, time or place). */
+  onFieldsSaved?: (patch: Record<string, unknown>) => void;
   onToast?: OverviewToast;
   reloadMembers: () => void;
   reloadTasks: () => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, onPatched, onSaved, onToast, reloadMembers, reloadTasks } = opts;
+  const { event, kind, currentUserId, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, reloadTasks } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
@@ -61,12 +63,13 @@ export function useOverviewEdit(opts: {
         if (res.error) return userMessage(res.error, t('Could not save the event. Please try again.'));
         onPatched(eventDataPatch(patch, event) as Partial<EventData>);
         done(res.offline);
+        onFieldsSaved?.(patch);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, onPatched, done, t],
+    [event, onPatched, onFieldsSaved, done, t],
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(

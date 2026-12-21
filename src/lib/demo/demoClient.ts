@@ -705,6 +705,33 @@ class DemoQuery implements PromiseLike<Result> {
           const ids = new Set(rows.map((r) => r.id));
           getDB().rehearsal_note_assignees = table('rehearsal_note_assignees').filter((a) => !ids.has(a.note_id));
         }
+        // 292 (case 192): a member out of the band no longer counts on the gigs to
+        // come: their answer there becomes "declined" ("Find a sub" shows).
+        if (this.name === 'band_members') {
+          const now = new Date();
+          const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          for (const m of rows) {
+            const events = table('events').filter((e) => e.band_id === m.band_id && !['cancelled', 'canceled', 'completed'].includes(String(e.status || '')) && (!e.event_date || String(e.event_date) >= today));
+            const ids = new Set(events.map((e) => e.id));
+            for (const em of table('event_members')) {
+              if (em.user_id === m.user_id && ids.has(em.event_id) && em.status !== 'declined') {
+                em.status = 'declined';
+                em.responded_at = now.toISOString();
+              }
+            }
+          }
+        }
+        // 270: a deleted sub's live requests are cancelled (their spots open again).
+        if (this.name === 'band_deputies') {
+          const ids = new Set(rows.map((r) => r.id));
+          for (const r of table('deputy_requests')) {
+            if (ids.has(r.deputy_id) && ['pending', 'maybe', 'available'].includes(String(r.status))) {
+              r.status = 'cancelled';
+              r.updated_at = new Date().toISOString();
+            }
+            if (ids.has(r.deputy_id)) r.deputy_id = null;
+          }
+        }
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'DELETE', new: null, old: clone(r) }));
         persist();
         return this.shape(rows);
@@ -2602,6 +2629,31 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         rows.push(r);
         persist();
       }
+      data = [{ id: r.id, token: r.token, status: r.status }];
+      break;
+    }
+    // 292 (case 196): a request not yet accepted moves to another musician's spot in
+    // one step (the old one withdrawn, a fresh one with its own fee and part).
+    case 'bw_deputy_request_move': {
+      const rows = table('deputy_requests');
+      const old = rows.find((x) => x.id === args.p_request_id);
+      if (!old || !['pending', 'maybe', 'unavailable'].includes(String(old.status))) {
+        error = { message: 'Only a request not yet accepted can move', code: 'P0001' };
+        break;
+      }
+      const now = new Date().toISOString();
+      old.status = 'cancelled';
+      old.updated_at = now;
+      const ev = table('events').find((x) => x.id === old.event_id);
+      const r = {
+        id: uuid(), band_id: ev?.band_id, event_id: old.event_id, deputy_id: old.deputy_id,
+        deputy_name: old.deputy_name, replaces_user_id: args.p_replaces_user_id ?? null,
+        role: args.p_role ?? null, fee_offered: args.p_fee ?? null, currency: ev?.currency ?? null,
+        token: (uuid() + uuid()).replace(/-/g, ''), status: 'pending', reply_note: null,
+        responded_at: null, answer_snapshot: null, created_at: now, updated_at: now,
+      };
+      rows.push(r);
+      persist();
       data = [{ id: r.id, token: r.token, status: r.status }];
       break;
     }

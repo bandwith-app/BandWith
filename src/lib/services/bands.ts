@@ -488,13 +488,15 @@ export const updateBandMember = async (
 
 export const removeBandMember = async (memberId: string): Promise<{ error: Error | null }> => {
   try {
-    // Hard delete from band_members
-    const { error } = await supabase
+    // Hard delete from band_members, read back: a refusal that deletes no row is not "removed".
+    const { data, error } = await supabase
       .from('band_members')
       .delete()
-      .eq('id', memberId);
+      .eq('id', memberId)
+      .select('id');
 
     if (error) throw error;
+    if (Array.isArray(data) && data.length === 0) throw Object.assign(new Error('Member not removed'), { code: 'not_written' });
 
     return { error: null };
   } catch (error: any) {

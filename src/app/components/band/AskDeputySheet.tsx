@@ -12,10 +12,12 @@ import {
   deputyRequestsUnavailable,
   deputyRequestText,
   deputyUpdateText,
+  deputyWithdrawnText,
   emailUrl,
   latestRequestByDeputy,
   listDeputies,
   listDeputyRequests,
+  moveDeputyRequest,
   getEventCurrency,
   getDeputyRequestCurrency,
   openDeputyRequest,
@@ -32,6 +34,7 @@ import { instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
 import { currencySymbol, getActiveCurrency, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
+import { TellSubButtons } from './TellSubButtons';
 
 export interface DeputyRequestContext {
   bandId: string;
@@ -107,6 +110,16 @@ export const AskDeputySheet: React.FC<{
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [requests, setRequests] = React.useState<DeputyRequest[]>([]);
+  // Case 197: until the answers are read, nobody looks "not asked" and nothing
+  // can be sent (a yes at $300 was asked again at the usual fee). A read that
+  // failed says so, with Try again; reloads keep what is on screen.
+  const [answers, setAnswers] = React.useState<'loading' | 'ok' | 'failed'>('loading');
+  // Case 195: a booked sub is cancelled only after the admin confirms; one with
+  // no account and only a phone is then written to by the admin.
+  const [confirmCancel, setConfirmCancel] = React.useState<DeputyRequest | null>(null);
+  const [tellAfter, setTellAfter] = React.useState<{ deputy: Deputy; text: string } | null>(null);
+  // Case 196: a move that failed leaves the first request; Try again moves it again.
+  const [moveFailed, setMoveFailed] = React.useState<string | null>(null);
   // Without migration 084 the messages go out without a link, as before.
   const [noLinks, setNoLinks] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -129,8 +142,16 @@ export const AskDeputySheet: React.FC<{
 
   const loadRequests = React.useCallback(async () => {
     const { data, error: e } = await listDeputyRequests(ctx.eventId);
-    if (deputyRequestsUnavailable(e)) setNoLinks(true);
-    else if (!e) setRequests(data);
+    if (deputyRequestsUnavailable(e)) {
+      setNoLinks(true);
+      setAnswers('ok');
+    } else if (!e) {
+      setRequests(data);
+      setAnswers('ok');
+    } else {
+      // A reload that fails keeps the answers already on screen.
+      setAnswers((a) => (a === 'ok' ? a : 'failed'));
+    }
   }, [ctx.eventId]);
 
   React.useEffect(() => {
@@ -139,6 +160,11 @@ export const AskDeputySheet: React.FC<{
     setDeputies(null);
     setFailed(false);
     setError(null);
+    setRequests([]);
+    setAnswers('loading');
+    setConfirmCancel(null);
+    setTellAfter(null);
+    setMoveFailed(null);
     void listDeputies(ctx.bandId).then(({ data, error: e }) => {
       if (!alive) return;
       if (deputiesUnavailable(e)) setUnavailable(true);
@@ -170,7 +196,7 @@ export const AskDeputySheet: React.FC<{
     !!r && r.status !== 'cancelled' && !!member?.userId && !!r.replaces_user_id && r.replaces_user_id !== member.userId;
 
   const send = async (d: Deputy, via: 'whatsapp' | 'sms' | 'email') => {
-    if (busy) return;
+    if (busy || answers !== 'ok') return;
     setError(null);
     const req = latest[d.id];
     if (forOtherSpot(req)) return;
@@ -260,7 +286,7 @@ export const AskDeputySheet: React.FC<{
 
   /** A deputy with the app (086): the request, recap or update arrives as a push. */
   const askInApp = async (d: Deputy) => {
-    if (busy) return;
+    if (busy || answers !== 'ok') return;
     setError(null);
     const req = latest[d.id];
     if (forOtherSpot(req)) return;
@@ -296,45 +322,73 @@ export const AskDeputySheet: React.FC<{
     onRequestsChange?.();
   };
 
-  /** Moves a sub's request (not yet a yes) from another musician's spot to this one. */
+  /**
+   * Moves a sub's request (not yet a yes) from another musician's spot to this one.
+   * Case 196: one server call (292) withdraws the old request and opens a fresh one
+   * for this spot (its own fee and part, nothing of the other one carried over) in
+   * one transaction: when it fails, the first request is still there as it was.
+   */
   const moveHere = async (d: Deputy) => {
-    if (busy || !member?.userId) return;
+    if (busy || answers !== 'ok' || !member?.userId) return;
     const req = latest[d.id];
     if (!forOtherSpot(req) || req.status === 'available') return;
     setError(null);
+    setMoveFailed(null);
     if (feeInvalid()) return;
     setBusy(d.id);
-    // Codex final F4: a fresh request for this spot, so nothing of the other one
-    // (its fee, its part) carries over: the old one is cancelled first (178 would
-    // keep a fee or part sent empty).
-    const cancelled = await cancelDeputyRequest(req.id);
-    if (cancelled.error) {
-      setBusy(null);
-      setError(t('Could not cancel the request. Try again.'));
-      await loadRequests();
-      return;
-    }
-    const { error: e } = await openDeputyRequest({
-      eventId: ctx.eventId,
-      deputyId: d.id,
-      replacesUserId: member.userId,
-      role,
-      fee: feeFor(d),
-    });
+    const { error: e } = await moveDeputyRequest({ requestId: req.id, replacesUserId: member.userId, role, fee: feeFor(d) });
     setBusy(null);
-    if (e) setError(t('Could not create the request. Try again.'));
+    if (e) setMoveFailed(d.id);
     await loadRequests();
-    onRequestsChange?.();
+    if (!e) onRequestsChange?.();
   };
 
-  const cancel = async (r: DeputyRequest) => {
+  const doCancel = async (r: DeputyRequest): Promise<boolean> => {
     setBusy(r.deputy_id);
     const { error: e } = await cancelDeputyRequest(r.id);
     setBusy(null);
     if (e) setError(t('Could not cancel the request. Try again.'));
     await loadRequests();
     onRequestsChange?.();
+    return !e;
   };
+
+  /** Case 195: a booked sub asks first; a request not answered yet goes in one tap. */
+  const cancel = async (r: DeputyRequest) => {
+    if (busy) return;
+    setError(null);
+    setTellAfter(null);
+    if (r.status === 'available') {
+      setConfirmCancel(r);
+      return;
+    }
+    await doCancel(r);
+  };
+
+  const confirmedCancel = async () => {
+    const r = confirmCancel;
+    if (!r) return;
+    const d = (deputies || []).find((x) => x.id === r.deputy_id);
+    const ok = await doCancel(r);
+    setConfirmCancel(null);
+    // No account and no email: the band tells them (the server emails the others, 292).
+    if (ok && d && !d.user_id && !d.email && d.phone) {
+      setTellAfter({
+        deputy: d,
+        text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
+      });
+    }
+  };
+  const cancelling = confirmCancel ? (deputies || []).find((x) => x.id === confirmCancel.deputy_id) ?? null : null;
+  const cancellingName = cancelling?.name || confirmCancel?.deputy_name || t('This sub');
+  const cancelNote = !cancelling
+    ? t('The spot opens again.')
+    : cancelling.user_id && !noLinks
+      ? t('We tell {name} in the app, and the spot opens again.', { name: cancellingName })
+      : cancelling.email
+        ? t('{name} has no account: we email them, and the spot opens again.', { name: cancellingName })
+        : t('{name} has no account: tell them yourself.', { name: cancellingName });
+  const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 
   const copyLink = async (r: DeputyRequest) => {
     try {
@@ -400,6 +454,32 @@ export const AskDeputySheet: React.FC<{
             {error}
           </p>
         )}
+        {deputies && deputies.length > 0 && answers === 'loading' && (
+          <p role="status" className="bw-body-sm text-sheet-foreground/80 flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+            {t('Checking their answers…')}
+          </p>
+        )}
+        {deputies && deputies.length > 0 && answers === 'failed' && (
+          <div role="alert" className="flex flex-col gap-2 items-start">
+            <p className="bw-body-sm text-destructive">{t('Couldn’t load the subs’ answers, so nothing can be sent yet.')}</p>
+            <PillButton size="sm" variant="white" fullWidth={false} onClick={() => void loadRequests()}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        )}
+        {tellAfter && (
+          <div className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-2">
+            <p className="bw-body-sm text-sheet-foreground">{t('Booking cancelled. {name} doesn’t know yet: send them a message.', { name: tellAfter.deputy.name })}</p>
+            <TellSubButtons
+              name={tellAfter.deputy.name}
+              phone={tellAfter.deputy.phone}
+              email={tellAfter.deputy.email}
+              subject={t('{band}: {event}', { band: ctx.bandName, event: ctx.eventTitle })}
+              text={tellAfter.text}
+            />
+          </div>
+        )}
         {deputies == null ? (
           <div className="flex justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-sheet-foreground/70" />
@@ -424,6 +504,8 @@ export const AskDeputySheet: React.FC<{
               const mode = deputyMessageMode(req);
               const active = !!req && req.status !== 'cancelled';
               const otherSpot = forOtherSpot(req);
+              // Case 197: no buttons until the answers are in (a yes looked "not asked").
+              const ready = answers === 'ok';
               return (
                 <li key={d.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -461,6 +543,9 @@ export const AskDeputySheet: React.FC<{
                         />
                         {t(deputyStatusLabel(req))}
                       </span>
+                      {req.status === 'available' && req.fee_offered != null && (
+                        <span className="bw-body-sm text-sheet-foreground">{t('{fee} agreed', { fee: money(req.fee_offered, req.currency) })}</span>
+                      )}
                       {req.reply_note && <span className="bw-body-sm text-sheet-foreground/80">“{req.reply_note}”</span>}
                       {otherSpot && (
                         <span className="bw-body-sm text-sheet-foreground">{t('Asked for another musician’s spot on this gig.')}</span>
@@ -468,17 +553,25 @@ export const AskDeputySheet: React.FC<{
                       {otherSpot && req.status === 'available' && (
                         <span className="bw-body-sm text-sheet-foreground">{t('They said yes to that spot. Cancel that request first to ask them for this one.')}</span>
                       )}
-                      {otherSpot && req.status !== 'available' && (
-                        <PillButton size="sm" variant="primary" fullWidth={false} className="self-start mt-1" disabled={!!busy} onClick={() => void moveHere(d)}>
+                      {otherSpot && req.status !== 'available' && moveFailed !== d.id && (
+                        <PillButton size="sm" variant="primary" fullWidth={false} className="self-start mt-1" disabled={!!busy || !ready} onClick={() => void moveHere(d)}>
                           {t('Ask for this spot instead')}
                         </PillButton>
+                      )}
+                      {otherSpot && req.status !== 'available' && moveFailed === d.id && (
+                        <div role="alert" className="flex flex-col gap-2 items-start mt-1">
+                          <span className="bw-body-sm text-destructive">{t('Not moved. {name} keeps the first spot.', { name: d.name })}</span>
+                          <PillButton size="sm" variant="white" fullWidth={false} disabled={!!busy} onClick={() => void moveHere(d)}>
+                            {t('Try again')}
+                          </PillButton>
+                        </div>
                       )}
                       {!otherSpot && mode === 'update' && (
                         <span className="bw-body-sm text-sheet-foreground">{t('The gig changed after their answer: send them the update.')}</span>
                       )}
                     </div>
                   )}
-                  {!otherSpot && d.user_id && !noLinks && (
+                  {ready && !otherSpot && d.user_id && !noLinks && (
                     <div className="flex flex-col gap-1.5">
                       <PillButton size="sm" variant="primary" fullWidth={false} className="self-start" disabled={!!busy} icon={<Bell className="w-4 h-4" />} onClick={() => void askInApp(d)}>
                         {inAppLabel[mode]}
@@ -490,7 +583,7 @@ export const AskDeputySheet: React.FC<{
                       )}
                     </div>
                   )}
-                  {otherSpot ? null : d.phone || d.email ? (
+                  {otherSpot || !ready ? null : d.phone || d.email ? (
                     <div className="flex flex-col gap-2">
                       {(req || (d.user_id && !noLinks)) && (
                         <span className="bw-label-xs text-sheet-foreground/70 uppercase">
@@ -518,14 +611,14 @@ export const AskDeputySheet: React.FC<{
                   ) : (
                     !d.user_id && <p className="bw-body-sm text-sheet-foreground/70">{t('Add a phone or email to contact them.')}</p>
                   )}
-                  {active && req && (
+                  {active && req && ready && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
                       {!otherSpot && (
                         <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" onClick={() => void copyLink(req)}>
                           {copied === req.id ? t('Link copied') : t('Copy link')}
                         </button>
                       )}
-                      <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" disabled={!!busy} onClick={() => void cancel(req)}>
+                      <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[44px]" disabled={!!busy} onClick={() => void cancel(req)}>
                         {t('Cancel request')}
                       </button>
                     </div>
@@ -536,6 +629,32 @@ export const AskDeputySheet: React.FC<{
           </ul>
         )}
       </div>
+      <BwSheet
+        open={!!confirmCancel}
+        onClose={() => !busy && setConfirmCancel(null)}
+        overline={`${ctx.eventTitle} · ${ctx.dateLabel}`}
+        title={t('Cancel {name}’s booking?', { name: cancellingName })}
+        zIndex={125}
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <PillButton variant="white" disabled={!!busy} onClick={() => setConfirmCancel(null)}>
+              {t('Keep {name}', { name: cancellingName })}
+            </PillButton>
+            <PillButton variant="danger" loading={!!busy} onClick={() => void confirmedCancel()}>
+              {writeAfter ? t('Cancel and write to {name}', { name: cancellingName }) : t('Cancel booking')}
+            </PillButton>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2 bw-body-md text-sheet-foreground/80">
+          <p>
+            {confirmCancel?.fee_offered != null
+              ? t('{name} said yes to play for {fee}.', { name: cancellingName, fee: money(confirmCancel.fee_offered, confirmCancel.currency) })
+              : t('{name} said yes to play.', { name: cancellingName })}
+          </p>
+          <p>{cancelNote}</p>
+        </div>
+      </BwSheet>
     </BwSheet>
   );
 };
