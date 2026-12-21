@@ -316,10 +316,23 @@ export type EventStageState = ReturnType<typeof useEventStage>;
  * yet, so edits stay here and are saved with the gig (persistComposerStage).
  * `riderWanted`: also create the rider document when the gig is created.
  */
-export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { lineup: LineupPlayer[]; isAdmin: boolean; units?: StageUnits; bandId?: string | null }) {
+export function useDraftStage({
+  lineup,
+  isAdmin,
+  units = 'metric',
+  bandId,
+  initial,
+}: {
+  lineup: LineupPlayer[];
+  isAdmin: boolean;
+  units?: StageUnits;
+  bandId?: string | null;
+  /** From a gig draft (Dec 20 feedback 97): the rider & stage as they were left. */
+  initial?: { stage?: StageData | null; riderWanted?: boolean } | null;
+}) {
   const t = useT();
-  const [stage, setStage] = useState<StageData | null>(null);
-  const [riderWanted, setRiderWanted] = useState(false);
+  const [stage, setStage] = useState<StageData | null>(() => initial?.stage ?? null);
+  const [riderWanted, setRiderWanted] = useState(() => !!initial?.riderWanted);
   // The new gig will start from the band rider (the database copies it, 208):
   // show that, not a plot from the lineup the gig would not get.
   const band = useBandRiderOf(bandId, isAdmin);

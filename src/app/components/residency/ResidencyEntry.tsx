@@ -32,12 +32,10 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
   previewRef.current = onPreview;
   // Dec 20 feedback 98: what was typed stays when the form closes ("One
   // night", Back) and comes back when it opens again. The wizard may hold it
-  // (`initial` / `onChange`, kept in its draft); otherwise it is kept here.
-  const [kept, setKept] = useState<ResidencyFormValue | null>(initial ?? null);
-  const keep = (v: ResidencyFormValue | null) => {
-    setKept(v);
-    onChange?.(v);
-  };
+  // (`initial` + `onChange`: it keeps it in its draft); otherwise it is kept here.
+  const [own, setOwn] = useState<ResidencyFormValue | null>(initial ?? null);
+  const kept = onChange ? initial ?? null : own;
+  const keep = (v: ResidencyFormValue | null) => (onChange ? onChange(v) : setOwn(v));
   // Closed: the wizard's preview goes back to the one-night gig.
   useEffect(() => {
     if (!open) previewRef.current?.(null);

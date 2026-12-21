@@ -3,6 +3,7 @@
  * night" or Back closes it, and hands it to the gig wizard (its leave
  * question and its draft); a new form untouched hands nothing.
  */
+import React, { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
@@ -31,6 +32,7 @@ vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
 }));
 
 import { ResidencyEntry } from '../ResidencyEntry';
+import type { ResidencyFormValue } from '../ResidencyForm';
 
 const members = [
   { user_id: 'u-ada', name: 'Ada Admin', initials: 'AA', instrument: 'Vocals', role: 'admin' },
@@ -38,12 +40,29 @@ const members = [
   { user_id: 'u-leo', name: 'Leo Drums', initials: 'LD', instrument: 'Drums', role: 'member' },
 ];
 
+// The gig wizard holds what is typed (and keeps it in its draft).
+const Wizard: React.FC<{ onChange: (v: ResidencyFormValue | null) => void }> = ({ onChange }) => {
+  const [value, setValue] = useState<ResidencyFormValue | null>(null);
+  return (
+    <ResidencyEntry
+      bandId="b1"
+      members={members}
+      onCreated={() => {}}
+      initial={value}
+      onChange={(v) => {
+        setValue(v);
+        onChange(v);
+      }}
+    />
+  );
+};
+
 const nightFee = () => screen.getByLabelText('The venue pays per night') as HTMLInputElement;
 
 describe('ResidencyEntry keeps what was typed', () => {
   it('"One night" and back: venue, days and fee are still there; the wizard hears of them', async () => {
     const onChange = vi.fn();
-    render(<ResidencyEntry bandId="b1" members={members} onCreated={() => {}} onChange={onChange} />);
+    render(<Wizard onChange={onChange} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(null));
     fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Lantern' } });
@@ -56,6 +75,16 @@ describe('ResidencyEntry keeps what was typed', () => {
     expect((screen.getByTestId('residency-venue') as HTMLInputElement).value).toBe('Blue Lantern');
     expect(nightFee().value).toBe('600');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
+    fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
+    expect((screen.getByTestId('residency-venue') as HTMLInputElement).value).toBe('Blue Lantern');
+  });
+
+  it('on its own (no wizard holding it) it keeps what was typed too', async () => {
+    render(<ResidencyEntry bandId="b1" members={members} onCreated={() => {}} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
+    fireEvent.change(screen.getByTestId('residency-venue'), { target: { value: 'Blue Lantern' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'One night' }));
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
     fireEvent.click(screen.getByRole('radio', { name: 'Residency' }));
     expect((screen.getByTestId('residency-venue') as HTMLInputElement).value).toBe('Blue Lantern');
