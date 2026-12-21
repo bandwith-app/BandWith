@@ -375,10 +375,12 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
   ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
   ('297', 'bw_contract_email_begin', 'ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap'),
-  ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
+  ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1 + v_inflight);'),
+  ('297', 'bw_contract_email_begin', 'o.sent_at IS NULL AND o.emailed_at > now() - interval ''2 minutes'''),
   ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
   ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
   ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
+  ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
   ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
   ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')

@@ -290,6 +290,7 @@ DECLARE
   v_prev_token text;
   v_prev_email text;
   v_prev_at_new timestamptz;
+  v_inflight integer;
 BEGIN
   SELECT * INTO c FROM public.contracts WHERE id = p_contract_id FOR UPDATE;
   -- Admins of the contract's band only; the same answer for a contract that does not exist.
@@ -316,8 +317,14 @@ BEGIN
   IF c.sent_at IS NULL
      AND NOT public.bw_client_engagement_sent(c.band_id, COALESCE(c.event_id::text, 'contract:' || c.id::text)) THEN
     PERFORM public.bw_client_send_lock(c.band_id);
+    -- Review 4, M1: first sends of the band's other contracts still in flight (begun in the last 2 minutes, not yet
+    -- marked Sent) count too, so parallel first sends at limit-1 cannot all pass.
+    SELECT count(*)::integer INTO v_inflight FROM public.contracts o
+     WHERE o.band_id = c.band_id AND o.id <> c.id AND o.type <> 'rider'
+       AND o.sent_at IS NULL AND o.emailed_at > now() - interval '2 minutes'
+       AND NOT public.bw_client_engagement_sent(o.band_id, COALESCE(o.event_id::text, 'contract:' || o.id::text));
     BEGIN
-      PERFORM public.bw_plan_guard_core(c.band_id, 'client_events_month', 1);
+      PERFORM public.bw_plan_guard_core(c.band_id, 'client_events_month', 1 + v_inflight);
     EXCEPTION WHEN OTHERS THEN
       IF SQLERRM LIKE 'BW_PLAN_LIMIT%' THEN
         RETURN jsonb_build_object('ok', false, 'code', 'plan_limit');
@@ -390,9 +397,12 @@ END;
 $$;
 
 -- Resend accepted it: a Draft contract is Sent now, as the app's own "Mark as sent" does (the first send date stays: 242's trigger).
--- Review 3, H1: a first send is checked against the plan again here (parallel first sends both passed begin); a refusal marks nothing and answers false.
+-- Review 3, H1: a first send is checked against the plan again here (parallel first sends both passed begin); a refusal marks nothing.
+-- Review 4, L1: it answers jsonb ({ok: true} or {ok: false, code: 'plan_limit'}) so send-email can tell the app why. 297 is
+-- unmerged: the boolean form is dropped first.
+DROP FUNCTION IF EXISTS public.bw_contract_email_done(uuid);
 CREATE OR REPLACE FUNCTION public.bw_contract_email_done(p_contract_id uuid)
-RETURNS boolean
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -403,7 +413,7 @@ BEGIN
   SELECT * INTO c FROM public.contracts
    WHERE id = p_contract_id AND type <> 'rider' AND status = 'draft' FOR UPDATE;
   IF c.id IS NULL THEN
-    RETURN true;
+    RETURN jsonb_build_object('ok', true);
   END IF;
   IF c.sent_at IS NULL
      AND NOT public.bw_client_engagement_sent(c.band_id, COALESCE(c.event_id::text, 'contract:' || c.id::text)) THEN
@@ -412,7 +422,7 @@ BEGIN
       PERFORM public.bw_plan_guard_core(c.band_id, 'client_events_month', 1);
     EXCEPTION WHEN OTHERS THEN
       IF SQLERRM LIKE 'BW_PLAN_LIMIT%' THEN
-        RETURN false;
+        RETURN jsonb_build_object('ok', false, 'code', 'plan_limit');
       END IF;
       RAISE;
     END;
@@ -420,7 +430,7 @@ BEGIN
   UPDATE public.contracts
      SET status = 'sent', sent_at = coalesce(sent_at, now()), updated_at = now()
    WHERE id = c.id;
-  RETURN true;
+  RETURN jsonb_build_object('ok', true);
 END;
 $$;
 

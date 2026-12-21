@@ -266,6 +266,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
           emailedAndMarked?.(c);
           return;
         }
+        // Review 4, L1: the allowance ran out while it was on its way: the plan prompt, then the same "not marked" state.
+        if (res.code === 'plan_limit') showPlanLimit({ key: 'client_events_month' });
         // It went out but the server could not mark it Sent: say so, with "Mark as sent".
         setError(t('Shared, but not marked as sent.'));
         setEmailedNotMarked(true);

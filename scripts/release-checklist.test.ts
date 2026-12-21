@@ -391,6 +391,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_contract_share_link', 'bw_contract_view', 'bw_contract_email_begin', 'bw_contract_email_release', 'bw_contract_email_done', 'bw_plan_guard_core', 'bw_trg_contract_server_cols']) {
       expect(markers.some((k) => k.m === '297' && k.fn === fn), fn).toBe(true);
     }
+    // Review 4 M1 and L1: begin counts first sends in flight; done answers a reason (jsonb), not a bare boolean.
+    expect(markers.some((k) => k.m === '297' && k.fn === 'bw_contract_email_begin' && k.txt.includes('1 + v_inflight'))).toBe(true);
+    expect(markers.some((k) => k.m === '297' && k.fn === 'bw_contract_email_done' && k.txt.includes("'plan_limit'"))).toBe(true);
     // Review 2 H1: the contract email's limits live in the database, for the service role only; emailed_at is the server's.
     expect(checkSql).toMatch(/AND EXISTS \(SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols'/);
     expect(checkSql).toMatch(/has_function_privilege\('service_role', to_regprocedure\('public\.bw_contract_email_begin\(uuid,uuid\)'\), 'EXECUTE'\)/);

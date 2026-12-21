@@ -38,6 +38,7 @@ import {
   CONTRACT_EMAIL_STRINGS,
   CONTRACT_EMAIL_REFUSALS,
   contractEmailIdempotencyKey,
+  contractDoneResult,
   contractEmailVars,
   contractGateRefusal,
   contractPageUrl,
@@ -92,6 +93,16 @@ describe('the app: the contract\'s link and its email', () => {
   it('review 2 M3: the server marks it Sent; the app is told when it could not (marked: false)', async () => {
     db.invokeResult = { data: { success: true, marked: false }, error: null };
     expect(await contracts.sendContractEmail('c-1', 'en')).toEqual({ ok: true, marked: false });
+  });
+
+  it('review 4 L1: a Sent mark refused for the plan reaches the app as marked:false with code plan_limit', async () => {
+    db.invokeResult = { data: { success: true, marked: false, code: 'plan_limit' }, error: null };
+    expect(await contracts.sendContractEmail('c-1', 'en')).toEqual({ ok: true, marked: false, code: 'plan_limit' });
+    expect(contractDoneResult({ ok: true })).toEqual({ marked: true });
+    expect(contractDoneResult({ ok: false, code: 'plan_limit' })).toEqual({ marked: false, code: 'plan_limit' });
+    expect(contractDoneResult(true)).toEqual({ marked: false });
+    expect(contractDoneResult(null)).toEqual({ marked: false });
+    expect(SEND_EMAIL).toMatch(/contractDoneResult\(doneRaw\)/);
   });
 
   it('review 2 H1: every refusal code reaches the app (the daily cap, a signed contract, the plan)', async () => {
@@ -212,7 +223,8 @@ describe('send-email: the contract email (review M1)', () => {
     expect(fn).toMatch(/admin\.rpc\("bw_contract_email_done", \{ p_contract_id: c\.id \}\)/);
     expect(fn.indexOf('resend("/emails"')).toBeLessThan(fn.indexOf('bw_contract_email_done'));
     // Review 3 H1: done answers false when the plan ran out meanwhile: not marked. L3/L4: release is told the token and the person.
-    expect(fn).toMatch(/if \(doneRaw !== true\) marked = false;/);
+    expect(fn).toMatch(/const done = contractDoneResult\(doneRaw\);\s+marked = done\.marked;/);
+    expect(fn).toMatch(/\.\.\.\(doneCode \? \{ code: doneCode \} : \{\}\)/);
     expect(fn).toMatch(/p_token: gate\.token,\n\s+p_user_id: caller\.id,/);
     expect(fn).toMatch(/renderEmail\("contract-link"/);
     expect(fn).not.toMatch(/attachments/);

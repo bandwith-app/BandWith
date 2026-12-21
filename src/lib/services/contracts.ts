@@ -388,7 +388,8 @@ export async function contractShareLink(id: string, lang?: Locale | null): Promi
  * (30 a band a day), 'contract_signed', 'plan_limit', 'no_client_email',
  * 'rider', 'email_not_configured', 'email_refused'. `marked`: the server
  * marked a Draft contract Sent after the email (false: it went out but the
- * contract is still Draft: the app offers "Mark as sent").
+ * contract is still Draft: the app offers "Mark as sent"; with `code: 'plan_limit'` the plan's
+ * client allowance ran out meanwhile and the app shows the plan prompt).
  */
 export async function sendContractEmail(
   id: string,
@@ -411,7 +412,8 @@ export async function sendContractEmail(
   }
   const body = data as { success?: boolean; marked?: boolean; code?: string } | null;
   if (body?.success === false) return { ok: false, code: typeof body.code === 'string' ? body.code : undefined };
-  return { ok: true, marked: body?.marked !== false };
+  // marked false with code 'plan_limit': it went out, but the plan's client allowance ran out meanwhile (parallel first sends).
+  return { ok: true, marked: body?.marked !== false, ...(body?.marked === false && body.code === 'plan_limit' ? { code: 'plan_limit' } : {}) };
 }
 
 /** The message that goes with the link (WhatsApp, Copy link), in the client's language. */

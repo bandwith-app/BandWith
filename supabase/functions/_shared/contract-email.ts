@@ -265,6 +265,16 @@ export function contractGateRefusal(gate: unknown): { status: number; code: stri
   return { ...r, code, ...(code === "too_soon" && Number.isFinite(wait) && wait > 0 ? { retry_after: Math.ceil(wait) } : {}) };
 }
 
+/**
+ * What bw_contract_email_done answered (migration 297, jsonb): the Sent mark was made, or refused
+ * for the plan (review 4, L1: `code: 'plan_limit'`, so the app can show the plan prompt).
+ */
+export function contractDoneResult(raw: unknown): { marked: boolean; code?: string } {
+  const r = (raw ?? {}) as { ok?: unknown; code?: unknown };
+  if (r.ok === true) return { marked: true };
+  return { marked: false, ...(r.code === "plan_limit" ? { code: "plan_limit" } : {}) };
+}
+
 /** One key per slot the gate gave (its `at`), so a retry of the same send is one email. */
 export const contractEmailIdempotencyKey = (contractId: string, slotAt: string): string => `contract-email/${contractId}/${slotAt}`;
 

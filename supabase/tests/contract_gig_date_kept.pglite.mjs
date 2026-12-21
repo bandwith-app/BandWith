@@ -366,11 +366,34 @@ ok(raceBegin.ok === true, 'a first send passes begin while the band is under its
 await db.exec(`INSERT INTO public.plan_usage VALUES ('${BAND}', 'client_events_month', 3)`);
 const raceDone = await svc('SELECT public.bw_contract_email_done($1) AS d', [RACE]);
 const raceRow = await row(RACE);
-ok(!raceDone.error && raceDone.rows[0]?.d === false && raceRow.status === 'draft' && raceRow.sent_at == null,
-  `done refuses when the allowance ran out meanwhile: no Sent mark, answers false${raceDone.error ? `: ${raceDone.error}` : ''}`);
+ok(!raceDone.error && raceDone.rows[0]?.d?.ok === false && raceDone.rows[0]?.d?.code === 'plan_limit' && raceRow.status === 'draft' && raceRow.sent_at == null,
+  `done refuses when the allowance ran out meanwhile: no Sent mark, answers plan_limit${raceDone.error ? `: ${raceDone.error}` : ''}`);
 await db.exec(`DELETE FROM public.plan_usage`);
 const raceDone2 = await svc('SELECT public.bw_contract_email_done($1) AS d', [RACE]);
-ok(raceDone2.rows[0]?.d === true && (await row(RACE)).status === 'sent', 'with room left, done marks it Sent');
+ok(raceDone2.rows[0]?.d?.ok === true && (await row(RACE)).status === 'sent', 'with room left, done marks it Sent');
+
+// Review 4 M1 · parallel first sends at limit-1: begin counts the other first sends still in flight.
+await db.exec(`DELETE FROM public.plan_usage; DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily`);
+const PA = id(23), PB = id(24);
+await db.exec(`INSERT INTO public.contracts (id, band_id, title, type, status, client_name, client_email)
+               VALUES ('${PA}', '${BAND}', 'Parallel A', 'contract', 'draft', 'A', 'a@parallel.example'),
+                      ('${PB}', '${BAND}', 'Parallel B', 'contract', 'draft', 'B', 'b@parallel.example')`);
+await db.exec(`INSERT INTO public.plan_usage VALUES ('${BAND}', 'client_events_month', 2)`);
+const pa = await begin(PA);
+const pb = await begin(PB);
+ok(pa.ok === true && pb.code === 'plan_limit' && (await row(PB)).emailed_at == null,
+  `two first sends back to back at limit-1: the second is refused (plan_limit), nothing recorded (${pa.ok}, ${pb.code ?? pb.error})`);
+// Once the first is marked Sent (and counted), it is no longer "in flight"; a send that began long ago does not count either.
+await db.exec(`UPDATE public.contracts SET emailed_at = now() - interval '3 minutes' WHERE id = '${PA}'`);
+const pb2 = await begin(PB);
+ok(pb2.ok === true, 'a first send that began over 2 minutes ago is not counted as in flight');
+await db.exec(`DELETE FROM public.plan_usage; DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily; DELETE FROM public.contracts WHERE id IN ('${PA}', '${PB}')`);
+
+// Review 4 L3 · the core guard is 161's guard minus the role test (so the two cannot drift).
+// Note: the auth.role() stub here cannot be 'authenticated', so the signed-in path of 161's own guard is not exercised.
+const norm = (sql) => sql.replace(/\s+/g, ' ').replace(/bw_plan_guard_core|bw_plan_guard/g, 'GUARD').replace(/ OR COALESCE\(auth\.role\(\), ''\) <> 'authenticated'/g, '').trim();
+const coreSql = readFileSync(MIG, 'utf8').match(/CREATE OR REPLACE FUNCTION public\.bw_plan_guard_core\(p_band_id uuid[\s\S]*?\$function\$;/)?.[0] ?? '';
+ok(coreSql !== '' && norm(coreSql) === norm(guardSql), 'bw_plan_guard_core is 161\'s bw_plan_guard minus the role test (normalized bodies equal)');
 
 // Review 3 L3 · a refused send puts the link back only while it is still the one begin made, and a link that did not exist before stays.
 const LK = id(22);

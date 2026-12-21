@@ -478,6 +478,22 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     }
   });
 
+  it('review 4 L1: the email went out but the plan ran out before the Sent mark: the plan prompt, and "Mark as sent" stays', async () => {
+    h.emailResult = { ok: true, marked: false, code: 'plan_limit' };
+    const hits: unknown[] = [];
+    const onHit = (e: Event) => hits.push((e as CustomEvent).detail);
+    window.addEventListener('bw:plan-limit', onHit);
+    try {
+      const { sheet, ways } = await openSend();
+      fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
+      expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
+    } finally {
+      window.removeEventListener('bw:plan-limit', onHit);
+    }
+  });
+
   it('Email refused (one a minute): it says so and the contract is not marked sent', async () => {
     h.emailResult = { ok: false, code: 'too_soon' };
     const { sheet, ways } = await openSend();

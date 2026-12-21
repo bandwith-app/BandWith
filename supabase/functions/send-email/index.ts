@@ -46,6 +46,7 @@ import {
   contractEmailDate,
   contractEmailIdempotencyKey,
   contractEmailVars,
+  contractDoneResult,
   contractGateRefusal,
   contractPageUrl,
   type ContractGate,
@@ -797,16 +798,20 @@ async function sendContractEmail(admin: SupabaseClient, caller: Caller, data: { 
     }, contractEmailIdempotencyKey(c.id, gate.at));
     // Accepted: a Draft contract is Sent now. If this fails the email has gone out; the app offers "Mark as sent".
     let marked = true;
+    let doneCode: string | undefined;
     try {
       const { data: doneRaw, error: doneError } = await admin.rpc("bw_contract_email_done", { p_contract_id: c.id });
       if (doneError) throw doneError;
-      // Review 3, H1: the plan is checked again before the mark (parallel first sends); a refusal answers false.
-      if (doneRaw !== true) marked = false;
+      // Review 3, H1: the plan is checked again before the mark (parallel first sends); a refusal marks nothing.
+      // Review 4, L1: its reason goes to the app (code plan_limit), which shows the plan prompt.
+      const done = contractDoneResult(doneRaw);
+      marked = done.marked;
+      doneCode = done.code;
     } catch (e) {
       marked = false;
       console.warn("Contract email sent, not marked as sent:", e instanceof Error ? e.message : String(e));
     }
-    return jsonResponse({ success: true, id: result.id, marked });
+    return jsonResponse({ success: true, id: result.id, marked, ...(doneCode ? { code: doneCode } : {}) });
   } catch (e) {
     if (sentNothing(e)) {
       await give();
