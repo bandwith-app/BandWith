@@ -110,6 +110,16 @@ describe('summarizeRun', () => {
     expect(r.flows).toContainEqual(expect.objectContaining({ device: 'ipad', status: 'failed' }));
   });
 
+  it('merges the shards of a device, and a shard with no JUnit file fails the device', () => {
+    const j: Record<string, string | string[]> = allPassingJunit();
+    j.android = [junit(pass('smoke')), junit(pass('android-back'))];
+    const r = summary({ junit: j });
+    expect(r.status).toBe('passed');
+    expect(r.flows.filter((f: { device: string }) => f.device === 'android').map((f: { flow: string }) => f.flow)).toEqual(['smoke', 'android-back']);
+    j.android = [junit(pass('smoke')), ''];
+    expect(summary({ junit: j }).status).toBe('failed');
+  });
+
   it('is never a release pass without all three devices', () => {
     const r = summary({ devices: DEVICES.filter((d) => d.id !== 'android') });
     expect(r.status).not.toBe('passed');

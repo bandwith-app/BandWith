@@ -195,6 +195,25 @@ case "$cmd" in
     esac
     flows=(maestro/flows)
     [ -n "${BW_FLOWS:-}" ] && { flows=(); for f in ${BW_FLOWS//,/ }; do flows+=("maestro/flows/$f.yaml"); done; }
+    # BW_SHARD=k/n: this job runs every n-th flow of the device's tag set,
+    # starting at the k-th (1-based, by file name); the shards together run
+    # exactly the flows the whole device would.
+    if [ -n "${BW_SHARD:-}" ]; then
+      k="${BW_SHARD%/*}"; n="${BW_SHARD#*/}"
+      flows=()
+      while IFS= read -r f; do flows+=("$f"); done < <(node -e '
+        const fs = require("fs"); const [inc, exc, k, n] = process.argv.slice(1);
+        const files = fs.readdirSync("maestro/flows").filter((f) => f.endsWith(".yaml")).sort();
+        const tagged = files.filter((f) => {
+          const m = fs.readFileSync(`maestro/flows/${f}`, "utf8").match(/^tags:\s*\[([^\]]*)\]/m);
+          const tags = m ? m[1].split(",").map((t) => t.trim()) : [];
+          return tags.includes(inc) && !(exc && tags.includes(exc));
+        });
+        tagged.forEach((f, i) => { if (i % Number(n) === Number(k) - 1) console.log(`maestro/flows/${f}`); });
+      ' "${tags[1]}" "${tags[3]:-}" "$k" "$n")
+      [ "${#flows[@]}" -gt 0 ] 2>/dev/null || { echo "Shard $BW_SHARD of $id has no flows." >&2; exit 1; }
+      log "Shard $BW_SHARD: ${flows[*]}"
+    fi
     set +e
     maestro --device "$dev" test "${flows[@]}" \
       --test-output-dir "$out/output" --format junit --output "$out/junit.xml" \

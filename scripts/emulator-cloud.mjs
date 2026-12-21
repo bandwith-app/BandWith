@@ -7,10 +7,13 @@
  * file is its glue:
  *
  *   node scripts/emulator-cloud.mjs summarize --dir <results> --sha <sha> \
- *     --maestro <version> --run-id <id> --run-url <url> --started <iso> --out <file>
- *       The workflow's last job: reads <results>/<device>/device.json and
- *       junit.xml of every device job and writes one result (the same shape
- *       as the local check's result.json). Exit 1 unless everything passed.
+ *     --maestro <version> --run-id <id> --run-url <url> --started <iso> \
+ *     [--shards iphone=2,ipad=2,android=3] --out <file>
+ *       The workflow's last job: reads device.json and junit.xml of every
+ *       device job (<results>/<device>-<k>/ per shard, or <results>/<device>/)
+ *       and writes one result (the same shape as the local check's
+ *       result.json). A missing shard fails its device. Exit 1 unless
+ *       everything passed.
  *
  *   node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>]
  *       On the Mac (scripts/emulator-check.sh --from-cloud <run-id> calls it):
@@ -66,13 +69,15 @@ export function parseJunit(xml, device) {
 }
 
 /**
- * One result for the whole run, in the local check's shape.
- * @param {{ sha: string, maestro: string, devices: any[], junit: Record<string, string>, runId: number,
+ * One result for the whole run, in the local check's shape. A device's JUnit
+ * is one report, or one per shard (a missing shard is an empty string: it
+ * fails the device).
+ * @param {{ sha: string, maestro: string, devices: any[], junit: Record<string, string | string[]>, runId: number,
  *   runUrl: string, started: string, ended?: string }} o
  */
 export function summarizeRun({ sha, maestro, devices, junit, runId, runUrl, started, ended }) {
   const end = ended ? new Date(ended) : new Date();
-  const flows = devices.flatMap((d) => parseJunit(junit[d.id], d.id));
+  const flows = devices.flatMap((d) => [].concat(junit[d.id] ?? '').flatMap((xml) => parseJunit(xml, d.id)));
   const all = DEVICE_IDS.every((id) => devices.some((d) => d.id === id));
   const passed = flows.length > 0 && flows.every((f) => f.status === 'passed');
   return {
@@ -144,19 +149,28 @@ function args(argv) {
 }
 
 function summarizeCli(a) {
+  // <dir>/<device>-<k>/ per shard (--shards iphone=2,ipad=2,android=3), or <dir>/<device>/.
   const dir = a.dir;
+  const shards = Object.fromEntries(
+    String(a.shards || '')
+      .split(',')
+      .filter(Boolean)
+      .map((x) => x.split('='))
+      .map(([id, n]) => [id, Number(n) || 1]),
+  );
   const devices = [];
   const junit = {};
   for (const id of DEVICE_IDS) {
-    const info = path.join(dir, id, 'device.json');
-    if (!existsSync(info)) continue;
-    devices.push(JSON.parse(readFileSync(info, 'utf8')));
-    const xml = path.join(dir, id, 'junit.xml');
-    if (existsSync(xml)) junit[id] = readFileSync(xml, 'utf8');
+    const n = shards[id] || 1;
+    const dirs = n > 1 ? Array.from({ length: n }, (_, i) => path.join(dir, `${id}-${i + 1}`)) : [path.join(dir, id)];
+    junit[id] = dirs.map((d) => (existsSync(path.join(d, 'junit.xml')) ? readFileSync(path.join(d, 'junit.xml'), 'utf8') : ''));
+    const info = dirs.map((d) => path.join(d, 'device.json')).find((f) => existsSync(f));
+    // A device whose jobs all died before writing device.json still counts as run and failed.
+    const d = info ? JSON.parse(readFileSync(info, 'utf8')) : { id, name: id, platform: id === 'android' ? 'android' : 'ios' };
+    delete d.shard;
+    if (n > 1) d.shards = n;
+    devices.push(d);
   }
-  // A device job that died before writing device.json still counts as run and failed.
-  for (const id of DEVICE_IDS) if (!devices.some((d) => d.id === id)) devices.push({ id, name: id, platform: id === 'android' ? 'android' : 'ios' });
-  devices.sort((x, y) => DEVICE_IDS.indexOf(x.id) - DEVICE_IDS.indexOf(y.id));
   const r = summarizeRun({ sha: a.sha, maestro: a.maestro, devices, junit, runId: a['run-id'], runUrl: a['run-url'], started: a.started });
   writeFileSync(a.out, JSON.stringify(r, null, 2) + '\n');
   const by = {};
