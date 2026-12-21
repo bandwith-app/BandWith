@@ -1,0 +1,147 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-library/react';
+
+// Dec 20 feedback, block 4 E3:
+// #74 "Remove from archive" says what goes with the gig and that nobody is told.
+// #75 "Cancel gig" next to Delete: it tells the lineup, keeps the gig's money and
+//     notes, and can be undone; a cancelled gig says so and can be put back.
+vi.mock('@/lib/supabase', () => {
+  const builder = () => {
+    const b: any = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === 'then') {
+          const p = Promise.resolve({ data: null, error: null });
+          return p.then.bind(p);
+        }
+        return b;
+      },
+      apply: () => b,
+    });
+    return b;
+  };
+  return { supabase: new Proxy({}, { get: () => () => builder() }), isDemoMode: false };
+});
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }), useOptionalBand: () => null }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+const lineup = [
+  { userId: 'u-1', name: 'Leo M.', initials: 'LM', role: 'Vocals', fee: 300, status: 'confirmed' },
+  { userId: 'u-nina', name: 'Nina K.', initials: 'NK', role: 'Keys', fee: 250, status: 'confirmed' },
+  { userId: 'u-sam', name: 'Sam O.', initials: 'SO', role: 'Drums', fee: 250, status: 'pending' },
+  { userId: 'u-jo', name: 'Jo R.', initials: 'JR', role: 'Bass', fee: 250, status: 'declined' },
+];
+vi.mock('@/app/components/event/useEventMembers', () => ({
+  useEventMembers: () => ({
+    members: lineup, loading: false, error: null, paidSupported: true, markAllPaid: vi.fn(), markingPaid: false, markError: null,
+  }),
+}));
+vi.mock('@/lib/memberCalendar', async (orig) => ({
+  ...(await orig<typeof import('@/lib/memberCalendar')>()),
+  useEventCalendarToken: () => ({ token: null, loading: false, legacy: false }),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({
+  useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventDetail } from '../EventDetail';
+import type { EventData } from '../EventCard';
+
+const ev = (extra: Partial<EventData> = {}): EventData => ({
+  id: 1,
+  eventId: '0b5f2c1e-7d3a-4c9b-8e21-5a6f7c8d9e01',
+  eventType: 'gig',
+  band_id: 'band-1',
+  title: 'Rooftop Session',
+  status: 'CONFIRMED',
+  date: '2099-12-12',
+  time: '21:00',
+  location: 'Aurora Rooftop, Brooklyn',
+  price: '1800',
+  members: [],
+  color: '#000',
+  ...extra,
+});
+
+const header = () => document.querySelector('.bw-ed-topbar') as HTMLElement;
+const openOptions = async () => {
+  await waitFor(() => expect(within(header()).getByRole('button', { name: 'Options' })).toBeTruthy());
+  fireEvent.click(within(header()).getByRole('button', { name: 'Options' }));
+  return screen.findByRole('dialog', { name: /Options/ });
+};
+const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('button').map((b) => b.getAttribute('data-action')).filter(Boolean);
+const row = (sheet: HTMLElement, key: string) => sheet.querySelector(`[data-action="${key}"]`) as HTMLElement;
+
+afterEach(cleanup);
+
+describe('#74 Remove from archive', () => {
+  it('a past gig: the question says lineup, payouts and notes go too and nobody is told; Keep it keeps it', async () => {
+    const onDelete = vi.fn();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ title: 'Summer Fest', date: '2025-11-10' })} onDelete={onDelete} />);
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Remove from archive/ }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete Summer Fest?' });
+    expect(ask.textContent).toContain('Lineup, payouts and notes go too. Nobody is told.');
+    fireEvent.click(within(ask).getAllByRole('button', { name: 'Keep it' }).pop()!);
+    expect(onDelete).not.toHaveBeenCalled();
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Remove from archive/ }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete Summer Fest?' })).getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith();
+  });
+
+  it('an upcoming gig: the question says who is told', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Delete this gig/ }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
+    expect(ask.textContent).toContain('Lineup, payouts and notes go too. 2 people are told.');
+  });
+});
+
+describe('#75 Cancel gig', () => {
+  it('admins: Cancel gig before Delete, saying who is told and what is kept; Delete says it removes everything', async () => {
+    const onCancelGig = vi.fn();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onCancelGig={onCancelGig} />);
+    const sheet = await openOptions();
+    const keys = rows(sheet);
+    expect(keys).toContain('cancel');
+    expect(keys.indexOf('cancel')).toBeLessThan(keys.indexOf('delete'));
+    // The lineup minus the admin and who said no: Nina and Sam.
+    expect(row(sheet, 'cancel').textContent).toContain('Cancel gig');
+    expect(row(sheet, 'cancel').textContent).toContain('Tells 2 people. Keeps money and notes');
+    expect(row(sheet, 'delete').textContent).toContain('Removes everything');
+    fireEvent.click(row(sheet, 'cancel'));
+    await waitFor(() => expect(onCancelGig).toHaveBeenCalled());
+  });
+
+  it('members, past gigs and quotes have no Cancel gig', async () => {
+    const { unmount } = render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-nina" event={ev()} onDecline={vi.fn()} onCancelGig={vi.fn()} />);
+    expect(rows(await openOptions())).not.toContain('cancel');
+    unmount();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ date: '2025-11-10' })} onDelete={vi.fn()} onCancelGig={vi.fn()} />);
+    expect(rows(await openOptions())).not.toContain('cancel');
+  });
+
+  it('a cancelled gig says so, keeps its page, and admins put it back from the page or Options', async () => {
+    const onRestoreGig = vi.fn();
+    // As the calendar maps it: status DRAFT, cancelled.
+    render(
+      <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ status: 'DRAFT', cancelled: true })} onDelete={vi.fn()} onCancelGig={vi.fn()} onRestoreGig={onRestoreGig} />,
+    );
+    const card = await screen.findByTestId('ed-gig-cancelled');
+    expect(card.textContent).toContain('This gig was cancelled');
+    expect(screen.getAllByText('CANCELLED').length).toBeGreaterThan(0);
+    expect(screen.queryByText('DRAFT')).toBeNull();
+    const sheet = await openOptions();
+    expect(rows(sheet)).toContain('restore');
+    expect(rows(sheet)).not.toContain('cancel');
+    fireEvent.click(within(sheet).getByRole('button', { name: /Close/ }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Put the gig back' }));
+    await waitFor(() => expect(onRestoreGig).toHaveBeenCalled());
+  });
+});

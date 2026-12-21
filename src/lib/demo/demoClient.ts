@@ -451,6 +451,17 @@ const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
 const DEMO_MAX_ROWS = 1000;
 
+/**
+ * The e2e suite makes deletes from a table fail, or delete nothing (dev builds
+ * only): window.__bwDemoDeletes = { quotes: 'fail' | 'empty' } (a refused
+ * write, as RLS gives, 12-20 feedback #114). Reads and other writes answer.
+ */
+const demoDeleteFault = (table: string): 'fail' | 'empty' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const f = (window as unknown as { __bwDemoDeletes?: Record<string, string> }).__bwDemoDeletes?.[table];
+  return f === 'fail' || f === 'empty' ? f : null;
+};
+
 class DemoQuery implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectStr: string | undefined;
@@ -735,7 +746,7 @@ class DemoQuery implements PromiseLike<Result> {
             : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
       return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
     }
-    const fault = this.op === 'select' ? demoReadFault(this.name) : null;
+    const fault = this.op === 'select' ? demoReadFault(this.name) : this.op === 'delete' ? demoDeleteFault(this.name) : null;
     // 'slow': the real answer, after a slow round-trip (a loading state to see).
     const delay = fault === 'slow' ? 1500 : 40;
     if (fault && fault !== 'slow') {
