@@ -6,7 +6,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { UnsavedPartsCard } from '../UnsavedPartsCard';
-import { clearUnsavedPartsForTests, keepUnsavedParts } from '@/lib/unsavedEventParts';
+import { clearUnsavedPartsForTests, keepUnsavedParts, retryUnsavedParts } from '@/lib/unsavedEventParts';
+import { showAppToast } from '@/lib/appToast';
 
 vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
 
@@ -42,5 +43,35 @@ describe('UnsavedPartsCard', () => {
     expect(onRetried).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="lineup"]')).toBeNull();
     expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="tasks"]')).not.toBeNull();
+  });
+
+  // Review M1: a slow Try again, the gig closed and opened again, Try again: invited twice.
+  it('a slow Try again runs once, also from the card of a reopened page', async () => {
+    let done!: (ok: boolean) => void;
+    const retry = vi.fn(() => new Promise<boolean>((r) => { done = r; }));
+    const onRetried = vi.fn();
+    act(() => keepUnsavedParts('e1', [{ key: 'lineup', count: 3, retry }]));
+    const first = render(<UnsavedPartsCard eventId="e1" />);
+    await tryAgain();
+    first.unmount();
+    render(<UnsavedPartsCard eventId="e1" onRetried={onRetried} />);
+    const again = screen.getByRole('button', { name: /Try again/ }) as HTMLButtonElement;
+    expect(again.disabled).toBe(true);
+    await act(async () => { void retryUnsavedParts('e1'); });
+    expect(retry).toHaveBeenCalledTimes(1);
+    await act(async () => done(true));
+    // The reopened page reads what the first press saved.
+    expect(onRetried).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
+  });
+
+  // Review M3: the lineup saved, its invites refused.
+  it('invites not sent are said, and sent again', async () => {
+    act(() => keepUnsavedParts('e1', [{ key: 'invites', count: 2, retry: async () => true }]));
+    render(<UnsavedPartsCard eventId="e1" />);
+    expect(screen.getByTestId('ed-unsaved-parts').textContent).toContain('Lineup saved, but the invites were not sent.');
+    expect(screen.getByTestId('ed-unsaved-parts').textContent).toContain('2 not sent');
+    await tryAgain();
+    expect(showAppToast).toHaveBeenCalledWith('Invites sent', 'success');
   });
 });

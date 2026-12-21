@@ -271,4 +271,22 @@ describe('Share this gig: the public title stays (108)', () => {
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(m.save).toHaveBeenCalledWith(EVT, expect.objectContaining({ title: 'Rooftop night' })));
   });
+
+  // Review M6: the field's blur started the save and disabled the switch before the tap landed.
+  it.each(['Public gig', 'Show venue'])('the first tap on %s after typing the title counts', async (name) => {
+    let finish!: () => void;
+    m.save.mockImplementationOnce((_id: string, patch: { title?: string }) => new Promise<PublicGig>((r) => { finish = () => r(link({ title: patch.title ?? null })); }));
+    render(<Reopen />);
+    const field = within(sheet()).getByLabelText('Public title');
+    fireEvent.change(field, { target: { value: 'Rooftop night' } });
+    fireEvent.blur(field);
+    const toggle = within(sheet()).getByRole('switch', { name }) as HTMLButtonElement;
+    expect(toggle.disabled).toBe(false);
+    fireEvent.click(toggle);
+    // Saved after the title, never alongside it.
+    await waitFor(() => expect(m.save).toHaveBeenCalledTimes(1));
+    finish();
+    await waitFor(() => expect(m.save).toHaveBeenCalledTimes(2));
+    expect(m.save.mock.calls[1][1]).toMatchObject({ title: 'Rooftop night', ...(name === 'Public gig' ? { isPublic: true } : { showVenue: false }) });
+  });
 });

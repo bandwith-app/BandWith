@@ -71,6 +71,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+import { requestEventEdit } from '@/lib/pendingEventEdit';
 import type { EventData } from '../EventCard';
 
 /** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
@@ -269,5 +270,23 @@ describe('Venue sheet', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByText('Venue & location')).toBeNull());
     expect(screen.queryByText('Save your changes?')).toBeNull();
+  });
+});
+
+// Review M7: with two panes the gig is already open when "Missing venue" on its
+// card is tapped: the request came after the page had looked for one.
+describe('Missing info with the gig already open (91)', () => {
+  it('opens the venue editor', async () => {
+    renderAdminGig();
+    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    act(() => requestEventEdit('evt-a', 'venue'));
+    expect(await sheet('Venue & location')).toBeTruthy();
+  });
+
+  it('asks first when another editor holds typed changes', async () => {
+    renderAdminGig();
+    await editTitle();
+    act(() => requestEventEdit('evt-a', 'venue'));
+    expect(await screen.findByText('Save your changes?')).toBeTruthy();
   });
 });

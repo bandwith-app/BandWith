@@ -36,6 +36,7 @@ vi.mock('../eventTasks', async (orig) => ({
 const enqueueMutation = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: (...a: unknown[]) => enqueueMutation(...a) }));
 
+import { unsavedParts, retryUnsavedParts, clearUnsavedPartsForTests } from '@/lib/unsavedEventParts';
 import { saveEventFields, saveLineupEdit, saveTasksEdit, type LineupEditContext } from '../eventEdits';
 
 const ctx: LineupEditContext = {
@@ -58,6 +59,7 @@ beforeEach(() => {
   existing.error = null;
   [updateEvent, saveEventLineup, notifyEventMembersCreated, notifyEventMembersRemoved, syncEventTasks, enqueueMutation].forEach((m) => m.mockClear());
   setOnline(true);
+  clearUnsavedPartsForTests();
 });
 afterEach(() => setOnline(true));
 
@@ -106,6 +108,29 @@ describe('saveLineupEdit', () => {
     expect(res.added).toEqual(['u-sam']);
     expect(notifyEventMembersCreated).toHaveBeenCalledTimes(1);
     expect((notifyEventMembersCreated.mock.calls[0] as unknown[])[8]).toEqual(['u-sam']);
+  });
+
+  // Review M3: the insert of the invites refused answers { error }, it does not throw.
+  it('invites refused: said, and kept to send again', async () => {
+    existing.data = [{ user_id: 'admin', status: 'confirmed', role: 'Guitar' }];
+    notifyEventMembersCreated.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } } as never);
+    const res = await saveLineupEdit(ctx, [
+      { user_id: 'admin', fee: 300, status: 'confirmed' },
+      { user_id: 'u-new', role: 'Sax', fee: 250, status: 'pending' },
+    ], null);
+    expect(res.error).toBeNull();
+    expect((res as { invitesFailed?: boolean }).invitesFailed).toBe(true);
+    const parts = unsavedParts('e1');
+    expect(parts.map((p) => [p.key, p.count])).toEqual([['invites', 1]]);
+
+    existing.data = [
+      { user_id: 'admin', status: 'confirmed', role: 'Guitar' },
+      { user_id: 'u-new', status: 'pending', role: 'Sax' },
+    ];
+    notifyEventMembersCreated.mockClear();
+    expect(await retryUnsavedParts('e1')).toBe(true);
+    expect((notifyEventMembersCreated.mock.calls[0] as unknown[])[8]).toEqual(['u-new']);
+    expect(unsavedParts('e1')).toEqual([]);
   });
 
   it('never invites again who was already on the lineup the editor opened with', async () => {

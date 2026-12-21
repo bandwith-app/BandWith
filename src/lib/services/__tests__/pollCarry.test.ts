@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const db = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
   carry: null as unknown,
+  carryError: null as null | { code?: string; message: string },
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -21,7 +22,7 @@ vi.mock('@/lib/supabase', () => {
         db.inserted.push(payload);
         return { data: { id: payload.id }, error: null };
       }
-      if (table === 'rehearsal_polls' && op === 'select' && cols === 'carry') return { data: { carry: db.carry }, error: null };
+      if (table === 'rehearsal_polls' && op === 'select' && cols === 'carry') return db.carryError ? { data: null, error: db.carryError } : { data: { carry: db.carry }, error: null };
       if (table === 'rehearsal_polls' && op === 'select' && single) {
         return { data: { id: 'p1', band_id: 'b1', title: 'Extra rehearsal', status: 'polling', invited_user_ids: [] }, error: null };
       }
@@ -53,6 +54,8 @@ vi.mock('../bandMemberFees', () => ({ attachMemberFees: async (rows: unknown[]) 
 const syncEventTasks = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 vi.mock('../eventTasks', async (orig) => ({ ...(await orig<typeof import('../eventTasks')>()), syncEventTasks }));
 
+import { lockedInMessage } from '@/lib/pollSongsRetry';
+import { unsavedParts, retryUnsavedParts, clearUnsavedPartsForTests } from '@/lib/unsavedEventParts';
 import { createOrPublishAdminPoll, finalizePollIntoRehearsal, type PollCarry } from '../rehearsalPolls';
 
 const CARRY: PollCarry = {
@@ -64,6 +67,8 @@ const CARRY: PollCarry = {
 beforeEach(() => {
   db.inserted.length = 0;
   db.carry = null;
+  db.carryError = null;
+  clearUnsavedPartsForTests();
   createEvent.mockReset();
   createEvent.mockResolvedValue({ data: { id: 'e1' }, error: null });
   syncEventTasks.mockClear();
@@ -109,5 +114,36 @@ describe('what New rehearsal set travels with the published poll (104)', () => {
     const made = createEvent.mock.calls[0][0] as { is_recurring?: boolean };
     expect(made.is_recurring).toBeUndefined();
     expect(syncEventTasks).not.toHaveBeenCalled();
+  });
+});
+
+// Review M4: what the poll carried is never lost in silence.
+describe('the carry at lock-in: said when it does not arrive', () => {
+  const lockIn = () => finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Studio', adminId: 'admin' });
+
+  it('to-dos refused: reported, said, and kept for Try again', async () => {
+    db.carry = CARRY;
+    syncEventTasks.mockResolvedValueOnce({ error: new Error('refused') } as never);
+    const res = await lockIn();
+    expect(res.unsaved).toEqual({ songs: 0, link: false, tasks: 2 });
+    expect(lockedInMessage(res.unsaved)).toEqual({ text: 'Rehearsal confirmed, but its tasks weren’t saved. Open it to try again.', type: 'error' });
+    expect(unsavedParts('e1').map((p) => [p.key, p.count])).toEqual([['tasks', 2]]);
+    expect(await retryUnsavedParts('e1')).toBe(true);
+    const [first, second] = syncEventTasks.mock.calls as unknown as [string, { title: string }[]][];
+    expect(second[1].map((d) => d.title)).toEqual(first[1].map((d) => d.title));
+  });
+
+  it('the carry cannot be read: no rehearsal without it', async () => {
+    db.carryError = { message: 'Failed to fetch' };
+    const res = await lockIn();
+    expect(res.error).toBeTruthy();
+    expect(createEvent).not.toHaveBeenCalled();
+  });
+
+  it('a database before 288 has no carry column: a plain rehearsal', async () => {
+    db.carryError = { code: '42703', message: 'column rehearsal_polls.carry does not exist' };
+    const res = await lockIn();
+    expect(res.error).toBeNull();
+    expect(createEvent).toHaveBeenCalledTimes(1);
   });
 });

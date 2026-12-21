@@ -5,8 +5,8 @@
  * ("Already set"), and the day picked there survives the round trip.
  */
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 
 const band = {
   id: 'b1',
@@ -50,6 +50,8 @@ const carry: RehearsalCarry = {
   type: 'vocals',
 };
 
+afterEach(cleanup);
+
 const open = (back = vi.fn()) => {
   render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} carry={carry} />);
   return back;
@@ -88,5 +90,20 @@ describe('New rehearsal → poll → back keeps everything (104, 301)', () => {
     await act(async () => {});
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect((back.mock.calls[0][0] as RehearsalCarry).date).toBe('2099-11-27');
+  });
+});
+
+// Review M5: nobody picked in New rehearsal, then Poll availability: the whole
+// band was ticked and would be notified.
+describe('nobody picked stays nobody picked (106)', () => {
+  it('only the admin is ticked to vote, and Schedule directly still has nobody', async () => {
+    const back = vi.fn();
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} carry={{ title: 'Extra rehearsal', audienceNone: true }} />);
+    await act(async () => {});
+    expect(screen.getByRole('group', { name: 'Who votes' }).textContent).toContain('1 of 5');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    const out = back.mock.calls[0][0] as RehearsalCarry;
+    expect(out.audienceNone).toBe(true);
+    expect(out.audienceIds).toBeUndefined();
   });
 });
