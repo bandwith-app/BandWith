@@ -279,8 +279,12 @@ const getEventSuggestions = (event: EventData): EventIssue[] => {
  * view, clear of the sticky header and the tab bar (its scroll margins), so
  * what is in it can be tapped (Dec 20 feedback 91).
  */
+// Its own scroll must not close it (the page closes popovers when the user scrolls).
+let popoverOwnScrollUntil = 0;
 const keepPopoverInView = (el: HTMLElement | null) => {
-  el?.scrollIntoView({ block: 'nearest' });
+  if (!el) return;
+  popoverOwnScrollUntil = Date.now() + 700;
+  el.scrollIntoView({ block: 'nearest' });
 };
 
 export const EventsView: React.FC<EventsViewProps> = ({
@@ -420,6 +424,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   useEffect(() => {
     if (warningPopoverId === null && suggestionPopoverId === null) return;
     const handleScroll = () => {
+      if (Date.now() < popoverOwnScrollUntil) return;
       setWarningPopoverId(null);
       setSuggestionPopoverId(null);
     };

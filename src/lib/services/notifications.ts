@@ -783,16 +783,6 @@ const EVENT_TYPE_CONFIG: Record<string, EventTypeConfig> = {
   other: { label: 'Event', requiresRsvp: true },
 };
 
-/** "20:00" → "8 PM", "19:30" → "7:30 PM": the English notification text. */
-export const englishClock = (hhmm: string): string => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
-  if (!m) return hhmm;
-  const h = Number(m[1]);
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return m[2] === '00' ? `${h12} ${suffix}` : `${h12}:${m[2]} ${suffix}`;
-};
-
 // Unified notification for all event types
 export const notifyEventMembersCreated = async (
   bandId: string,
