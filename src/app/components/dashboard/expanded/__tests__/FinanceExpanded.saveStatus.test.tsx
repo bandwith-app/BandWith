@@ -20,6 +20,9 @@ vi.mock('@/lib/services/transactions', () => ({
   deleteTransaction: svc.remove,
 }));
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: svc.toast }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -120,7 +123,10 @@ describe('158: Money flow says how a save went', () => {
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Not deleted: only band admins can delete this, or it was already deleted.');
 
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    // Review L6: no Try again on a refusal; Delete again works once it is allowed.
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull());
     expect(svc.toast).toHaveBeenCalledWith('Transaction deleted', 'success');
   });
@@ -134,5 +140,74 @@ describe('158: Money flow says how a save went', () => {
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Could not delete the transaction.');
     expect(alert.textContent).not.toContain('permission denied');
+  });
+});
+
+describe('158 review', () => {
+  it('M3: X on a typed movement asks first; Save there saves it and closes', async () => {
+    const refetch = renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add transaction' });
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'Year-End Gala' } });
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '9999' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('Save your changes?')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Add transaction' })).toBeTruthy();
+    expect(svc.create).not.toHaveBeenCalled();
+    const ask = screen.getByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add transaction' })).toBeNull());
+    expect(svc.create).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('M3: Discard drops what was typed; an untouched form closes without asking', async () => {
+    renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    let sheet = await screen.findByRole('dialog', { name: 'Add transaction' });
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'Strings' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add transaction' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    sheet = await screen.findByRole('dialog', { name: 'Add transaction' });
+    expect((within(sheet).getByLabelText('Description') as HTMLInputElement).value).toBe('');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add transaction' })).toBeNull());
+    expect(screen.queryByText('Save your changes?')).toBeNull();
+  });
+
+  it('M3: an opened row closes without asking until something changes', async () => {
+    renderMoney();
+    const sheet = await openStrings();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull());
+    expect(screen.queryByText('Save your changes?')).toBeNull();
+  });
+
+  it('L6: a refused delete offers no Try again; pressing Save clears the delete error', async () => {
+    svc.remove.mockResolvedValueOnce({ error: Object.assign(new Error('Not deleted: only band admins can delete this, or it was already deleted.'), { refused: true }) });
+    svc.update.mockReturnValueOnce(new Promise(() => {}));
+    renderMoney();
+    const sheet = await openStrings();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
+    const alert = await within(sheet).findByRole('alert');
+    expect(alert.textContent).toContain('Not deleted');
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(sheet).queryByText(/Not deleted/)).toBeNull());
+  });
+
+  it('L6: pressing Delete clears the save error', async () => {
+    svc.update.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116', message: 'x' } });
+    svc.remove.mockReturnValueOnce(new Promise(() => {}));
+    renderMoney();
+    const sheet = await openStrings();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await within(sheet).findByText(/Not saved\. You can’t change this anymore/);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(within(sheet).queryByText(/Not saved\. You can’t change this anymore/)).toBeNull());
   });
 });

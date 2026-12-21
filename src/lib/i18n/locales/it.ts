@@ -6682,6 +6682,8 @@ const dict: Dictionary = {
   "Couldn’t load your numbers": "Impossibile caricare i tuoi numeri",
   "Couldn’t load the money overview": "Impossibile caricare la panoramica dei soldi",
   "Transaction deleted": "Movimento eliminato",
+  "This quote is no longer there": "Questo preventivo non c’è più",
+  "Add a description to save.": "Aggiungi una descrizione per salvare.",
 };
 
 export default dict;

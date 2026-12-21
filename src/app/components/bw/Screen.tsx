@@ -528,6 +528,11 @@ export interface BwSheetProps {
    * see useLeaveGuard), and so does navigation through runGuarded.
    */
   leaveGuard?: LeaveGuardOptions;
+  /**
+   * false: a sheet that takes another sheet's place (its content was loading
+   * there) shows at once, without rising again. Default true.
+   */
+  appear?: boolean;
 }
 
 /**
@@ -551,6 +556,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   headerAction,
   className,
   leaveGuard,
+  appear = true,
 }) => {
   const titleId = React.useId();
   const dark = tone === 'dark';
@@ -606,7 +612,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   useFocusTrap(sheetRef, open);
 
   const sheet = (
-    <AnimatePresence>
+    <AnimatePresence initial={appear}>
       {open && (
         <>
           <motion.div

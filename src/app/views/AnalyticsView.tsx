@@ -31,7 +31,8 @@ import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColum
 import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
 import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { ClientsOweCard, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
@@ -52,6 +53,12 @@ interface AnalyticsViewProps {
   onOpenEvent?: (eventId: string) => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178); `afterClose` reopens the sheet (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
+  /**
+   * 179 review M2: how the read behind `dashboardData` went. `failed`: the gigs list did not
+   * load; `stale`: an older copy (from the device) is what is shown. Analytics' own read says
+   * the same when `dashboardData` is not handed in.
+   */
+  dashboardLoad?: { failed: boolean; stale?: boolean; retry: () => void };
 }
 
 /** Months shown in the breakdown, oldest first, current month last. */
@@ -96,15 +103,22 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   </motion.div>
 );
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenBandSettings }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenBandSettings, dashboardLoad }) => {
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   const { selectedBand } = useBand();
   const { user } = useAuth();
   // Skip the query when Home's numbers were handed in.
-  const { data: fetchedData, loading: fetching } = useDashboardData(sharedData ? null : selectedBand?.id || null);
+  const { data: fetchedData, loading: fetching, error: fetchError, refetch: refetchDashboard } = useDashboardData(sharedData ? null : selectedBand?.id || null);
   const dashboardData = sharedData ?? fetchedData;
   const loading = !sharedData && fetching;
+  // 179 review M2: figures that did not load are not $0 / 0. With an older copy on screen,
+  // it says it is one; with none, "Couldn't load your numbers" takes their place.
+  const dash = sharedData
+    ? dashboardLoad
+    : { failed: !!fetchError, stale: !!(fetchedData?.eventStats || fetchedData?.memberStats), retry: () => void refetchDashboard() };
+  const dashFailed = !!dash?.failed && !dash.stale;
+  const dashStale = !!dash?.failed && !!dash.stale;
 
   // Whole amounts (sums of fees in cents add float noise: 350.29999…).
   const money = (v: number) => `${sym()}${Math.round(v).toLocaleString(intlLocale())}`;
@@ -165,6 +179,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     const yearStart = new Date(today.getFullYear(), 0, 1);
     const yearEnd = new Date(today.getFullYear(), 11, 31);
     const yearPrefix = `${today.getFullYear()}-`;
+    const failFees = () => {
+      setFeesFailed(true);
+      setMonthlyFees(null);
+      setYearGigs(null);
+      setLeftOut([]);
+    };
     supabase
       .from('events')
       .select('id, event_date, status, event_type, currency')
@@ -172,50 +192,54 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       .gte('event_date', toLocalDateString(start < yearStart ? start : yearStart))
       .lte('event_date', toLocalDateString(yearEnd))
       .then(async ({ data: rows, error }) => {
-        // Gig fees from bw_event_private (078): admins only. A member's
-        // months show their own fee (bw_event_member_money, 071).
-        type Row = { id: string; event_date: string; status: string; event_type: string; currency?: string | null };
-        // 180: a gig saved in another currency than the band's is never summed with its money.
-        const otherCurrency = (c?: string | null) => /^[A-Za-z]{3}$/.test(String(c ?? '').trim()) && String(c).trim().toUpperCase() !== currencyCode;
-        const shown = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart));
-        const list = shown.filter((r) => !otherCurrency(r.currency));
-        const booked = (r: Row) => r.event_type !== 'rehearsal' && (r.status === 'confirmed' || r.status === 'completed');
-        const away = [...new Set(shown.filter((r) => otherCurrency(r.currency) && booked(r) && r.event_date?.startsWith(yearPrefix)).map((r) => String(r.currency).trim().toUpperCase()))].sort();
-        const ids = list.map((r) => r.id);
-        let feeOf = new Map<string, number | null>();
-        let feeError: unknown = null;
-        if (!error && isAdmin) {
-          const { data: priv, error: privError } = await getEventPrivate(ids);
-          feeError = privError;
-          feeOf = new Map(priv.map((p) => [p.event_id, p.private.fee as number | null]));
-        } else if (!error && userId) {
-          const { data: own, error: ownError } = await getEventMemberMoney(ids);
-          feeError = ownError;
-          feeOf = new Map(own.filter((m) => m.user_id === userId).map((m) => [m.event_id, m.fee]));
-        }
-        const data = list.map((r) => ({ ...r, fee: feeOf.get(r.id) ?? null }));
-        if (cancelled) return;
-        // 179: a read that failed is "Couldn’t load", not a year of $0 and empty bars.
-        if (error || feeError) {
-          setFeesFailed(true);
-          setMonthlyFees(null);
-          setYearGigs(null);
-          setLeftOut([]);
-          return;
-        }
-        setFeesFailed(false);
-        const sums = Array<number>(MONTH_SPAN).fill(0);
-        if (!error) {
-          for (const e of (data || []) as { fee: number | null; event_date: string; status: string; event_type: string }[]) {
-            if (e.event_type === 'rehearsal' || !(e.status === 'confirmed' || e.status === 'completed')) continue;
-            const [y, m] = e.event_date.split('-').map(Number);
-            const idx = (y - start.getFullYear()) * 12 + (m - 1 - start.getMonth());
-            if (idx >= 0 && idx < MONTH_SPAN) sums[idx] += Number(e.fee) || 0;
+        try {
+          // Gig fees from bw_event_private (078): admins only. A member's
+          // months show their own fee (bw_event_member_money, 071).
+          type Row = { id: string; event_date: string; status: string; event_type: string; currency?: string | null };
+          // 180: a gig saved in another currency than the band's is never summed with its money.
+          const otherCurrency = (c?: string | null) => /^[A-Za-z]{3}$/.test(String(c ?? '').trim()) && String(c).trim().toUpperCase() !== currencyCode;
+          const shown = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart));
+          const list = shown.filter((r) => !otherCurrency(r.currency));
+          const booked = (r: Row) => r.event_type !== 'rehearsal' && (r.status === 'confirmed' || r.status === 'completed');
+          const away = [...new Set(shown.filter((r) => otherCurrency(r.currency) && booked(r) && r.event_date?.startsWith(yearPrefix)).map((r) => String(r.currency).trim().toUpperCase()))].sort();
+          const ids = list.map((r) => r.id);
+          let feeOf = new Map<string, number | null>();
+          let feeError: unknown = null;
+          if (!error && isAdmin) {
+            const { data: priv, error: privError } = await getEventPrivate(ids);
+            feeError = privError;
+            feeOf = new Map(priv.map((p) => [p.event_id, p.private.fee as number | null]));
+          } else if (!error && userId) {
+            const { data: own, error: ownError } = await getEventMemberMoney(ids);
+            feeError = ownError;
+            feeOf = new Map(own.filter((m) => m.user_id === userId).map((m) => [m.event_id, m.fee]));
           }
+          const data = list.map((r) => ({ ...r, fee: feeOf.get(r.id) ?? null }));
+          if (cancelled) return;
+          // 179: a read that failed is "Couldn’t load", not a year of $0 and empty bars.
+          if (error || feeError) {
+            failFees();
+            return;
+          }
+          setFeesFailed(false);
+          const sums = Array<number>(MONTH_SPAN).fill(0);
+          if (!error) {
+            for (const e of (data || []) as { fee: number | null; event_date: string; status: string; event_type: string }[]) {
+              if (e.event_type === 'rehearsal' || !(e.status === 'confirmed' || e.status === 'completed')) continue;
+              const [y, m] = e.event_date.split('-').map(Number);
+              const idx = (y - start.getFullYear()) * 12 + (m - 1 - start.getMonth());
+              if (idx >= 0 && idx < MONTH_SPAN) sums[idx] += Number(e.fee) || 0;
+            }
+          }
+          setMonthlyFees(sums);
+          setYearGigs(error ? [] : data.filter((e) => e.event_date?.startsWith(yearPrefix)));
+          setLeftOut(error ? [] : away);
+        } catch {
+          // Review L8: a read that threw is a failed read, not a screen left loading.
+          if (!cancelled) failFees();
         }
-        setMonthlyFees(sums);
-        setYearGigs(error ? [] : data.filter((e) => e.event_date?.startsWith(yearPrefix)));
-        setLeftOut(error ? [] : away);
+      }, () => {
+        if (!cancelled) failFees();
       });
     return () => {
       cancelled = true;
@@ -421,6 +445,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
+  // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
+  const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={dash.retry} /> : null;
+  const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
   const headline = overview || moFailed ? (
     // Plan F6: the money overview takes the place of "Total revenue".
     <div className="flex flex-col gap-2">
@@ -430,12 +457,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       ) : (
         <LoadFailed message={t('Couldn’t load the money overview')} onRetry={mo.reload} retrying={mo.retrying} />
       )}
-      <div className="flex gap-2">
-        <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
-        <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
-        <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
-      </div>
+      {/* Review L9: a reload that failed under the numbers on screen. */}
+      {overview && mo.stale && <StaleCopyNote savedAt={mo.loadedAt} onRetry={mo.reload} />}
+      {dashFailedNote ?? (
+        <div className="flex gap-2">
+          <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
+          <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
+          <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
+        </div>
+      )}
+      {dashStaleNote}
     </div>
+  ) : dashFailedNote ? (
+    <div className="flex flex-col gap-2">{dashFailedNote}</div>
   ) : (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
@@ -447,11 +481,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
       </div>
       {otherTotalNote}
+      {dashStaleNote}
     </div>
   );
 
-  // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon)
-  const changeCard = (
+  // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon); not a "--" for a read that failed.
+  const changeCard = dashFailed ? null : (
     <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="bw-label-sm">{isAdmin ? t('Revenue vs previous period') : t('Your pay vs previous period')}</span>
@@ -467,6 +502,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
+      ) : monthlyFees === null ? (
+        // Review L7: the months still loading are not $0 bars.
+        <div className="flex justify-center py-4" role="status" aria-label={t('Loading…')}>
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-hidden />
+        </div>
       ) : (
       <div
         className="flex items-end justify-between"
@@ -509,11 +549,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         })}
       </div>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
-        <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
-      </div>
-      {otherTotalNote}
+      {/* Review M2: never under a breakdown that did not load, nor from a read that failed. */}
+      {!feesFailed && !dashFailed && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
+          <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
+        </div>
+      )}
+      {!feesFailed && !dashFailed && otherTotalNote}
       {windowNote}
     </Card>
   );

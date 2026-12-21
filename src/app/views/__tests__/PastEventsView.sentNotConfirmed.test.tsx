@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
 const reads = vi.hoisted(() => ({ receipts: [] as { event_id: string; user_id: string }[], supported: true }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
@@ -68,6 +68,23 @@ describe('a member’s row agrees with “Received”', () => {
     expect(row('Private party Montauk').textContent).not.toContain('Paid to you');
     expect(row('Summer Fest Opening').textContent).toContain('Paid to you');
     expect(row('Club night').textContent).toContain('Not paid yet');
+  });
+
+  // Review M1: the filters and the "Not paid yet" count follow the same rule as the rows.
+  it('“Paid to you” lists only confirmed payouts; “Not paid yet” and its count include the ones sent, not confirmed', async () => {
+    reads.receipts = [{ event_id: 'fest', user_id: 'me' }];
+    renderMember();
+    await waitFor(() => expect(row('Private party Montauk').textContent).toContain('Sent, not confirmed'));
+    const unpaid = screen.getByRole('button', { name: /^Not paid yet/ });
+    // Montauk (sent, not confirmed) and the club night (not sent).
+    expect(unpaid.textContent).toContain('2');
+    fireEvent.click(screen.getByRole('button', { name: /^Paid to you/ }));
+    expect(screen.queryByRole('button', { name: /Private party Montauk/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Summer Fest Opening/ })).toBeTruthy();
+    fireEvent.click(unpaid);
+    expect(screen.getByRole('button', { name: /Private party Montauk/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Club night/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Summer Fest Opening/ })).toBeNull();
   });
 
   it('receipts not known (older server): rows as before, as the total counts them', async () => {

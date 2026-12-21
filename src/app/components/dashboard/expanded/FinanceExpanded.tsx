@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { uuidToNumericId } from '@/lib/numericId';
 import { motion } from 'motion/react';
 import {
@@ -21,7 +21,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
 import { requireWritten, useSaveAction } from '@/lib/saveAction';
-import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
 
 interface FinanceExpandedProps {
@@ -57,6 +57,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   // 184: a movement typed wrong is fixed in place: tapping its row opens it here.
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [confirmNode, confirm] = useConfirm();
+  // Each opening of the sheet: a save that answers late only closes the sheet it came from.
+  const sheetSeq = useRef(0);
 
   const categories = {
     income: ['GIG', 'REHEARSAL', 'MERCHANDISE', 'ROYALTIES', 'OTHER'],
@@ -99,6 +101,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   };
 
   const openAdd = () => {
+    sheetSeq.current += 1;
     // A new movement starts empty, never with the one opened last.
     if (editing) resetFields();
     setTxError(null);
@@ -107,6 +110,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
 
   /** 184: the row as it was saved, in the same fields it was created with. */
   const openEdit = (tr: Transaction) => {
+    sheetSeq.current += 1;
     setEditing(tr);
     setTxType(tr.type === 'expense' ? 'expense' : 'income');
     setTxTitle(tr.title || '');
@@ -125,6 +129,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
    */
   const save = useSaveAction(
     async () => {
+      const seq = sheetSeq.current;
+      if (!txTitle.trim()) throw new UserError(t('Add a description to save.'));
       const amount = parseAmount(txAmount);
       if (amount == null) throw new UserError(t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }));
       const fields = {
@@ -147,36 +153,45 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       } else {
         requireWritten(await createTransaction({ band_id: bandId, ...fields }));
       }
+      return seq;
     },
     {
       fallback: t('Could not save the transaction'),
       toast: true,
-      onSaved: () => {
+      onSaved: (seq) => {
+        onTransactionAdded?.();
+        // Review M3: a late answer never closes (or empties) a sheet opened since.
+        if (seq !== sheetSeq.current) return;
         setTxError(null);
         setShowAddTransaction(false);
         resetFields();
-        onTransactionAdded?.();
       },
     },
   );
 
   /** 184: a movement that should not be there goes, after a question (158: and says so). */
+  // Review L6: a refusal (not an admin, or already deleted) offers no Try again: it would not help.
+  const [delRefused, setDelRefused] = useState(false);
   const del = useSaveAction(
     async (id: string) => {
+      const seq = sheetSeq.current;
       const { error } = await deleteTransaction(id);
+      setDelRefused(!!error?.refused);
       // A refusal is already said in the app's words; anything else gets the fallback.
       if (error) throw error.refused ? new UserError(error.message) : error;
+      return seq;
     },
     {
       fallback: t('Could not delete the transaction'),
       saved: t('Transaction deleted'),
       toast: true,
-      onSaved: () => {
+      onSaved: (seq) => {
+        onTransactionAdded?.();
+        if (seq !== sheetSeq.current) return;
         // Review M1: the deleted row's fields never prefill the next "Add".
         resetFields();
         setShowAddTransaction(false);
         setTxError(null);
-        onTransactionAdded?.();
       },
     },
   );
@@ -199,6 +214,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       return;
     }
     setTxError(null);
+    // Review L6: one message at a time: Save clears what Delete said.
+    del.reset();
     void save.run();
   };
 
@@ -213,8 +230,21 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       zIndex: 200,
     });
     if (!ok) return;
+    save.reset();
     void del.run(tr.id);
   };
+
+  // Review M3: what differs from what the sheet opened with. A new movement counts once
+  // something is typed; an opened row once any field changed.
+  const dirty =
+    showAddTransaction &&
+    (editing
+      ? txTitle !== (editing.title || '') ||
+        txAmount !== String(Math.abs(Number(editing.amount) || 0)) ||
+        txType !== (editing.type === 'expense' ? 'expense' : 'income') ||
+        txCategory !== (editing.category || 'OTHER') ||
+        txDate !== String(editing.date || todayLocal()).slice(0, 10)
+      : txTitle.trim() !== '' || txAmount !== '');
 
   // Review L7: a gig's expense (event_id) stays an expense: income is the gig's fee, not a ledger row.
   const typeLocked = !!editing?.event_id;
@@ -337,11 +367,13 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         overline={t('Money flow')}
         title={editing ? t('Edit transaction') : t('Add transaction')}
         zIndex={180}
+        // Review M3 (HOWTO §1): X, tap outside, swipe down, Back and navigation ask first.
+        leaveGuard={{ dirty, busy: save.saving, onSave: () => save.run(), saveError: save.error, onDiscard: resetFields }}
         footer={
           editing ? (
             <div className="flex flex-col gap-2">
               <SaveStatus save={save} />
-              <SaveStatus save={del} />
+              {del.error && delRefused ? <ActionError message={del.error} /> : <SaveStatus save={del} />}
               <PillButton
                 onClick={handleAddTransaction}
                 loading={saving}

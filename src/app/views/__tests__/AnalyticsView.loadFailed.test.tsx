@@ -14,6 +14,7 @@ const reads = vi.hoisted(() => ({
   priv: vi.fn(),
 }));
 
+const dash = vi.hoisted(() => ({ state: { data: null, loading: false, error: null, refetch: () => {} } as Record<string, unknown> }));
 const gigs = vi.hoisted(() => [{ id: 'fest', event_date: '2026-11-25', status: 'completed', event_type: 'festival', currency: 'USD' }]);
 vi.mock('@/lib/supabase', () => {
   const chain = (): any => {
@@ -35,7 +36,7 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] } }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
-vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
+vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => dash.state }));
 vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
 vi.mock('@/app/components/dashboard/MemberStatsCard', () => ({ MemberStatsCard: () => <div data-testid="member-stats" /> }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
@@ -51,6 +52,7 @@ vi.setConfig({ testTimeout: 60_000 });
 import { AnalyticsView } from '../AnalyticsView';
 import { parseOverviewRows } from '@/lib/moneyOverview';
 import { setActiveCurrency } from '@/lib/currency';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 
 const rows = parseOverviewRows({
   gigs: [
@@ -68,6 +70,7 @@ beforeEach(() => {
   reads.rows.mockReset();
   reads.priv.mockReset();
   reads.events = [];
+  dash.state = { data: null, loading: false, error: null, refetch: () => {} };
   reads.rows.mockResolvedValue({ data: rows, missing: false, error: null });
   reads.priv.mockResolvedValue({ data: [{ event_id: 'fest', private: { fee: 1500 } }], error: null });
   setActiveCurrency('USD', 'band-1', true);
@@ -123,5 +126,61 @@ describe('179: numbers that did not load are not zero', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await screen.findByTestId('money-overview');
     expect(screen.queryByText('Couldn’t load the money overview')).toBeNull();
+  });
+});
+
+describe('179 review: every figure that did not load says so', () => {
+  it('M2: the gigs list Home reads failed: no $0 / 0 figures, “Couldn’t load your numbers” with Try again', async () => {
+    const retry = vi.fn();
+    const empty = { eventStats: { totalRevenue: 0, totalEvents: 0, confirmedEvents: 0, upcomingEvents: 0, revenueChange: 0 }, memberStats: { totalEarned: 0, revenueChange: 0 } } as any;
+    render(<AnalyticsView onClose={() => {}} dashboardData={empty} dashboardLoad={{ failed: true, stale: false, retry }} isAdmin={false} />);
+    const alert = await alertWith('Couldn’t load your numbers');
+    for (const label of ['Total earned', 'Total events', 'Confirmed', 'Upcoming']) expect(screen.queryByText(label)).toBeNull();
+    expect(screen.queryByText(/^Total earnings/)).toBeNull();
+    expect(screen.queryByText('Your pay vs previous period')).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it('M2: a saved copy on screen says it is a saved copy', async () => {
+    render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} dashboardLoad={{ failed: true, stale: true, retry: () => {} }} isAdmin={false} />);
+    await screen.findByText(/^Couldn’t update\./);
+    expect(screen.getByText('Total earned')).toBeTruthy();
+  });
+
+  it('M2: Analytics’ own dashboard read failing says so too', async () => {
+    dash.state = { data: null, loading: false, error: new Error('boom'), refetch: vi.fn() };
+    render(<AnalyticsView onClose={() => {}} isAdmin={false} />);
+    await alertWith('Couldn’t load your numbers');
+    expect(screen.queryByText('Total earned')).toBeNull();
+  });
+
+  it('M2: “Total earnings” is not left under a failed breakdown', async () => {
+    reads.events.push({ data: null, error: failed });
+    open(false);
+    await alertWith('Couldn’t load your numbers');
+    expect(screen.queryByText(/^Total earnings/)).toBeNull();
+  });
+
+  it('L7: while the months load, a spinner instead of $0 bars', async () => {
+    reads.events.push(new Promise(() => {}) as never);
+    open(false);
+    expect(await screen.findByRole('status', { name: 'Loading…' })).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /^Monthly revenue, last six months/ })).toBeNull();
+  });
+
+  it('L8: a read that throws is a failed read, not a screen left loading', async () => {
+    reads.priv.mockRejectedValueOnce(new Error('network'));
+    open();
+    await alertWith('Couldn’t load your numbers');
+  });
+
+  it('L9: a reload that fails under the numbers on screen says they are a saved copy', async () => {
+    open();
+    await screen.findByTestId('money-overview');
+    reads.rows.mockResolvedValueOnce({ data: null, missing: false, error: new Error('boom') });
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    await screen.findByText(/^Couldn’t update\./);
+    expect(screen.getByTestId('money-overview')).toBeTruthy();
   });
 });

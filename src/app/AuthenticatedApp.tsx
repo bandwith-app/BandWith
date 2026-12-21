@@ -740,7 +740,7 @@ export default function AuthenticatedApp() {
     return (realBands || []).map(b => b.id).filter(Boolean) as string[];
   }, [realBands]);
   
-  const { events: masterEventsList, loading: eventsLoading, refetch: refetchEvents } = useEvents(allMyBandIds);
+  const { events: masterEventsList, loading: eventsLoading, error: eventsError, refetch: refetchEvents } = useEvents(allMyBandIds);
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
   const wasOnlineRef = useRef(isOnline);
@@ -5453,6 +5453,7 @@ export default function AuthenticatedApp() {
               key="analytics"
               onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); }}
               dashboardData={computedDashboardData as any}
+              dashboardLoad={{ failed: !!eventsError, stale: (masterEventsList?.length ?? 0) > 0, retry: () => void refetchEvents() }}
               isAdmin={isAdmin}
               // Two pages (Duo open): the month opens in the calendar beside it.
               onSelectMonth={twoPane ? (yyyyMm) => { setCalendarFocusMonth(yyyyMm); setActiveTab("Events"); } : undefined}

@@ -4,8 +4,8 @@ import { Bell, ChevronRight, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useLoad } from '@/lib/loadState';
-import { UserError } from '@/lib/userError';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -183,20 +183,24 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
  * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens,
  * and (183, review M1) the sheet opens again when Pricing closes, saved or not.
  */
-const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onReopen: () => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings, onReopen }) => {
+const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings, onReopen, onOpenEvent }) => {
   const t = useT();
-  // 177: the sheet opens at once. It says it is loading, then shows the balance, or that the
-  // quote did not load, with Try again (never nothing, never stuck until the page is left).
-  const load = useLoad(async () => {
-    const quote = await fetchLinkedQuote(client.eventId, client.quoteId ?? undefined);
-    if (!quote) throw new UserError(t('Couldn’t load the quote'));
-    return quote;
-  }, [client.eventId, client.quoteId]);
-  if (load.status !== 'ready') {
+  // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
+  // place, review L4), or that the quote did not load, with Try again (never nothing, never
+  // stuck until the page is left). A quote no longer there (deleted, or not visible) says so,
+  // with the gig to open instead (review L5): trying again would not bring it back.
+  const load = useLoad(() => fetchLinkedQuote(client.eventId, client.quoteId ?? undefined), [client.eventId, client.quoteId]);
+  if (load.status !== 'ready' || !load.data) {
+    const gone = load.status === 'ready';
     return (
-      <BwSheet open onClose={onClose} closeLabel={t('Close sheet')} overline={t('Admin only')} title={t('Final balance')}>
+      <BwSheet open onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
         <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
-          {load.status === 'error' ? (
+          {gone ? (
+            <ActionError
+              message={t('This quote is no longer there')}
+              action={onOpenEvent ? { label: t('Open the gig'), onClick: () => { onClose(); onOpenEvent(client.eventId); } } : undefined}
+            />
+          ) : load.status === 'error' ? (
             <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
           ) : (
             <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
@@ -208,6 +212,8 @@ const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: st
   return (
     <BalanceRequestSheet
       open
+      // The loading sheet was in this place: the balance shows there, without rising again.
+      appear={false}
       onClose={onClose}
       quote={load.data}
       bandId={bandId}
@@ -326,6 +332,7 @@ export const ClientsOweCard: React.FC<{
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
           onReopen={() => setOpen(open)}
+          onOpenEvent={onOpenEvent}
         />
       )}
     </Card>

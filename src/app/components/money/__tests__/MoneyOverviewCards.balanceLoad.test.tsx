@@ -41,7 +41,11 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: () => chain() } };
 });
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
-  BalanceRequestSheet: (props: { quote: { id: string } }) => <div data-testid="balance-sheet">{props.quote.id}</div>,
+  BalanceRequestSheet: (props: { quote: { id: string }; appear?: boolean }) => (
+    <div data-testid="balance-sheet" data-appear={String(props.appear ?? true)}>
+      {props.quote.id}
+    </div>
+  ),
 }));
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -73,8 +77,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const renderCard = () =>
-  render(<ClientsOweCard owing={[emma]} bandId="band-1" bandName="Velvet Static" onChanged={() => {}} />);
+const renderCard = (onOpenEvent?: (id: string) => void) =>
+  render(<ClientsOweCard owing={[emma]} bandId="band-1" bandName="Velvet Static" onChanged={() => {}} onOpenEvent={onOpenEvent} />);
 
 describe('177: the balance sheet always opens', () => {
   it('a failed quote read says so with Try again, and Try again opens the balance', async () => {
@@ -115,5 +119,28 @@ describe('177: the balance sheet always opens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
     expect((await screen.findByTestId('balance-sheet')).textContent).toBe('q-wedding');
     expect(reads.count).toBe(2);
+  });
+});
+
+describe('177 review', () => {
+  it('L4: the balance takes the loading sheet’s place without rising again', async () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    await screen.findByRole('dialog', { name: 'Final balance' });
+    reads.pending?.({ data: [quoteRow], error: null });
+    const sheet = await screen.findByTestId('balance-sheet');
+    expect(sheet.getAttribute('data-appear')).toBe('false');
+  });
+
+  it('L5: a quote no longer there says so, with no Try again, and opens the gig', async () => {
+    reads.next.push({ data: [], error: null });
+    const openGig = vi.fn();
+    renderCard(openGig);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('This quote is no longer there');
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Open the gig' }));
+    expect(openGig).toHaveBeenCalledWith('wedding');
   });
 });
