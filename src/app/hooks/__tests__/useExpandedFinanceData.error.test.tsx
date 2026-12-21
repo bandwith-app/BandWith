@@ -1,0 +1,65 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+
+/**
+ * Block 7: a failed totals read must reach the Money flow screen. The hook
+ * kept the old totals and never said the read failed (stale money, no sign).
+ */
+const getStats = vi.fn();
+const getTx = vi.fn();
+const auth = { isAuthenticated: true, user: { id: 'me' } };
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('@/lib/offline/useNetworkStatus', () => ({ getIsNetworkOnline: () => true }));
+vi.mock('@/lib/offline/syncQueue', () => ({ getPendingMutations: async () => [] }));
+vi.mock('@/lib/offline/storage', () => ({
+  getCacheKey: (u: string, b: string | null, k: string) => `bw:${u}:${b || 'global'}:${k}`,
+  getOfflineItem: async () => null,
+  setOfflineItem: async () => {},
+  onCachedRolesChanged: () => () => {},
+}));
+vi.mock('@/lib/services/transactions', () => ({
+  getFinancialStats: (...a: unknown[]) => getStats(...a),
+  getTransactions: (...a: unknown[]) => getTx(...a),
+}));
+vi.mock('@/lib/supabase', () => {
+  const ch: any = { on: () => ch, subscribe: () => ch };
+  return { supabase: { channel: () => ch, removeChannel: () => {} }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
+});
+
+vi.setConfig({ testTimeout: 60_000 });
+
+import { useExpandedFinanceData } from '../useData';
+
+const okStats = { data: { totalIncome: 900, totalExpenses: 100, netProfit: 800, transactionCount: 1 }, error: null };
+const okTx = { data: [], error: null };
+
+beforeEach(() => {
+  getStats.mockReset();
+  getTx.mockReset();
+});
+
+describe('useExpandedFinanceData error', () => {
+  it('a failed stats read sets error, keeps the old totals, and a later success clears it', async () => {
+    getStats.mockResolvedValueOnce(okStats);
+    getTx.mockResolvedValue(okTx);
+    const { result } = renderHook(() => useExpandedFinanceData('b1'));
+    await waitFor(() => expect(result.current.data.financialStats?.netProfit).toBe(800));
+    expect(result.current.error).toBeNull();
+
+    getStats.mockResolvedValueOnce({ data: null, error: new Error('currency unreadable') });
+    await act(async () => { await result.current.refetch(); });
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.data.financialStats?.netProfit).toBe(800);
+
+    getStats.mockResolvedValueOnce(okStats);
+    await act(async () => { await result.current.refetch(); });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('a failed transactions read sets error too', async () => {
+    getStats.mockResolvedValue(okStats);
+    getTx.mockResolvedValueOnce({ data: null, error: new Error('rls') });
+    const { result } = renderHook(() => useExpandedFinanceData('b1'));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+  });
+});

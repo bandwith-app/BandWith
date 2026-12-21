@@ -23,6 +23,8 @@ import { parseAmount } from '@/lib/amount';
 import { requireWritten, useSaveAction } from '@/lib/saveAction';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 
 interface FinanceExpandedProps {
   bandId: string;
@@ -34,6 +36,9 @@ interface FinanceExpandedProps {
   } | null;
   transactions?: Transaction[];
   loading?: boolean;
+  /** The totals read failed: say so, never show old totals with no sign. */
+  error?: unknown;
+  onRefetch?: () => void;
   onTransactionAdded?: () => void;
 }
 
@@ -43,6 +48,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   financialStats,
   transactions: realTransactions,
   loading,
+  error,
+  onRefetch,
   onTransactionAdded,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
@@ -279,6 +286,12 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
 
   const fmt = (v: number) => (v >= 1000 ? `${localDecimal((v / 1000).toFixed(1))}k` : v.toFixed(0));
 
+  // A failed read: nothing loaded yet -> "Couldn’t load"; older totals on screen -> kept, with a note.
+  const readFailed = !!error && !loading;
+  const hasOlderCopy = !!financialStats || (realTransactions?.length ?? 0) > 0;
+  const loadFailedNothing = readFailed && !hasOlderCopy;
+  const staleCopy = readFailed && hasOlderCopy;
+
   const income = Math.max(0, stats.totalIncome);
   const expenses = Math.abs(stats.totalExpenses);
 
@@ -300,6 +313,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         className="flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[700px] w-full mx-auto bg-background text-foreground"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
+        {loadFailedNothing && <LoadFailed message={t('Couldn’t load your numbers')} onRetry={onRefetch} />}
+        {staleCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={onRefetch} />}
+        {!loadFailedNothing && (<>
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -357,6 +373,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             </div>
           )}
         </section>
+        </>)}
       </div>
 
       {/* Add transaction (Figma Sheet, Style=Dark); 184: the same sheet edits a row. */}

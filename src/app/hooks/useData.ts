@@ -1310,6 +1310,10 @@ export const useExpandedFinanceData = (bandId: string | null) => {
         setData(fresh);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
+        setError(null);
+      } else {
+        // The old totals stay on screen, but the view is told the read failed.
+        setError((statsRes.error || transactionsRes.error) as Error);
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);
