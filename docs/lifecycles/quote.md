@@ -41,7 +41,7 @@ stateDiagram-v2
 | `draft` | Q-2026-0012 "40th birthday party": Draft, "Mark as sent", and no Accepted / Declined. |
 | `sent` | Sent, "Client answered by phone or in person?" with Declined and Accepted; saved as sent. |
 | `declined` | Declined, and no Accepted / Declined buttons any more; saved as declined. |
-| `accepted` | "Create gig from quote" and "Prepare contract"; saved as accepted. |
+| `accepted` | Next steps: "Mark deposit received" and, on the gig row, "Create gig"; "Prepare contract"; saved as accepted. |
 | `contractForm` | "Create contract" with the title "Performance agreement · 40th birthday party". |
 | `contract` | Contracts & docs lists the new contract as a draft for 40th birthday party. |
 | `gig` | "Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with Revert to quote (Options); the quote points to it. |
@@ -61,7 +61,7 @@ stateDiagram-v2
 | `MARK_SENT` | Tap Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo). |
 | `CLIENT_DECLINES` | The client says no by phone: tap Declined ("Quote marked as declined"), open the quote again. |
 | `CLIENT_ACCEPTS` | The client says yes by phone: tap Accepted ("Quote accepted. Open it to create the gig."), open the quote again. |
-| `CREATE_GIG` | Tap Create gig from quote. |
+| `CREATE_GIG` | Tap Create gig on the gig row of Next steps. |
 | `PREPARE_CONTRACT` | Tap Prepare contract. |
 | `CREATE_CONTRACT` | Tap Create contract. |
 | `OPEN_RIDER` | Open Rider & stage from the gig. |
