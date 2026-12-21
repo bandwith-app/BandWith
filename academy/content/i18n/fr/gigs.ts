@@ -639,7 +639,7 @@ const gigs: AreaText = {
             ["**Formation · {done} sur {total} confirmés** / **Aucun musicien dans la formation pour l’instant**", "Tous ceux qui n’ont pas refusé ont confirmé. D’ici là, la ligne compte ceux qui l’ont fait."],
             ["**Setlist · {count} morceaux** / **Pas encore de setlist**", "Le concert a au moins un morceau."],
             ["**Paroles et grilles · tous les morceaux couverts** / **Paroles et grilles · {done} sur {total} morceaux**", "Chaque morceau de la setlist a des paroles ou une grille d’accords. Affiché seulement si la setlist a des morceaux."],
-            ["**Fiche technique v{version} · validée par la salle** / **Fiche technique v{version} · envoyée à la salle** / **Fiche technique v{version} · la salle demande des modifications** / **Fiche technique v{version} · pas encore envoyée** / **Pas encore de fiche technique**", "Le lien ou le PDF de la fiche technique a été partagé avec la salle, ou la salle a dit sur sa page que c’est bon. Quand la salle demande des modifications, la ligne est de nouveau ouverte ([[venue-answers-the-rider]])."],
+            ["**Fiche technique v{version} · validée par la salle** / **Fiche technique v{version} · modifiée après l’accord de la salle** / **Fiche technique v{version} · envoyée à la salle** / **Fiche technique v{version} · la salle demande des modifications** / **Fiche technique v{version} · pas encore envoyée** / **Pas encore de fiche technique**", "Le lien ou le PDF de la fiche technique a été partagé avec la salle, ou la salle a dit sur sa page que c’est bon. Quand la salle demande des modifications, la ligne est de nouveau ouverte ([[venue-answers-the-rider]]). Après un changement sur une scène que la salle avait validée, la ligne est de nouveau ouverte jusqu’à la réponse de la salle."],
             ["**Contrat signé** / **Contrat pas encore signé** / **Pas encore de contrat**", "Le contrat du concert est signé (admins uniquement)."],
             ["**Acompte payé** / **Acompte pas encore payé**", "L’acompte est payé, quand il y en a un (admins uniquement)."],
             ["**Tâches · {done} sur {total} faites**", "Chaque tâche est cochée. Affiché seulement si le concert a des tâches."],
@@ -1157,9 +1157,9 @@ const gigs: AreaText = {
           title: "Ce que tu vois dans le concert",
           items: [
             "Les admins reçoivent une notification, et un push quand les push sont activés, dès que la salle répond.",
-            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. Sous **SALLE**, une ligne comme C’est bon · Jane D., régisseuse · 1 déc., avec la note de la salle.",
+            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. Sous **SALLE**, une ligne comme C’est bon · Jane D., régisseuse · 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ** et propose **Envoyer la nouvelle version**.",
             "Une fiche envoyée, sans réponse sur sa version actuelle, indique **En attente de la salle**.",
-            "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]).",
+            "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]). Après un changement sur une scène que la salle avait validée, elle affiche **Fiche technique v{version} · modifiée après l’accord de la salle** jusqu’à la prochaine réponse de la salle.",
           ],
         },
         {

@@ -648,7 +648,7 @@ const gigs: AreaModule = {
             ['**Lineup · {done} of {total} confirmed** / **No musicians on the lineup yet**', 'Every place is settled: each musician has confirmed, or a sub is free for whoever said no. Until then the line counts the settled places. Admins can also close an empty place by taking the musician off the gig. Members don’t see the subs: for them the line skips whoever said no.'],
             ['**Setlist · {count} songs** / **No setlist yet**', 'The gig has at least one song.'],
             ['**Lyrics & charts · every song covered** / **Lyrics & charts · {done} of {total} songs**', 'Every setlist song has lyrics or a chord chart. Listed only when the setlist has songs.'],
-            ['**Rider v{version} · the venue says it looks good** / **Rider v{version} · sent to the venue** / **Rider v{version} · the venue asks for changes** / **Rider v{version} · not sent yet** / **No rider yet**', 'The rider link or PDF has been shared with the venue, or the venue said it looks good on its page. When the venue asks for changes, the line is open again ([[venue-answers-the-rider]]).'],
+            ['**Rider v{version} · the venue says it looks good** / **Rider v{version} · changed after the venue agreed** / **Rider v{version} · sent to the venue** / **Rider v{version} · the venue asks for changes** / **Rider v{version} · not sent yet** / **No rider yet**', 'The rider link or PDF has been shared with the venue, or the venue said it looks good on its page. When the venue asks for changes, the line is open again ([[venue-answers-the-rider]]). After a change to a stage the venue had agreed to, the line is open again until the venue answers.'],
             ['**Contract signed** / **Contract not signed yet** / **No contract yet**', 'The gig’s contract is signed (admins only).'],
             ['**Deposit paid** / **Deposit not paid yet**', 'The deposit is paid, when one is due (admins only).'],
             ['**To-dos · {done} of {total} done**', 'Every task is ticked. Listed only when the gig has tasks.'],
@@ -1166,9 +1166,9 @@ const gigs: AreaModule = {
           title: 'What you see on the gig',
           items: [
             'Admins get a notification, and a push when pushes are on, as soon as the venue answers.',
-            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under **VENUE**, a line such as Looks good · Jane D., production manager · Dec 1, with the venue’s note.',
+            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under **VENUE**, a line such as Looks good · Jane D., production manager · Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED** and offers **Send the new version**.',
             'A rider you sent, with no answer on its current version, says **Waiting for the venue**.',
-            'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]).',
+            'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]). After a change to a stage the venue had agreed to, it reads **Rider v{version} · changed after the venue agreed** until the venue answers again.',
           ],
         },
         {

@@ -639,7 +639,7 @@ const gigs: AreaText = {
             ["**Besetzung · {done} von {total} bestätigt** / **Noch keine Musiker in der Besetzung**", "Alle, die nicht abgesagt haben, haben bestätigt. Bis dahin zählt die Zeile, wer schon bestätigt hat."],
             ["**Setlist · {count} Songs** / **Noch keine Setlist**", "Der Gig hat mindestens einen Song."],
             ["**Texte & Charts · jeder Song abgedeckt** / **Texte & Charts · {done} von {total} Songs**", "Jeder Song der Setlist hat einen Text oder ein Akkordblatt. Nur aufgeführt, wenn die Setlist Songs hat."],
-            ["**Rider v{version} · für die Location passt er** / **Rider v{version} · an die Location gesendet** / **Rider v{version} · die Location wünscht Änderungen** / **Rider v{version} · noch nicht gesendet** / **Noch kein Rider**", "Der Rider-Link oder das PDF wurde mit der Location geteilt, oder die Location hat auf ihrer Seite gesagt, dass es passt. Wünscht die Location Änderungen, ist die Zeile wieder offen ([[venue-answers-the-rider]])."],
+            ["**Rider v{version} · für die Location passt er** / **Rider v{version} · geändert, nachdem die Location zugestimmt hat** / **Rider v{version} · an die Location gesendet** / **Rider v{version} · die Location wünscht Änderungen** / **Rider v{version} · noch nicht gesendet** / **Noch kein Rider**", "Der Rider-Link oder das PDF wurde mit der Location geteilt, oder die Location hat auf ihrer Seite gesagt, dass es passt. Wünscht die Location Änderungen, ist die Zeile wieder offen ([[venue-answers-the-rider]]). Nach einer Änderung an einer Bühne, der die Location zugestimmt hatte, ist die Zeile wieder offen, bis die Location antwortet."],
             ["**Vertrag unterschrieben** / **Vertrag noch nicht unterschrieben** / **Noch kein Vertrag**", "Der Vertrag des Gigs ist unterschrieben (nur Admins)."],
             ["**Anzahlung bezahlt** / **Anzahlung noch nicht bezahlt**", "Die Anzahlung ist bezahlt, wenn eine fällig ist (nur Admins)."],
             ["**Aufgaben · {done} von {total} erledigt**", "Jede Aufgabe ist abgehakt. Nur aufgeführt, wenn der Gig Aufgaben hat."],
@@ -1157,9 +1157,9 @@ const gigs: AreaText = {
           title: "Was du im Gig siehst",
           items: [
             "Admins bekommen eine Benachrichtigung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
-            "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Unter **LOCATION** steht eine Zeile wie Passt so · Jane D., Produktionsleitung · 1. Dez., mit der Notiz der Location.",
+            "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Unter **LOCATION** steht eine Zeile wie Passt so · Jane D., Produktionsleitung · 1. Dez., mit der Notiz der Location. Ändert sich die Bühne nach der Zustimmung der Location, zeigt die Karte **NICHT BESTÄTIGT** und bietet **Neue Version senden** an.",
             "Ein gesendeter Rider ohne Antwort auf seine aktuelle Version zeigt **Warten auf die Location**.",
-            "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]).",
+            "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]). Nach einer Änderung an einer Bühne, der die Location zugestimmt hatte, zeigt sie **Rider v{version} · geändert, nachdem die Location zugestimmt hat**, bis die Location wieder antwortet.",
           ],
         },
         {

@@ -639,7 +639,7 @@ const gigs: AreaText = {
             ["**Formação · {done} de {total} confirmados** / **Ainda não há músicos na formação**", "Todos que não recusaram confirmaram. Até lá, a linha conta quem já confirmou."],
             ["**Setlist · {count} músicas** / **Ainda sem setlist**", "O show tem pelo menos uma música."],
             ["**Letras e cifras · todas as músicas cobertas** / **Letras e cifras · {done} de {total} músicas**", "Todas as músicas da setlist têm letra ou cifra. Só aparece quando a setlist tem músicas."],
-            ["**Rider v{version} · o local diz que está bem** / **Rider v{version} · enviado ao local** / **Rider v{version} · o local pede alterações** / **Rider v{version} · ainda não enviado** / **Ainda não há rider**", "O link ou o PDF do rider foi compartilhado com o local, ou o local disse que está bem na página dele. Quando o local pede alterações, a linha volta a ficar em aberto ([[venue-answers-the-rider]])."],
+            ["**Rider v{version} · o local diz que está bem** / **Rider v{version} · alterado depois que o local aprovou** / **Rider v{version} · enviado ao local** / **Rider v{version} · o local pede alterações** / **Rider v{version} · ainda não enviado** / **Ainda não há rider**", "O link ou o PDF do rider foi compartilhado com o local, ou o local disse que está bem na página dele. Quando o local pede alterações, a linha volta a ficar em aberto ([[venue-answers-the-rider]]). Depois de uma mudança em um palco que o local tinha aprovado, a linha volta a ficar em aberto até o local responder."],
             ["**Contrato assinado** / **Contrato ainda não assinado** / **Ainda não há contrato**", "O contrato do show está assinado (só admins)."],
             ["**Sinal pago** / **Sinal ainda não pago**", "O sinal está pago, quando há um (só admins)."],
             ["**Tarefas · {done} de {total} feitas**", "Todas as tarefas estão marcadas. Só aparece quando o show tem tarefas."],
@@ -1157,9 +1157,9 @@ const gigs: AreaText = {
           title: "O que você vê no show",
           items: [
             "Os admins recebem uma notificação, e um push quando os pushes estão ligados, assim que o local responde.",
-            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Em **LOCAL**, uma linha como Está bem · Jane D., diretora de produção · 1 dez, com a nota do local.",
+            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Em **LOCAL**, uma linha como Está bem · Jane D., diretora de produção · 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO** e oferece **Enviar a nova versão**.",
             "Um rider que você enviou, sem resposta na versão atual, diz **À espera do local**.",
-            "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]).",
+            "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]). Depois de uma mudança em um palco que o local tinha aprovado, mostra **Rider v{version} · alterado depois que o local aprovou** até o local responder de novo.",
           ],
         },
         {

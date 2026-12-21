@@ -639,7 +639,7 @@ const gigs: AreaText = {
             ["**Formazione · {done} su {total} confermati** / **Ancora nessun musicista in formazione**", "Tutti quelli che non hanno rifiutato hanno confermato. Fino ad allora la riga conta chi l’ha fatto."],
             ["**Scaletta · {count} brani** / **Ancora nessuna scaletta**", "Il gig ha almeno un brano."],
             ["**Testi e accordi · tutti i brani coperti** / **Testi e accordi · {done} su {total} brani**", "Ogni brano della scaletta ha il testo o una griglia di accordi. Compare solo se la scaletta ha dei brani."],
-            ["**Rider v{version} · per il locale va bene** / **Rider v{version} · inviato al locale** / **Rider v{version} · il locale chiede modifiche** / **Rider v{version} · non ancora inviato** / **Ancora nessun rider**", "Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta ([[venue-answers-the-rider]])."],
+            ["**Rider v{version} · per il locale va bene** / **Rider v{version} · cambiato dopo la conferma del locale** / **Rider v{version} · inviato al locale** / **Rider v{version} · il locale chiede modifiche** / **Rider v{version} · non ancora inviato** / **Ancora nessun rider**", "Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta ([[venue-answers-the-rider]]). Dopo una modifica a uno stage che il locale aveva confermato, la voce torna aperta finché il locale non risponde."],
             ["**Contratto firmato** / **Contratto non ancora firmato** / **Ancora nessun contratto**", "Il contratto del gig è firmato (solo admin)."],
             ["**Acconto pagato** / **Acconto non ancora pagato**", "L’acconto è pagato, quando è previsto (solo admin)."],
             ["**Cose da fare · {done} su {total} fatte**", "Ogni attività è spuntata. Compare solo se il gig ha delle attività."],
@@ -1157,9 +1157,9 @@ const gigs: AreaText = {
           title: "Cosa vedi sul gig",
           items: [
             "Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.",
-            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto **LOCALE**, una riga come Va bene · Jane D., direttrice di produzione · 1 dic, con la nota del locale.",
+            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto **LOCALE**, una riga come Va bene · Jane D., direttrice di produzione · 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO** e propone **Invia la nuova versione**.",
             "Un rider inviato, senza risposta sulla versione attuale, dice **In attesa del locale**.",
-            "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]).",
+            "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]). Dopo una modifica a uno stage che il locale aveva confermato, dice **Rider v{version} · cambiato dopo la conferma del locale** finché il locale non risponde di nuovo.",
           ],
         },
         {
