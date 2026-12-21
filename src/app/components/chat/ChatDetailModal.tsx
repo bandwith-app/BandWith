@@ -52,6 +52,7 @@ import { offlinePermission, readChatPermission, saveChatPermission, type ChatPer
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
+import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
@@ -138,7 +139,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [loading, setLoading] = useState(true);
   const swipeStartY = useRef<number | null>(null);
   const [sending, setSending] = useState(false);
-  const [newMessage, setNewMessage] = useState('');
+  // Dec 20 feedback 226: each chat keeps its own draft on the device (another
+  // chat, Home, the gig and back find the half-typed text). The key names the
+  // chat whose text is in the composer, set together with the text.
+  const [draftKey, setDraftKey] = useState(() => formDraftKey('chat', user?.id, chat.id));
+  const [newMessage, setNewMessage] = useState(() => readFormDraft<string>(draftKey)?.value ?? '');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   // UX audit B-3 / B-6: who is in this chat; who read one of my messages.
@@ -234,6 +239,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   messagesRef.current = messages;
   const draftRef = useRef(newMessage);
   draftRef.current = newMessage;
+  const draftKeyRef = useRef(draftKey);
+  draftKeyRef.current = draftKey;
+  const composerDraft = useFormDraft(draftKey, newMessage, !!newMessage.trim());
+  // Sent or emptied: the chat has no draft any more.
+  const clearComposerDraft = composerDraft.clear;
+  useEffect(() => {
+    if (!newMessage.trim()) clearComposerDraft();
+  }, [newMessage, draftKey, clearComposerDraft]);
   const replyingToRef = useRef<Message | null>(replyingTo);
   replyingToRef.current = replyingTo;
   // A message whose send failed went back into the composer: its client id.
@@ -420,7 +433,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const id = chat.id;
     chatIdRef.current = id;
     const live = () => chatIdRef.current === id;
-    // Nothing from the previous chat stays: draft, reply, event, permissions.
+    // Nothing from the previous chat stays: reply, event, permissions. Its
+    // draft is kept for it, and this chat's own draft comes back (226).
+    const prevKey = draftKeyRef.current;
+    const nextKey = formDraftKey('chat', user?.id, id);
+    if (prevKey !== nextKey) {
+      if (draftRef.current.trim()) writeFormDraft(prevKey, draftRef.current);
+      else clearFormDraft(prevKey);
+    }
+    const restored = readFormDraft<string>(nextKey)?.value ?? '';
+    draftKeyRef.current = nextKey;
+    draftRef.current = restored;
+    setDraftKey(nextKey);
     const propName = chat.name && chat.name !== 'New Chat' ? chat.name : '';
     setChatName(propName);
     setChatInitials(
@@ -432,7 +456,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setHasOlder(false);
     setLoadingOlder(false);
     setLoadError(false);
-    setNewMessage('');
+    setNewMessage(restored);
     setReplyingTo(null);
     setShowMentionSuggestions(false);
     setMentionQuery('');
