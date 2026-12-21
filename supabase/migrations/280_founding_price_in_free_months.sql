@@ -366,6 +366,8 @@ DECLARE
   v_decide_at timestamptz;
   v_fresh boolean;
   v_lapsed boolean;
+  v_end_reason text;
+  v_end_at timestamptz;
   v_req_at timestamptz;
   v_req_sku text;
   v_status text := p_event ->> 'status';
@@ -550,23 +552,36 @@ BEGIN
   -- A change of plan on the same subscription (an App Store / Paddle upgrade or
   -- downgrade) is a new purchase: decided again from nothing, in both directions
   -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
-  -- A subscription the band let lapse (it ended, UNSUBSCRIBE) and starts again (the App
-  -- Store keeps its id) is a new purchase too (review 12-21 (8)). Other ends are the same
-  -- subscription going on (review 12-21 (9)): a billing error Apple recovers, a pause, a
-  -- refund reversed; and an event that leaves it ended decides nothing.
-  v_lapsed := a.id IS NOT NULL AND a.status = 'ended' AND v_status IS DISTINCT FROM 'ended'
-    AND (SELECT e.payload ->> 'end_reason' FROM billing_events e
-          WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
-            AND e.payload ->> 'subscription_id' = v_sub AND e.payload ? 'end_reason'
-            AND e.occurred_at <= v_at
-          ORDER BY e.occurred_at DESC LIMIT 1) = 'UNSUBSCRIBE';
+  -- A subscription the band left (it ended) and that starts again (the App Store keeps its
+  -- id) is a new purchase too (reviews 12-21 (8)-(10)). Why it ended decides, from the
+  -- subscription's latest end (end_reason, forwarded by revenuecat-webhook):
+  --   a refund (CUSTOMER_SUPPORT): left, unless this is the refund reversed;
+  --   a billing error: the same subscription only while the store retries (60 days);
+  --   a pause: the same subscription only within its longest pause (95 days);
+  --   UNKNOWN, or no reason recorded (before this release): kept, the customer's way;
+  --   any other reason (UNSUBSCRIBE, PRICE_INCREASE, DEVELOPER_INITIATED…): left.
+  -- An event that leaves it ended decides nothing.
+  v_lapsed := false;
+  IF a.id IS NOT NULL AND a.status = 'ended' AND v_status IS DISTINCT FROM 'ended' THEN
+    SELECT e.payload ->> 'end_reason', e.occurred_at INTO v_end_reason, v_end_at FROM billing_events e
+     WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
+       AND e.payload ->> 'subscription_id' = v_sub AND e.payload ? 'end_reason'
+       AND e.occurred_at <= v_at
+     ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
+    v_lapsed := CASE
+      WHEN v_end_reason IS NULL OR v_end_reason = 'UNKNOWN' THEN false
+      WHEN v_end_reason = 'CUSTOMER_SUPPORT' THEN v_type IS DISTINCT FROM 'REFUND_REVERSED'
+      WHEN v_end_reason = 'BILLING_ERROR' THEN v_at > v_end_at + interval '60 days'
+      WHEN v_end_reason = 'SUBSCRIPTION_PAUSED' THEN v_at > v_end_at + interval '95 days'
+      ELSE true END;
+  END IF;
   v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR COALESCE(v_lapsed, false);
   v_founding := CASE WHEN v_fresh THEN false ELSE COALESCE(a.founding, false) END;
   -- Owner decision 174 (review 12-21 (7)): a change the store applies at the next renewal
   -- (an App Store downgrade) is decided when the band asked for it: the subscription's
   -- latest PRODUCT_CHANGE record, only if it asked for this product (review 12-21 (8): an
   -- older request, or one for another product since, never counts; a change applied at
-  -- once, or a subscription starting again after it ended, is decided now).
+  -- once, or a subscription the band left and starts again, is decided now).
   v_decide_at := v_at;
   IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan AND NOT COALESCE(v_lapsed, false)
      AND v_type <> 'PRODUCT_CHANGE' THEN
@@ -574,7 +589,7 @@ BEGIN
      WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
        AND e.payload ->> 'kind' = 'record' AND e.payload ->> 'subscription_id' = v_sub
        AND e.occurred_at <= v_at
-     ORDER BY e.occurred_at DESC LIMIT 1;
+     ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
     IF v_req_sku = v_sku THEN
       v_decide_at := v_req_at;
     END IF;

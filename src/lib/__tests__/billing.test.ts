@@ -161,6 +161,7 @@ describe('RevenueCat events', () => {
     expect(revenueCatEvent(rc({ type: 'EXPIRATION', product_id: 'pro_month', expiration_reason: 'BILLING_ERROR' }), products)?.event).toMatchObject({ status: 'ended', end_reason: 'BILLING_ERROR' });
     expect(revenueCatEvent(rc({ type: 'CANCELLATION', product_id: 'pro_month', cancel_reason: 'CUSTOMER_SUPPORT' }), products)?.event).toMatchObject({ status: 'ended', end_reason: 'CUSTOMER_SUPPORT' });
     expect(revenueCatEvent(rc({ type: 'CANCELLATION', product_id: 'pro_month', cancel_reason: 'UNSUBSCRIBE' }), products)?.event).not.toHaveProperty('end_reason');
+    expect(revenueCatEvent(rc({ type: 'EXPIRATION', product_id: 'pro_month' }), products)?.event).toMatchObject({ end_reason: 'UNKNOWN' });
     expect(change({ new_product_id: 'pro_year' })?.kind).toBe('record');
     expect(change({ new_product_id: 'unknown' })?.kind).toBe('record');
     expect(change({ store: 'PLAY_STORE' })?.kind).toBe('record');

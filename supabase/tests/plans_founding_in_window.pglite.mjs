@@ -431,6 +431,23 @@ const blOffer = async (h, u) => {
   await run('otx_r', { type: 'CANCELLATION', end_reason: 'CUSTOMER_SUPPORT' }, { type: 'REFUND_REVERSED' }, 'a refund Apple reverses after the months keeps the founding price');
   await run('otx_b', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error Apple recovers after the months keeps the founding price');
   await run('otx_p', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause that resumes after the months keeps the founding price');
+  // Review 12-21 (10): ends that are the band leaving: a new purchase after the months.
+  const gone = async (sub, endEvent, backEvent, label, endAt = -0.8) => {
+    const h = await fresh();
+    await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(endAt - 1) }));
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(endAt), ...endEvent }));
+    await windowOver(h, A);
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString(), ...backEvent }));
+    const a = await h.acct(sub);
+    ok(a.status === 'active' && a.founding === false, `${label} (got ${JSON.stringify({ status: a.status, founding: a.founding })})`);
+  };
+  await gone('otx_rr', { type: 'CANCELLATION', end_reason: 'CUSTOMER_SUPPORT' }, { type: 'RENEWAL' }, 'a refund, then the band subscribes again after the months: no founding price');
+  await gone('otx_bl', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error left for over 60 days, then back after the months: no founding price', -70);
+  await gone('otx_pl', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of over 95 days, then back after the months: no founding price', -100);
+  await gone('otx_pi', { type: 'EXPIRATION', end_reason: 'PRICE_INCREASE' }, { type: 'RENEWAL' }, 'a new price declined, then back after the months: no founding price');
+  // No reason recorded (events from before this release): kept.
+  await run('otx_nr', { type: 'EXPIRATION' }, { type: 'RENEWAL' }, 'an end with no reason recorded keeps the founding price');
   // A later event that leaves it ended decides nothing.
   const h = await fresh();
   await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
