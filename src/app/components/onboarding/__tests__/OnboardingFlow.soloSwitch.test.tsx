@@ -5,10 +5,10 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const ob = vi.hoisted(() => ({
-  discard: vi.fn(async () => {}),
+  discard: vi.fn(async () => true),
   start: vi.fn(),
   goTo: vi.fn(),
 }));
@@ -34,12 +34,18 @@ vi.mock('@/lib/OnboardingContext', () => ({
   }),
 }));
 vi.mock('../IntentSelector', () => ({
-  default: ({ onSelectSolo }: { onSelectSolo: () => void }) => (
-    <button type="button" onClick={onSelectSolo}>
-      Just my own gigs
-    </button>
+  default: ({ onSelectSolo, onSelectJoin }: { onSelectSolo: () => void; onSelectJoin: () => void }) => (
+    <>
+      <button type="button" onClick={onSelectSolo}>
+        Just my own gigs
+      </button>
+      <button type="button" onClick={onSelectJoin}>
+        Join my band
+      </button>
+    </>
   ),
 }));
+vi.mock('../JoinMyBand', () => ({ default: () => <p>Paste your invite</p>, JoinMyBand: () => <p>Paste your invite</p> }));
 vi.mock('@/app/components/notifications/PendingInvitesPrompt', () => ({ PendingInvitesPrompt: () => null }));
 
 import { OnboardingFlow } from '../OnboardingFlow';
@@ -63,11 +69,43 @@ describe('221: switching to solo asks before the band goes', () => {
     expect(ob.start).not.toHaveBeenCalledWith('solo');
   });
 
-  it('Remove it removes the band and goes on as solo', () => {
+  it('Remove it removes the band and goes on as solo', async () => {
     render(<OnboardingFlow onComplete={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
-    expect(ob.start).toHaveBeenCalledWith('solo');
+    await waitFor(() => expect(ob.start).toHaveBeenCalledWith('solo'));
+  });
+
+  // Review L6: a refused delete is told, and nothing moves on.
+  it('a band that could not be removed says so and stays', async () => {
+    ob.discard.mockResolvedValueOnce(false);
+    render(<OnboardingFlow onComplete={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
+    expect(await screen.findByText('We couldn’t remove Velvet Static. Check your connection and try again.')).toBeTruthy();
+    expect(ob.start).not.toHaveBeenCalledWith('solo');
+  });
+});
+
+// Review M4: "Join my band" is the other way back from the band: it asks too.
+describe('221: joining another band asks before this one goes', () => {
+  it('Join my band asks first; Keep the band keeps it', () => {
+    render(<OnboardingFlow onComplete={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+    expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
+    expect(screen.queryByText('Paste your invite')).toBeNull();
+    const keep = screen.getAllByRole('button', { name: 'Keep the band' });
+    fireEvent.click(keep[keep.length - 1]);
+    expect(ob.discard).not.toHaveBeenCalled();
+    expect(screen.queryByText('Paste your invite')).toBeNull();
+  });
+
+  it('Remove it removes the band, then the invite can be pasted', async () => {
+    render(<OnboardingFlow onComplete={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
+    expect(ob.discard).toHaveBeenCalled();
+    expect(await screen.findByText('Paste your invite')).toBeTruthy();
   });
 });

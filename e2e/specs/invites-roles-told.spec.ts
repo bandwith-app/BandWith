@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { openHub } from '../support/hub';
 import { escapeRe } from '../support/flows';
 
 /**
@@ -165,12 +166,10 @@ test('216: alone in the band, Leave band is Delete band, with the name typed @sm
   await app.editDb((db, { me }) => {
     db.band_members = db.band_members.filter((m) => m.band_id !== BAND || m.user_id === me);
   });
-  await openMembers(app);
-  await app.page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Leo M.' }) }).filter({ visible: true }).first().click();
-  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
-  await expect(menu).toBeVisible();
-  await expect.poll(() => menu.evaluate((m) => (m.parentElement as HTMLElement).style.height)).toBe('auto');
-  await menu.getByRole('menuitem', { name: app.t('Delete band') }).click();
+  // As drawn (D): from Settings, the band's card has Delete band when you are alone in it.
+  await openHub(app);
+  await app.page.getByRole('button', { name: app.t('Delete band'), exact: true }).filter({ visible: true }).first().click();
+  await app.settle();
   await expect(app.page.getByText(app.t('Delete {band}?', { band: 'Velvet Static' })).filter({ visible: true }).first()).toBeVisible();
   await app.page.getByLabel(app.t('Type the band’s name')).fill('Velvet Static');
   await expect(app.page.getByRole('button', { name: app.t('Delete band') }).filter({ visible: true }).last()).toBeEnabled();

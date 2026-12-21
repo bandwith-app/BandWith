@@ -112,6 +112,18 @@ describe('PendingInvitesSection', () => {
     expect(screen.queryByText('Email not sent to salvo@example.com')).toBeNull();
   });
 
+  // Review L2: within 10 minutes of an email that went, Send again is refused (429): it already went.
+  it('Send again right after an email that went says it went a few minutes ago', async () => {
+    list.mockResolvedValue({ invites: [waiting], unavailable: false });
+    invite.mockResolvedValue({ kind: 'invited', token: 'tok-1', inviteUrl: null, emailSent: false, emailRecent: true });
+    render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    expect(await screen.findByText('Email already sent to salvo@example.com a few minutes ago.')).toBeTruthy();
+    expect(screen.queryByText('Email not sent to salvo@example.com')).toBeNull();
+  });
+
   it('a waiting invite whose email never went is tagged Email not sent (199)', async () => {
     list.mockResolvedValue({ invites: [{ ...waiting, emailSent: false }], unavailable: false });
     render(<PendingInvitesSection bandId="b1" />);

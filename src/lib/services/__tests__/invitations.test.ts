@@ -143,6 +143,26 @@ describe('inviteToBand', () => {
     await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toMatchObject({ kind: 'invited', emailSent: false });
   });
 
+  // Review L2: send-email refuses a second email within 10 minutes (429): it did go, minutes ago.
+  it('an email sent a few minutes ago is told apart from one that never went', async () => {
+    mockInvoke.mockResolvedValue({
+      data: { success: true, invited: true, token: TOKEN, inviteUrl: `https://bandwith.app/?invite=${TOKEN}`, bandName: 'The Lines' },
+      error: null,
+    });
+    vi.mocked(sendOnboardingInviteEmail).mockResolvedValueOnce({ success: false, error: Object.assign(new Error('non-2xx'), { context: { status: 429 } }) });
+    await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toMatchObject({ emailSent: false, emailRecent: true });
+  });
+
+  // Review L3: "Send again" by id keeps the invite's own role (the server reads it).
+  it('renewing by id sends no role, so an Admin invite stays Admin', async () => {
+    mockInvoke.mockResolvedValue({ data: { success: true, invited: true, token: TOKEN, inviteUrl: null, bandName: 'The Lines' }, error: null });
+    await inviteToBand({ bandId: 'b', invitationId: 'inv-1' });
+    expect((mockInvoke.mock.calls[0][1] as { body: { role?: string } }).body.role).toBeUndefined();
+    mockInvoke.mockClear();
+    await inviteToBand({ bandId: 'b', email: 'x@y.co' });
+    expect((mockInvoke.mock.calls[0][1] as { body: { role?: string } }).body.role).toBe('member');
+  });
+
   // 220: the name and instrument typed go with the invite.
   it('sends the invitee name and instrument, and says when they did not save', async () => {
     mockInvoke.mockResolvedValue({

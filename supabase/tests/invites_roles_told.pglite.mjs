@@ -27,6 +27,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [LEO, OLGA, MARTA, EMMA, JONAH, NEWBIE, BAND, BAND2] = [1, 2, 3, 4, 5, 6, 100, 101].map(id);
+const [KIM, ZOE, MAX] = [7, 8, 9].map(id);
 const fnFrom = (file, name) => {
   const sql = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
   const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
@@ -76,11 +77,14 @@ await db.exec(`
   -- The removed person's line, as 180's member trigger writes it.
   INSERT INTO public.bands VALUES ('${BAND}', 'Velvet Static'), ('${BAND2}', 'Hudson Street Band');
   INSERT INTO auth.users VALUES ('${LEO}', 'leo@example.com'), ('${OLGA}', 'olga@example.com'), ('${MARTA}', 'marta@example.com'),
-    ('${EMMA}', 'emma@example.com'), ('${JONAH}', 'jonah@example.com'), ('${NEWBIE}', 'nina@example.com');
+    ('${EMMA}', 'emma@example.com'), ('${JONAH}', 'jonah@example.com'), ('${NEWBIE}', 'nina@example.com'),
+    ('${KIM}', 'kim@example.com'), ('${ZOE}', 'zoe.k@example.com'), ('${MAX}', 'max@example.com');
   INSERT INTO public.profiles (id, email, full_name, instrument, preferred_language) VALUES
     ('${LEO}', 'leo@example.com', 'Leo Park', 'Vocals', 'en'), ('${OLGA}', 'olga@example.com', 'Olga Ruiz', NULL, 'it'),
     ('${MARTA}', 'marta@example.com', 'Marta Cole', NULL, 'en'), ('${EMMA}', 'emma@example.com', 'Emma Stone', NULL, 'es'),
-    ('${JONAH}', 'jonah@example.com', NULL, NULL, 'en'), ('${NEWBIE}', 'nina@example.com', NULL, 'Guitar', 'en');
+    ('${JONAH}', 'jonah@example.com', NULL, NULL, 'en'), ('${NEWBIE}', 'nina@example.com', NULL, 'Guitar', 'en'),
+    ('${KIM}', 'kim@example.com', NULL, NULL, 'en'), ('${ZOE}', 'zoe.k@example.com', 'zoe.k@example.com', NULL, 'en'),
+    ('${MAX}', 'max@example.com', 'Max', NULL, 'en');
   INSERT INTO public.band_members (band_id, user_id, role) VALUES
     ('${BAND}', '${LEO}', 'admin'), ('${BAND}', '${OLGA}', 'admin'), ('${BAND}', '${MARTA}', 'member'),
     ('${BAND2}', '${LEO}', 'admin');
@@ -124,6 +128,15 @@ const leo2 = await notes(LEO, 'invite_declined');
 ok(!r.error && leo2.length === 2 && leo2[1].title === 'Jonah Reed declined'
    && (await notes(OLGA, 'invite_declined')).length === 2 && (await notes(MARTA, 'invite_declined')).length === 0,
   `291: sender not an admin: both admins told, with the name typed for the invite (${r.error ?? JSON.stringify(leo2.map((n) => n.title))})`);
+
+// Review M5 (232 privacy): a profile whose name is its address is never shown.
+await inv(203, BAND, 'zoe.k@example.com', LEO, `, 'Zoe Kim', 'Keys'`);
+r = await as(ZOE, `SELECT public.bw_decline_invitation('${id(203)}')`);
+await inv(204, BAND, 'max@example.com', LEO);
+r = await as(MAX, `SELECT public.bw_decline_invitation('${id(204)}')`);
+const titles = (await notes(LEO, 'invite_declined')).map((n) => n.title);
+ok(titles.includes('Zoe Kim declined') && titles.includes('ma•••@example.com declined') && !titles.some((t) => /zoe\.k@|^max declined/.test(t)),
+  `202: a name that is the address (or its first part) is not used: the typed name, else the masked address (${JSON.stringify(titles)})`);
 
 // ── 218 / 290: Leo makes Marta an admin; Olga a member.
 await as(LEO, `UPDATE band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${MARTA}'`);
@@ -170,8 +183,14 @@ ok(!r.error && r.rows[0].d === null, '220: another token reads nothing');
 r = await as(NEWBIE, `SELECT public.bw_accept_invitation('${id(720)}', NULL) AS b`);
 const row = (await db.query(`SELECT m.instrument, p.full_name FROM band_members m JOIN profiles p ON p.id = m.user_id
                               WHERE m.band_id = '${BAND}' AND m.user_id = '${NEWBIE}'`)).rows[0];
-ok(!r.error && row?.instrument === 'Drums' && row?.full_name === 'Nina Diaz',
-  `220: joining, Nina is Drums in the band (over her profile's Guitar) and named Nina Diaz (${r.error ?? JSON.stringify(row)})`);
+// Review M2: the instrument the joiner chose (on "Tell us about you", saved
+// on the profile before the accept) stays theirs; the invite's fills only an empty one.
+ok(!r.error && row?.instrument === 'Guitar' && row?.full_name === 'Nina Diaz',
+  `220: joining, Nina keeps the Guitar she chose (not the invite's Drums) and is named Nina Diaz (${r.error ?? JSON.stringify(row)})`);
+await inv(222, BAND, 'kim@example.com', LEO, `, 'Kim Park', 'Drums'`);
+r = await as(KIM, `SELECT public.bw_accept_invitation('${id(722)}', NULL) AS b`);
+const rowK = (await db.query(`SELECT m.instrument FROM band_members m WHERE m.band_id = '${BAND}' AND m.user_id = '${KIM}'`)).rows[0];
+ok(!r.error && rowK?.instrument === 'Drums', `220: no instrument of her own: Kim is Drums, from the invite (${r.error ?? JSON.stringify(rowK)})`);
 // A name already on the profile is kept.
 await db.exec(`INSERT INTO band_members (band_id, user_id, role, instrument) VALUES ('${BAND2}', '${MARTA}', 'member', 'Keys')`);
 await db.exec(`UPDATE band_members SET is_active = false WHERE band_id = '${BAND2}' AND user_id = '${MARTA}'`);

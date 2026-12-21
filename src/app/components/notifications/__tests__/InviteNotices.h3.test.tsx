@@ -30,7 +30,7 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   inviteToBand: svc.invite,
 }));
 vi.mock('@/lib/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, refreshProfile: vi.fn() }),
+  useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
 }));
 
 import { PendingInvitesPrompt } from '../PendingInvitesPrompt';
@@ -113,8 +113,16 @@ describe('291: a declined invite offers the next step', () => {
     svc.invite.mockResolvedValue({ kind: 'invited', token: 't', inviteUrl: null, emailSent: true });
     render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
-    await waitFor(() => expect(svc.invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'inv-9' }));
+    // Review L3: no role (the server keeps the invite's own), and the admin's name for the email.
+    await waitFor(() => expect(svc.invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'inv-9', inviterName: 'Leo M.' }));
     expect(await screen.findByText('Invite sent again to Ana Ruiz.')).toBeTruthy();
+  });
+
+  it('an invite cancelled meanwhile says so (review L3)', async () => {
+    svc.invite.mockRejectedValue(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: { status: 404 } }));
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByText('This invite was cancelled. Invite them again from Band members.')).toBeTruthy();
   });
 
   it('Invite someone else opens Band members with its Invite sheet', () => {

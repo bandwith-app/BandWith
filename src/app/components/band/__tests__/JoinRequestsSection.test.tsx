@@ -36,10 +36,23 @@ describe('JoinRequestsSection', () => {
     render(<JoinRequestsSection userId="me" bandId="b1" onApproved={approved} />);
     expect(await screen.findByText('Sam Lee wants to join')).toBeTruthy();
     expect(screen.queryByText('Kim Park wants to join')).toBeNull();
+    // Review L4: read for this band only (a page of other bands' requests can't hide it).
+    expect(load).toHaveBeenCalledWith('me', [], 'b1');
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(decide).toHaveBeenCalledWith('r1', true));
     expect(await screen.findByText('Sam Lee joined Velvet Static')).toBeTruthy();
     expect(approved).toHaveBeenCalled();
+  });
+
+  it('a failed read says so, with Try again, never an empty list (b2 rule)', async () => {
+    load.mockRejectedValueOnce(new Error('Failed to fetch'));
+    render(<JoinRequestsSection userId="me" bandId="b1" />);
+    expect(await screen.findByText('Couldn’t load the requests to join.')).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    load.mockResolvedValueOnce([card('r1', 'b1', 'Sam Lee')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Sam Lee wants to join')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load the requests to join.')).toBeNull();
   });
 
   it('shows nothing when no one asked', async () => {

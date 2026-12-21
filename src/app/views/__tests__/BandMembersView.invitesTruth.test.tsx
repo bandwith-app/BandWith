@@ -67,6 +67,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { BandMembersView } from '../BandMembersView';
+import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 
 const setRoster = (rows: Row[]) => {
   ctx.server = rows;
@@ -99,6 +100,39 @@ describe('Band members: invites say what happened (H3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await openSheet();
     expect(screen.getByRole('button', { name: /^Member/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('208 (review M1): after a send as Admin the open sheet is back on Member, and the next invite goes as Member', async () => {
+    svc.inviteToBand.mockResolvedValue({ kind: 'invited', token: 'tok', inviteUrl: null, emailSent: true });
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^Admin/ }));
+    await type('marta@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite marta@example.com' }));
+    await waitFor(() => expect(svc.inviteToBand).toHaveBeenCalledTimes(1));
+    expect(svc.inviteToBand.mock.calls[0][0].role).toBe('admin');
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Member/ }).getAttribute('aria-pressed')).toBe('true'));
+    await type('jonah@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite jonah@example.com' }));
+    await waitFor(() => expect(svc.inviteToBand).toHaveBeenCalledTimes(2));
+    expect(svc.inviteToBand.mock.calls[1][0].role).toBe('member');
+  }, 15_000);
+
+  it('a refused invite never shows the server text (review L1, Rule 6)', async () => {
+    svc.inviteToBand.mockRejectedValue(new Error('Edge Function returned a non-2xx status code'));
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    await type('ana@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    expect(await screen.findByText(/We couldn’t send the invite/)).toBeTruthy();
+    expect(screen.queryByText(/non-2xx/)).toBeNull();
+  });
+
+  it('216 from Settings: asked to delete the band, Band members opens the Delete sheet', async () => {
+    setRoster([me]);
+    requestDeleteBandSheet();
+    render(<BandMembersView onClose={() => {}} />);
+    expect(await screen.findByText('Delete Velvet Static?')).toBeTruthy();
   });
 
   it('199: the email did not go, so the sheet says so and keeps the code to share', async () => {
