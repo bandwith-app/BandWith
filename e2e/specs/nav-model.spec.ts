@@ -412,22 +412,30 @@ test.describe('navigation model', () => {
   test('18: a page opened from the Inbox is in front; Back returns to the Inbox with its list (review B1, H1)', async ({ app }) => pageFromInbox(app));
   test('18: a page opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => pageFromInbox(app));
 
-  /** A chat opened from the Inbox: drawn over it, and Back returns to the list. */
-  const chatFromInbox = async (app: App) => {
+  /** A gig opened from the Inbox: drawn over it, and Back returns to the list. */
+  const gigFromInbox = async (app: App) => {
+    const wedding = await eventId(app, 'Hudson Valley Wedding');
+    await app.editDb((db, { me }) => {
+      const rows = (db as unknown as { notifications: Array<Record<string, unknown>> }).notifications;
+      rows.unshift({
+        ...rows[0], id: 'e2e00000-0000-4000-8000-000000001801', user_id: me, type: 'event_update', title: 'Hudson Valley Wedding: new load-in',
+        body: 'Load-in is now at 2 PM.', data: { event_id: wedding }, read: false, priority: 'normal', reference_id: wedding, reference_type: 'event',
+        created_at: new Date().toISOString(),
+      });
+    });
     const inbox = await openInbox(app);
-    await inbox.first().getByText('+1, then straight into September!').first().click();
+    await inbox.first().getByText('Hudson Valley Wedding: new load-in').first().click();
     await app.settle();
-    const chat = app.page.locator('.bw-chat-detail').last();
-    await expect(chat).toBeVisible();
-    await expect.poll(() => middleIsClear(chat)).toBe(true);
-    await shot(app.page, '18-inbox-chat');
+    await expect(eventDetail(app)).toContainText('Hudson Valley Wedding');
+    await expect.poll(() => middleIsClear(eventDetail(app))).toBe(true);
+    await shot(app.page, '18-inbox-gig');
     await systemBack(app);
-    await expect(app.page.locator('.bw-chat-detail')).toHaveCount(0);
+    await expect(eventDetail(app)).toBeHidden();
     await expect(inbox.first()).toBeVisible();
     await expect(inbox.first().getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
   };
-  test('18/1: a chat opened from the Inbox is in front; Back returns to the list (review B1)', async ({ app }) => chatFromInbox(app));
-  test('18/1: a chat opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => chatFromInbox(app));
+  test('18/1: a gig opened from the Inbox is in front; Back returns to the list (review B1)', async ({ app }) => gigFromInbox(app));
+  test('18/1: a gig opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => gigFromInbox(app));
 
   test('10: a gig opened from a kit in Gear closes back to Gear', async ({ app }) => {
     await openHubPage(app, 'Gear');

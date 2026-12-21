@@ -1499,7 +1499,10 @@ export default function AuthenticatedApp() {
   const explainMissingEvent = useCallback(async (eventDbId: string, openAt?: (item: EventData) => void, isCurrent?: () => boolean) => {
     // A gig picked since: this one's message never covers it (25).
     const report = (e: NonNullable<typeof eventLoadError>) => {
-      if (!isCurrent || isCurrent()) setEventLoadError(e);
+      if (isCurrent && !isCurrent()) return;
+      // Answered: Home no longer waits for it once the message is closed.
+      eventPendingUntilRef.current = 0;
+      setEventLoadError(e);
     };
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
     const { data: publicRow, error } = await supabase.from('events').select(EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle();
@@ -1650,6 +1653,8 @@ export default function AuthenticatedApp() {
     const openAt = (item: EventData) => {
       if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (!isCurrent()) return;
+      // Home showed a gig on this visit: closing it doesn't bring Home's next one.
+      homeAutoDetailRef.current = true;
       handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
     };
     // The gig opens in front of the page on screen, which stays beneath it
@@ -4098,9 +4103,6 @@ export default function AuthenticatedApp() {
       autoDetailBandRef.current = shownBandId;
       homeAutoDetailRef.current = false;
     }
-    // A gig from a push or link is on its way: it opens, not Home's next one.
-    // One that can't open says so first; Home's next gig then shows after it.
-    if (Date.now() < eventPendingUntilRef.current || eventLoadError) return;
     const pool = shownBandId ? visuallyFilteredEvents.filter((e) => e.band_id === shownBandId) : visuallyFilteredEvents;
     const next = nextAutoDetailEvent(pool, todayLocal());
     const { done, open } = homeAutoDetail(homeAutoDetailRef.current, {
@@ -4125,6 +4127,9 @@ export default function AuthenticatedApp() {
       loading: eventsLoading || bandsLoading,
       hasNext: !!next,
     });
+    // A gig from a push or link is on its way: it opens, not Home's next one.
+    // One that can't open says so first, and Home's next gig shows after it.
+    if (open && (Date.now() < eventPendingUntilRef.current || eventLoadError)) return;
     homeAutoDetailRef.current = done;
     if (!open || !next) return;
     handleEventCardClick(next);
@@ -6181,7 +6186,8 @@ export default function AuthenticatedApp() {
       <BandSwitchPrompt request={bandSwitchRequest} onChoose={chooseBandSwitch} />
 
       {eventLoadError && (
-        <div className="bw-pane-detail fixed inset-0 z-[100] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>
+        // Over a residency in front (z 102, earlier in the page), under the tablet's menu.
+        <div className="bw-pane-detail fixed inset-0 z-[102] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>
           {eventLoadError.kind === 'error' ? (
             <ErrorState
               body={eventLoadError.message || t("Check your connection and try again.")}

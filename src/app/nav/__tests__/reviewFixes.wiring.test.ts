@@ -119,12 +119,12 @@ describe('review 2', () => {
   });
 
   it('M3: Home’s next gig waits for a gig asked for by id', () => {
+    // The visit counts as done only once Home's gig opens: one that can't open leaves Home its own (review 3 L4).
     const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next);');
-    expect(effect).toContain('homeAutoDetailRef.current = done;');
-    // Asked before the visit counts as done: a gig that can't open leaves Home its own (review 3 L4).
-    const wait = app.indexOf('if (Date.now() < eventPendingUntilRef.current || eventLoadError) return;');
-    expect(wait).toBeGreaterThan(-1);
-    expect(wait).toBeLessThan(app.indexOf('const { done, open } = homeAutoDetail('));
+    expect(effect).toMatch(/if \(open && \(Date\.now\(\) < eventPendingUntilRef\.current \|\| eventLoadError\)\) return;\s*homeAutoDetailRef\.current = done;/);
+    // The gig that opened is this visit's; the one that couldn't stops the wait.
+    expect(block(app, 'const openAt = (item: EventData) => {', '};')).toContain('homeAutoDetailRef.current = true;');
+    expect(block(app, 'const report = (e: NonNullable<typeof eventLoadError>) => {', '};')).toContain('eventPendingUntilRef.current = 0;');
   });
 });
 
@@ -212,6 +212,11 @@ describe('review 3', () => {
     const z = Number(/front \? 'z-\[(\d+)\]'/.exec(res)?.[1]);
     expect(z).toBeGreaterThan(101);
     expect(z).toBeLessThan(103);
+    // A night that can't open says so over the residency, not under it.
+    const err = Number(/\{eventLoadError && \([\s\S]{0,200}?z-\[(\d+)\]/.exec(app)?.[1]);
+    expect(err).toBeGreaterThanOrEqual(z);
+    expect(err).toBeLessThan(103);
+    expect(app.indexOf('{eventLoadError && (')).toBeGreaterThan(app.indexOf('<ResidencyScreen'));
   });
 
   it('L3: Back closes a form opened on top of an over page before that page', () => {
