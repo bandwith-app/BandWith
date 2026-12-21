@@ -1,0 +1,121 @@
+/**
+ * 12-20 #288: a member who drops out saw green "You dropped out of this
+ * event." even when the admins' notice failed (they heard nothing). The
+ * answer and the notice now go together: the app learns whether the notice
+ * went, says so when it didn't ("Your answer is saved. Emma wasn't told
+ * yet.") and sends it again on Try again (the same request id: told once,
+ * 265's unique index).
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import appSource from '@/app/AuthenticatedApp.tsx?raw';
+
+const svc = vi.hoisted(() => ({
+  notifyAdminsOfAnswer: vi.fn(async (..._a: unknown[]) => ({ error: null as Error | null })),
+  notifyMemberDroppedOut: vi.fn(async (..._a: unknown[]) => ({ error: null as Error | null })),
+  notifyMemberDeclined: vi.fn(async (..._a: unknown[]) => ({ error: null as Error | null })),
+}));
+vi.mock('@/lib/services/notifications', () => svc);
+
+import { sendAnswerNotice, answerNoticeFailedText, adminNamesToTell, type AnswerNoticeInput } from '../answerNotice';
+
+const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
+
+const base: AnswerNoticeInput = {
+  bandId: 'band-1',
+  eventId: 'ev-1',
+  title: 'Rooftop Session',
+  eventType: 'gig',
+  date: '2027-01-15',
+  memberName: 'Jonah R.',
+  memberUserId: 'jonah',
+  status: 'declined',
+  previousStatus: 'confirmed',
+  requestId: 'req-1',
+};
+
+beforeEach(() => {
+  for (const f of Object.values(svc)) {
+    f.mockReset();
+    f.mockResolvedValue({ error: null });
+  }
+});
+
+describe('the admins hear the answer, or the member hears they did not (#288)', () => {
+  it('dropped out after a Going: the dropout notice, told once for this request', async () => {
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'told' });
+    expect(svc.notifyMemberDroppedOut).toHaveBeenCalledWith('band-1', 'ev-1', 'Rooftop Session', '2027-01-15', 'Jonah R.', 'jonah', { answerRequest: 'req-1' });
+  });
+
+  it('the notice is refused: failed (the answer itself stays saved)', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('new row violates row-level security policy') });
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+  });
+
+  it('the notice throws (no signal): failed', async () => {
+    svc.notifyMemberDroppedOut.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+  });
+
+  it("a no to an invite never accepted: the calm decline, same rule", async () => {
+    svc.notifyMemberDeclined.mockResolvedValue({ error: new Error('offline') });
+    expect(await sendAnswerNotice({ ...base, previousStatus: 'pending' })).toEqual({ kind: 'failed' });
+    expect(svc.notifyMemberDeclined).toHaveBeenCalledWith('band-1', 'ev-1', 'Rooftop Session', '2027-01-15', 'Jonah R.', 'jonah', undefined, { answerRequest: 'req-1' });
+  });
+
+  it('a yes after a no shares the path', async () => {
+    svc.notifyAdminsOfAnswer.mockResolvedValue({ error: new Error('offline') });
+    expect(await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'declined' })).toEqual({ kind: 'failed' });
+    expect(svc.notifyAdminsOfAnswer).toHaveBeenCalledWith('band-1', 'ev-1', 'Rooftop Session', 'gig', 'Jonah R.', 'jonah', 'confirmed', { answerRequest: 'req-1' });
+  });
+
+  it('the same answer again: nothing to tell', async () => {
+    expect(await sendAnswerNotice({ ...base, previousStatus: 'declined' })).toEqual({ kind: 'none' });
+    expect(await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'confirmed' })).toEqual({ kind: 'none' });
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
+    expect(svc.notifyAdminsOfAnswer).not.toHaveBeenCalled();
+  });
+
+  it('Try again sends the same request again (told once on the server)', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: new Error('offline') });
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'told' });
+    expect(svc.notifyMemberDroppedOut.mock.calls.map((c) => c[6])).toEqual([{ answerRequest: 'req-1' }, { answerRequest: 'req-1' }]);
+  });
+});
+
+describe('what the member reads when the notice failed (#288)', () => {
+  it('one admin: by first name', () => {
+    expect(answerNoticeFailedText(t, ['Emma'])).toBe("Your answer is saved. Emma wasn't told yet.");
+  });
+
+  it('several admins, or not known on this phone: the admins', () => {
+    expect(answerNoticeFailedText(t, ['Emma', 'Leo'])).toBe("Your answer is saved. The admins weren't told yet.");
+    expect(answerNoticeFailedText(t, [])).toBe("Your answer is saved. The admins weren't told yet.");
+  });
+
+  it("the admins to tell: the band's active admins, never the member", () => {
+    const members = [
+      { user_id: 'emma', role: 'admin', is_active: true, profile: { full_name: 'Emma Parker' } },
+      { user_id: 'jonah', role: 'admin', is_active: true, profile: { full_name: 'Jonah R.' } },
+      { user_id: 'leo', role: 'admin', is_active: false, profile: { full_name: 'Leo M.' } },
+      { user_id: 'lena', role: 'member', is_active: true, profile: { full_name: 'Lena P.' } },
+    ];
+    expect(adminNamesToTell(members, 'jonah')).toEqual(['Emma']);
+  });
+});
+
+describe('the app says "dropped out" only once the admins were told (#288)', () => {
+  const src = appSource;
+  const body = (name: string) => {
+    const start = src.indexOf(`const ${name} = async`);
+    return src.slice(start, src.indexOf('\n  };\n', start));
+  };
+
+  for (const [name, green] of [['handleEventDecline', 'You dropped out of this event.'], ['handleEventAccept', "You're confirmed!"]] as const) {
+    it(`${name}: the green message comes after the notice, from its outcome`, () => {
+      const fn = body(name);
+      expect(fn).toContain('tellAdminsOfAnswer(');
+      expect(fn.indexOf('tellAdminsOfAnswer(')).toBeLessThan(fn.indexOf(green));
+    });
+  }
+});
