@@ -23,7 +23,10 @@ import { useT } from '@/lib/i18n';
  * - `onSave` (optional): Save saves and leaves; if it throws or resolves
  *   `false` (as `useSaveAction().run` does), the question stays with the
  *   error (in the app's language) and Try again. Without it the question
- *   offers Keep editing / Discard. `onSave` must not close the form itself.
+ *   offers Keep editing / Discard. If `onSave` closes the form (the
+ *   onSaved of useSaveAction), the close runs once more after it: keep the
+ *   form's close idempotent (a setState, not a history step).
+ * - `busy`: the form's own Save is running; see the option.
  * - `onLeave`: closes the form when another screen takes over (navigation
  *   through runGuarded) after Save or Discard; BwSheet sets it for you.
  * - `kind: 'draft'` for long forms that keep a draft: "Save as a draft?",
@@ -46,6 +49,13 @@ export interface LeaveGuardOptions {
   zIndex?: number;
   /** Ask the browser before a reload or closing the tab while dirty (default true). */
   beforeUnload?: boolean;
+  /**
+   * A save of the form is running (e.g. `persist.saving` of its own Save
+   * button): the form's own ways out do nothing until it ends, navigation
+   * still asks, and the question's Save waits. Pass this instead of
+   * turning `dirty` off while saving.
+   */
+  busy?: boolean;
 }
 
 export interface LeaveGuard {
@@ -66,7 +76,7 @@ interface Pending {
 
 export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const t = useT();
-  const { dirty, kind = 'changes', beforeUnload = true } = options;
+  const { dirty, kind = 'changes', beforeUnload = true, busy = false } = options;
   const opts = useRef(options);
   opts.current = options;
   const [pending, setPending] = useState<Pending | null>(null);
@@ -87,7 +97,8 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     setPending(next);
   }, []);
 
-  useUnsavedGuard(dirty, (proceed, cancel) => ask({ proceed, cancel, fromNav: true }));
+  // Still asked while the question's own Save runs: a move made meanwhile replaces the first one.
+  useUnsavedGuard(dirty || saving, (proceed, cancel) => ask({ proceed, cancel, fromNav: true }));
 
   // The form closed or saved under the question (not by the question's own
   // Save): nothing is left to lose, so the question goes and whoever asked
@@ -101,9 +112,10 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     setFailed(false);
     p.cancel();
   }, []);
+  // Decided after the render that follows a save, never on a value read too early.
   useEffect(() => {
-    if (!dirty && !savingRef.current) drop();
-  }, [dirty, drop]);
+    if (!dirty && !saving && !busy) drop();
+  }, [dirty, saving, busy, drop]);
   useEffect(() => drop, [drop]);
 
   useEffect(() => {
@@ -118,6 +130,8 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
 
   const leave = useCallback(
     (proceed: () => void) => {
+      // While the form saves, its own ways out wait (it closes or shows why when done).
+      if (opts.current.busy) return;
       if (!opts.current.dirty) proceed();
       else ask({ proceed, cancel: () => {}, fromNav: false });
     },
@@ -136,7 +150,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
 
   const save = async () => {
     const onSave = opts.current.onSave;
-    if (!pendingRef.current || !onSave || savingRef.current) return;
+    if (!pendingRef.current || !onSave || savingRef.current || opts.current.busy) return;
     savingRef.current = true;
     setSaving(true);
     setError(null);
@@ -155,10 +169,9 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     setSaving(false);
     // Whoever asks now: another move may have replaced the first one while saving.
     const p = pendingRef.current;
-    if (!p) return;
-    if (ok) finish(p);
-    // Not saved and the form is gone meanwhile: nothing more to ask.
-    else if (!opts.current.dirty) drop();
+    // Not saved: the question stays with the reason (the effect above takes it
+    // away if the form is gone meanwhile).
+    if (p && ok) finish(p);
   };
 
   const draft = kind === 'draft';
@@ -180,7 +193,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
       body={body}
       onSave={canSave ? () => void save() : undefined}
       saveLabel={draft ? t('Save draft') : t('Save')}
-      saving={saving}
+      saving={saving || busy}
       error={error ?? (failed ? options.saveError || t('Not saved. Try again.') : null)}
       zIndex={options.zIndex}
       onKeepEditing={() => {

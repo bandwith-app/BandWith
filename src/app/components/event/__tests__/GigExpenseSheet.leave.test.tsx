@@ -5,7 +5,8 @@
  */
 import React, { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 const addGigExpense = vi.fn(async (_row: Record<string, unknown>): Promise<{ error: unknown }> => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row) }));
@@ -106,6 +107,69 @@ describe('gig expense: leaving and saving', () => {
     expect(screen.getByRole('alert').textContent).toContain('Only band admins');
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(addGigExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('navigation asks, Save there fails: the question stays with the reason and the move is not cancelled (review 3, M1)', async () => {
+    addGigExpense.mockClear();
+    let answer: (v: { error: unknown }) => void = () => {};
+    addGigExpense.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    const navA = vi.fn();
+    const cancelA = vi.fn();
+    act(() => runGuarded(navA, cancelA));
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(q).getByRole('button', { name: 'Save' }));
+    // As in a browser: the server's answer comes outside any click, renders at default priority.
+    const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    g.IS_REACT_ACT_ENVIRONMENT = false;
+    Object.defineProperty(window, 'event', { value: undefined, configurable: true, writable: true });
+    answer({ error: { message: 'new row violates row-level security policy', code: '42501' } });
+    await new Promise((r) => setTimeout(r, 200));
+    g.IS_REACT_ACT_ENVIRONMENT = true;
+    expect(cancelA).not.toHaveBeenCalled();
+    expect(navA).not.toHaveBeenCalled();
+    const still = screen.getByRole('dialog', { name: 'Save your changes?' });
+    expect(still.textContent).toContain('Only band admins can do this.');
+  });
+
+  it('a move made while the question saves replaces the first one (review 3, M2)', async () => {
+    addGigExpense.mockClear();
+    let answer: (v: { error: unknown }) => void = () => {};
+    addGigExpense.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    const navA = vi.fn();
+    const cancelA = vi.fn();
+    act(() => runGuarded(navA, cancelA));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Save' }));
+    const navB = vi.fn();
+    act(() => runGuarded(navB));
+    expect(navB).not.toHaveBeenCalled();
+    await act(async () => answer({ error: null }));
+    await waitFor(() => expect(navB).toHaveBeenCalledTimes(1));
+    expect(navA).not.toHaveBeenCalled();
+    expect(cancelA).toHaveBeenCalledTimes(1);
+    expect(addGigExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('a move while the Add save runs still asks (review 3, low 1)', async () => {
+    addGigExpense.mockClear();
+    let answer: (v: { error: unknown }) => void = () => {};
+    addGigExpense.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
+    const nav = vi.fn();
+    act(() => runGuarded(nav));
+    expect(nav).not.toHaveBeenCalled();
+    expect(await screen.findByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+    await act(async () => answer({ error: null }));
+    await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
     expect(addGigExpense).toHaveBeenCalledTimes(1);
   });
 });
