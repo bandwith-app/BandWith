@@ -65,11 +65,14 @@ async function expectFits(button: Locator) {
     label.selectNodeContents(el);
     const l = label.getBoundingClientRect();
     const b = el.getBoundingClientRect();
-    return { left: l.left - b.left, right: b.right - l.right, below: window.innerHeight - b.bottom };
+    // Its lower edge is its own: nothing floats over it (the Duo's bar in the laptop pose).
+    const over = [0.25, 0.5, 0.75].map((x) => document.elementFromPoint(b.left + b.width * x, b.bottom - 4)).find((o) => !o || !el.contains(o));
+    return { left: l.left - b.left, right: b.right - l.right, below: window.innerHeight - b.bottom, over: over ? over.outerHTML.slice(0, 120) : null };
   });
   expect(r.left, 'label inside the left edge').toBeGreaterThanOrEqual(0);
   expect(r.right, 'label inside the right edge').toBeGreaterThanOrEqual(0);
   expect(r.below, 'button not cut by the bottom of the screen').toBeGreaterThanOrEqual(0);
+  expect(r.over, 'nothing over the button').toBeNull();
 }
 
 /** The message on screen (if still there) never lies over this button. */
@@ -201,10 +204,11 @@ test.describe('member', () => {
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_poll_unavailable: 'fail' }; });
     await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
     await expect(sheet.getByTestId('poll-write-failed').first()).toContainText(app.t('Not sent. Your votes are still here.'));
+    await expect(sheet.getByTestId('poll-write-failed').first()).toBeInViewport({ ratio: 0.9 });
     // The vote given before is still there.
     expect(await myVotes()).toBe(1);
     // Not saved, so nothing on screen says it was.
-    await expect(app.page.getByText(app.t('Marked unavailable for all dates.'))).toHaveCount(0);
+    expect(await app.page.getByText(app.t('Marked unavailable for all dates.')).count()).toBe(0);
     await shot(app, '274');
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });

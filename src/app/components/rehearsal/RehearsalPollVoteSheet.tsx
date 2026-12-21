@@ -97,6 +97,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const isAdmin = pollBand && isAdminOfBand ? isAdminOfBand(pollBand) : isAdminOfActive;
   // Cases 273 / 274: a write that failed says what is safe and offers Try again (no raw error text).
   const [failure, setFailure] = useState<'none' | 'delete' | null>(null);
+  // The message is at the top of the sheet: on a phone on its side it was scrolled out of view (274).
+  const failureRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (failure) failureRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [failure]);
   // "None work": stored since migration 102 (rehearsal_poll_unavailable);
   // before it, only the votes are cleared and the answer lasts this session.
   const [declinedAll, setDeclinedAll] = useState(false);
@@ -529,7 +534,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
             /* ACTIVE AVAILABILITY POLL OPTIONS */
             <div className="flex flex-col gap-4">
               {failure && (
-                <div role="alert" data-testid="poll-write-failed" className="flex flex-col gap-3 p-4 rounded-[16px] border-2 border-destructive">
+                <div ref={failureRef} role="alert" data-testid="poll-write-failed" className="flex flex-col gap-3 p-4 rounded-[16px] border-2 border-destructive">
                   <div className="flex items-start gap-3">
                     <AlertCircle className="w-5 h-5 text-destructive shrink-0" aria-hidden />
                     <p className="bw-body-md">

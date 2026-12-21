@@ -403,6 +403,12 @@
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-topbar {
   visibility: visible;
 }
+/* The rail floats along the Deck's bottom edge: the page's bottom bar keeps its buttons
+   above it (Dec 20 feedback 103: it lay over "I'm in for all nights"). */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar,
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-primary-bar {
+  padding-bottom: var(--content-bottom-clearance) !important;
+}
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-hero {
   position: absolute;
   top: 0;
