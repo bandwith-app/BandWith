@@ -160,6 +160,10 @@ export interface QuotePackageOption {
   auto?: boolean;
   /** 128: the band's package an automatic option was made from (flat packages). */
   packageId?: string;
+  /** Review L6: the place an automatic lineup option was made at (0, 1, 2…): it keeps it when another is removed. */
+  autoStep?: number;
+  /** Review L6: its name or lineup words were typed: the fee keeps following the quote, the words stay. */
+  wordsByHand?: boolean;
 }
 
 export interface QuoteSelectedMoment {

@@ -645,6 +645,39 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
 }
 
 /**
+ * Case 145 (review L7): what the open quote needs to know about the client's
+ * answer, and nothing more: the link's answer columns and the latest answer
+ * row of the timeline (not the whole timeline, every 30 s). `byBand`: the row
+ * was written by someone signed in (the band marked it), not by the client's page.
+ */
+export interface QuoteAnswerState {
+  link: Pick<QuoteLinkRow, 'status' | 'responded_at' | 'accepted_name'> | null;
+  latest: { id: string; kind: 'accepted' | 'declined'; created_at: string; byBand: boolean } | null;
+}
+export async function getQuoteAnswerState(quoteId: string): Promise<Result<QuoteAnswerState>> {
+  const [link, latest] = await Promise.all([
+    supabase.from('quote_links').select('status, responded_at, accepted_name').eq('quote_id', quoteId).maybeSingle(),
+    supabase
+      .from('quote_activity')
+      .select('id, kind, created_at, actor_id')
+      .eq('quote_id', quoteId)
+      .in('kind', ['accepted', 'declined'])
+      .order('created_at', { ascending: false })
+      .limit(1),
+  ]);
+  if (link.error) return { data: null, error: asError(link.error) };
+  if (latest.error) return { data: null, error: asError(latest.error) };
+  const row = ((latest.data || []) as unknown as { id: string; kind: 'accepted' | 'declined'; created_at: string; actor_id?: string | null }[])[0];
+  return {
+    data: {
+      link: (link.data as QuoteAnswerState['link']) ?? null,
+      latest: row ? { id: row.id, kind: row.kind, created_at: row.created_at, byBand: !!row.actor_id } : null,
+    },
+    error: null,
+  };
+}
+
+/**
  * Email the client through send-email (server: recipient, link, language
  * and PDF come from the quote). `code` is 'email_not_configured' when the
  * server can't send mail, 'no_email' when the quote has no address.

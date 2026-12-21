@@ -22,13 +22,13 @@ vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
 
 // The client's page: no answer when the quote is opened, then Maya picks Premium and accepts.
-const server = vi.hoisted(() => ({ answered: false }));
+const server = vi.hoisted(() => ({ answered: false, byBand: false, fail: 0 }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
-  getQuoteLinkState: vi.fn(async () => ({
+  getQuoteAnswerState: vi.fn(async () => (server.fail-- > 0 ? { data: null, error: new Error('offline') } : {
     data: {
-      link: { quote_id: 'q1', token: 't', lang: 'en', status: server.answered ? 'accepted' : 'viewed', version: 1, responded_at: server.answered ? '2026-12-21T15:00:00Z' : null, accepted_name: server.answered ? 'Maya Chen' : null },
-      activity: server.answered ? [{ id: 'a1', kind: 'accepted', body: null, channel: null, version: 1, created_at: '2026-12-21T15:00:00Z' }] : [],
+      link: { status: server.answered ? 'accepted' : 'viewed', responded_at: server.answered ? '2026-12-21T15:00:00Z' : null, accepted_name: server.answered ? 'Maya Chen' : null },
+      latest: server.answered ? { id: 'a1', kind: 'accepted', created_at: '2026-12-21T15:00:00Z', byBand: server.byBand } : null,
     },
     error: null,
   })),
@@ -63,6 +63,8 @@ import { CLIENT_ANSWER_CHECK_MS } from '../useClientAnswerWatch';
 afterEach(() => {
   cleanup();
   server.answered = false;
+  server.byBand = false;
+  server.fail = 0;
 });
 
 const settle = () =>
@@ -70,13 +72,14 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 50));
   });
 
-const open = async () => {
+const open = async (extra: Record<string, unknown> = {}) => {
   const interval = vi.spyOn(window, 'setInterval');
   render(
     <QuoteCreationWizard
       initialData={{ id: 'q1', quoteNumber: 'Q-2026-0042', status: 'VIEWED', clientName: 'Maya Chen', eventName: 'Chen wedding', eventType: 'wedding', eventDate: '2027-06-12', currency: 'USD', total: 4700, baseFee: 4700 } as never}
       onClose={vi.fn()}
       onCreate={vi.fn()}
+      {...(extra as object)}
     />,
   );
   await screen.findByText('Editing');
@@ -115,5 +118,65 @@ describe('145: the client answers while the quote is open', () => {
     await screen.findByText('Editing');
     expect(await screen.findByTestId('quote-accepted-client-note')).toBeTruthy();
     expect(screen.queryByTestId('quote-client-answered')).toBeNull();
+  });
+});
+
+describe('review L7: the answer is read light, and told as it is', () => {
+  it('reads the latest answer only, never the whole timeline', async () => {
+    const quoteLinks = await import('@/lib/services/quoteLinks');
+    await open();
+    expect(quoteLinks.getQuoteAnswerState).toHaveBeenCalled();
+  });
+
+  it('a first read that failed does not make the answer the starting point', async () => {
+    // Offline when the quote is opened; the client answers; the next read works.
+    server.fail = 1;
+    server.answered = true;
+    await open();
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    const banner = await screen.findByTestId('quote-client-answered');
+    expect(banner.textContent).toContain('Maya Chen chose Premium while you were editing.');
+  });
+
+  it('a quote opened already accepted says nothing about that answer', async () => {
+    server.answered = true;
+    await open({ initialData: { id: 'q1', quoteNumber: 'Q-2026-0042', status: 'ACCEPTED', clientName: 'Maya Chen', eventName: 'Chen wedding', eventType: 'wedding', eventDate: '2027-06-12', currency: 'USD', total: 6200, baseFee: 6200 } });
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    await settle();
+    expect(screen.queryByTestId('quote-client-answered')).toBeNull();
+  });
+
+  it('marked accepted by someone in the band: not said as the client’s answer', async () => {
+    server.byBand = true;
+    await open();
+    const banner = await clientAnswers();
+    expect(banner.textContent).toContain('Someone in your band marked the quote as accepted while you were editing. The total is now $6,200.');
+    expect(banner.textContent).not.toContain('Maya Chen accepted');
+    expect(banner.textContent).not.toContain('Maya Chen chose');
+  });
+});
+
+describe('review M5: after Reload the parent’s copy follows; Keep editing warns', () => {
+  it('Reload the quote tells the parent the quote as saved now (onReloaded)', async () => {
+    const onReloaded = vi.fn();
+    await open({ onReloaded });
+    await clientAnswers();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload the quote' }));
+    await screen.findByText('Editing');
+    expect(onReloaded).toHaveBeenCalledTimes(1);
+    expect(onReloaded.mock.calls[0][0]).toMatchObject({ id: 'q1', total: 6200, acceptedOptionId: 'opt-b' });
+  });
+
+  it('Keep editing says that saving keeps the band’s version over the client’s choice', async () => {
+    await open();
+    await clientAnswers();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect((await screen.findByTestId('quote-kept-over-answer')).textContent).toBe(
+      'Saving now keeps your version of the quote, over the client’s choice.',
+    );
   });
 });

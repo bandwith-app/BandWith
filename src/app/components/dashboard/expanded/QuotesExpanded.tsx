@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -190,6 +190,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editing, or discard and open the other quote): opened over the editor,
   // its "Edit quote" saved the open quote's fields onto the other one.
   const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
+  // Review M2: the open new quote's way to drop the draft it keeps on the device.
+  const wizardDiscardRef = useRef<(() => void) | null>(null);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
@@ -312,7 +314,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // A database before round 6's 185: the quote was saved alone.
             setQuotes(prev => prev.map(q => (q.id === existing.id ? ({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote) : q)));
             notify(errorText(lineupError, t('Quote saved, but the lineup was not')), 'error');
-            return false; // keep the wizard open: saving again saves the lineup
+            // Review L2: the quote IS saved: the leave question says so (it closes); the wizard
+            // stays open as typed, and saving again saves the lineup.
+            return true;
           }
           savedLineup = lineup.musicians;
           lineupOnHold = lineup.synced;
@@ -753,6 +757,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
                 initialClientName={editingQuote?.clientName}
+                discardRef={wizardDiscardRef}
+                // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
+                onReloaded={(fresh) => {
+                  setEditingQuote(fresh as Quote);
+                  setQuotes(prev => prev.map(q => (q.id === fresh.id ? ({ ...q, ...fresh } as MockQuote) : q)));
+                }}
                 // A new quote saved through the app (onCreateNew) holds its
                 // date with a tentative event; the bare create does not.
                 holdsDate={!!onCreateNew}
@@ -778,6 +788,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onDiscard={() => {
               const next = focusWhileEditing;
               setFocusWhileEditing(null);
+              // Review M2: a new quote discarded here keeps no draft on the device.
+              wizardDiscardRef.current?.();
               setIsCreating(false);
               setEditingQuote(null);
               if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);

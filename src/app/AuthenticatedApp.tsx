@@ -143,6 +143,7 @@ import { newUuid } from "@/lib/uuid";
 import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { quoteSavedNotice } from '../lib/quoteSavedNotice';
 import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -3451,7 +3452,8 @@ export default function AuthenticatedApp() {
         } else {
           saved = true;
           ctx.close();
-          setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
+          // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
+          setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3533,7 +3535,8 @@ export default function AuthenticatedApp() {
         if (lineupError || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
-          return false;
+          // Review L2: the quote IS saved (the leave question closes); the editor stays open as typed.
+          return true;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
         gigConfirmed = lineup.confirmed;
@@ -5745,6 +5748,8 @@ export default function AuthenticatedApp() {
                 initialClientName={editingLinkedQuote.quote.clientName}
                 onClose={() => setEditingLinkedQuote(null)}
                 onCreate={handleLinkedQuoteSave}
+                // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
+                onReloaded={(fresh) => setEditingLinkedQuote((cur) => (cur && cur.quote.id === fresh.id ? { ...cur, quote: fresh as AppQuote } : cur))}
               />
             )}
           </AnimatePresence>
