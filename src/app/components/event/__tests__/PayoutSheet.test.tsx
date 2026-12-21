@@ -135,3 +135,31 @@ describe('Fee & payouts: how and when', () => {
     expect(screen.queryByRole('button', { name: 'Musician statements' })).toBeNull();
   });
 });
+
+// 12-20 #118: the sheet must not close under a payout that is still saving.
+describe('the payout sheet while it saves', () => {
+  const scrim = () => document.querySelector('.bw-rail-sheet.fixed') as HTMLElement;
+  const sheet = (saving: boolean, onClose: () => void) => (
+    <PayoutSheet open onClose={onClose} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={() => {}} saving={saving} />
+  );
+
+  it('the X and a tap outside do nothing while saving, and close it once the save is done', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(sheet(true, onClose));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(scrim());
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(sheet(false, onClose));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('an edited sheet asks before it closes (Leave without saving?)', () => {
+    const onClose = vi.fn();
+    render(sheet(false, onClose));
+    fireEvent.change(screen.getByLabelText('Note (optional)'), { target: { value: 'After the gig' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Leave without saving?')).toBeTruthy();
+  });
+});
