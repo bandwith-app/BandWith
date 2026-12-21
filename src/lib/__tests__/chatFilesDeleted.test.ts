@@ -4,10 +4,9 @@
  * which; delete-account removes them through the Storage API, right after an
  * account deletion and in the sweep its server job calls.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as deletion from '../../../supabase/functions/_shared/account-deletion';
+import fn from '../../../supabase/functions/delete-account/index.ts?raw';
 
 const removeChatFileLeftovers = (deletion as unknown as {
   removeChatFileLeftovers: (s: deletion.ObjectServer) => Promise<{ removed: number; done: boolean }>;
@@ -79,7 +78,6 @@ describe('chat files with no message left', () => {
   });
 
   it('the server job’s sweep removes them too, also when no account deletion is due', () => {
-    const fn = readFileSync(join(process.cwd(), 'supabase/functions/delete-account/index.ts'), 'utf8');
     const sweep = fn.slice(fn.indexOf('async function sweep('), fn.indexOf('serve(async'));
     expect(sweep).toMatch(/await removeChatFileLeftovers\(deletionServer\(admin\)\)/);
     expect(sweep.slice(0, sweep.indexOf('removeChatFileLeftovers('))).not.toMatch(/if \([^)]*ids\.length/);

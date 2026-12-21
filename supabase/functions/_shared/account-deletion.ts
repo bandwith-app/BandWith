@@ -174,6 +174,40 @@ async function warnArchivedVersions(server: ObjectServer, bucket: string, prefix
   if (n > 0) console.warn(`archived versions remain for ${bucket}/${prefix}: ${n >= NAMES_PAGE ? `${n}+` : n}`);
 }
 
+// Pages of up to 1000 files in one run; what is left waits for the next one.
+const CHAT_PAGES = 5;
+
+/**
+ * Chat files no live message carries any more: their account or band was
+ * deleted, or their message for everyone (299's bw_chat_files_orphans,
+ * service role only, says which). Best effort, never throws: `done` false
+ * means some are left, and the server job (bw-chat-files-cleanup) comes back.
+ */
+export async function removeChatFileLeftovers(server: ObjectServer): Promise<{ removed: number; done: boolean }> {
+  let removed = 0;
+  let before = '';
+  try {
+    for (let page = 0; page < CHAT_PAGES; page++) {
+      const { data, error } = await server.rpc('bw_chat_files_orphans', { p_limit: NAMES_PAGE });
+      if (error || !Array.isArray(data)) return { removed, done: false };
+      const names = data as string[];
+      if (names.length === 0) return { removed, done: true };
+      // Still listed after a removal that said yes: Storage kept it.
+      if (names[0] === before) return { removed, done: false };
+      before = names[0];
+      for (let i = 0; i < names.length; i += REMOVE_CHUNK) {
+        const chunk = names.slice(i, i + REMOVE_CHUNK);
+        const { error: removeError } = await server.store('chat-files').remove(chunk);
+        if (removeError) return { removed, done: false };
+        removed += chunk.length;
+      }
+    }
+  } catch (e) {
+    console.warn('account-deletion: chat files', e);
+  }
+  return { removed, done: false };
+}
+
 /** What finishCommitted needs from the server (the edge function's admin client). */
 export interface DeletionServer {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
@@ -244,6 +278,11 @@ export async function finishCommitted(server: DeletionServer, uid: string, known
   // only logged.
   const scrub = await retryOnDeadlock(() => server.rpc('bw_account_deletion_scrub', { p_uid: uid }));
   if (scrub.error) console.warn('delete-account: final scrub', scrub.error);
+
+  // Their direct chats' files (299). Those messages are gone, so nobody can
+  // read them; not removed now, the server job does it.
+  const chatFiles = await removeChatFileLeftovers(server);
+  if (!chatFiles.done) console.warn('delete-account: chat files left to the job');
   return { kind: 'done' };
 }
 

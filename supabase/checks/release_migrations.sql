@@ -349,6 +349,8 @@ marker(m, f, txt) AS (VALUES
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
+  ('299', 'bw_chat_files_orphans', 'OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, ''/'', 2))'),
+  ('299', 'bw_chat_files_cleanup_dispatch', 'IF NOT EXISTS (SELECT 1 FROM public.bw_chat_files_orphans(1)) THEN'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
@@ -896,8 +898,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM storage.buckets b WHERE b.id = 'chat-files' AND NOT b.public AND b.file_size_limit = 26214400)
           AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
                  AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3
-          AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL,
-          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used')
+          AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_chat_files_orphans(integer)'), 'EXECUTE'),
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only) and the clean-up job')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

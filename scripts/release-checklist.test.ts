@@ -373,6 +373,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 299 (feedback 12-20 #223, #225): files in the chat; the message trigger checks a file against its stored object.
     expect(markers.some((k) => k.m === '299' && k.fn === 'bw_trg_message_file')).toBe(true);
     expect(checkSql).toMatch(/b\.id = 'chat-files' AND NOT b\.public AND b\.file_size_limit = 26214400/);
+    for (const fn of ['bw_chat_files_orphans', 'bw_chat_files_cleanup_dispatch']) expect(markers.some((k) => k.m === '299' && k.fn === fn)).toBe(true);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
@@ -478,6 +479,12 @@ describe('edge functions that wait for, or go before, a migration (main, 11-22)'
     expect(del).toMatch(/clean worktree/);
     expect(del).toMatch(/180's row is `true`/);
     expect(del).toMatch(/cron\.job[\s\S]*bw-finish-account-deletions/);
+    // 299: delete-account again, it removes the chat files left behind.
+    const files = after('299');
+    expect(files).toMatch(/`delete-account` again/);
+    expect(files).toMatch(/cron\.job[\s\S]*bw-chat-files-cleanup/);
+    expect(files).toMatch(/299's row is `true`/);
+    expect(waits.indexOf('right after 180')).toBeLessThan(waits.indexOf('right after 299'));
     expect(waits.indexOf('right after 175')).toBeLessThan(waits.indexOf('right after 176'));
     expect(waits.indexOf('right after 176')).toBeLessThan(waits.indexOf('right after 180'));
     expect(waits).toMatch(/supabase functions list/);

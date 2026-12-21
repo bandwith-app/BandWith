@@ -24,10 +24,15 @@
 --
 -- The text of a file message is "Sent a file: <name>" in the sender's
 -- language (the app writes it), so the push, the inbox and the search read
--- sensibly with send-push as it is: no function deploy.
+-- sensibly with send-push as it is.
+--
+-- Deleting means deleted: files whose band, gig, account or message was
+-- deleted are removed by delete-account (deploy it right after this; the
+-- job bw-chat-files-cleanup calls it), from the list bw_chat_files_orphans
+-- gives. Needs 180 (its live-version filter, its dispatch secret).
 --
 -- Additive: four nullable columns, one index, a trigger, a bucket and its
--- policies. No existing row, policy or grant changes; the table-level
+-- policies, two server-only functions and a job. No existing row, policy or grant changes; the table-level
 -- grants on messages (032: authenticated) cover the new columns, and they
 -- are granted again by name below. Safe to run more than once.
 -- ============================================================================
@@ -241,5 +246,90 @@ CREATE POLICY bw_chat_files_delete ON storage.objects
     AND NOT public.bw_chat_file_used(name, true)
   );
 -- No UPDATE policy: a stored file is never renamed, moved or overwritten.
+
+-- ------------------------------------------------- deleting means deleted --
+-- (hub decision 12-21.) A chat's messages go with their band or gig
+-- (cascade), and a person's direct messages with their account (180); SQL
+-- can't remove the stored files (Storage refuses it), so delete-account
+-- does, from this list: right after an account deletion, and in the sweep
+-- the job below calls. A message that stays (someone who deleted their
+-- account stays in band and gig chats as a former member, 180) keeps its
+-- file: the others still read both.
+
+-- The files no live message carries any more, by name, a page at a time.
+-- At once when their message was deleted for everyone, their chat is gone or
+-- their sender is; otherwise a day after the upload (an upload whose message
+-- is still being sent, or waits for Try again; the other person's files in a
+-- direct chat). An upload of unknown age is never listed.
+CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000)
+RETURNS SETOF text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+  RETURN QUERY EXECUTE
+    $q$SELECT o.name::text
+         FROM storage.objects o
+        WHERE o.bucket_id = 'chat-files'
+          AND NOT EXISTS (SELECT 1 FROM public.messages m
+                           WHERE m.file_path = o.name AND NOT coalesce(m.deleted, false))
+          AND (o.created_at < now() - interval '1 day'
+               OR EXISTS (SELECT 1 FROM public.messages m WHERE m.file_path = o.name)
+               OR NOT EXISTS (SELECT 1 FROM public.chats c WHERE c.id::text = split_part(o.name, '/', 1))
+               OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, '/', 2)))$q$
+      || public.bw_storage_live_filter()
+      || $q$ ORDER BY 1
+        LIMIT least(greatest(coalesce($1, 1000), 1), 1000)$q$
+    USING p_limit;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_files_orphans(integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bw_chat_files_orphans(integer) TO service_role;
+
+-- The job: when there is one, delete-account's sweep (180's dispatch, same
+-- secret and Vault entries). A delete-account from before this only looks
+-- for account deletions to finish: harmless.
+CREATE OR REPLACE FUNCTION public.bw_chat_files_cleanup_dispatch()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_url text;
+  v_secret text;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.bw_chat_files_orphans(1)) THEN
+    RETURN false;
+  END IF;
+  SELECT decrypted_secret INTO v_url FROM vault.decrypted_secrets WHERE name = 'bw_project_url' LIMIT 1;
+  SELECT decrypted_secret INTO v_secret FROM vault.decrypted_secrets WHERE name = 'bw_push_dispatch_secret' LIMIT 1;
+  IF v_url IS NULL OR v_secret IS NULL THEN
+    RAISE WARNING 'bw_chat_files_cleanup_dispatch: files to remove but Vault has no bw_project_url or bw_push_dispatch_secret';
+    RETURN false;
+  END IF;
+  PERFORM net.http_post(
+    url := rtrim(v_url, '/') || '/functions/v1/delete-account',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bw-dispatch-secret', v_secret),
+    body := jsonb_build_object('sweep', true),
+    timeout_milliseconds := 120000
+  );
+  RETURN true;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_chat_files_cleanup_dispatch: %', SQLERRM;
+  RETURN false;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_files_cleanup_dispatch() FROM PUBLIC, anon, authenticated;
+
+DO $$
+BEGIN
+  PERFORM cron.unschedule('bw-chat-files-cleanup')
+  WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-chat-files-cleanup');
+  PERFORM cron.schedule('bw-chat-files-cleanup', '*/10 * * * *', 'SELECT public.bw_chat_files_cleanup_dispatch()');
+END;
+$$;
 
 COMMIT;
