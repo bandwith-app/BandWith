@@ -84,9 +84,11 @@ describe('EventDetail answer bar', () => {
     expect(screen.getAllByRole('button', { name: 'ACCEPT' })).toHaveLength(1);
   });
 
-  it('its measured height is there for the toast to sit above it, and gone with the bar (271)', () => {
+  it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return { height: this.dataset.testid === 'ed-answer-bar' ? 212.4 : 0, width: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      // 140 tall, with a tablet's 72 menu under it.
+      const isBar = this.dataset.testid === 'ed-answer-bar';
+      return { height: isBar ? 140 : 0, width: 0, top: isBar ? window.innerHeight - 212.4 : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
     const { rerender } = render(<EventDetail {...base} event={ev()} userResponse="pending" />);
@@ -101,7 +103,7 @@ describe('EventDetail answer bar', () => {
     const heights: Record<string, number> = { a: 90, b: 180 };
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const host = this.closest('[data-gig]') as HTMLElement | null;
-      return { height: host ? heights[host.dataset.gig!] : 0, width: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { height: 0, width: 0, top: host ? window.innerHeight - heights[host.dataset.gig!] : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     const Bar = ({ gig }: { gig: string }) => (
       <div data-gig={gig}>

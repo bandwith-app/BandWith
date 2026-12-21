@@ -8,14 +8,15 @@ const bars: HTMLElement[] = [];
 const measure = () => {
   const root = document.documentElement.style;
   const top = bars[bars.length - 1];
-  if (top) root.setProperty(VAR, `${Math.ceil(top.getBoundingClientRect().height)}px`);
+  if (top) root.setProperty(VAR, `${Math.ceil(window.innerHeight - top.getBoundingClientRect().top)}px`);
   else root.removeProperty(VAR);
 };
 
 /**
- * The height of a gig's fixed answer bar as `--bw-answer-bar-h` while it is
- * on screen, so the app toast (an error stays until it is closed) sits above
- * it (12-20 feedback 271). The bar grows: a residency lists its dates, a
+ * How far a gig's fixed answer bar reaches up from the window's bottom edge
+ * (a tablet's menu lies under it), as `--bw-answer-bar-h` while it is on
+ * screen, so the app toast (an error stays until it is closed) sits above it
+ * (12-20 feedback 271). The bar grows: a residency lists its dates, a
  * rehearsal has a caption, texts wrap. Returns the bar's ref.
  */
 export function useAnswerBarHeight(): (el: HTMLElement | null) => void {
@@ -25,10 +26,14 @@ export function useAnswerBarHeight(): (el: HTMLElement | null) => void {
       shown.current.observer?.disconnect();
       bars.splice(bars.indexOf(shown.current.el), 1);
       shown.current = null;
+      if (!bars.length) window.removeEventListener('resize', measure);
     }
     if (el) {
       const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
       observer?.observe(el);
+      // The page under it growing moves the bar down to the edge.
+      if (el.parentElement) observer?.observe(el.parentElement);
+      if (!bars.length) window.addEventListener('resize', measure);
       shown.current = { el, observer };
       bars.push(el);
     }

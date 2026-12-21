@@ -97,10 +97,10 @@ test.describe('a gig answer refused', () => {
     await expect(eventDetail(app)).toBeVisible();
     await expect(app.page.getByText(app.t("You're confirmed!"))).toHaveCount(0);
     await expectNoRawServerText(app);
-    // The error stays, so it never sits on the buttons it is about.
-    const accept = (await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).boundingBox())!;
+    // The error stays, so it never sits on the bar it is about.
+    const bar = (await eventDetail(app).getByTestId('ed-answer-bar').boundingBox())!;
     const box = (await error.boundingBox())!;
-    expect(box.y + box.height, 'the error ends above Accept').toBeLessThanOrEqual(accept.y);
+    expect(box.y + box.height, 'the error ends above the answer bar').toBeLessThanOrEqual(bar.y);
     await shot(app, '271-accept-refused');
     await app.check('gig Accept refused');
 
