@@ -2976,6 +2976,7 @@ const dict: Dictionary = {
   "Check the date in Notes & terms": "Vérifie la date dans Notes & conditions",
   "Keep this date": "Garder cette date",
   "The band reached today's limit of contract emails. Share the link instead, or try again tomorrow.": "Le groupe a atteint la limite d’aujourd’hui pour les e-mails de contrat. Partage le lien ou réessaie demain.",
+  "You reached today's limit of contract emails. Share the link instead, or try again tomorrow.": "Tu as atteint la limite d’aujourd’hui pour les e-mails de contrat. Partage le lien ou réessaie demain.",
   "This contract is signed, so it isn't emailed again.": "Ce contrat est signé : il n’est donc pas renvoyé par e-mail.",
   "The document keeps its date": "Le document garde sa date",
   "Signed copy of the earlier version": "Copie signée de la version précédente",

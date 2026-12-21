@@ -82,3 +82,32 @@ describe('H1 the new refusal messages exist in every language (French with "tu")
     expect(fr['Check the date in Notes & terms']).toBe('Vérifie la date dans Notes & conditions');
   });
 });
+
+describe('review 3', () => {
+  it('L1 the contract lines of the last review are Brazilian Portuguese, not "tu" or European', () => {
+    for (const k of [
+      "Couldn't undo it. Check your connection and try again.",
+      'The signed copy didn’t open. Check your connection and try again.',
+      'The signed copy wasn’t attached. Check your connection and try again.',
+      'The PDF was saved and WhatsApp opened with the message. Attach the PDF, send it, then mark the document as sent.',
+      'Changes saved. The client still has the version sent before.',
+    ]) {
+      expect(pt[k], k).toBeTruthy();
+      expect(pt[k], k).not.toMatch(/ligação|guardad|\bVerifica\b|\bAnexa\b|envia-o|marca o|tenta de novo/);
+    }
+    expect(pt["Couldn't undo it. Check your connection and try again."]).toBe('Não foi possível desfazer. Verifique a conexão e tente novamente.');
+    expect(pt['The PDF was saved and WhatsApp opened with the message. Attach the PDF, send it, then mark the document as sent.']).toBe(
+      'O PDF foi salvo e o WhatsApp abriu com a mensagem. Anexe o PDF, envie e depois marque o documento como enviado.',
+    );
+  });
+
+  it('L4 the per-person daily cap message exists in every language (French with "tu")', () => {
+    const k = "You reached today's limit of contract emails. Share the link instead, or try again tomorrow.";
+    for (const [name, dict] of Object.entries({ it: it_, es, fr, de, pt })) {
+      expect(dict[k], name).toBeTruthy();
+      expect(dict[k], name).not.toBe(k);
+    }
+    expect(fr[k]).toMatch(/^Tu as atteint/);
+    expect(pt[k]).not.toMatch(EUROPEAN);
+  });
+});

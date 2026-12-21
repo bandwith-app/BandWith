@@ -34,16 +34,23 @@
 --    admin of the band (the caller's id is passed), not a rider, not a
 --    signed contract, the plan's client-event allowance for a first send,
 --    one a minute per contract, and at most 30 contract emails per band per
---    day (contract_email_daily, no policy, no grant: server only). Then
---    bw_contract_email_done marks a Draft contract Sent (M3) and
+--    day (contract_email_daily, no policy, no grant: server only) and at
+--    most 60 per person per day across bands (contract_email_user_daily, the
+--    same). Then bw_contract_email_done marks a Draft contract Sent (M3) and
 --    bw_contract_email_release gives everything back when Resend refused.
+--    Review 3, H1: the plan check cannot be 161's bw_plan_guard, which
+--    returns at once unless auth.role() is 'authenticated' (send-email calls
+--    with the service key). bw_plan_guard_core is 161's check without that
+--    role test (the same counting), internal only; begin runs it on a first
+--    send and done runs it again before marking Sent, which closes the race
+--    between parallel first sends (a refusal there marks nothing).
 --    A BEFORE trigger refuses a signed-in user writing emailed_at or
 --    view_token_email (a column REVOKE can't work on 006's table-level
 --    grant, and a column-grant list would silently miss every column a later
 --    migration adds); service role and these definer functions write them.
 --
--- Additive: three nullable columns with no default, one small table, one
--- trigger and six functions; no existing policy is changed and no row is
+-- Additive: three nullable columns with no default, two small tables, one
+-- trigger and seven functions; no existing policy is changed and no row is
 -- changed by the migration. Contracts stay admin-only through 075's policies,
 -- which cover the new columns like the others. authenticated keeps its table
 -- privileges on contracts; the column grants below are stated anyway, as 093
@@ -111,6 +118,54 @@ CREATE TABLE IF NOT EXISTS public.contract_email_daily (
 );
 ALTER TABLE public.contract_email_daily ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.contract_email_daily FROM PUBLIC, anon, authenticated;
+
+-- The same per person (review 3, L4): one admin cannot relay more than a day's cap across bands. Server only.
+CREATE TABLE IF NOT EXISTS public.contract_email_user_daily (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  n integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+ALTER TABLE public.contract_email_user_daily ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.contract_email_user_daily FROM PUBLIC, anon, authenticated;
+
+-- 161's bw_plan_guard without its role test (review 3, H1). 161 returns early
+-- unless auth.role() = 'authenticated', which the service role (send-email) never
+-- is. Same counting, same refusal text; bw_plan_guard itself is merged and stays
+-- as it is. Internal: only the definer functions below call it.
+CREATE OR REPLACE FUNCTION public.bw_plan_guard_core(p_band_id uuid, p_key text, p_add integer DEFAULT 1)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_enforced boolean;
+  v_limit integer;
+  v_used bigint;
+BEGIN
+  v_enforced := COALESCE((SELECT enabled FROM platform_switches WHERE key = 'plans_enforced'), false);
+  IF NOT v_enforced THEN
+    RETURN;
+  END IF;
+  IF p_band_id IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT l.value INTO v_limit FROM plan_limits l
+   WHERE l.plan = public.bw_band_effective_plan(p_band_id, now()) AND l.key = p_key;
+  IF v_limit IS NULL THEN
+    RETURN;
+  END IF;
+  v_used := public.bw_plan_count(p_band_id, p_key);
+  IF v_used + COALESCE(p_add, 1) > v_limit THEN
+    RAISE EXCEPTION 'BW_PLAN_LIMIT:%', p_key
+      USING ERRCODE = 'P0001',
+            DETAIL = format('BW_PLAN_LIMIT:%s used=%s limit=%s', p_key, v_used, v_limit),
+            HINT = 'Your band''s plan limit is reached. Update BandWith to see the options.';
+  END IF;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.bw_plan_guard_core(uuid, text, integer) FROM PUBLIC, anon, authenticated, service_role;
 
 -- The admin: the contract's link token (made once, then the same).
 CREATE OR REPLACE FUNCTION public.bw_contract_share_link(p_contract_id uuid)
@@ -226,7 +281,9 @@ DECLARE
   v_to text;
   v_day date := (now() AT TIME ZONE 'America/New_York')::date;
   v_cap CONSTANT integer := 30;
+  v_user_cap CONSTANT integer := 60;
   v_n integer;
+  v_un integer;
   v_wait numeric;
   v_token text;
   v_prev_at timestamptz;
@@ -260,7 +317,7 @@ BEGIN
      AND NOT public.bw_client_engagement_sent(c.band_id, COALESCE(c.event_id::text, 'contract:' || c.id::text)) THEN
     PERFORM public.bw_client_send_lock(c.band_id);
     BEGIN
-      PERFORM public.bw_plan_guard(c.band_id, 'client_events_month', 1);
+      PERFORM public.bw_plan_guard_core(c.band_id, 'client_events_month', 1);
     EXCEPTION WHEN OTHERS THEN
       IF SQLERRM LIKE 'BW_PLAN_LIMIT%' THEN
         RETURN jsonb_build_object('ok', false, 'code', 'plan_limit');
@@ -274,6 +331,14 @@ BEGIN
     RETURNING d.n INTO v_n;
   IF v_n IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'code', 'daily_limit', 'limit', v_cap);
+  END IF;
+  -- The person's daily cap across bands (review 3, L4); a refusal gives the band's count back.
+  INSERT INTO public.contract_email_user_daily AS u (user_id, day, n) VALUES (p_user_id, v_day, 1)
+    ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap
+    RETURNING u.n INTO v_un;
+  IF v_un IS NULL THEN
+    UPDATE public.contract_email_daily SET n = greatest(n - 1, 0) WHERE band_id = c.band_id AND day = v_day;
+    RETURN jsonb_build_object('ok', false, 'code', 'user_daily_limit', 'limit', v_user_cap);
   END IF;
 
   v_prev_at := c.emailed_at;
@@ -294,9 +359,13 @@ BEGIN
 END;
 $$;
 
--- Resend refused: the minute, the day's count and the link go back as they were (only if no later send took the slot).
+-- Resend refused: the minute, the day's counts and the link go back as they were (only if no later send took the slot).
+-- Review 3, L3: the link goes back only while it is still the one begin made (p_token), and a link that did not exist
+-- before stays (the admin may have copied it meanwhile). 297 is unmerged: the 5-argument form is dropped first.
+DROP FUNCTION IF EXISTS public.bw_contract_email_release(uuid, timestamptz, timestamptz, text, text);
 CREATE OR REPLACE FUNCTION public.bw_contract_email_release(
-  p_contract_id uuid, p_at timestamptz, p_prev_at timestamptz, p_prev_token text, p_prev_token_email text)
+  p_contract_id uuid, p_at timestamptz, p_prev_at timestamptz, p_prev_token text, p_prev_token_email text,
+  p_token text, p_user_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -306,36 +375,60 @@ DECLARE
   v_band uuid;
 BEGIN
   UPDATE public.contracts
-     SET emailed_at = p_prev_at, view_token = p_prev_token, view_token_email = p_prev_token_email
+     SET emailed_at = p_prev_at,
+         view_token = CASE WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END,
+         view_token_email = CASE WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token_email ELSE view_token_email END
    WHERE id = p_contract_id AND emailed_at = p_at
   RETURNING band_id INTO v_band;
   IF v_band IS NOT NULL THEN
     UPDATE public.contract_email_daily SET n = greatest(n - 1, 0)
      WHERE band_id = v_band AND day = (p_at AT TIME ZONE 'America/New_York')::date;
+    UPDATE public.contract_email_user_daily SET n = greatest(n - 1, 0)
+     WHERE user_id = p_user_id AND day = (p_at AT TIME ZONE 'America/New_York')::date;
   END IF;
 END;
 $$;
 
 -- Resend accepted it: a Draft contract is Sent now, as the app's own "Mark as sent" does (the first send date stays: 242's trigger).
+-- Review 3, H1: a first send is checked against the plan again here (parallel first sends both passed begin); a refusal marks nothing and answers false.
 CREATE OR REPLACE FUNCTION public.bw_contract_email_done(p_contract_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  c public.contracts;
 BEGIN
+  SELECT * INTO c FROM public.contracts
+   WHERE id = p_contract_id AND type <> 'rider' AND status = 'draft' FOR UPDATE;
+  IF c.id IS NULL THEN
+    RETURN true;
+  END IF;
+  IF c.sent_at IS NULL
+     AND NOT public.bw_client_engagement_sent(c.band_id, COALESCE(c.event_id::text, 'contract:' || c.id::text)) THEN
+    PERFORM public.bw_client_send_lock(c.band_id);
+    BEGIN
+      PERFORM public.bw_plan_guard_core(c.band_id, 'client_events_month', 1);
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM LIKE 'BW_PLAN_LIMIT%' THEN
+        RETURN false;
+      END IF;
+      RAISE;
+    END;
+  END IF;
   UPDATE public.contracts
      SET status = 'sent', sent_at = coalesce(sent_at, now()), updated_at = now()
-   WHERE id = p_contract_id AND type <> 'rider' AND status = 'draft';
+   WHERE id = c.id;
   RETURN true;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.bw_contract_email_begin(uuid, uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.bw_contract_email_release(uuid, timestamptz, timestamptz, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_contract_email_release(uuid, timestamptz, timestamptz, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_contract_email_done(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bw_contract_email_begin(uuid, uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.bw_contract_email_release(uuid, timestamptz, timestamptz, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.bw_contract_email_release(uuid, timestamptz, timestamptz, text, text, text, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.bw_contract_email_done(uuid) TO service_role;
 
 COMMIT;

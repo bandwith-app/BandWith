@@ -240,6 +240,7 @@ export const CONTRACT_EMAIL_REFUSALS: Record<string, { status: number; error: st
   too_soon: { status: 429, error: "An email was just sent" },
   plan_limit: { status: 402, error: "The plan's client limit is reached" },
   daily_limit: { status: 429, error: "The band reached today's limit of contract emails" },
+  user_daily_limit: { status: 429, error: "You reached today's limit of contract emails" },
 };
 
 export interface ContractGate {

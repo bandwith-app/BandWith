@@ -95,7 +95,7 @@ describe('the app: the contract\'s link and its email', () => {
   });
 
   it('review 2 H1: every refusal code reaches the app (the daily cap, a signed contract, the plan)', async () => {
-    for (const code of ['daily_limit', 'contract_signed', 'plan_limit', 'no_client_email']) {
+    for (const code of ['daily_limit', 'user_daily_limit', 'contract_signed', 'plan_limit', 'no_client_email']) {
       const context = new Response(JSON.stringify({ success: false, code }), { status: 429 });
       db.invokeResult = { data: null, error: Object.assign(new Error('non-2xx'), { context }) };
       expect(await contracts.sendContractEmail('c-1', 'en'), code).toMatchObject({ ok: false, code });
@@ -183,6 +183,8 @@ describe('send-email: the contract email (review M1)', () => {
     expect(contractGateRefusal({ ok: true, token: 'short', to: 'a@b.co', at })).toMatchObject({ code: 'not_allowed' });
     expect(contractGateRefusal({ ok: false, code: 'constructor' })).toMatchObject({ code: 'not_allowed' });
     expect(contractGateRefusal({ ok: false, code: 'daily_limit', limit: 30 })).toEqual({ status: 429, code: 'daily_limit', error: CONTRACT_EMAIL_REFUSALS.daily_limit.error });
+    // Review 3 L4: the person's own daily cap has its own code.
+    expect(contractGateRefusal({ ok: false, code: 'user_daily_limit', limit: 60 })).toEqual({ status: 429, code: 'user_daily_limit', error: CONTRACT_EMAIL_REFUSALS.user_daily_limit.error });
     expect(contractGateRefusal({ ok: false, code: 'contract_signed' })).toMatchObject({ status: 409, code: 'contract_signed' });
     expect(contractGateRefusal({ ok: false, code: 'plan_limit' })).toMatchObject({ status: 402, code: 'plan_limit' });
     expect(contractGateRefusal({ ok: false, code: 'rider' })).toMatchObject({ status: 400 });
@@ -209,6 +211,9 @@ describe('send-email: the contract email (review M1)', () => {
     // Accepted: the server marks a Draft contract Sent (M3).
     expect(fn).toMatch(/admin\.rpc\("bw_contract_email_done", \{ p_contract_id: c\.id \}\)/);
     expect(fn.indexOf('resend("/emails"')).toBeLessThan(fn.indexOf('bw_contract_email_done'));
+    // Review 3 H1: done answers false when the plan ran out meanwhile: not marked. L3/L4: release is told the token and the person.
+    expect(fn).toMatch(/if \(doneRaw !== true\) marked = false;/);
+    expect(fn).toMatch(/p_token: gate\.token,\n\s+p_user_id: caller\.id,/);
     expect(fn).toMatch(/renderEmail\("contract-link"/);
     expect(fn).not.toMatch(/attachments/);
     // The admin check comes before anything about the contract is said.

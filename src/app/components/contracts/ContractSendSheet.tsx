@@ -9,6 +9,7 @@ import { useT, useLocaleReady, translate, loadLocale, type Locale } from '@/lib/
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
+import { showPlanLimit } from '@/lib/planLimit';
 import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, type Contract } from '@/lib/services/contracts';
 
 /**
@@ -239,16 +240,23 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         // The contract as it is saved: the address goes on it first when it changed.
         const res = await emailContract(contract, to, lang);
         if (!res.ok) {
+          // Review 3, L2: the plan's client allowance is the plan prompt (as the check before the send), not "Share the link instead".
+          if (res.code === 'plan_limit') {
+            showPlanLimit({ key: 'client_events_month' });
+            return;
+          }
           setError(
             res.code === 'too_soon'
               ? t('An email was just sent. Wait a minute and try again.')
               : res.code === 'daily_limit'
                 ? t('The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.')
-                : res.code === 'contract_signed'
-                  ? t('This contract is signed, so it isn\'t emailed again.')
-                  : res.code === 'email_not_configured'
-                    ? t('Email is not set up on the server yet. Share the link instead.')
-                    : t('The email could not be sent. Share the link instead.'),
+                : res.code === 'user_daily_limit'
+                  ? t('You reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.')
+                  : res.code === 'contract_signed'
+                    ? t('This contract is signed, so it isn\'t emailed again.')
+                    : res.code === 'email_not_configured'
+                      ? t('Email is not set up on the server yet. Share the link instead.')
+                      : t('The email could not be sent. Share the link instead.'),
           );
           return;
         }

@@ -448,6 +448,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     for (const [code, message] of [
       ['daily_limit', 'The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.'],
       ['contract_signed', 'This contract is signed, so it isn\'t emailed again.'],
+      ['user_daily_limit', 'You reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.'],
     ] as const) {
       h.emailResult = { ok: false, code };
       h.calls.length = 0;
@@ -457,6 +458,23 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       expect(await within(sheet).findByText(message)).toBeTruthy();
       expect(h.calls.some((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toBe(false);
       cleanup();
+    }
+  });
+
+  it('review 3 L2: the plan\'s client allowance opens the plan prompt, not "Share the link instead"', async () => {
+    h.emailResult = { ok: false, code: 'plan_limit' };
+    const hits: unknown[] = [];
+    const onHit = (e: Event) => hits.push((e as CustomEvent).detail);
+    window.addEventListener('bw:plan-limit', onHit);
+    try {
+      const { sheet, ways } = await openSend();
+      fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
+      expect(within(sheet).queryByText(/Share the link instead/)).toBeNull();
+      expect(h.calls.some((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toBe(false);
+    } finally {
+      window.removeEventListener('bw:plan-limit', onHit);
     }
   });
 

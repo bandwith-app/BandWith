@@ -717,7 +717,7 @@ async function sendQuoteClientEmail(
  * Review 2, H1: everything that limits it is decided in the database, in one
  * transaction, by bw_contract_email_begin (migration 297): admin of the
  * band, not a rider, not a signed contract, the plan's client allowance on a
- * first send, one a minute per contract and 30 a band a day. It also gives
+ * first send, one a minute per contract, 30 a band a day and 60 a person a day. It also gives
  * the link: a new token when the address changed (the first address's link
  * stops working). A refused send gives all of it back; an accepted one marks
  * a Draft contract Sent (bw_contract_email_done), so the app only reloads.
@@ -757,6 +757,8 @@ async function sendContractEmail(admin: SupabaseClient, caller: Caller, data: { 
       p_prev_at: gate.prev_emailed_at ?? null,
       p_prev_token: gate.prev_token ?? null,
       p_prev_token_email: gate.prev_token_email ?? null,
+      p_token: gate.token,
+      p_user_id: caller.id,
     });
 
   // Anything that fails before Resend is asked gives the slot back too (nothing went out).
@@ -796,8 +798,10 @@ async function sendContractEmail(admin: SupabaseClient, caller: Caller, data: { 
     // Accepted: a Draft contract is Sent now. If this fails the email has gone out; the app offers "Mark as sent".
     let marked = true;
     try {
-      const { error: doneError } = await admin.rpc("bw_contract_email_done", { p_contract_id: c.id });
+      const { data: doneRaw, error: doneError } = await admin.rpc("bw_contract_email_done", { p_contract_id: c.id });
       if (doneError) throw doneError;
+      // Review 3, H1: the plan is checked again before the mark (parallel first sends); a refusal answers false.
+      if (doneRaw !== true) marked = false;
     } catch (e) {
       marked = false;
       console.warn("Contract email sent, not marked as sent:", e instanceof Error ? e.message : String(e));

@@ -133,7 +133,8 @@
 -- 297 (12-20 review M3 and M1, block 6 #170 #167: a contract keeps its date when its gig moves, its
 -- column and grant; the client's contract link and its server-side guard, a line of each new function:
 -- bw_contract_share_link, bw_contract_view, bw_contract_email_begin, bw_contract_email_release,
--- bw_contract_email_done and the server-only columns' trigger function),
+-- bw_contract_email_done, bw_plan_guard_core (161's guard without its role test) and the
+-- server-only columns' trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -373,8 +374,12 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
   ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
   ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap'),
+  ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
   ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
-  ('297', 'bw_contract_email_done', 'WHERE id = p_contract_id AND type <> ''rider'' AND status = ''draft'';'),
+  ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
+  ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
+  ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
   ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
@@ -916,10 +921,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols' AND tgrelid = to_regclass('public.contracts') AND NOT tgisinternal)
           AND to_regclass('public.contract_email_daily') IS NOT NULL
           AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_daily', 'SELECT'), false)
+          AND to_regclass('public.contract_email_user_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_user_daily', 'SELECT'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('service_role', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND to_regprocedure('public.bw_contract_email_release(uuid,timestamptz,timestamptz,text,text,text,uuid)') IS NOT NULL
           AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
           AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false),
-          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band daily cap table contract_email_daily (no access for signed-in users)')
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band and per-person daily cap tables contract_email_daily and contract_email_user_daily (no access for signed-in users); bw_plan_guard_core, the plan check without 161''s role test, for nobody (internal)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

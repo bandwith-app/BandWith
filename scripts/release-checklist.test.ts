@@ -388,7 +388,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
     // 297 (12-20 review M3 and M1): its column and grant, and a line of each new contract-link function.
-    for (const fn of ['bw_contract_share_link', 'bw_contract_view', 'bw_contract_email_begin', 'bw_contract_email_release', 'bw_contract_email_done', 'bw_trg_contract_server_cols']) {
+    for (const fn of ['bw_contract_share_link', 'bw_contract_view', 'bw_contract_email_begin', 'bw_contract_email_release', 'bw_contract_email_done', 'bw_plan_guard_core', 'bw_trg_contract_server_cols']) {
       expect(markers.some((k) => k.m === '297' && k.fn === fn), fn).toBe(true);
     }
     // Review 2 H1: the contract email's limits live in the database, for the service role only; emailed_at is the server's.
@@ -396,6 +396,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/has_function_privilege\('service_role', to_regprocedure\('public\.bw_contract_email_begin\(uuid,uuid\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('authenticated', to_regprocedure\('public\.bw_contract_email_begin\(uuid,uuid\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', 'public\.contract_email_daily', 'SELECT'\)/);
+    // Review 3: the person's daily cap table, and the plan check the service role can reach (internal, no grants).
+    expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', 'public\.contract_email_user_daily', 'SELECT'\)/);
+    for (const role of ['authenticated', 'anon', 'service_role']) {
+      expect(checkSql, role).toMatch(new RegExp(`NOT has_function_privilege\\('${role}', to_regprocedure\\('public\\.bw_plan_guard_core\\(uuid,text,integer\\)'\\), 'EXECUTE'\\)`));
+    }
     expect(checkSql).toMatch(/\('297', EXISTS \(SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept'\)/);
     expect(checkSql).toMatch(/has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_view\(text,boolean\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_share_link\(uuid\)'\), 'EXECUTE'\)/);
