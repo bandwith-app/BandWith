@@ -9,7 +9,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/app/components/event/QuoteSections', async (orig) => ({
   ...(await orig<typeof import('@/app/components/event/QuoteSections')>()),
-  useLinkedQuote: () => ({ quote: { id: 'q-1', status: 'ACCEPTED' }, loading: false, error: null }),
+  fetchLinkedQuote: async () => ({ id: 'q-1', status: 'ACCEPTED' }),
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: ({ onOpenGig }: { onOpenGig?: (id: string) => void }) => (
@@ -31,18 +31,18 @@ const owing = [{
 afterEach(cleanup);
 
 describe('ClientsOweCard: the balance sheet opens a gig', () => {
-  it('Open gig closes the sheet and opens that gig', () => {
+  it('Open gig closes the sheet and opens that gig', async () => {
     const onOpenEvent = vi.fn();
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} onOpenEvent={onOpenEvent} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
-    fireEvent.click(screen.getByRole('button', { name: 'deposit step: open gig' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'deposit step: open gig' }));
     expect(onOpenEvent).toHaveBeenCalledWith('evt-new');
     expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
   });
 
-  it('with no way to open a gig, the sheet gets no Open gig (no message pointing at a missing button)', () => {
+  it('with no way to open a gig, the sheet gets no Open gig (no message pointing at a missing button)', async () => {
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
-    expect(screen.getByTestId('has-open-gig').textContent).toBe('no');
+    expect((await screen.findByTestId('has-open-gig')).textContent).toBe('no');
   });
 });

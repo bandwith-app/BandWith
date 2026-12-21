@@ -1119,13 +1119,16 @@ export const holdQuoteDate = async (
   bandId: string,
   q: Partial<AppQuote>,
   musicians?: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null,
+  /** A quote the client has already, saved without a date and dated now: held too, until they answer. */
+  opts: { dateAdded?: boolean } = {},
 ): Promise<{ data: string | null; error: Error | null; lineupError?: Error | null }> => {
   try {
     if (!q.eventDate || !isUuid(quoteId)) {
       clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };
     }
-    // The stored quote decides: a draft, no event linked yet.
+    // The stored quote decides: a draft (or one still open, dated only now), no event linked yet.
+    const holdable = opts.dateAdded ? ['draft', 'sent', 'viewed', 'negotiating'] : ['draft'];
     const { data: stored, error: storedErr } = await supabase
       .from('quotes')
       .select('converted_to_event_id, status')
@@ -1133,7 +1136,7 @@ export const holdQuoteDate = async (
       .maybeSingle();
     if (storedErr) throw storedErr;
     const row = stored as { converted_to_event_id?: string | null; status?: string | null } | null;
-    if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') {
+    if (!row || row.converted_to_event_id || !holdable.includes(String(row.status || '').toLowerCase())) {
       // Nothing to hold (held, sent, or gone): nothing is owed.
       clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };

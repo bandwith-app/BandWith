@@ -572,12 +572,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // creation does); nothing to sync and nothing to hold clears it.
         if (!hold.error && (saved.convertedToEventId || hold.data)) clearQuoteHoldFailed(existing.id);
         const holdDue = copyFirstSave || (quoteHoldFailed(existing.id) && !saved.convertedToEventId) || (baseline.eventDate || '') !== (saved.eventDate || '');
-        const canHold = holdDue && !!onCreateNew && !!saved.eventDate && saved.status === 'DRAFT';
+        // A quote the client has already, saved without a date and dated now (or dated by a save
+        // whose hold failed): held too. One that had a date and no event stays as it is.
+        const dateAdded = ['SENT', 'VIEWED', 'NEGOTIATING'].includes(saved.status) && (!baseline.eventDate || quoteHoldFailed(existing.id));
+        const canHold = holdDue && !!onCreateNew && !!saved.eventDate && (saved.status === 'DRAFT' || dateAdded);
         // Review (5) H: the sync failed before the hold could be tried, on a quote with no gig: the
         // hold is still owed (the next save's date is no longer a change). With a gig linked it is not.
         if (canHold && hold.error && !hold.gigFound && !saved.convertedToEventId) markQuoteHoldFailed(existing.id);
         if (canHold && !hold.data && !hold.error && !hold.confirmed) {
-          hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
+          hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians), { dateAdded });
           if (hold.error) markQuoteHoldFailed(existing.id);
           else clearQuoteHoldFailed(existing.id);
           if (hold.data) saved.convertedToEventId = hold.data;

@@ -397,6 +397,57 @@ describe('review 2 M2: the date is held only when it is due', () => {
   });
 });
 
+describe('a quote saved without a date, dated later: the date is held then', () => {
+  const HELD = '33333333-3333-4333-8333-333333333333';
+  const DATED = `${Y + 1}-05-08`;
+  const undated = (status: string) => quote(6, { status, client_name: 'Rachel Kim', event_name: 'Garden party', event_date: null, total: 900 });
+  const save = async () => {
+    await act(async () => {
+      fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 }));
+    });
+  };
+  const openEdit = async () => {
+    await clickAndSettle(card('Garden party'));
+    await clickAndSettle(await screen.findByText('detail edit'));
+  };
+  const setup = (row: ReturnType<typeof undated>, eventDate = DATED) => {
+    mocks.updateQuote.mockResolvedValue({ data: { ...row, event_date: eventDate }, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+    mocks.wizardPayload = { eventDate };
+    renderList([row], { onCreateNew: vi.fn() });
+  };
+
+  it.each(['draft', 'sent', 'viewed', 'negotiating'])('%s', async (status) => {
+    setup(undated(status));
+    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
+    expect(mocks.holdQuoteDate.mock.calls[0][2]).toMatchObject({ eventDate: DATED });
+  });
+
+  it('a sent quote whose hold failed: the next save holds it, with the date as it is', async () => {
+    setup(undated('sent'));
+    mocks.holdQuoteDate.mockResolvedValueOnce({ data: null, error: new Error('offline') }).mockResolvedValue({ data: HELD, error: null });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    await openEdit();
+    await save();
+    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(2));
+  });
+
+  it('a sent quote that had a date and whose event was removed is not held again by a new date', async () => {
+    setup({ ...undated('sent'), event_date: `${Y + 1}-04-01` });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(mocks.updateQuote).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(mocks.holdQuoteDate).not.toHaveBeenCalled();
+  });
+});
+
 describe('review 2 L3-L5: a copy and the lineup retry', () => {
   const COPY = quote(9, {
     status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: null,

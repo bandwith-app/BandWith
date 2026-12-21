@@ -127,6 +127,20 @@ describe('#126: holdQuoteDate', () => {
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
+  it.each(['sent', 'viewed', 'negotiating'])('a %s quote dated after it was sent: its date is held', async (status) => {
+    mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }], { converted_to_event_id: null, status }));
+    const { data } = await holdQuoteDate(QUOTE, BAND, GALA, null, { dateAdded: true });
+    expect(data).toBe(EVENT);
+  });
+
+  it('answered meanwhile: a date added later holds nothing', async () => {
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }], { converted_to_event_id: null, status: 'declined' }));
+    const { data } = await holdQuoteDate(QUOTE, BAND, GALA, null, { dateAdded: true });
+    expect(data).toBeNull();
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
   it('a first try that failed (the stored quote has its date, no event): the next save holds it', async () => {
     mockCreateEvent.mockResolvedValueOnce({ data: null, error: new Error('network') });
     mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }]));
