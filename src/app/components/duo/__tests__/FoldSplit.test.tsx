@@ -157,6 +157,31 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     expect(screen.getByText('Club')).toBeInTheDocument();
   });
 
+  it('PlannerMode: the day of a member (82, 83 in the laptop pose), its time still to be set (72)', () => {
+    tabletop();
+    const onAddPersonalGig = vi.fn();
+    const onProposeRehearsal = vi.fn();
+    const onToggleBusy = vi.fn();
+    render(
+      <PlannerMode
+        events={[{ id: '1', title: 'Club', date: '2026-11-07', kind: 'gig' }]}
+        isAdmin={false}
+        selectedDate="2026-11-07"
+        onAddPersonalGig={onAddPersonalGig}
+        onProposeRehearsal={onProposeRehearsal}
+        isBusy={(d) => d === '2026-11-08'}
+        onToggleBusy={onToggleBusy}
+      />,
+    );
+    expect(screen.getByText(/Time TBD/)).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Personal gig' }).click();
+    screen.getByRole('button', { name: 'Propose rehearsal' }).click();
+    screen.getByRole('button', { name: "I can't make this day" }).click();
+    expect(onAddPersonalGig).toHaveBeenCalledWith('2026-11-07');
+    expect(onProposeRehearsal).toHaveBeenCalledWith('2026-11-07');
+    expect(onToggleBusy).toHaveBeenCalledWith('2026-11-07');
+  });
+
   it('FindADateMode', () => {
     tabletop();
     const onLock = vi.fn();

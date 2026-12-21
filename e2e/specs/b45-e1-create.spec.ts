@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate } from '../support/flows';
 import { EVENT_IDS, editSheet, sectionEdit } from '../support/event';
@@ -19,6 +20,29 @@ const project = () => test.info().project.name;
 const visible = (app: App, name: string | RegExp) =>
   app.page.getByRole('button', { name: typeof name === 'string' ? app.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
 
+/** The laptop pose: the calendar is the Planner, whose day agenda has the day's actions. */
+const laptop = () => project() === 'duo-laptop';
+/** A day of the calendar opened: its panel, or the Planner's deck in the laptop pose. */
+async function openDay(app: App, name: RegExp) {
+  await app.tab('Calendar');
+  const day = app.page.getByRole(laptop() ? 'gridcell' : 'button', { name }).filter({ visible: true }).first();
+  await day.scrollIntoViewIfNeeded();
+  await day.click();
+}
+/** Every button's text stays inside its button (the iPhone's "Propose rehearsal" ran over its border). */
+async function textFits(area: Locator) {
+  const out = await area.getByRole('button').evaluateAll((els) =>
+    els.flatMap((b) => {
+      const box = b.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const text = range.getBoundingClientRect();
+      return text.left < box.left + 8 || text.right > box.right - 8 ? [`${b.textContent}: ${Math.round(text.left - box.left)} left, ${Math.round(box.right - text.right)} right`] : [];
+    }),
+  );
+  expect(out, 'text inside its button').toEqual([]);
+}
+
 test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invite', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English copy');
   await app.page.addInitScript(() => {
@@ -36,6 +60,12 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
     e.end_time = null;
     db.event_members = db.event_members.filter((m) => !(m.event_id === TECH && m.user_id === SAM));
   });
+  // The calendar says it too: the card, or the Planner's agenda.
+  await app.tab('Calendar');
+  if (!laptop()) {
+    const card = app.page.locator('[id^="bw-ev-card-"]').filter({ hasText: 'Tech Summit Afterparty' }).filter({ visible: true }).first();
+    await expect(card).toContainText(/Time TBD/i);
+  }
   await openEvent(app, 'Tech Summit Afterparty');
   const detail = eventDetail(app);
   await expect(detail).toContainText(app.t('Time TBD'));
@@ -132,16 +162,26 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   expect(after.event_members.filter((m) => m.event_id === fresh.id).length).toBeGreaterThan(0);
   expect(after.notifications.slice(before).filter((n) => n.type === 'event_invite' && (n.data as { event_id?: string } | null)?.event_id === fresh.id).length).toBeGreaterThan(0);
   if (typedTask) expect(after.rehearsal_tasks.filter((r) => r.event_id === fresh.id).map((r) => r.title)).toContain('Print the setlists');
+  // The page has the lineup it just saved.
+  await expect(eventDetail(app)).toContainText(/Lineup · \d+ of \d+ confirmed/);
+  await expect(eventDetail(app)).not.toContainText('No musicians on the lineup yet');
   await shot(app, '78-saved');
 });
 
 test('@smoke 82 a day with a gig opens the day: the gig on top, add and busy under it', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English day names');
-  test.skip(project() === 'duo-laptop', 'Laptop pose shows the Planner, with its own day agenda');
-  await app.tab('Calendar');
-  const day = app.page.getByRole('button', { name: /^Saturday, November 21,/ }).filter({ visible: true }).first();
-  await day.scrollIntoViewIfNeeded();
-  await day.click();
+  await openDay(app, /^Saturday, November 21,/);
+  if (laptop()) {
+    const deck = app.page.getByTestId('planner-day').filter({ visible: true }).first();
+    await expect(deck.getByRole('button', { name: /Hudson Valley Wedding/ })).toBeVisible();
+    for (const name of ['Gig', 'Rehearsal', "I can't make this day"]) await expect(deck.getByRole('button', { name: app.t(name), exact: true })).toBeVisible();
+    await textFits(deck.getByTestId('planner-actions'));
+    await deck.getByRole('button', { name: app.t("I can't make this day"), exact: true }).click();
+    await expect(deck.getByRole('button', { name: app.t("I'm free after all"), exact: true })).toBeVisible();
+    await app.settle();
+    await shot(app, '82-day');
+    return;
+  }
   const panel = app.page.getByTestId('day-picker').filter({ visible: true }).first();
   await expect(panel).toBeVisible();
   await expect(eventDetail(app)).toBeHidden();
@@ -156,17 +196,14 @@ test('@smoke 82 a day with a gig opens the day: the gig on top, add and busy und
 
 test('@smoke 83 a member on an empty day: Personal gig, Propose rehearsal, busy', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English day names');
-  test.skip(project() === 'duo-laptop', 'Laptop pose shows the Planner, with its own day agenda');
   await app.setRole('member');
-  await app.tab('Calendar');
-  const day = app.page.getByRole('button', { name: /^Wednesday, November 18/ }).filter({ visible: true }).first();
-  await day.scrollIntoViewIfNeeded();
-  await day.click();
-  const actions = app.page.getByTestId('day-member-actions').filter({ visible: true }).first();
+  await openDay(app, /^Wednesday, November 18/);
+  const actions = app.page.getByTestId(laptop() ? 'planner-actions' : 'day-member-actions').filter({ visible: true }).first();
   await expect(actions).toBeVisible();
   await expect(actions.getByRole('button', { name: app.t('Personal gig'), exact: true })).toBeVisible();
   await expect(actions.getByRole('button', { name: app.t('Propose rehearsal'), exact: true })).toBeVisible();
   await expect(visible(app, "I can't make this day")).toBeVisible();
+  await textFits(actions);
   await actions.scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, '83-day');
@@ -218,7 +255,6 @@ test('@smoke 92 Indoor only when chosen', async ({ app }) => {
 
 test('@smoke 110 Who is free with every band shown: tap a day, pick the band, create', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English day names');
-  test.skip(project() === 'duo-laptop', 'Laptop pose shows the Planner');
   await app.editDb((db, { me }) => {
     const now = '2026-01-10T12:00:00.000Z';
     const b = db.bands[0];
@@ -240,6 +276,10 @@ test('@smoke 110 Who is free with every band shown: tap a day, pick the band, cr
   await expect(dayPanel.getByRole('button', { name: 'Hudson Horns' })).toBeVisible();
   await expect(dayPanel.getByRole('button', { name: app.t('New rehearsal'), exact: true })).toBeVisible();
   await expect(dayPanel.getByRole('button', { name: app.t('New gig'), exact: true })).toBeVisible();
+  // The band not picked can be read: its name in the panel's own ink.
+  const ink = (el: Locator) => el.evaluate((n) => getComputedStyle(n).color);
+  expect(await ink(dayPanel.getByRole('button', { name: 'Hudson Horns' }))).toBe(await ink(dayPanel));
+  await textFits(dayPanel);
   await dayPanel.scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, '110-day');
