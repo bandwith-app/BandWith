@@ -1188,7 +1188,11 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const patch = changedPatch(event, notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes }));
+  // Only the columns touched are written: a stale page never puts back old values in the others.
+  const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
+  // A stored 0 guests shows empty and stays 0 until the field is filled in.
+  if (kind === 'gig' && event.guests === 0 && v.guests === '') delete wanted.estimated_guests;
+  const patch = changedColumns(event, wanted);
   // Left empty, the length follows the start and end times (247), as on the gig page.
   const timesLength = windowMinutes(event.timeSet === false ? null : event.time, event.endTime);
   const minutes = parseInt(v.minutes, 10);

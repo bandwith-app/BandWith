@@ -447,12 +447,6 @@ const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
   return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
 };
 
-/** e2e only (dev builds): `window.__bwDemoWrites = { setlists: 'refuse' }` refuses writes to a table as row-level security would. */
-const demoWriteRefused = (table: string): boolean => {
-  if (!import.meta.env.DEV || typeof window === 'undefined') return false;
-  return (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table] === 'refuse';
-};
-
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
 const DEMO_MAX_ROWS = 1000;
 
@@ -583,7 +577,7 @@ class DemoQuery implements PromiseLike<Result> {
       }
       if (this.from !== undefined) data = data.slice(this.from, (this.to ?? data.length) + 1);
       if (this.lim !== undefined) data = data.slice(0, this.lim);
-      if (data.length > DEMO_MAX_ROWS) data = data.slice(0, DEMO_MAX_ROWS);
+      if (import.meta.env.DEV && data.length > DEMO_MAX_ROWS) data = data.slice(0, DEMO_MAX_ROWS);
     }
     if (this.head) return ok(null, count);
     if (this.op !== 'select' && !this.returning) return ok(null, count);
@@ -747,10 +741,6 @@ class DemoQuery implements PromiseLike<Result> {
       const out: Result = fault === 'empty'
         ? { data: [], error: null, count: 0, status: 200, statusText: 'OK' }
         : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
-      return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
-    }
-    if (this.op !== 'select' && demoWriteRefused(this.name)) {
-      const out: Result = { data: null, error: { message: `new row violates row-level security policy for table "${this.name}"`, code: '42501' }, status: 403, statusText: 'Forbidden' };
       return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
     }
     try {

@@ -17,12 +17,51 @@ export async function readAllPages<T>(
   size: number = PAGE_ROWS,
 ): Promise<{ data: T[]; error: unknown }> {
   const rows: T[] = [];
+  const seen = new Set<unknown>();
   for (let from = 0; ; from += size) {
     const { data, error } = await page(from, from + size - 1);
     // A page that fails fails the whole read: part of the rows is never shown as all of them.
     if (error) return { data: [], error };
     const got = data ?? [];
-    rows.push(...got);
+    // Rows added or removed between two pages can shift one into the next page: keep each id once.
+    for (const r of got) {
+      const id = (r as { id?: unknown } | null)?.id;
+      if (id === undefined || id === null) rows.push(r);
+      else if (!seen.has(id)) {
+        seen.add(id);
+        rows.push(r);
+      }
+    }
     if (got.length < size) return { data: rows, error: null };
   }
+}
+
+/**
+ * Reads a table-returning RPC for many ids, a chunk at a time, and joins the
+ * answers. The server cuts such an answer at 1,000 rows with no error, so
+ * an answer that fills the cap is read again in halves until each part is
+ * whole (one id alone cannot be split).
+ */
+export async function readInChunks<T>(
+  ids: string[],
+  read: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  chunkSize = 500,
+): Promise<{ data: T[]; error: unknown }> {
+  const out: T[] = [];
+  const one = async (chunk: string[]): Promise<unknown> => {
+    const { data, error } = await read(chunk);
+    if (error) return error;
+    const got = data ?? [];
+    if (got.length >= PAGE_ROWS && chunk.length > 1) {
+      const mid = Math.ceil(chunk.length / 2);
+      return (await one(chunk.slice(0, mid))) ?? (await one(chunk.slice(mid)));
+    }
+    out.push(...got);
+    return null;
+  };
+  for (let i = 0; i < ids.length; i += chunkSize) {
+    const error = await one(ids.slice(i, i + chunkSize));
+    if (error) return { data: [], error };
+  }
+  return { data: out, error: null };
 }

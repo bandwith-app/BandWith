@@ -90,7 +90,7 @@ export async function retryPollSongs(eventId: string): Promise<Error | null> {
   );
   if (error || !setlist?.id) return error ?? new Error('setlist not saved');
   // 0 rows back = refused (row-level security), not saved.
-  const { data: linked, error: linkError } = await supabase.from('events').update({ setlist_id: setlist.id }).eq('id', eventId).select('id');
+  const { data: linked, error: linkError } = await supabase.from('events').update({ setlist_id: setlist.id }).eq('id', eventId).is('setlist_id', null).select('id');
   if (linkError || !linked || linked.length === 0) {
     await deleteSetlist(setlist.id).catch(() => {});
     return linkError ? new Error(linkError.message) : new Error('rehearsal not updated');
@@ -102,7 +102,12 @@ export async function retryPollSongs(eventId: string): Promise<Error | null> {
 /** What the lock-in saved, as the message after it. */
 export function lockedInMessage(unsaved: { songs: number; link: boolean } | undefined): { text: string; type: 'success' | 'error' } {
   if (unsaved && unsaved.songs > 0) {
-    return { text: t('Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.', { count: unsaved.songs }), type: 'error' };
+    return {
+      text: unsaved.songs === 1
+        ? t('Rehearsal confirmed, but its song wasn’t saved. Open it to try again.')
+        : t('Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.', { count: unsaved.songs }),
+      type: 'error',
+    };
   }
   if (unsaved?.link) return { text: t('Rehearsal confirmed, but the poll couldn’t be linked to it.'), type: 'error' };
   return { text: t('Rehearsal scheduled and confirmed!'), type: 'success' };
