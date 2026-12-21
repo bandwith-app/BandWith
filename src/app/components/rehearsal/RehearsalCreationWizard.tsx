@@ -39,6 +39,8 @@ import { RehearsalAddTaskModal } from './RehearsalAddTaskModal';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
 import { RehearsalTaskDetailModal } from './RehearsalTaskDetailModal';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
+import { RehearsalSubsCard } from './RehearsalSubsCard';
+import { SavedSetlistPicker } from './SavedSetlistPicker';
 import { toLocalDateString } from '../../../lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
@@ -153,6 +155,8 @@ interface Props {
   initialTasks?: { title: string; templateId?: string; dueOffset?: number }[];
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
+  /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
 }
 
 type PickerSourceEvents = Parameters<typeof toDatePickerEvents>[0];
@@ -354,7 +358,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig }) => {
   const t = useT();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
@@ -506,7 +510,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     showCost: false,
     totalCost: editingEvent?.price || '0',
     splitMethod: 'equal',
-    audienceIds: editingEvent?.memberUserIds || [],
+    audienceIds: editingEvent?.memberUserIds || forGig?.memberIds || [],
+    forEventId: forGig?.id,
     members: [],
     setlist: [],
     setlistSnapshotFinal: undefined,
@@ -589,6 +594,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       title: finalTitle,
       endTime,
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
+      // 189: the gig it is for and the subs to ask (none when no gig).
+      forEventId: isEditing ? undefined : data.forEventId,
+      subIds: !isEditing && data.forEventId ? (data.subIds ?? []) : [],
       ...(isEditing && editingEvent ? {
         _editing: true,
         _editingEventId: editingEvent.eventId,
@@ -793,9 +801,38 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     setTemplates(prev => prev.map(t => t.id === updatedTemplate.id ? updatedTemplate : t));
   };
 
+  // 231: a saved setlist's songs, in its order, become the rehearsal's songs.
+  const songsOf = (ids: string[]) => ids.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+  const applySavedSetlist = (tpl: SetlistTemplate) => {
+    const songs = songsOf(tpl.songIds);
+    setData(prev => ({ ...prev, setlist: songs, setlistSnapshotFinal: undefined }));
+  };
+
   const handleCreateTemplate = (newTemplate: SetlistTemplate) => {
     setTemplates(prev => [newTemplate, ...prev]);
+    applySavedSetlist(newTemplate);
   };
+
+  // 190: started from a gig, its songs come in once the catalog is loaded.
+  const gigSongsApplied = useRef(false);
+  useEffect(() => {
+    if (gigSongsApplied.current || !forGig?.songIds?.length || library.length === 0) return;
+    gigSongsApplied.current = true;
+    const songs = forGig.songIds.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+    setData(prev => (prev.setlist.length > 0 ? prev : { ...prev, setlist: songs }));
+  }, [forGig, library]);
+
+  // 189: the gig this rehearsal is for, and the subs asked (new rehearsals, admins).
+  const subsCard = !isEditing && isAdmin ? (
+    <RehearsalSubsCard
+      bandId={selectedBand?.id}
+      fixedGig={forGig ? { id: forGig.id, title: forGig.title, date: forGig.date } : null}
+      forEventId={data.forEventId}
+      subIds={data.subIds}
+      onChange={({ forEventId, subIds }) => setData(prev => ({ ...prev, forEventId, subIds }))}
+    />
+  ) : null;
+  const invitesSubs = !!data.forEventId && (data.subIds?.length ?? 0) > 0;
 
   // 12-11 one song picker: several songs at once, as in a gig's sets (#536).
   const handleSongsPicked = (pickedSongs: PickedSong[]) => {
@@ -1313,6 +1350,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             </button>
           )}
         </Card>
+
+        {subsCard && <Card className="gap-1">{subsCard}</Card>}
       </div>
     );
   };
@@ -1508,6 +1547,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               {t('Setlist template')}
             </PillButton>
           </div>
+          {!isEditing && <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />}
 
           {renderSongLists()}
 
@@ -2114,6 +2154,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         ) : (
           <ul className="flex flex-col divide-y divide-border">{data.members.map(renderMemberRow)}</ul>
         )}
+        {subsCard}
       </ComposerCard>
     );
 
@@ -2292,6 +2333,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               {t('Add')}
             </Selector>
           </div>
+          {!isEditing && <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />}
         </div>
         {renderFocusSuggestions()}
         <div className="flex flex-col gap-2">
@@ -2349,7 +2391,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         icon={<Check className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
-        {t('Schedule rehearsal')}
+        {invitesSubs ? t('Schedule and invite') : t('Schedule rehearsal')}
       </PillButton>
     );
 
@@ -2624,7 +2666,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               </PillButton>
             ) : (
               <PillButton onClick={handleSubmit} loading={isSubmitting} icon={<Check className="w-[18px] h-[18px]" />}>
-                {t('Create rehearsal')}
+                {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
               </PillButton>
             )}
           </div>

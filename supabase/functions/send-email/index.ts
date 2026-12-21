@@ -899,6 +899,59 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
   }
 }
 
+// A sub with no account, about a rehearsal (migration 291's bw_sub_rehearsal_notify,
+// server only). The recipient, link, band and rehearsal come from the database
+// row the payload names; the payload only says which notice it is.
+const SUB_KINDS: SubRehearsalKind[] = ["rehearsal", "changed", "cancelled", "skipped", "setlist", "poll"];
+async function sendSubRehearsalEmail(admin: SupabaseClient, data: Record<string, unknown>) {
+  const kind = SUB_KINDS.find((k) => k === data?.kind);
+  const requestId = typeof data?.deputy_request_id === "string" ? data.deputy_request_id : "";
+  if (!kind || !/^[0-9a-f-]{36}$/i.test(requestId)) throw new HttpError(400, "Unknown sub notice");
+  const { data: req } = await admin
+    .from("deputy_requests")
+    .select("id, token, status, band_id, event_id, deputy_id, deputy_name")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (!req || !req.deputy_id || !["pending", "available", "maybe"].includes(req.status)) {
+    return { skipped: "request closed" };
+  }
+  const { data: dep } = await admin.from("band_deputies").select("email, user_id, name").eq("id", req.deputy_id).maybeSingle();
+  const to = String(dep?.email ?? "").trim().toLowerCase();
+  if (!dep || dep.user_id || !EMAIL_RE.test(to)) return { skipped: "no address" };
+  const { data: band } = await admin.from("bands").select("name").eq("id", req.band_id).maybeSingle();
+  const { data: ev } = await admin
+    .from("events")
+    .select("title, event_date, date, start_time, time, end_time, venue_name, venue, venue_city, for_event_id")
+    .eq("id", req.event_id)
+    .maybeSingle();
+  let forGig = "";
+  if (kind === "poll") forGig = clean(ev?.title);
+  else if (ev?.for_event_id) {
+    const { data: gig } = await admin.from("events").select("title").eq("id", ev.for_event_id).maybeSingle();
+    forGig = clean(gig?.title);
+  }
+  const iso = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : "");
+  const vars = subRehearsalVars({
+    kind,
+    name: clean(req.deputy_name || dep.name),
+    band: clean(band?.name, "Your band"),
+    title: clean(ev?.title),
+    forGig,
+    date: kind === "poll" ? "" : iso(ev?.event_date ?? ev?.date),
+    start: kind === "poll" ? "" : String(ev?.start_time ?? ev?.time ?? ""),
+    end: kind === "poll" ? "" : String(ev?.end_time ?? ""),
+    venue: kind === "poll" ? "" : clean(ev?.venue_name ?? ev?.venue),
+    city: kind === "poll" ? "" : clean(ev?.venue_city),
+    changes: Array.isArray(data?.changes) ? (data.changes as unknown[]).map(String).slice(0, 8) : [],
+    skippedDate: iso(data?.skipped_date),
+    replyUrl: `${appUrl()}/deputy.html?t=${encodeURIComponent(String(req.token))}`,
+    appUrl: appUrl(),
+  });
+  const { subject, html } = renderEmail("sub-rehearsal", { To: to, ...vars });
+  const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [to], subject, html });
+  return { id: result.id };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -944,6 +997,15 @@ serve(async (req) => {
     if ((type as string) === "sub_withdrawn") {
       if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
       return await sendSubWithdrawn(admin, requestData as never);
+    }
+    if ((type as string) === "sub_rehearsal") {
+      if (!dispatchSecret) throw new HttpError(403, "This email is sent by the server only");
+      if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+      const result = await sendSubRehearsalEmail(admin, requestData as unknown as Record<string, unknown>);
+      return new Response(
+        JSON.stringify({ success: true, ...result }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

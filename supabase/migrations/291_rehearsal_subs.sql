@@ -1,0 +1,777 @@
+-- ============================================================================
+-- 291 · Rehearsals with subs; a task names who does it
+--       (block 4-5 of the Dec 20 feedback, piece H1: cases 189 190 191 235
+--       239 284 285)
+-- ----------------------------------------------------------------------------
+-- Before: a rehearsal did not know the gig it prepares, the app could not
+-- ask a sub to a rehearsal, and the gig's subs heard nothing when one of its
+-- rehearsals moved, changed place, lost a date, got new songs or was
+-- cancelled. A sub with no account heard nothing at all (no email). A
+-- rehearsal poll never reached them and a booked sub's vote was refused
+-- (42501). A task had one assignee column the app never wrote, and no
+-- "Required".
+--
+-- After (additive: new columns, tables, functions and triggers; no existing
+-- function is re-created):
+--  1. rehearsal_tasks.assignee_ids (several people; assigned_to stays the
+--     first one for older builds) and rehearsal_tasks.required. Only admins
+--     change them (members still tick a task done). The people newly given a
+--     task are told once, in their language ('task_assigned', in the app).
+--  2. events.for_event_id: the gig a rehearsal is for (same band, never
+--     itself, never another rehearsal).
+--  3. bw_gig_subs_for_rehearsal(gig): the subs booked for the gig (name,
+--     part, on BandWith or not), to tick in New rehearsal. Admins only; no
+--     fee, no contact.
+--  4. bw_rehearsal_invite_subs(rehearsal, subs): asks them to the rehearsal
+--     (one deputy_requests row each, the part and member covered taken from
+--     the gig, no fee). Each is told once: a push on BandWith, otherwise an
+--     email when the band has their address (send-email 'sub_rehearsal').
+--     For a repeating rehearsal the request covers every date.
+--  5. Changes reach every sub asked (asked, yes or will-confirm): moved,
+--     place changed, a date skipped, a new setlist or new songs, cancelled
+--     or deleted. 086 already pushes subs on BandWith who answered; this
+--     adds the subs who have not answered yet, the skipped date and the
+--     setlist, and the email for subs with no account.
+--  6. bw_deputy_request_rehearsal(token): what the sub's page and app add
+--     for a rehearsal: the gig it is for and its songs (title, artist, key,
+--     BPM). Nothing else of the band.
+--  7. rehearsal_polls.for_event_id: a poll for the gig's rehearsal. When it
+--     opens, the gig's booked subs are asked (push / email). They answer
+--     with their gig link (bw_deputy_polls, bw_deputy_poll_answer; no
+--     account needed); the band reads their answers (bw_poll_sub_answers).
+--  8. The push texts for rehearsals in the reader's language (a BEFORE
+--     INSERT trigger named after 088's and 253's, so it runs last).
+--
+-- The sender of the email is the send-email Edge Function (type
+-- 'sub_rehearsal', server only): deploy it with this migration.
+-- Safe to run more than once.
+-- ============================================================================
+
+BEGIN;
+
+DO $guard$
+BEGIN
+  IF to_regclass('public.deputy_requests') IS NULL OR to_regclass('public.rehearsal_polls') IS NULL
+     OR to_regprocedure('public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval)') IS NULL
+     OR to_regprocedure('public.bw_i18n_short_date(date, text)') IS NULL
+     OR to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_can_manage_event(uuid)') IS NULL THEN
+    RAISE EXCEPTION '291 needs 084 (deputy_requests), 038 (rehearsal_polls), bw_notify, 088 (bw_i18n_short_date), 070 (bw_dispatch_email) and bw_can_manage_event';
+  END IF;
+END
+$guard$;
+
+-- 1 · Tasks: who does it, Required -------------------------------------------
+ALTER TABLE public.rehearsal_tasks ADD COLUMN IF NOT EXISTS assignee_ids uuid[] NOT NULL DEFAULT '{}'::uuid[];
+ALTER TABLE public.rehearsal_tasks ADD COLUMN IF NOT EXISTS required boolean NOT NULL DEFAULT false;
+GRANT SELECT (assignee_ids, required), INSERT (assignee_ids, required), UPDATE (assignee_ids, required)
+  ON public.rehearsal_tasks TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_guard_task_people()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR public.bw_can_manage_event(OLD.event_id) THEN RETURN NEW; END IF;
+  IF NEW.assignee_ids IS DISTINCT FROM OLD.assignee_ids OR NEW.required IS DISTINCT FROM OLD.required THEN
+    RAISE EXCEPTION 'Only band admins can change who does a task' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_guard_task_people() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_rehearsal_tasks_people_guard ON public.rehearsal_tasks;
+CREATE TRIGGER bw_rehearsal_tasks_people_guard BEFORE UPDATE OF assignee_ids, required ON public.rehearsal_tasks
+  FOR EACH ROW EXECUTE FUNCTION public.bw_guard_task_people();
+
+CREATE OR REPLACE FUNCTION public.bw_trg_task_assignees_notify()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_band uuid;
+  v_event text;
+  v_lang text;
+  u uuid;
+BEGIN
+  SELECT e.band_id, coalesce(nullif(e.title, ''), '') INTO v_band, v_event FROM public.events e WHERE e.id = NEW.event_id;
+  IF v_band IS NULL THEN RETURN NEW; END IF;
+  FOR u IN
+    SELECT DISTINCT x FROM unnest(coalesce(NEW.assignee_ids, '{}'::uuid[])) AS x
+     WHERE x IS NOT NULL
+       AND x IS DISTINCT FROM auth.uid()
+       AND (TG_OP = 'INSERT' OR NOT (x = ANY (coalesce(OLD.assignee_ids, '{}'::uuid[]))))
+       AND public.bw_is_band_member(v_band, x)
+  LOOP
+    SELECT coalesce(nullif(lower(left(btrim(p.preferred_language), 2)), ''), 'en') INTO v_lang FROM public.profiles p WHERE p.id = u;
+    PERFORM public.bw_notify(
+      ARRAY[u], v_band, 'task_assigned',
+      CASE coalesce(v_lang, 'en')
+        WHEN 'it' THEN 'Un compito per te' WHEN 'es' THEN 'Una tarea para ti' WHEN 'fr' THEN 'Une tâche pour toi'
+        WHEN 'de' THEN 'Eine Aufgabe für dich' WHEN 'pt' THEN 'Uma tarefa para você' ELSE 'A task for you' END,
+      NEW.title || CASE WHEN v_event <> '' THEN ' · ' || v_event ELSE '' END,
+      jsonb_build_object('kind', 'task', 'task_id', NEW.id, 'event_id', NEW.event_id, 'task_title', NEW.title, 'event_title', v_event),
+      NEW.id, 'task', interval '2 minutes');
+  END LOOP;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_task_assignees_notify: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_task_assignees_notify() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_rehearsal_tasks_assignees_notify ON public.rehearsal_tasks;
+CREATE TRIGGER bw_rehearsal_tasks_assignees_notify AFTER INSERT OR UPDATE OF assignee_ids ON public.rehearsal_tasks
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_task_assignees_notify();
+
+-- 2 · A rehearsal knows its gig ----------------------------------------------
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS for_event_id uuid REFERENCES public.events(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS events_for_event_idx ON public.events (for_event_id) WHERE for_event_id IS NOT NULL;
+GRANT SELECT (for_event_id), INSERT (for_event_id), UPDATE (for_event_id) ON public.events TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_event_for_gig_check()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_band uuid;
+  v_type text;
+BEGIN
+  IF NEW.for_event_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.for_event_id = NEW.id THEN
+    RAISE EXCEPTION 'A rehearsal cannot be for itself' USING ERRCODE = '22023';
+  END IF;
+  SELECT e.band_id, e.event_type INTO v_band, v_type FROM public.events e WHERE e.id = NEW.for_event_id;
+  IF v_band IS NULL OR v_band IS DISTINCT FROM NEW.band_id OR coalesce(v_type, '') = 'rehearsal' THEN
+    RAISE EXCEPTION 'A rehearsal can only be for a gig of the same band' USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_for_gig_check() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_event_for_gig_check ON public.events;
+CREATE TRIGGER bw_event_for_gig_check BEFORE INSERT OR UPDATE OF for_event_id ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_for_gig_check();
+
+-- 8 · Texts (used by 4, 5, 7) -------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_text(p_key text, p_lang text, p_vars jsonb DEFAULT '{}'::jsonb)
+RETURNS text
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+  v text;
+  k text;
+BEGIN
+  v := (CASE p_key
+    WHEN 'invite.title' THEN '{"en":"New rehearsal","it":"Nuova prova","es":"Nuevo ensayo","fr":"Nouvelle répétition","de":"Neue Probe","pt":"Novo ensaio"}'
+    WHEN 'invite.body' THEN '{"en":"{band} · {for}{when}{venue}","it":"{band} · {for}{when}{venue}","es":"{band} · {for}{when}{venue}","fr":"{band} · {for}{when}{venue}","de":"{band} · {for}{when}{venue}","pt":"{band} · {for}{when}{venue}"}'
+    WHEN 'for' THEN '{"en":"For {gig} · ","it":"Per {gig} · ","es":"Para {gig} · ","fr":"Pour {gig} · ","de":"Für {gig} · ","pt":"Para {gig} · "}'
+    WHEN 'moved.title' THEN '{"en":"Rehearsal moved","it":"Prova spostata","es":"Ensayo cambiado de hora","fr":"Répétition déplacée","de":"Probe verschoben","pt":"Ensaio remarcado"}'
+    WHEN 'place.title' THEN '{"en":"Place changed","it":"Cambia il posto","es":"Cambia el lugar","fr":"Le lieu change","de":"Neuer Ort","pt":"Mudou o local"}'
+    WHEN 'changed.title' THEN '{"en":"Rehearsal changed","it":"Prova cambiata","es":"Ensayo cambiado","fr":"Répétition modifiée","de":"Probe geändert","pt":"Ensaio alterado"}'
+    WHEN 'changed.body' THEN '{"en":"{band} · {when}{venue}","it":"{band} · {when}{venue}","es":"{band} · {when}{venue}","fr":"{band} · {when}{venue}","de":"{band} · {when}{venue}","pt":"{band} · {when}{venue}"}'
+    WHEN 'cancelled.title' THEN '{"en":"Rehearsal cancelled","it":"Prova annullata","es":"Ensayo cancelado","fr":"Répétition annulée","de":"Probe abgesagt","pt":"Ensaio cancelado"}'
+    WHEN 'cancelled.body' THEN '{"en":"{band} · {when}: it won''t happen.","it":"{band} · {when}: non si fa.","es":"{band} · {when}: no se hace.","fr":"{band} · {when} : elle n''aura pas lieu.","de":"{band} · {when}: findet nicht statt.","pt":"{band} · {when}: não vai acontecer."}'
+    WHEN 'skipped.title' THEN '{"en":"No rehearsal on {day}","it":"Niente prova {day}","es":"No hay ensayo el {day}","fr":"Pas de répétition le {day}","de":"Keine Probe am {day}","pt":"Sem ensaio em {day}"}'
+    WHEN 'skipped.body' THEN '{"en":"{band} · {title}: the other dates stay.","it":"{band} · {title}: le altre date restano.","es":"{band} · {title}: las demás fechas siguen.","fr":"{band} · {title} : les autres dates restent.","de":"{band} · {title}: Die anderen Termine bleiben.","pt":"{band} · {title}: as outras datas continuam."}'
+    WHEN 'setlist.title' THEN '{"en":"New songs for the rehearsal","it":"Nuovi brani per la prova","es":"Nuevas canciones para el ensayo","fr":"Nouveaux morceaux pour la répétition","de":"Neue Songs für die Probe","pt":"Novas músicas para o ensaio"}'
+    WHEN 'setlist.body' THEN '{"en":"{band} · {when}: check the songs, keys and files.","it":"{band} · {when}: guarda brani, tonalità e file.","es":"{band} · {when}: revisa canciones, tonos y archivos.","fr":"{band} · {when} : vérifie morceaux, tonalités et fichiers.","de":"{band} · {when}: Check Songs, Tonarten und Dateien.","pt":"{band} · {when}: confira músicas, tons e arquivos."}'
+    WHEN 'poll.title' THEN '{"en":"When can you rehearse?","it":"Quando puoi provare?","es":"¿Cuándo puedes ensayar?","fr":"Quand peux-tu répéter ?","de":"Wann kannst du proben?","pt":"Quando você pode ensaiar?"}'
+    WHEN 'poll.body' THEN '{"en":"{band} · {for}pick the dates that work.","it":"{band} · {for}scegli le date che vanno bene.","es":"{band} · {for}elige las fechas que te van bien.","fr":"{band} · {for}choisis les dates qui te vont.","de":"{band} · {for}wähl die Termine, die passen.","pt":"{band} · {for}escolha as datas que funcionam."}'
+  END)::jsonb ->> coalesce(nullif(p_lang, ''), 'en');
+  IF v IS NULL THEN v := (CASE WHEN p_key IS NULL THEN NULL ELSE NULL END); END IF;
+  IF v IS NULL THEN RETURN NULL; END IF;
+  FOR k IN SELECT jsonb_object_keys(coalesce(p_vars, '{}'::jsonb)) LOOP
+    v := replace(v, '{' || k || '}', coalesce(p_vars ->> k, ''));
+  END LOOP;
+  RETURN v;
+END;
+$$;
+
+-- 4/5/7 · Tell one sub: push on BandWith, else an email ----------------------
+-- Emails sent recently (no second email for a burst of edits). RLS on, no
+-- grants: only the functions below read or write it.
+CREATE TABLE IF NOT EXISTS public.deputy_request_emails (
+  request_id uuid NOT NULL REFERENCES public.deputy_requests(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  sent_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS deputy_request_emails_idx ON public.deputy_request_emails (request_id, kind, sent_at);
+ALTER TABLE public.deputy_request_emails ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.deputy_request_emails FROM PUBLIC, anon, authenticated;
+
+-- p_kind: rehearsal (asked) | changed | cancelled | skipped | setlist | poll
+CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_notify(
+  p_request_id uuid,
+  p_kind text,
+  p_changes text[] DEFAULT NULL,
+  p_extra jsonb DEFAULT '{}'::jsonb
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_req public.deputy_requests;
+  v_uid uuid;
+  v_email text;
+  v_band text;
+  v_ev record;
+  v_for text;
+  v_data jsonb;
+  v_key text;
+BEGIN
+  SELECT * INTO v_req FROM public.deputy_requests WHERE id = p_request_id;
+  IF v_req.id IS NULL OR v_req.deputy_id IS NULL OR v_req.status NOT IN ('pending', 'available', 'maybe') THEN RETURN 'none'; END IF;
+  SELECT d.user_id, nullif(btrim(d.email), '') INTO v_uid, v_email FROM public.band_deputies d WHERE d.id = v_req.deputy_id;
+  SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v_req.band_id;
+  SELECT e.title, e.event_type, coalesce(e.event_date, e.date) AS day, left(coalesce(e.start_time, e.time)::text, 5) AS start_at,
+         left(e.end_time::text, 5) AS end_at, coalesce(e.venue_name, e.venue) AS venue, e.venue_city AS city, e.for_event_id, e.setlist_id
+    INTO v_ev FROM public.events e WHERE e.id = v_req.event_id;
+  -- The gig a rehearsal is for; for a poll, the request is the gig's own.
+  IF p_kind = 'poll' THEN
+    v_for := v_ev.title;
+  ELSIF v_ev.for_event_id IS NOT NULL THEN
+    SELECT g.title INTO v_for FROM public.events g WHERE g.id = v_ev.for_event_id;
+  END IF;
+
+  v_data := jsonb_strip_nulls(jsonb_build_object(
+    'deputy_request_id', v_req.id,
+    'kind', p_kind,
+    'event_type', CASE WHEN p_kind = 'poll' THEN 'rehearsal' ELSE v_ev.event_type END,
+    'band_name', v_band,
+    'event_title', coalesce(nullif(v_ev.title, ''), 'Rehearsal'),
+    'event_date', v_ev.day,
+    'start_time', v_ev.start_at,
+    'venue', v_ev.venue,
+    'for_title', v_for,
+    'changes', to_jsonb(coalesce(p_changes, '{}'::text[]))
+  )) || coalesce(p_extra, '{}'::jsonb);
+
+  IF v_uid IS NOT NULL THEN
+    -- English here; bw_trg_deputy_rehearsal_text writes the reader's language.
+    PERFORM public.bw_notify(
+      ARRAY[v_uid], NULL,
+      CASE WHEN p_kind IN ('rehearsal', 'poll') THEN 'deputy_request' ELSE 'deputy_gig_changed' END,
+      public.bw_sub_rehearsal_text(CASE p_kind WHEN 'rehearsal' THEN 'invite' ELSE p_kind END || '.title', 'en',
+                                   jsonb_build_object('day', coalesce(p_extra ->> 'skipped_date', ''))),
+      coalesce(v_band, '') || ' · ' || coalesce(v_ev.title, ''),
+      v_data, v_req.id, 'deputy_request',
+      CASE WHEN p_kind IN ('rehearsal', 'changed', 'setlist', 'poll') THEN interval '2 minutes' END);
+    RETURN 'push';
+  END IF;
+
+  IF v_email IS NULL OR v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN RETURN 'link'; END IF;
+  -- The same notice twice within 2 minutes (a burst of saves) is sent once;
+  -- another change (the place after the time) is its own email.
+  v_key := p_kind || coalesce(':' || array_to_string(p_changes, ','), '') || coalesce(':' || (p_extra ->> 'skipped_date'), '')
+           || CASE WHEN p_kind = 'setlist' THEN coalesce(':' || v_ev.setlist_id::text, '') ELSE '' END;
+  IF p_kind <> 'cancelled' AND EXISTS (
+    SELECT 1 FROM public.deputy_request_emails m
+     WHERE m.request_id = v_req.id AND m.kind = v_key AND m.sent_at > now() - interval '2 minutes'
+  ) THEN
+    RETURN 'email';
+  END IF;
+  INSERT INTO public.deputy_request_emails (request_id, kind) VALUES (v_req.id, v_key);
+  PERFORM public.bw_dispatch_email('sub_rehearsal', v_data || jsonb_strip_nulls(jsonb_build_object(
+    'to', lower(v_email),
+    'name', v_req.deputy_name,
+    'token', v_req.token,
+    'end_time', v_ev.end_at,
+    'city', v_ev.city
+  )));
+  RETURN 'email';
+EXCEPTION WHEN others THEN
+  -- Never block a rehearsal edit because of a notice.
+  RAISE WARNING 'bw_sub_rehearsal_notify: %', SQLERRM;
+  RETURN 'none';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb) FROM PUBLIC, anon, authenticated;
+
+-- 3 · The gig's booked subs ---------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_gig_subs_for_rehearsal(p_gig_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_band uuid;
+BEGIN
+  SELECT e.band_id INTO v_band FROM public.events e WHERE e.id = p_gig_id;
+  IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+             'deputy_id', x.deputy_id,
+             'name', x.name,
+             'role', x.role,
+             'account', x.account,
+             'reach', CASE WHEN x.account THEN 'push' WHEN x.has_email THEN 'email' ELSE 'link' END
+           ) ORDER BY x.name)
+      FROM (
+        SELECT DISTINCT ON (r.deputy_id) r.deputy_id, d.name, coalesce(r.role, d.instrument) AS role,
+               d.user_id IS NOT NULL AS account, coalesce(btrim(d.email), '') <> '' AS has_email
+          FROM public.deputy_requests r
+          JOIN public.band_deputies d ON d.id = r.deputy_id AND d.band_id = v_band
+         WHERE r.event_id = p_gig_id AND r.status = 'available'
+         ORDER BY r.deputy_id, r.updated_at DESC
+      ) x
+  ), '[]'::jsonb);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_gig_subs_for_rehearsal(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_gig_subs_for_rehearsal(uuid) TO authenticated;
+
+-- 4 · Ask subs to a rehearsal -------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_rehearsal_invite_subs(p_event_id uuid, p_deputy_ids uuid[])
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_ev public.events;
+  v_out jsonb := '[]'::jsonb;
+  v_dep record;
+  v_gig_req public.deputy_requests;
+  v_row public.deputy_requests;
+  v_channel text;
+BEGIN
+  SELECT * INTO v_ev FROM public.events WHERE id = p_event_id;
+  IF v_ev.id IS NULL OR v_ev.band_id IS NULL OR NOT public.bw_is_band_admin(v_ev.band_id) THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  IF coalesce(v_ev.event_type, '') <> 'rehearsal' THEN
+    RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
+  END IF;
+
+  FOR v_dep IN
+    SELECT d.id, d.name, d.instrument, d.user_id, nullif(btrim(d.email), '') AS email
+      FROM public.band_deputies d
+     WHERE d.band_id = v_ev.band_id AND d.id = ANY (coalesce(p_deputy_ids, '{}'::uuid[]))
+     ORDER BY d.name
+  LOOP
+    SELECT r.* INTO v_row FROM public.deputy_requests r
+     WHERE r.event_id = p_event_id AND r.deputy_id = v_dep.id AND r.status <> 'cancelled'
+     ORDER BY r.created_at DESC LIMIT 1;
+    IF v_row.id IS NULL THEN
+      v_gig_req := NULL;
+      IF v_ev.for_event_id IS NOT NULL THEN
+        SELECT r.* INTO v_gig_req FROM public.deputy_requests r
+         WHERE r.event_id = v_ev.for_event_id AND r.deputy_id = v_dep.id AND r.status <> 'cancelled'
+         ORDER BY (r.status = 'available') DESC, r.updated_at DESC LIMIT 1;
+      END IF;
+      INSERT INTO public.deputy_requests (band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, currency, created_by)
+      VALUES (v_ev.band_id, p_event_id, v_dep.id, v_dep.name, v_gig_req.replaces_user_id,
+              left(coalesce(v_gig_req.role, v_dep.instrument), 120), NULL, left(v_ev.currency, 8), auth.uid())
+      RETURNING * INTO v_row;
+      v_channel := public.bw_sub_rehearsal_notify(v_row.id, 'rehearsal');
+    ELSE
+      v_channel := CASE WHEN v_dep.user_id IS NOT NULL THEN 'push' WHEN v_dep.email IS NOT NULL THEN 'email' ELSE 'link' END;
+    END IF;
+    v_out := v_out || jsonb_build_object(
+      'request_id', v_row.id, 'deputy_id', v_dep.id, 'name', v_dep.name, 'token', v_row.token,
+      'status', v_row.status, 'channel', v_channel);
+    v_row := NULL;
+  END LOOP;
+  RETURN v_out;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) TO authenticated;
+
+-- 5 · Every change reaches them ----------------------------------------------
+CREATE OR REPLACE FUNCTION public.bw_trg_rehearsal_subs_changed()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_changes text[] := '{}';
+  v_old_skips text[];
+  v_new_skips text[];
+  v_skipped text;
+  r record;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    -- Deleted: email the subs with no account (086 pushes the others).
+    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled') THEN
+      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = OLD.id AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
+        PERFORM public.bw_sub_rehearsal_notify(r.id, 'cancelled');
+      END LOOP;
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF coalesce(NEW.status, '') = 'draft' THEN RETURN NEW; END IF;
+
+  IF coalesce(NEW.status, '') = 'cancelled' THEN
+    IF coalesce(OLD.status, '') <> 'cancelled' THEN
+      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
+        PERFORM public.bw_sub_rehearsal_notify(r.id, 'cancelled');
+      END LOOP;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Moved / place: the same keys as 086. 086 pushes subs on BandWith who
+  -- answered yes or maybe; here the ones not answered yet, and the email.
+  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
+    v_changes := array_append(v_changes, 'date'::text);
+  END IF;
+  IF coalesce(NEW.start_time, NEW.time) IS DISTINCT FROM coalesce(OLD.start_time, OLD.time)
+     OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN
+    v_changes := array_append(v_changes, 'time'::text);
+  END IF;
+  IF coalesce(NEW.venue_name, NEW.venue) IS DISTINCT FROM coalesce(OLD.venue_name, OLD.venue)
+     OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN
+    v_changes := array_append(v_changes, 'venue'::text);
+  END IF;
+  IF cardinality(v_changes) > 0 THEN
+    FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+              WHERE q.event_id = NEW.id
+                AND ((d.user_id IS NOT NULL AND q.status = 'pending') OR (d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe'))) LOOP
+      PERFORM public.bw_sub_rehearsal_notify(r.id, 'changed', v_changes);
+    END LOOP;
+  END IF;
+
+  -- One date of a repeating rehearsal taken out.
+  v_old_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(OLD.recurrence_rule -> 'skip_dates') = 'array' THEN OLD.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
+  v_new_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(NEW.recurrence_rule -> 'skip_dates') = 'array' THEN NEW.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
+  SELECT min(x) INTO v_skipped FROM unnest(v_new_skips) x WHERE NOT (x = ANY (v_old_skips));
+  IF v_skipped IS NOT NULL THEN
+    FOR r IN SELECT q.id FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+      PERFORM public.bw_sub_rehearsal_notify(r.id, 'skipped', NULL, jsonb_build_object('skipped_date', v_skipped));
+    END LOOP;
+  END IF;
+
+  -- Another setlist.
+  IF NEW.setlist_id IS NOT NULL AND NEW.setlist_id IS DISTINCT FROM OLD.setlist_id THEN
+    FOR r IN SELECT q.id FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+      PERFORM public.bw_sub_rehearsal_notify(r.id, 'setlist');
+    END LOOP;
+  END IF;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_rehearsal_subs_changed: %', SQLERRM;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_rehearsal_subs_changed() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_notify ON public.events;
+CREATE TRIGGER bw_event_rehearsal_subs_notify AFTER UPDATE ON public.events
+  FOR EACH ROW WHEN (NEW.event_type = 'rehearsal')
+  EXECUTE FUNCTION public.bw_trg_rehearsal_subs_changed();
+DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_deleted ON public.events;
+CREATE TRIGGER bw_event_rehearsal_subs_deleted BEFORE DELETE ON public.events
+  FOR EACH ROW WHEN (OLD.event_type = 'rehearsal')
+  EXECUTE FUNCTION public.bw_trg_rehearsal_subs_changed();
+
+-- New songs in the rehearsal's setlist: 107's one summary per member
+-- ('setlist_updated', kind 'summary', with the event) also tells its subs.
+CREATE OR REPLACE FUNCTION public.bw_trg_setlist_saved_subs()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_event uuid;
+  r record;
+BEGIN
+  BEGIN
+    v_event := nullif(NEW.data ->> 'event_id', '')::uuid;
+  EXCEPTION WHEN others THEN v_event := NULL;
+  END;
+  IF v_event IS NULL THEN RETURN NEW; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_event AND e.event_type = 'rehearsal' AND coalesce(e.status, '') NOT IN ('draft', 'cancelled')) THEN
+    RETURN NEW;
+  END IF;
+  FOR r IN SELECT q.id FROM public.deputy_requests q WHERE q.event_id = v_event AND q.status IN ('pending', 'available', 'maybe') LOOP
+    PERFORM public.bw_sub_rehearsal_notify(r.id, 'setlist');
+  END LOOP;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_setlist_saved_subs: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_setlist_saved_subs() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_notifications_setlist_subs ON public.notifications;
+CREATE TRIGGER bw_notifications_setlist_subs AFTER INSERT ON public.notifications
+  FOR EACH ROW WHEN (NEW.type = 'setlist_updated' AND coalesce(NEW.data ->> 'kind', '') = 'summary')
+  EXECUTE FUNCTION public.bw_trg_setlist_saved_subs();
+
+-- 6 · The sub's page / app: the gig it is for, its songs ----------------------
+CREATE OR REPLACE FUNCTION public.bw_deputy_request_rehearsal(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_req public.deputy_requests;
+  v_ev public.events;
+  v_for record;
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  SELECT * INTO v_req FROM public.deputy_requests WHERE token = p_token;
+  IF v_req.id IS NULL OR v_req.status = 'cancelled' THEN RETURN NULL; END IF;
+  SELECT * INTO v_ev FROM public.events WHERE id = v_req.event_id;
+  IF v_ev.id IS NULL OR coalesce(v_ev.event_type, '') <> 'rehearsal' THEN RETURN NULL; END IF;
+  SELECT g.title, coalesce(g.event_date, g.date) AS day INTO v_for FROM public.events g WHERE g.id = v_ev.for_event_id;
+  RETURN jsonb_build_object(
+    'for_title', v_for.title,
+    'for_date', v_for.day,
+    'songs', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('title', s.title, 'artist', s.artist, 'key', s.key, 'bpm', s.bpm, 'set', coalesce(ss.set_number, 1))
+                       ORDER BY coalesce(ss.set_number, 1), ss.position)
+        FROM public.setlist_songs ss JOIN public.songs s ON s.id = ss.song_id
+       WHERE v_ev.setlist_id IS NOT NULL AND ss.setlist_id = v_ev.setlist_id
+    ), '[]'::jsonb)
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_deputy_request_rehearsal(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_deputy_request_rehearsal(text) TO anon, authenticated;
+
+-- 7 · A poll for the gig's rehearsal asks its subs ----------------------------
+ALTER TABLE public.rehearsal_polls ADD COLUMN IF NOT EXISTS for_event_id uuid REFERENCES public.events(id) ON DELETE SET NULL;
+GRANT SELECT (for_event_id), INSERT (for_event_id), UPDATE (for_event_id) ON public.rehearsal_polls TO authenticated;
+
+CREATE TABLE IF NOT EXISTS public.rehearsal_poll_sub_answers (
+  poll_id uuid NOT NULL REFERENCES public.rehearsal_polls(id) ON DELETE CASCADE,
+  request_id uuid NOT NULL REFERENCES public.deputy_requests(id) ON DELETE CASCADE,
+  option_ids uuid[] NOT NULL DEFAULT '{}'::uuid[],
+  answered_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (poll_id, request_id)
+);
+ALTER TABLE public.rehearsal_poll_sub_answers ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.rehearsal_poll_sub_answers FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_poll_ask_subs()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  r record;
+BEGIN
+  IF NEW.status <> 'polling' OR NEW.for_event_id IS NULL THEN RETURN NEW; END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'polling' AND OLD.for_event_id IS NOT DISTINCT FROM NEW.for_event_id THEN RETURN NEW; END IF;
+  FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.events g ON g.id = q.event_id
+            WHERE q.event_id = NEW.for_event_id AND g.band_id = NEW.band_id AND q.status = 'available' AND q.deputy_id IS NOT NULL LOOP
+    PERFORM public.bw_sub_rehearsal_notify(r.id, 'poll', NULL, jsonb_build_object('poll_id', NEW.id, 'poll_title', NEW.title));
+  END LOOP;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_poll_ask_subs: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_poll_ask_subs() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_rehearsal_poll_ask_subs ON public.rehearsal_polls;
+CREATE TRIGGER bw_rehearsal_poll_ask_subs AFTER INSERT OR UPDATE OF status, for_event_id ON public.rehearsal_polls
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_poll_ask_subs();
+
+-- The booked sub's open polls, with their own link (no account needed).
+CREATE OR REPLACE FUNCTION public.bw_deputy_polls(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_req public.deputy_requests;
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN '[]'::jsonb; END IF;
+  SELECT * INTO v_req FROM public.deputy_requests WHERE token = p_token;
+  IF v_req.id IS NULL OR v_req.status <> 'available' THEN RETURN '[]'::jsonb; END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+             'poll_id', p.id,
+             'title', p.title,
+             'options', coalesce((SELECT jsonb_agg(jsonb_build_object('id', o.id, 'date', o.proposed_date, 'start', o.start_time, 'end', o.end_time)
+                                                   ORDER BY o.proposed_date, o.start_time)
+                                    FROM public.rehearsal_poll_options o WHERE o.poll_id = p.id), '[]'::jsonb),
+             'my_option_ids', coalesce(to_jsonb(a.option_ids), '[]'::jsonb),
+             'answered', a.poll_id IS NOT NULL
+           ) ORDER BY p.created_at)
+      FROM public.rehearsal_polls p
+      LEFT JOIN public.rehearsal_poll_sub_answers a ON a.poll_id = p.id AND a.request_id = v_req.id
+     WHERE p.for_event_id = v_req.event_id AND p.band_id = v_req.band_id AND p.status = 'polling'
+  ), '[]'::jsonb);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_deputy_polls(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_deputy_polls(text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_deputy_poll_answer(p_token text, p_poll_id uuid, p_option_ids uuid[])
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_req public.deputy_requests;
+  v_poll public.rehearsal_polls;
+  v_ids uuid[] := ARRAY(SELECT DISTINCT x FROM unnest(coalesce(p_option_ids, '{}'::uuid[])) x WHERE x IS NOT NULL);
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO v_req FROM public.deputy_requests WHERE token = p_token;
+  SELECT * INTO v_poll FROM public.rehearsal_polls WHERE id = p_poll_id;
+  IF v_req.id IS NULL OR v_req.status <> 'available' OR v_poll.id IS NULL
+     OR v_poll.for_event_id IS DISTINCT FROM v_req.event_id OR v_poll.band_id <> v_req.band_id THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  IF v_poll.status <> 'polling' THEN
+    RAISE EXCEPTION 'This poll is closed' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM unnest(v_ids) x WHERE NOT EXISTS (SELECT 1 FROM public.rehearsal_poll_options o WHERE o.id = x AND o.poll_id = p_poll_id)) THEN
+    RAISE EXCEPTION 'Not a date of this poll' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.rehearsal_poll_sub_answers (poll_id, request_id, option_ids, answered_at)
+  VALUES (p_poll_id, v_req.id, v_ids, now())
+  ON CONFLICT (poll_id, request_id) DO UPDATE SET option_ids = EXCLUDED.option_ids, answered_at = now();
+  RETURN jsonb_build_object('poll_id', p_poll_id, 'option_ids', to_jsonb(v_ids), 'answered', true);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_deputy_poll_answer(text, uuid, uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_deputy_poll_answer(text, uuid, uuid[]) TO anon, authenticated;
+
+-- The band reads the subs' answers (name and dates; no contact, no fee).
+CREATE OR REPLACE FUNCTION public.bw_poll_sub_answers(p_poll_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_poll public.rehearsal_polls;
+BEGIN
+  SELECT * INTO v_poll FROM public.rehearsal_polls WHERE id = p_poll_id;
+  IF v_poll.id IS NULL OR NOT public.bw_is_band_member(v_poll.band_id) THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  IF v_poll.for_event_id IS NULL THEN RETURN '[]'::jsonb; END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+             'name', q.deputy_name,
+             'role', q.role,
+             'option_ids', coalesce(to_jsonb(a.option_ids), '[]'::jsonb),
+             'answered', a.poll_id IS NOT NULL
+           ) ORDER BY q.deputy_name)
+      FROM public.deputy_requests q
+      LEFT JOIN public.rehearsal_poll_sub_answers a ON a.poll_id = v_poll.id AND a.request_id = q.id
+     WHERE q.event_id = v_poll.for_event_id AND q.band_id = v_poll.band_id AND q.status = 'available' AND q.deputy_id IS NOT NULL
+  ), '[]'::jsonb);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_poll_sub_answers(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_poll_sub_answers(uuid) TO authenticated;
+
+-- 8 · Push texts for rehearsals, in the reader's language ---------------------
+-- After 088's bw_notifications_deputy_text and 253's _covered (BEFORE
+-- triggers fire by name). Gig notices are left as they are.
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_rehearsal_text()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  d jsonb := coalesce(NEW.data, '{}'::jsonb);
+  v_kind text := coalesce(d ->> 'kind', '');
+  v_lang text;
+  v_req uuid;
+  v_type text := d ->> 'event_type';
+  v_band text;
+  v_title text;
+  v_for text;
+  v_date date;
+  v_venue text;
+  v_changes jsonb := coalesce(d -> 'changes', '[]'::jsonb);
+  v_vars jsonb;
+  v_key text;
+BEGIN
+  IF v_kind NOT IN ('rehearsal', 'changed', 'cancelled', 'skipped', 'setlist', 'poll') THEN RETURN NEW; END IF;
+  BEGIN
+    v_req := nullif(d ->> 'deputy_request_id', '')::uuid;
+  EXCEPTION WHEN others THEN v_req := NULL;
+  END;
+  -- 086's own notices carry no event type: read it.
+  IF v_type IS NULL AND v_req IS NOT NULL THEN
+    SELECT e.event_type INTO v_type FROM public.deputy_requests r JOIN public.events e ON e.id = r.event_id WHERE r.id = v_req;
+  END IF;
+  IF coalesce(v_type, '') <> 'rehearsal' THEN RETURN NEW; END IF;
+
+  SELECT coalesce(nullif(lower(left(btrim(p.preferred_language), 2)), ''), 'en') INTO v_lang FROM public.profiles p WHERE p.id = NEW.user_id;
+  v_lang := CASE WHEN v_lang IN ('it', 'es', 'fr', 'de', 'pt') THEN v_lang ELSE 'en' END;
+  v_band := coalesce(nullif(d ->> 'band_name', ''), 'BandWith');
+  v_title := coalesce(nullif(d ->> 'event_title', ''), 'Rehearsal');
+  v_for := nullif(d ->> 'for_title', '');
+  BEGIN
+    v_date := nullif(d ->> 'event_date', '')::date;
+  EXCEPTION WHEN others THEN v_date := NULL;
+  END;
+  v_venue := nullif(d ->> 'venue', '');
+  IF v_req IS NOT NULL AND (v_venue IS NULL OR v_for IS NULL) THEN
+    SELECT coalesce(v_venue, coalesce(e.venue_name, e.venue)), coalesce(v_for, g.title), coalesce(v_date, coalesce(e.event_date, e.date))
+      INTO v_venue, v_for, v_date
+      FROM public.deputy_requests r JOIN public.events e ON e.id = r.event_id LEFT JOIN public.events g ON g.id = e.for_event_id
+     WHERE r.id = v_req;
+  END IF;
+
+  v_vars := jsonb_build_object(
+    'band', v_band, 'title', v_title,
+    'for', CASE WHEN v_for IS NULL THEN '' ELSE public.bw_sub_rehearsal_text('for', v_lang, jsonb_build_object('gig', v_for)) END,
+    'when', public.bw_i18n_short_date(v_date, v_lang)
+             || coalesce(' · ' || nullif(d ->> 'start_time', ''), ''),
+    'venue', coalesce(' · ' || v_venue, ''),
+    'day', public.bw_i18n_short_date(nullif(d ->> 'skipped_date', '')::date, v_lang));
+
+  v_key := CASE v_kind
+    WHEN 'rehearsal' THEN 'invite'
+    WHEN 'changed' THEN CASE WHEN v_changes ? 'date' OR v_changes ? 'time' THEN 'moved'
+                             WHEN v_changes ? 'venue' OR v_changes ? 'address' THEN 'place' ELSE 'changed' END
+    ELSE v_kind END;
+  NEW.title := left(coalesce(public.bw_sub_rehearsal_text(v_key || '.title', v_lang, v_vars), NEW.title), 255);
+  NEW.body := coalesce(public.bw_sub_rehearsal_text(
+    CASE WHEN v_key IN ('moved', 'place', 'changed') THEN 'changed' ELSE v_key END || '.body', v_lang, v_vars), NEW.body);
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_deputy_rehearsal_text: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_rehearsal_text() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_notifications_deputy_text_rehearsal ON public.notifications;
+CREATE TRIGGER bw_notifications_deputy_text_rehearsal
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN (NEW.type IN ('deputy_request', 'deputy_gig_changed'))
+  EXECUTE FUNCTION public.bw_trg_deputy_rehearsal_text();
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;

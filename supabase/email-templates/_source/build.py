@@ -641,6 +641,23 @@ def sub_withdrawn(variant="lime"):
     )
 
 
+def sub_rehearsal(variant="lime"):
+    """A sub with no account: asked to a rehearsal, or one of its changes (migration 291).
+    Every text is filled by send-email (sub-rehearsal.ts), so one template covers each kind."""
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            hero(variant, "{{Kicker}}", "{{Headline}}", "{{Intro}}", "{{CtaLabel}}", "{{ReplyURL}}",
+                 details([("{{WhenLabel}}", "{{When}}"), ("{{WhereLabel}}", "{{Where}}"), ("{{ForLabel}}", "{{ForGig}}")], variant)),
+            info_card([
+                fallback_link("{{ReplyURL}}"),
+                info_block("{{NoteTitle}}", "{{Note}}"),
+            ]),
+            footer("{{Reason}}", APP),
+        ],
+    )
+
 
 TEMPLATES = {
     "quote-link": quote_link,
@@ -650,6 +667,7 @@ TEMPLATES = {
     "reauthentication": reauthentication,
     "product-update": product_update,
     "band-nudge": band_nudge,
+    "sub-rehearsal": sub_rehearsal,
     "welcome": welcome,
     "invite-expired": invite_expired,
     "band-invite": band_invite,
@@ -707,6 +725,7 @@ APP_EMAILS = {
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
     "sub-withdrawn": "{{Subject}}",
+    "sub-rehearsal": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"
