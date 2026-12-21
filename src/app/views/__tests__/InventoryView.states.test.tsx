@@ -23,6 +23,18 @@ vi.mock('@/app/components/bw/HubLayout', async (orig) => ({
   ...(await orig<typeof import('@/app/components/bw/HubLayout')>()),
   useHubShell: () => shell.hub,
 }));
+// A wide window held sideways: the hub's rail beside the list (null: jsdom's own answer).
+const rail = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return {
+    ...real,
+    useRailLayout: () => {
+      const now = real.useRailLayout();
+      return rail.on ? { ...now, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : now;
+    },
+  };
+});
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<typeof import('@/lib/appToast')>()), showAppToast: toast }));
 
@@ -61,6 +73,7 @@ import { UserError } from '@/lib/userError';
 
 beforeEach(() => {
   shell.hub = null;
+  rail.on = false;
   toast.mockClear();
   svc.list.mockReset();
   svc.list.mockResolvedValue({ data: [pa, snare], error: null });
@@ -189,6 +202,21 @@ describe('gear on a tablet: another row asks first (267)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Snare' }));
     expect(await screen.findByDisplayValue('Snare')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: /^Save / })).toBeNull();
+  });
+
+  it('changes in the side form: Add equipment (over the list, 265) asks first too', async () => {
+    shell.hub = 'top';
+    rail.on = true;
+    renderGear();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
+    const pane = await screen.findByTestId('gear-item-detail');
+    fireEvent.change(within(pane).getByLabelText(/Location/), { target: { value: 'Room 2' } });
+    expect(document.querySelector('[data-bw-hub-folded]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add equipment' }));
+    const question = await screen.findByRole('dialog', { name: 'Save PA speakers?' });
+    expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
+    fireEvent.click(within(question).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Item name/) as HTMLInputElement).value).toBe(''));
   });
 
   it('no changes: another row opens at once', async () => {

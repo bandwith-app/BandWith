@@ -51,6 +51,24 @@ test.describe('leaving a form asks', () => {
     await expect(name).toHaveCount(0);
   });
 
+  test('21: the profile beside the hub (two panes): a hub page asks first; My money, a sheet over it, keeps the text', async ({ app }) => {
+    await openHub(app);
+    const name = app.page.getByLabel(app.t('Full name'));
+    test.skip(!(await name.count()), 'One pane: the profile covers the hub.');
+    await app.settle();
+    await name.fill('Leo Marino');
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('My money'))}`) }).filter({ visible: true }).first().click();
+    const money = app.page.getByRole('dialog', { name: app.t('My money') });
+    await expect(money).toBeVisible();
+    await money.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    await expect(money).toHaveCount(0);
+    await expect(name).toHaveValue('Leo Marino');
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
+    const q = await expectQuestion(app, 'Save your changes?', 'Save');
+    await keepEditing(app, q);
+    await expect(name).toHaveValue('Leo Marino');
+  });
+
   test('@smoke 22: personal gig, Cancel asks "Save as a draft?"', async ({ app }) => {
     await openCreate(app, 'Add personal gig');
     const title = app.page.getByPlaceholder(app.t('e.g. Solo acoustic set @ The Blue Room'), { exact: true });

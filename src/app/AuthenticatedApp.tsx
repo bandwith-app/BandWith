@@ -5508,7 +5508,7 @@ export default function AuthenticatedApp() {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
           }}
           deputyBandCount={deputyBandCount}
-          onOpenMyMoney={isSolo ? undefined : () => runGuarded(() => openMyMoney())}
+          onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();

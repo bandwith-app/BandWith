@@ -59,6 +59,25 @@ describe('Day of show sheet', () => {
   });
 });
 
+describe('Day of show sheet: Save from the question (23 + 257)', () => {
+  it('fails: nothing closes, and back in the sheet the text is there with Try again', async () => {
+    const onClose = vi.fn();
+    const onSave = vi.fn(async () => false);
+    render(<DayOfShowSheet open info={{ contactName: '' }} onClose={onClose} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText('Contact name'), { target: { value: 'Dana' } });
+    fireEvent.click(scrim());
+    const q = await asked();
+    fireEvent.click(within(q).getByRole('button', { name: 'Save' }));
+    expect(await within(q).findByRole('alert')).toBeTruthy();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ contactName: 'Dana' }));
+    fireEvent.click(within(q).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect((screen.getByLabelText('Contact name') as HTMLInputElement).value).toBe('Dana');
+    expect(screen.getByText('Not saved. Your text is here.')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe('Monitor mixes sheet', () => {
   it('a mix written: a tap outside asks first', async () => {
     const onClose = vi.fn();
@@ -118,6 +137,25 @@ describe('top share icon (262)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Share rider link' }));
     });
     await waitFor(() => expect(seen).toContain('Link copied. The venue sees the rider without an account.'));
+    window.removeEventListener(APP_TOAST_EVENT, on);
+  });
+
+  it('changed after the venue agreed (259): the new version goes out, and it says so', async () => {
+    const seen: string[] = [];
+    const on = (e: Event) => seen.push((e as CustomEvent<AppToast>).detail.message);
+    window.addEventListener(APP_TOAST_EVENT, on);
+    const shareRiderLink = vi.fn(async () => 'copied');
+    const state = {
+      stage: null, rider: { id: 'r1', sentAt: '2026-11-20T10:00:00Z' }, isSuggestion: false, lineup: [], loading: false, error: null,
+      changedAfterAgreed: true, sendNewVersion: vi.fn(async () => 'copied'),
+      save: vi.fn(), createRider: vi.fn(), shareRiderPdf: vi.fn(), shareRiderLink,
+    } as unknown as EventStageState;
+    render(<RiderStageScreen state={state} isAdmin eventTitle="Harbor Lights" people={[]} canEditPlot onClose={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share rider link' }));
+    });
+    await waitFor(() => expect(seen).toContain('New version ready. Link copied. The venue sees the rider without an account.'));
+    expect(shareRiderLink).not.toHaveBeenCalled();
     window.removeEventListener(APP_TOAST_EVENT, on);
   });
 });

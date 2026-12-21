@@ -1,18 +1,23 @@
 /**
- * Dec 20 feedback 21 (review): on open Duo, closing the hub also closed the
- * profile pane beside it without asking, losing a typed name. The close goes
- * through runGuarded whenever the profile pane is open.
+ * Dec 20 feedback 21 (review): with two panes, closing the hub also closes the
+ * profile beside it, which lost a typed name. Every way out of the hub that
+ * takes the profile with it goes through runGuarded (#738's navigation closes
+ * them together).
  */
 import { describe, it, expect } from 'vitest';
 import source from '../AuthenticatedApp.tsx?raw';
 
-describe('closing the hub with the profile pane open (21)', () => {
-  it('the hub\'s own ways out ask the profile first (runGuarded) on open Duo', () => {
-    const start = source.indexOf('const closeIdentityAsking = ');
-    expect(start).toBeGreaterThan(-1);
-    const body = source.slice(start, source.indexOf('\n  };', start));
-    expect(body).toMatch(/if \(twoPane && showEditProfile\) runGuarded\(go\)/);
-    expect(source).toMatch(/onClose=\{\(\) => closeIdentityAsking\(\)\}/);
+const hub = source.slice(source.indexOf('<IdentityHub'), source.indexOf('/>', source.indexOf('onOpenDeputyGigs={')));
+
+describe('leaving the hub with the profile pane open (21)', () => {
+  it('its close and its pages ask first', () => {
+    expect(hub).toMatch(/onClose=\{\(\) => runGuarded\(closeIdentity\)\}/);
+    expect(hub).toMatch(/onEntityDetailClick=\{\(l\) => runGuarded\(/);
+    expect(hub).toMatch(/onEditBand=\{\(\) => runGuarded\(/);
+    expect(hub).toMatch(/onOpenDeputyGigs=\{\(\) => runGuarded\(/);
+    // Settings goes through handleGridNav, which asks.
+    expect(hub).toMatch(/handleGridNav\(section/);
+    expect(source).toMatch(/const handleGridNav = \(item: string\) => runGuarded\(/);
   });
 
   // Re-review: callers already inside runGuarded must not ask a second time.
@@ -20,5 +25,12 @@ describe('closing the hub with the profile pane open (21)', () => {
     const start = source.indexOf('const closeIdentity = () =>');
     const line = source.slice(start, source.indexOf('\n', start));
     expect(line).not.toMatch(/runGuarded/);
+  });
+});
+
+describe('an invitation push (203)', () => {
+  it('says why when the invite is gone (openInviteNotice), not a plain Home', () => {
+    const start = source.indexOf('d.screen === "invites") {');
+    expect(source.slice(start, source.indexOf('} else if', start))).toMatch(/openInviteNotice\(d\.bandId\)/);
   });
 });

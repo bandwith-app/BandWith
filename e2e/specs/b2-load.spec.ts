@@ -94,4 +94,12 @@ test.describe('a read fails when the page opens', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Invite first member'))) })).toHaveCount(0);
     await shot(app, '212-members-load-failed');
   });
+
+  test('203: an invitation push whose invite is gone says so, instead of a plain Home', async ({ app }) => {
+    await app.page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'invites', bandId: 'e2e00000-0000-4000-8000-00000000dead' } })),
+    );
+    await expect(app.page.getByRole('dialog', { name: app.t('This invite expired') })).toBeVisible();
+    await shot(app, '203-invite-push-expired');
+  });
 });
