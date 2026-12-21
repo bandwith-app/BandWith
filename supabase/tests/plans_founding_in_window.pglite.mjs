@@ -43,7 +43,8 @@ async function fresh() {
     ('billing_products', '{"pro_month": {"plan": "pro", "offering": "standard", "period": "month", "paddle_price_id": "pri_pro_m"},
                            "founding_pro_month": {"plan": "pro", "offering": "founder", "period": "month", "paddle_price_id": "pri_pro_f"},
                            "bandleader_month": {"plan": "bandleader", "offering": "standard", "period": "month", "paddle_price_id": "pri_bl_m"},
-                           "founding_bandleader_month": {"plan": "bandleader", "offering": "founder", "period": "month", "paddle_price_id": "pri_bl_f"}}');
+                           "founding_bandleader_month": {"plan": "bandleader", "offering": "founder", "period": "month", "paddle_price_id": "pri_bl_f"},
+                           "founding_pro_year": {"plan": "pro", "offering": "founder", "period": "year", "paddle_price_id": "pri_pro_fy"}}');
     INSERT INTO public.platform_switches VALUES ('plans_checkout', true);`);
   let applied = true;
   try { await db.exec(readFileSync(MIG, 'utf8')); } catch (e) { applied = false; console.log('migration error:', e.message); }
@@ -368,6 +369,18 @@ const blOffer = async (h, u) => {
   await h2.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_bl_f' }));
   await h2.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
   ok((await h2.acct('sub_dn2')).founding === true, 'the same change inside the months keeps the founding price');
+}
+
+{
+  const h = await fresh();
+  // Review 12-21 (7): a change of billing period on the same plan (month to year) after the
+  // months keeps the founding price: it is not a plan change.
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_yr', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  await windowOver(h, A);
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_yr', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_fy', occurred_at: new Date().toISOString() }));
+  const y = await h.acct('sub_yr');
+  ok(y.founding === true, `month to year after the months keeps the founding price (got ${JSON.stringify({ sku: y.sku, founding: y.founding })})`);
 }
 
 // ------------------------------------------- what stays refused --
