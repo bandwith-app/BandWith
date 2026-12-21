@@ -1,5 +1,7 @@
 import { supabase, getSafeUser } from '../supabase';
 import { t } from '@/lib/i18n';
+import { bandCurrencyIfActive } from '@/lib/currency';
+import { gigOtherCurrency } from '@/lib/moneyOverview';
 
 // Types
 export type TransactionType = 'income' | 'expense';
@@ -19,6 +21,40 @@ export interface Transaction {
   created_by?: string;
   created_at: string;
   updated_at: string;
+  /**
+   * Review M5 (180): a gig's expense is in its gig's currency (events.currency), read with the
+   * rows; null for a movement on no gig (the band's currency) or a gig with none recorded.
+   */
+  currency?: string | null;
+}
+
+/**
+ * Review M5 (180): the currency of each gig a ledger row is on (upper-case code), as the money
+ * overview reads it. A gig not found, or a read that failed: absent, so the row counts in the
+ * band's currency, as a gig with no currency does in the overview.
+ */
+const gigCurrencies = async (eventIds: (string | null | undefined)[]): Promise<Map<string, string>> => {
+  const ids = [...new Set(eventIds.filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  try {
+    const { data, error } = await supabase.from('events').select('id, currency').in('id', ids);
+    if (error || !data) return new Map();
+    return new Map(
+      (data as { id: string; currency: string | null }[])
+        .filter((r) => !!r.currency)
+        .map((r) => [String(r.id), String(r.currency).trim().toUpperCase()]),
+    );
+  } catch {
+    return new Map();
+  }
+};
+
+/** Money in and out in one currency other than the band's (review M5): never in the band's totals. */
+export interface LedgerOtherTotals {
+  currency: string;
+  totalIncome: number;
+  totalExpenses: number;
+  netProfit: number;
 }
 
 // ============================================
@@ -66,7 +102,10 @@ export const getTransactions = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    // Review M5: a gig's expense says its gig's currency.
+    const rows = (data || []) as Transaction[];
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id));
+    return { data: rows.map((r) => ({ ...r, currency: r.event_id ? curOf.get(String(r.event_id)) ?? null : null })), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -144,16 +183,23 @@ export const deleteTransaction = async (transactionId: string): Promise<{ error:
 // STATISTICS
 // ============================================
 
+/**
+ * The ledger's totals for the year (or month). Review M5 (180): one total per currency. Income,
+ * expenses and net are in the band's currency (`bandCurrency`, else the band on screen's); a gig's
+ * expense on a gig in another currency is counted apart, in `otherTotals`, one entry per currency.
+ */
 export const getFinancialStats = async (
   bandId: string,
   year?: number,
-  month?: number
+  month?: number,
+  bandCurrency?: string | null,
 ): Promise<{
   data: {
     totalIncome: number;
     totalExpenses: number;
     netProfit: number;
     transactionCount: number;
+    otherTotals: LedgerOtherTotals[];
     monthlyData?: { month: string; income: number; expense: number }[];
   } | null;
   error: Error | null;
@@ -169,25 +215,38 @@ export const getFinancialStats = async (
 
     const { data: transactions, error } = await supabase
       .from('transactions')
-      .select('amount, type, date')
+      .select('amount, type, date, event_id')
       .eq('band_id', bandId)
       .gte('date', startDate)
       .lte('date', endDate);
 
     if (error) throw error;
 
+    const rows = (transactions || []) as { amount: number | string; type: string; event_id?: string | null }[];
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id));
+    const band = bandCurrency ?? bandCurrencyIfActive(bandId);
+    // In cents, per currency ('' = the band's).
+    const sums = new Map<string, { income: number; expense: number }>();
+    for (const tx of rows) {
+      const own = tx.event_id ? curOf.get(String(tx.event_id)) ?? null : null;
+      const key = gigOtherCurrency({ currency: own }, band) ?? '';
+      const s = sums.get(key) ?? { income: 0, expense: 0 };
+      sums.set(key, s);
+      const cents = Math.round((Number(tx.amount) || 0) * 100);
+      if (tx.type === 'income') s.income += cents;
+      else if (tx.type === 'expense') s.expense += cents;
+    }
+    const mine = sums.get('') ?? { income: 0, expense: 0 };
     const stats = {
-      totalIncome: transactions
-        ?.filter(tx => tx.type === 'income')
-        .reduce((sum, tx) => sum + Number(tx.amount), 0) || 0,
-      totalExpenses: transactions
-        ?.filter(tx => tx.type === 'expense')
-        .reduce((sum, tx) => sum + Number(tx.amount), 0) || 0,
-      netProfit: 0,
-      transactionCount: transactions?.length || 0,
+      totalIncome: mine.income / 100,
+      totalExpenses: mine.expense / 100,
+      netProfit: (mine.income - mine.expense) / 100,
+      transactionCount: rows.length,
+      otherTotals: [...sums.entries()]
+        .filter(([k]) => k !== '')
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, v]) => ({ currency, totalIncome: v.income / 100, totalExpenses: v.expense / 100, netProfit: (v.income - v.expense) / 100 })),
     };
-
-    stats.netProfit = stats.totalIncome - stats.totalExpenses;
 
     return { data: stats, error: null };
   } catch (error: any) {

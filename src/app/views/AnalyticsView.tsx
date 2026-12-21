@@ -478,7 +478,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
         <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
       </div>
-      {otherTotalNote}
+      {/* Review L7: without the overview the headline already says it, under its total; once is enough. */}
+      {overview ? otherTotalNote : null}
       {windowNote}
     </Card>
   );

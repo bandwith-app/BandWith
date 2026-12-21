@@ -90,6 +90,8 @@ describe('review L4 and M3: other currencies are said, not added', () => {
     );
     expect(screen.getByRole('img', { name: /^Total earned: / }).getAttribute('aria-label')).toBe('Total earned: $300');
     const notes = await screen.findAllByTestId('analytics-total-other');
+    // Review L7: said once, not under the headline and again under the monthly total.
+    expect(notes).toHaveLength(1);
     expect(notes[0].textContent).toBe('Also on gigs in other currencies: €250');
   });
 });

@@ -30,6 +30,20 @@ export function useExpenseLabels(): Record<GigExpenseCategory, string> {
   };
 }
 
+/**
+ * Review L10: "Commission" in English and in each app language (src/lib/i18n/locales). A title
+ * the app made ("Comisión 10%") is told from one the admin typed whatever language it was made in.
+ */
+export const COMMISSION_WORDS = ['Commission', 'Commissione', 'Comisión', 'Provision', 'Comissão'] as const;
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** True for a commission title the app made ("Commission 10%"), in any app language; `current`: today's label. */
+export const isAutoCommissionTitle = (title: string, current?: string): boolean => {
+  const words = [...new Set([current, ...COMMISSION_WORDS].filter((w): w is string => !!w))].map(escapeRe).join('|');
+  return new RegExp(`^(?:${words}) [0-9]+([.,][0-9]+)?\\s?%$`).test(title.trim());
+};
+
 const num = (v: string): number => {
   const n = parseAmount(v);
   return n != null && Number.isFinite(n) && n > 0 ? n : 0;
@@ -89,10 +103,7 @@ export const GigExpenseSheet: React.FC<{
   const commissionPct = category === 'COMMISSION' && fee > 0;
   // Review M2: an edited commission keeps its saved amount until its percent is changed.
   const [pctTouched, setPctTouched] = useState(false);
-  const commissionAuto = (title: string) => {
-    const label = labels.COMMISSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`^${label} [0-9]+([.,][0-9]+)?\\s?%$`).test(title.trim());
-  };
+  const commissionAuto = (title: string) => isAutoCommissionTitle(title, labels.COMMISSION);
 
   useEffect(() => {
     if (!open) return;

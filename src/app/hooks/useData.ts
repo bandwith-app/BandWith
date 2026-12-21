@@ -1265,6 +1265,8 @@ export const useExpandedFinanceData = (bandId: string | null) => {
       totalIncome: number;
       totalExpenses: number;
       netProfit: number;
+      /** Review M5: gig expenses on gigs in other currencies, per currency, never in the totals. */
+      otherTotals?: transactionsService.LedgerOtherTotals[];
     } | null;
     recentTransactions: transactionsService.Transaction[];
   }>({
@@ -1303,6 +1305,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
             totalIncome: statsRes.data.totalIncome,
             totalExpenses: statsRes.data.totalExpenses,
             netProfit: statsRes.data.netProfit,
+            otherTotals: statsRes.data.otherTotals,
           } : null,
           recentTransactions: transactionsRes.data || [],
         };

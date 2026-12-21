@@ -8,7 +8,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 
 const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: null, error: null }));
 const updateTransaction = vi.fn(async (_id: string, _u: Record<string, unknown>) => ({ data: null, error: null }));
-const deleteTransaction = vi.fn(async (_id: string) => ({ error: null }));
+const deleteTransaction = vi.fn(async (_id: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({
   createTransaction: (row: Record<string, unknown>) => createTransaction(row),
   updateTransaction: (id: string, u: Record<string, unknown>) => updateTransaction(id, u),
@@ -95,6 +95,20 @@ describe('Money: a manual movement can be edited and deleted (184)', () => {
     expect(deleteTransaction).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleteTransaction).toHaveBeenCalledWith(strings.id));
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+  });
+
+  // Review L9: a refused delete ("…or it was already deleted") left a row already gone on the list.
+  it('a refused delete reads the list again', async () => {
+    deleteTransaction.mockResolvedValueOnce({
+      error: Object.assign(new Error('Not deleted: only band admins can delete this, or it was already deleted.'), { refused: true }),
+    });
+    const refetch = renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toContain('already deleted');
     await waitFor(() => expect(refetch).toHaveBeenCalled());
   });
 

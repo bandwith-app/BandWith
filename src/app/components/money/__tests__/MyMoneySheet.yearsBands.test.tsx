@@ -98,5 +98,12 @@ describe('review L5: All bands', () => {
     const chip = within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'Brass Pals' });
     expect(chip.getAttribute('aria-pressed')).toBe('true');
   });
+
+  // Review L12: with no band name handed in, that chip was blank.
+  it('the band it opened for, with no name known, reads “This band”', async () => {
+    render(<MyMoneySheet {...props} bandId="b3" bandName={null} bands={bands} />);
+    const chip = within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'This band' });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+  });
 });
 

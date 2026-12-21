@@ -69,9 +69,10 @@ export const MyMoneySheet: React.FC<{
   // the list handed in does not have it.
   const bandList = useMemo(() => {
     if (!bands || bands.length === 0) return [];
-    const list = bands.some((b) => b.id === bandId) ? bands : [{ id: bandId, name: bandName || '', currency: null }, ...bands];
+    // Review L12: a band with no name known here still has a chip that says something.
+    const list = bands.some((b) => b.id === bandId) ? bands : [{ id: bandId, name: bandName || t('This band'), currency: null }, ...bands];
     return list.length > 1 ? list : [];
-  }, [bands, bandId, bandName]);
+  }, [bands, bandId, bandName, t]);
   const [scope, setScope] = useState<string>(bandId);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');

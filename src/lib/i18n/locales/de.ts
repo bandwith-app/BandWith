@@ -6666,6 +6666,7 @@ const dict: Dictionary = {
   // Block 7 review (12-21): a refused delete, a gig expense not deleted.
   "Not deleted: only band admins can delete this, or it was already deleted.": "Nicht gelöscht: Nur Band-Admins können das löschen, oder es wurde schon gelöscht.",
   "The expense was not deleted. Check your connection and try again.": "Die Ausgabe wurde nicht gelöscht. Prüfe die Verbindung und versuche es erneut.",
+  "This band": "Diese Band",
 };
 
 export default dict;

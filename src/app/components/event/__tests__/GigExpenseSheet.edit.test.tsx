@@ -16,7 +16,12 @@ vi.mock('@/lib/services/transactions', () => ({
 // Rendering the sheet is slow on a loaded machine.
 vi.setConfig({ testTimeout: 30_000 });
 
-import { GigExpenseSheet } from '../GigExpenseSheet';
+import { GigExpenseSheet, isAutoCommissionTitle } from '../GigExpenseSheet';
+import dictIt from '@/lib/i18n/locales/it';
+import dictEs from '@/lib/i18n/locales/es';
+import dictDe from '@/lib/i18n/locales/de';
+import dictFr from '@/lib/i18n/locales/fr';
+import dictPt from '@/lib/i18n/locales/pt';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import type { GigExpense } from '@/lib/services/transactions';
 
@@ -132,6 +137,25 @@ describe('a gig expense can be edited (185)', () => {
     expect(description).toBe('');
     expect(row.title).not.toBe('Commission 10%');
     expect(String(row.title)).toMatch(/^Commission 4\.17%$/);
+  });
+
+  // Review L10: a title the app made in another language ("Comisión 4.17%") was kept as if typed.
+  it('a commission title the app made in another language follows the percent too', async () => {
+    const onSaved = vi.fn();
+    sheet({ ...commission, title: 'Comisión 4.17%' }, 2400, 'mi', onSaved);
+    expect((screen.getByLabelText('Description (optional)') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(String(updateGigExpense.mock.calls[0][1].title)).toBe('Commission 4.17%');
+  });
+
+  it('every app language’s “Commission” is told apart as made by the app (review L10)', () => {
+    for (const dict of [dictIt, dictEs, dictDe, dictFr, dictPt] as Record<string, string>[]) {
+      expect(isAutoCommissionTitle(`${dict['Commission']} 10%`), dict['Commission']).toBe(true);
+      expect(isAutoCommissionTitle(`${dict['Commission']} 12,5 %`), dict['Commission']).toBe(true);
+    }
+    expect(isAutoCommissionTitle('Commission 10%')).toBe(true);
+    expect(isAutoCommissionTitle('Agency commission for May')).toBe(false);
   });
 
   it('a commission whose percent is changed is worked out again, title included', async () => {

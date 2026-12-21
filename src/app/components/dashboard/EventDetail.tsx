@@ -494,6 +494,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isQuote || isShareQuoteOpen || (isAdmin && eventType === 'gig' && !isPersonalGig),
   );
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
+  const [balanceResume, setBalanceResume] = useState(0);
   // F1 (D5): one amount per gig, the accepted quote's total (admins only).
   const agreed = isAdmin && eventType === 'gig' && !isPersonalGig && event.paymentStatus !== 'tbd' ? agreedFromQuote(linkedQuote) : null;
   const feeAmount = Number(event.price) || 0;
@@ -3734,12 +3736,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
                   // 183: back from Pricing (saved or not) the balance sheet opens again and reads the new details.
-                  onOpenBandSettings(() => setIsBalanceOpen(true));
+                  onOpenBandSettings(() => {
+                    setBalanceResume((n) => n + 1);
+                    setIsBalanceOpen(true);
+                  });
                 }
               : undefined
           }
