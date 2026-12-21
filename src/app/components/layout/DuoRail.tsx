@@ -49,6 +49,8 @@ interface DuoRailProps {
   isPlusMenuOpen: boolean;
   onPlus: () => void;
   isProfileOpen: boolean;
+  /** Settings (the profile's hub) or a page of it is on screen: the profile is the lit item (3). */
+  profileLit?: boolean;
   onProfile: () => void;
   /** A create/edit flow is open: the profile stays visible but inactive. */
   profileLocked?: boolean;
@@ -166,7 +168,7 @@ const deckMotion = {
   transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] as const },
 };
 
-export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, isProfileOpen, onProfile, profileLocked = false, showTabs }) => {
+export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, isProfileOpen, profileLit = false, onProfile, profileLocked = false, showTabs }) => {
   useRailHost();
   const t = useT();
   const { actions, back, search, fullScreen, tone } = useRailSnapshot();
@@ -465,6 +467,8 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               // Initials on its face (no photo) are part of its name.
               aria-label={withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile'))}
               aria-expanded={isProfileOpen}
+              // The profile is the Duo's Settings item: lit while Settings is open (3).
+              aria-current={isProfileOpen || profileLit ? 'page' : undefined}
               className={cn(
                 'w-10 h-10 shrink-0 rounded-full overflow-hidden bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
                 'disabled:opacity-40 disabled:cursor-default transition-opacity',
