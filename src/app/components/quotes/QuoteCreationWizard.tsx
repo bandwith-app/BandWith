@@ -1462,22 +1462,6 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // Review #4: one price for a lineup, for the fee that follows it and for Recalculate:
   // a musician fee typed in the quote counts (the band's roster fees as the band set).
   const [musicianFeesTyped, setMusicianFeesTyped] = useState(false);
-  // Second review #5: a saved musician fee that is not its automatic one was typed in an
-  // earlier session, and still counts (checked once, when the band's list has loaded).
-  const savedFeesCheckedRef = useRef(false);
-  useEffect(() => {
-    if (savedFeesCheckedRef.current || !pricingLoaded || !isEditing) return;
-    savedFeesCheckedRef.current = true;
-    const savedList = uniqueQuoteMusicians(initialData?.musicians || []);
-    const ids: string[] = [];
-    const typed = savedList.some(m => {
-      const key = m.userId || m.id;
-      const auto = calcMusicianAutoFee(key, ids, pricingSettings, availableMusicians);
-      ids.push(key);
-      return Number(m.fee || 0) !== auto;
-    });
-    if (typed) setMusicianFeesTyped(true);
-  }, [pricingLoaded, isEditing, initialData?.musicians, pricingSettings, availableMusicians]);
   const lineupBaseFor = useCallback(
     (list: QuoteMusician[], perf: PerformanceType, feesTyped: boolean) =>
       computeLineupBase(
@@ -1491,6 +1475,31 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       ),
     [computeLineupBase, selectedPackageId, eventDate, pricingSettings]
   );
+  // Second review #5: musician fees typed in an earlier session still count (checked once,
+  // when the band's list has loaded). Third review: only real fees (above 0) that are not
+  // their automatic one, and only when the saved fee followed them (not a fee set by hand
+  // over fees saved at an older rate).
+  const savedFeesCheckedRef = useRef(false);
+  useEffect(() => {
+    if (savedFeesCheckedRef.current || !pricingLoaded || !isEditing) return;
+    savedFeesCheckedRef.current = true;
+    // The lineup as it opens (members once; externals are not in its price or sub-rate order).
+    const savedList = uniqueQuoteMusicians((initialData?.musicians || []).filter(m => !m.isExternal));
+    const ids: string[] = [];
+    const anyTyped = savedList.some(m => {
+      const key = m.userId || m.id;
+      const auto = calcMusicianAutoFee(key, ids, pricingSettings, availableMusicians);
+      ids.push(key);
+      const fee = Number(m.fee) || 0;
+      return fee > 0 && fee !== auto;
+    });
+    if (!anyTyped) return;
+    const perf = initialData?.performanceType || 'full_band';
+    const withTyped = lineupBaseFor(savedList, perf, true);
+    if (Number(initialData?.baseFee) === withTyped && withTyped !== lineupBaseFor(savedList, perf, false)) {
+      setMusicianFeesTyped(true);
+    }
+  }, [pricingLoaded, isEditing, initialData?.musicians, initialData?.performanceType, initialData?.baseFee, pricingSettings, availableMusicians, lineupBaseFor]);
   const recalculatedBase = useMemo(
     () => lineupBaseFor(selectedMusicians, performanceType, musicianFeesTyped),
     [lineupBaseFor, selectedMusicians, performanceType, musicianFeesTyped]

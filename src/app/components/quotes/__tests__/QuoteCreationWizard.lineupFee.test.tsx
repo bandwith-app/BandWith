@@ -48,7 +48,8 @@ const roster = [
   { id: 'bm-leo', user_id: U.leo, name: 'Leo M.', instrument: 'Vocals', fee: '' },
   { id: 'bm-marta', user_id: U.marta, name: 'Marta C.', instrument: 'Drums', fee: '' },
 ];
-const saved = (musicians: Array<{ id: string; userId: string; name: string; fee: number }>, baseFee: number) => ({
+type SavedRow = { id: string; userId?: string; name: string; fee?: number | null; isExternal?: boolean };
+const saved = (musicians: SavedRow[], baseFee: number) => ({
   id: 'q-gala',
   quoteNumber: 'Q-2026-0013',
   status: 'DRAFT' as const,
@@ -64,7 +65,7 @@ const saved = (musicians: Array<{ id: string; userId: string; name: string; fee:
   vatExempt: true,
   baseFee,
   validUntil: '2027-01-30',
-  musicians: musicians.map((m) => ({ ...m, instrument: 'Drums', isExternal: false })),
+  musicians: musicians.map((m) => ({ instrument: 'Drums', isExternal: false, ...m })),
 });
 
 const openLineup = async (quote: object) => {
@@ -129,7 +130,8 @@ describe('someone who left the band (review #8)', () => {
 describe('a quote reopened with a musician fee typed before (second review #5)', () => {
   it('Recalculate prices the lineup with the saved typed fee', async () => {
     const customize = await openLineup(
-      saved([{ id: U.leo, userId: U.leo, name: 'Leo M.', fee: 250 }, { id: U.marta, userId: U.marta, name: 'Marta C.', fee: 400 }], 3800),
+      // Third review: the saved fee followed the typed fees (Leo $250 + Marta $400).
+      saved([{ id: U.leo, userId: U.leo, name: 'Leo M.', fee: 250 }, { id: U.marta, userId: U.marta, name: 'Marta C.', fee: 400 }], 650),
     );
     fireEvent.click(customize);
     fireEvent.click(within(screen.getByRole('list')).getByRole('checkbox', { name: /Leo M\./ }));
@@ -140,5 +142,57 @@ describe('a quote reopened with a musician fee typed before (second review #5)',
     });
     // Marta alone, at the $400 typed in the earlier session (not the list's $250).
     expect(row.textContent).toContain('$400');
+  });
+});
+
+// Third review of the check above: only fees that were really typed count.
+describe('saved musician fees that were not typed (third review)', () => {
+  const recalcAfter = async (quote: object, tap: RegExp) => {
+    const customize = await openLineup(quote);
+    fireEvent.click(customize);
+    fireEvent.click(within(screen.getByRole('list')).getByRole('checkbox', { name: tap }));
+    return vi.waitFor(() => {
+      const r = recalcRow();
+      if (!r) throw new Error('no Recalculate row');
+      return r.textContent || '';
+    });
+  };
+  // MEDIUM: a saved row without a fee (none, null, 0) is not a typed fee.
+  it('rows saved without a fee: Recalculate prices the lineup at the list rate', async () => {
+    const text = await recalcAfter(
+      saved([
+        { id: U.leo, userId: U.leo, name: 'Leo M.', fee: undefined },
+        { id: U.ava, userId: U.ava, name: 'Ava K.', fee: 0 },
+      ], 3800),
+      /Marta C\./,
+    );
+    // Leo, Ava and Marta at $250 each.
+    expect(text).toContain('$750');
+  });
+  // LOW 1: fees saved at an older rate ($200, now $250) under a fee set by hand were
+  // never typed: the saved fee did not follow them.
+  it('fees saved at an older rate under a fee set by hand: Recalculate uses the current rate', async () => {
+    const text = await recalcAfter(
+      saved([
+        { id: U.leo, userId: U.leo, name: 'Leo M.', fee: 200 },
+        { id: U.ava, userId: U.ava, name: 'Ava K.', fee: 200 },
+      ], 3800),
+      /Marta C\./,
+    );
+    expect(text).toContain('$750');
+  });
+  // LOW 2: an external musician is not in the lineup's price, so it never decides whether
+  // the members' saved fees were typed.
+  it('an external musician does not make the members\u2019 saved fees count as typed', async () => {
+    const text = await recalcAfter(
+      saved([
+        { id: U.leo, userId: U.leo, name: 'Leo M.', fee: 250 },
+        { id: U.marta, userId: U.marta, name: 'Marta C.', fee: 400 },
+        { id: 'ext-joe', name: 'Joe R.', fee: 300, isExternal: true },
+      ], 950),
+      /Leo M\./,
+    );
+    // Marta alone at the list's $250: $950 never followed the lineup (Leo + Marta).
+    expect(text).toContain('$250');
   });
 });
