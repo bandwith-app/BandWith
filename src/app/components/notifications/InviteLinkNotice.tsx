@@ -90,7 +90,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="bw-pane-float fixed left-4 right-4 bw-status-clear-inset z-[66] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
+          className="bw-home-notice bw-pane-float fixed left-4 right-4 bw-status-clear-inset z-[66] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
           style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
         >
           <div className="flex items-start gap-3">
@@ -129,7 +129,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
           {state.kind === 'other-account' ? (
             <div className="flex flex-col gap-2">
               <PillButton size="md" onClick={() => void askToJoin()} loading={asking}>
-                {t('Ask to join with this account')}
+                {t('Ask to join with this email')}
               </PillButton>
               <div className="flex gap-2">
                 <PillButton variant="outline" size="md" onClick={onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">

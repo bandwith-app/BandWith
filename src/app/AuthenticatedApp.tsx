@@ -2625,6 +2625,11 @@ export default function AuthenticatedApp() {
   // iPad it would otherwise stay in the trailing pane beside the new band's
   // home. Personal gigs (no band) stay open.
   const shownBandId = realBand?.id ?? null;
+  // The invite and join request cards step aside for what covers Home. On two
+  // panes Home shows the next gig beside itself on its own: that is not one
+  // (Dec 20 feedback 202: the card never showed on a tablet or an open Duo).
+  const homeNoticeHidden = !!expandedCard || !!selectedChat || (!!selectedEvent && !(twoPane && activeTab === 'Home'))
+    || showSettings || isCreateEventOpen || isIdentityOpen;
   const prevShownBandRef = useRef(shownBandId);
   useEffect(() => {
     const prev = prevShownBandRef.current;
@@ -5605,7 +5610,7 @@ export default function AuthenticatedApp() {
           <PendingInvitesPrompt
             key="pending-invites"
             userId={user?.id}
-            hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
+            hidden={homeNoticeHidden}
             onToast={(message, type) => setSaveToast({ message, type })}
             onJoined={(bandId) => {
               refreshBands()
@@ -5616,7 +5621,7 @@ export default function AuthenticatedApp() {
           <JoinRequestsPrompt
             key="join-requests"
             userId={user?.id}
-            hidden={!!expandedCard || !!selectedChat || !!selectedEvent || showSettings || isCreateEventOpen || isIdentityOpen}
+            hidden={homeNoticeHidden}
             onToast={(message, type) => setSaveToast({ message, type })}
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
             isAdminOfBand={isAdminOfNoticeBand}

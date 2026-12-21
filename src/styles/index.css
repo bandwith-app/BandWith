@@ -724,6 +724,20 @@
   display: none;
 }
 
+/* The invite and join request cards (z 65/66) lie over a page's own split
+   (z 70) and over the two-pane gig beside Home (z 90), and stay under the tab
+   bar and the sheets (Dec 20 feedback 202/205: they were drawn under both). */
+:root[data-bw-posture="tabletop"]:has(.bw-fold-split) .bw-home-notice {
+  z-index: 75;
+}
+:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card)) .bw-home-notice {
+  z-index: 91;
+}
+/* "Ready to rock": the invite rows and Share link start on the Deck (200). */
+:root[data-bw-posture="tabletop"] .bw-finish-head {
+  min-height: calc(var(--bw-deck-top) - var(--safe-top) - 122px);
+}
+
 /* FoldSplit (src/app/components/duo/FoldSplit.tsx). */
 .bw-fold-split {
   position: fixed;

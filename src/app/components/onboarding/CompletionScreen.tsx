@@ -128,45 +128,48 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
         ))}
       </motion.div>
 
-      {/* Main Title */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: showContent ? 1 : 0, y: showContent ? 0 : 30 }}
-        transition={{ duration: 0.6, delay: 0.2 }}
-      >
-        <Kicker title={t('Ready to rock.')} size="xl" />
-      </motion.div>
+      {/* On the Duo in Laptop pose this half stays on the Display (index.css). */}
+      <div className="bw-finish-head flex flex-col gap-6">
+        {/* Main Title */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: showContent ? 1 : 0, y: showContent ? 0 : 30 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+        >
+          <Kicker title={t('Ready to rock.')} size="xl" />
+        </motion.div>
 
-      {/* Band Name */}
-      <motion.p
-        className="text-[18px] font-medium leading-[1.35] tracking-[-0.005em] text-muted-foreground"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: showContent ? 1 : 0, y: showContent ? 0 : 20 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-      >
-        {bandData?.name ? t('{name} is all set up.', { name: bandData.name }) : t('You’re all set up.')}
-      </motion.p>
+        {/* Band Name */}
+        <motion.p
+          className="text-[18px] font-medium leading-[1.35] tracking-[-0.005em] text-muted-foreground"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: showContent ? 1 : 0, y: showContent ? 0 : 20 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+        >
+          {bandData?.name ? t('{name} is all set up.', { name: bandData.name }) : t('You’re all set up.')}
+        </motion.p>
 
-      {/* Stats */}
-      <motion.div
-        className="flex gap-8"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: showContent ? 1 : 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
-      >
-        <Metric
-          className="flex-1"
-          label={memberCount === 1 ? t('Member') : t('Members')}
-          value={memberCount}
-          fill={memberCount / METER_DOTS}
-        />
-        <Metric
-          className="flex-1"
-          label={songCount === 1 ? t('Song in repertoire') : t('Songs in repertoire')}
-          value={songCount}
-          fill={songCount / METER_DOTS}
-        />
-      </motion.div>
+        {/* Stats */}
+        <motion.div
+          className="flex gap-8"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: showContent ? 1 : 0 }}
+          transition={{ duration: 0.5, delay: 0.6 }}
+        >
+          <Metric
+            className="flex-1"
+            label={memberCount === 1 ? t('Member') : t('Members')}
+            value={memberCount}
+            fill={memberCount / METER_DOTS}
+          />
+          <Metric
+            className="flex-1"
+            label={songCount === 1 ? t('Song in repertoire') : t('Songs in repertoire')}
+            value={songCount}
+            fill={songCount / METER_DOTS}
+          />
+        </motion.div>
+      </div>
 
       {/* 222 / 200: what did not save, with Try again (never "all set" in silence). */}
       {(unsavedSongs > 0 || unsentInvites > 0) && (
