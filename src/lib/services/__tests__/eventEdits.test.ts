@@ -90,6 +90,36 @@ describe('saveLineupEdit', () => {
     expect((notifyEventMembersCreated.mock.calls[0] as unknown[])[4]).toBeNull();
   });
 
+  // Dec 20 feedback 78: the first Save wrote Sam on the lineup, then the fee
+  // failed, so nobody was told. The second Save finds Sam already there: he
+  // still gets his invite (he was not on the lineup the editor opened with).
+  it('a Save tried again after a failure invites who the first try added', async () => {
+    existing.data = [
+      { user_id: 'admin', status: 'confirmed', role: 'Guitar' },
+      { user_id: 'u-sam', status: 'pending', role: 'Sax' },
+    ];
+    const res = await saveLineupEdit({ ...ctx, loadedIds: ['admin'] }, [
+      { user_id: 'admin', fee: 300, status: 'confirmed' },
+      { user_id: 'u-sam', role: 'Sax', fee: 250, status: 'pending' },
+    ], { fee: 550 });
+    expect(res.error).toBeNull();
+    expect(res.added).toEqual(['u-sam']);
+    expect(notifyEventMembersCreated).toHaveBeenCalledTimes(1);
+    expect((notifyEventMembersCreated.mock.calls[0] as unknown[])[8]).toEqual(['u-sam']);
+  });
+
+  it('never invites again who was already on the lineup the editor opened with', async () => {
+    existing.data = [
+      { user_id: 'admin', status: 'confirmed', role: 'Guitar' },
+      { user_id: 'u-sam', status: 'pending', role: 'Sax' },
+    ];
+    await saveLineupEdit({ ...ctx, loadedIds: ['admin', 'u-sam'] }, [
+      { user_id: 'admin', fee: 300, status: 'confirmed' },
+      { user_id: 'u-sam', role: 'Sax', fee: 250, status: 'pending' },
+    ], null);
+    expect(notifyEventMembersCreated).not.toHaveBeenCalled();
+  });
+
   it('adds and removes as a diff and tells only who the Edit page told', async () => {
     existing.data = [
       { user_id: 'admin', status: 'confirmed', role: 'Guitar' },
