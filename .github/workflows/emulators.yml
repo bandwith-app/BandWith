@@ -1,5 +1,5 @@
 name: Emulator check
-run-name: Emulator check ${{ inputs.ref }}
+run-name: Emulator check ${{ inputs.ref || github.sha }}
 
 # The emulator gate (scripts/emulator-check.sh) on GitHub's runners instead of
 # the Mac: the same demo build with the Maestro setup script, the same flows
@@ -17,9 +17,12 @@ on:
         description: Commit sha, branch or tag to check
         required: true
         default: main
+  # TEMPORARY (registers the workflow from this branch; removed before review).
+  push:
+    branches: [ci/emulators-cloud]
 
 concurrency:
-  group: emulators-${{ inputs.ref }}
+  group: emulators-${{ inputs.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -48,7 +51,7 @@ jobs:
         run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
       # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
       # whatever the commit under test has.
       - uses: actions/checkout@v4
