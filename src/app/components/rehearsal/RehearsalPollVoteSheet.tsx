@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { lockedInMessage } from '@/lib/pollSongsRetry';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
   Check,
@@ -135,6 +135,19 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     loadPoll();
   }, [loadPoll]);
 
+  // Closed (unmounted, or on its way out) before a write's reply: a failure is said as a message,
+  // there being no sheet left to show it on (274, 273).
+  const present = useIsPresent();
+  const presentRef = React.useRef(present);
+  presentRef.current = present;
+  const unmountedRef = React.useRef(false);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+    };
+  }, []);
+
   /** "None work" tapped and not saved yet. */
   const noneSentRef = React.useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
@@ -151,8 +164,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       noneSentRef.current = false;
       setDeclinedAll(!!fetchedPollRef.current?.declined_all);
       // "None work" not saved: the votes are as they were (274), said here with Try again.
-      if (step.kind === 'none') setFailure('none');
-      else onShowToast?.(t('Failed to update vote. Please try again.'), 'error');
+      if (step.kind === 'none') {
+        setFailure('none');
+        if (unmountedRef.current || !presentRef.current) onShowToast?.(t('Not sent. Your votes are still here.'), 'error');
+      } else onShowToast?.(t('Failed to update vote. Please try again.'), 'error');
       void loadPoll({ silent: true });
     },
   });
@@ -232,6 +247,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (error) {
       // 273: one request, all or nothing: the poll, its dates and votes are as they were.
       setFailure('delete');
+      if (unmountedRef.current || !presentRef.current) onShowToast?.(t('Not deleted. Votes are safe.'), 'error');
       void loadPoll({ silent: true });
     } else {
       onShowToast?.(t('Rehearsal poll deleted.'), 'info');

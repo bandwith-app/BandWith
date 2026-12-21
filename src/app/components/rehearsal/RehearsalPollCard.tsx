@@ -64,10 +64,17 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   const t = useT();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const padsRef = useRef<HTMLDivElement>(null);
+  /** "None work" tapped and not saved yet: said once it is, never before (274). */
+  const noneSentRef = useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
   const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
-    onSaved: () => onPollUpdated?.(),
+    onSaved: () => {
+      if (noneSentRef.current) onShowToast?.(t('Cleared your availability for this poll.'), 'info');
+      noneSentRef.current = false;
+      onPollUpdated?.();
+    },
     onFailed: (step) => {
+      noneSentRef.current = false;
       clearAutoCloseRef.current();
       // 274: "None work" not saved leaves the votes as they were; never the raw error text.
       onShowToast?.(
@@ -182,6 +189,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     if (!canVote || votingClosed) return;
     haptic.selection();
     startAutoClose();
+    noneSentRef.current = false;
     toggleVote(optionId);
   };
 
@@ -190,8 +198,8 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     if (!hasUserVotedAny || !canVote || votingClosed) return;
     startAutoClose();
     // Clears the votes and stores the answer (102) so the admin sees it.
+    noneSentRef.current = true;
     markNoneWork();
-    onShowToast?.(t('Cleared your availability for this poll.'), 'info');
   };
 
   // Finalize into official rehearsal
