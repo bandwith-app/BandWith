@@ -107,3 +107,17 @@ describe('propose rehearsal: its own save running (Dec 21 review)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe('propose rehearsal: saved, not told (Dec 21 review)', () => {
+  it('calls onSuccess so the parent refetches, though the notice failed', async () => {
+    svc.create.mockResolvedValue({ data: { id: 'p1' }, error: null, unsent: { retry: vi.fn(async () => false) } });
+    const onSuccess = vi.fn();
+    await open({ onSuccess });
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+    });
+    expect(screen.getByRole('alert').textContent).toContain('The admin wasn’t told');
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+});

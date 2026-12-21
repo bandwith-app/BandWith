@@ -150,6 +150,8 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
       // Saved, nobody told: never "Proposal sent" (Dec 20 feedback 272).
       if (notTold) {
         setUnsent(notTold);
+        // The proposal exists: the parent reads the list again.
+        onSuccess?.();
         return;
       }
 
