@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
-import { cashByMonth, limitOverviewRows, moneyOverview, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { bandCurrencyRows, cashByMonth, limitOverviewRows, moneyOverview, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { useCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { toLocalDateString } from '@/lib/dates';
 
@@ -27,6 +28,8 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
   const [status, setStatus] = useState<MoneyOverviewState['status']>(bandId ? 'loading' : 'off');
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  // The band's currency: a gig saved in another one is counted apart (180).
+  const { code: currency } = useCurrency();
 
   useEffect(() => {
     if (!bandId) {
@@ -67,13 +70,13 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     if (!rows || status !== 'ready') return { status, overview: null, rows: null, cash: [], reload };
     const now = new Date();
     const shown = limitOverviewRows(rows, windowStart);
-    const byMonth = cashByMonth(shown);
+    const byMonth = cashByMonth(bandCurrencyRows(shown, currency));
     const cash = Array.from({ length: CASH_MONTHS }, (_, i) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (CASH_MONTHS - 1 - i), 1);
       const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const m = byMonth.get(month);
       return { month, in: m?.in ?? 0, out: m?.out ?? 0, approx: !!m?.approx };
     });
-    return { status, overview: moneyOverview(shown, { year: now.getFullYear(), today: toLocalDateString(now) }), rows: shown, cash, reload };
-  }, [rows, status, windowStart, reload]);
+    return { status, overview: moneyOverview(shown, { year: now.getFullYear(), today: toLocalDateString(now), currency }), rows: shown, cash, reload };
+  }, [rows, status, windowStart, reload, currency]);
 }

@@ -46,6 +46,10 @@ interface AnalyticsViewProps {
    * are buttons; the value is "YYYY-MM".
    */
   onSelectMonth?: (yyyyMm: string) => void;
+  /** Opens a gig (178): a client who owes, a profit row. */
+  onOpenEvent?: (eventId: string) => void;
+  /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178). */
+  onOpenBandSettings?: () => void;
 }
 
 /** Months shown in the breakdown, oldest first, current month last. */
@@ -90,8 +94,8 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   </motion.div>
 );
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth }) => {
-  useCurrency(); // re-render money labels when the band currency changes
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenBandSettings }) => {
+  const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   const { selectedBand } = useBand();
   const { user } = useAuth();
@@ -136,15 +140,17 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     const yearPrefix = `${today.getFullYear()}-`;
     supabase
       .from('events')
-      .select('id, event_date, status, event_type')
+      .select('id, event_date, status, event_type, currency')
       .eq('band_id', bandId)
       .gte('event_date', toLocalDateString(start < yearStart ? start : yearStart))
       .lte('event_date', toLocalDateString(yearEnd))
       .then(async ({ data: rows, error }) => {
         // Gig fees from bw_event_private (078): admins only. A member's
         // months show their own fee (bw_event_member_money, 071).
-        type Row = { id: string; event_date: string; status: string; event_type: string };
-        const list = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart));
+        type Row = { id: string; event_date: string; status: string; event_type: string; currency?: string | null };
+        // 180: a gig saved in another currency than the band's is never summed with its money.
+        const otherCurrency = (c?: string | null) => /^[A-Za-z]{3}$/.test(String(c ?? '').trim()) && String(c).trim().toUpperCase() !== currencyCode;
+        const list = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart) && !otherCurrency(r.currency));
         const ids = list.map((r) => r.id);
         let feeOf = new Map<string, number | null>();
         if (!error && isAdmin) {
@@ -171,7 +177,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     return () => {
       cancelled = true;
     };
-  }, [bandId, isAdmin, userId, windowStart]);
+  }, [bandId, isAdmin, userId, windowStart, currencyCode]);
 
   // Plan F6: the money overview (admins only; bw_money_overview refuses anyone
   // else). Before migration 212 (`missing`) the older cards below stay.
@@ -304,10 +310,17 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     payoutGigs.length > 0 ? <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} accentButton={splitPages} /> : null;
 
   // Plan F6 (admins): profit per gig, clients who owe, the musicians' year totals.
-  const profitCard = overview ? <ProfitPerGigCard gigs={overview.gigs} year={overview.year} /> : null;
+  const profitCard = overview ? <ProfitPerGigCard gigs={overview.gigs} year={overview.year} onOpenEvent={onOpenEvent} /> : null;
   const owingCard =
     overview && bandId ? (
-      <ClientsOweCard owing={overview.owing} bandId={String(bandId)} bandName={selectedBand?.name || ''} onChanged={mo.reload} />
+      <ClientsOweCard
+        owing={overview.owing}
+        bandId={String(bandId)}
+        bandName={selectedBand?.name || ''}
+        onChanged={mo.reload}
+        onOpenEvent={onOpenEvent}
+        onOpenBandSettings={onOpenBandSettings}
+      />
     ) : null;
   // Plan F7 (admins): CSV exports and the year-end pack, in their own sheet.
   const exportsCard =

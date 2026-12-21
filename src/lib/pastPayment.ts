@@ -49,3 +49,85 @@ export function pastPayKinds(states: ReadonlyArray<PastPayState | null>): PastPa
   if (kinds.size > 1) return 'mixed';
   return kinds.has('client') ? 'client' : 'own';
 }
+
+export interface PastMoneyEvent extends PastPayEvent {
+  date?: string;
+  band_id?: string;
+  /** The gig's fee as the card has it ("1500"). */
+  price?: string;
+  currency?: string;
+  depositAmount?: number;
+  depositPaid?: boolean;
+}
+
+export interface PastYearMoney {
+  /** In the main currency (the band's on screen). */
+  received: number;
+  toCollect: number;
+  /** Per other currency, never in the two above (180). */
+  otherReceived: Record<string, number>;
+  otherToCollect: Record<string, number>;
+}
+
+const cents = (n: unknown) => Math.round((Number(n) || 0) * 100);
+const iso = (c?: string | null) => {
+  const v = String(c ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(v) ? v : null;
+};
+const feeOf = (price?: string) => {
+  const n = parseFloat(price?.replace(/[^0-9.]/g, '') || '0');
+  return Number.isFinite(n) ? n : 0;
+};
+
+/**
+ * Case 186: the money of the year's past gigs, split into what came in and
+ * what is still to collect (no more "Earned" counting unpaid gigs).
+ * - A gig the viewer manages (band admin, own personal gig): the client's
+ *   payment, by the money overview's rule (moneyOverview.ts): the whole fee
+ *   once the gig is paid, else the deposit received (never more than the fee).
+ * - Any other gig: the viewer's own fee, received once their payout is in
+ *   (`ownPaid`), else still to collect.
+ * Currency (180): a band gig is in its saved currency, else its band's; a
+ * personal gig counts in the main one, as Home does (homeMoney.ts). Amounts
+ * in another currency than `mainCurrency` are kept apart, per currency.
+ */
+export function pastYearMoney(
+  events: ReadonlyArray<PastMoneyEvent>,
+  opts: {
+    year: string;
+    manages: (e: PastMoneyEvent) => boolean;
+    ownFee: Record<string, number>;
+    ownPaid: Record<string, boolean>;
+    mainCurrency: string;
+    bandCurrency?: (bandId: string) => string | null | undefined;
+  },
+): PastYearMoney {
+  const main = iso(opts.mainCurrency);
+  const acc = { received: 0, toCollect: 0 };
+  const otherReceived: Record<string, number> = {};
+  const otherToCollect: Record<string, number> = {};
+  for (const e of events) {
+    if (!isBillableEvent(e) || !String(e.date ?? '').startsWith(opts.year)) continue;
+    let fee: number;
+    let received: number;
+    if (opts.manages(e)) {
+      fee = cents(feeOf(e.price));
+      received = e.paymentStatus === 'paid' ? fee : e.depositPaid ? Math.min(fee, cents(e.depositAmount)) : 0;
+    } else {
+      if (!e.eventId || opts.ownFee[e.eventId] == null) continue;
+      fee = cents(opts.ownFee[e.eventId]);
+      received = opts.ownPaid[e.eventId] === true ? fee : 0;
+    }
+    const due = Math.max(0, fee - received);
+    const cur = e.band_id ? iso(e.currency) ?? iso(opts.bandCurrency?.(e.band_id)) ?? main : main;
+    if (cur && main && cur !== main) {
+      if (received) otherReceived[cur] = (otherReceived[cur] ?? 0) + received;
+      if (due) otherToCollect[cur] = (otherToCollect[cur] ?? 0) + due;
+    } else {
+      acc.received += received;
+      acc.toCollect += due;
+    }
+  }
+  const out = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, c]) => [k, c / 100]));
+  return { received: acc.received / 100, toCollect: acc.toCollect / 100, otherReceived: out(otherReceived), otherToCollect: out(otherToCollect) };
+}

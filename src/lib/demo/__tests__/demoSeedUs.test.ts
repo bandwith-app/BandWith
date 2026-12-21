@@ -11,7 +11,15 @@ const ITALIAN = /\bEUR\b|€|Milano|Torino|Bollate|Cernobbio|Lake Como|Italy|\bV
 
 describe('demo data: New York area, English, dollars', () => {
   const seed = buildSeed();
-  const text = JSON.stringify(seed);
+  // Block 7 (cases 180, 186): the band's one date abroad is saved in euros on purpose, to show
+  // that money in another currency is never added to the dollar totals. Everything else is US.
+  const abroad = seed.events.filter((e) => e.title === 'Festival Lyon');
+  const text = JSON.stringify({ ...seed, events: seed.events.filter((e) => !abroad.includes(e)) });
+
+  it('one date abroad, in euros, in France (never Italy)', () => {
+    expect(abroad).toHaveLength(1);
+    expect(abroad[0]).toMatchObject({ currency: 'EUR', venue_city: 'Lyon', venue_country: 'France' });
+  });
 
   it('has no Italian place, currency, phone, bank or time zone left', () => {
     expect(text.match(ITALIAN)?.[0] ?? null).toBeNull();
@@ -19,7 +27,10 @@ describe('demo data: New York area, English, dollars', () => {
 
   it('money is in dollars, the band and its leader are in the New York area', () => {
     const currencies = new Set(
-      Object.values(seed).flat().flatMap((r) => ['currency', 'pricing_currency', 'deposit_paid_currency'].map((k) => r[k]).filter(Boolean)),
+      Object.values(seed)
+        .flat()
+        .filter((r) => !abroad.includes(r))
+        .flatMap((r) => ['currency', 'pricing_currency', 'deposit_paid_currency'].map((k) => r[k]).filter(Boolean)),
     );
     expect([...currencies]).toEqual(['USD']);
     expect(seed.quotes.every((q) => q.vat_amount === 0 && q.vat_exempt)).toBe(true);

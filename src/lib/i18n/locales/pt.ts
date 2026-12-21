@@ -6649,6 +6649,15 @@ const dict: Dictionary = {
   "Delete this transaction?": "Excluir esta transação?",
   "Could not delete the transaction": "Não foi possível excluir a transação",
   "Edit expense": "Editar despesa",
+  // Block 7, money totals (cases 178, 180, 186, 187)
+  "Open the gig": "Abrir o show",
+  "Gigs in {currency}, not in the totals above": "Shows em {currency}, fora dos totais acima",
+  "Also on gigs in other currencies: {amounts}": "Também em shows em outras moedas: {amounts}",
+  "Received in {year}": "Recebido em {year}",
+  "Still to collect in {year}": "Ainda a receber de {year}",
+  "Received in other currencies: {amounts}.": "Recebido em outras moedas: {amounts}.",
+  "Still to collect in other currencies: {amounts}.": "Ainda a receber em outras moedas: {amounts}.",
+  "Bands": "Bandas",
 };
 
 export default dict;

@@ -1078,7 +1078,8 @@ export default function AuthenticatedApp() {
   // With their dots for people in several bands (lib/bandColor): none with one band.
   const formattedBands = useMemo(() => {
     const marks = bandMarks(realBands);
-    return realBands?.map(b => ({ id: b.id, name: b.name, color: marks[b.id]?.color })) || [];
+    // currency: the band's, for its gigs with none saved (Past events' totals, 186).
+    return realBands?.map(b => ({ id: b.id, name: b.name, color: marks[b.id]?.color, currency: (b as { pricing_currency?: string | null }).pricing_currency ?? null })) || [];
   }, [realBands]);
 
   const events = useMemo(() => {
@@ -5352,6 +5353,8 @@ export default function AuthenticatedApp() {
           formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
           focusEventId={myMoney?.eventId ?? null}
           focusDate={myMoney?.date ?? null}
+          // 187: every band of the member, for "All bands" (one: no chooser).
+          bands={formattedBands}
         />
       )}
 
@@ -5442,6 +5445,10 @@ export default function AuthenticatedApp() {
               isAdmin={isAdmin}
               // Two pages (Duo open): the month opens in the calendar beside it.
               onSelectMonth={twoPane ? (yyyyMm) => { setCalendarFocusMonth(yyyyMm); setActiveTab("Events"); } : undefined}
+              // 178: a client who owes (or a profit row) opens its gig; "Set up payments" opens
+              // Pricing over Analytics, as from the gig.
+              onOpenEvent={(eventId) => { setShowAnalytics(false); setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
+              onOpenBandSettings={isAdmin ? () => { setPricingModalInitialTab('branding'); setPricingReturnTo(null); setShowPricingModal(true); } : undefined}
             />
           )}
           {showInventory && realBand && (

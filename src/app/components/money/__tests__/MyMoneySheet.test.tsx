@@ -150,8 +150,9 @@ describe('My money', () => {
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalledTimes(2));
     for (const call of getMemberStatement.mock.calls) expect(call.slice(0, 2)).toEqual(['b1', 'me']);
-    // No gig fee, band fund, expenses or lineup: no other request at all.
-    expect(rpc).not.toHaveBeenCalled();
+    // No gig fee, band fund, expenses or lineup: no other request at all. The one rpc is the
+    // years with gigs (187): the member's own statement, dates only.
+    for (const call of rpc.mock.calls) expect(call).toEqual(['bw_member_statement', expect.objectContaining({ p_band_id: 'b1', p_user_id: 'me' })]);
     expect(from).not.toHaveBeenCalled();
     expect(screen.queryByText(/band fund|band fee|expenses/i)).toBeNull();
     // One musician: no picker to look at someone else.
