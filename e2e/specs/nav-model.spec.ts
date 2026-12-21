@@ -1,0 +1,388 @@
+import { test, expect, type App } from '../fixtures';
+import type { Page } from '@playwright/test';
+import path from 'node:path';
+import { eventDetail, isWide, openCreate, systemBack } from '../support/flows';
+import { hubRow, openHub, openHubPage } from '../support/hub';
+
+/**
+ * One navigation model (src/app/nav, Dec 20 feedback block 2): one item says
+ * "you are here", at most two columns, what I open comes to the front and
+ * closing returns where I was. Numbers are the cases of the oggi/dopo page.
+ */
+
+const visible = (app: App, name: RegExp | string) =>
+  app.page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first();
+
+/** The menu item(s) lit, by their names. */
+const lit = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[aria-current="page"]')]
+      .filter((e) => (e as HTMLElement).checkVisibility())
+      .map((e) => (e.getAttribute('aria-label') || (e as HTMLElement).innerText).replace(/\s+/g, ' ').trim()),
+  );
+
+/** What a tap on a system notification dispatches. */
+const push = (page: Page, detail: Record<string, unknown>) =>
+  page.evaluate((d) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: d })), detail);
+
+const eventId = async (app: App, title: string) => ((await app.readDb()).events as Array<{ id: string; title: string }>).find((e) => e.title === title)!.id;
+
+const tapItem = async (app: App, name: 'Home' | 'Calendar' | 'Chat' | 'Settings') => {
+  await visible(app, new RegExp(`^${app.t(name)}(,.*)?$`)).click();
+  await app.settle();
+};
+
+/**
+ * A screenshot for the oggi/dopo comparison, as e2e/.results/shots/<case>-<project>.png
+ * (CI uploads that folder as e2e-shots-<shard>, green or red).
+ */
+const shot = async (page: Page, name: string) => {
+  const info = test.info();
+  const dir = path.join(path.dirname(info.config.configFile ?? 'e2e/playwright.config.ts'), '.results', 'shots');
+  await page.screenshot({ path: path.join(dir, `${name}-${info.project.name}.png`) }).catch(() => {});
+};
+
+test.describe('navigation model', () => {
+  // The screen each case ends on (closing returns where I was).
+  test.afterEach(async ({ app }, info) => {
+    const n = /^(\d+(?:\/\d+)?)/.exec(info.title)?.[1]?.replace('/', '-') ?? 'x';
+    await shot(app.page, `${n}-end`);
+  });
+  test('3: Settings stays lit on its pages, the plan included, and one tap goes back to it @duo-book', async ({ app }) => {
+    await app.tab('Chat').catch(() => tapItem(app, 'Chat'));
+    await openHub(app);
+    await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
+    await app.settle();
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+    expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
+  });
+
+  test('4: a gig opened from Home keeps Home, closing it shows Home @duo-book', async ({ app }) => {
+    await visible(app, /Hudson Valley Wedding/).click();
+    await app.settle();
+    await expect(eventDetail(app)).toBeVisible();
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
+    await systemBack(app);
+    await expect(eventDetail(app)).toBeHidden();
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
+    await expect(app.page.getByRole('heading', { name: app.t('Calendar'), exact: true })).toBeHidden();
+  });
+
+  test('6: Back from a gig’s chat returns to the gig', async ({ app }) => {
+    test.skip(await isWide(app), 'two panes show the gig beside its chat');
+    await visible(app, /Rooftop Session/).click();
+    await app.settle();
+    await eventDetail(app).getByRole('button', { name: new RegExp(app.t('Event chat'), 'i') }).first().click();
+    await app.settle();
+    await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
+    await systemBack(app);
+    await expect(eventDetail(app)).toBeVisible();
+  });
+
+  test('9: every Settings page closes back to Settings', async ({ app }) => {
+    test.skip(await isWide(app), 'the hub stays beside its pages on wide screens');
+    for (const row of ['Settings & account', 'Gear & inventory']) {
+      await openHub(app);
+      await hubRow(app, row).click();
+      await app.settle();
+      await systemBack(app);
+      await expect(hubRow(app, row)).toBeVisible();
+      await systemBack(app);
+    }
+  });
+
+  test('13: Calendar from the menu or Home’s link opens it with nothing on the right @duo-book', async ({ app }) => {
+    test.skip(!(await isWide(app)), 'two panes only');
+    await visible(app, /Hudson Valley Wedding/).click();
+    await app.settle();
+    await tapItem(app, 'Home');
+    await tapItem(app, 'Calendar');
+    await expect(eventDetail(app)).toBeHidden();
+  });
+
+  test('15/16: a notification opens its page in front of the one on screen', async ({ app }) => {
+    await openHub(app);
+    await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
+    await app.settle();
+    await expect(eventDetail(app)).toBeVisible();
+    await expect(eventDetail(app)).toBeInViewport();
+    // Closing it returns to where I was: Settings.
+    await systemBack(app);
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+  });
+
+  test('25: the last tap wins', async ({ app }) => {
+    const late = await eventId(app, 'Hudson Valley Wedding');
+    // A gig not in the loaded list yet (loads slowly), then one that is.
+    await push(app.page, { screen: 'event', eventId: 'e2e00000-0000-4000-8000-00000000dead' });
+    await push(app.page, { screen: 'event', eventId: late });
+    await app.page.waitForTimeout(2500);
+    await expect(eventDetail(app)).toContainText('Hudson Valley Wedding');
+  });
+
+  test('29: Back closes the page in front, not one hidden beneath', async ({ app }) => {
+    test.skip(await isWide(app), 'one pane');
+    await openHub(app);
+    await hubRow(app, 'Repertoire').click();
+    await app.settle();
+    await app.page.getByTestId('rep-song-row').filter({ visible: true }).first().click();
+    await app.settle();
+    const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
+    await push(app.page, { screen: 'chat', chatId: chat });
+    await app.settle();
+    await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
+    await systemBack(app);
+    await expect(app.page.locator('.bw-chat-detail')).toHaveCount(0);
+    await expect(app.page.getByTestId('song-page').filter({ visible: true })).toHaveCount(1);
+  });
+
+  test('12: the help guide closes when another menu item is picked @duo-book', async ({ app }) => {
+    await visible(app, app.t('Help for this screen')).click();
+    await app.settle();
+    await expect(app.page.getByTitle(app.t('BandWith Academy'))).toBeVisible();
+    await tapItem(app, 'Calendar');
+    await expect(app.page.getByTitle(app.t('BandWith Academy'))).toBeHidden();
+  });
+  /** Which hub shell is on screen: rail (sideways), top (upright), book (Duo). */
+  const shell = (app: App) => app.page.locator('.bw-hub-shell').first().getAttribute('data-bw-hub-shell');
+  const paneWith = (app: App, text: RegExp) => app.page.locator('.bw-pane-detail').filter({ hasText: text, visible: true });
+
+  test('2: a member open leaves two columns, with "← Band members" back to the list', async ({ app }) => {
+    await openHubPage(app, 'Members');
+    test.skip((await shell(app)) !== 'rail', 'the rail layout only (tablet sideways, computer)');
+    await expect(app.page.locator('.bw-hub-rail')).toBeVisible();
+    await visible(app, /Marta C/).click();
+    await app.settle();
+    await expect(paneWith(app, /Marta C/)).toHaveCount(1);
+    await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
+    const back = app.page.getByTestId('section-back');
+    await expect(back).toHaveText(app.t('Band members'));
+    // The detail starts where the list ends: list | detail, nothing else.
+    const list = await app.page.locator('.bw-hub-list').boundingBox();
+    const detail = await paneWith(app, /Marta C/).first().boundingBox();
+    expect(Math.abs(detail!.x - (list!.x + list!.width))).toBeLessThan(4);
+    await back.click();
+    await app.settle();
+    await expect(paneWith(app, /Marta C/)).toHaveCount(0);
+    await expect(app.page.locator('.bw-hub-rail')).toBeVisible();
+  });
+
+  test('14: another tab closes the person open beside the list @duo-book', async ({ app }) => {
+    await openHubPage(app, 'Members');
+    test.skip((await shell(app)) !== 'book', 'tabs beside an open detail: the Duo book');
+    await visible(app, /Marta C/).click();
+    await app.settle();
+    await expect(paneWith(app, /Marta C/)).toHaveCount(1);
+    await app.page.getByRole('tab', { name: new RegExp(`^${app.t('Subs')}`) }).filter({ visible: true }).first().click();
+    await app.settle();
+    await expect(paneWith(app, /Marta C/)).toHaveCount(0);
+  });
+
+  test('1: a song picked after a setlist replaces it on the right', async ({ app }) => {
+    await openHubPage(app, 'Repertoire');
+    test.skip(!(await shell(app)), 'hub shell only (tablet, computer, Duo book)');
+    const tab = (name: string) => app.page.getByRole('tab', { name: new RegExp(`^${app.t(name)}`) }).filter({ visible: true }).first();
+    await tab('Setlists').click();
+    await app.settle();
+    await visible(app, /^Rooftop set/).click();
+    await app.settle();
+    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(1);
+    // Sideways the rail (with its tabs) folds while the setlist is open.
+    const back = app.page.getByTestId('section-back');
+    if (await back.isVisible()) await back.click();
+    await tab('Songs').click();
+    await app.settle();
+    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(0);
+    await app.page.getByTestId('rep-song-row').filter({ hasText: 'Harbor Lights', visible: true }).first().click();
+    await app.settle();
+    await expect(app.page.getByTestId('song-page').filter({ visible: true })).toHaveCount(1);
+    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(0);
+  });
+  const openQuote = async (app: App) => {
+    await visible(app, /^ACTIVE QUOTES/i).click();
+    await app.settle();
+    await app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true }).last().click();
+    await app.settle();
+    await expect(paneWith(app, /Rachel Kim/i)).not.toHaveCount(0);
+  };
+
+  test('8: Back from a quote returns to the list, then to Home', async ({ app }) => {
+    await openQuote(app);
+    await systemBack(app);
+    await expect(paneWith(app, /Rachel Kim/i)).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).not.toHaveCount(0);
+    await systemBack(app);
+    await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).toHaveCount(0);
+  });
+
+  test('7: Cancel on a quote’s edit returns to that quote', async ({ app }) => {
+    await openQuote(app);
+    await paneWith(app, /Rachel Kim/i).last().getByRole('button', { name: /^Edit/i }).first().click();
+    await app.settle();
+    await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).not.toHaveCount(0);
+    await app.page.getByRole('button', { name: new RegExp(`^(${app.t('Cancel')}|${app.t('Close quote wizard')})$`) }).filter({ visible: true }).first().click();
+    await app.settle();
+    await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).toHaveCount(0);
+    await expect(paneWith(app, /Rachel Kim/i)).not.toHaveCount(0);
+  });
+  test('30: a gig that can’t open leaves me where I was @duo-book', async ({ app }) => {
+    await tapItem(app, 'Chat');
+    await push(app.page, { screen: 'event', eventId: 'ffffffff-0000-4000-8000-000000000001' });
+    await app.settle();
+    const ok = app.page.getByRole('button', { name: /^OK$/ }).filter({ visible: true });
+    await expect(ok).toHaveCount(1);
+    await ok.click();
+    await app.settle();
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Chat')));
+    await expect(app.page.getByRole('heading', { name: app.t('Calendar'), exact: true })).toBeHidden();
+  });
+  test('31: the notice of a gig I was taken off says so', async ({ app }) => {
+    await app.setRole('member');
+    const wedding = await eventId(app, 'Hudson Valley Wedding');
+    await app.editDb((db, { me }) => {
+      const d = db as unknown as { event_members: Array<{ event_id: string; user_id: string }> };
+      d.event_members = d.event_members.filter((m) => !(m.event_id === wedding && m.user_id === me));
+    });
+    await tapItem(app, 'Home');
+    await push(app.page, { screen: 'event', eventId: wedding });
+    await app.settle();
+    await expect(app.page.getByText(app.t("You're not on this gig any more"))).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Message the admin'), exact: true }).filter({ visible: true })).toHaveCount(1);
+    await app.page.getByRole('button', { name: /^OK$/ }).filter({ visible: true }).click();
+    await app.settle();
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
+    // The notice can go.
+    await push(app.page, { screen: 'event', eventId: wedding });
+    await app.settle();
+    await app.page.getByRole('button', { name: app.t('Remove notice'), exact: true }).filter({ visible: true }).click();
+    await app.settle();
+    await expect(app.page.getByText(app.t("You're not on this gig any more"))).toBeHidden();
+    await expect(app.page.getByText(app.t('Notice removed'))).toBeVisible();
+  });
+  const limitMessage = (page: Page) =>
+    page.evaluate(() => window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: 'client_events_month', used: 7, limit: 7 } })));
+  const planButton = (app: App) =>
+    app.page.getByRole('button', { name: new RegExp(`^(${app.t('Upgrade to Pro')}|${app.t('See your plan')})$`) }).filter({ visible: true }).first();
+  /** The element a tap at the middle of `sel` reaches is inside it: nothing covers it. */
+  const onTop = (page: Page, sel: string) =>
+    page.evaluate((sel) => {
+      const el = [...document.querySelectorAll(sel)].find((e) => (e as HTMLElement).checkVisibility()) as HTMLElement | undefined;
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, window.innerHeight - 40));
+      return !!hit && el.contains(hit);
+    }, sel);
+
+  test('17: Upgrade from a quote being sent opens the plan in front; Back returns to the quote', async ({ app }) => {
+    await openQuote(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Share quote')}$`, 'i') }).filter({ visible: true }).last().click();
+    await app.settle();
+    await expect(app.page.locator('[data-bw-quote-share]')).toBeVisible();
+    await limitMessage(app.page);
+    await planButton(app).click();
+    await app.settle();
+    await expect(app.page.getByTestId('plan-section').filter({ visible: true })).not.toHaveCount(0);
+    expect(await onTop(app.page, '[data-testid="plan-section"]')).toBe(true);
+    await shot(app.page, '17-plan-front');
+    await app.page.getByRole('button', { name: app.t('Back to the quote'), exact: true }).filter({ visible: true }).click();
+    await app.settle();
+    await expect(app.page.getByTestId('plan-section').filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('[data-bw-quote-share]')).toBeVisible();
+  });
+
+  test('28: the plan asked for while Settings shows another section opens the plan @duo-book', async ({ app }) => {
+    await openHubPage(app, 'Notifications');
+    await limitMessage(app.page);
+    await planButton(app).click();
+    await app.settle();
+    await expect(app.page.getByTestId('plan-section').filter({ visible: true })).not.toHaveCount(0);
+  });
+  /**
+   * The open page's scrollers at their ends: the texts in them the player
+   * covers (none: its last lines rest above it).
+   */
+  const coveredByPlayer = (page: Page, root: string) =>
+    page.evaluate((root) => {
+      const host = [...document.querySelectorAll<HTMLElement>(root)].filter((e) => e.checkVisibility()).pop();
+      const player = document.querySelector('[aria-label="Now playing"]')?.getBoundingClientRect();
+      if (!host || !player) return [host ? 'no player' : 'no page'];
+      const scrollers = [host, ...host.querySelectorAll<HTMLElement>('*')].filter(
+        (e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
+      );
+      scrollers.forEach((e) => (e.scrollTop = e.scrollHeight));
+      const out: string[] = [];
+      for (const sc of scrollers)
+        sc.querySelectorAll<HTMLElement>('p, span, h2, h3').forEach((e) => {
+          if (e.children.length || !e.checkVisibility() || !(e.innerText || '').trim()) return;
+          const r = e.getBoundingClientRect();
+          if (r.bottom > player.top + 1 && r.top < player.bottom && r.left < player.right && r.right > player.left) out.push(e.innerText.trim().slice(0, 40));
+        });
+      return out;
+    }, root);
+
+  test('26: with a song playing, the last lines of a chat and of Suggestions rest above the player', async ({ app }) => {
+    await openHubPage(app, 'Repertoire');
+    await app.page.getByTestId('rep-song-row').filter({ hasText: 'Ferry Lights', visible: true }).first().click();
+    await app.settle();
+    const audio = app.page.getByRole('button', { name: new RegExp(`^${app.t('Audio & files')}$`, 'i') }).filter({ visible: true });
+    if (await audio.count()) await audio.first().click();
+    await app.page.getByTestId('song-page').getByRole('button', { name: /^Play/ }).filter({ visible: true }).first().click();
+    await expect(app.page.getByRole('region', { name: 'Now playing' })).toBeVisible();
+    const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
+    await push(app.page, { screen: 'chat', chatId: chat });
+    await app.settle();
+    await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
+    expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
+    await systemBack(app);
+    await push(app.page, { screen: 'songSuggestions' });
+    await app.settle();
+    expect(await coveredByPlayer(app.page, `[role="dialog"][aria-label="${app.t('Suggestions')}"]`)).toEqual([]);
+  });
+  test('302: New gig picked while New rehearsal is open opens the gig form @duo-book', async ({ app }) => {
+    await openCreate(app, 'New rehearsal');
+    await expect(app.page.locator('[data-wizard-type]').filter({ visible: true }).first()).toBeVisible();
+    await openCreate(app, 'New gig');
+    await expect(app.page.locator('[data-wizard-type="gig"]').filter({ visible: true })).not.toHaveCount(0);
+    await expect(app.page.locator('[data-wizard-type="rehearsal"]').filter({ visible: true })).toHaveCount(0);
+  });
+  test('18: a chat opened from the Inbox is in front; Back returns to the Inbox (review B1)', async ({ app }) => {
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).first().click();
+    await app.settle();
+    const inbox = app.page.getByRole('dialog', { name: app.t('Notifications') }).or(app.page.getByRole('region', { name: app.t('Notifications') }));
+    await expect(inbox.first()).toBeVisible();
+    await app.page.getByText('+1, then straight into September!').filter({ visible: true }).first().click();
+    await app.settle();
+    // The chat's header is what is drawn at its place, not the Inbox over it.
+    const header = app.page.getByTestId('chat-header-tile').filter({ visible: true }).first();
+    await expect(header).toBeVisible();
+    const onTop = await header.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (el === hit || el.contains(hit));
+    });
+    expect(onTop).toBe(true);
+    await shot(app.page, '18-inbox-chat');
+    await systemBack(app);
+    await expect(inbox.first()).toBeVisible();
+    await expect(app.page.getByText('+1, then straight into September!').filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test('10: a gig opened from a kit in Gear closes back to Gear', async ({ app }) => {
+    await openHubPage(app, 'Gear');
+    const kits = app.page.getByRole('tab', { name: new RegExp(app.t('Kits'), 'i') }).filter({ visible: true });
+    if (await kits.count()) await kits.first().click();
+    await app.settle();
+    const kit = app.page.locator('[data-testid="kit-card"], button').filter({ hasText: /kit/i }).filter({ visible: true }).first();
+    test.skip(!(await kit.count()), 'no kit in the demo band');
+    await kit.click();
+    await app.settle();
+    const gig = app.page.getByRole('button', { name: /Rooftop Session|Hudson Valley Wedding|Jazz Club Night/ }).filter({ visible: true }).first();
+    test.skip(!(await gig.count()), 'the demo kit is not used for a gig');
+    await gig.click();
+    await app.settle();
+    await expect(eventDetail(app)).toBeInViewport();
+    await systemBack(app);
+    await expect(eventDetail(app)).toBeHidden();
+    await expect(app.page.locator('.bw-pane-hub').filter({ visible: true }).first()).toBeVisible();
+  });
+});
