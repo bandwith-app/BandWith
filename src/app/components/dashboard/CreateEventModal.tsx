@@ -182,6 +182,8 @@ interface CreateEventModalProps {
     paymentStatus?: string;
     members?: string[];
     memberUserIds?: string[];
+    /** false: every read of the lineup failed, so its start is not known (#118). */
+    lineupKnown?: boolean;
     memberFeeMap?: Record<string, string>;
   } | null;
   /** Reopen an unfinished "New gig" saved as a draft (lib/wizardDrafts). */
@@ -1167,7 +1169,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       _originalEventType: editingEvent?.eventType || eventType || 'club',
       // The lineup this edit started from: offline, only the change from it
       // is replayed (Codex review 12-13 A3).
-      ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+      ...(isEditing && editingEvent?.memberUserIds && editingEvent.lineupKnown !== false ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,

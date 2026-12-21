@@ -914,7 +914,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     } else if (isQuote) {
       typeLabel = t('QUOTE');
     } else if (isDraft) {
-      typeLabel = t('DRAFT');
+      // Review M2: a cancelled gig is CANCELLED (the Academy says so), not a draft.
+      typeLabel = event.cancelled ? t('CANCELLED') : t('DRAFT');
     }
 
     // Own personal gigs: the user's own fee. Band events: role in that band.
@@ -933,7 +934,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const cardFg = isDraft && !isPast ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
     const dimFg = `color-mix(in srgb, ${cardFg} 22%, transparent)`;
     const chipBg = `color-mix(in srgb, ${cardFg} 12%, transparent)`;
-    const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? t('DRAFT') : '');
+    const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? (event.cancelled ? t('CANCELLED') : t('DRAFT')) : '');
     const issues = [...warnings, ...(isAdmin ? suggestions : [])];
     const venue = (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || t('TBD');
     const address = event.venueAddress || event.location?.split(',').slice(1).join(',').trim();

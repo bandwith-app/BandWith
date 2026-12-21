@@ -53,12 +53,21 @@ export async function deleteLinkedQuotes(ids: string[]): Promise<string[]> {
  * quote; a gig keeps its quote as a record (its link is cleared with it).
  */
 export async function deleteBandEvent(ev: DeletableEvent): Promise<DeleteEventResult> {
-  const isQuote = String(ev.status ?? '').toUpperCase() === 'QUOTE';
+  let isQuote = String(ev.status ?? '').toUpperCase() === 'QUOTE';
+  if (isQuote) {
+    // Review B1: "Delete this quote" never deletes a gig. A date that is or was a
+    // confirmed / completed / cancelled gig keeps its quote, whatever the app says.
+    const { data: row } = await supabase.from('events').select('status').eq('id', ev.eventId);
+    const dbStatus = String((row as { status?: string }[] | null)?.[0]?.status ?? '').toLowerCase();
+    if (['confirmed', 'completed', 'cancelled', 'canceled'].includes(dbStatus)) isQuote = false;
+  }
   // Found first: once the date is gone, its link to the quote is gone too.
   let quoteIds: string[] = [];
   if (isQuote) {
     const linkFilter = `converted_to_event_id.eq.${ev.eventId}${ev.quoteId ? `,id.eq.${ev.quoteId}` : ''}`;
-    const { data } = await supabase.from('quotes').select('id').or(linkFilter);
+    const { data, error: readError } = await supabase.from('quotes').select('id').or(linkFilter);
+    // Review M3: a failed read is not "no quote". Nothing is deleted.
+    if (readError) throw readError;
     quoteIds = ((data as { id: string }[] | null) ?? []).map((r) => r.id);
     if (!quoteIds.length && ev.quoteId) quoteIds = [ev.quoteId];
   }

@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Repeat } from '@/app/components/icons';
+import { Repeat, ArrowRight } from '@/app/components/icons';
 import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { Segmented } from '@/app/components/composer/Composer';
@@ -559,7 +559,9 @@ const EditUpcomingSheet: React.FC<{
                   <span className="bw-body-sm text-muted-foreground"> · {count.changed === 1 ? t('1 night') : t('{n} nights', { n: count.changed })}</span>
                 </span>
                 <span className="bw-body-md whitespace-nowrap">
-                  <span className="text-muted-foreground">{r.from}</span> → <span className="text-foreground">{r.to}</span>
+                  <span className="text-muted-foreground">{r.from}</span>{' '}
+                  <ArrowRight data-testid="old-new-arrow" className="inline-block w-3.5 h-3.5 align-[-2px] text-muted-foreground" aria-hidden />{' '}
+                  <span className="text-foreground">{r.to}</span>
                 </span>
               </li>
             ))}

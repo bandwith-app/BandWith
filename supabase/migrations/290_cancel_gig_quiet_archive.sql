@@ -197,12 +197,14 @@ BEGIN
 
   -- 290 (Dec 20 feedback #75): "Cancel gig" undone (Undo, Put the gig back):
   -- the people told it was off hear it is on again.
+  -- `restored` makes 195's text trigger write it in the reader's language
+  -- ("Gig di nuovo in calendario"), not "Gig updated" with an English body.
   IF coalesce(OLD.status::text, '') = 'cancelled' AND lower(coalesce(NEW.status::text, '')) IN ('confirmed', 'completed')
      AND NOT v_was_quote AND NOT v_is_quote THEN
     v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, false);
     PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_update',
       v_label || ' back on', NEW.title || ' · ' || v_when || ' is on again.',
-      v_data || jsonb_build_object('back_on', true), NEW.id, 'event');
+      v_data || jsonb_build_object('back_on', true, 'restored', true), NEW.id, 'event');
     RETURN NEW;
   END IF;
 

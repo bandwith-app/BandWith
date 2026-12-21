@@ -363,7 +363,7 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
   ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
-  ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true), NEW.id, ''event'');'),
+  ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
   ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')

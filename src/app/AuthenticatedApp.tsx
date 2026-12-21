@@ -260,18 +260,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-
-const mapEventStatus = (event: Event): EventStatus => {
-  // event_type is the primary classifier
-  if (event.event_type === "rehearsal") return "REHEARSAL";
-  const s = event.status?.toLowerCase();
-  if (s === "confirmed" || s === "completed") return "CONFIRMED";
-  if (event.quote_id || (event.event_type as string) === "quote" || s === "tentative" || s === "quoted" || s === "quote") return "QUOTE";
-  // Fall back to event status for legacy events
-  if (s === "draft") return "DRAFT";
-  if (s === "cancelled") return "DRAFT";
-  return "CONFIRMED";
-};
+import { mapEventStatus, isQuoteRow } from "@/lib/eventStatus";
 
 const eventToEventItem = (event: Event): EventItem => {
   const status = mapEventStatus(event);
@@ -1524,9 +1513,8 @@ export default function AuthenticatedApp() {
       });
       return;
     }
-    const s = String(row.status || '').toLowerCase();
-    const asQuote =
-      (row.quote_id || row.event_type === 'quote' || ['tentative', 'quoted', 'quote'].includes(s)) && s !== 'confirmed' && s !== 'completed';
+    // A cancelled gig with quote_id is the gig, not a quote (review B1).
+    const asQuote = isQuoteRow(row);
     const admin = adminOf(row.band_id);
     const mine = userId ? (membersMap[row.id] || []).find((m) => m.userId === userId) : undefined;
     if (!admin && row.band_id && asQuote) {
@@ -3312,15 +3300,19 @@ export default function AuthenticatedApp() {
 
     let memberUserIds: string[] = [];
     let memberFeeMap: Record<string, string> = {};
+    // Review L5: false when every read of the lineup failed (then nobody is "kept meanwhile").
+    let lineupKnown = true;
     if (selectedEvent.eventId) {
       // Try getEventMembers (has profile join)
-      const { data: members } = await getEventMembers(selectedEvent.eventId);
+      const { data: members, error: membersErr } = await getEventMembers(selectedEvent.eventId);
+      lineupKnown = !membersErr;
       if (members?.length) {
         memberUserIds = members.map(m => m.user_id);
         members.forEach(m => { memberFeeMap[m.user_id] = m.fee?.toString() || '0'; });
       } else {
         // Fallback 1: simple query without profile join
-        const { data: rawMembers } = await getEventMemberMoney([selectedEvent.eventId]);
+        const { data: rawMembers, error: rawErr } = await getEventMemberMoney([selectedEvent.eventId]);
+        if (!rawErr) lineupKnown = true;
         if (rawMembers?.length) {
           memberUserIds = rawMembers.map((m: any) => m.user_id);
           rawMembers.forEach((m: any) => { memberFeeMap[m.user_id] = m.fee?.toString() || '0'; });
@@ -3335,7 +3327,7 @@ export default function AuthenticatedApp() {
       }
     }
 
-    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap });
+    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap, lineupKnown });
     setSelectedEvent(null);
     setSelectedEventMembership(null);
     setCreateEventType(evType);
@@ -3735,7 +3727,14 @@ export default function AuthenticatedApp() {
     const base = supabase.from('events').update({ status: to }).eq('id', eventId);
     const { data, error } = await (to === 'confirmed' ? base.eq('status', 'cancelled') : base.neq('status', 'cancelled')).select('id');
     if (error) throw error;
-    if (!data?.length) throw new UserError(t('Only band admins can do this.'));
+    if (!data?.length) {
+      // Review L6: another admin already did it: say so, not "Only band admins".
+      const { data: cur } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
+      const now = cur ? String((cur as { status?: string }).status ?? '').toLowerCase() : null;
+      if (to === 'confirmed' && now !== null && now !== 'cancelled') throw new UserError(t('Already back on.'));
+      if (to === 'cancelled' && now === 'cancelled') throw new UserError(t('Already cancelled.'));
+      throw new UserError(t('Only band admins can do this.'));
+    }
   };
   const handleGigRestore = async (eventId: string) => {
     try {
@@ -4576,13 +4575,17 @@ export default function AuthenticatedApp() {
       // was taken off it leaves; who another admin added meanwhile stays.
       const lineupBase: string[] | null = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
       let keptMeanwhile = 0;
+      let keptIds: string[] = [];
       const takeOutFirst = async (eventId: string): Promise<void> => {
         const plan = lineupToSave(true);
         if ('skip' in plan) return;
         try {
           const wantedIds: string[] = plan.members.map((m: any) => m.id);
           const { before, removed } = await takeOutRemoved(eventId, wantedIds, lineupBase);
-          if (lineupBase) keptMeanwhile = before.filter((r) => !wantedIds.includes(r.user_id) && !lineupBase.includes(r.user_id)).length;
+          if (lineupBase) {
+            keptIds = before.filter((r) => !wantedIds.includes(r.user_id) && !lineupBase.includes(r.user_id)).map((r) => r.user_id);
+            keptMeanwhile = keptIds.length;
+          }
           const statusOf = new Map(before.map((r) => [r.user_id, String(r.status ?? '')]));
           removedOnEdit = removed.filter((id) => id !== user?.id && statusOf.get(id) !== 'declined');
           lineupReadFirst = statusOf;
@@ -4611,7 +4614,8 @@ export default function AuthenticatedApp() {
           ? []
           : [...existingStatus.keys()].filter((id) => !wanted.has(id) && (!lineupBase || lineupBase.includes(id)));
         if (isEdit && lineupBase) {
-          keptMeanwhile = [...existingStatus.keys()].filter((id) => !wanted.has(id) && !lineupBase.includes(id)).length;
+          keptIds = [...existingStatus.keys()].filter((id) => !wanted.has(id) && !lineupBase.includes(id));
+          keptMeanwhile = keptIds.length;
         }
         if (removed.length > 0) {
           const { error: delErr } = await supabase
@@ -4897,7 +4901,19 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event updated, but the tasks were not saved.'), type: 'error' });
           } else if (keptMeanwhile > 0) {
             // #118: someone added by another admin while this form was open stays on.
-            setSaveToast({ message: t('Saved, with the changes made meanwhile.'), type: 'success' });
+            // Review L5: names who was added meanwhile (and stays).
+            const names = keptIds
+              .map((id) => (realBand?.members ?? []).find((m) => m.user_id === id))
+              .map((m) => (m ? personName(m.profile) : ''))
+              .filter(Boolean);
+            setSaveToast({
+              message: names.length === 1 && keptIds.length === 1
+                ? t('Saved. {name} was added meanwhile and stays on the lineup.', { name: names[0] })
+                : names.length > 1 && names.length === keptIds.length
+                  ? t('Saved. {names} were added meanwhile and stay on the lineup.', { names: names.join(', ') })
+                  : t('Saved, with the changes made meanwhile.'),
+              type: 'success',
+            });
           } else {
             setSaveToast({ message: t('Event updated!'), type: 'success' });
           }

@@ -6745,6 +6745,11 @@ const dict: Dictionary = {
   // Block 4 E3 (Dec 20 feedback 74, 75, 99-102, 114): cancel gig, residency nights.
   "Cancel gig": "Gig absagen",
   "Tells {n} people. Keeps money and notes": "Informiert {n} Personen. Behält Geld und Notizen",
+  "Tells 1 person. Keeps money and notes": "Informiert 1 Person. Behält Geld und Notizen",
+  "Saved. {name} was added meanwhile and stays on the lineup.": "Gespeichert. {name} wurde inzwischen hinzugefügt und bleibt in der Besetzung.",
+  "Saved. {names} were added meanwhile and stay on the lineup.": "Gespeichert. {names} wurden inzwischen hinzugefügt und bleiben in der Besetzung.",
+  "Already back on.": "Schon wieder aktiv.",
+  "Already cancelled.": "Schon abgesagt.",
   "Keeps money and notes": "Behält Geld und Notizen",
   "Put the gig back": "Gig wieder ansetzen",
   "Removes everything": "Löscht alles",

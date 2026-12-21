@@ -491,7 +491,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // maps it to DRAFT) is still the gig, shown as cancelled, with all it holds.
   const gigCancelled =
     !!event.cancelled && !isPersonalGig && String(event.eventType || '').toLowerCase() !== 'rehearsal' &&
-    !['REHEARSAL', 'QUOTE', 'QUOTED'].includes(String(event.status || '').toUpperCase());
+    String(event.status || '').toUpperCase() !== 'REHEARSAL';
   const eventType = gigCancelled ? 'gig' : getEventType(event.status);
   const isQuote = eventType === 'quote' && !isPersonalGig;
   const isRehearsal = eventType === 'rehearsal';
@@ -1347,7 +1347,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     optionActions.push({
       key: 'cancel',
       label: t('Cancel gig'),
-      hint: toldCount > 0 ? t('Tells {n} people. Keeps money and notes', { n: toldCount }) : t('Keeps money and notes'),
+      hint: toldCount === 1 ? t('Tells 1 person. Keeps money and notes') : toldCount > 0 ? t('Tells {n} people. Keeps money and notes', { n: toldCount }) : t('Keeps money and notes'),
       icon: <XCircle />,
       onSelect: () => void runGigStatus(onCancelGig),
     });

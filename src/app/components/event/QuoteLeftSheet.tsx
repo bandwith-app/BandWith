@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { AlertCircle } from '@/app/components/icons';
@@ -22,6 +22,10 @@ export const QuoteLeftSheet: React.FC<QuoteLeftSheetProps> = ({ open, onRetry, o
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [failedAgain, setFailedAgain] = useState(false);
+  // A later, unrelated sheet starts on the first message (review L4).
+  useEffect(() => {
+    if (open) setFailedAgain(false);
+  }, [open]);
   const retry = async () => {
     if (busy) return;
     setBusy(true);

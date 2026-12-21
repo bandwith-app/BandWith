@@ -385,7 +385,6 @@ export async function markNightsPaid(eventIds: string[], paid: boolean, today: s
   return { error: error ? new Error(error.message) : null };
 }
 
-/** Admins: cancel one night (the band is told as for any gig). */
 /**
  * Admins: a night cancelled by mistake, back on (Dec 20 feedback #99). Only a
  * cancelled night; 0 rows (not an admin, or not cancelled any more) is an
@@ -403,6 +402,7 @@ export async function restoreNight(eventId: string): Promise<{ error: Error | nu
   return { error: null };
 }
 
+/** Admins: cancel one night (the band is told as for any gig). */
 export async function cancelNight(eventId: string): Promise<{ error: Error | null }> {
   // Read back: a refused write (0 rows) is not "cancelled".
   const { data, error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId).select('id');
