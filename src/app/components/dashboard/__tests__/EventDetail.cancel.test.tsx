@@ -181,6 +181,26 @@ describe('review B1: a cancelled gig made from a quote', () => {
   });
 });
 
+describe('re-review 2 L1: a cancelled gig is not played or covered', () => {
+  const openLineup = async () => {
+    fireEvent.click((await screen.findAllByRole('button', { name: /DETAILS|Open lineup details/i }))[0]);
+    await screen.findByRole('dialog');
+  };
+  it('the gig as confirmed offers Live and a sub for who said no', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} />);
+    expect(screen.queryAllByRole('button', { name: /Open Live/ }).length).toBeGreaterThan(0);
+    await openLineup();
+    expect(screen.getByRole('button', { name: 'Find a sub' })).toBeTruthy();
+  });
+  it('cancelled: neither', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ status: 'DRAFT', cancelled: true })} />);
+    await screen.findByTestId('ed-gig-cancelled');
+    expect(screen.queryAllByRole('button', { name: /Open Live/ })).toHaveLength(0);
+    await openLineup();
+    expect(screen.queryByRole('button', { name: 'Find a sub' })).toBeNull();
+  });
+});
+
 describe('review L1: one person', () => {
   it('Cancel gig says "Tells 1 person", not "1 people"', async () => {
     const one = [lineup[0], lineup[1]];
