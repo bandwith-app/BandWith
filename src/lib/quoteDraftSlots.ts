@@ -9,11 +9,13 @@
  * | plain New quote                | the base draft, else the newest   | base       |
  * |                                | other one (moved to the base key) |            |
  * | started (day, to-do list…),    | nothing                           | first free |
- * | late key, or after Start over  |                                   |            |
+ * | late key                       |                                   |            |
+ * | after "Start over"             | nothing                           | base       |
  * | "Open it" on a waiting draft   | that draft                        | its slot   |
  *
  * Every waiting draft it did not restore is offered ("Open it"). "Start over" deletes
- * nothing: the draft it leaves stays in its slot, waiting.
+ * nothing: the draft it leaves waits in a `:started` slot, so the quote typed next holds the
+ * base key and is the one a plain New quote opens again.
  *
  * Two web tabs opened at once can pick the same free key (the later write wins).
  * Accepted: it takes two tabs, the same person and the same band.
@@ -45,6 +47,21 @@ export function freeQuoteDraftKey(base: string): string {
   let n = 1;
   while (readFormDraft(startedKey(base, n))) n++;
   return startedKey(base, n);
+}
+
+/**
+ * "Start over" from the draft at `key`: the base key is freed for the quote typed next.
+ * `moveOwn` moves the draft on screen with its latest typing. Returns where that draft waits
+ * (its own key when the storage refuses: the next quote then takes the first free slot).
+ */
+export function leaveQuoteDraft(key: string, moveOwn: (to: string) => boolean): string {
+  const base = key.replace(/:started(:\d+)?$/, '');
+  if (key === base) {
+    const to = freeQuoteDraftKey(base);
+    return to !== base && moveOwn(to) ? to : key;
+  }
+  if (readFormDraft(base)) moveFormDraft(base, freeQuoteDraftKey(base));
+  return key;
 }
 
 export function openQuoteDraft<T>(

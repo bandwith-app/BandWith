@@ -37,7 +37,7 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
-import { openQuoteDraft } from '@/lib/quoteDraftSlots';
+import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
@@ -608,7 +608,7 @@ const QuoteWizardForm: React.FC<
     if (restored) onDraftTasks?.(restored.templateTasks);
   }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
-  const deviceDraftRef = useRef<{ clear: () => void } | null>(null);
+  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean } | null>(null);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
   useEffect(
     () => () => {
@@ -814,7 +814,7 @@ const QuoteWizardForm: React.FC<
         {restoredDraft && (
           <div role="status" data-testid="quote-draft-restored" className={bannerClass}>
             <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}</p>
-            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onStartOver(draftKey)}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onStartOver(draftKey && leaveQuoteDraft(draftKey, (to) => !!deviceDraftRef.current?.moveTo(to)))}>
               {t('Start over')}
             </PillButton>
           </div>

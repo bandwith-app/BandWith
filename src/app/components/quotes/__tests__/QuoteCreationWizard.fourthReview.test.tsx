@@ -103,6 +103,36 @@ describe('Medium 1: "Start over" deletes nothing', () => {
     for (const [placeholder, value] of Object.entries(TYPED)) expect(field(placeholder).value).toBe(value);
   });
 
+  it('the quote typed after Start over is the one "New quote" opens next, the draft left is offered', async () => {
+    await typeAndLeave(TYPED);
+    await openNew();
+    await click('Start over');
+    type(CLIENT, 'Rachel Kim');
+    await writeDelay();
+    cleanup();
+    await openNew();
+    expect(field(CLIENT).value).toBe('Rachel Kim');
+    expect(offers()).toHaveLength(1);
+    expect(offers()[0]).toHaveTextContent('Spring gala');
+    expect(drafts()).toHaveLength(2);
+  });
+
+  it('Start over on a draft opened with "Open it": the quote typed next is the one "New quote" opens, nothing is lost', async () => {
+    await typeAndLeave({ [CLIENT]: 'Maya Chen' });
+    await typeAndLeave({ [CLIENT]: 'Rachel Kim' }, { initialData: { eventDate: '2027-05-08' } });
+    // From a day of the calendar: nothing typed, so "Open it" asks nothing.
+    await openNew({ initialData: { eventDate: '2027-05-09' } });
+    await click('Open it');
+    expect(clientValue()).toBe('Rachel Kim');
+    await click('Start over');
+    type(CLIENT, 'Sam Ortiz');
+    await writeDelay();
+    cleanup();
+    await openNew();
+    expect(clientValue()).toBe('Sam Ortiz');
+    expect(drafts().map((d) => d.value.quote.clientName).sort()).toEqual(['Maya Chen', 'Rachel Kim', 'Sam Ortiz']);
+  });
+
   it('Start over twice piles up no empty drafts', async () => {
     await typeAndLeave(TYPED);
     await openNew();

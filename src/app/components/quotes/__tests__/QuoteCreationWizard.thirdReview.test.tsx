@@ -154,7 +154,8 @@ describe('High: what was typed in a started quote comes back', () => {
     expect(offers()[0].textContent).toMatch(/^Maya Chen/);
     fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }));
     expect(offers()).toHaveLength(2);
-    expect(saved()).toEqual({ [slot()]: 'Maya Chen', [slot(':started')]: 'Rachel Kim' });
+    // The base key is free for the quote typed next: the one a plain New quote opens again.
+    expect(saved()).toEqual({ [slot(':started')]: 'Rachel Kim', [slot(':started:2')]: 'Maya Chen' });
   });
 
   it('a key that comes late writes over neither waiting draft', async () => {
