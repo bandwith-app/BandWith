@@ -165,6 +165,9 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="bw-chat-file-viewer absolute inset-0 z-[5] bg-background text-foreground flex flex-col"
+      // The chat column's side room (the Duo's rail, a sideways phone's
+      // cutout): an absolute layer would otherwise run under it.
+      style={{ paddingLeft: 'inherit', paddingRight: 'inherit' }}
     >
       {/* Laptop pose: all of it on the Display (index.css, .bw-chat-detail .bw-chat-top). */}
       <div className="bw-chat-top flex-1 min-h-0 flex flex-col">

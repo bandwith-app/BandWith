@@ -135,6 +135,16 @@ test.describe('files and links in the chat', () => {
       const viewerBox = (await viewer.boundingBox())!;
       expect(sheetBox.x).toBeGreaterThanOrEqual(viewerBox.x);
       expect(sheetBox.x + sheetBox.width).toBeLessThanOrEqual(viewerBox.x + viewerBox.width + 1);
+      // Nor under the Duo's rail: the page stays in the room the chat itself keeps.
+      const room = await chatDetail(app)
+        .first()
+        .evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
+        });
+      expect(sheetBox.x, 'clear of the rail on the left').toBeGreaterThanOrEqual(room.left);
+      expect(sheetBox.x + sheetBox.width, 'clear of the rail on the right').toBeLessThanOrEqual(room.right + 1);
       for (const name of ['Zoom in', 'Zoom out']) {
         const box = (await viewer.getByRole('button', { name: app.t(name), exact: true }).boundingBox())!;
         expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
