@@ -25,10 +25,13 @@ The web app and the database reach everyone at once. That is why they get the mo
 - [ ] All PRs for the release are merged on `main`. CI and the e2e suite passed: they are required checks.
 - [ ] Emulator check passed on the **exact release commit**:
   ```sh
-  scripts/emulator-check.sh
+  scripts/emulator-check.sh                            # on the Mac, or on GitHub (iOS billed):
+  gh workflow run emulators.yml -f ref=<release sha> -f ios_runner=xcode-27-xlarge
+  scripts/emulator-check.sh --from-cloud <run id>      # once that run is green
   scripts/emulator-check.sh --duo-ok
   ```
-  - The `--duo-ok` run is the sign-off after checking every Duo posture.
+  - Either path writes the same marker (`.emulator-check/<sha>.json`). `--from-cloud` refuses a run of another commit than HEAD, a run still going, one with any failed job or flow, or an Android-only run (`maestro/README.md`).
+  - The `--duo-ok` run is the sign-off after checking every Duo posture (by hand on the Mac, both paths).
   - `deploy-web.sh` and `release-android.sh --publish` refuse a commit without it.
 - [ ] **What is in, from the objects, never from `schema_migrations`.** On prod `supabase_migrations.schema_migrations` stops at 038: everything since was applied by hand without a row, so that table can't tell what is applied or pending. `supabase/checks/release_migrations.sql` decides each migration by an object it creates (table, column, function, policy, index) **and** a marker from the final body of its functions: several files were edited in place, so an object alone only says that some version ran. The markers were checked against every commit of each file on its branch head; the test `scripts/release-checklist.test.ts` checks each one is still in its file once the file is on `main`. A file edited again needs its marker checked again. Read only, as the database owner:
   ```sh
