@@ -1,0 +1,227 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { test, expect, type App } from '../fixtures';
+import { openRepertoire, songAction, songPage } from '../support/songs';
+
+/**
+ * Block 3, adding and copying songs (Dec 20 feedback, cases 43, 44, 305, 55,
+ * 58, 59, 61, 65, 66). Each test ends on the "Dopo" drawing of its case and
+ * saves e2e/.results/shots/<case>-<project>.png, on every device project.
+ */
+
+const SHOTS = fileURLToPath(new URL('../.results/shots/', import.meta.url));
+const shot = async (app: App, name: string) => {
+  await app.settle();
+  mkdirSync(SHOTS, { recursive: true });
+  await app.page.screenshot({ path: `${SHOTS}${name}-${test.info().project.name}.png` });
+};
+
+const dialog = (app: App, name: string) => app.page.getByRole('dialog', { name }).filter({ visible: true }).last();
+
+// A made-up iReal Pro playlist (NY area): music shorter than 51 characters is not scrambled.
+const MUSIC = '1r34LbKcu7{*AT44C^7 A-7 |D-7 G7 |C6 |x Z';
+const field = (title: string, key: string, style: string, bpm: string) => [title, 'Doe Jane', '', style, key, '', MUSIC, `Jazz-${style}`, bpm, '1'].join('=');
+const PLAYLIST = `irealb://${encodeURIComponent(
+  [
+    field('Harbor Lights', 'G', 'Ballad', '72'),
+    field('Autumn in Queens', 'F', 'Medium Swing', '132'),
+    field('Harbor Lights (live)', 'A', 'Swing', '160'),
+    field('Night Train to Yonkers', 'Bb', 'Bossa Nova', '120'),
+    'Hudson Book',
+  ].join('==='),
+)}`;
+
+async function openAddSong(app: App) {
+  await openRepertoire(app);
+  await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
+  await app.settle();
+  return dialog(app, app.t('Add song', { context: 'title' }));
+}
+
+async function irealList(app: App, search: string) {
+  const sheet = await openAddSong(app);
+  await sheet.getByRole('button', { name: new RegExp(`^${app.t('From iReal Pro')}`) }).click();
+  await app.settle();
+  await sheet.getByRole('textbox', { name: app.t('Search the forum') }).fill(search);
+  await sheet.getByLabel(app.t('iReal Pro link')).fill(PLAYLIST);
+  await app.settle();
+  return sheet;
+}
+
+test.describe('Adding songs (admin)', () => {
+  test.use({ role: 'admin' });
+
+  test('@smoke 43: Add song first asks how to start; the rest is in More options', async ({ app }) => {
+    const sheet = await openAddSong(app);
+    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('From iReal Pro')}`) })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('From a file')}`) })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: app.t('More options'), exact: true })).toBeVisible();
+    await expect(sheet.getByLabel(app.t('Key'))).toHaveCount(0);
+    await app.check('Add song: how to start');
+    await shot(app, '43');
+  });
+
+  test('@smoke 44: several songs of a playlist, the ones named like the search ticked, imported together', async ({ app }) => {
+    await openRepertoire(app);
+    const before = await app.page.getByTestId('rep-song-row').filter({ visible: true }).count();
+    const sheet = await irealList(app, 'Harbor Lights');
+    await expect(sheet.getByRole('checkbox', { name: /^Harbor Lights Doe/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(sheet.getByRole('checkbox', { name: /^Harbor Lights \(live\)/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(sheet.getByRole('checkbox', { name: /^Autumn in Queens/ })).toHaveAttribute('aria-checked', 'false');
+    await expect(sheet.getByText(/right-click|Copy Link/i)).toHaveCount(0);
+    await app.check('iReal Pro playlist, two ticked');
+    await shot(app, '44');
+    await sheet.getByRole('button', { name: app.t('Import {count} songs', { count: 2 }) }).click();
+    await app.settle();
+    await expect(app.page.getByTestId('rep-song-row').filter({ visible: true })).toHaveCount(before + 2);
+  });
+
+  test('@smoke 305: a playlist opens whole, never "No songs match"', async ({ app }) => {
+    const sheet = await irealList(app, 'Ferry Lights');
+    await expect(sheet.getByText(app.t('No songs match.'))).toHaveCount(0);
+    for (const t of ['Harbor Lights', 'Autumn in Queens', 'Night Train to Yonkers']) await expect(sheet.getByRole('checkbox', { name: new RegExp(`^${t}`) }).first()).toBeVisible();
+    await app.check('iReal Pro playlist, whole');
+    await shot(app, '305');
+  });
+
+  test('@smoke 55: copy a song to my other bands where I am admin', async ({ app }) => {
+    const B = (n: number) => `00000000-0000-4000-8000-00000000b55${n}`;
+    await app.editDb((db, { me }) => {
+      const now = new Date().toISOString();
+      const names = ['Night Owls', 'Brooklyn Brass', 'Hudson Trio', 'Sunday Jam'];
+      names.forEach((name, i) => {
+        db.bands.push({ id: B(i), name, slug: name.toLowerCase().replace(/ /g, '-'), created_by: me, created_at: now, updated_at: now, plan: 'unlimited' });
+        db.band_members.push({ id: `${B(i)}-m`, band_id: B(i), user_id: me, role: i === 3 ? 'member' : 'admin', is_active: true, joined_at: now, created_at: now });
+      });
+      const sup = db.songs.find((s) => s.title === 'Superstition')!;
+      db.songs.push({ ...sup, id: `${B(2)}-song`, band_id: B(2) });
+    });
+    await openRepertoire(app);
+    await songAction(app, 'Superstition', 'Copy to my bands');
+    const sheet = dialog(app, app.t('Copy to my bands'));
+    await expect(sheet.getByRole('checkbox', { name: /Hudson Trio/ })).toContainText(app.t('Already has this song'));
+    await expect(sheet.getByRole('checkbox', { name: /Sunday Jam/ })).toHaveCount(0);
+    await sheet.getByRole('checkbox', { name: /Night Owls/ }).click();
+    await sheet.getByRole('checkbox', { name: /Brooklyn Brass/ }).click();
+    await app.check('Copy to my bands');
+    await shot(app, '55');
+    await sheet.getByRole('button', { name: app.t('Copy to {count} bands', { count: 2 }) }).click();
+    await app.settle();
+    const db = await app.readDb();
+    for (const b of [B(0), B(1)]) expect(db.songs.filter((s) => s.band_id === b && s.title === 'Superstition')).toHaveLength(1);
+  });
+
+  test('@smoke 59: a suggested new song opens its lyrics, chart and recording before Accept', async ({ app }) => {
+    await app.editDb((db) => {
+      const harbor = db.songs.find((s) => s.title === 'Harbor Lights')!;
+      const lantern = db.songs.find((s) => s.title === 'Lantern Street')!;
+      Object.assign(lantern, { lyrics: harbor.lyrics, chord_chart: harbor.chord_chart, audio_url: 'https://example.com/lantern-street.mp3', duration_seconds: 178 });
+    });
+    await openRepertoire(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
+    await app.settle();
+    const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
+    await view.getByRole('button', { name: /Lantern Street/ }).first().click();
+    await app.settle();
+    await expect(view.getByRole('button', { name: new RegExp(`^${app.t('Lyrics')}.*${app.t('Open')}`) })).toBeVisible();
+    await expect(view.getByRole('button', { name: new RegExp(`^${app.t('Recording')}.*2:58`) })).toBeVisible();
+    await app.check('new song suggestion, files to open');
+    await shot(app, '59');
+  });
+
+  test('@smoke 61: Accept with changes asks before my edits go; a failed read says so', async ({ app }) => {
+    await openRepertoire(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
+    await app.settle();
+    const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
+    await view.getByRole('button', { name: /Paper Boats/ }).first().click();
+    await view.getByRole('button', { name: app.t('Accept with changes'), exact: true }).click();
+    const box = view.getByRole('textbox', { name: new RegExp(app.t('Text after your changes')) });
+    await box.fill(`${await box.inputValue()}\nOne more line from the admin`);
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await expect(app.page.getByText(app.t('Keep your edits?'))).toBeVisible();
+    await app.check('Keep your edits?');
+    await shot(app, '61');
+    await app.page.getByRole('button', { name: app.t('Keep'), exact: true }).click();
+    await expect(box).toHaveValue(/One more line from the admin/);
+
+    // The list read fails: it says so, with Try again, never "Nothing to review".
+    await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { song_suggestions: 'fail' }));
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).click();
+    await app.settle();
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await app.settle();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
+    await expect(app.page.getByText(app.t('Couldn’t load the suggestions'))).toBeVisible();
+    await expect(app.page.getByText(/^Nothing to review/)).toHaveCount(0);
+    await shot(app, '61-failed');
+  });
+
+  test('@smoke 65: a song list import that failed keeps the preview, with Try again', async ({ app }) => {
+    await openRepertoire(app);
+    await app.page.evaluate(() => ((window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { songs: 'fail' }));
+    await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first().click();
+    const chooser = app.page.waitForEvent('filechooser');
+    await app.page.getByRole('dialog', { name: app.t('Options') }).filter({ visible: true }).getByRole('button', { name: app.t('Import song list') }).click();
+    const list = ['Hudson Nights', 'Brooklyn Rain', 'Route 9 Diner'].join('\n');
+    await (await chooser).setFiles({ name: 'setlist.txt', mimeType: 'text/plain', buffer: Buffer.from(list, 'utf-8') });
+    await app.settle();
+    const preview = dialog(app, app.t('Import song list'));
+    await preview.getByRole('checkbox', { name: /Route 9 Diner/ }).click();
+    await preview.getByRole('button', { name: app.t('Add {count} songs', { count: 2 }) }).click();
+    await expect(preview.getByRole('alert')).toContainText(app.t('Couldn’t import'));
+    await expect(preview.getByRole('checkbox', { name: /Route 9 Diner/ })).toHaveAttribute('aria-checked', 'false');
+    await app.check('song list import failed');
+    await shot(app, '65');
+    await app.page.evaluate(() => ((window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}));
+    await preview.getByRole('alert').getByRole('button', { name: app.t('Try again') }).click();
+    await app.settle();
+    await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Hudson Nights', visible: true })).toHaveCount(1);
+  });
+
+  test('@smoke 66: a chart from another app, the songs did not load: a real Try again', async ({ app }) => {
+    await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { songs: 'fail' }));
+    await app.page.evaluate(() =>
+      (window as unknown as { __bwReceiveChart?: (c: unknown) => void }).__bwReceiveChart?.({
+        v: 1, source: 'musicxml', title: 'Coney Island Baby', key: 'C', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['G7'] }] }],
+      }),
+    );
+    const sheet = dialog(app, app.t('Attach the chord chart'));
+    await expect(sheet.getByRole('alert')).toContainText(app.t('Couldn’t load your songs'));
+    await expect(sheet.getByText(app.t('No songs in the repertoire yet.'))).toHaveCount(0);
+    await app.check('received chart, songs did not load');
+    await shot(app, '66');
+    await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = {}));
+    await sheet.getByRole('button', { name: app.t('Try again') }).click();
+    await expect(sheet.getByRole('button', { name: /Superstition/ })).toBeVisible();
+  });
+});
+
+test.describe('Suggesting a change (member)', () => {
+  test.use({ role: 'member' });
+
+  test('@smoke 58: every tab goes together; closing asks first', async ({ app }) => {
+    await openRepertoire(app);
+    await songAction(app, 'Paper Boats', 'Suggest a change');
+    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Suggest to the band') }).last();
+    const lyrics = sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) });
+    await lyrics.fill(`${await lyrics.inputValue()}\nEvery horn a bit louder`);
+    await sheet.getByRole('button', { name: new RegExp(`^${app.t('Note for the band')}`) }).click();
+    await sheet.getByRole('textbox', { name: new RegExp(app.t('Note for the whole band')) }).fill('We end on the chorus twice');
+    await expect(sheet.getByRole('button', { name: app.t('Send {count} changes', { count: 2 }) })).toBeVisible();
+    await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    await expect(app.page.getByRole('button', { name: app.t('Keep as a draft') })).toBeVisible();
+    await app.check('Suggest a change: leave question');
+    await shot(app, '58');
+    await app.page.getByRole('button', { name: app.t('Keep as a draft') }).click();
+    await app.settle();
+    await expect(songPage(app)).toBeVisible();
+    await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
+    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Suggest a change'), exact: true }).click();
+    await app.settle();
+    await expect(sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) })).toHaveValue(/Every horn a bit louder/);
+  });
+});
+

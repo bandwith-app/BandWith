@@ -327,7 +327,7 @@ describe('Suggestions: an older pending one stays reachable', () => {
     db.failList = 2;
     render(<SongSuggestionsView />);
     act(() => openSongSuggestions({ suggestionId: 'sg--5' }));
-    expect(await screen.findByText(/^Could not load the suggestions\./)).toBeTruthy();
+    expect(await screen.findByText(/^Couldn’t load the suggestions/)).toBeTruthy();
     await act(async () => window.dispatchEvent(new CustomEvent(SUGGESTIONS_CHANGED)));
     expect(await screen.findByRole('heading', { name: 'Very old reviewed · Brooklyn Bridge' })).toBeTruthy();
   });
@@ -404,9 +404,40 @@ describe('Suggestions: an older pending one stays reachable', () => {
     await screen.findByText('Reviewed 230');
     db.failKeyset = 1;
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Load older suggestions' })));
-    expect(await screen.findByText(/^Could not load the suggestions\./)).toBeTruthy();
+    expect(await screen.findByText(/^Couldn’t load the suggestions/)).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Load older suggestions' })));
     await screen.findByText('Reviewed 130');
-    expect(screen.queryByText(/^Could not load the suggestions\./)).toBeNull();
+    expect(screen.queryByText(/^Couldn’t load the suggestions/)).toBeNull();
+  });
+});
+
+describe('Suggestions: loading and a failed read (Dec 20 feedback, case 61)', () => {
+  it('while loading it says so, not an empty page with "Waiting 0" and "Reviewed 0"', async () => {
+    seed();
+    let release!: () => void;
+    db.holdList = new Promise<void>((r) => (release = r));
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    expect(await screen.findByRole('status', { name: 'Loading suggestions' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Waiting/ })?.textContent ?? '').not.toMatch(/0/);
+    expect(screen.queryByText(/^Nothing to review/)).toBeNull();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(await screen.findByText('Old correction · Harlem Nocturne')).toBeTruthy();
+  });
+
+  it('a failed read says it couldn’t load, with Try again, never "Nothing to review"', { timeout: 30_000 }, async () => {
+    seed();
+    db.failList = 2;
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t load the suggestions');
+    expect(screen.queryByText(/^Nothing to review/)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
+    expect(await screen.findByText('Old correction · Harlem Nocturne')).toBeTruthy();
+    expect(screen.queryByText(/Couldn’t load the suggestions/)).toBeNull();
   });
 });
