@@ -175,7 +175,21 @@ test('196: a sub asked for Marta moves to Jonah’s spot in one step @smoke', as
     for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === IDS.jonah) m.status = 'declined';
   });
   const sheet = await findSubFor(app, 'Jonah R.');
+  // It can't be moved: the first spot stays theirs, and Try again does it.
+  const faults = (v: string | null) => app.page.evaluate((f) => {
+    if (f === null) localStorage.removeItem('bw-e2e-rpc-faults');
+    else localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_deputy_request_move: f }));
+  }, v);
+  await faults('fail');
   await sheet.getByRole('button', { name: app.t('Ask for this spot instead') }).click();
+  const notMoved = sheet.getByRole('alert').filter({ hasText: app.t('Not moved. {name} keeps the first spot.', { name: 'Noa B.' }) });
+  await expect(notMoved).toBeVisible();
+  expect((await app.readDb()).deputy_requests.map((r) => r.replaces_user_id)).toEqual([IDS.marta]);
+  await notMoved.scrollIntoViewIfNeeded();
+  await shot(app, '196-not-moved');
+  await faults(null);
+  await notMoved.getByRole('button', { name: app.t('Try again') }).click();
+  await expect(notMoved).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: app.t('Ask for this spot instead') })).toHaveCount(0);
   const db = await app.readDb();
   const live = db.deputy_requests.filter((r) => r.status !== 'cancelled');
