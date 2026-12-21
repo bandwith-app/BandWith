@@ -207,7 +207,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Crea un concierto",
-      summary: "Usa el asistente de concierto en dos pasos: cuándo y dónde, y luego quién toca, con los extras opcionales.",
+      summary: "Usa el asistente de concierto en cuatro pasos: qué, cuándo y dónde, quién y cachés, y luego revisar y crear.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuevo concierto", "añadir concierto", "reservar bolo", "asistente de concierto", "programar concierto", "crear evento", "bolo"],
@@ -230,7 +230,7 @@ const gigs: AreaText = {
             "Escribe un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» con el tipo y el cliente, «Concierto en Blue Lantern» con la sala, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (**Club** al principio). Los tres son opcionales. Toca **Siguiente**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Paso 2 del asistente de concierto: fecha, horarios y sala." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: el título, el cliente y el tipo de evento." },
         {
           type: "steps",
           title: "Paso 2 · Cuándo y dónde",

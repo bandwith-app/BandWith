@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Crea un gig",
-      summary: "Usa la procedura del gig in due passaggi: quando e dove, poi chi suona, con gli extra facoltativi.",
+      summary: "Usa la procedura del gig in quattro passaggi: cosa, quando e dove, chi e compensi, poi controlla e crea.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuovo gig", "aggiungere gig", "fissare un gig", "procedura gig", "programmare gig", "creare evento", "concerto"],
@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Scrivi un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: «Matrimonio - Emma Parker» da tipo e cliente, «Gig al Blue Lantern» dal locale, oppure «Gig in club»), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**). Sono tutti e tre facoltativi. Tocca **Avanti**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Passo 2 della procedura del gig: data, orari e locale." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: il titolo, il cliente e il tipo di evento." },
         {
           type: "steps",
           title: "Passo 2 · Quando e dove",

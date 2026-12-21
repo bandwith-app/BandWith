@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Criar um show",
-      summary: "Use o assistente de show em duas etapas: quando e onde, e depois quem toca, com os extras opcionais.",
+      summary: "Use o assistente de show em quatro etapas: o quê, quando e onde, quem e cachês, e depois revisar e criar.",
       roles: ["admin"],
       kind: "task",
       keywords: ["novo show", "adicionar show", "marcar show", "assistente de show", "agendar show", "criar evento"],
@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Digite um **Título do evento** (se ficar vazio, o app cria um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (**Clube** no início). Os três são opcionais. Toque em **Próximo**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 2 do assistente de show: data, horários e local." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: o título, o cliente e o tipo de evento." },
         {
           type: "steps",
           title: "Etapa 2 · Quando e onde",

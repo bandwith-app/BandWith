@@ -219,7 +219,7 @@ const gigs: AreaModule = {
     {
       id: 'create-a-gig',
       title: 'Create a gig',
-      summary: 'Use the two-step gig wizard: when and where, then who’s playing, with the extras optional.',
+      summary: 'Use the four-step gig wizard: what, when and where, who and fees, then check and create.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['new gig', 'add gig', 'book gig', 'gig wizard', 'schedule gig', 'create event'],
@@ -242,7 +242,7 @@ const gigs: AreaModule = {
             'Type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with). All three are optional. Tap **Next**.',
           ],
         },
-        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 2 of the gig wizard: date, times and venue.' },
+        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: the title, the client and the kind of event.' },
         {
           type: 'steps',
           title: 'Step 2 · When and where',
@@ -1825,7 +1825,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, pick **Wedding**, tap **Full band**, and keep the roster open so the fees show.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: step 1 of the wizard.',
       role: 'admin',
       viewport: 'phone',
     },

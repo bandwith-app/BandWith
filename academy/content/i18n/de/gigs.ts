@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Einen Gig erstellen",
-      summary: "Nutze den Gig-Assistenten in zwei Schritten: wann und wo, dann wer spielt, die Extras optional.",
+      summary: "Nutze den Gig-Assistenten in vier Schritten: was, wann und wo, wer und Gagen, dann prüfen und erstellen.",
       roles: ["admin"],
       kind: "task",
       keywords: ["neuer Gig", "Gig hinzufügen", "Gig buchen", "Gig-Assistent", "Gig planen", "Termin erstellen", "Auftritt"],
@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Gib einen **Eventtitel** ein (leer gelassen, bildet die App einen: „Hochzeit - Emma Parker“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**). Alle drei sind optional. Tippe auf **Weiter**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 2 des Gig-Assistenten: Datum, Zeiten und Location." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: der Titel, der Kunde und die Art der Veranstaltung." },
         {
           type: "steps",
           title: "Schritt 2 · Wann und wo",
