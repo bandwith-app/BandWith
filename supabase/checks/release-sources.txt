@@ -87,6 +87,6 @@
 267 #709 fix/final-audit-songs 6ce4e67e
 268 #709 fix/final-audit-1218 aec97081
 269 #710 fix/final-total-1218 33f4f367
-270 #718 fix/urgent-setlist-sub 5c57ff43
+270 #718 fix/urgent-1220 bc719d8d
 271 #718 fix/urgent-quotes d2b2d160
 273 #718 fix/urgent-gig-fee c99bf709
