@@ -42,7 +42,7 @@ test.describe('317: a song and a setlist made with no signal', () => {
     // Add song: the sheet closes as after a normal add, the song is in the list, waiting.
     await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true });
-    await sheet.getByLabel(new RegExp(app.t('Song title *').replace(/[*]/g, '\\*'), 'i')).fill(SONG);
+    await sheet.getByLabel(app.t('Song title *')).fill(SONG);
     await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(waiting(app, SONG)).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('317: a song and a setlist made with no signal', () => {
     // New setlist with that song: the editor opens, Save keeps it waiting too.
     await showList(app, 'Setlists');
     await app.page.getByRole('button', { name: app.t('New setlist'), exact: true }).filter({ visible: true }).first().click();
-    await app.page.getByLabel(new RegExp(app.t('Setlist name *').replace(/[*]/g, '\\*'), 'i')).filter({ visible: true }).fill(SETLIST);
+    await app.page.getByLabel(app.t('Setlist name *')).filter({ visible: true }).fill(SETLIST);
     await app.page.getByRole('button', { name: app.t('Create setlist'), exact: true }).filter({ visible: true }).last().click();
     await app.settle();
     const picker = app.page.getByRole('dialog').filter({ hasText: SONG, visible: true }).last();
