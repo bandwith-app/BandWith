@@ -120,3 +120,12 @@ describe('t()', () => {
     expect(LANGUAGES.map((l) => l.name)).toEqual(['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Português']);
   });
 });
+
+describe('placeholders before a full stop (case 312)', () => {
+  it('a value that ends with a period does not get a second one', () => {
+    setLocalePref('en');
+    expect(t('Invite sent again to {email}.', { email: 'Omar K.' })).toBe('Invite sent again to Omar K.');
+    expect(t('Invite sent again to {email}.', { email: 'omar@example.com' })).toBe('Invite sent again to omar@example.com.');
+    expect(t('Wait…{x}...', { x: 'a.' })).toBe('Wait…a....');
+  });
+});

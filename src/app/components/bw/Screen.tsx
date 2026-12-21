@@ -11,6 +11,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
+import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -521,6 +522,12 @@ export interface BwSheetProps {
   headerAction?: React.ReactNode;
   /** Extra classes on the sheet itself, for a sheet with its own sizing rule (`bw-sheet-roomy`, index.css). */
   className?: string;
+  /**
+   * A form in the sheet (Dec 20 feedback 23): with `dirty` true, the X, a tap
+   * outside, a swipe down and Back ask first (Save / Keep editing / Discard,
+   * see useLeaveGuard), and so does navigation through runGuarded.
+   */
+  leaveGuard?: LeaveGuardOptions;
 }
 
 /**
@@ -529,7 +536,7 @@ export interface BwSheetProps {
  */
 export const BwSheet: React.FC<BwSheetProps> = ({
   open,
-  onClose,
+  onClose: close,
   title,
   overline,
   tone = 'dark',
@@ -543,6 +550,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   navAnchor = false,
   headerAction,
   className,
+  leaveGuard,
 }) => {
   const titleId = React.useId();
   const dark = tone === 'dark';
@@ -562,6 +570,19 @@ export const BwSheet: React.FC<BwSheetProps> = ({
     setHostZ(z);
   }, [open, portal]);
   const zIndex = portal ? Math.max(ownZ, hostZ + 2) : ownZ;
+  // Every way out of the sheet goes through the guard (asks only when dirty).
+  const closeRef = React.useRef(close);
+  closeRef.current = close;
+  const guard = useLeaveGuard({
+    ...leaveGuard,
+    dirty: open && !!leaveGuard?.dirty,
+    zIndex: leaveGuard?.zIndex ?? zIndex + 10,
+    // Navigation left after Save or Discard: the sheet closes too.
+    onLeave: () => closeRef.current(),
+  });
+  const guardRef = React.useRef(guard.leave);
+  guardRef.current = guard.leave;
+  const onClose = React.useCallback(() => guardRef.current(() => closeRef.current()), []);
   // Tablet-sized window: a centred card (or a popover above the nav) that
   // fades in, instead of a sheet rising from the bottom edge.
   const { wide, rail } = useRailLayout();
@@ -648,11 +669,21 @@ export const BwSheet: React.FC<BwSheetProps> = ({
       )}
     </AnimatePresence>
   );
-  if (!portal || typeof document === 'undefined') return sheet;
+  if (!portal || typeof document === 'undefined') {
+    return leaveGuard ? (
+      <>
+        {sheet}
+        {guard.sheet}
+      </>
+    ) : (
+      sheet
+    );
+  }
   return (
     <>
       {open && <span ref={anchorRef} hidden data-bw-sheet-anchor="" />}
       {createPortal(sheet, document.body)}
+      {leaveGuard && guard.sheet}
     </>
   );
 };

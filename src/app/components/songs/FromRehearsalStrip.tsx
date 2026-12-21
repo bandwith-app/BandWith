@@ -11,6 +11,7 @@ import { PractiseNoteRow, shortDay } from '@/app/components/dashboard/ToPractise
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { updateSong } from '@/lib/services/songs';
+import { SONG_SAVED } from '@/lib/songEdit';
 import { closeLyrics } from '@/lib/lyrics';
 import { openToPractise } from '@/lib/toPractisePage';
 import { ChevronRight } from '@/app/components/icons';
@@ -30,7 +31,9 @@ export const FromRehearsalStrip: React.FC<{
   title: string;
   lyrics?: string | null;
   className?: string;
-}> = ({ songId, bandId, title, lyrics, className }) => {
+  /** An admin set a value on the song: the open song shows it at once (case 64). */
+  onSaved?: (patch: { bpm?: number; key?: string }) => void;
+}> = ({ songId, bandId, title, lyrics, className, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
   const band = useOptionalBand();
@@ -49,9 +52,20 @@ export const FromRehearsalStrip: React.FC<{
       return;
     }
     setApplied((s) => ({ ...s, [n.id]: 'saving' }));
-    void updateSong(songId, c.kind === 'tempo' ? { bpm: c.bpm } : { key: c.key }).then(({ error }) =>
-      setApplied((s) => ({ ...s, [n.id]: error ? 'error' : 'done' })),
-    );
+    const patch = c.kind === 'tempo' ? { bpm: c.bpm } : { key: c.key };
+    void updateSong(songId, patch).then(({ data, error }) => {
+      // Written only when the row came back (a quiet refusal writes nothing).
+      const ok = !error && !!data;
+      setApplied((s) => ({ ...s, [n.id]: ok ? 'done' : 'error' }));
+      if (!ok) return;
+      // The open song and every list show the new value now, so a later save there starts from it.
+      onSaved?.(patch);
+      try {
+        window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: songId, patch } }));
+      } catch {
+        /* no window */
+      }
+    });
   };
 
   return (
@@ -70,11 +84,6 @@ export const FromRehearsalStrip: React.FC<{
                     type="button"
                     disabled={state === 'saving' || state === 'done'}
                     onClick={() => change(n, c)}
-                    aria-label={
-                      isAdmin
-                        ? t('Set on the song: {what}', { what: changeLabel(c, t) })
-                        : t('Suggest to the band: {what}', { what: changeLabel(c, t) })
-                    }
                     className="min-h-11 px-3 rounded-full bw-label-sm border border-border disabled:opacity-60"
                   >
                     {state === 'done'

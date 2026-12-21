@@ -435,6 +435,7 @@ export interface MoneyOverview {
   otherTotals: OtherCurrencyTotals[];
   /** The year's booked gigs, by date. */
   gigs: OverviewGigLine[];
+  /** Every booked gig in the rows with something still due, of any year (review M6). */
   owing: OwingClient[];
   /** The twelve months of the year, cash basis. */
   months: OverviewMonth[];
@@ -485,7 +486,6 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
   const t = { booked: 0, collected: 0, musicians: 0, gigExpenses: 0 };
   const others = new Map<string, { booked: number; collected: number; musicians: number; expenses: number }>();
   const gigs: OverviewGigLine[] = [];
-  const owing: OwingClient[] = [];
   for (const g of yearGigs) {
     const fee = cents(g.fee);
     const musicians = musiciansOf.get(g.id) ?? 0;
@@ -519,25 +519,30 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       received: money(received),
       due: money(due),
     });
-    if (due > 0) {
-      const asked = !!g.balance?.sentAt;
-      const dueDate = (asked && g.balance?.dueDate) || g.date;
-      const daysLate = Math.max(0, daysBetween(dueDate, today));
-      owing.push({
-        eventId: g.id,
-        currency,
-        quoteId: g.quoteId,
-        client: g.clientName,
-        title: g.title,
-        gigDate: g.date,
-        due: money(due),
-        dueDate,
-        late: daysLate > 0,
-        daysLate,
-        asked,
-        invoice: g.balance?.invoice ?? null,
-      });
-    }
+  }
+  // Clients who owe (review M6): every booked gig with something still due, whatever its year,
+  // so in January December's unpaid balances are still there. Each in its gig's currency (180).
+  const owing: OwingClient[] = [];
+  for (const g of booked) {
+    const due = Math.max(0, cents(g.fee) - receivedCents(g));
+    if (due <= 0) continue;
+    const asked = !!g.balance?.sentAt;
+    const dueDate = (asked && g.balance?.dueDate) || g.date;
+    const daysLate = Math.max(0, daysBetween(dueDate, today));
+    owing.push({
+      eventId: g.id,
+      currency: otherOf(g),
+      quoteId: g.quoteId,
+      client: g.clientName,
+      title: g.title,
+      gigDate: g.date,
+      due: money(due),
+      dueDate,
+      late: daysLate > 0,
+      daysLate,
+      asked,
+      invoice: g.balance?.invoice ?? null,
+    });
   }
   owing.sort((a, b) => Number(b.late) - Number(a.late) || a.dueDate.localeCompare(b.dueDate) || a.eventId.localeCompare(b.eventId));
 

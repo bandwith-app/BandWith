@@ -44,6 +44,7 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { clockLabel } from '@/lib/clock';
+import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import type { PipelineTotal } from '@/lib/quotePipeline';
@@ -384,23 +385,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       const isConfirmedGig = (s === 'confirmed' || s === 'completed');
       const isQuoteOrDraft = s === 'quoted' || s === 'quote' || s === 'tentative' || s === 'draft' || s === 'pending';
-      return isConfirmedGig && !isQuoteOrDraft && (!d || d >= todayStr);
+      // 85: until it ends (a show past midnight stays), not until its day ends.
+      return isConfirmedGig && !isQuoteOrDraft && (!d || d >= todayStr || stillOn(e, now));
     });
 
-    // 1. Initial deduplication of identical database entries (e.g. duplicate title + date + time)
-    const seenBase = new Set<string>();
-    const uniqueBase: any[] = [];
-    filtered.forEach((e: any) => {
-      const rawDate = e.event_date || e.date || '';
-      const normDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
-      const normTitle = (e.title || '').trim().toLowerCase();
-      const normTime = (e.start_time || e.time || '').trim().slice(0, 5);
-      const dedupeKey = `${normTitle}::${normDate}::${normTime}`;
-      if (!seenBase.has(dedupeKey)) {
-        seenBase.add(dedupeKey);
-        uniqueBase.push(e);
-      }
-    });
+    // 1. The same event read twice (its row and the app's rehearsal item) once.
+    // 89: by the event, never by title, day and time (two lessons at 5 PM are two).
+    const uniqueBase: any[] = onePerEvent(filtered);
 
     // 2. Expand recurring rehearsals into individual upcoming events (e.g. weekly rehearsals)
     const expandedList: any[] = [];
@@ -412,8 +403,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const isRehearsal = type === 'rehearsal' || s === 'rehearsal';
       const isRecurring = Boolean(e.is_recurring || e.recurrence_rule || (e.recurrence && e.recurrence !== 'once'));
 
-      // If base event date is today or future, add it
-      if (d && d >= todayStr && !isSkippedOccurrence(e, d)) {
+      // If base event date is today or future (or it is still on past midnight, 85), add it
+      if (d && (d >= todayStr || stillOn(e, now)) && !isSkippedOccurrence(e, d)) {
         expandedList.push(e);
       }
 
@@ -443,20 +434,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
     });
 
-    // 3. Final deduplication (ensures generated occurrences don't duplicate existing events)
-    const seenFinal = new Set<string>();
-    const finalEvents: any[] = [];
-    expandedList.forEach((e: any) => {
-      const rawDate = e.event_date || e.date || '';
-      const normDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
-      const normTitle = (e.title || '').trim().toLowerCase();
-      const normTime = (e.start_time || e.time || '').trim().slice(0, 5);
-      const dedupeKey = `${normTitle}::${normDate}::${normTime}`;
-      if (!seenFinal.has(dedupeKey)) {
-        seenFinal.add(dedupeKey);
-        finalEvents.push(e);
-      }
-    });
+    // 3. Generated dates never twice with a row already there (same series, same date).
+    const finalEvents: any[] = onePerEvent(expandedList);
 
     // 4. Sort chronologically: soonest date first; if same day, confirmed gig before rehearsal
     finalEvents.sort((a: any, b: any) => {
@@ -559,7 +538,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const upcoming = (dashboardData?.upcomingEvents || [])
       .filter((e: any) => {
         const d = String(e.event_date || e.date || '').slice(0, 10);
-        return !!d && d >= todayStr && (e.status || '').toLowerCase() !== 'cancelled';
+        // 85: a show past midnight is still the next one until it ends.
+        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled';
       })
       .sort((a: any, b: any) =>
         String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
@@ -829,8 +809,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextEvent = upcomingGigsAndRehearsals[0] as any | undefined;
   const nextId: string | undefined = nextEvent ? String(nextEvent.eventId || nextEvent.id) : undefined;
   const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
+  // 85: began yesterday and still on (a show past midnight): today's, with Live, until its end.
+  const onPastMidnight = !!nextEvent && endsAfterMidnightNow(nextEvent);
+  const nextIsToday = nextDate === todayIso || onPastMidnight;
   // A-9: the next date is today and it isn't a rehearsal.
-  const gigDay = !!nextEvent && nextDate === todayIso && !isRehearsalEvent(nextEvent);
+  const gigDay = !!nextEvent && nextIsToday && !isRehearsalEvent(nextEvent);
   const nextUpSection = (
     <div className="flex flex-col gap-3">
       <HomeLabel link={{ label: t('Calendar'), onClick: () => onViewChange?.('Events') }}>{t('Next up')}</HomeLabel>
@@ -840,7 +823,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           kind={upcomingKind(nextEvent)}
           band={bandMarkOf(nextEvent)}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
-          isToday={nextDate === todayIso}
+          isToday={nextIsToday}
+          until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
           myFee={upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent)}
           onOpen={() => (onSelectEvent ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'))}

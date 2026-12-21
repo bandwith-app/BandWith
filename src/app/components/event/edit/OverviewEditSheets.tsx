@@ -49,6 +49,7 @@ import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
+import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -1168,16 +1169,33 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[] }> = ({ open, onClos
 const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
-  const [clientName, setClientName] = useState(event.clientName || '');
-  const [notes, setNotes] = useState(event.notes || '');
+  // Case 81: the gig's guests, length, dress code and client contact, shown on its page, are corrected here.
+  const loaded = () => ({
+    clientName: event.clientName || '',
+    notes: event.notes || '',
+    guests: event.guests ? String(event.guests) : '',
+    minutes: event.performanceMinutes != null ? String(event.performanceMinutes) : '',
+    dressCode: event.dressCode || '',
+    clientPhone: event.clientPhone || '',
+    clientEmail: event.clientEmail || '',
+  });
+  const [v, setV] = useState(loaded);
+  const set = (k: keyof ReturnType<typeof loaded>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setV((prev) => ({ ...prev, [k]: e.target.value }));
   useEffect(() => {
     if (!open) return;
-    setClientName(event.clientName || '');
-    setNotes(event.notes || '');
+    setV(loaded());
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const patch = changedPatch(event, notesCardPatch(kind, { clientName, notes }));
+  // Only the columns touched are written: a stale page never puts back old values in the others.
+  const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
+  // A stored 0 guests shows empty and stays 0 until the field is filled in.
+  if (kind === 'gig' && event.guests === 0 && v.guests === '') delete wanted.estimated_guests;
+  const patch = changedColumns(event, wanted);
+  // Left empty, the length follows the start and end times (247), as on the gig page.
+  const timesLength = windowMinutes(event.timeSet === false ? null : event.time, event.endTime);
+  const minutes = parseInt(v.minutes, 10);
   return (
     <EditSheet
       open={open}
@@ -1190,14 +1208,37 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       onSave={() => run(() => api.saveFields(patch))}
     >
       {kind === 'gig' && (
-        <PillField label={t('Client / promoter')} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder={t('e.g. Miller / Red Bull')} />
+        <>
+          <PillField label={t('Client / promoter')} value={v.clientName} onChange={set('clientName')} placeholder={t('e.g. Miller / Red Bull')} />
+          <PillField label={t('Guests')} type="number" inputMode="numeric" min={0} value={v.guests} onChange={set('guests')} placeholder={t('Not set')} />
+          <PillField
+            label={t('Length')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={5}
+            value={v.minutes}
+            onChange={set('minutes')}
+            placeholder={timesLength != null ? durationLabel(timesLength, t) : t('Not set')}
+            trailing={
+              Number.isFinite(minutes) && minutes >= 0 ? (
+                <span className="bw-label-sm text-muted-foreground">{t('min')} · {durationLabel(minutes, t)}</span>
+              ) : (
+                <span className="bw-label-sm text-muted-foreground">{t('min')}</span>
+              )
+            }
+          />
+          <PillField label={t('Dress code')} value={v.dressCode} onChange={set('dressCode')} />
+          <PillField label={t('Client phone')} type="tel" inputMode="tel" autoComplete="off" value={v.clientPhone} onChange={set('clientPhone')} />
+          <PillField label={t('Client email')} type="email" inputMode="email" autoComplete="off" value={v.clientEmail} onChange={set('clientEmail')} />
+        </>
       )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>
         <textarea
           id="ovw-notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          value={v.notes}
+          onChange={set('notes')}
           placeholder={t('Any details or notes for the band...')}
           rows={5}
           className={AREA}

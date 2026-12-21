@@ -106,7 +106,9 @@ test.describe('Offline readiness as admin', () => {
     await expectHelp(app, app.page.getByRole('group', { name: app.t('Offline') }).filter({ has: row }), 'offline-members-ready');
     await app.check('offline readiness, not ready list');
     await remind.click();
-    await expect(app.page.getByText(app.t('Reminded'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    // 12-20 #247: done, with the time ("Reminded at 10:00 AM").
+    const [before] = app.t('Reminded at {time}', { time: '§' }).split('§');
+    await expect(app.page.getByText(new RegExp(`^${escapeRe(before)}\\d`)).filter({ visible: true }).first()).toBeVisible();
     const calls = await app.page.evaluate(
       () => ((globalThis as { __bwDemoNotifications?: Array<{ fn: string; args: Record<string, unknown> }> }).__bwDemoNotifications ?? []).filter((c) => c.fn === 'bw_live_pack_remind'),
     );

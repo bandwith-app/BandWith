@@ -83,7 +83,7 @@ const gigs: AreaModule = {
             'Open **Calendar** in the bottom bar.',
             'Tap a type pill under the header: **ALL**, **GIGS**, **REHEARSALS**, **QUOTES** or **DRAFTS**. The grid, the legend and the upcoming list follow the filter.',
             'If you are in two or more bands, tap a band pill in the row above: **All bands**, a band name, or **Personal**.',
-            'Tap **ALL** and **All bands** to see everything again.',
+            'Tap **ALL** and **All bands** to see everything again. The Calendar opens on **ALL** each time; only a count on Home (like **CONFIRMED GIGS**) opens it already filtered.',
           ],
         },
         { type: 'p', text: 'The two filters combine: **GIGS** with one band shows that band’s gigs only. The band filter only narrows what you can already see: picking a band never shows you more.' },
@@ -466,7 +466,7 @@ const gigs: AreaModule = {
             '**Title, date & times** (**Options** › **Edit title, date & times**, or a time tile): title, event type, date, start and end time, load-in and soundcheck.',
             '**Venue & location** (the pencil next to the venue, or the venue when it reads **TBD**): venue name, address, city and **Setting**.',
             '**Lineup** (**EDIT** next to **LINEUP**, or **ADD MUSICIAN**): a **Lineup preset** or who plays, and their fees. The pencil on the fee card (**Edit fee**): the fees, **Fee to be discussed (TBD)** and the extra band fee.',
-            '**TASKS** and **CLIENT & NOTES**: **EDIT** to add, rename or delete to-dos (or **Load a to-do list**), and to change the client and **Notes for the band**.',
+            '**TASKS** and **CLIENT & NOTES**: **EDIT** to add, rename or delete to-dos (or **Load a to-do list**), and to change the client, guests, length, dress code, client phone and email, and **Notes for the band**.',
           ],
         },
         {
@@ -605,7 +605,7 @@ const gigs: AreaModule = {
             '**RIDER & STAGE** with **OPEN**. See [[rider-and-stage]].',
             '**SETLIST** with the song count. See [[gig-setlist]].',
             '**TASKS** with **{done} of {total} done**: tap a task to tick it.',
-            '**CLIENT & NOTES** (admins) or **NOTES**: tap it for **Logistics & notes** (venue, copy address, client contacts, dress code, setting, guests and notes). Members have **DETAILS** next to the title; admins have **EDIT**, which changes the client and notes.',
+            '**CLIENT & NOTES** (admins) or **NOTES**: tap it for **Logistics & notes** (venue, copy address, client contacts, dress code, setting, guests and notes). Members have **DETAILS** next to the title; admins have **EDIT**, which changes the client, guests, length, dress code, client phone and email, and notes.',
             'The actions. At the bottom: **EVENT CHAT**. In **Options** (…): admins have **Edit title, date & times**, **Add to calendar**, **Revert to quote** (not on a past gig) and **Delete this gig**, and change everything else on its own section ([[edit-a-gig]]); members have **Add to calendar** and **Drop out of this gig**. See [[event-and-rehearsal-chats]].',
           ],
         },
@@ -697,7 +697,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig). On a tablet, the **SETLIST** tab is the editor itself.' },
+            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab is the editor itself. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
             { role: 'member', text: 'Sees the preview and the whole setlist, read-only. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },
@@ -1419,7 +1419,7 @@ const gigs: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**, or **Cancel** to stay.',
           ],
         },
-        { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band, and the gig’s creator, get a notification that you dropped out and a replacement is needed.' },
+        { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band, and the gig’s creator, get a notification that you dropped out and a replacement is needed. If they can\'t be told right then (no signal, for example), you see **Your answer is saved. Emma wasn\'t told yet.** with **Try again**; the app also sends it again when you\'re back online.' },
         { type: 'note', tone: 'warning', text: 'You can’t undo a drop out yourself. To play after all, ask an admin to add you to the lineup again.' },
         { type: 'p', text: '**Drop out of this gig** shows in **Options** once your own answer has loaded. On a weak connection you see **Could not load your answer. Check your connection.**' },
       ],
@@ -1608,7 +1608,7 @@ const gigs: AreaModule = {
           items: [
             'Pink header with **PERSONAL** and **ONLY YOU**, and tiles **CALL**, **START** and **END**.',
             'If a band gig or rehearsal falls on the same date, **SCHEDULE CONFLICT** appears. Tap **NOTIFY {band} ADMIN** to warn that band’s admins; it then reads **ADMIN NOTIFIED**.',
-            '**EARNINGS**: **My fee** and a **Paid** switch. The fee stays on the gig: for a member, **Earned** in the past events archive adds up band gig fees only.',
+            '**EARNINGS**: **My fee** and a **Paid** switch. The fee stays on the gig: in the past events archive it counts in **Received in {year}** once **Paid** is on, else in **Still to collect**.',
             '**Options** (…): **Edit**, **Add to calendar** and **Delete this gig** (then **Confirm delete**).',
           ],
         },
@@ -1618,17 +1618,17 @@ const gigs: AreaModule = {
     {
       id: 'past-events',
       title: 'Past events archive',
-      summary: 'Look back at past gigs and rehearsals, what you played this year and what you earned.',
+      summary: 'Look back at past gigs and rehearsals, what you played this year, what came in and what is still to collect.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['past gigs', 'archive', 'history', 'earned', 'played', 'unpaid'],
+      keywords: ['past gigs', 'archive', 'history', 'earned', 'received', 'still to collect', 'played', 'unpaid'],
       related: ['calendar-overview', 'fee-and-payouts-on-a-gig', 'payouts-due'],
       body: [
         {
           type: 'steps',
           items: [
             'On **Calendar**, tap **Past events archive** at the bottom.',
-            'Read the two metrics at the top: **Played in {year}** and **Earned**.',
+            'Read the metrics at the top: **Received in {year}**, **Still to collect** and **Played in {year}**.',
             'Filter with **All**, **Paid** or **Unpaid**.',
             'Tap an event to open it.',
           ],
@@ -1637,10 +1637,11 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Earned** adds up the band fees of the year’s gigs. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
-            { role: 'member', text: '**Earned** adds up your own fees on band gigs. **Paid to you** and **Not paid yet** follow whether your own fee was paid. Quotes never appear.' },
+            { role: 'admin', text: '**Received in {year}** is what clients paid for the year’s gigs: the whole fee once a gig is paid, else the deposit recorded as received. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
+            { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },
+        { type: 'p', text: 'A gig saved in another currency than the band’s is never added into these figures: a line under them lists what came in and what is still to collect in each other currency.' },
         { type: 'p', text: 'In the Calendar and in this archive, a gig becomes past when its day is over. A show that ends after midnight stays open as upcoming on its own page until it really ends.' },
       ],
     },

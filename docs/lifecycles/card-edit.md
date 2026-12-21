@@ -43,7 +43,7 @@ stateDiagram-v2
 | `clean` | The card's editor with the saved values; Save disabled. *(OverviewEditSheets.tsx EditSheet)* |
 | `closedUnchanged` | No question: the editor closes and the overview shows the saved value. *(EditSheet requestClose (dirty false))* |
 | `dirty` | The editor with the change; Save enabled. |
-| `leavePrompt` | "Save your changes?" with Save changes, Discard and Keep editing, over the editor. *(UnsavedChanges.tsx UnsavedChangesSheet)* |
+| `leavePrompt` | "Save your changes?" with Save, Discard and Keep editing, over the editor. *(UnsavedChanges.tsx UnsavedChangesSheet)* |
 | `switchPrompt` | "Save your changes?" over the editor, the other card's editor not open yet. *(OverviewEditSheets.tsx SwitchRequest)* |
 | `otherCard` | The other card's editor is open; the first card kept its saved value. |
 | `saved` | The editor closes and the overview shows the new value at once; the demo database has it. *(useOverviewEdit.ts onPatched)* |
@@ -65,7 +65,7 @@ stateDiagram-v2
 | `SWITCH_CARD` | Tap another card's edit control on the overview pane. *(only on duo-book)* |
 | `KEEP_EDITING` | Tap Keep editing. |
 | `DISCARD` | Tap Discard. |
-| `SAVE_CHANGES` | Tap Save changes. |
+| `SAVE_CHANGES` | Tap Save. |
 
 ## Generated paths
 

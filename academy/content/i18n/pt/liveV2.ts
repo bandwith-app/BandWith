@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o passo **Andamento**."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "“Defina onde fica o compasso 1, em Mudanças de andamento.” abre **Mudanças de andamento**. O app pode encontrá-lo na faixa."],
           ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
-          ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Se a letra mudar depois da sincronização, as linhas precisam dela de novo: isso é para corrigir.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
+          ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Editar a letra mantém o tempo de cada linha que continua lá (uma palavra corrigida mantém tudo); uma linha nova precisa do tempo de novo: isso é para corrigir, por exemplo “Linha 9 · Toque o tempo dela de novo”.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
           ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as partes da música que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo.", "“Marque as partes da música que esta faixa toca, em Partes da música na gravação.” abre **Partes da música na gravação**."],
         ],
       },
@@ -526,7 +526,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Toque em **Play**. No botão grande você vê a próxima linha a marcar. Num aparelho de duas telas dobrado como notebook, as linhas ficam na metade de cima e os botões na de baixo, sob suas mãos.",
           "Toque no botão quando cada linha começar. Uma linha de acordes sem nada cantado depois, como uma intro ou um solo, é marcada quando os acordes começam; uma linha de acordes com linhas cantadas depois começa com elas.",
           "Tocou cedo demais? **Desfazer** tira o último toque. Se perdeu? **Voltar 5 s** volta a faixa e tira as linhas marcadas depois desse ponto. **Recomeçar** tira todas.",
-          "Quando todas as linhas estiverem marcadas, toque em **Salvar**.",
+          "Quando todas as linhas estiverem marcadas, toque em **Salvar**. O passo mostra **Pronto** na hora.",
+          "Precisa de uma pausa? Feche (X, Voltar ou um toque fora): ele pergunta, por exemplo, “Salvar 12 linhas?”. **Salvar e terminar depois** guarda seus toques neste dispositivo, e ao abrir **Tempo da letra** de novo você continua na linha seguinte. **Continuar** fica, **Descartar** apaga.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tempo da letra enquanto a faixa toca: três linhas marcadas, a próxima no botão grande." },
@@ -541,7 +542,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "A sincronização conta a partir do compasso 1 e segue as mudanças de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mudanças de andamento**. Uma mudança de andamento depois não a perde. O passo precisa da letra: sem ela, diz “Precisa da letra (Letra e acordes).”",
+        text: "A sincronização conta a partir do compasso 1 e segue as mudanças de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mudanças de andamento**. Uma mudança de andamento depois não a perde, nem editar a letra: ao salvar, o app diz “Salvo. Tempos mantidos”, ou indica as linhas novas para marcar de novo. O passo precisa da letra: sem ela, diz “Precisa da letra (Letra e acordes).”",
       },
       {
         type: "note",

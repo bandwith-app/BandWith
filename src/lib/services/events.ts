@@ -4,6 +4,7 @@ import { bandCurrencyIfActive } from '@/lib/currency';
 import { feesByCurrency } from '@/lib/homeMoney';
 import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
+import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { t } from '@/lib/i18n';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
@@ -135,77 +136,48 @@ export const getEvents = async (
   }
 ): Promise<{ data: Event[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('events')
-      .select(EVENT_PUBLIC_COLUMNS)
-      .order('event_date', { ascending: true });
-    
     // Filter by band(s) and/or personal events (band_id IS NULL AND created_by = userId)
     const rawIds = Array.isArray(bandIds) ? bandIds : (bandIds ? [bandIds] : []);
     const bIds = rawIds.filter(Boolean);
     const resolvedUserId = options?.userId || (await getSafeUser()).data?.user?.id;
     const includePersonal = options?.includePersonal !== false;
+    if (bIds.length === 0 && !(resolvedUserId && includePersonal)) return { data: [], error: null };
 
-    if (bIds.length > 0 && resolvedUserId && includePersonal) {
-      // Query band events alongside personal events
-      query = query.or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`);
-    } else if (bIds.length > 0) {
-      query = query.in('band_id', bIds);
-    } else if (resolvedUserId && includePersonal) {
+    /** The query with every filter (a new one for each page). */
+    const filtered = (base: any) => {
+      let q = base;
+      if (options?.status) q = Array.isArray(options.status) ? q.in('status', options.status) : q.eq('status', options.status);
+      if (options?.eventType) q = Array.isArray(options.eventType) ? q.in('event_type', options.eventType) : q.eq('event_type', options.eventType);
+      if (options?.fromDate) q = q.gte('event_date', options.fromDate);
+      if (options?.toDate) q = q.lte('event_date', options.toDate);
+      return q;
+    };
+    const select = () => supabase.from('events').select(EVENT_PUBLIC_COLUMNS);
+    // Every page (case 88: the server stops at 1,000 rows), ordered by date and id so pages don't overlap.
+    const read = (make: () => any) =>
+      options?.limit
+        ? make().order('event_date', { ascending: true }).order('id', { ascending: true }).limit(options.limit)
+        : readAllPages<any>((from, to) => make().order('event_date', { ascending: true }).order('id', { ascending: true }).range(from, to));
+
+    const { data, error } = await read(() => {
+      if (bIds.length > 0 && resolvedUserId && includePersonal) {
+        // Query band events alongside personal events
+        return filtered(select().or(`band_id.in.(${bIds.join(',')}),and(band_id.is.null,created_by.eq.${resolvedUserId})`));
+      }
+      if (bIds.length > 0) return filtered(select().in('band_id', bIds));
       // Solo / no bands: fetch personal events
-      query = query.is('band_id', null).eq('created_by', resolvedUserId);
-    } else {
-      return { data: [], error: null };
-    }
-
-    if (options?.status) {
-      if (Array.isArray(options.status)) {
-        query = query.in('status', options.status);
-      } else {
-        query = query.eq('status', options.status);
-      }
-    }
-
-    if (options?.eventType) {
-      if (Array.isArray(options.eventType)) {
-        query = query.in('event_type', options.eventType);
-      } else {
-        query = query.eq('event_type', options.eventType);
-      }
-    }
-
-    if (options?.fromDate) {
-      query = query.gte('event_date', options.fromDate);
-    }
-
-    if (options?.toDate) {
-      query = query.lte('event_date', options.toDate);
-    }
-
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
-
-    const { data, error } = await query;
+      return filtered(select().is('band_id', null).eq('created_by', resolvedUserId));
+    });
 
     if (error) {
       // Resilient fallback in case of PostgREST nested .or syntax issues
       if (bIds.length > 0 && resolvedUserId && includePersonal) {
-        let bandQuery = supabase.from('events').select(EVENT_PUBLIC_COLUMNS).in('band_id', bIds);
-        let personalQuery = supabase.from('events').select(EVENT_PUBLIC_COLUMNS).is('band_id', null).eq('created_by', resolvedUserId);
-        
-        if (options?.fromDate) {
-          bandQuery = bandQuery.gte('event_date', options.fromDate);
-          personalQuery = personalQuery.gte('event_date', options.fromDate);
-        }
-        if (options?.toDate) {
-          bandQuery = bandQuery.lte('event_date', options.toDate);
-          personalQuery = personalQuery.lte('event_date', options.toDate);
-        }
-        
-        const [bandRes, personalRes] = await Promise.all([bandQuery, personalQuery]);
+        const [bandRes, personalRes] = await Promise.all([
+          read(() => filtered(select().in('band_id', bIds))),
+          read(() => filtered(select().is('band_id', null).eq('created_by', resolvedUserId))),
+        ]);
         if (bandRes.error) throw bandRes.error;
-        
+
         let combined = [...(bandRes.data || []), ...(personalRes.data || [])];
         combined.sort((a, b) => (a.event_date || '').localeCompare(b.event_date || ''));
         if (options?.limit) combined = combined.slice(0, options.limit);
@@ -219,6 +191,22 @@ export const getEvents = async (
   } catch (error: any) {
     return { data: null, error };
   }
+};
+
+/**
+ * The lineup rows of these events, every page of them (case 88: past the
+ * server's 1,000 rows a member's later gigs had no row of theirs, so the
+ * calendar hid them). Ordered by id so pages don't overlap.
+ */
+export const getLineupRows = async (
+  eventIds: string[],
+  columns: string,
+): Promise<{ data: any[]; error: Error | null }> => {
+  if (eventIds.length === 0) return { data: [], error: null };
+  const { data, error } = await readAllPages<any>((from, to) =>
+    supabase.from('event_members').select(columns).in('event_id', eventIds).order('id', { ascending: true }).range(from, to),
+  );
+  return { data, error: error ? (error instanceof Error ? error : new Error(String((error as { message?: string }).message ?? error))) : null };
 };
 
 export const getEvent = async (eventId: string): Promise<{ data: EventWithMembers | null; error: Error | null }> => {
@@ -972,7 +960,16 @@ export const getMemberPersonalStats = async (
   userId: string,
   year?: number
 ): Promise<{
-  data: { totalEarned: number; confirmedFee: number; pendingFee: number; revenueChange: number; confirmedCount: number } | null;
+  data: {
+    /** Own fees on gigs played this year, in the band's currency. */
+    totalEarned: number;
+    confirmedFee: number;
+    pendingFee: number;
+    revenueChange: number;
+    confirmedCount: number;
+    /** Review M3 (180): `totalEarned`'s gigs in other currencies than the band's, per currency (never added in). */
+    otherEarned: Record<string, number>;
+  } | null;
   error: Error | null;
 }> => {
   try {
@@ -989,7 +986,7 @@ export const getMemberPersonalStats = async (
     // Query user's event_memberships
     let query = supabase
       .from('event_members')
-      .select('event_id, status, events!inner(band_id, event_date, status, event_type, created_by)')
+      .select('event_id, status, events!inner(band_id, event_date, status, event_type, created_by, currency)')
       .eq('user_id', userId);
 
     if (year) {
@@ -1022,17 +1019,26 @@ export const getMemberPersonalStats = async (
     const upcomingConfirmed = confirmed.filter(r => (r.events?.event_date || '') >= today);
     const pastConfirmed = confirmed.filter(r => (r.events?.event_date || '') < today);
 
-    const confirmedFee = upcomingConfirmed.reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const totalEarned = pastConfirmed.reduce((s: number, r: any) => s + (r.fee || 0), 0);
+    // Review M3 (180): sums in the band's currency, as getEventStats; a band gig saved in another
+    // currency apart (a personal gig counts in the band's, as on Home).
+    const bandCurrency = bandId && bandId !== 'all'
+      ? bandCurrencyIfActive(bandId)
+        ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+        ?? null
+      : null;
+    const sums = (list: any[]) => feesByCurrency(list.map((r) => ({ fee: r.fee, currency: r.events?.band_id ? r.events?.currency : null })), bandCurrency);
+    const confirmedFee = sums(upcomingConfirmed).total;
+    const earned = sums(pastConfirmed);
+    const totalEarned = earned.total;
     const pending = rows.filter(r => r.status === 'pending');
-    const pendingFee = pending.reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const curMonth = confirmed.filter((r: any) => r.events?.event_date >= curStart && r.events?.event_date <= curEnd).reduce((s: number, r: any) => s + (r.fee || 0), 0);
-    const prevMonth = confirmed.filter((r: any) => r.events?.event_date >= prevStart && r.events?.event_date <= prevEnd).reduce((s: number, r: any) => s + (r.fee || 0), 0);
+    const pendingFee = sums(pending).total;
+    const curMonth = sums(confirmed.filter((r: any) => r.events?.event_date >= curStart && r.events?.event_date <= curEnd)).total;
+    const prevMonth = sums(confirmed.filter((r: any) => r.events?.event_date >= prevStart && r.events?.event_date <= prevEnd)).total;
     let revenueChange = 0;
     if (prevMonth > 0) revenueChange = Math.round(((curMonth - prevMonth) / prevMonth) * 100);
     else if (curMonth > 0) revenueChange = 100;
 
-    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: upcomingConfirmed.length }, error: null };
+    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: upcomingConfirmed.length, otherEarned: earned.other }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

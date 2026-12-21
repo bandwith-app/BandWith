@@ -57,11 +57,11 @@ type RequestNote = { id: string; read: boolean | null; data: Record<string, stri
  * unnamed ones come back once the lookup works) until one has or the
  * requests end; nothing named at all throws (the list stays).
  */
-export async function loadJoinRequestCards(userId: string, skip: string[] = []): Promise<JoinRequestCard[]> {
+export async function loadJoinRequestCards(userId: string, skip: string[] = [], bandId?: string): Promise<JoinRequestCard[]> {
   let after: Cursor | null = null;
   let failure: unknown = null;
   for (;;) {
-    const page = await loadJoinRequestPage(userId, skip, after);
+    const page = await loadJoinRequestPage(userId, skip, after, bandId);
     if (page.cards.length) return page.cards;
     failure = page.bandsError ?? failure;
     if (!page.last) break;
@@ -79,12 +79,15 @@ async function loadJoinRequestPage(
   userId: string,
   skip: string[],
   after: Cursor | null,
+  bandId?: string,
 ): Promise<{ cards: JoinRequestCard[]; last: Cursor | null; bandsError: unknown }> {
   let q = supabase
     .from('band_join_requests')
     .select('id, band_id, accepted_email, expires_at, created_at')
     .eq('status', 'pending')
     .neq('user_id', userId);
+  // One band's requests only (Band members, "Asked to join"): review L4.
+  if (bandId) q = q.eq('band_id', bandId);
   // Not expired, and (past a page) after the cursor: one or=() so both hold.
   const live = `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
   const at = after ? JSON.stringify(after.created_at) : '';

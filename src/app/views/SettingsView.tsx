@@ -101,6 +101,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const { state: androidInstall } = useAndroidInstallState();
   const { mode, setMode, resolvedTheme } = useTheme();
   const t = useT();
+  // The installed phone app (push works there); false on the web (#230).
+  const phoneApp = Capacitor.isNativePlatform();
   const localePref = useLocalePref();
   const languageName = (id: string) => LANGUAGES.find((l) => l.id === id)?.name ?? 'English';
 
@@ -147,7 +149,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     /** E-7: what the setting applies to (the Academy's "Applies to" column). */
     group?: 'account' | 'phone';
   }[] = [
-    { id: 'notifications', label: t('Notifications'), hint: t('Push and email'), icon: Bell, group: 'account' },
+    // #230: on the web push never arrives; the hint says what this page offers here.
+    { id: 'notifications', label: t('Notifications'), hint: phoneApp ? t('Push and email') : t('Email notifications'), icon: Bell, group: 'account' },
     { id: 'calendar', label: t('Calendar sync'), hint: t('Your events in Apple or Google Calendar'), icon: Calendar, group: 'account' },
     // Stays while live_pack is off: what is on the device can still be seen and deleted.
     { id: 'offline' as const, label: t('Offline & live'), hint: t('Setlists on this device for no signal'), icon: WifiOff, group: 'phone' as const },
@@ -311,7 +314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled, pushBlocked: devicePushOff });
+  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled, pushBlocked: devicePushOff, web: !phoneApp });
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteText, setDeleteText] = useState('');
@@ -480,17 +483,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </button>
       )}
 
-      <div className={cn(CARD, ROW)}>
-        <IconTile>
-          <Bell />
-        </IconTile>
-        <RowText title={t('Push notifications')} hint={t('Gig invites, polls, chat messages')} />
-        <Toggle
-          checked={pushEnabled}
-          onCheckedChange={handleTogglePush}
-          aria-label={t('Push notifications')}
-        />
-      </div>
+      {/* 12-20 #230: push reaches only the phone app; on the web no switch pretends it works here. */}
+      {phoneApp ? (
+        <div className={cn(CARD, ROW)}>
+          <IconTile>
+            <Bell />
+          </IconTile>
+          <RowText title={t('Push notifications')} hint={t('Gig invites, polls, chat messages')} />
+          <Toggle
+            checked={pushEnabled}
+            onCheckedChange={handleTogglePush}
+            aria-label={t('Push notifications')}
+          />
+        </div>
+      ) : (
+        <p className="bw-body-sm text-muted-foreground px-1">{t('Push works in the phone app.')}</p>
+      )}
 
       <div className={cn(CARD, ROW)}>
         <IconTile>
@@ -526,9 +534,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       )}
 
-      <p className="bw-body-sm text-muted-foreground">
-        {t('Urgent invites and polls always show a pop-up, even when push is off.')}
-      </p>
+      {phoneApp && (
+        <p className="bw-body-sm text-muted-foreground">
+          {t('Urgent invites and polls always show a pop-up, even when push is off.')}
+        </p>
+      )}
     </div>
   );
 

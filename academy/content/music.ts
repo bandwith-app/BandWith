@@ -967,7 +967,8 @@ const music: AreaModule = {
           type: "list",
           items: [
             "Your notes show under their line, highlighted. Notes on the whole song show above the lyrics.",
-            "Tap a note to change it or tap **Delete note**.",
+            "Tap a note to change it or tap **Delete note**: it leaves at once, with **Note deleted** and **Undo** for 10 seconds. Closing a note with changed words asks “Save your changes?” first.",
+            "While you pick the line for a new note, Back (or Esc) stops the picking only: the lyrics stay open.",
             "A note stays on its line even when an admin edits the chords or moves sections. If its line is no longer in the song, it moves to the top so it isn't lost.",
             "Turn **My notes** off to hide them, for example on stage. The switch is kept on this device.",
           ],
@@ -1507,6 +1508,7 @@ const music: AreaModule = {
             "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
             "Whoever a note is for taps **Practiced** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
+            "**Edit** opens the note; **Delete** removes it for the band with **Note deleted** and **Undo** for 10 seconds. Closing it with changes asks “Save your changes?” first.",
             "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones in Live at once; without internet they wait on the phone and go when back online. On a dual-screen phone folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
           ],
         },
@@ -1516,7 +1518,7 @@ const music: AreaModule = {
           items: [
             "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in the desk's **Action items**.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
-            "The song's page shows **From rehearsals** above your notes. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …**, members **Suggest to the band**.",
+            "The song's page shows **From rehearsals** above your notes. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes as focus songs, one tap each. A new rehearsal poll picks them in advance; remove the ones you don't need.",
             "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
@@ -2124,14 +2126,14 @@ const music: AreaModule = {
             "Open the gig or rehearsal. Under the setlist, find **Offline: … of … members ready**.",
             "If everyone is ready, it says “Everyone has the setlist on their phone.” Nothing else to do.",
             "Otherwise, tap the row. It lists who is not ready yet.",
-            "Tap **Remind** next to a name. They get one push asking them to download it, and the button says **Reminded**.",
+            "Tap **Remind** next to a name. They get one push asking them to download it, and the row says when, for example **Reminded at 3:10 PM**.",
           ],
         },
         {
           type: "list",
           items: [
             "A member is ready when their phone or tablet app holds the latest version of this setlist. After you change the setlist, they count again once their phone has updated.",
-            "Each member gets at most one reminder every 6 hours for the same gig.",
+            "Each member gets at most one reminder every 6 hours for the same gig. Reminders work from 7 days before the gig: earlier, the row says from which day, for example **Remind from Jan 8**.",
             "Members who only use the web app can't be ready: the copy for no signal is in the phone and tablet apps.",
           ],
         },
@@ -2174,7 +2176,8 @@ const music: AreaModule = {
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this phone**, then **Saved** once it reaches the band's setlist.",
             "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
-            "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** and **Remove**.",
+            "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
+            "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
           ],
         },
         {

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -190,7 +191,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   // Finalize into official rehearsal
   const handleConfirmFinalize = async (optionId: string) => {
     setFinalizingOptionId(optionId);
-    const { error } = await finalizePollIntoRehearsal({
+    const { error, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -206,7 +207,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
       // Locked in meanwhile (another admin or device): show the poll as it is now.
       if ((error as { code?: string }).code === POLL_CLOSED) onPollUpdated?.();
     } else {
-      onShowToast?.(t('Rehearsal scheduled and added to the calendar!'), 'success');
+      // Songs or the poll link refused: said, not a plain "scheduled" (case 119).
+      const said = unsaved && (unsaved.songs > 0 || unsaved.link)
+        ? lockedInMessage(unsaved)
+        : { text: t('Rehearsal scheduled and added to the calendar!'), type: 'success' as const };
+      onShowToast?.(said.text, said.type);
       onPollUpdated?.();
     }
   };

@@ -942,7 +942,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Tus notas aparecen debajo de su línea, resaltadas. Las notas sobre toda la canción aparecen encima de la letra.",
-            "Toca una nota para cambiarla o toca **Eliminar nota**.",
+            "Toca una nota para cambiarla o toca **Eliminar nota**: desaparece al momento, con **Nota eliminada** y **Deshacer** durante 10 segundos. Cerrar una nota con palabras cambiadas pregunta antes “¿Guardar los cambios?”.",
+            "Mientras eliges la línea de una nota nueva, Atrás (o Esc) solo cancela la elección: la letra sigue abierta.",
             "Una nota se queda en su línea aunque un admin edite los acordes o mueva secciones. Si su línea ya no está en la canción, pasa arriba para que no se pierda.",
             "Desactiva **Mis notas** para ocultarlas, por ejemplo en el escenario. El interruptor se guarda en este dispositivo.",
           ],
@@ -1446,6 +1447,7 @@ const music: AreaText = {
             "En el Live también puedes mantener pulsada una línea de la letra y tocar **Nota para la banda**: la nota se abre ya en esa canción, sección y línea.",
             "Los admins escriben para toda la banda o para cualquier miembro; los miembros, para la banda o para sí mismos. Toda la banda lee todas las notas.",
             "A quien va dirigida una nota toca **Practicado** tras trabajarla; un admin toca **OK** cuando la banda la tiene (también el autor, en una nota para miembros).",
+            "**Editar** abre la nota; **Eliminar** la quita para la banda con **Nota eliminada** y **Deshacer** durante 10 segundos. Cerrarla con cambios pregunta antes “¿Guardar los cambios?”.",
             "La página del ensayo lista las notas en **NOTAS DEL ENSAYO**, por canción. Las notas llegan al momento a los demás teléfonos en el Live; sin internet esperan en el teléfono y se envían al volver la conexión. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo tiene un bloc de notas: **Marcar**, un preset con un toque, o **Escribir…**.",
           ],
         },
@@ -1455,7 +1457,7 @@ const music: AreaText = {
           items: [
             "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Pendientes** del escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
-            "La página de la canción muestra **De los ensayos** encima de tus notas. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …**, los miembros **Sugerir a la banda**.",
+            "La página de la canción muestra **De los ensayos** encima de tus notas. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas como canciones a trabajar, un toque cada una. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
             "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push** en Ajustes la desactiva.",
@@ -2054,14 +2056,14 @@ const music: AreaText = {
             "Abre el concierto o el ensayo. Debajo de la setlist, busca **Sin conexión: … de … miembros listos**.",
             "Si todos están listos, dice «Todos tienen el setlist en el móvil.» No hay nada más que hacer.",
             "Si no, toca la fila. Muestra quién aún no está listo.",
-            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y el botón dice **Recordatorio enviado**.",
+            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y la fila dice cuándo, por ejemplo **Recordado: 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Un miembro está listo cuando su app de móvil o de tablet tiene la última versión de esta setlist. Después de cambiar la setlist, vuelve a contar cuando su teléfono se ha actualizado.",
-            "Cada miembro recibe como mucho un recordatorio cada 6 horas para el mismo concierto.",
+            "Cada miembro recibe como mucho un recordatorio cada 6 horas para el mismo concierto. Los recordatorios funcionan desde 7 días antes del concierto: antes, la fila dice desde qué día, por ejemplo **Recordar desde el 8 ene**.",
             "Los miembros que solo usan la app web no pueden estar listos: la copia para cuando no hay señal está en las apps de móvil y tablet.",
           ],
         },
@@ -2104,7 +2106,8 @@ const music: AreaText = {
             "Una etiqueta cuenta solo la parte de escenario, en vivo y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En el Live la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este teléfono**, y luego **Guardado** cuando llega a la setlist de la banda.",
             "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios** y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Para enviar al momento, toca **Enviar ahora** en la barra: envía los dos tipos. Si un cambio en un concierto o un ensayo espera otro intento, la barra dice **De nuevo en línea · envío de 1 cambio en breve**. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
-            "Una nota, una sugerencia o un nuevo orden que el servidor rechaza se queda en el teléfono: la etiqueta dice **1 cambio no se guardó**. Tócala para verlo, con **Copiar** y **Quitar**.",
+            "Una nota, una sugerencia o un nuevo orden que el servidor rechaza se queda en el teléfono: la etiqueta dice **1 cambio no se guardó**. Tócala para verlo, con **Copiar** (dice **Copiado**), **Reintentar** y **Quitar** (dice **Quitada** con **Deshacer**).",
+            "Un nuevo orden de canciones hecho mientras otra persona cambiaba la setlist (también si tocas Salir justo después de mover) dice “Tu nuevo orden de canciones no se guardó. Alguien cambió la setlist.”: **Usar mi orden** guarda el tuyo, con las canciones que añadieron después de las tuyas; **Quedarme con el suyo** descarta el tuyo.",
           ],
         },
         {

@@ -1276,6 +1276,8 @@ export const useExpandedFinanceData = (bandId: string | null) => {
       totalIncome: number;
       totalExpenses: number;
       netProfit: number;
+      /** Review M5: gig expenses on gigs in other currencies, per currency, never in the totals. */
+      otherTotals?: transactionsService.LedgerOtherTotals[];
     } | null;
     recentTransactions: transactionsService.Transaction[];
   }>({
@@ -1314,13 +1316,18 @@ export const useExpandedFinanceData = (bandId: string | null) => {
             totalIncome: statsRes.data.totalIncome,
             totalExpenses: statsRes.data.totalExpenses,
             netProfit: statsRes.data.netProfit,
+            otherTotals: statsRes.data.otherTotals,
           } : null,
           recentTransactions: transactionsRes.data || [],
         };
 
         setData(fresh);
+        setError(null);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
+      } else {
+        // Review 12-21 (5): a failed read says so (the totals are never a sum of every currency).
+        setError(statsRes.error || transactionsRes.error);
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);

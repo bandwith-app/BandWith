@@ -53,12 +53,14 @@ export const MemberDetail: React.FC<{
   onRemove?: () => void;
   /** The viewer's own row: leave the band (the parent confirms). */
   onLeave?: () => void;
+  /** Alone in the band (216): leaving deletes it, so the button says so. */
+  leaveDeletesBand?: boolean;
   /** Admins, on a member's page: make them the admin and become a member (E-1, 254). */
   onHandOver?: () => void;
   /** Admins: save the band instrument and default fee; resolves to an error message or null. */
   onSaveBandDetails?: (details: { instrument: string | null; default_fee: number | null }) => Promise<string | null>;
   canBeAdmin: boolean;
-}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, onHandOver, onSaveBandDetails, canBeAdmin }) => {
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -392,8 +394,8 @@ export const MemberDetail: React.FC<{
           </PillButton>
         )}
         {onLeave && (
-          <PillButton variant="danger" size="sm" icon={<LogOut className="w-4 h-4" />} onClick={onLeave}>
-            {t('Leave band')}
+          <PillButton variant="danger" size="sm" icon={leaveDeletesBand ? <Trash2 className="w-4 h-4" /> : <LogOut className="w-4 h-4" />} onClick={onLeave}>
+            {leaveDeletesBand ? t('Delete band') : t('Leave band')}
           </PillButton>
         )}
       </div>

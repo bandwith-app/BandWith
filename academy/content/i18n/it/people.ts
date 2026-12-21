@@ -84,26 +84,26 @@ const people: AreaText = {
           type: "list",
           title: "Cosa succede dopo",
           items: [
-            "Utente già registrato: riceve una notifica e una scheda **Invito band** la prossima volta che apre BandWith. Tu vedi “Invito inviato a {name}”.",
-            "Persona nuova: BandWith manda l’invito via email quando può. Vedi “Invito inviato via email a {name}” oppure, senza email, “Invito creato per {name}. Condividilo per farlo entrare nella band.”",
+            "Utente già registrato: riceve una notifica, una scheda **Invito band** la prossima volta che apre BandWith e l’invito via email. Vedi “Invito inviato a {name}, nell’app e via email”. Se l’email non è partita, il foglio lo dice e mostra il codice da condividere: l’invito resta comunque nell’app.",
+            "Persona nuova: BandWith manda l’invito via email. Vedi “Invito inviato via email a {name}”, oppure “Email non inviata a {name}. Condividi l’invito per farlo entrare.” con il codice da condividere. Il foglio resta aperto per la persona successiva, e ogni nuovo foglio parte da **Membro**.",
             "Un invito vale 7 giorni. Il giorno 7, se è ancora aperto, BandWith lo rinnova da solo una volta per altri 7 giorni e manda all’indirizzo invitato un’email di promemoria. Se poi scade, il giorno 14, ricevi tu un’email.",
             "Invitare di nuovo lo stesso indirizzo rinnova l’invito per altri 7 giorni.",
-            "Quando entra, tutti nella band ricevono “{name} ora è in {band}”.",
+            "Quando entra, tutti nella band ricevono “{name} ora è in {band}”. Se rifiuta, ricevi “{name} ha rifiutato”, con **Invita qualcun altro** e **Invia di nuovo**.",
           ],
         },
         {
           type: "list",
           title: "Vedi chi non è ancora entrato",
           items: [
-            "Gli admin vedono gli inviti aperti in **Membri della band**, sotto **Invitati**: il nome della persona con l’email in parte nascosta quando usa già BandWith (l’email intera per chi è nuovo), il ruolo e **Non ancora accettato**, **Scaduto** o **Rifiutato**.",
-            "Tocca ⋯ accanto a un invito, poi **Invia di nuovo**: l’invito vale altri 7 giorni e riparte. Per un invito scaduto o rifiutato il pulsante è **Invita di nuovo**.",
+            "Gli admin vedono gli inviti aperti in **Membri della band**, sotto **Invitati**: il nome della persona con l’email in parte nascosta quando usa già BandWith (l’email intera per chi è nuovo), il ruolo e **Non ancora accettato**, **Scaduto** o **Rifiutato**. Un invito la cui email non è mai partita dice **Email non inviata**.",
+            "Tocca ⋯ accanto a un invito, poi **Invia di nuovo**: l’invito vale altri 7 giorni e riparte. Per un invito scaduto o rifiutato il pulsante è **Invita di nuovo**. Se l’email non può partire, una scheda dice “Email non inviata a {name}” con **Condividi il link** e **Riprova**.",
             "**Copia link** copia il link d’invito, così puoi mandarlo tu a chi è nuovo su BandWith.",
             "**Annulla invito**, poi **Sì, annullalo**: il link e il codice smettono di funzionare.",
           ],
         },
         { type: "note", tone: "privacy", text: "I risultati della ricerca mostrano le email in parte nascoste (per esempio gi•••@…), a meno che tu non scriva l’indirizzo esatto. Chi è già nella band non compare." },
         { type: "shot", id: "people-invite", caption: "Il foglio Invita membro con ricerca, risultati e scelta del ruolo." },
-        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Chi lo apre con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda **Richiesta di ingresso** con quell’indirizzo e tocca **Approva** o **Rifiuta**. Se viene rifiutata, l’invito resta aperto per l’indirizzo invitato." },
+        { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Chi lo apre con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda **Richiesta di ingresso** con quell’indirizzo e tocca **Approva** o **Rifiuta**. Se viene rifiutata, l’invito resta aperto per l’indirizzo invitato. Finché nessuno risponde, la richiesta aspetta in **Membri della band** sotto **Chiedono di entrare**." },
       ],
     },
     {
@@ -121,7 +121,7 @@ const people: AreaText = {
           items: [
             "Apri BandWith. Una scheda **Invito band** mostra chi ti ha invitato, la band, quante persone ha e il tuo ruolo (**come membro** o **come admin**).",
             "Tocca **Entra nella band**. Vedi “Sei entrato in {band}” e la band compare tra le tue band.",
-            "Oppure tocca **Rifiuta**. Per decidere più tardi, tocca la X (**Decidi dopo**); la scheda ricompare la volta successiva.",
+            "Oppure tocca **Rifiuta**: la scheda chiede prima, poi **Rifiuta l’invito** o **Tieni l’invito**; chi ti ha invitato lo saprà. Per decidere più tardi, tocca la X (**Decidi dopo**); la scheda ricompare la volta successiva.",
           ],
         },
         {
@@ -183,7 +183,7 @@ const people: AreaText = {
             "Tocca **Rendi admin** per darle i diritti di admin, o **Rendi membro** per toglierli.",
           ],
         },
-        { type: "p", text: "La modifica viene salvata subito, senza conferma. La persona vede il nuovo ruolo la prossima volta che si carica il suo elenco della band. Poi il suo telefono elimina i dati della band salvati per l’uso offline e li ricarica per il nuovo ruolo: un nuovo admin vede il cliente e i prezzi, un ex admin non li tiene più sul telefono." },
+        { type: "p", text: "La modifica viene salvata subito, senza conferma. La persona riceve una notifica (“Ora sei admin” o “Ora sei membro”, con cosa può vedere) e il suo elenco della band si ricarica. Poi il suo telefono elimina i dati della band salvati per l’uso offline e li ricarica per il nuovo ruolo: un nuovo admin vede il cliente e i prezzi, un ex admin non li tiene più sul telefono." },
         { type: "note", tone: "warning", text: "Non puoi rendere membro l’ultimo admin. Prima rendi admin qualcun altro." },
         { type: "p", text: "Per passare la band in un solo passaggio, apri la pagina del membro e tocca **Rendi admin e lascia il ruolo**, poi conferma: diventa admin e tu diventi membro. Funziona con ogni piano, Free compreso, dove una band ha posto per un solo admin." },
         { type: "note", tone: "tip", text: "Non puoi cambiare il tuo ruolo: la tua pagina e il menu **⋯** sulla tua riga non hanno i pulsanti del ruolo. Chiedi a un altro admin di renderti membro." },
@@ -231,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Puoi uscire da qualsiasi band di cui fai parte, quando vuoi." },
-            { role: "admin", text: "Puoi uscire se la band ha un altro admin. Se sei l’unico, l’app apre **Passa la band**: scegli chi diventa admin, tu diventi membro, poi esci ([[make-admin]])." },
+            { role: "admin", text: "Puoi uscire se la band ha un altro admin. Se sei l’unico, l’app apre **Passa la band**: scegli chi diventa admin, tu diventi membro, poi esci ([[make-admin]]). Se sei l’unica persona nella band, **Esci dalla band** diventa **Elimina band**: scrivi il nome della band per confermare; spariscono anche gig, brani e preventivi. Una band con un piano a pagamento si elimina solo dopo la fine del piano." },
           ],
         },
         {
