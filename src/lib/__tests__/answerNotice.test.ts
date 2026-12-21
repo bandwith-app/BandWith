@@ -14,7 +14,11 @@ const svc = vi.hoisted(() => ({
   notifyMemberDroppedOut: vi.fn(async (..._a: unknown[]) => ({ error: null as Error | null })),
   notifyMemberDeclined: vi.fn(async (..._a: unknown[]) => ({ error: null as Error | null })),
 }));
-vi.mock('@/lib/services/notifications', () => svc);
+// The real rule for which notice a no is (B-13), the senders mocked.
+vi.mock('@/lib/services/notifications', () => ({
+  ...svc,
+  declineNotice: (previous: string | null | undefined) => (String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined'),
+}));
 
 import { sendAnswerNotice, answerNoticeFailedText, adminNamesToTell, type AnswerNoticeInput } from '../answerNotice';
 

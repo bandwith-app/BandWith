@@ -19,6 +19,8 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
+import { needsYourAnswer } from "@/lib/inboxClear";
+import { adminNamesToTell, answerNoticeFailedText, sendAnswerNotice, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { carryDraft } from "@/lib/rehearsalCarry";
@@ -46,10 +48,6 @@ import {
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
-  notifyAdminsOfAnswer,
-  notifyMemberDroppedOut,
-  notifyMemberDeclined,
-  declineNotice,
 } from "@/lib/services/notifications";
 import {
   getUserEventMembership,
@@ -697,8 +695,8 @@ export default function AuthenticatedApp() {
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
   }, (sent) => {
-    // Answers given with no signal reached the server: the admins hear now.
-    sent.forEach((r) => { void tellAdminsOfAnswer(r); });
+    // Answers given with no signal reached the server: the admins hear now (if not, the member does: #288).
+    sent.forEach((r) => { void tellAdminsOfAnswer(r).then((o) => { if (o.kind === 'failed') sayAnswerDone(o, answerDoneText(r.status), r.bandId, () => tellAdminsOfAnswer(r)); }); });
     setRsvpWaiting(null);
     setMembersRefreshKey((k) => k + 1);
   }, (rows) => {
@@ -3980,34 +3978,46 @@ export default function AuthenticatedApp() {
 
   /**
    * The admins hear the member's answer: right after it is saved, or when
-   * an answer given with no signal reaches the server (C-14).
+   * an answer given with no signal reaches the server (C-14). Whether they did
+   * comes back (12-20 #288, src/lib/answerNotice.ts): the member is told either way.
    */
-  const tellAdminsOfAnswer = async (r: QueuedRsvp) => {
+  const tellAdminsOfAnswer = async (r: QueuedRsvp): Promise<AnswerNoticeOutcome> => {
     settleInviteNotifications(r.eventId);
-    try {
-      if (!r.eventId || !user?.id) return;
-      const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
-      if (r.status === "confirmed") {
-        // Already going: the admins were told the first time.
-        if (r.previousStatus === "confirmed") return;
-        // The event's own band (the active one may be another band); its admins, not a
-        // former admin who created it (Codex audit 12-17).
-        // Once per admin for this request, however often it is told (Codex rev4 of #703 #7).
-        await notifyAdminsOfAnswer(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.eventType || "gig", memberName, user.id, "confirmed", { answerRequest: r.requestId });
-      } else {
-        // Already out: the admins were told the first time.
-        if (r.previousStatus === "declined") return;
-        // UX audit B-13: "dropped out" only after a Going; an invite never accepted is a calm decline.
-        if (declineNotice(r.previousStatus) === "dropout") {
-          await notifyMemberDroppedOut(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id, { answerRequest: r.requestId });
-        } else {
-          await notifyMemberDeclined(r.bandId || realBand?.id || "", r.eventId, r.title || "", r.date || "", memberName, user.id, undefined, { answerRequest: r.requestId });
-        }
-      }
-    } catch (pushErr) {
-      // CORS / network failures must never interrupt the UI thread
-      console.warn('[tellAdminsOfAnswer] notification failed:', pushErr);
+    if (!r.eventId || !user?.id) return { kind: 'none' };
+    const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
+    // The event's own band (the active one may be another band); its admins, not a
+    // former admin who created it (Codex audit 12-17). Once per admin for this request (rev4 #7).
+    return sendAnswerNotice({
+      bandId: r.bandId || realBand?.id || "", eventId: r.eventId, title: r.title || "", eventType: r.eventType || "gig", date: r.date || "",
+      memberName, memberUserId: user.id, status: r.status, previousStatus: r.previousStatus, requestId: r.requestId,
+    });
+  };
+
+  const answerDoneText = (status: 'confirmed' | 'declined') => (status === 'confirmed' ? t("You're confirmed!") : t('You dropped out of this event.'));
+
+  /** An answer from the inbox, told to the admins (#288): null when they were (or nothing to tell), else how to send it again. */
+  type NoticeFailed = { outcome: AnswerNoticeOutcome; retry: () => Promise<AnswerNoticeOutcome>; bandId: string };
+  const tellInboxAnswer = async (input: Parameters<typeof sendAnswerNotice>[0]): Promise<NoticeFailed | null> => {
+    const outcome = await sendAnswerNotice(input);
+    return outcome.kind === 'failed' ? { outcome, retry: () => sendAnswerNotice(input), bandId: input.bandId } : null;
+  };
+
+  /**
+   * The answer is done (#288): `done` in green once the admins were told; when they weren't,
+   * "Your answer is saved. Emma wasn't told yet." with Try again (the same request: told once).
+   */
+  const sayAnswerDone = (outcome: AnswerNoticeOutcome, done: string, bandId: string | undefined, retry: () => Promise<AnswerNoticeOutcome>) => {
+    if (outcome.kind !== 'failed') {
+      setSaveToast({ message: done, type: 'success' });
+      return;
     }
+    const names = (bandId || realBand?.id) === realBand?.id ? adminNamesToTell(realBand?.members, user?.id) : [];
+    setSaveToast({
+      message: answerNoticeFailedText(t, names),
+      type: 'error',
+      duration: 12000,
+      action: { label: t('Try again'), onClick: async () => sayAnswerDone(await retry(), done, bandId, retry) },
+    });
   };
 
   /**
@@ -4160,10 +4170,10 @@ export default function AuthenticatedApp() {
     }
     const updated = outcome.data;
 
-    // DB succeeded — confirm with success toast
-    setSaveToast({ message: t("You're confirmed!"), type: 'success' });
+    // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
-    await tellAdminsOfAnswer({ membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId });
+    const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
+    sayAnswerDone(await tellAdminsOfAnswer(told), t("You're confirmed!"), told.bandId, () => tellAdminsOfAnswer(told));
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -4259,10 +4269,10 @@ export default function AuthenticatedApp() {
     }
     const updated = outcome.data;
 
-    // DB succeeded — confirm with success toast
-    setSaveToast({ message: t('You dropped out of this event.'), type: 'success' });
+    // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
-    await tellAdminsOfAnswer({ membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId });
+    const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
+    sayAnswerDone(await tellAdminsOfAnswer(told), t('You dropped out of this event.'), told.bandId, () => tellAdminsOfAnswer(told));
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5779,11 +5789,12 @@ export default function AuthenticatedApp() {
               // Read once its screen is open (not if the band switch is cancelled).
               navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id);
             }}
-            onClearAll={() => {
-              // Only what the inbox shows: items hidden by a kill switch stay.
-              const ids = [shownSelectedNotification?.id, ...shownSelectedNotifications.map((n) => n.id)].filter(Boolean) as string[];
-              setSelectedNotification(null);
-              setSelectedNotifications([]); // the inbox stays open, empty
+            onClearAll={(ids) => {
+              // The rows the inbox names (#229): what still needs an answer stays, and so do
+              // items hidden by a kill switch (the inbox never shows them).
+              const gone = new Set(ids);
+              setSelectedNotification((n) => (n && gone.has(n.id) ? null : n));
+              setSelectedNotifications((list) => list.filter((n) => !gone.has(n.id)));
               removeNotifications(ids);
             }}
             onMarkAsRead={(id) => {
@@ -5799,9 +5810,9 @@ export default function AuthenticatedApp() {
             }}
             onMarkAllAsRead={() => {
               // UX audit B-16: everything shown, except invites and polls that
-              // still need an answer (they stay unread and pinned).
+              // still need an answer (they stay unread and pinned; the inbox's own rule).
               const ids = inboxShownRef.current
-                .filter((n) => !n.read && !(n.type === 'event_invite' || n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal'))
+                .filter((n) => !n.read && !needsYourAnswer(n))
                 .map((n) => n.id);
               setSelectedNotification((n) => (n && !n.read && ids.includes(n.id) ? { ...n, read: true } : n));
               markRowsRead(ids);
@@ -5816,6 +5827,8 @@ export default function AuthenticatedApp() {
             }}
             onAction={async (action, notificationId) => {
               const notif = selectedNotification || selectedNotifications.find((n) => n.id === notificationId);
+              // The admins' notice, when it didn't go (#288): said once the inbox closes.
+              let noticeFailed: NoticeFailed | null = null;
               try {
                 if (action === "accept_event" || action === "decline_event") {
                   const eventId = notif?.data?.event_id as string;
@@ -5843,17 +5856,10 @@ export default function AuthenticatedApp() {
                       return;
                     }
                     const { changed, previous, requestId } = answer;
-                    // Once per admin for this request (rev4 #7).
-                    if (changed && status === 'declined') {
-                      // UX audit B-13: "dropped out" only after a Going.
-                      if (declineNotice(previous) === 'dropout') {
-                        await notifyMemberDroppedOut(notif?.band_id || "", eventId, eventTitle, answeredDate(shownHere, notif?.data), memberName, user.id, { answerRequest: requestId });
-                      } else {
-                        await notifyMemberDeclined(notif?.band_id || "", eventId, eventTitle, answeredDate(shownHere, notif?.data), memberName, user.id, undefined, { answerRequest: requestId });
-                      }
-                    } else if (changed) {
-                      // The band's admins, not only the creator (Codex audit 12-17).
-                      await notifyAdminsOfAnswer(notif?.band_id || "", eventId, eventTitle, eventType, memberName, user.id, "confirmed", { answerRequest: requestId });
+                    // Once per admin for this request (rev4 #7), to the band's admins, not only the
+                    // creator (Codex audit 12-17); "dropped out" only after a Going (B-13).
+                    if (changed) {
+                      noticeFailed = await tellInboxAnswer({ bandId: notif?.band_id || "", eventId, title: eventTitle, eventType, date: answeredDate(shownHere, notif?.data), memberName, memberUserId: user.id, status, previousStatus: previous, requestId });
                     }
                     if (notificationId) await markNotificationAsRead(notificationId);
                     refetchNotifications?.();
@@ -5871,14 +5877,15 @@ export default function AuthenticatedApp() {
               setSelectedNotification(null);
               setSelectedNotifications([]); setInboxOpen(false);
               // An availability check (still a quote): not on the calendar yet.
-              if ((action === "accept_event" || action === "decline_event") && notif?.data?.tentative && !isAdminOfBand(notif.band_id || undefined)) {
-                setSaveToast({
-                  message: action === "accept_event"
-                    ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.")
-                    : t("Thanks, you're not available. The admins can see your answer."),
-                  type: 'success',
-                });
-              } else if (navId) setTimeout(() => navigateToEvent(navId), 300);
+              const quoteCheck = (action === "accept_event" || action === "decline_event") && !!notif?.data?.tentative && !isAdminOfBand(notif.band_id || undefined);
+              const thanks = !quoteCheck ? null : action === "accept_event"
+                ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.")
+                : t("Thanks, you're not available. The admins can see your answer.");
+              // The admins weren't told: say so, with Try again (#288), never the thanks alone.
+              const failed = noticeFailed as NoticeFailed | null;
+              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText(action === "accept_event" ? 'confirmed' : 'declined'), failed.bandId, failed.retry);
+              else if (thanks) setSaveToast({ message: thanks, type: 'success' });
+              if (!quoteCheck && navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
           />
         </AnimatePresence>
@@ -6033,6 +6040,8 @@ export default function AuthenticatedApp() {
             initialStatus={rsvpPreset}
             onAccept={async (_note, shown) => {
               const eventId = rsvpNotification.data?.event_id as string;
+              // The admins' notice, when it didn't go (#288): said once the sheet closes.
+              let noticeFailed: NoticeFailed | null = null;
               if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed', shown)) return;
               if (eventId && user?.id) {
                 // Saved first: on failure the sheet shows why and stays open,
@@ -6067,7 +6076,7 @@ export default function AuthenticatedApp() {
                 if (changed) {
                   const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
                   const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  await notifyAdminsOfAnswer(rsvpNotification.band_id || "", eventId, (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, user.id, "confirmed", { answerRequest: requestId });
+                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: (rsvpNotification.data?.event_title as string) || "Event", eventType, memberName, memberUserId: user.id, status: 'confirmed', requestId });
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
@@ -6084,12 +6093,18 @@ export default function AuthenticatedApp() {
               const openSeries = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
               const seriesBand = rsvpNotification.band_id || undefined;
               setRsvpNotification(null);
-              if (quoteCheck) setSaveToast({ message: t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig."), type: 'success' });
-              else if (openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
+              const thanks = quoteCheck ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.") : null;
+              const failed = noticeFailed as NoticeFailed | null;
+              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText('confirmed'), failed.bandId, failed.retry);
+              else if (thanks) setSaveToast({ message: thanks, type: 'success' });
+              if (quoteCheck) return;
+              if (openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
             onDecline={async (note, shown) => {
               const eventId = rsvpNotification.data?.event_id as string;
+              // The admins' notice, when it didn't go (#288): said once the sheet closes.
+              let noticeFailed: NoticeFailed | null = null;
               if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined', shown)) return;
               if (eventId && user?.id) {
                 // Saved first (see onAccept), then hide the declined event.
@@ -6118,8 +6133,7 @@ export default function AuthenticatedApp() {
                 const eventDate = answeredDate(shown, rsvpNotification.data);
                 // UX audit B-13: a calm "can't make it" (with the note) unless they had said Going.
                 if (changed) {
-                  if (declineNotice(previous) === 'dropout') await notifyMemberDroppedOut(rsvpNotification.band_id || "", eventId, eventTitle, eventDate, memberName, user.id, { answerRequest: requestId });
-                  else await notifyMemberDeclined(rsvpNotification.band_id || "", eventId, eventTitle, eventDate, memberName, user.id, note, { answerRequest: requestId });
+                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: eventTitle, eventType: (rsvpNotification.data?.event_type as string) || 'gig', date: eventDate, memberName, memberUserId: user.id, status: 'declined', previousStatus: previous, requestId, note });
                 }
                 markRowsRead([rsvpNotification.id]);
                 setMembersRefreshKey(prev => prev + 1);
@@ -6131,8 +6145,11 @@ export default function AuthenticatedApp() {
               // calendar yet: say where it will be instead of opening it.
               const quoteCheck = !!rsvpNotification.data?.tentative && !isAdminOfBand(rsvpNotification.band_id || undefined);
               setRsvpNotification(null);
-              if (quoteCheck) setSaveToast({ message: t("Thanks, you're not available. The admins can see your answer."), type: 'success' });
-              else if (navId) setTimeout(() => navigateToEvent(navId), 300);
+              const thanks = quoteCheck ? t("Thanks, you're not available. The admins can see your answer.") : null;
+              const failed = noticeFailed as NoticeFailed | null;
+              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText('declined'), failed.bandId, failed.retry);
+              else if (thanks) setSaveToast({ message: thanks, type: 'success' });
+              if (!quoteCheck && navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
             onClose={() => { setRsvpNotification(null); setRsvpPreset(undefined); }}
           />

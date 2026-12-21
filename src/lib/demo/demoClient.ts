@@ -426,12 +426,21 @@ const demoNetworkDown = () => !!import.meta.env.DEV && typeof navigator !== 'und
  * The e2e suite makes reads of a table fail, or come back empty (dev builds
  * only; the public demo always answers): window.__bwDemoReads =
  * { setlist_songs: 'fail' | 'empty' | 'slow' } ('slow': the real answer,
- * after 1.5 s). Writes are never touched.
+ * after 1.5 s). Writes have their own switch, below.
  */
 const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const f = (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads?.[table];
   return f === 'fail' || f === 'empty' || f === 'slow' ? f : null;
+};
+
+/**
+ * The e2e suite makes writes to a table fail (dev builds only):
+ * window.__bwDemoWrites = { notifications: 'fail' }. Nothing is written.
+ */
+const demoWriteFails = (table: string): boolean => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return false;
+  return (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table] === 'fail';
 };
 
 class DemoQuery implements PromiseLike<Result> {
@@ -707,7 +716,7 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
-    const fault = this.op === 'select' ? demoReadFault(this.name) : null;
+    const fault = this.op === 'select' ? demoReadFault(this.name) : demoWriteFails(this.name) ? 'fail' : null;
     // 'slow': the real answer, after a slow round-trip (a loading state to see).
     const delay = fault === 'slow' ? 1500 : 40;
     if (fault && fault !== 'slow') {

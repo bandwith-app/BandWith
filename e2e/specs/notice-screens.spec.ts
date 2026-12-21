@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, openEventHere, SEED } from '../support/flows';
+import { escapeRe, eventOption, openEventHere, SEED } from '../support/flows';
 import { openHub, hubRow } from '../support/hub';
 
 /**
@@ -117,7 +117,7 @@ test.describe('247: Remind appears only when it can work', () => {
     let id = '';
     await app.editDb((db) => {
       const ev = db.events.find((e) => e.title === SEED.gigToday)!;
-      id = ev.id;
+      id = String(ev.id);
       ev.event_date = date;
       const users = (db.event_members as Array<{ event_id: string; user_id: string; status: string }>)
         .filter((m) => m.event_id === ev.id && m.status !== 'declined')
@@ -185,7 +185,8 @@ test.describe('288: a member drops out, and the admins are told, or the member k
   test("@smoke the notice fails: \"Marta wasn't told yet\" with Try again, then the green message once she is", async ({ app }) => {
     await app.editDb((db, { me }) => {
       const ev = db.events.find((e) => e.title === SEED.wedding)!;
-      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
+      // Leo said yes to the wedding: Options › Drop out is the way out.
+      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) m.status = 'confirmed';
       // Marta runs the band with Leo out of the admin role: she is the one to tell.
       const marta = db.profiles.find((p) => String(p.full_name).startsWith('Marta'))!;
       for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
@@ -200,7 +201,8 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await app.page.evaluate(() => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { notifications: 'fail' };
     });
-    await app.page.getByRole('button', { name: app.t('DECLINE'), exact: true }).click();
+    await eventOption(app, 'Drop out of this gig');
+    await app.page.getByRole('dialog', { name: app.t('Drop out?') }).getByRole('button', { name: app.t('Confirm drop'), exact: true }).click();
 
     const notTold = app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first();
     await expect(notTold).toBeVisible();

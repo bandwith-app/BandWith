@@ -6634,6 +6634,20 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Este editor estava mostrando outro orçamento, então nada foi salvo. Abra o orçamento e faça a alteração de novo.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Os músicos custam mais do que o cachê do show. Para mudar o que o cliente paga, use Editar cachê.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Os músicos custam mais do que o cachê do show. O preço do cliente muda só no que você mudar.",
+  // 12-20 block 8, notice screens (229, 230, 247, 288).
+  "This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Remove 1 notificação da sua lista. Convites para gigs e enquetes que ainda esperam sua resposta ficam. Não dá para desfazer.",
+  "This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Remove {count} notificações da sua lista. Convites para gigs e enquetes que ainda esperam sua resposta ficam. Não dá para desfazer.",
+  "{count} cleared.": "Removidas: {count}.",
+  "1 still needs your answer.": "1 ainda espera sua resposta.",
+  "{count} still need your answer.": "{count} ainda esperam sua resposta.",
+  "Email on": "E-mail ativado",
+  "Email off": "E-mail desativado",
+  "Push works in the phone app.": "As notificações push chegam no app do celular.",
+  "Remind from {date}": "Lembrar a partir de {date}",
+  "Reminded at {time}": "Lembrete enviado às {time}",
+  "Already reminded in the last 6 hours": "Já lembrado nas últimas 6 horas",
+  "Your answer is saved. {name} wasn't told yet.": "Sua resposta está salva. {name} ainda não recebeu o aviso.",
+  "Your answer is saved. The admins weren't told yet.": "Sua resposta está salva. Os admins ainda não receberam o aviso.",
 };
 
 export default dict;

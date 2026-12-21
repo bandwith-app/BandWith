@@ -6634,6 +6634,20 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Questo editor mostrava un altro preventivo, quindi non è stato salvato nulla. Apri il preventivo e rifai la modifica.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "I musicisti costano più del compenso del gig. Per cambiare quanto paga il cliente, usa Modifica compenso.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "I musicisti costano più del compenso del gig. Il prezzo del cliente cambia solo di quanto cambi tu.",
+  // 12-20 block 8, notice screens (229, 230, 247, 288).
+  "This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Toglie 1 notifica dalla lista. Inviti ai gig e sondaggi che aspettano ancora la tua risposta restano. Non puoi annullare.",
+  "This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Toglie {count} notifiche dalla lista. Inviti ai gig e sondaggi che aspettano ancora la tua risposta restano. Non puoi annullare.",
+  "{count} cleared.": "Eliminate: {count}.",
+  "1 still needs your answer.": "1 aspetta ancora la tua risposta.",
+  "{count} still need your answer.": "{count} aspettano ancora la tua risposta.",
+  "Email on": "Email attive",
+  "Email off": "Email disattivate",
+  "Push works in the phone app.": "Le notifiche push arrivano nell’app per telefono.",
+  "Remind from {date}": "Promemoria dal giorno {date}",
+  "Reminded at {time}": "Promemoria inviato alle {time}",
+  "Already reminded in the last 6 hours": "Promemoria già inviato nelle ultime 6 ore",
+  "Your answer is saved. {name} wasn't told yet.": "La tua risposta è salvata. Non abbiamo ancora avvisato {name}.",
+  "Your answer is saved. The admins weren't told yet.": "La tua risposta è salvata. Non abbiamo ancora avvisato gli admin.",
 };
 
 export default dict;

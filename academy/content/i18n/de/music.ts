@@ -2106,14 +2106,14 @@ const music: AreaText = {
             "Öffne den Gig oder die Probe. Such unter der Setlist **Offline: … von … Mitgliedern bereit**.",
             "Sind alle bereit, steht dort „Alle haben die Setlist auf dem Handy.“ Sonst ist nichts zu tun.",
             "Andernfalls tippe auf die Zeile. Sie listet, wer noch nicht bereit ist.",
-            "Tippe neben einem Namen auf **Erinnern**. Die Person bekommt eine Push-Mitteilung mit der Bitte, sie zu laden, und der Button zeigt **Erinnert**.",
+            "Tippe neben einem Namen auf **Erinnern**. Die Person bekommt eine Push-Mitteilung mit der Bitte, sie zu laden, und die Zeile zeigt wann, zum Beispiel **Erinnert um 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Ein Mitglied ist bereit, wenn seine App auf Handy oder Tablet die neueste Version dieser Setlist hat. Nach einer Änderung an der Setlist zählt es wieder, sobald sein Handy aktualisiert hat.",
-            "Jedes Mitglied bekommt für denselben Gig höchstens eine Erinnerung alle 6 Stunden.",
+            "Jedes Mitglied bekommt für denselben Gig höchstens eine Erinnerung alle 6 Stunden. Erinnerungen gehen ab 7 Tagen vor dem Gig: Davor zeigt die Zeile, ab welchem Tag, zum Beispiel **Erinnern ab 8. Jan.**",
             "Mitglieder, die nur die Web-App nutzen, können nicht bereit sein: Die Kopie für Orte ohne Empfang gibt es in den Apps für Handy und Tablet.",
           ],
         },

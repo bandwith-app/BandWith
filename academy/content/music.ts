@@ -2124,14 +2124,14 @@ const music: AreaModule = {
             "Open the gig or rehearsal. Under the setlist, find **Offline: … of … members ready**.",
             "If everyone is ready, it says “Everyone has the setlist on their phone.” Nothing else to do.",
             "Otherwise, tap the row. It lists who is not ready yet.",
-            "Tap **Remind** next to a name. They get one push asking them to download it, and the button says **Reminded**.",
+            "Tap **Remind** next to a name. They get one push asking them to download it, and the row says when, for example **Reminded at 3:10 PM**.",
           ],
         },
         {
           type: "list",
           items: [
             "A member is ready when their phone or tablet app holds the latest version of this setlist. After you change the setlist, they count again once their phone has updated.",
-            "Each member gets at most one reminder every 6 hours for the same gig.",
+            "Each member gets at most one reminder every 6 hours for the same gig. Reminders work from 7 days before the gig: earlier, the row says from which day, for example **Remind from Jan 8**.",
             "Members who only use the web app can't be ready: the copy for no signal is in the phone and tablet apps.",
           ],
         },

@@ -6634,6 +6634,20 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Cet éditeur affichait un autre devis, rien n’a donc été enregistré. Ouvre le devis et refais la modification.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Les musiciens coûtent plus que le cachet du concert. Pour changer ce que paie le client, utilise Modifier le cachet.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Les musiciens coûtent plus que le cachet du concert. Le prix du client ne change que de ce que tu modifies.",
+  // 12-20 block 8, notice screens (229, 230, 247, 288).
+  "This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Retire 1 notification de ta liste. Les invitations à des gigs et les sondages qui attendent encore ta réponse restent. Impossible d’annuler.",
+  "This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Retire {count} notifications de ta liste. Les invitations à des gigs et les sondages qui attendent encore ta réponse restent. Impossible d’annuler.",
+  "{count} cleared.": "Supprimées : {count}.",
+  "1 still needs your answer.": "1 attend encore ta réponse.",
+  "{count} still need your answer.": "{count} attendent encore ta réponse.",
+  "Email on": "E-mail activé",
+  "Email off": "E-mail désactivé",
+  "Push works in the phone app.": "Les notifications push arrivent dans l’app sur téléphone.",
+  "Remind from {date}": "Rappel possible à partir du {date}",
+  "Reminded at {time}": "Rappel envoyé à {time}",
+  "Already reminded in the last 6 hours": "Déjà relancé ces 6 dernières heures",
+  "Your answer is saved. {name} wasn't told yet.": "Ta réponse est enregistrée. {name} n’a pas encore reçu l’avis.",
+  "Your answer is saved. The admins weren't told yet.": "Ta réponse est enregistrée. Les admins n’ont pas encore reçu l’avis.",
 };
 
 export default dict;

@@ -6634,6 +6634,20 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Este editor mostraba otro presupuesto, así que no se guardó nada. Abre el presupuesto y vuelve a hacer el cambio.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Los músicos cuestan más que el caché del concierto. Para cambiar lo que paga el cliente, usa Editar caché.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Los músicos cuestan más que el caché del concierto. El precio del cliente cambia solo en lo que tú cambies.",
+  // 12-20 block 8, notice screens (229, 230, 247, 288).
+  "This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Quita 1 notificación de tu lista. Las invitaciones a gigs y las encuestas que aún esperan tu respuesta se quedan. No se puede deshacer.",
+  "This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.": "Quita {count} notificaciones de tu lista. Las invitaciones a gigs y las encuestas que aún esperan tu respuesta se quedan. No se puede deshacer.",
+  "{count} cleared.": "Eliminadas: {count}.",
+  "1 still needs your answer.": "1 aún espera tu respuesta.",
+  "{count} still need your answer.": "{count} aún esperan tu respuesta.",
+  "Email on": "Correo activado",
+  "Email off": "Correo desactivado",
+  "Push works in the phone app.": "Las notificaciones push llegan en la app del teléfono.",
+  "Remind from {date}": "Recordar desde el {date}",
+  "Reminded at {time}": "Recordado a las {time}",
+  "Already reminded in the last 6 hours": "Ya se le recordó en las últimas 6 horas",
+  "Your answer is saved. {name} wasn't told yet.": "Tu respuesta está guardada. {name} aún no recibió el aviso.",
+  "Your answer is saved. The admins weren't told yet.": "Tu respuesta está guardada. Los admins aún no recibieron el aviso.",
 };
 
 export default dict;

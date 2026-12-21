@@ -2125,14 +2125,14 @@ const music: AreaText = {
             "Ouvre le concert ou la répétition. Sous la setlist, repère **Hors ligne : … membres prêts sur …**.",
             "Si tout le monde est prêt, il indique « Tout le monde a la setlist sur son téléphone. » Rien d’autre à faire.",
             "Sinon, touche la ligne. Elle liste qui n’est pas encore prêt.",
-            "Touche **Rappeler** à côté d’un nom. La personne reçoit un push qui lui demande de la télécharger, et le bouton indique **Rappel envoyé**.",
+            "Touche **Rappeler** à côté d’un nom. La personne reçoit un push qui lui demande de la télécharger, et la ligne indique quand, par exemple **Rappel envoyé à 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Un membre est prêt quand son app téléphone ou tablette a la dernière version de cette setlist. Après un changement de la setlist, il compte de nouveau une fois son téléphone mis à jour.",
-            "Chaque membre reçoit au plus un rappel toutes les 6 heures pour le même concert.",
+            "Chaque membre reçoit au plus un rappel toutes les 6 heures pour le même concert. Les rappels marchent à partir de 7 jours avant le concert : avant, la ligne indique à partir de quel jour, par exemple **Rappel possible à partir du 8 janv.**",
             "Les membres qui n’utilisent que l’app web ne peuvent pas être prêts : la copie pour les endroits sans réseau est dans les apps téléphone et tablette.",
           ],
         },
