@@ -1,0 +1,83 @@
+name: E2E prebuilt
+description: >-
+  Fetch a build made once per run by the "Build E2E apps" job and tell the
+  Playwright configs to serve it (E2E_PREBUILT=1, see e2e/build.ts). The shards
+  start at the same time as that job, so this waits for the artifact; if it
+  never comes (the build job failed or is late), the shard builds on its own,
+  as before, and still runs every test.
+inputs:
+  artifact:
+    description: Artifact name (uploaded by the "Build E2E apps" job)
+    required: true
+  path:
+    description: Where the build goes (e2e/.app or e2e/.site)
+    required: true
+  wait-seconds:
+    description: How long to wait for the artifact before building here instead
+    required: false
+    default: '300'
+runs:
+  using: composite
+  steps:
+    - name: Wait for ${{ inputs.artifact }}
+      id: wait
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+        NAME: ${{ inputs.artifact }}
+        WAIT: ${{ inputs.wait-seconds }}
+        # ~40 E2E jobs wait at once and share the repo's GITHUB_TOKEN budget
+        # (1,000 API requests an hour): poll every 20 s, read the build job's
+        # state every third poll only, and give up on the API after 3 failed
+        # calls in a row (the shard then builds the app itself, as on a miss).
+        POLL: '20'
+        MAX_API_FAILURES: '3'
+      run: |
+        end=$((SECONDS + WAIT))
+        failures=0
+        polls=0
+        state=""
+        found() { echo "found=true" >> "$GITHUB_OUTPUT"; echo "$NAME is ready (waited ${SECONDS}s)"; exit 0; }
+        fallback() { echo "::warning::$1: this shard builds the app itself"; echo "found=false" >> "$GITHUB_OUTPUT"; exit 0; }
+        # Prints the artifact count; fails when the API call fails.
+        count() { gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=$NAME" --jq '.total_count' 2>/dev/null; }
+        while :; do
+          polls=$((polls + 1))
+          if n=$(count); then
+            failures=0
+            if [ "${n:-0}" -ge 1 ]; then found; fi
+          else
+            failures=$((failures + 1))
+            if [ "$failures" -ge "$MAX_API_FAILURES" ]; then fallback "$failures GitHub API calls in a row failed (waited ${SECONDS}s)"; fi
+          fi
+          # Stop early when the build job ended without it (failed, cancelled).
+          if [ $((polls % 3)) -eq 0 ]; then
+            state=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name == "Build E2E apps") | .status] | first // ""' 2>/dev/null || echo "")
+          fi
+          if [ "$SECONDS" -ge "$end" ] || [ "$state" = "completed" ]; then
+            sleep 2
+            if n=$(count) && [ "${n:-0}" -ge 1 ]; then found; fi
+            fallback "$NAME is not there (build job: ${state:-unknown}, waited ${SECONDS}s)"
+          fi
+          # Never sleep past the 300 s ceiling.
+          left=$((end - SECONDS))
+          sleep $(( left < POLL ? (left > 0 ? left : 1) : POLL ))
+        done
+    - name: Download ${{ inputs.artifact }}
+      id: download
+      if: steps.wait.outputs.found == 'true'
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ inputs.path }}
+    - name: Serve the prebuilt app
+      if: steps.wait.outputs.found == 'true' && steps.download.outcome == 'success'
+      shell: bash
+      env:
+        DIR: ${{ inputs.path }}
+      run: |
+        test -f "$DIR/index.html" || { echo "::warning::$DIR has no index.html: building here instead"; exit 0; }
+        echo "E2E_PREBUILT=1" >> "$GITHUB_ENV"

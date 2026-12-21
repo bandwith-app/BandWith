@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { DEVICE_PROJECTS } from './support/devices';
+import { APP_BUILD, serveCommand } from './build';
 
 /**
  * End-to-end suite: the demo-mode web app (in-memory fake backend with the
@@ -10,7 +11,8 @@ import { DEVICE_PROJECTS } from './support/devices';
  *   the main screens, as admin and as member.
  *
  * The app is built once in demo mode (`import.meta.env.DEV` must be true,
- * hence NODE_ENV/--mode development) and served by `vite preview`.
+ * hence NODE_ENV/--mode development) and served by `vite preview`. CI builds
+ * it once per run and the shards serve that build (E2E_PREBUILT, see build.ts).
  */
 const PORT = Number(process.env.E2E_PORT || 4319);
 const CI = !!process.env.CI;
@@ -50,9 +52,7 @@ export default defineConfig({
     grepInvert: p.full ? (p.name === 'phone-portrait' ? /@laptop|@duo-book/ : /@laptop|@duo-book|@phone-portrait-only/) : undefined,
   })),
   webServer: {
-    command:
-      `NODE_ENV=development VITE_DEMO_MODE=true vite build --mode development --outDir e2e/.app --emptyOutDir --logLevel warn` +
-      ` && vite preview --outDir e2e/.app --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: serveCommand(APP_BUILD, `vite preview --outDir e2e/.app --host 127.0.0.1 --port ${PORT} --strictPort`),
     cwd: '..',
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !CI,
