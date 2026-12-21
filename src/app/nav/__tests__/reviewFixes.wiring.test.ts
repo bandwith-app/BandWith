@@ -155,3 +155,12 @@ describe('local e2e 12-21', () => {
     expect(academy).toMatch(/rail \? 'z-\[185\]' : 'z-\[200\]'/);
   });
 });
+
+describe('b2-forms review 12-21', () => {
+  it('a notification tap asks about unsaved changes before closing or opening anything', () => {
+    expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\);/);
+    // The push path (the Inbox's rows, system notifications) waits for the same answer first.
+    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'closeLayersFor(');
+    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve\)\);/);
+  });
+});

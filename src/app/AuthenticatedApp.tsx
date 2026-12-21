@@ -2828,7 +2828,11 @@ export default function AuthenticatedApp() {
     if (item === "InviteMember") withBand(() => setShowBandMembers(true));
   };
 
-  const handleNotificationClick = async (ids: number[], actionType: string) => {
+  // A notification tapped (the header's list): a form with unsaved changes asks
+  // first, before anything closes or opens (b2-forms review, 12-21).
+  const handleNotificationClick = (ids: number[], actionType: string) =>
+    runGuarded(() => { void handleNotificationClickNow(ids, actionType); });
+  const handleNotificationClickNow = async (ids: number[], actionType: string) => {
     const clicked = notifications.filter((n) => ids.includes(n.id));
     const first = clicked[0];
 
