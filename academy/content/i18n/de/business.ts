@@ -211,7 +211,7 @@ const business: AreaText = {
           head: ["Tab", "Was du festlegst"],
           rows: [
             ["**Besetzung & Preise**", "**1. Grundpreismodell**: **Satz pro Musiker** (eine **Standardgage pro Musiker**, optional **Gagen einzelner Mitglieder nutzen** aus jedem Profil der Besetzung, eine **Standard-Besetzungsgröße** und ein eigener **Satz für Externe / Vertretung**) oder **Pauschalpakete** (deine **Besetzungspakete** mit je einem Preis; **Paket hinzufügen**, eines ausblenden oder entfernen). **2. Zuschlag zusätzlich zu den Musikern**: **Keiner**, ein Betrag **Fest {symbol}** pro Gig oder ein **Prozent der Gagen der Musiker**."],
-            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die in Schritt 1 des Angebots als Chips zum Antippen erscheinen. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann im Assistenten aktiv oder ausgeblendet sein oder gelöscht werden."],
+            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die in Schritt 1 des Angebots als Chips zum Antippen erscheinen. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann im Assistenten aktiv oder ausgeblendet sein oder gelöscht werden. Tippe auf einen Posten, um **Name der Leistung**, **Beschreibung**, **Preis**, **Einheit** und **Kategorie** zu ändern, dann auf **Speichern**."],
             ["**Anfahrt & Ton**", "**1. Regeln für Anfahrt & Kilometer**: die **Heimatbasis der Band**, der **Standard für Anfahrt**, die **Berechnung der Anfahrt** (**Pro Fahrzeug**, **Pro Musiker**, pauschal pro km oder Meile), die **Anzahl Fahrzeuge**, der **Kostenloser Umkreis** und der Satz pro km oder Meile, mit einem Rechenbeispiel. **2. Ton- & Lichtpakete**: der **Standard für Produktion** und die Preise des Standard- und des Profi-Pakets sowie einer zusätzlichen Beschallungszone. **3. Rider und Bühne**: die **Bühneneinheiten** der Band ([[stage-units]])."],
             ["**Regeln & Steuern**", "**1. Land & Währung**, **2. Saisonpreise** (Aufschlag in der Hauptsaison, Rabatt in der Nebensaison), **3. Steuer, Anzahlung & Gültigkeit** (Standard-MwSt.-Satz, **Anzahlung für die Buchung**, **Standard-Gültigkeit** in Tagen). **Auf Empfehlungen zurücksetzen** fragt nach, bevor alle Preise und Leistungen zurückgesetzt werden; Währung, Steuern, Zahlung und Banddaten bleiben unverändert."],
             ["**Branding & Zahlung**", "Logo, Unterzeichner und Unterschrift, Bankkonto, Zahlungsbedingungen, Kontakt und rechtliche Angaben sowie der Hinweis im PDF. Siehe [[branding-and-payment]]."],
@@ -614,7 +614,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplizieren",
-          items: ["Öffne das Angebot und tippe unten auf **Duplizieren**. Die Kopie ist ein neuer **Entwurf** mit eigener Nummer: „Angebot dupliziert als {number}“. Einen Kundenlink hat sie noch nicht."],
+          items: ["Öffne das Angebot und tippe unten auf **Duplizieren**. Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Einen Kundenlink hat sie noch nicht.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum & Location** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
         },
         {
           type: "steps",
@@ -633,12 +633,12 @@ const business: AreaText = {
       keywords: ["Angebotsliste", "Pipeline", "Deals", "offene Angebote", "alle Angebote"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Tippe auf Start auf **OFFENE ANGEBOTE**, um **Angebote** zu öffnen. Die Zahl auf Start zählt die Angebotstermine, die noch bevorstehen." },
+        { type: "p", text: "Tippe auf Start auf **OFFENE ANGEBOTE**, um **Angebote** zu öffnen. Die Zahl auf Start zählt die offenen Angebote, nach derselben Regel wie das **Pipeline-Potenzial**." },
         {
           type: "list",
           items: [
-            "**Pipeline-Potenzial**: der Wert aller Angebote, die nicht abgelehnt oder abgelaufen sind. Darunter eine Punktsäule pro Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage (angenommen ist in der Akzentfarbe). Tippe auf eine Säule, um ihren Betrag zu sehen.",
-            "**Alle Angebote**: eine Karte pro Angebot mit Titel, Status-Tag, Zahl der Positionen und Datum. Tippe auf eine Karte, um sie zu öffnen.",
+            "**Pipeline-Potenzial**: der Wert der offenen Angebote (Entwürfe sowie gesendete, gesehene oder besprochene Angebote, die nicht abgelaufen sind), eine Summe pro Währung mit der Zahl der Angebote: Dollar und Euro werden nie zusammengezählt. Darunter eine Punktsäule pro offenem Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage. Tippe auf eine Säule, um ihren Betrag zu sehen.",
+            "**Alle Angebote**: Suche nach Kunde oder Event und zeige **Alle**, **Gesendet** (beim Kunden) oder **Angenommen**. Eine Karte pro Angebot mit Titel, Status-Tag, dem Datum des Gigs und wann es gesendet wurde. Tippe auf eine Karte, um sie zu öffnen. Ohne Angebote beginnt **Angebot erstellen** das erste.",
             "**+** (**Neues Angebot**) oben rechts beginnt ein Angebot.",
           ],
         },

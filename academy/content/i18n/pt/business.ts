@@ -211,7 +211,7 @@ const business: AreaText = {
           head: ["Aba", "O que você define"],
           rows: [
             ["**Formação e preços**", "**1. Modelo de preço base**: **Valor por músico** (um **Cachê padrão por músico**, opcionalmente **Usar o cachê de cada membro** a partir do perfil de cada um no elenco, um **Tamanho padrão da formação** e um **Valor de músico externo / substituto** separado) ou **Pacotes fixos** (seus **Pacotes de formação**, cada um com um preço; **Adicionar pacote**, ocultar ou remover um). **2. Extra além dos músicos**: **Nenhum**, um valor **Fixo {symbol}** por show ou uma **Porcentagem dos cachês dos músicos**."],
-            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído."],
+            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído. Toque num item para mudar **Nome do serviço**, **Descrição**, **Preço**, **Unidade** e **Categoria**, e depois em **Salvar**."],
             ["**Viagem e som**", "**1. Regras de viagem e quilometragem**: a **Base da banda**, a **Regra de viagem padrão**, o **Cálculo da viagem** (**Por veículo**, **Por músico**, valor fixo por km ou milha), o **Número de veículos**, o **Raio local gratuito** e o valor por km ou milha, com um exemplo calculado. **2. Pacotes de som e luz**: a **Regra de produção padrão** e os preços dos pacotes padrão e pro e de uma zona de som extra. **3. Rider e palco**: as **Unidades do palco** da banda ([[stage-units]])."],
             ["**Regras e impostos**", "**1. País e moeda**, **2. Preços sazonais** (acréscimo na alta temporada e desconto na baixa), **3. Impostos, sinal e validade** (IVA padrão, **Sinal da reserva**, **Validade padrão** em dias). **Restaurar padrões recomendados** pede confirmação antes de redefinir todas as tarifas e serviços; moeda, impostos, pagamento e dados da banda continuam iguais."],
             ["**Marca e pagamento**", "Logo, signatário e assinatura, conta bancária, condições de pagamento, contato e dados legais, e o aviso do PDF. Veja [[branding-and-payment]]."],
@@ -614,7 +614,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplicar",
-          items: ["Abra o orçamento e toque em **Duplicar** no final. A cópia é um novo **Rascunho** com número próprio: “Orçamento duplicado como {number}”. Ela ainda não tem link do cliente."],
+          items: ["Abra o orçamento e toque em **Duplicar** no final. A cópia é um novo **Rascunho** com número próprio (“Orçamento duplicado como {number}”), chamado “{name} (cópia)”. Ela ainda não tem link do cliente.", "A cópia abre na hora no editor, sem data: escolha uma em **Data e local** e toque em **Salvar** (a banda recebe o pedido de deixá-la livre). Ela vale a partir de hoje, pela validade do orçamento."],
         },
         {
           type: "steps",
@@ -633,12 +633,12 @@ const business: AreaText = {
       keywords: ["lista de orçamentos", "funil", "negócios", "orçamentos ativos", "todos os orçamentos"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Na tela Início, toque em **ORÇAMENTOS ATIVOS** para abrir **Orçamentos**. O número na tela Início conta os eventos de orçamento que ainda vão acontecer." },
+        { type: "p", text: "Na tela Início, toque em **ORÇAMENTOS ATIVOS** para abrir **Orçamentos**. O número na tela Início conta os orçamentos em aberto, pela mesma regra do **Potencial em aberto**." },
         {
           type: "list",
           items: [
-            "**Potencial em aberto**: o valor de todos os orçamentos não recusados nem expirados. Abaixo, uma coluna de pontos por orçamento (até sete): mais alta é maior, mais clara significa mais perto de um sim (os aceitos ficam na cor de destaque). Toque numa coluna para ver o valor.",
-            "**Todos os orçamentos**: um cartão por orçamento com título, etiqueta de status, número de itens e data. Toque num cartão para abri-lo.",
+            "**Potencial em aberto**: o valor dos orçamentos em aberto (rascunhos, e orçamentos enviados, vistos ou em conversa que não expiraram), um total por moeda com o número de orçamentos: dólares e euros nunca se somam. Abaixo, uma coluna de pontos por orçamento em aberto (até sete): mais alta é maior, mais clara significa mais perto de um sim. Toque numa coluna para ver o valor.",
+            "**Todos os orçamentos**: busque por cliente ou evento e mostre **Tudo**, **Enviado** (para o cliente) ou **Aceito**. Um cartão por orçamento com título, etiqueta de status, a data do show e quando foi enviado. Toque num cartão para abri-lo. Sem orçamentos, **Criar orçamento** começa o primeiro.",
             "**+** (**Novo orçamento**), no canto superior direito, começa um orçamento.",
           ],
         },

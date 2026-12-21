@@ -46,7 +46,7 @@ export function quoteDeskLinesFromQuote(q: Partial<Pick<AppQuote, 'lineItems' | 
       .map((m) => ({ id: `m-${m.id}`, description: builtinText(m.name), quantity: 1, unitPrice: m.price || 0, adjustable: false })),
     ...(q.customItems || []).map((c) => ({
       id: `c-${c.id}`,
-      description: builtinText(c.description || c.name) || t('Custom item'),
+      description: builtinText(c.name || c.description) || t('Custom item'),
       quantity: c.quantity || 1,
       unitPrice: c.amount ?? c.price ?? 0,
     })),

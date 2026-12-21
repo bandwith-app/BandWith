@@ -1,15 +1,17 @@
 import { supabase, getSafeUser } from '../supabase';
 import type {
   Quote as AppQuote,
+  QuoteCustomItem,
   QuoteMusician as AppQuoteMusician,
   QuoteStatus as AppQuoteStatus,
 } from '@/app/data/quotes';
 import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
+import { createEvent, type Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
-import { isQuoteExpired } from '@/lib/quoteExpiry';
+import { pipelineCount, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -75,7 +77,12 @@ export interface Quote {
   lights_fee?: number;
   backline_included?: boolean;
   backline_fee?: number;
-  custom_items?: Array<{ id: string; description: string; amount: number; quantity: number }>;
+  /**
+   * 12-20 #122/#123: `name` is the line's name, `description` the text under it
+   * (the name again when the line has none, as an app before this one reads it).
+   * Rows saved before have only `description`, which was then the name.
+   */
+  custom_items?: Array<{ id: string; name?: string; description: string; amount: number; quantity: number }>;
   
   // Discounts
   discount_type?: 'none' | 'percentage' | 'fixed';
@@ -689,9 +696,17 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
     until.setDate(until.getDate() + days);
     const validUntil = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`;
 
+    // 12-20 #126: the copy is a new booking. It waits for its own date (no date
+    // held for it yet: the band is asked once one is picked, holdQuoteDate) and
+    // never carries the option the original's client chose (245).
+    const { acceptedOptionId: _chosen, ...presentation } = (quoteData.presentation || {}) as Record<string, unknown>;
+    const name = String(quoteData.event_name || '').trim();
     const { data, error } = await createQuote(
       {
         ...quoteData,
+        event_name: name ? t('{name} (copy)', { name }) : quoteData.event_name,
+        event_date: undefined,
+        presentation: Object.keys(presentation).length > 0 ? presentation : null,
         status: 'draft',
         valid_until: validUntil,
       },
@@ -812,6 +827,66 @@ export const syncQuoteHoldEvent = async (
       if (lineupErr) throw lineupErr;
     }
     return { data: eventId, error: null };
+  } catch (error: any) {
+    return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
+  }
+};
+
+/**
+ * 12-20 #126: a quote saved without a date (a copy, which waits for its own
+ * date) gets one in the editor: its date is held now, as a new quote's is
+ * (AuthenticatedApp saveNewQuote): a tentative event linked to the quote,
+ * with the quote's lineup (the server tells them, 178). Only when the quote
+ * holds no date yet; an event made and not linked is taken back.
+ * `data`: the event holding the date, null when nothing was held.
+ */
+export const holdQuoteDate = async (
+  quoteId: string,
+  bandId: string,
+  q: Partial<AppQuote>,
+  musicians?: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null,
+): Promise<{ data: string | null; error: Error | null }> => {
+  try {
+    if (!q.eventDate || !isUuid(quoteId)) return { data: null, error: null };
+    const currency = String(q.currency || '');
+    const { data: ev, error: evErr } = await createEvent({
+      band_id: bandId,
+      title: q.eventName || q.clientName || t('Quote Event'),
+      event_type: (q.eventType || 'other') as Event['event_type'],
+      status: 'tentative',
+      event_date: q.eventDate,
+      start_time: q.eventTimeStart || null,
+      end_time: q.eventTimeEnd || null,
+      venue_name: q.venueName || 'TBD',
+      venue_city: q.venueCity || null,
+      venue_address: q.venueAddress || null,
+      indoor_outdoor: (q.indoorOutdoor || null) as Event['indoor_outdoor'],
+      fee: q.total || 0,
+      ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
+      client_name: q.clientName || null,
+    } as Partial<Event>);
+    if (evErr || !ev?.id) throw evErr || new Error('Event not created');
+    const { data: linked, error: linkErr } = await supabase
+      .from('quotes')
+      .update({ converted_to_event_id: ev.id })
+      .eq('id', quoteId)
+      .is('converted_to_event_id', null)
+      .select('id');
+    if (linkErr || !Array.isArray(linked) || linked.length === 0) {
+      // Not linked (someone held it meanwhile, or refused): no date held without its quote.
+      await supabase.from('events').delete().eq('id', ev.id);
+      if (linkErr) throw linkErr;
+      return { data: null, error: null };
+    }
+    if (Array.isArray(musicians) && musicians.length > 0) {
+      const { data: { user } } = await getSafeUser();
+      const rows = lineupFromQuoteMusicians(musicians, user?.id);
+      if (rows.length > 0) {
+        const { error: lineupErr } = await saveEventLineup(ev.id, rows);
+        if (lineupErr) throw lineupErr;
+      }
+    }
+    return { data: ev.id, error: null };
   } catch (error: any) {
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
   }
@@ -1074,26 +1149,29 @@ export const getQuoteStats = async (
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    /** 12-20 #155: the open quotes (lib/quotePipeline), one total per currency. */
+    pipeline: PipelineTotal[];
   } | null;
   error: Error | null;
 }> => {
   try {
     const { data: quotes, error } = await supabase
       .from('quotes')
-      .select('status, total, valid_until')
+      .select('status, total, valid_until, currency')
       .eq('band_id', bandId)
       .neq('status', 'archived');
 
     if (error) throw error;
 
+    // 12-20 #155: the same rule as the Quotes list (open, not expired), per currency.
+    const pipeline = quotePipeline(quotes || []);
     const stats = {
       totalQuotes: quotes?.length || 0,
-      pendingQuotes: quotes?.filter(q => ['draft', 'sent', 'viewed', 'negotiating'].includes(q.status)).length || 0,
+      pendingQuotes: pipelineCount(pipeline),
       acceptedQuotes: quotes?.filter(q => q.status === 'accepted').length || 0,
-      // Open quotes past their date (as the client page shows them) aren't pipeline.
-      totalPipeline: quotes
-        ?.filter(q => ['sent', 'viewed', 'negotiating'].includes(q.status) && !isQuoteExpired(q.status, q.valid_until))
-        .reduce((sum, q) => sum + (q.total || 0), 0) || 0,
+      // One currency's value, never dollars and euros added up: the one with the most open quotes.
+      totalPipeline: pipeline[0]?.total || 0,
+      pipeline,
       acceptedRevenue: quotes
         ?.filter(q => q.status === 'accepted')
         .reduce((sum, q) => sum + (q.total || 0), 0) || 0,
@@ -1140,6 +1218,39 @@ const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null 
     if (v !== undefined && v !== null && v !== '') out[key] = v;
   }
   return Object.keys(out).length ? out : null;
+};
+
+/**
+ * 12-20 #122/#123: one line of "Sets & extras" as stored. The name and the
+ * description are kept apart: before, only `description || name` was stored,
+ * so a price-list service came back named after its description, and a
+ * renamed extra kept its old name (the old one was still in `description`).
+ * `description` stays the name when there is no description of its own: an
+ * app before this one shows `description` as the line's name.
+ */
+export const customItemToDb = (ci: QuoteCustomItem): NonNullable<Quote['custom_items']>[number] => {
+  const name = textOrUndefined(ci.name)?.trim() ?? textOrUndefined(ci.description)?.trim() ?? '';
+  const details = textOrUndefined(ci.description)?.trim();
+  return {
+    id: ci.id,
+    name,
+    description: details ?? name,
+    amount: roundCents(num(ci.price ?? ci.amount)),
+    quantity: ci.quantity || 1,
+  };
+};
+
+/** A stored line back to the app: its name, and its description only when it has one of its own. */
+export const customItemFromDb = (ci: NonNullable<Quote['custom_items']>[number]): QuoteCustomItem => {
+  const ownName = textOrUndefined(ci.name)?.trim();
+  const stored = textOrUndefined(ci.description)?.trim();
+  return {
+    ...ci,
+    // A row saved before #122/#123 has only `description`: that was its name.
+    name: ownName ?? stored ?? '',
+    description: ownName && stored && stored !== ownName ? stored : undefined,
+    price: ci.amount,
+  };
 };
 
 /** Maps the wizard's camelCase quote to `quotes` table columns (only columns that exist). */
@@ -1195,12 +1306,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     lights_fee: roundCents(num(q.lightsFee)),
     backline_included: q.backlineIncluded,
     backline_fee: roundCents(num(q.backlineFee)),
-    custom_items: (q.customItems || []).map(ci => ({
-      id: ci.id,
-      description: ci.description || ci.name || '',
-      amount: roundCents(num(ci.price ?? ci.amount)),
-      quantity: ci.quantity || 1,
-    })),
+    custom_items: (q.customItems || []).map(customItemToDb),
     discount_type: q.discountType || 'none',
     discount_value: Math.max(0, roundPercent(num(q.discountValue), 2)),
     discount_reason: textOrUndefined(q.discountReason),
@@ -1422,7 +1528,7 @@ export const dbQuoteToAppQuote = (q: Quote & { musicians?: QuoteMusician[] }): A
   lightsFee: Number(q.lights_fee || 0),
   backlineIncluded: q.backline_included ?? true,
   backlineFee: Number(q.backline_fee || 0),
-  customItems: (q.custom_items || []).map(ci => ({ ...ci, name: ci.description, price: ci.amount })),
+  customItems: (q.custom_items || []).map(customItemFromDb),
   discountType: (q.discount_type || 'none') as AppQuote['discountType'],
   discountValue: Number(q.discount_value || 0),
   discountReason: q.discount_reason,

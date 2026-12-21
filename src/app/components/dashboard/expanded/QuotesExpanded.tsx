@@ -12,7 +12,9 @@ import {
   FileText,
   Loader2
 } from '@/app/components/icons';
-import { Card, IconButton, Tag, type TagStyle } from '@/app/components/bw/Screen';
+import { Card, IconButton, SearchField, Tag, type TagStyle } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { DotText } from '@/app/components/bw';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { 
@@ -47,6 +49,7 @@ import {
   type QuoteLineupSaved,
   changedQuoteLineup,
   syncQuoteHoldEvent,
+  holdQuoteDate,
   isUuid,
   gigFromAcceptedQuote,
 } from '@/lib/services/quotes';
@@ -62,6 +65,8 @@ import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
+import { parseLocalDate } from '@/lib/dates';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -73,6 +78,7 @@ interface QuotesExpandedProps {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
   } | null;
   loading?: boolean;
   /** Optional app-level toast; when absent an inline banner is shown. */
@@ -102,11 +108,54 @@ interface QuotesExpandedProps {
   ) => Promise<void>;
 }
 
+/** 12-20 #150: the list's filters (All · Sent · Accepted). */
+type QuoteListFilter = 'all' | 'sent' | 'accepted';
+
+/** Sent: out with the client and still open (sent, viewed, discussing); Accepted: accepted. */
+export const quoteInFilter = (shown: QuoteStatus | string, filter: QuoteListFilter): boolean =>
+  filter === 'all' ||
+  (filter === 'sent' && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(String(shown))) ||
+  (filter === 'accepted' && shown === 'ACCEPTED');
+
+const fold = (s: unknown) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** The search: the client (name, company, email), the event (title, venue) or the quote's number. */
+export const quoteMatches = (
+  q: Pick<Quote, 'clientName' | 'clientCompany' | 'clientEmail' | 'eventTitle' | 'eventName' | 'venueName' | 'quoteNumber'>,
+  query: string,
+): boolean => {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const hay = fold([q.clientName, q.clientCompany, q.clientEmail, q.eventTitle, q.eventName, q.venueName, q.quoteNumber].join(' '));
+  return words.every((w) => hay.includes(w));
+};
+
+/** "Gig Dec 31 · sent Oct 27": the gig's day (with the year when it isn't this year), and when it went out. */
+export const quoteCardDates = (
+  q: Pick<Quote, 'eventDate' | 'sentAt' | 'status'>,
+  t: (s: string, vars?: Record<string, string | number>) => string,
+  now: Date = new Date(),
+): string => {
+  const day = (d: Date) =>
+    d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  const gig = q.eventDate ? parseLocalDate(String(q.eventDate).slice(0, 10)) : null;
+  const sent = q.sentAt && q.status !== 'DRAFT' ? new Date(q.sentAt) : null;
+  return [
+    gig && !isNaN(gig.getTime()) ? t('Gig {date}', { date: day(gig) }) : t('No date yet'),
+    sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: day(sent) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
 export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   bandId,
   onClose,
   realQuotes,
-  quoteStats,
   loading,
   onShowToast,
   onQuotesChanged,
@@ -118,7 +167,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onCreateNew,
 }) => {
   const t = useT();
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const { selectedBand } = useBand();
   // "New quote" and "Edit" open the wizard: fetch its code now, so it opens at once.
   useEffect(() => {
@@ -216,12 +265,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // on the client's page (lib/quoteExpiry); the stored status is unchanged.
   const shownStatus = (q: Pick<Quote, 'status' | 'validUntil'>): QuoteStatus => shownQuoteStatus(q.status, q.validUntil);
 
-  // Computed values - use stats if available, otherwise calculate
-  const pipelineTotal = quoteStats?.totalPipeline || quotes
-    .filter(q => shownStatus(q) !== 'DECLINED' && shownStatus(q) !== 'EXPIRED')
-    .reduce((acc, q) => acc + q.total, 0);
+  // 12-20 #155: one rule with Home's card (lib/quotePipeline): the open quotes, drafts and
+  // quotes out with the client not past their date, one total per currency. Worked out from
+  // the list on screen, so it follows every change made here at once.
+  const pipeline = quotePipeline(quotes, { firstCurrency: bandCurrency, fallbackCurrency: bandCurrency });
+  const activeQuotes = quotes.filter(q => isPipelineQuote(q));
 
-  const activeQuotes = quotes.filter(q => shownStatus(q) !== 'DECLINED' && shownStatus(q) !== 'EXPIRED');
+  // 12-20 #150: find a quote by client or event, and show the ones out with the client or accepted.
+  const [query, setQuery] = useState('');
+  const [listFilter, setListFilter] = useState<QuoteListFilter>('all');
+  const shownQuotes = quotes.filter((q) => quoteInFilter(shownStatus(q), listFilter) && quoteMatches(q, query));
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
   const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
@@ -321,9 +374,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const saved = { ...quoteData, ...dbQuoteToAppQuote(data), musicians: roster } as MockQuote;
         // The date on hold follows the quote (date, place, fee, lineup), so
         // accepting it confirms the gig as quoted. The quote stays saved.
-        const hold = gigConfirmed
+        let hold: { data: string | null; error: Error | null; confirmed?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
           : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
+        // 12-20 #126: a quote that had no date (a copy) gets one: its date is held now, as a
+        // new quote's is (only through the app's own save path, which holds dates).
+        if (onCreateNew && !hold.data && !hold.error && !hold.confirmed && !baseline.eventDate && saved.eventDate && saved.status === 'DRAFT') {
+          hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
+          if (hold.data) saved.convertedToEventId = hold.data;
+        }
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
         setEditingQuote(null);
@@ -430,9 +489,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       notify(errorText(error, t('Failed to duplicate quote')), 'error');
       return;
     }
-    setQuotes(prev => [dbQuoteToAppQuote(data), ...prev]);
+    // 12-20 #126: the copy opens at once in the editor, to pick its date (it has none yet)
+    // and send it, valid from today; the list has it as a draft meanwhile.
+    const copy = { ...dbQuoteToAppQuote(data), musicians: quote.musicians } as MockQuote;
+    setQuotes(prev => [copy, ...prev]);
     notify(t('Quote duplicated as {number}', { number: String(data.quote_number) }), 'success');
     onQuotesChanged?.();
+    setEditingQuote(copy);
+    setWizardKey(k => k + 1);
+    setIsCreating(true);
   };
 
   // Delete asks first in the app's own sheet, like every other delete.
@@ -550,6 +615,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const chartQuotes = activeQuotes.slice(0, 7);
+  const kShort = (amount: number, currency?: string | null) =>
+    `${currency ? currencySymbol(currency) : sym()}${localDecimal((amount / 1000).toFixed(1))}k`;
   const chartMax = Math.max(12000, ...chartQuotes.map(q => q.total));
   const CHART_ROWS = 8;
 
@@ -586,9 +653,23 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-4"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             <span className="bw-label-sm">{t('Pipeline potential')}</span>
-            <DotText text={`${sym()}${localDecimal((pipelineTotal / 1000).toFixed(1))}k`} size={32} label={t('Pipeline {amount}', { amount: formatQuoteMoney(pipelineTotal, sym(), intlLocale()) })} />
+            {/* 12-20 #155: one total per currency, never dollars and euros added up. */}
+            <ul className="flex flex-col gap-3" data-testid="quotes-pipeline">
+              {(pipeline.length > 0 ? pipeline : [{ currency: bandCurrency, count: 0, total: 0 }]).map((row, i) => (
+                <li key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-end justify-between gap-x-3 gap-y-1 flex-wrap min-w-0">
+                  <DotText
+                    text={kShort(row.total, row.currency)}
+                    size={i === 0 ? 32 : 24}
+                    label={t('Pipeline {amount}', { amount: formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale()) })}
+                  />
+                  <span className="bw-label-sm text-sheet-foreground/70">
+                    {row.count === 1 ? t('{count} quote', { count: row.count }) : t('{count} quotes', { count: row.count })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* One dot column per active quote: height = value, colour = likelihood */}
@@ -615,7 +696,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                         (isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')
                       }
                     >
-                      {sym()}{localDecimal((quote.total / 1000).toFixed(1))}k
+                      {kShort(quote.total, quote.currency)}
                     </span>
                     {Array.from({ length: CHART_ROWS }).map((_, r) => {
                       const fromBottom = CHART_ROWS - 1 - r;
@@ -637,32 +718,50 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3 pt-3 border-t border-sheet-foreground/15">
-            <span className="bw-label-sm text-sheet-foreground/70">
-              {activeQuotes.length === 1
-                ? t('{count} deal', { count: activeQuotes.length })
-                : t('{count} deals', { count: activeQuotes.length })}
-            </span>
-            <span className="flex items-center gap-1.5 bw-label-sm">
-              <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
-              {t('Accepted')}
-            </span>
-          </div>
         </motion.section>
 
         {/* Quote list */}
         <section className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-4 items-stretch">
           <h2 className="bw-label-md text-foreground col-span-full">{t('All quotes')}</h2>
+          {quotes.length > 0 && (
+            <div className="col-span-full flex flex-col gap-3 min-w-0">
+              <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline />
+              <SegmentedTabs<QuoteListFilter>
+                label={t('Show quotes')}
+                value={listFilter}
+                onChange={setListFilter}
+                tabs={[
+                  { value: 'all', label: t('All') },
+                  { value: 'sent', label: t('Sent') },
+                  { value: 'accepted', label: t('Accepted') },
+                ]}
+              />
+            </div>
+          )}
           {quotes.length === 0 ? (
-            <Card className="col-span-full items-center text-center py-8 gap-1">
-              <h3 className="bw-h3">{t('No quotes yet')}</h3>
-              <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
+            loading ? null : (
+              <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-empty">
+                <span className="flex flex-col gap-1">
+                  <h3 className="bw-h3">{t('No quotes yet')}</h3>
+                  <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
+                </span>
+                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }}>
+                  {t('Create quote')}
+                </PillButton>
+              </Card>
+            )
+          ) : shownQuotes.length === 0 ? (
+            <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-none-match">
+              <p className="bw-body-sm text-muted-foreground">{t('No quotes match your search.')}</p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => { setQuery(''); setListFilter('all'); }}>
+                {t('Show all quotes')}
+              </PillButton>
             </Card>
-          ) : quotes.map((quote, i) => {
+          ) : shownQuotes.map((quote, i) => {
             const accepted = quote.status === 'ACCEPTED';
             const status = shownStatus(quote);
-            const items = quote.customItems?.length || 0;
-            const created = quote.createdAt ? new Date(quote.createdAt) : null;
+            // 12-20 #150: the gig's date, not the day the quote was made, and when it went out.
+            const when = quoteCardDates(quote, t);
             return (
               <motion.button
                 type="button"
@@ -688,10 +787,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   </Tag>
                 </span>
                 <span className="flex items-end justify-between gap-3">
-                  <span className={'bw-label-xs ' + (accepted ? 'opacity-85' : 'text-muted-foreground')}>
-                    {[items > 0 ? (items === 1 ? t('{count} item', { count: items }) : t('{count} items', { count: items })) : null, created && !isNaN(created.getTime()) ? created.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <span className={'bw-label-xs min-w-0 [overflow-wrap:anywhere] ' + (accepted ? 'opacity-85' : 'text-muted-foreground')} data-testid="quote-card-dates">
+                    {when}
                   </span>
                   <span className="bw-num whitespace-nowrap">{quoteMoney(quote)}</span>
                 </span>

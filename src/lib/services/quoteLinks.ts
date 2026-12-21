@@ -195,9 +195,11 @@ export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: 
   for (const c of quote.customItems || []) {
     const ci = c as { name?: string; description?: string; price?: number; amount?: number; quantity?: number };
     const price = n(ci.price ?? ci.amount) * (ci.quantity || 1);
+    // 12-20 #123: the name as the line, its own description under it (as the PDF).
+    const about = ci.description && ci.name && ci.description !== ci.name ? builtinText(ci.description, lang) : '';
     items.push({
       label: (builtinText(ci.name || ci.description, lang) || tr('EXTRA SERVICE')).toUpperCase(),
-      detail: ci.quantity && ci.quantity > 1 ? `× ${ci.quantity}` : null,
+      detail: [ci.quantity && ci.quantity > 1 ? `× ${ci.quantity}` : '', about].filter(Boolean).join(' · ') || null,
       amount: price > 0 ? price : null,
     });
   }

@@ -1,0 +1,162 @@
+/**
+ * 12-20 #126: a copy of a quote is a new booking: it waits for its own date,
+ * is valid from today, and never carries the option the first client chose;
+ * the date picked for it is held as a new quote's.
+ * 12-20 #155: the quotes' value has one rule (open, not expired) and one total
+ * per currency, for Home's card as for the Quotes list.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockFrom = vi.fn();
+const mockRpc = vi.fn();
+const mockCreateEvent = vi.fn();
+const mockSaveLineup = vi.fn();
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: { from: (table: string) => mockFrom(table), rpc: (fn: string, args: unknown) => mockRpc(fn, args) },
+  getSafeUser: () => Promise.resolve({ data: { user: { id: 'user-1' } } }),
+}));
+vi.mock('../events', () => ({ createEvent: (...a: unknown[]) => mockCreateEvent(...a) }));
+vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => mockSaveLineup(...a) }));
+
+import { duplicateQuote, getQuoteStats, holdQuoteDate } from '../quotes';
+import { isPipelineQuote, quotePipeline } from '@/lib/quotePipeline';
+
+const BAND = '11111111-1111-4111-8111-111111111111';
+const QUOTE = '22222222-2222-4222-8222-222222222222';
+const EVENT = '33333333-3333-4333-8333-333333333333';
+const USER2 = '44444444-4444-4444-8444-444444444444';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('#126: Duplicate', () => {
+  const run = async (original: Record<string, unknown>) => {
+    mockRpc.mockResolvedValue({ data: 'BW-2026-0040', error: null });
+    const insert = vi.fn().mockReturnValue({ select: () => ({ single: () => Promise.resolve({ data: { id: 'new' }, error: null }) }) });
+    mockFrom.mockImplementation((table: string) =>
+      table === 'quote_musicians'
+        ? { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }), insert: vi.fn().mockResolvedValue({ error: null }) }
+        : { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: original, error: null }) }) }), insert },
+    );
+    const { error } = await duplicateQuote(QUOTE);
+    expect(error).toBeNull();
+    return insert.mock.calls[0][0];
+  };
+
+  it('the copy waits for its own date and is named as a copy', async () => {
+    const row = await run({
+      id: QUOTE, band_id: BAND, quote_number: 'BW-2026-0004', status: 'sent', client_name: 'Northwind Conferences',
+      event_name: 'Year-End Gala', event_date: '2026-12-31', event_time_start: '20:00', valid_until: '2026-11-01',
+    });
+    expect(row.event_date ?? null).toBeNull();
+    expect(row.event_name).toBe('Year-End Gala (copy)');
+    // The times and everything else stay.
+    expect(row).toMatchObject({ event_time_start: '20:00', client_name: 'Northwind Conferences', status: 'draft' });
+  });
+
+  it('never carries the option the original’s client chose', async () => {
+    const row = await run({
+      id: QUOTE, band_id: BAND, quote_number: 'BW-2026-0004', status: 'accepted', client_name: 'Emma Parker',
+      presentation: { validityDays: 21, acceptedOptionId: 'opt-duo' },
+    });
+    expect(row.presentation).toEqual({ validityDays: 21 });
+  });
+});
+
+describe('#126: holdQuoteDate', () => {
+  const quotesTable = (linked: unknown[]) => {
+    const update = vi.fn().mockReturnValue({ eq: () => ({ is: () => ({ select: () => Promise.resolve({ data: linked, error: null }) }) }) });
+    const del = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+    return { update, delete: del };
+  };
+
+  it('holds the date with a tentative event linked to the quote, with its lineup', async () => {
+    mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
+    mockSaveLineup.mockResolvedValue({ error: null });
+    const quotes = quotesTable([{ id: QUOTE }]);
+    mockFrom.mockImplementation(() => quotes);
+    const { data, error } = await holdQuoteDate(
+      QUOTE, BAND,
+      { eventName: 'Year-End Gala (copy)', eventDate: '2027-02-14', eventTimeStart: '20:00', venueName: 'Liberty Hall', total: 4700, currency: 'usd' },
+      [{ user_id: USER2, instrument: 'Drums', fee: 400 }],
+    );
+    expect(error).toBeNull();
+    expect(data).toBe(EVENT);
+    expect(mockCreateEvent.mock.calls[0][0]).toMatchObject({ band_id: BAND, status: 'tentative', event_date: '2027-02-14', currency: 'USD', fee: 4700 });
+    expect(quotes.update).toHaveBeenCalledWith({ converted_to_event_id: EVENT });
+    expect(mockSaveLineup.mock.calls[0][0]).toBe(EVENT);
+    expect(mockSaveLineup.mock.calls[0][1]).toEqual([expect.objectContaining({ user_id: USER2, status: 'pending', fee: 400 })]);
+  });
+
+  it('a quote that already holds a date: the new event is taken back', async () => {
+    mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
+    const quotes = quotesTable([]);
+    const events = { delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }) };
+    mockFrom.mockImplementation((t: string) => (t === 'events' ? events : quotes));
+    const { data } = await holdQuoteDate(QUOTE, BAND, { eventDate: '2027-02-14' });
+    expect(data).toBeNull();
+    expect(events.delete).toHaveBeenCalled();
+  });
+
+  it('no date: nothing is held', async () => {
+    const { data } = await holdQuoteDate(QUOTE, BAND, { eventDate: '' });
+    expect(data).toBeNull();
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('#155: one rule for the pipeline', () => {
+  const today = '2026-12-21';
+  it('open quotes (drafts and those out with the client, not expired), never settled ones', () => {
+    expect(isPipelineQuote({ status: 'DRAFT' }, today)).toBe(true);
+    expect(isPipelineQuote({ status: 'negotiating', validUntil: '2027-01-04' }, today)).toBe(true);
+    expect(isPipelineQuote({ status: 'sent', valid_until: '2026-12-01' }, today)).toBe(false);
+    expect(isPipelineQuote({ status: 'ACCEPTED' }, today)).toBe(false);
+    expect(isPipelineQuote({ status: 'declined' }, today)).toBe(false);
+    expect(isPipelineQuote({ status: 'archived' }, today)).toBe(false);
+  });
+
+  it('one total per currency, the band’s first', () => {
+    const rows = quotePipeline(
+      [
+        { status: 'sent', total: 1000, currency: 'EUR' },
+        { status: 'draft', total: 1900, currency: 'USD' },
+        { status: 'negotiating', total: 4700, currency: 'usd' },
+        { status: 'accepted', total: 3600, currency: 'USD' },
+      ],
+      { firstCurrency: 'USD', today },
+    );
+    expect(rows).toEqual([
+      { currency: 'USD', count: 2, total: 6600 },
+      { currency: 'EUR', count: 1, total: 1000 },
+    ]);
+  });
+
+  it('getQuoteStats counts and adds up by the same rule, never across currencies', async () => {
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          neq: () =>
+            Promise.resolve({
+              data: [
+                { status: 'draft', total: 1900, currency: 'USD', valid_until: null },
+                { status: 'negotiating', total: 4700, currency: 'USD', valid_until: '2999-01-01' },
+                { status: 'accepted', total: 3600, currency: 'USD', valid_until: null },
+                { status: 'sent', total: 1000, currency: 'EUR', valid_until: '2999-01-01' },
+              ],
+              error: null,
+            }),
+        }),
+      }),
+    });
+    const { data } = await getQuoteStats(BAND);
+    expect(data?.pendingQuotes).toBe(3);
+    expect(data?.totalPipeline).toBe(6600);
+    expect(data?.pipeline).toEqual([
+      { currency: 'USD', count: 2, total: 6600 },
+      { currency: 'EUR', count: 1, total: 1000 },
+    ]);
+  });
+});

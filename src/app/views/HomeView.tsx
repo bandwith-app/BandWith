@@ -46,6 +46,7 @@ import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { clockLabel } from '@/lib/clock';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
+import type { PipelineTotal } from '@/lib/quotePipeline';
 
 
 interface DashboardData {
@@ -66,6 +67,7 @@ interface DashboardData {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
   } | null;
   memberStats?: {
     totalEarned: number;

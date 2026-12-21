@@ -255,6 +255,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { pipelineCount, pipelineIn, quotePipeline } from '@/lib/quotePipeline';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -5068,13 +5069,20 @@ export default function AuthenticatedApp() {
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
-      quoteStats: isAdmin ? {
-        totalQuotes: upcomingQuoteEvents.length,
-        pendingQuotes: upcomingQuoteEvents.length,
-        acceptedQuotes: dashboardData?.quoteStats?.acceptedQuotes || 0,
-        totalPipeline: quotesPipeline || (dashboardData?.quoteStats?.totalPipeline || 0),
-        acceptedRevenue: dashboardData?.quoteStats?.acceptedRevenue || 0,
-      } : {
+      // 12-20 #155: the Quotes list's own rule (lib/quotePipeline): the open quotes, in the
+      // band's currency only (never euros added to dollars); the calendar's holds before it loads.
+      quoteStats: isAdmin ? (() => {
+        const pipeline = !quotesLoading && realQuotes ? quotePipeline(realQuotes, { firstCurrency: homeCurrency }) : dashboardData?.quoteStats?.pipeline;
+        const open = pipeline ? pipelineCount(pipeline) : upcomingQuoteEvents.length;
+        return {
+          totalQuotes: open,
+          pendingQuotes: open,
+          acceptedQuotes: dashboardData?.quoteStats?.acceptedQuotes || 0,
+          totalPipeline: pipeline ? pipelineIn(pipeline, homeCurrency) : quotesPipeline || (dashboardData?.quoteStats?.totalPipeline || 0),
+          acceptedRevenue: dashboardData?.quoteStats?.acceptedRevenue || 0,
+          pipeline,
+        };
+      })() : {
         totalQuotes: 0,
         pendingQuotes: 0,
         acceptedQuotes: 0,
@@ -5085,7 +5093,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen

@@ -211,7 +211,7 @@ const business: AreaText = {
           head: ["Onglet", "Ce que tu règles"],
           rows: [
             ["**Line-up et tarifs**", "**1. Modèle de tarif de base** : **Tarif par musicien** (un **Cachet par défaut par musicien**, éventuellement **Utiliser le cachet de chaque membre** d’après le profil de chacun dans l’effectif, une **Taille du line-up par défaut**, et un **Tarif musicien externe / remplaçant** séparé) ou **Forfaits** (tes **Formules line-up** avec un prix chacune ; **Ajouter une formule**, masque-la ou retire-la). **2. Supplément en plus des musiciens** : **Aucun**, un montant **Fixe {symbol}** par concert ou un **Pourcentage des cachets des musiciens**."],
-            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options qui apparaissent comme pastilles à toucher à l’étape 1 du devis. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut être actif ou masqué dans l’assistant, ou supprimé."],
+            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options qui apparaissent comme pastilles à toucher à l’étape 1 du devis. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut être actif ou masqué dans l’assistant, ou supprimé. Touche un élément pour changer son **Nom du service**, sa **Description**, son **Prix**, son **Unité** et sa **Catégorie**, puis **Enregistrer**."],
             ["**Trajet et son**", "**1. Règles de trajet et kilométrage** : le **Point de départ du groupe**, la **Règle de trajet par défaut**, le **Calcul du trajet** (**Par véhicule**, **Par musicien**, forfait au km ou au mile), le **Nombre de véhicules**, le **Rayon local gratuit** et le tarif au km ou au mile, avec un exemple chiffré. **2. Formules son et lumière** : la **Règle de production par défaut** et les prix des formules standard et pro et d’une zone de son supplémentaire. **3. Fiche technique et scène** : les **Unités de la scène** du groupe ([[stage-units]])."],
             ["**Règles et taxes**", "**1. Pays et devise**, **2. Tarifs saisonniers** (majoration haute saison et remise basse saison), **3. Taxes, acompte et validité** (taux de TVA par défaut, **Acompte de réservation**, **Validité par défaut** en jours). **Rétablir les valeurs conseillées** demande confirmation avant de réinitialiser tous les tarifs et services ; la devise, les taxes, le paiement et les infos du groupe restent inchangés."],
             ["**Image et paiement**", "Logo, signataire et signature, compte bancaire, conditions de paiement, contact et infos légales, et la mention du PDF. Voir [[branding-and-payment]]."],
@@ -614,7 +614,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Dupliquer",
-          items: ["Ouvre le devis et touche **Dupliquer** en bas. La copie est un nouveau **Brouillon** avec son propre numéro : « Devis dupliqué sous {number} ». Elle n’a pas encore de lien client."],
+          items: ["Ouvre le devis et touche **Dupliquer** en bas. La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date et salle** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
         },
         {
           type: "steps",
@@ -633,12 +633,12 @@ const business: AreaText = {
       keywords: ["liste des devis", "pipeline", "affaires", "devis en cours", "tous les devis"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Sur l’accueil, touche **DEVIS EN COURS** pour ouvrir **Devis**. Le nombre sur l’accueil compte les événements de devis encore à venir." },
+        { type: "p", text: "Sur l’accueil, touche **DEVIS EN COURS** pour ouvrir **Devis**. Le nombre sur l’accueil compte les devis ouverts, selon la même règle que le **Potentiel en cours**." },
         {
           type: "list",
           items: [
-            "**Potentiel en cours** : la valeur de tous les devis ni refusés ni expirés. En dessous, une colonne de points par devis (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche (un devis accepté prend la couleur d’accent). Touche une colonne pour voir son montant.",
-            "**Tous les devis** : une carte par devis avec son titre, son étiquette d’état, son nombre de lignes et sa date. Touche une carte pour l’ouvrir.",
+            "**Potentiel en cours** : la valeur des devis ouverts (brouillons, et devis envoyés, vus ou en discussion qui n’ont pas expiré), un total par devise avec son nombre de devis : dollars et euros ne s’additionnent jamais. En dessous, une colonne de points par devis ouvert (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche. Touche une colonne pour voir son montant.",
+            "**Tous les devis** : cherche par client ou événement et affiche **Tout**, **Envoyé** (chez le client) ou **Accepté**. Une carte par devis avec son titre, son étiquette d’état, la date du concert et la date d’envoi. Touche une carte pour l’ouvrir. Sans devis, **Créer le devis** lance le premier.",
             "**+** (**Nouveau devis**) en haut à droite lance un devis.",
           ],
         },

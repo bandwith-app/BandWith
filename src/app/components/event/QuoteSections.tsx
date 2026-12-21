@@ -80,7 +80,7 @@ const quoteMath = (quote: AppQuote | null, fallbackTotal: number, t: ReturnType<
           ...(quote.selectedMoments || []).map((m) => ({ id: `m-${m.id}`, label: builtinText(m.name), amount: m.price || 0 })),
           ...(quote.customItems || []).map((c) => ({
             id: `c-${c.id}`,
-            label: builtinText(c.description || c.name) || t('Custom item'),
+            label: builtinText(c.name || c.description) || t('Custom item'),
             amount: (c.amount ?? c.price ?? 0) * (c.quantity || 1),
           })),
         ];

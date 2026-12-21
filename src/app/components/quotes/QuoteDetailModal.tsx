@@ -54,10 +54,16 @@ interface QuoteDetailModalProps {
 const getCurrencySym = (currency?: string): string => currencySymbol(currency || 'EUR');
 
 /** Figma "Event detail" key/value row: Body/MD label, Label/MD value. */
-const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; strong?: boolean }> = ({ label, value, strong }) => (
+const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; strong?: boolean; detail?: React.ReactNode }> = ({ label, value, strong, detail }) => (
   <div className="flex items-baseline justify-between gap-3 min-w-0">
     {strong ? (
       <span className="bw-label-sm text-foreground">{label}</span>
+    ) : detail ? (
+      // 12-20 #123: a line's name, and its description under it (as on the client's page).
+      <span className="flex flex-col gap-0.5 min-w-0">
+        <span className="bw-body-md text-foreground [overflow-wrap:anywhere]">{label}</span>
+        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{detail}</span>
+      </span>
     ) : (
       <span className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
     )}
@@ -138,7 +144,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
   // Line items: stored line items first, otherwise the rows of the PDF and
   // the client's page (band fee, production, moments, extras, travel…).
-  const itemRows: { id: string; label: string; amount: number | null }[] =
+  const itemRows: { id: string; label: string; detail?: string | null; amount: number | null }[] =
     quote.lineItems && quote.lineItems.length > 0
       ? quote.lineItems.map((li) => ({
           id: li.id,
@@ -147,7 +153,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         }))
       : clientQuoteItems(quote, getLocale()).map((it, i) => ({
           id: `i-${i}`,
-          label: it.detail ? `${it.label} · ${it.detail}` : it.label,
+          label: it.label,
+          detail: it.detail,
           amount: it.amount,
         }));
 
@@ -307,7 +314,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               <h2 className="bw-h1">{t('Line items')}</h2>
               <Card>
                 {itemRows.map((row) => (
-                  <KeyValueRow key={row.id} label={row.label} value={row.amount == null ? t('Included') : money(row.amount)} />
+                  <KeyValueRow key={row.id} label={row.label} detail={row.detail} value={row.amount == null ? t('Included') : money(row.amount)} />
                 ))}
                 {itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
                 <KeyValueRow label={t('Subtotal')} value={money(hasMath ? totals.subtotal : displayTotal)} />
