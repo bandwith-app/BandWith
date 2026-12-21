@@ -53,6 +53,9 @@ CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid NOT NULL RE
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title text,
   body text, data jsonb, read boolean DEFAULT false, reference_id uuid, reference_type text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), token text UNIQUE,
+  calendar_token text, gig_calendar_token text,
+  -- Test only: the first token, to find a row after 182 changed its links.
+  ref text,
   band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
   event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
   deputy_id uuid REFERENCES public.band_deputies(id) ON DELETE SET NULL,
@@ -98,6 +101,12 @@ await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_deputy_notify'));
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_request_cancelled'));
 await db.exec(`CREATE TRIGGER bw_deputy_request_cancelled_notify AFTER UPDATE OF status ON public.deputy_requests
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_request_cancelled();`);
+// 182: deleting a sub rotates their links, a BEFORE DELETE trigger on band_deputies too.
+await db.exec(`CREATE FUNCTION public.test_ref() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN NEW.ref := NEW.token; RETURN NEW; END; $f$;
+CREATE TRIGGER test_ref BEFORE INSERT ON public.deputy_requests FOR EACH ROW EXECUTE FUNCTION public.test_ref();`);
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_trg_band_deputy_delete_rotate'));
+await db.exec(`CREATE TRIGGER bw_band_deputy_delete_rotate BEFORE DELETE ON public.band_deputies
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_deputy_delete_rotate();`);
 await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'));
 await db.exec(`GRANT EXECUTE ON FUNCTION public.bw_deputy_request_reply(text, text, text) TO anon, authenticated;`);
 await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
@@ -135,8 +144,9 @@ INSERT INTO deputy_requests (token, band_id, event_id, deputy_id, deputy_name, r
   ('tok-omar', '${OTHER_BAND}', '${OTHER_GIG}', '${OTHER_SUB}', 'Omar Diaz', null, 'Bass', 100);
 `);
 
-const reply = async (tok, answer) => (await db.query(`SELECT bw_deputy_request_reply($1, $2) AS v`, [tok, answer])).rows[0].v;
-const row = async (tok) => (await db.query(`SELECT status, closed_reason, deputy_id FROM deputy_requests WHERE token = $1`, [tok])).rows[0];
+// By the first token: 182 gives a deleted sub's requests new links.
+const reply = async (ref, answer) => (await db.query(`SELECT bw_deputy_request_reply((SELECT token FROM deputy_requests WHERE ref = $1), $2) AS v`, [ref, answer])).rows[0].v;
+const row = async (ref) => (await db.query(`SELECT status, closed_reason, deputy_id FROM deputy_requests WHERE ref = $1`, [ref])).rows[0];
 const ask = (tok, deputy, name, gig) => db.exec(`INSERT INTO deputy_requests (token, band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered)
   VALUES ('${tok}', '${BAND}', '${gig}', '${deputy}', '${name}', '${MARTA}', 'Bass', 150)`);
 
@@ -205,6 +215,59 @@ ok(ola.status === 'pending' && vo?.closed === true && vo?.status !== 'available'
 await db.exec(`DELETE FROM band_deputies WHERE id = '${PIA}'`);
 const toPia = (await db.query(`SELECT title, body, data FROM notifications WHERE user_id = $1`, [USER_PIA])).rows;
 ok(toPia.length === 1 && /non ha più bisogno di te/.test(toPia[0].title) && /2 date/.test(toPia[0].body), `in the sub's language (${JSON.stringify(toPia.map((n) => [n.title, n.body]))})`);
+
+// Second review, MEDIUM: 182's rotate trigger row-locks the sub's requests.
+// 270's must fire first (BEFORE triggers fire by name), so the delete takes
+// the spot locks before any row, in the reply's order: no deadlock.
+const order = (await db.query(`SELECT tgname FROM pg_trigger WHERE tgrelid = 'public.band_deputies'::regclass AND NOT tgisinternal ORDER BY tgname`)).rows.map((x) => x.tgname);
+ok(JSON.stringify(order) === JSON.stringify(['bw_band_deputy_delete_free_spots', 'bw_band_deputy_delete_rotate']),
+  `270's delete trigger fires before 182's rotate, and alone (${JSON.stringify(order)})`);
+const rotated = (await db.query(`SELECT count(*)::int AS n FROM deputy_requests WHERE token = 'tok-nina'`)).rows[0].n;
+ok(rotated === 0, `182's rotate still runs with it: the deleted sub's links changed (${rotated})`);
+
+// Second review, LOW: a notice that fails never blocks deleting the sub.
+const [TESS, USER_TESS, UMA, USER_UMA, VIC, USER_VIC, WES, USER_WES] = [30, 31, 32, 33, 34, 35, 36, 37].map(id);
+await db.exec(`INSERT INTO profiles VALUES ('${USER_TESS}', 'en'), ('${USER_UMA}', 'en'), ('${USER_VIC}', 'en'), ('${USER_WES}', 'en');
+INSERT INTO band_deputies VALUES ('${TESS}', '${BAND}', 'Tess Rivera', 'Bass', '${USER_TESS}'), ('${UMA}', '${BAND}', 'Uma Shah', 'Bass', '${USER_UMA}'),
+  ('${VIC}', '${BAND}', 'Vic Lowe', 'Bass', '${USER_VIC}'), ('${WES}', '${BAND}', 'Wes Hart', 'Bass', '${USER_WES}');`);
+await ask('tok-tess-1', TESS, 'Tess Rivera', GIG4);
+await ask('tok-tess-2', TESS, 'Tess Rivera', GIG5);
+await ask('tok-uma', UMA, 'Uma Shah', GIG4);
+await db.exec(`ALTER FUNCTION public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval) RENAME TO bw_notify_real;
+CREATE FUNCTION public.bw_notify(p_user_ids uuid[], p_band_id uuid, p_type text, p_title text, p_body text, p_data jsonb DEFAULT '{}'::jsonb,
+  p_reference_id uuid DEFAULT NULL, p_reference_type text DEFAULT NULL, p_throttle interval DEFAULT NULL) RETURNS integer
+ LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'push service down'; END; $f$;`);
+let notifyErr = null;
+try {
+  await db.exec(`DELETE FROM band_deputies WHERE id IN ('${TESS}', '${UMA}')`);
+} catch (e) {
+  notifyErr = e.message;
+}
+await db.exec(`DROP FUNCTION public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval);
+ALTER FUNCTION public.bw_notify_real(uuid[], uuid, text, text, text, jsonb, uuid, text, interval) RENAME TO bw_notify;`);
+const tessLeft = (await db.query(`SELECT count(*)::int AS n FROM band_deputies WHERE id IN ('${TESS}', '${UMA}')`)).rows[0].n;
+const tessOpen = (await db.query(`SELECT count(*)::int AS n FROM deputy_requests WHERE deputy_name IN ('Tess Rivera', 'Uma Shah') AND status <> 'cancelled'`)).rows[0].n;
+ok(notifyErr === null && tessLeft === 0 && tessOpen === 0, `the notice failing (one or several requests) still deletes the subs and frees their spots (${notifyErr ?? 'ok'}, left ${tessLeft}, open ${tessOpen})`);
+
+// Second review, LOW: the notice counts only the rows the delete changed (a
+// row another writer changed meanwhile is not counted; nothing changed, no notice).
+// Simulated by a test trigger that skips the cancel of some rows.
+await db.exec(`CREATE FUNCTION public.test_skip_cancel() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  IF NEW.ref LIKE 'tok-skip%' AND NEW.status = 'cancelled' AND OLD.status <> 'cancelled' THEN RETURN NULL; END IF;
+  RETURN NEW;
+END; $f$;
+CREATE TRIGGER test_skip_cancel BEFORE UPDATE ON public.deputy_requests FOR EACH ROW EXECUTE FUNCTION public.test_skip_cancel();`);
+await ask('tok-vic', VIC, 'Vic Lowe', GIG4);
+await ask('tok-skip-vic', VIC, 'Vic Lowe', GIG5);
+await ask('tok-skip-wes', WES, 'Wes Hart', GIG4);
+await db.exec(`DELETE FROM band_deputies WHERE id IN ('${VIC}', '${WES}')`);
+await db.exec(`DROP TRIGGER test_skip_cancel ON public.deputy_requests; DROP FUNCTION public.test_skip_cancel();`);
+const toVic = (await db.query(`SELECT data FROM notifications WHERE user_id = $1`, [USER_VIC])).rows;
+ok(toVic.length === 1 && toVic[0].data?.kind === 'withdrawn' && toVic[0].data?.deputy_request_id,
+  `one request changed: one "withdrawn" for it, not "2 gigs" (${JSON.stringify(toVic.map((n) => [n.data?.kind, n.data?.count]))})`);
+const toWes = (await db.query(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1`, [USER_WES])).rows[0].n;
+ok(toWes === 0, `nothing changed: no notice (${toWes})`);
 
 // The delete takes 253's lock of each spot before writing (the reply takes it first too).
 const trgSrc = (await db.query(`SELECT coalesce((SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_deputy_deleted_free_spots'), '') AS s`)).rows[0].s;

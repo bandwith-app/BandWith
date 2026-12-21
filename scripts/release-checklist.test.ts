@@ -360,7 +360,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('269', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_answer_own_invite' AND strpos\(src, 'final total audit 12-18 #9'\) > 0\)/);
     // 270 (urgent 12-20 #296): a deleted sub frees their spots; only a sub who exists holds one.
     for (const fn of ['bw_deputy_request_reply', 'bw_trg_deputy_deleted_free_spots']) expect(markers.some((k) => k.m === '270' && k.fn === fn)).toBe(true);
-    expect(checkSql).toMatch(/tg\.tgname = 'bw_deputy_deleted_free_spots' AND tg\.tgrelid = to_regclass\('public\.band_deputies'\)/);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_band_deputy_delete_free_spots' AND tg\.tgrelid = to_regclass\('public\.band_deputies'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

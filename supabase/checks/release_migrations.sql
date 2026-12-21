@@ -853,10 +853,10 @@ FROM (VALUES
           'bw_answer_own_invite: a cancelled event answers cancelled and writes nothing'),
   -- 270 (urgent 12-20 #296): a sub deleted from Subs frees their spots; a spot is held only by a sub
   -- who still exists (the proof is the trigger, markers above).
-  ('270', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_deleted_free_spots' AND tg.tgrelid = to_regclass('public.band_deputies'))
+  ('270', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_deputy_delete_free_spots' AND tg.tgrelid = to_regclass('public.band_deputies'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_removed' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_reply' AND strpos(src, 'urgent 12-20 #296') > 0),
-          'triggers bw_deputy_deleted_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot')
+          'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
