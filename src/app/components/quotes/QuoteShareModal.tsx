@@ -970,6 +970,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={sentHero ? t('Quote sent') : t('Quote PDF ready')}
+      data-bw-quote-share=""
       className="bw-pane-detail dark fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
