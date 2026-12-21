@@ -38,7 +38,7 @@ function nextFridays(n: number): string[] {
 }
 
 /**
- * A residency at the Blue Lantern, every Friday for 6 weeks. `otherBand`: it
+ * A residency at the Arlo Lounge, every Friday for 6 weeks. `otherBand`: it
  * belongs to Night Owls (Nina K. on keys, Theo G. on drums, Leo admin), while
  * the app keeps Velvet Static selected.
  */
@@ -63,7 +63,7 @@ async function seedResidency(app: App, otherBand = false) {
     db.gig_series = db.gig_series ?? [];
     db.gig_series_members = db.gig_series_members ?? [];
     db.gig_series.push({
-      id: SID, band_id: band, title: 'Blue Lantern', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York',
+      id: SID, band_id: band, title: 'Arlo Lounge', venue_name: 'Arlo Lounge', venue_address: '88 Bleecker St', venue_city: 'New York',
       weekdays: [5], start_time: '21:00', end_time: '23:30', start_date: dates[0], end_date: dates[dates.length - 1],
       night_fee: 800, currency: 'USD', notes: null, status: 'active', created_by: me, created_at: now, updated_at: now,
     });
@@ -73,8 +73,8 @@ async function seedResidency(app: App, otherBand = false) {
     dates.forEach((d, n) => {
       const id = `e2e00000-0000-4000-8000-0000000b29${String(n).padStart(2, '0')}`;
       db.events.push({
-        id, band_id: band, title: 'Blue Lantern', event_type: 'gig', status: 'confirmed', event_date: d, date: d,
-        start_time: '21:00', end_time: '23:30', venue: 'Blue Lantern', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St',
+        id, band_id: band, title: 'Arlo Lounge', event_type: 'gig', status: 'confirmed', event_date: d, date: d,
+        start_time: '21:00', end_time: '23:30', venue: 'Arlo Lounge', venue_name: 'Arlo Lounge', venue_address: '88 Bleecker St',
         venue_city: 'New York', fee: 800, price: 0, currency: 'USD', notes: null, series_id: SID, created_by: me,
         created_at: now, updated_at: now, payment_status: 'pending',
       });
@@ -94,10 +94,10 @@ async function openResidency(app: App) {
   await app.tab('Calendar');
   await app.settle();
   if (test.info().project.name === 'duo-laptop') {
-    await openEvent(app, 'Blue Lantern');
+    await openEvent(app, 'Arlo Lounge');
     await eventDetail(app).getByTestId('event-residency-row').click();
   } else {
-    const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Lantern' }).first();
+    const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Arlo Lounge' }).first();
     await card.scrollIntoViewIfNeeded();
     await card.click();
   }

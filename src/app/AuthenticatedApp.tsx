@@ -3694,7 +3694,12 @@ export default function AuthenticatedApp() {
       } else {
         // The quote that holds a quote date goes with it; a gig keeps its quote
         // as a record. Dec 20 feedback #114: a quote that could not go is said.
-        const { quoteLeft: left } = await deleteBandEvent(selectedEvent);
+        const { quoteLeft: left } = await deleteBandEvent({
+          eventId: selectedEvent.eventId,
+          status: selectedEvent.status,
+          quoteId: selectedEvent.quoteId,
+          setlistId: selectedEvent.setlistId,
+        });
         if (String(selectedEvent.status).toUpperCase() === 'QUOTE') refetchExpandedQuotes?.();
         if (left) {
           refetchEvents();

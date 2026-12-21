@@ -6773,6 +6773,8 @@ const dict: Dictionary = {
   "{n} people will be told.": "Se avisará a {n} personas.",
   "End residency": "Terminar la residencia",
   "Saved, with the changes made meanwhile.": "Guardado, con los cambios hechos mientras tanto.",
+  "To cancel this gig, switch to {band} first.": "Para cancelar este concierto, cambia antes a {band}.",
+  "To put this gig back, switch to {band} first.": "Para recuperar este concierto, cambia antes a {band}.",
 };
 
 export default dict;

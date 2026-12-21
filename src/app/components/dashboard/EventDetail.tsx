@@ -515,8 +515,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeNote = feeNoteOf(event.internalNotes);
   const offQuote = !!agreed && feeAmount > 0 && differsFromAgreed(feeAmount, agreed);
   // The final balance: admins, a confirmed/completed band gig whose quote the client accepted.
+  // Not on a gig called off with "Cancel gig" (Dec 20 feedback #75): its money is kept, nothing is asked.
   const canAskBalance =
-    isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && linkedQuote?.status === 'ACCEPTED';
+    isAdmin && eventType === 'gig' && !gigCancelled && !isPersonalGig && !!event.band_id && linkedQuote?.status === 'ACCEPTED';
 
   // Setlist state
   const laptopPose = useLaptopPose();
@@ -1833,7 +1834,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Show readiness (upcoming band gigs). Shown once the lineup and setlist
   // are loaded, so it never flashes "no setlist" on the way in.
-  const showReadiness = eventType === 'gig' && !isPast && !isPersonalGig;
+  const showReadiness = eventType === 'gig' && !gigCancelled && !isPast && !isPersonalGig;
   const readinessLoaded = !setlistLoading && !(membersLoading && !dbMembers) && !membersError && !riderStage.loading;
   // A plain call: this runs after the early return above, where no hook may be.
   const readiness = computeReadiness({
@@ -1946,7 +1947,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venue: canEditOverview ? () => openEdit('venue') : undefined,
   };
   const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
-  const primary = eventPrimary({
+  // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
+  const primary = gigCancelled ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
     // The iPhone Duo has the Stage entry in its rail already.
