@@ -972,7 +972,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Only real event_members rows: no invented "Member N" rows or even splits.
   const resolvedMembers: ResolvedMember[] = dbMembers || [];
   // A member said no: the admin can ask one of the band's deputies instead.
-  const canFindDeputy = isAdmin && !isPast && !isRehearsal && !isPersonalGig && !!event.band_id;
+  const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
   // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
   const canSeeSubs = isAdmin && !isRehearsal && !isPersonalGig && !!event.band_id;
   const loadDeputyRequests = React.useCallback(async () => {
@@ -1049,7 +1049,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Stage mode is offered for upcoming band gigs and promoted (filled) on gig
   // day. Upcoming band rehearsals open the same live screen as "Live",
   // without the gig's run of show (src/lib/liveMode.ts).
-  const stageKind = liveKind({ eventType, isPast, isPersonalGig });
+  const stageKind = gigCancelled ? null : liveKind({ eventType, isPast, isPersonalGig });
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
   const openStageLabel = t('Open Live');

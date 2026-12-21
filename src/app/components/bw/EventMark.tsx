@@ -63,7 +63,8 @@ export const EventMark: React.FC<EventMarkProps> = ({ kind, size = 20, className
 /** Map an app event (event_type + status + date) to its Event Mark kind. */
 export function eventKindOf(e: { event_type?: string; eventType?: string; status?: string; cancelled?: boolean }, isPast = false): EventKind {
   // A cancelled gig is neutral, like a past one (never the quote colour).
-  if (isPast || isCancelledGig(e)) return 'past';
+  // 'past' as a type: a chat item whose event is a cancelled gig (chatEventLook).
+  if (isPast || isCancelledGig(e) || e.eventType === 'past') return 'past';
   const type = (e.event_type || e.eventType || '').toLowerCase();
   const status = (e.status || '').toLowerCase();
   // Calendar items carry a rehearsal in their status only (EventItem 'REHEARSAL').

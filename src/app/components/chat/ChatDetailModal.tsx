@@ -1742,7 +1742,7 @@ export default ChatDetailModal;
 /** Event chats: the event pinned under the header; tapping it opens the event. */
 const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void }> = ({ context, onOpen }) => {
   const t = useT();
-  const kind = eventKindOf({ eventType: context.eventType });
+  const kind = eventKindOf({ eventType: context.eventType, cancelled: context.cancelled });
   const Icon = EVENT_ICON[kind];
   const dateLabel = context.day
     ? context.when === 'today'
