@@ -11,7 +11,8 @@ import { createEvent, type Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
-import { pipelineCount, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
+import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
+import { bandCurrencyIfActive } from '@/lib/currency';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -1151,6 +1152,10 @@ export const getQuoteStats = async (
     acceptedRevenue: number;
     /** 12-20 #155: the open quotes (lib/quotePipeline), one total per currency. */
     pipeline: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency (band's first). */
+    accepted: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue: the band's (null when unknown). */
+    currency: string | null;
   } | null;
   error: Error | null;
 }> => {
@@ -1163,18 +1168,25 @@ export const getQuoteStats = async (
 
     if (error) throw error;
 
-    // 12-20 #155: the same rule as the Quotes list (open, not expired), per currency.
-    const pipeline = quotePipeline(quotes || []);
+    // 12-20 #155: the same rule as the Quotes list (open, not expired), per currency, the
+    // band's currency first; a quote in another currency is listed apart, never added in.
+    const bandCurrency = (bandCurrencyIfActive(bandId)
+      ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+      ?? null)?.toUpperCase() || null;
+    const opts = { firstCurrency: bandCurrency, fallbackCurrency: bandCurrency || undefined };
+    const pipeline = quotePipeline(quotes || [], opts);
+    const accepted = acceptedQuoteTotals(quotes || [], opts);
+    // One currency's value: the band's, or (unknown) the one with the most quotes.
+    const inBand = (rows: PipelineTotal[]) => (bandCurrency ? pipelineIn(rows, bandCurrency) : rows[0]?.total || 0);
     const stats = {
       totalQuotes: quotes?.length || 0,
       pendingQuotes: pipelineCount(pipeline),
       acceptedQuotes: quotes?.filter(q => q.status === 'accepted').length || 0,
-      // One currency's value, never dollars and euros added up: the one with the most open quotes.
-      totalPipeline: pipeline[0]?.total || 0,
+      totalPipeline: inBand(pipeline),
       pipeline,
-      acceptedRevenue: quotes
-        ?.filter(q => q.status === 'accepted')
-        .reduce((sum, q) => sum + (q.total || 0), 0) || 0,
+      acceptedRevenue: inBand(accepted),
+      accepted,
+      currency: bandCurrency ?? pipeline[0]?.currency ?? accepted[0]?.currency ?? null,
     };
 
     return { data: stats, error: null };

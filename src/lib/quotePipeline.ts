@@ -42,18 +42,22 @@ const currencyOf = (q: PipelineQuoteLike, fallback: string): string => {
   return /^[A-Z]{3}$/.test(c) ? c : fallback;
 };
 
+type TotalsOptions = { fallbackCurrency?: string; firstCurrency?: string | null; today?: string };
+
 /**
- * The pipeline, one total per currency: the band's own currency first (when
- * given), then by number of quotes and by value.
+ * One total per currency of the quotes that pass `include`: the band's own
+ * currency first (when given), then by number of quotes and by value. Never
+ * adds dollars and euros together.
  */
-export function quotePipeline(
+export function quoteTotalsByCurrency(
   quotes: readonly PipelineQuoteLike[] | null | undefined,
-  opts: { fallbackCurrency?: string; firstCurrency?: string | null; today?: string } = {},
+  include: (q: PipelineQuoteLike) => boolean,
+  opts: TotalsOptions = {},
 ): PipelineTotal[] {
-  const fallback = String(opts.fallbackCurrency || 'EUR').toUpperCase();
+  const fallback = String(opts.fallbackCurrency || opts.firstCurrency || 'EUR').toUpperCase();
   const by = new Map<string, PipelineTotal>();
   for (const q of quotes || []) {
-    if (!q || !isPipelineQuote(q, opts.today)) continue;
+    if (!q || !include(q)) continue;
     const currency = currencyOf(q, fallback);
     const row = by.get(currency) || { currency, count: 0, total: 0 };
     row.count += 1;
@@ -68,9 +72,65 @@ export function quotePipeline(
     );
 }
 
+/** The pipeline (open quotes, not expired), one total per currency. */
+export const quotePipeline = (quotes: readonly PipelineQuoteLike[] | null | undefined, opts: TotalsOptions = {}): PipelineTotal[] =>
+  quoteTotalsByCurrency(quotes, (q) => isPipelineQuote(q, opts.today), opts);
+
+/** The accepted quotes' value, one total per currency (12-20 #155: never added up across currencies). */
+export const acceptedQuoteTotals = (quotes: readonly PipelineQuoteLike[] | null | undefined, opts: TotalsOptions = {}): PipelineTotal[] =>
+  quoteTotalsByCurrency(quotes, (q) => String(q.status || '').toLowerCase() === 'accepted', opts);
+
 /** The number of open quotes, whatever their currency. */
 export const pipelineCount = (pipeline: readonly PipelineTotal[]): number => pipeline.reduce((n, r) => n + r.count, 0);
 
 /** The pipeline's value in one currency (0 when none is open in it). */
 export const pipelineIn = (pipeline: readonly PipelineTotal[], currency: string | null | undefined): number =>
   pipeline.find((r) => r.currency === String(currency || '').toUpperCase())?.total ?? 0;
+
+export interface HomeQuoteStats {
+  totalQuotes: number;
+  pendingQuotes: number;
+  acceptedQuotes: number;
+  /** In `currency` only. */
+  totalPipeline: number;
+  /** In `currency` only. */
+  acceptedRevenue: number;
+  pipeline?: PipelineTotal[];
+  accepted?: PipelineTotal[];
+}
+
+/**
+ * Home's quote figures (12-20 #155): the Quotes list's own rule, the values in
+ * the band's currency only, the other currencies listed apart in `pipeline` and
+ * `accepted`. Before the band's quotes load: the stats from the server, then the
+ * quote holds in the calendar, each only in the band's currency.
+ */
+export function homeQuoteStats(input: {
+  currency: string;
+  quotes?: readonly PipelineQuoteLike[] | null;
+  quotesLoading?: boolean;
+  stats?: (Partial<HomeQuoteStats> & { currency?: string | null }) | null;
+  quoteEvents?: readonly { fee?: number | string | null; currency?: string | null }[];
+  today?: string;
+}): HomeQuoteStats {
+  const currency = String(input.currency || '').toUpperCase();
+  const sameCurrency = (c?: string | null) => !c || String(c).toUpperCase() === currency;
+  const live = !input.quotesLoading && input.quotes ? input.quotes : null;
+  const opts = { firstCurrency: currency, fallbackCurrency: currency, today: input.today };
+  const stats = input.stats || null;
+  const pipeline = live ? quotePipeline(live, opts) : stats?.pipeline;
+  const accepted = live ? acceptedQuoteTotals(live, opts) : stats?.accepted;
+  const events = input.quoteEvents || [];
+  const open = pipeline ? pipelineCount(pipeline) : events.length;
+  const statsInCurrency = sameCurrency(stats?.currency);
+  const eventsPipeline = events.filter((e) => sameCurrency(e.currency)).reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
+  return {
+    totalQuotes: open,
+    pendingQuotes: open,
+    acceptedQuotes: accepted ? pipelineCount(accepted) : stats?.acceptedQuotes || 0,
+    totalPipeline: pipeline ? pipelineIn(pipeline, currency) : eventsPipeline || (statsInCurrency ? stats?.totalPipeline || 0 : 0),
+    acceptedRevenue: accepted ? pipelineIn(accepted, currency) : statsInCurrency ? stats?.acceptedRevenue || 0 : 0,
+    pipeline,
+    accepted,
+  };
+}

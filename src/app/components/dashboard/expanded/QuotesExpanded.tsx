@@ -79,6 +79,8 @@ interface QuotesExpandedProps {
     totalPipeline: number;
     acceptedRevenue: number;
     pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
   } | null;
   loading?: boolean;
   /** Optional app-level toast; when absent an inline banner is shown. */

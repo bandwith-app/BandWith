@@ -255,7 +255,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-import { pipelineCount, pipelineIn, quotePipeline } from '@/lib/quotePipeline';
+import { homeQuoteStats } from '@/lib/quotePipeline';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -4963,7 +4963,6 @@ export default function AuthenticatedApp() {
       const d = getNormDate(e.event_date);
       return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr);
     });
-    const quotesPipeline = upcomingQuoteEvents.reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
 
     // Upcoming confirmed gigs or rehearsals (strictly excluding quotes/drafts/tentative/cancelled)
     const liveUpcomingEvents: any[] = [];
@@ -5069,20 +5068,16 @@ export default function AuthenticatedApp() {
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
-      // 12-20 #155: the Quotes list's own rule (lib/quotePipeline): the open quotes, in the
-      // band's currency only (never euros added to dollars); the calendar's holds before it loads.
-      quoteStats: isAdmin ? (() => {
-        const pipeline = !quotesLoading && realQuotes ? quotePipeline(realQuotes, { firstCurrency: homeCurrency }) : dashboardData?.quoteStats?.pipeline;
-        const open = pipeline ? pipelineCount(pipeline) : upcomingQuoteEvents.length;
-        return {
-          totalQuotes: open,
-          pendingQuotes: open,
-          acceptedQuotes: dashboardData?.quoteStats?.acceptedQuotes || 0,
-          totalPipeline: pipeline ? pipelineIn(pipeline, homeCurrency) : quotesPipeline || (dashboardData?.quoteStats?.totalPipeline || 0),
-          acceptedRevenue: dashboardData?.quoteStats?.acceptedRevenue || 0,
-          pipeline,
-        };
-      })() : {
+      // 12-20 #155: the Quotes list's own rule (lib/quotePipeline): the open and accepted
+      // quotes' values in the band's currency only (never euros added to dollars), the other
+      // currencies listed apart; the server's stats, then the calendar's holds, before they load.
+      quoteStats: isAdmin ? homeQuoteStats({
+        currency: homeCurrency,
+        quotes: realQuotes,
+        quotesLoading,
+        stats: dashboardData?.quoteStats,
+        quoteEvents: upcomingQuoteEvents,
+      }) : {
         totalQuotes: 0,
         pendingQuotes: 0,
         acceptedQuotes: 0,

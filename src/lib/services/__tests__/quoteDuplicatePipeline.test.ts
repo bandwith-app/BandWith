@@ -134,23 +134,24 @@ describe('#155: one rule for the pipeline', () => {
     ]);
   });
 
+  /** The quotes table returns `rows`; the band's currency is `bandCurrency`. */
+  const statsDb = (rows: Record<string, unknown>[], bandCurrency: string | null) =>
+    mockFrom.mockImplementation((table: string) =>
+      table === 'bands'
+        ? { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { pricing_currency: bandCurrency }, error: null }) }) }) }
+        : { select: () => ({ eq: () => ({ neq: () => Promise.resolve({ data: rows, error: null }) }) }) },
+    );
+
   it('getQuoteStats counts and adds up by the same rule, never across currencies', async () => {
-    mockFrom.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          neq: () =>
-            Promise.resolve({
-              data: [
-                { status: 'draft', total: 1900, currency: 'USD', valid_until: null },
-                { status: 'negotiating', total: 4700, currency: 'USD', valid_until: '2999-01-01' },
-                { status: 'accepted', total: 3600, currency: 'USD', valid_until: null },
-                { status: 'sent', total: 1000, currency: 'EUR', valid_until: '2999-01-01' },
-              ],
-              error: null,
-            }),
-        }),
-      }),
-    });
+    statsDb(
+      [
+        { status: 'draft', total: 1900, currency: 'USD', valid_until: null },
+        { status: 'negotiating', total: 4700, currency: 'USD', valid_until: '2999-01-01' },
+        { status: 'accepted', total: 3600, currency: 'USD', valid_until: null },
+        { status: 'sent', total: 1000, currency: 'EUR', valid_until: '2999-01-01' },
+      ],
+      'USD',
+    );
     const { data } = await getQuoteStats(BAND);
     expect(data?.pendingQuotes).toBe(3);
     expect(data?.totalPipeline).toBe(6600);
@@ -158,5 +159,31 @@ describe('#155: one rule for the pipeline', () => {
       { currency: 'USD', count: 2, total: 6600 },
       { currency: 'EUR', count: 1, total: 1000 },
     ]);
+  });
+
+  it('getQuoteStats: accepted revenue in the band currency, the others listed apart (never added in)', async () => {
+    statsDb(
+      [
+        { status: 'accepted', total: 3600, currency: 'USD', valid_until: null },
+        { status: 'accepted', total: 2000, currency: 'EUR', valid_until: null },
+        { status: 'accepted', total: 500, currency: 'eur', valid_until: null },
+        { status: 'accepted', total: 800, currency: 'GBP', valid_until: null },
+        { status: 'accepted', total: 700, currency: null, valid_until: null },
+        { status: 'draft', total: 1900, currency: 'USD', valid_until: null },
+      ],
+      'EUR',
+    );
+    const { data } = await getQuoteStats(BAND);
+    // Euros only (a quote with no currency is in the band's): 2,000 + 500 + 700, not 7,600.
+    expect(data?.acceptedRevenue).toBe(3200);
+    expect(data?.accepted).toEqual([
+      { currency: 'EUR', count: 3, total: 3200 },
+      { currency: 'USD', count: 1, total: 3600 },
+      { currency: 'GBP', count: 1, total: 800 },
+    ]);
+    // The open draft is in dollars: nothing open in euros, the dollars listed apart.
+    expect(data?.totalPipeline).toBe(0);
+    expect(data?.pipeline).toEqual([{ currency: 'USD', count: 1, total: 1900 }]);
+    expect(data?.currency).toBe('EUR');
   });
 });

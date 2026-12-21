@@ -166,6 +166,14 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     expect(screen.getByTestId('quotes-pipeline').textContent).not.toMatch(/deals?/);
   });
 
+  it('the chart tooltip shows each quote in its own currency', () => {
+    renderList(ALL);
+    const column = (name: RegExp) => [...document.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find((b) => name.test(b.getAttribute('aria-label') || ''))!;
+    // Festival Lyon is in euros: its column reads €1.0k, not $1.0k.
+    expect(column(/^Festival Lyon: /).querySelector('span')!.textContent).toBe('€1.0k');
+    expect(column(/^Year-End Gala: /).querySelector('span')!.textContent).toBe('$4.7k');
+  });
+
   it('an expired quote is not in the pipeline', () => {
     renderList([GALA, quote(5, { status: 'sent', client_name: 'Old Client', event_name: 'Old gig', valid_until: `${Y - 1}-01-01`, total: 900 })]);
     expect(within(screen.getByTestId('quotes-pipeline-USD')).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline $4,700');
