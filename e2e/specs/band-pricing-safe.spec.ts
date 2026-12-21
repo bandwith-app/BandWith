@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 import { openHub } from '../support/hub';
@@ -56,6 +57,41 @@ const saveChanges = (app: App) =>
   sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save changes'))}$`, 'i') });
 const savedButton = (app: App) => sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Saved'))}$`, 'i') });
 const pricesAlert = (app: App) => sheet(app).getByRole('alert').filter({ hasText: app.t(PRICES_FAILED) });
+
+type Fold = { foldBand?: { top: number; bottom: number } } | null;
+
+/**
+ * Shows the step's region (its first part leads) and checks the page's health. In Laptop pose
+ * the sheet's own scroller rests the region just under the fold (or, when it can't scroll that
+ * far, just over it), and only the region is checked against the fold: rows elsewhere in the
+ * sheet change height with the language and are not part of the step. Narrowed for this sheet:
+ * at its scroll limit a field above the reset question lands on the fold (de/fr/pt/es/it).
+ */
+async function restOffTheFold(app: App, duo: Fold, where: string, shotName: string, parts: Locator[]) {
+  const fold = duo?.foldBand;
+  if (!fold) {
+    await parts[0].evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(app, shotName);
+    await app.check(where);
+    return;
+  }
+  await parts[0].evaluate((el, f) => {
+    let scroller = el.parentElement;
+    while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) {
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) return;
+    scroller.scrollBy({ top: el.getBoundingClientRect().top - (f.bottom + 16), behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    if (r.top < f.bottom) scroller.scrollBy({ top: r.bottom - (f.top - 16), behavior: 'instant' });
+  }, fold);
+  await shot(app, shotName);
+  for (const part of parts) {
+    const box = (await part.boundingBox())!;
+    expect(box.y >= fold.bottom || box.y + box.height <= fold.top, `${await part.evaluate((el) => el.textContent || el.getAttribute('placeholder'))} off the fold`).toBe(true);
+  }
+  await expectHealthy(app.page, where, { foldBand: null });
+}
 
 async function openPricing(app: App) {
   await openHub(app);
@@ -239,31 +275,7 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
   const question = sheet(app).getByText(app.t(RESET_QUESTION));
   await expect(question).toBeVisible();
   const confirm = sheet(app).getByRole('button', { name: app.t('Confirm reset') });
-  if (duo?.foldBand) {
-    // Laptop pose: the sheet's own scroller puts the question just under the fold. Only the
-    // question's region (its text and its buttons) is checked against the fold: the rows
-    // above it change height with the language, and none of them is part of this step.
-    // Narrowed for this sheet only: the question sits at the end of its scroller, which can't
-    // scroll it further up, so at the scroll limit a field above lands on the fold (de/fr/pt/es/it).
-    const fold = duo.foldBand;
-    await question.evaluate((el, f) => {
-      let scroller = el.parentElement;
-      while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) {
-        scroller = scroller.parentElement;
-      }
-      scroller?.scrollBy({ top: el.getBoundingClientRect().top - (f.bottom + 16), behavior: 'instant' });
-    }, fold);
-    await shot(app, 'urg131-question');
-    for (const [what, part] of [['question', question], ['Confirm reset', confirm]] as const) {
-      const box = (await part.boundingBox())!;
-      expect(box.y >= fold.bottom || box.y + box.height <= fold.top, `${what} off the fold`).toBe(true);
-    }
-    await expectHealthy(app.page, 'Pricing, reset question', { foldBand: null });
-  } else {
-    await question.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    await shot(app, 'urg131-question');
-    await app.check('Pricing, reset question');
-  }
+  await restOffTheFold(app, duo, 'Pricing, reset question', 'urg131-question', [question, confirm]);
   await confirm.click();
   await saveChanges(app).click();
   await expect(savedButton(app)).toBeVisible();
@@ -284,6 +296,30 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
     default_payment_terms: '30% deposit, balance on the day',
   });
   expect(String(after.signature_url)).toMatch(/^data:image\/png/);
+  await app.page.getByRole('button', { name: app.t('Close pricing') }).filter({ visible: true }).first().click();
+  await expect(sheet(app)).toHaveCount(0);
+});
+
+// Review 5 of 130: a saved price list with no starting point of its own shows the band's home
+// base only as a hint (it may have been cleared on purpose), and Save never writes it back.
+test('@smoke a saved price list with no home base shows the band\'s as a hint and never writes it', async ({ app, duo }) => {
+  await app.editDb((d) => {
+    Object.assign((d.bands[0] as { pricing_settings: Pricing }).pricing_settings, { band_origin_address: '', base_musician_rate: 333 });
+  });
+  await openPricing(app);
+  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Travel & sound'))}(\\s+\\d+)?$`, 'i') }).click();
+  const field = sheet(app).getByPlaceholder(app.t('City or rehearsal studio'));
+  const hint = sheet(app).getByText(app.t("Band's home base: {address}", { address: '48 Ingraham St, Brooklyn, NY' }));
+  await expect(hint).toBeVisible();
+  await expect(field).toHaveValue('');
+  // The home base card (the hint's parent) holds both and leads.
+  const region = hint.locator('xpath=..');
+  await restOffTheFold(app, duo, 'Pricing, home base hint', 'urg130-home-base-hint', [region, field, hint]);
+  await saveChanges(app).click();
+  await expect(savedButton(app)).toBeVisible();
+  expect((await pricingOf(app)).band_origin_address || '').toBe('');
+  await expect(field).toHaveValue('');
+  await expect(hint).toBeVisible();
   await app.page.getByRole('button', { name: app.t('Close pricing') }).filter({ visible: true }).first().click();
   await expect(sheet(app)).toHaveCount(0);
 });

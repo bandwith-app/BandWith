@@ -820,11 +820,25 @@ export function isCachedPricing(settings: BandPricingSettings): boolean {
   return cachedAnswers.has(settings);
 }
 
+/** The answers getBandPricing gave for a band whose row was read with no price list saved yet. */
+const neverSavedAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True on a first setup: the band's row was read and holds no price list yet. Only then may
+ * the band's logo and home base be written into it (fillIfEmpty); in a saved price list an
+ * empty one may have been cleared on purpose (review 5 of 130, 12-20).
+ */
+export function isNeverSavedPricing(settings: BandPricingSettings): boolean {
+  return neverSavedAnswers.has(settings);
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
   // The band's row was read: with no settings in it, the defaults are the band's own.
   let readBand = effectiveId === 'default';
+  // The band's row was read and has no price list saved yet.
+  let neverSaved = false;
 
   try {
     if (effectiveId !== 'default') {
@@ -840,6 +854,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       }
 
       const settings = data[0]?.private?.pricing_settings;
+      if (!error && !settings) neverSaved = true;
       if (!error && settings) {
         const normalized = normalizeBandPricingSettings(settings as BandPricingSettings, effectiveId);
         // A full storage must not throw the band's settings away for the defaults.
@@ -858,6 +873,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       const normalized = normalizeBandPricingSettings(JSON.parse(cached), effectiveId);
       setActiveCurrency(normalized.currency, effectiveId);
       if (!readBand) cachedAnswers.add(normalized);
+      if (neverSaved) neverSavedAnswers.add(normalized);
       return normalized;
     }
   } catch {
@@ -866,6 +882,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
 
   const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
   if (!readBand) fallbackAnswers.add(defaults);
+  if (neverSaved) neverSavedAnswers.add(defaults);
   return defaults;
 }
 
@@ -938,17 +955,19 @@ export async function saveBandPricingChanges(
   opts?: {
     // Hands over the prices as read before the write, so a caller can put keys back.
     onRead?: (read: BandPricingSettings) => void;
-    // Written only where the fresh read is still empty (the band's logo and home base shown
-    // in a first setup): a value saved meanwhile on another device stays.
+    // Written only on a first setup (no price list saved yet) and only where the fresh read is
+    // still empty: the band's logo and home base reach the quotes, nothing saved is overwritten.
     fillIfEmpty?: Partial<BandPricingSettings>;
   },
 ): Promise<BandPricingSettings> {
   const current = await getBandPricing(bandId);
   if (isFallbackPricing(current) || isCachedPricing(current)) throw new PricesNotReadError();
   opts?.onRead?.(current);
-  const fills = Object.fromEntries(
-    Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
-  ) as Partial<BandPricingSettings>;
+  const fills = isNeverSavedPricing(current)
+    ? (Object.fromEntries(
+        Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
+      ) as Partial<BandPricingSettings>)
+    : {};
   return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
 }
 

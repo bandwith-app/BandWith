@@ -40,6 +40,7 @@ import {
   changedPricingKeys,
   isCachedPricing,
   isFallbackPricing,
+  isNeverSavedPricing,
   PricesNotReadError,
   resetRatesAndServices,
   saveBandPricingChanges,
@@ -366,16 +367,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     strip.scrollTo({ left: target, behavior: 'auto' });
   }, [isOpen, activeTab, tabOrder]);
 
-  // The form fills an empty logo and home base from the band's details. Save compares with
-  // this same object, so only what was changed here is written. A key the user touched in this
-  // sheet is theirs: never filled in again (a home base cleared on purpose stays empty).
+  // First setup only (the band's price list was never saved): the form fills an empty logo and
+  // home base from the band's details, and Save writes them where the prices are still empty.
+  // A saved price list shows its own values: an empty one may have been cleared on purpose, so
+  // the band's home base is only a hint in the field. Save compares with this same object, so
+  // only what was changed here is written. A key the user touched in this sheet is never filled.
   const touchedBandKeysRef = useRef<Set<BandDetailKey>>(new Set());
-  // Keys the band's prices had empty at the last read: at Save they get the band's details as
-  // saved then, only where the price list is still empty (fillIfEmpty), as in a first setup.
+  // First setup: the keys the prices had empty, to fill at Save with the band's details then.
   const emptyInPricesRef = useRef<BandDetailKey[]>([]);
-  const withBandDetails = (res: BandPricingSettings): BandPricingSettings => {
+  const withBandDetails = (res: BandPricingSettings, firstSetup: boolean): BandPricingSettings => {
     const fromBand = (key: BandDetailKey, value: string | null | undefined) =>
-      res[key] || (touchedBandKeysRef.current.has(key) ? '' : value || '');
+      res[key] || (firstSetup && !touchedBandKeysRef.current.has(key) ? value || '' : '');
     return {
       ...res,
       band_logo_url: fromBand('band_logo_url', selectedBand?.logo_url),
@@ -383,8 +385,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     };
   };
   const showPrices = (res: BandPricingSettings) => {
-    const shown = withBandDetails(res);
-    emptyInPricesRef.current = BAND_DETAIL_KEYS.filter((key) => !res[key]);
+    const firstSetup = isNeverSavedPricing(res);
+    const shown = withBandDetails(res, firstSetup);
+    emptyInPricesRef.current = firstSetup ? BAND_DETAIL_KEYS.filter((key) => !res[key]) : [];
     loadedPricesRef.current = shown;
     setSettings(shown);
   };
@@ -1482,6 +1485,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       />
                     </div>
                   </div>
+                  {/* Not in the price list (maybe cleared on purpose): the band's home base only as a hint. */}
+                  {!settings.band_origin_address && selectedBand?.home_base_address && (
+                    <p className="bw-body-sm text-muted-foreground">
+                      {t("Band's home base: {address}", { address: selectedBand.home_base_address })}
+                    </p>
+                  )}
                 </Card>
 
                 {/* Default travel policy */}

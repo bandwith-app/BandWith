@@ -1742,6 +1742,7 @@ const dict: Dictionary = {
   "Band home base": "Point de départ du groupe",
   "Coordinates set ({lat}°, {lng}°)": "Coordonnées définies ({lat}°, {lng}°)",
   "City or rehearsal studio": "Ville ou studio de répétition",
+  "Band's home base: {address}": "Point de départ du groupe : {address}",
   "Default travel policy": "Règle de trajet par défaut",
   "Travel calculation mode": "Calcul du trajet",
   "Applied to round-trip distance beyond your free local radius": "Appliqué à la distance aller-retour au-delà de ton rayon local gratuit",

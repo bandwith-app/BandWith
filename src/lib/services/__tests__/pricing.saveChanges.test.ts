@@ -21,9 +21,11 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
 
-import { changedPricingKeys, getBandPricing, isCachedPricing, isFallbackPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
+import { changedPricingKeys, getBandPricing, isCachedPricing, isFallbackPricing, isNeverSavedPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
 
 const KEY = 'bandwith_pricing_settings_b1';
+// The band's row read, with no price list saved yet (first setup).
+const neverSaved = () => rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: null } }], error: null });
 const server = (settings: Record<string, unknown>) =>
   rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', ...settings } } }], error: null });
 
@@ -46,6 +48,20 @@ describe('isCachedPricing', () => {
   it('the band’s prices read from the server are not', async () => {
     server({ currency: 'USD' });
     expect(isCachedPricing(await getBandPricing('b1'))).toBe(false);
+  });
+});
+
+describe('isNeverSavedPricing', () => {
+  it('the band\'s row has no price list yet: marked', async () => {
+    neverSaved();
+    expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(true);
+  });
+
+  it('a saved price list, a failed read or this device\'s copy: not marked', async () => {
+    server({ currency: 'USD' });
+    expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(false);
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(false);
   });
 });
 
@@ -91,10 +107,18 @@ describe('saveBandPricingChanges', () => {
     expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: '' } });
   });
 
-  it('fillIfEmpty: written where the fresh read is still empty', async () => {
-    server({ currency: 'USD', band_logo_url: '', base_musician_rate: 250 });
+  it('fillIfEmpty: written on a first setup (no price list saved yet)', async () => {
+    neverSaved();
     await saveBandPricingChanges('b1', { base_musician_rate: 400 }, { fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png' } });
     expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: 'https://cdn.example.com/band.png', base_musician_rate: 400 } });
+  });
+
+  it('fillIfEmpty: a saved price list with an empty logo or home base is never filled (cleared on purpose)', async () => {
+    server({ currency: 'USD', band_logo_url: '', band_origin_address: '' });
+    await saveBandPricingChanges('b1', { base_musician_rate: 400 }, {
+      fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png', band_origin_address: '48 Ingraham St, Brooklyn, NY' },
+    });
+    expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: '', band_origin_address: '' } });
   });
 
   it('fillIfEmpty: a value another device saved meanwhile is not overwritten', async () => {
@@ -108,7 +132,7 @@ describe('saveBandPricingChanges', () => {
   });
 
   it('fillIfEmpty never beats a change made here', async () => {
-    server({ currency: 'USD', band_logo_url: '' });
+    neverSaved();
     await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' }, { fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png' } });
     expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: 'https://cdn.example.com/new.png' } });
   });

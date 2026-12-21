@@ -7,7 +7,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
-type Answer = Record<string, unknown> & { cached?: boolean };
+type Answer = Record<string, unknown> & { cached?: boolean; neverSaved?: boolean };
 const h = vi.hoisted(() => ({
   answers: [] as Answer[],
   band: { id: 'band-1', name: 'Velvet Static', logo_url: 'https://cdn.example.com/vs.png', home_base_address: '48 Ingraham St, Brooklyn, NY' } as Record<string, unknown>,
@@ -23,8 +23,8 @@ const saveBandPricingChanges = vi.hoisted(() => vi.fn());
 const updateBand = vi.hoisted(() => vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => ({ data: null, error: null })));
 
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ value, onChange }: { value?: string; onChange?: (v: string) => void }) => (
-    <input aria-label="Home base (test)" value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />
+  VenueAutocomplete: ({ value, onChange, placeholder }: { value?: string; onChange?: (v: string) => void; placeholder?: string }) => (
+    <input aria-label="Home base (test)" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange?.(e.target.value)} />
   ),
 }));
 vi.mock('@/lib/BandContext', () => ({
@@ -44,6 +44,7 @@ vi.mock('@/lib/services/pricing', async (importOriginal) => {
     getBandPricing: vi.fn(async (bandId: string) => ({ ...real.DEFAULT_BAND_PRICING, band_id: bandId, ...(h.answers.shift() ?? {}) })),
     isFallbackPricing: () => false,
     isCachedPricing: (s: Answer) => !!s.cached,
+    isNeverSavedPricing: (s: Answer) => !!s.neverSaved,
     PricesNotReadError: pricing.PricesNotReadError,
     saveBandPricingChanges,
   };
@@ -54,6 +55,8 @@ import { DEFAULT_BAND_PRICING } from '@/lib/services/pricing';
 
 // The band's prices as read: no logo or home base of their own (the sheet shows the band's).
 const BAND = { currency: 'USD', country: 'US', base_musician_rate: 333, band_logo_url: '', band_origin_address: '' };
+// The same, before the band's price list was ever saved (first setup).
+const FIRST = { ...BAND, neverSaved: true };
 // The fee field keeps its older twin in step (core_member_rate): one change on screen.
 const RATE = { base_musician_rate: 400, core_member_rate: 400 };
 const fee = () => screen.queryByRole('spinbutton', { name: /^Default fee per musician/ }) as HTMLInputElement | null;
@@ -82,8 +85,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const openWithFee = async () => {
-  h.answers.push(BAND);
+const openWithFee = async (answer: Answer = BAND) => {
+  h.answers.push(answer);
   const view = render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
   await waitFor(() => expect(fee()?.value).toBe('333'));
   fireEvent.change(fee()!, { target: { value: '400' } });
@@ -128,7 +131,7 @@ describe('Pricing › Save', () => {
 
 describe('Pricing › the logo and home base shown from the band (review 3 of 130)', () => {
   it('first setup: the band\'s logo and home base go to the quotes, only where the price list still has none', async () => {
-    await openWithFee();
+    await openWithFee(FIRST);
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
     expect(saveBandPricingChanges.mock.calls[0][2]).toMatchObject({
@@ -146,20 +149,18 @@ describe('Pricing › the logo and home base shown from the band (review 3 of 13
     expect(saveBandPricingChanges.mock.calls[0][2]?.fillIfEmpty ?? {}).toEqual({});
   });
 
-  it('after Save the home base still shows the band\'s', async () => {
-    h.band = { ...h.band, logo_url: null };
+  it('a saved price list with no home base: the band\'s shows as a hint, never as a value, and is not sent', async () => {
     h.answers.push(BAND);
-    // The fresh read at Save has none either, and this time the fill can't apply (as if cleared).
-    saveBandPricingChanges.mockImplementationOnce(async (bandId: string, changes: Record<string, unknown>) => ({
-      ...DEFAULT_BAND_PRICING, ...BAND, band_id: bandId, ...changes,
-    }));
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="production" />);
     const home = () => screen.getByLabelText('Home base (test)') as HTMLInputElement;
-    await waitFor(() => expect(home().value).toBe('48 Ingraham St, Brooklyn, NY'));
+    expect(await screen.findByText("Band's home base: 48 Ingraham St, Brooklyn, NY")).toBeTruthy();
+    expect(home().value).toBe('');
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
+    expect(saveBandPricingChanges.mock.calls[0][2]?.fillIfEmpty ?? {}).toEqual({});
     await screen.findByRole('button', { name: /^saved$/i });
-    expect(home().value).toBe('48 Ingraham St, Brooklyn, NY');
+    expect(home().value).toBe('');
+    expect(screen.getByText("Band's home base: 48 Ingraham St, Brooklyn, NY")).toBeTruthy();
   });
 });
 
@@ -167,7 +168,7 @@ describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
   const home = () => screen.getByLabelText('Home base (test)') as HTMLInputElement;
 
   it('the home base cleared here stays empty after Save, and a later Save does not bring it back', async () => {
-    h.answers.push(BAND);
+    h.answers.push(FIRST);
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="production" />);
     await waitFor(() => expect(home().value).toBe('48 Ingraham St, Brooklyn, NY'));
     fireEvent.change(home(), { target: { value: '' } });
@@ -185,7 +186,7 @@ describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
   });
 
   it('another device removed the logo while the sheet was open: the old logo does not come back', async () => {
-    await openWithFee();
+    await openWithFee(FIRST);
     h.bandRow = { ...h.band, logo_url: null };
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
@@ -203,5 +204,33 @@ describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
     fireEvent.click(saveButton());
     await screen.findByRole('button', { name: /^saved$/i });
     for (const [, updates] of updateBand.mock.calls) expect(updates).not.toHaveProperty('home_base_address');
+  });
+});
+
+describe('Pricing › cleared, then the sheet closed and opened again (review 5 of 130)', () => {
+  const home = () => screen.getByLabelText('Home base (test)') as HTMLInputElement;
+
+  it('clear, Save, close, reopen, Save a rate: the quotes\' home base stays empty', async () => {
+    // The price list was saved before with a home base; it's cleared here.
+    h.answers.push({ ...BAND, band_origin_address: '1 Main St, Hoboken, NJ' });
+    const view = render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="production" />);
+    await waitFor(() => expect(home().value).toBe('1 Main St, Hoboken, NJ'));
+    fireEvent.change(home(), { target: { value: '' } });
+    saveBandPricingChanges.mockImplementationOnce(async (bandId: string, changes: Record<string, unknown>) => ({
+      ...DEFAULT_BAND_PRICING, ...BAND, band_id: bandId, ...changes,
+    }));
+    fireEvent.click(saveButton());
+    await screen.findByRole('button', { name: /^saved$/i });
+    expect(saveBandPricingChanges.mock.calls[0][1]).toMatchObject({ band_origin_address: '' });
+
+    view.rerender(<BandPricingModal isOpen={false} onClose={() => {}} bandId="band-1" initialTab="rates" />);
+    h.answers.push(BAND);
+    view.rerender(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="rates" />);
+    await waitFor(() => expect(fee()?.value).toBe('333'));
+    fireEvent.change(fee()!, { target: { value: '400' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));
+    expect(saveBandPricingChanges.mock.calls[1][1]).toEqual(RATE);
+    expect(saveBandPricingChanges.mock.calls[1][2]?.fillIfEmpty ?? {}).toEqual({});
   });
 });

@@ -77,12 +77,8 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
     await screen.findByText('The Hudson Line');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByRole('button', { name: /^saved$/i });
-    // Nothing changed here for the band: no write at all, or one without these.
-    for (const [, update] of updateBand.mock.calls) {
-      expect(update).not.toHaveProperty('name');
-      expect(update).not.toHaveProperty('description');
-      expect(update).not.toHaveProperty('logo_url');
-    }
+    // Nothing changed here for the band: its row is not written at all.
+    expect(updateBand).not.toHaveBeenCalled();
   });
 });
 
