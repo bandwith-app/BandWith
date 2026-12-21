@@ -46,6 +46,7 @@ const dict: Dictionary = {
   "Stage saved. Link copied. The venue sees the rider without an account.": "Scène enregistrée. Lien copié. La salle voit la fiche sans compte.",
   "New version ready. Link copied. The venue sees the rider without an account.": "Nouvelle version prête. Lien copié. La salle voit la fiche sans compte.",
   "New version shared with the venue.": "Nouvelle version partagée avec la salle.",
+  "Rider v{version} · changed after the venue agreed": "Fiche technique v{version} · modifiée après l’accord de la salle",
   "Changed after the venue agreed": "Modifié après la validation de la salle",
   "The venue agreed to v{version}. Send the new version so they see the stage as it is now.": "La salle a validé la v{version}. Envoyez la nouvelle version pour qu’elle voie la scène telle qu’elle est.",
   "The venue hasn't seen these changes yet.": "La salle n’a pas encore vu ces changements.",

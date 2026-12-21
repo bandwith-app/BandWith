@@ -46,6 +46,7 @@ const dict: Dictionary = {
   "Stage saved. Link copied. The venue sees the rider without an account.": "Palco salvato. Link copiato. Il locale vede il rider senza account.",
   "New version ready. Link copied. The venue sees the rider without an account.": "Nuova versione pronta. Link copiato. Il locale vede il rider senza account.",
   "New version shared with the venue.": "Nuova versione condivisa con il locale.",
+  "Rider v{version} · changed after the venue agreed": "Rider v{version} · cambiato dopo la conferma del locale",
   "Changed after the venue agreed": "Cambiato dopo la conferma del locale",
   "The venue agreed to v{version}. Send the new version so they see the stage as it is now.": "Il locale ha confermato la v{version}. Invia la nuova versione così vede il palco com’è ora.",
   "The venue hasn't seen these changes yet.": "Il locale non ha ancora visto queste modifiche.",

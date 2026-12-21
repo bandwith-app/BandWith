@@ -17,6 +17,7 @@ import { render, screen, fireEvent, within, waitFor, act } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn(), selection: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
 import { RiderStageContent, RiderStageScreen } from '../RiderStage';
+import { RiderStageCard } from '../RiderParts';
 import type { EventStageState } from '../useEventStage';
 import type { EventRider } from '@/lib/services/eventStage';
 import type { StageData, StagePlot } from '@/lib/stagePlot';
@@ -220,6 +221,13 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     fireEvent.click(screen.getByRole('button', { name: 'Share rider link' }));
     await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
     expect(shareRiderLink).not.toHaveBeenCalled();
+  });
+
+  it('the gig overview card says so too', () => {
+    const agreedBefore: EventRider = { ...rider, answer: { answer: 'ok', version: 3, at: '2026-12-10T15:00:00Z', name: 'Dana W.', role: 'Venue manager', note: null } };
+    render(<RiderStageCard rider={agreedBefore} stage={base} changed onOpen={vi.fn()} />);
+    expect(screen.getByText('Changed after the venue agreed')).toBeTruthy();
+    expect(screen.queryByText(/Looks good/)).toBeNull();
   });
 
   it('while changed, the plain share link sends the new version (the old link shows the old answer)', async () => {

@@ -446,7 +446,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   async function shareLinkNow() {
     // 259: changed after the venue agreed, the old link would show their old
     // answer: the new version goes out instead.
-    if (changed && state.sendNewVersion) return sendNewVersionNow();
+    // Only once the venue has seen a version: a rider never sent goes out as v1.
+    if (changed && state.sendNewVersion && (rider?.sentAt || rider?.answer)) return sendNewVersionNow();
     // A suggested stage is saved before its link goes out (258).
     const wasSuggestion = isSuggestion;
     const res = await state.shareRiderLink();
@@ -1207,7 +1208,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
     setBusy(true);
     try {
       // 259: changed after the venue agreed, the new version goes out, not the old link.
-      if (isAdmin && state.rider && state.changedAfterAgreed && state.sendNewVersion) await state.sendNewVersion();
+      if (isAdmin && state.rider && state.changedAfterAgreed && state.sendNewVersion && (state.rider.sentAt || state.rider.answer)) await state.sendNewVersion();
       else if (isAdmin && state.rider) await state.shareRiderLink();
       else await state.shareRiderPdf();
     } finally {

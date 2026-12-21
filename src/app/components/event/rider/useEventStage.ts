@@ -339,7 +339,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           mineChanged: mineFields(from, next, res.theirs),
           revision: res.revision,
           from,
-          firstSave: expected === null,
+          // A first save: no stored stage behind this screen (not a demo row without a revision).
+          firstSave: expected === null && !known.current.saved,
           agreedResetAt: res.agreedResetAt,
         });
         return false;
