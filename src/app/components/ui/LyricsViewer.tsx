@@ -236,7 +236,7 @@ const SungLine: React.FC<
  * Lyrics as sections of lines (Markdown / JSON, see src/lib/lyrics.ts).
  * `muted` is the class for section names and the empty message.
  */
-type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean };
+type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
 
 export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   const tr = useT();
@@ -257,6 +257,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   muted = 'text-muted-foreground',
   className,
   hideChords,
+  showLegend = true,
 }) => {
   const tr = useT();
   // Shown in the band's format (section names, chords on their words), whatever was saved.
@@ -284,7 +285,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   return (
     <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
       {/* An admin reaches "Who sings what" on a song with no part marks too (review H3). */}
-      {(parts.length > 0 || !!whoOf || !!voiceAssignment?.onAssign) && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      {(parts.length > 0 || (showLegend && (!!whoOf || !!voiceAssignment?.onAssign))) && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
       ) : (

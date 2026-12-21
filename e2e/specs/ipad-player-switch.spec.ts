@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 import { isWide } from '../support/flows';
+import { serveTrack } from '../support/practice';
 
 /**
  * Owner 12-18 (store build, iPad landscape, Repertoire's three columns):
@@ -20,6 +21,8 @@ const reader = (app: App) => app.page.locator('.bw-fold-reader').filter({ visibl
 const row = (app: App, title: string) => app.page.getByTestId('rep-song-row').filter({ hasText: title, visible: true }).first();
 
 async function practiseFerryLights(app: App) {
+  // The demo track as a hum the browsers can play: Stop is off while the recording can't load.
+  await serveTrack(app);
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
