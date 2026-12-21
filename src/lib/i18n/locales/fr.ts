@@ -6670,6 +6670,7 @@ const dict: Dictionary = {
   "Couldn’t load": "Chargement impossible",
   "Couldn’t update. Saved copy from {when}.": "Mise à jour impossible. Copie enregistrée de {when}.",
   "Couldn’t update. This is a saved copy.": "Mise à jour impossible. C’est une copie enregistrée.",
+  "The expense was not saved": "La dépense n’a pas été enregistrée",
 };
 
 export default dict;
