@@ -1382,7 +1382,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La invitación solo muestra tu propio caché, o «Por hablar». La lista de la formación muestra nombres, instrumentos y respuestas, nunca el caché de nadie." },
-        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, **Te toca** muestra **Posible concierto** con el día, la hora y el lugar. Toca la línea (o **Responder**) para abrir la tarjeta con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Cuando el concierto está confirmado recibes una push y la línea pasa a **Fecha confirmada** con el día, la hora y el lugar: toca **Entendido** cuando la hayas anotado (desaparece en todos tus dispositivos). Consulta [[ask-lineup-availability]]." },
+        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, **Te toca** muestra **Posible concierto** con el día, la hora y el lugar. Toca la línea (o **Responder**) para abrir la tarjeta con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Cuando el concierto está confirmado recibes una push: **Concierto confirmado** si estás en su formación; si no, la línea pasa a **Fecha confirmada** con el día, la hora y el lugar: toca **Entendido** cuando la hayas anotado (desaparece en todos tus dispositivos). Consulta [[ask-lineup-availability]]." },
       ],
     },
     {

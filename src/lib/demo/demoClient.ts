@@ -1094,6 +1094,8 @@ function demoQuoteReminders(): Row[] {
     if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
     // 294 (12-20 #142): "Date confirmed" only once the gig is confirmed.
     if (kind === 'date_confirmed' && !['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294: its lineup hears "Gig confirmed" from the gig itself: no card on top.
+    if (kind === 'date_confirmed' && g && table('event_members').some((m) => m.event_id === g.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(String(m.status || '').toLowerCase()))) return null;
     const admin = kind === 'create_gig';
     return {
       kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',

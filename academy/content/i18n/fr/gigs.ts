@@ -1390,7 +1390,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "L’invitation montre seulement ton propre cachet, ou « à discuter ». La liste du line-up montre les noms, les instruments et les réponses, jamais le cachet de quiconque." },
-        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche la ligne (ou **Répondre**) pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Quand le concert est confirmé, tu reçois une notification push et la ligne devient **Date confirmée** avec le jour, l’heure et le lieu : touche **Compris** une fois notée (elle disparaît sur tous tes appareils). Voir [[ask-lineup-availability]]." },
+        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche la ligne (ou **Répondre**) pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Quand le concert est confirmé, tu reçois une notification push : **Concert confirmé** si tu es dans son line-up ; sinon la ligne devient **Date confirmée** avec le jour, l’heure et le lieu : touche **Compris** une fois notée (elle disparaît sur tous tes appareils). Voir [[ask-lineup-availability]]." },
       ],
     },
     {

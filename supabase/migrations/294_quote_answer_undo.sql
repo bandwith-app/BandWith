@@ -108,9 +108,21 @@ BEGIN
   -- Only a date still ahead is worth a notice and a card.
   IF v_date IS NULL OR v_date < public.bw_date_hold_today() THEN RETURN; END IF;
 
+  -- One notice per person for the date (owner, 12-20 #142). The gig's own
+  -- lineup is told by the gig: "Gig confirmed" (046/178's
+  -- bw_event_changed_notify, which runs before bw_quote_gig_confirmed_notify
+  -- below, triggers going by name), or was told so earlier: no "Date
+  -- confirmed" on top of it, nor a Home card (the gig is in their calendar).
+  -- Nobody gets it twice from one write either.
   SELECT coalesce(array_agg(u), '{}'::uuid[]) INTO v_people
     FROM unnest(public.bw_date_hold_people(v_band)) u
-   WHERE p_actor IS NULL OR u <> p_actor;
+   WHERE (p_actor IS NULL OR u <> p_actor)
+     AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                      WHERE n.user_id = u AND n.reference_id = v_gig
+                        AND n.reference_type = 'event' AND n.type = 'event_confirmed')
+     AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                      WHERE n.user_id = u AND n.reference_id = p_quote_id
+                        AND n.reference_type = 'quote_date' AND n.created_at = now());
 
   INSERT INTO public.quote_date_reminders (user_id, quote_id, band_id, created_at, acked_at)
   SELECT u, p_quote_id, v_band, now(), NULL FROM unnest(v_people) u
