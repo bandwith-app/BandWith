@@ -5,6 +5,7 @@
  * and for admins the money per month (mark a night or a whole month paid).
  * Members see their own nights, their own fee and the logistics only.
  */
+import { isCancelledStatus } from '@/lib/eventStatus';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight } from '@/app/components/icons';
@@ -112,7 +113,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   const nights = useMemo(() => data?.nights ?? [], [data]);
   const upcoming = nights.filter((n) => n.date >= today);
   const past = nights.filter((n) => n.date < today);
-  const live = (n: ResidencyNightRow) => !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase());
+  const live = (n: ResidencyNightRow) => !isCancelledStatus(n.status);
   const lastNight = [...nights].filter(live).map((n) => n.date).sort().pop() ?? s?.end_date ?? null;
   // Where an extension starts, as 250 bw_extend_gig_series: after every night, cancelled ones included.
   const extendAfter = [...nights.map((n) => n.date), s?.end_date, s?.start_date].filter((d): d is string => !!d).sort().pop() ?? null;
