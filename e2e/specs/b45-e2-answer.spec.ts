@@ -227,6 +227,28 @@ test.describe('member', () => {
     await shot(app, '115');
   });
 
+  test('115: the gig moved again since the invite: one tap opens the sheet with the new date @smoke', async ({ app }) => {
+    await seedGig(app, 'pending', 'invite');
+    // The notice still says Sat, Jan 16; the gig is on Sat, Jan 23 now.
+    await app.editDb((db) => {
+      const ev = db.events.find((e) => e.id === EV)!;
+      ev.event_date = '2027-01-23';
+      ev.date = '2027-01-23';
+    });
+    await app.page.reload();
+    await app.settle();
+    await openInbox(app);
+    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
+    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText('Sat, Jan 23').first()).toBeVisible();
+    await expect(sheet.getByText('Sat, Jan 16')).toHaveCount(0);
+    // Nothing answered: the member has not seen the new date until now.
+    expect((await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('pending');
+    await shot(app, '115-moved-again');
+  });
+
   test('76: a new date after a no is answered from its notice @smoke', async ({ app }) => {
     await seedGig(app, 'declined', 'reask');
     await openInbox(app);
