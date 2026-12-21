@@ -661,7 +661,7 @@ const people: AreaText = {
             "Dos pestañas: **Elementos** y **Kits** ([[gear-kits]]).",
             "Un campo de búsqueda (**Buscar equipo, micros, cables…**) y etiquetas de categoría con su número: **Todo**, **Instrumentos**, **Cables**, **Micrófonos**, **Altavoces**, **Soportes**, **Iluminación**, **Estuches**, las categorías propias de la banda y luego **Otro**.",
             "Cada elemento: nombre, punto de estado y una línea con «Personal · {name}» para el equipo propio de alguien, la categoría, «cant. {count}» y la ubicación.",
-            "Los elementos que puedes cambiar tienen un menú **⋯** con **Editar** y **Eliminar artículo**. Los que no puedes cambiar muestran un candado, y una nota bajo la lista dice quién puede cambiarlos.",
+            "Los elementos que puedes cambiar tienen un menú **⋯** con **Editar** y **Eliminar artículo**. Los que no puedes cambiar muestran un candado: toca uno para leerlo (**Dónde**, **Notas**, cantidad, estado, de quién es). Una nota bajo la lista dice quién puede cambiarlos.",
           ],
         },
         {
@@ -701,6 +701,7 @@ const people: AreaText = {
             "¿Ninguna categoría encaja? Toca **Personalizada** y escribe un **Nombre de la categoría** (hasta 40 caracteres). Luego aparece como etiqueta para toda la banda.",
             "Si quieres, añade el **Número de serie**, la **Fecha de compra**, el **Precio de compra** y las **Notas**.",
             "Toca **Guardar artículo**.",
+            "Con un chip de categoría elegido, la hoja empieza en esa categoría. Si un chip o la búsqueda ocultarían el nuevo elemento, la lista vuelve a **Todo** y lo muestra seleccionado, con «{name} añadido».",
           ],
         },
         {
@@ -762,6 +763,7 @@ const people: AreaText = {
             "Escribe el **Nombre del kit** (hasta 80 caracteres) y, si quieres, unas **Notas**, por ejemplo cómo se embala.",
             "En **Elementos de tu inventario**, marca los elementos. Busca cuando la lista es larga.",
             "Toca **Crear kit**.",
+            "¿Aún no hay equipo? **Nuevo kit** lo dice, con **Añadir artículos**, que abre **Añadir equipo**.",
           ],
         },
         {
@@ -770,7 +772,7 @@ const people: AreaText = {
           items: [
             "Toca el kit para abrirlo y luego toca **Editar**.",
             "Cambia el nombre, las notas o los elementos y toca **Guardar cambios**.",
-            "Para eliminarlo, toca **Eliminar kit** y luego otra vez (**Toca otra vez para eliminar el kit**). Los elementos se quedan en el inventario.",
+            "Para eliminarlo, toca **Eliminar kit**. Si próximos conciertos usan el kit, **¿Eliminar {name}?** primero los lista con sus fechas: toca **Eliminar**, o **Conservar** para dejarlo. Luego el kit sale de la lista, con **Deshacer** durante 10 segundos. Los elementos siguen en el inventario.",
           ],
         },
         {
@@ -808,6 +810,7 @@ const people: AreaText = {
             "Abre el concierto. En la sección **KIT DE EQUIPO**, toca **ELEGIR UN KIT** (o **CAMBIAR** si ya hay uno).",
             "En **Kit para este concierto**, toca **Añadir kit** junto a cada kit que necesites. Toca **Kit añadido** para quitar uno.",
             "Toca **Listo**.",
+            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, marca los elementos y toca **Crear kit**. El nuevo kit va a este concierto.",
           ],
         },
         {

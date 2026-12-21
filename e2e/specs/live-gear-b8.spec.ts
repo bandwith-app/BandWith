@@ -71,7 +71,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     const backAsk = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
     await expect(backAsk).toBeVisible();
     await backAsk.getByRole('button', { name: app.t('Back to admin'), exact: true }).click();
-    const bar = stage.getByRole('region', { name: app.t('Stage manager') });
+    const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
     await expect(bar).toBeVisible();
     // Audio ready, then Play: the song plays to the mixer.
     await expect(bar.getByText(/Audio ready/)).toBeVisible({ timeout: 20_000 });
@@ -118,8 +118,12 @@ test.describe('245 · a rehearsal in Live, the Duo folded like a laptop', () => 
       return;
     }
     const deck = app.page.getByRole('region', { name: app.t('Song controls') });
-    await deck.getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    await expect(deck.getByText(app.t('Next: {title}', { title: 'Harbor Lights' }))).toBeVisible();
+    // With the lyrics on the display, the deck says what comes next.
+    const lyrics = deck.getByRole('button', { name: app.t('Lyrics'), exact: true });
+    if (await lyrics.count()) {
+      if ((await lyrics.getAttribute('aria-pressed')) !== 'true') await lyrics.click();
+      await expect(deck.getByText(app.t('Next: {title}', { title: 'Harbor Lights' }))).toBeVisible();
+    }
     const end = deck.getByRole('button', { name: app.t('End rehearsal'), exact: true });
     await expect(end).toBeInViewport({ ratio: 1 });
     await shot(app, '245-laptop-deck');

@@ -1889,7 +1889,7 @@ const music: AreaText = {
             "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Die große Taste heißt dann **Stopp** und stoppt den Song für die ganze Band. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein.",
             "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
             "Für einen Song, der nicht in der Setlist ist, tippe auf + (**Song außerhalb der Setlist spielen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
-            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät.",
+            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer Live verlässt, während der Sound läuft (**Live beenden**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **In Live bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Der Vollbildschirm der Regie: links die Setlist, rechts Paper Boats vorgemerkt, und Synchron abspielen." },

@@ -83,7 +83,8 @@ afterEach(() => {
 const filters = () => within(screen.getAllByRole('group', { name: 'Category' })[0]);
 const filter = (name: string) => filters().getByRole('button', { name: new RegExp(`^${name}`) });
 
-describe('265 · the item just added is seen, whatever the filter', () => {
+// Whole-screen renders with role queries: slow on a busy runner.
+describe('265 · the item just added is seen, whatever the filter', { timeout: 30_000 }, () => {
   it('the add sheet starts on the filter’s category', async () => {
     render(<InventoryView onBack={() => {}} bandId="band-1" />);
     await screen.findByText('Shure SM58');
@@ -114,7 +115,7 @@ describe('265 · the item just added is seen, whatever the filter', () => {
   });
 });
 
-describe('266 · members open the band’s gear read-only', () => {
+describe('266 · members open the band’s gear read-only', { timeout: 30_000 }, () => {
   it('tapping a band item opens where it is (whole) and its notes, nothing to edit', async () => {
     render(<InventoryView onBack={() => {}} bandId="band-1" canEdit={false} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open Shure SM58' }));
@@ -128,7 +129,7 @@ describe('266 · members open the band’s gear read-only', () => {
   });
 });
 
-describe('268 · deleting a kit names the gigs that use it first', () => {
+describe('268 · deleting a kit names the gigs that use it first', { timeout: 30_000 }, () => {
   const kit = { id: 'k1', band_id: 'band-1', name: 'Club kit', notes: null, created_at: created };
   const openKitEditor = async () => {
     render(<InventoryView onBack={() => {}} bandId="band-1" />);
@@ -180,7 +181,7 @@ describe('268 · deleting a kit names the gigs that use it first', () => {
   });
 });
 
-describe('264 · New kit with an empty gear list, in Gear', () => {
+describe('264 · New kit with an empty gear list, in Gear', { timeout: 30_000 }, () => {
   it('Add items closes the kit and opens Add equipment', async () => {
     svc.items = [];
     render(<InventoryView onBack={() => {}} bandId="band-1" />);

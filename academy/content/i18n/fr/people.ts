@@ -666,7 +666,7 @@ const people: AreaText = {
             "Deux onglets : **Éléments** et **Kits** ([[gear-kits]]).",
             "Un champ de recherche (**Rechercher matériel, micros, câbles…**) et des puces de catégorie avec leur nombre : **Tout**, **Instruments**, **Câbles**, **Micros**, **Enceintes**, **Pieds**, **Lumières**, **Étuis**, les catégories créées par le groupe, puis **Autre**.",
             "Chaque élément : nom, point de statut, et une ligne avec « Perso · {name} » pour le matériel de quelqu’un, la catégorie, « qté {count} » et l’emplacement.",
-            "Les éléments que tu peux changer ont un menu **⋯** avec **Modifier** et **Supprimer l’élément**. Ceux que tu ne peux pas changer affichent un cadenas, et une note sous la liste indique qui peut les modifier.",
+            "Les éléments que tu peux changer ont un menu **⋯** avec **Modifier** et **Supprimer l’élément**. Ceux que tu ne peux pas changer affichent un cadenas : touche-en un pour le lire (**Où**, **Notes**, quantité, statut, à qui il appartient). Une note sous la liste dit qui peut les modifier.",
           ],
         },
         {
@@ -706,6 +706,7 @@ const people: AreaText = {
             "Aucune catégorie ne convient ? Touche **Perso** et saisis un **Nom de la catégorie** (40 caractères max.). Elle apparaît ensuite comme puce pour tout le groupe.",
             "Ajoute si tu veux le **Numéro de série**, la **Date d’achat**, le **Prix d’achat** et des **Notes**.",
             "Touche **Enregistrer l’élément**.",
+            "Avec une puce de catégorie choisie, la feuille commence sur cette catégorie. Si une puce ou la recherche masquerait le nouvel élément, la liste revient à **Tout** et l’affiche sélectionné, avec « {name} ajouté ».",
           ],
         },
         {
@@ -767,6 +768,7 @@ const people: AreaText = {
             "Saisis le **Nom du kit** (80 caractères max) et, si tu veux, des **Notes**, par exemple comment il se range.",
             "Sous **Éléments de votre stock**, coche les éléments. Utilise la recherche quand la liste est longue.",
             "Touche **Créer le kit**.",
+            "Pas encore de matériel ? **Nouveau kit** le dit, avec **Ajouter des articles**, qui ouvre **Ajouter du matériel**.",
           ],
         },
         {
@@ -775,7 +777,7 @@ const people: AreaText = {
           items: [
             "Touche le kit pour l’ouvrir, puis **Modifier**.",
             "Change le nom, les notes ou les éléments et touche **Enregistrer les modifications**.",
-            "Pour supprimer, touche **Supprimer le kit**, puis touche encore (**Touchez encore pour supprimer le kit**). Les éléments restent dans le stock.",
+            "Pour supprimer, touche **Supprimer le kit**. Si des concerts à venir utilisent le kit, **Supprimer {name} ?** les liste d’abord avec leurs dates : touche **Supprimer**, ou **Garder** pour le conserver. Le kit quitte alors la liste, avec **Annuler** pendant 10 secondes. Les éléments restent dans le stock.",
           ],
         },
         {
@@ -813,6 +815,7 @@ const people: AreaText = {
             "Ouvre le concert. Dans la section **KIT MATÉRIEL**, touche **CHOISIR UN KIT** (ou **CHANGER** s’il y en a déjà un).",
             "Dans **Kit pour ce concert**, touche **Ajouter le kit** à côté de chaque kit nécessaire. Touche **Kit ajouté** pour en retirer un.",
             "Touche **OK**.",
+            "Pas encore de kit dans le groupe ? Le **KIT MATÉRIEL** du concert affiche **Pas encore de kit** : touche **Créer un kit de matériel**, coche les éléments et touche **Créer le kit**. Le nouveau kit va sur ce concert.",
           ],
         },
         {

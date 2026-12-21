@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, within, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -101,7 +101,7 @@ const renderStage = (r: StageRegia, l: StageLiveControls = live(), onClose = vi.
 const ask = () => screen.queryByRole('dialog', { name: 'Stop the band’s audio?' });
 
 describe('241 · leaving Live while the audio plays to the mixer asks first', () => {
-  it('Exit Live asks; Stay in Live keeps Live open and the audio on', () => {
+  it('Exit Live asks; Stay in Live keeps Live open and the audio on', async () => {
     const r = regia();
     const onClose = renderStage(r);
     fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
@@ -114,7 +114,7 @@ describe('241 · leaving Live while the audio plays to the mixer asks first', ()
     expect(buttons.indexOf('Stay in Live')).toBeGreaterThanOrEqual(0);
     expect(buttons.indexOf('Stay in Live')).toBeLessThan(buttons.indexOf('Stop and exit'));
     fireEvent.click(within(sheet!).getByRole('button', { name: 'Stay in Live' }));
-    expect(ask()).toBeNull();
+    await waitFor(() => expect(ask()).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
     expect(r.stop).not.toHaveBeenCalled();
     expect(r.turnOff).not.toHaveBeenCalled();

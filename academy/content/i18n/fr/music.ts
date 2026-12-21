@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le grand bouton devient **Arrêter** et arrête le morceau pour tout le groupe. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul.",
             "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
             "Pour un morceau qui n’est pas dans la setlist, touchez + (**Lire un morceau hors setlist**) et choisissez-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
-            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil.",
+            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintenez pour désactiver**), comme **Arrêter**. Quitter Live pendant que l’audio joue (**Quitter Live**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester dans Live** le laisse jouer, **Arrêter et quitter** l’arrête.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Le plein écran de la régie : la setlist à gauche, Paper Boats en attente à droite, et Lire en synchro." },

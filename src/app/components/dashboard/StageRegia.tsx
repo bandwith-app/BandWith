@@ -97,6 +97,34 @@ export const HoldButton: React.FC<{ label: string; hint: string; onHold: () => v
   );
 };
 
+/**
+ * Turn off, beside the stage manager's full screen. While a song plays to the mixer it must be
+ * held, like Stop (12-20 feedback, case 242: one tap by mistake, 12 px from Full screen, cut the
+ * song mid-set); stopped, paused or loading, one tap is enough.
+ */
+const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
+  const t = useT();
+  const cls = 'min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0';
+  if (regia.status === 'playing')
+    return (
+      <HoldButton label={t('Turn off')} hint={t('Hold to turn off')} onHold={() => regia.turnOff()} className={cls}>
+        {t('Hold to turn off')}
+      </HoldButton>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.tap();
+        regia.turnOff();
+      }}
+      className={cls}
+    >
+      {t('Turn off')}
+    </button>
+  );
+};
+
 interface BarProps {
   regia: StageRegia;
   /** The setlist in its live order (titles for the "next" button, which songs have audio). */
@@ -135,16 +163,7 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen: () =
       >
         <Maximize className="w-5 h-5" aria-hidden />
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          haptic.tap();
-          regia.turnOff();
-        }}
-        className="min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0"
-      >
-        {t('Turn off')}
-      </button>
+      <RegiaTurnOff regia={regia} />
     </div>
   );
 };
@@ -211,16 +230,7 @@ export const RegiaPinned: React.FC<{
           <Maximize className="w-5 h-5" aria-hidden />
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          haptic.tap();
-          regia.turnOff();
-        }}
-        className="min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0"
-      >
-        {t('Turn off')}
-      </button>
+      <RegiaTurnOff regia={regia} />
     </div>
   );
 };
@@ -409,16 +419,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
               <Maximize className="w-5 h-5" aria-hidden />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              haptic.tap();
-              regia.turnOff();
-            }}
-            className="min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0"
-          >
-            {t('Turn off')}
-          </button>
+          <RegiaTurnOff regia={regia} />
         </div>
         {(regia.outputWarning || regia.output || notice) && (
           // The output line and a song that can't play share one area that scrolls when the screen is
