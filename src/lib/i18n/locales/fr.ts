@@ -6743,6 +6743,7 @@ const dict: Dictionary = {
   "Couldn’t send {name}. Try again.": "Impossible d’envoyer {name}. Réessaie.",
   "Couldn’t send {name}.": "Impossible d’envoyer {name}.",
   "{name} is {size}. The limit is {limit}.": "{name} fait {size}. La limite est de {limit}.",
+  "{name} is over the limit of {limit}.": "{name} dépasse la limite de {limit}.",
   "{name} is empty.": "{name} est vide.",
   "{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.": "{name} ne peut pas être envoyé ici. Envoie un PDF, un Word, un Excel, un PowerPoint, un texte, une image, un audio ou une vidéo.",
   "Send a link instead": "Envoyer un lien",

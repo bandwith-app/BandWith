@@ -111,6 +111,14 @@ describe('ChatFileViewer', () => {
     await waitFor(() => expect(files.download).toHaveBeenCalledWith(expect.any(Blob), 'Stage plan.pptx'));
   });
 
+  it('a picture this device can’t show is offered for download, not left broken', async () => {
+    render(<ChatFileViewer file={{ path: 'c1/me/c.heic', name: 'Stage.heic', size: 900, mime: 'image/heic' }} chatName="Velvet Static" onClose={() => {}} />);
+    await settle();
+    fireEvent.error(screen.getByRole('img', { name: 'Stage.heic' }));
+    expect(screen.queryByRole('img', { name: 'Stage.heic' })).toBeNull();
+    expect(screen.getByText('Download it to open it.')).toBeTruthy();
+  });
+
   it('a file that can’t be loaded says so with Try again, never the raw error', async () => {
     store.url.mockResolvedValueOnce(null);
     render(<ChatFileViewer file={pptx} chatName="Velvet Static" onClose={() => {}} />);

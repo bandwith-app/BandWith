@@ -222,7 +222,8 @@ describe('ChatDetailModal: files and links', () => {
     pick(sized('Rider.pdf', 1200, 'application/pdf'));
     await settle();
     expect(store.remove).toHaveBeenCalledWith(store.upload.mock.calls[0][0]);
-    expect(screen.getByRole('alert').textContent).toContain('Rider.pdf is 1 KB. The limit is 5 MB.');
+    // The server measured the stored file: its limit, never the size the app saw.
+    expect(screen.getByRole('alert').textContent).toContain('Rider.pdf is over the limit of 5 MB.');
   });
 
   it('223: a lost answer keeps the upload; Try again sends the same message, not a second one', async () => {
@@ -274,8 +275,36 @@ describe('ChatDetailModal: files and links', () => {
     await act(async () => { finish({ error: new Error('Internal Server Error') }); });
     await settle();
     window.removeEventListener('bw:toast', onToast);
-    expect(toasts).toContain('Couldn’t send Rider.pdf. Try again.');
+    expect(toasts).toContain('Couldn’t send Rider.pdf.');
     expect(svc.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('223: a chat closed during an upload: a failure is still said', async () => {
+    let finish: (v: { error: Error | null }) => void = () => {};
+    store.upload.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
+    const toasts: string[] = [];
+    const onToast = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', onToast);
+    const { unmount } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    unmount();
+    await act(async () => { finish({ error: new Error('Internal Server Error') }); });
+    await settle();
+    window.removeEventListener('bw:toast', onToast);
+    expect(toasts).toContain('Couldn’t send Rider.pdf.');
+  });
+
+  it('223: Dismiss after a lost answer takes the upload back', async () => {
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('Request timed out') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    expect(store.remove).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Dismiss' }));
+    expect(store.remove).toHaveBeenCalledWith(store.upload.mock.calls[0][0]);
   });
 
   it('223: an https link in a message is a link that opens inside the app', async () => {

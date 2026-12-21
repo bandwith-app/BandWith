@@ -40,6 +40,9 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  // A picture, recording or video this device can't play (HEIC, AIFF, FLAC
+  // in some browsers): offered to open elsewhere instead of a dead player.
+  const [unplayable, setUnplayable] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closedRef = useRef(false);
   const close = useCallback(() => {
@@ -87,7 +90,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   // pages them (iPhone, iPad, computer). Android's web view and Chrome can't
   // show a PDF in a frame, so there a PDF opens in the phone's own viewer.
   const pdfInline = !isAndroid();
-  const inline = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'text' || (kind === 'pdf' && pdfInline);
+  const inline = !unplayable && (kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'text' || (kind === 'pdf' && pdfInline));
 
   /** Phone: the phone's own preview (Quick Look on iPhone) or the app that opens it. Computer: a download. */
   const openElsewhere = async (how: 'open' | 'share' | 'download') => {
@@ -159,15 +162,15 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
               <iframe src={url} title={file.name} className="flex-1 w-full min-h-0 rounded-[20px] border border-border bg-white" />
             ) : kind === 'image' ? (
               <div className="flex-1 min-h-0 flex items-center justify-center">
-                <img src={url} alt={file.name} className="max-w-full max-h-full object-contain rounded-[20px]" />
+                <img src={url} alt={file.name} onError={() => setUnplayable(true)} className="max-w-full max-h-full object-contain rounded-[20px]" />
               </div>
             ) : kind === 'video' ? (
               <div className="flex-1 min-h-0 flex items-center justify-center">
-                <video src={url} controls playsInline className="max-w-full max-h-full rounded-[20px] bg-black" aria-label={file.name} />
+                <video src={url} controls playsInline onError={() => setUnplayable(true)} className="max-w-full max-h-full rounded-[20px] bg-black" aria-label={file.name} />
               </div>
             ) : kind === 'audio' ? (
               <div className="flex-1 flex items-center justify-center">
-                <audio src={url} controls className="w-full max-w-md" aria-label={file.name} />
+                <audio src={url} controls onError={() => setUnplayable(true)} className="w-full max-w-md" aria-label={file.name} />
               </div>
             ) : (
               <pre className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-words rounded-[20px] bg-card p-4 bw-body-md font-[inherit]">{text}</pre>

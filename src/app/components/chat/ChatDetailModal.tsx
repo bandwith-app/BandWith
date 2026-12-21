@@ -1332,10 +1332,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setMessages(prev => [...prev, pending]);
     setUploadingChats(prev => new Set(prev).add(chatId));
     const drop = () => setMessages(prev => prev.filter(m => m.id !== pending.id));
-    // A failure in a chat no longer on screen is said as a toast, never lost.
+    // A failure in a chat no longer on screen (another one picked, or the
+    // chat closed) is said as a toast, never lost; Try again is offered only
+    // where it can be tapped.
     const fail = (text: string, withRetry: boolean) => {
-      if (chatIdRef.current !== chatId) {
-        showAppToast(text, 'error');
+      if (!mountedRef.current || chatIdRef.current !== chatId) {
+        showAppToast(t('Couldn’t send {name}.', { name }), 'error');
         return;
       }
       drop();
@@ -1365,10 +1367,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // saved the message, and its file must stay.
         if (refused) void removeChatFile(path);
         if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
-        if (/chat_file_too_large/.test(raw) && chatIdRef.current === chatId) {
-          // The server measured it over its limit: said as the composer says it.
+        if (/chat_file_too_large/.test(raw) && mountedRef.current && chatIdRef.current === chatId) {
+          // The server measured it over its limit (the stored file, not what
+          // the app saw): its limit, with "Send a link instead".
           drop();
-          setFileNotice({ reason: 'too-big', name, size: file.size, limit: chatFileLimit(check.kind) });
+          setFileNotice({ reason: 'too-big', name, limit: chatFileLimit(check.kind) });
         } else if (refused) {
           fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
         } else {
@@ -1935,7 +1938,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 <div className="flex items-start gap-2">
                   <p className="flex-1 min-w-0 bw-body-sm text-foreground break-words">
                     {fileNotice.reason === 'too-big'
-                      ? t('{name} is {size}. The limit is {limit}.', { name: fileNotice.name, size: formatFileSize(fileNotice.size ?? 0), limit: formatFileSize(fileNotice.limit ?? 0) })
+                      ? fileNotice.size == null
+                        ? t('{name} is over the limit of {limit}.', { name: fileNotice.name, limit: formatFileSize(fileNotice.limit ?? 0) })
+                        : t('{name} is {size}. The limit is {limit}.', { name: fileNotice.name, size: formatFileSize(fileNotice.size), limit: formatFileSize(fileNotice.limit ?? 0) })
                       : fileNotice.reason === 'empty'
                         ? t('{name} is empty.', { name: fileNotice.name })
                         : t('{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.', { name: fileNotice.name })}
@@ -1976,7 +1981,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 )}
                 <button
                   type="button"
-                  onClick={() => setFileError(null)}
+                  onClick={() => {
+                    // Not sent after all: an upload that landed is taken back
+                    // (the server keeps it if a lost answer did save its message).
+                    if (fileError.retry?.uploaded) void removeChatFile(fileError.retry.path);
+                    setFileError(null);
+                  }}
                   className="inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
                 >
                   {t('Dismiss')}
