@@ -53,6 +53,7 @@ import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
@@ -1295,6 +1296,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     } else setEditLeaveOpen(true);
     return true;
   });
+  // Dec 20 feedback 94/302: the tab bar, the menu or a notification asks
+  // first too (runGuarded); while it saves, the move waits.
+  const editNavGuard = useLeaveGuard({ dirty: editDirty, busy: isSaving, onLeave: onClose });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
 
@@ -2754,6 +2758,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           )}
         </AnimatePresence>
         {savedSetlistSheet}
+        {editNavGuard.sheet}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
