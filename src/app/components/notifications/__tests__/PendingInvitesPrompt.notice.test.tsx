@@ -75,8 +75,9 @@ describe('band invite notice (203)', () => {
     expect(screen.getByTestId('decline-confirm').textContent).toContain('Velvet Static');
     await tapNotice('b2');
     await screen.findByText(/Amber Room/);
-    expect(screen.queryByTestId('decline-confirm')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+    // Velvet Static's card, with its question, may still be sliding out.
+    await waitFor(() => expect(screen.queryByTestId('decline-confirm')).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Decline' })).toBeTruthy();
   });
 
   it('the read failed: "Couldn’t load the invite" with Try again, which shows the invite', async () => {

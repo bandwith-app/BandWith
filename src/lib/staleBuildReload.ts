@@ -81,9 +81,21 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     reload();
   };
 
+  // Told not to throw, the loader gives `undefined` instead of the file. Ours
+  // wait (loadOrWaitForReload); a library's own lazy part can't, and breaks on
+  // it ("undefined is not an object (evaluating 'new e.AppWeb')": the web part
+  // of @capacitor/app cut by a reload, e2e sign-out 2026-12-21). Every
+  // Capacitor plugin loads its web part this way, so one guard for them all:
+  // the page is already on its way out, not an error.
+  const onRejection = (event: Event) => {
+    if (reloading) event.preventDefault();
+  };
+
   window.addEventListener('vite:preloadError', onPreloadError);
+  window.addEventListener('unhandledrejection', onRejection);
   return () => {
     window.removeEventListener('vite:preloadError', onPreloadError);
+    window.removeEventListener('unhandledrejection', onRejection);
     reloading = false;
   };
 }

@@ -261,6 +261,12 @@
   bottom: calc(var(--bw-display-bottom-inset) + 12px) !important;
 }
 
+/* An error stays until it is closed (Dec 20 feedback 271): over a gig's
+   "Are you in?" bar it sits above Accept / Decline, never on them. */
+:root:not([data-bw-posture="tabletop"]):has([data-testid="ed-answer-bar"]) .bw-toast {
+  bottom: max(calc(var(--content-bottom-clearance) + 8px), calc(var(--safe-bottom) + 120px)) !important;
+}
+
 /* Duo in Laptop pose: the rail lies along the Deck's bottom edge (DuoRail),
    so no layer keeps an empty rail column. Headers still clear the clock on
    the Display; sheets keep their last row above the bar. */

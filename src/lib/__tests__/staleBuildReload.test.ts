@@ -47,6 +47,20 @@ describe('a tab left open across a web release', () => {
     expect(second.defaultPrevented).toBe(true);
   });
 
+  it('a library part cut by that reload (@capacitor/app web): not an error while reloading, an error otherwise', () => {
+    install();
+    const reject = () => {
+      const e = new Event('unhandledrejection', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(reject()).toBe(false);
+    preloadError();
+    expect(reject()).toBe(true);
+    stop();
+    expect(reject()).toBe(false);
+  });
+
   it('fails again right after the reload: a real fault, shown and reported, no loop', () => {
     sessionStorage.setItem(STALE_RELOAD_KEY, String(clock - 5_000));
     install();
