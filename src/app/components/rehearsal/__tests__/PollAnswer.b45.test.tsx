@@ -82,7 +82,8 @@ describe('273: delete poll fails', () => {
     render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={() => true} onClose={() => {}} onShowToast={toast} />);
     await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: 'Delete poll' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete poll' }).at(-1)!);
+    const deletes = screen.getAllByRole('button', { name: 'Delete poll' });
+    fireEvent.click(deletes[deletes.length - 1]);
     const alert = await screen.findByTestId('poll-write-failed');
     expect(alert.textContent).toContain('Not deleted. Votes are safe.');
     expect(alert.textContent).not.toMatch(/permission denied/);
