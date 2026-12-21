@@ -117,16 +117,16 @@ export async function createSongOrQueue(
 /** What the Add song sheet shows (and so sends again in full when a waiting song is edited). */
 const SHEET_FIELDS = new Set(['title', 'artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart', 'status']);
 
+/** A value that says nothing (null, blank text). */
+const blank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim());
+
 /**
  * A waiting song changed (its sheet saved again): the waiting copy takes the
  * new values, same id. False when it isn't waiting any more.
  */
-/** A value that says nothing (null, blank text, an empty list). */
-const blank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length);
-
 export function editQueuedSong(id: string, edit: Partial<Song> & { title: string }, owner?: string | null): Promise<boolean> {
-  // An empty field of the sheet is left out: it is either never sent or named in `cleared`, never sent as ''.
-  const row = Object.fromEntries(Object.entries(edit).filter(([k, v]) => k === 'title' || !blank(v))) as typeof edit;
+  // An empty field of the sheet (all text or numbers) is left out: it is never sent, or named in `cleared`; never sent as ''.
+  const row = Object.fromEntries(Object.entries(edit).filter(([k, v]) => k === 'title' || !SHEET_FIELDS.has(k) || !blank(v))) as typeof edit;
   return changeQueuedMutation(
     (m) => m.type === 'create_song' && m.payload?.clientId === id,
     (m) => {
