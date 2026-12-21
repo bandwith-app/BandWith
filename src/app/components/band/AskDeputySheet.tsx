@@ -636,7 +636,8 @@ export const AskDeputySheet: React.FC<{
         title={t('Cancel {name}’s booking?', { name: cancellingName })}
         zIndex={125}
         footer={
-          <div className="grid grid-cols-2 gap-2">
+          // Long labels ("Cancel and write to …"): one per row, the cancel above Keep.
+          <div className="flex flex-col-reverse gap-2">
             <PillButton variant="white" disabled={!!busy} onClick={() => setConfirmCancel(null)}>
               {t('Keep {name}', { name: cancellingName })}
             </PillButton>

@@ -335,7 +335,8 @@ export const DeputiesSection: React.FC<{
               {t('Keep')}
             </PillButton>
           ) : confirm ? (
-            <div className="grid grid-cols-2 gap-2">
+            // A long "Delete and tell …" gets the whole width (phone), above Keep.
+            <div className={confirm === 'delete' && hasGigs ? 'flex flex-col-reverse gap-2' : 'grid grid-cols-2 gap-2'}>
               <PillButton variant="white" onClick={() => setConfirm(null)} disabled={saving}>
                 {confirm === 'delete' && hasGigs ? t('Keep') : t('Cancel')}
               </PillButton>

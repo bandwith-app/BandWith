@@ -135,6 +135,8 @@ test('194: a new date with a booked sub with no account: the message is ready @s
   await expect(tell).toContainText(app.t('{name} has no account. Send them the change.', { name: 'Noa B.' }));
   await expect(tell.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
   await app.check('gig moved: the message for Noa');
+  // The save toast sits over the sheet for a few seconds: the screen without it.
+  await expect(app.page.getByText(app.t('Event updated!'))).toHaveCount(0, { timeout: 15_000 });
   await shot(app, '194');
 });
 
