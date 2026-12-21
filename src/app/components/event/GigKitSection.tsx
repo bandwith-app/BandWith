@@ -13,13 +13,17 @@ import { KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
 import { loadGigKits, removeKitFromGig, addKitToGig, type GigKits } from '@/lib/services/gearKits';
 import { useT } from '@/lib/i18n';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { userMessage } from '@/lib/userError';
 
 const SHOWN = 6;
 
 export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit: boolean }> = ({ eventId, bandId, canEdit }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
+  const [loadError, setLoadError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [picking, setPicking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -27,9 +31,9 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
 
   const load = useCallback(async () => {
     const { data: next, error } = await loadGigKits(eventId, bandId);
-    if (error) setLoadError(error.message);
+    if (error) setLoadError(true);
     else {
-      setLoadError(null);
+      setLoadError(false);
       setData(next);
     }
   }, [eventId, bandId]);
@@ -55,7 +59,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     const { error } = linked ? await removeKitFromGig(kitId, eventId) : await addKitToGig(kitId, eventId);
     setBusyId(null);
     if (error) {
-      setPickError(error.message);
+      setPickError(userMessage(error, t('Not saved')));
       return;
     }
     setData((prev) =>
@@ -67,7 +71,20 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
 
   // Nothing to show: no kit on this gig and no way to add one.
   if (!data && !loadError) return null;
-  if (loadError) return null;
+  // Dec 20 feedback 263: the gear didn't load; the section stays and says so.
+  if (loadError) {
+    const retry = async () => {
+      setRetrying(true);
+      await load();
+      setRetrying(false);
+    };
+    return (
+      <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
+        <SectionTitle title={t('GEAR KIT')} />
+        <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />
+      </section>
+    );
+  }
   if (gigKits.length === 0 && (!canEdit || (data?.kits.length ?? 0) === 0)) return null;
 
   return (

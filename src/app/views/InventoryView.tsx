@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Check, Pencil, Music, Mic, Link, Box, Sun, Briefcase, RefreshCw, Info, Volume2, Lock } from '@/app/components/icons';
+import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Check, Pencil, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { OptionsSheet } from '@/app/components/bw/Sheets';
@@ -36,6 +36,12 @@ import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } 
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
+import { userMessage } from '@/lib/userError';
+import { showAppToast } from '@/lib/appToast';
 
 interface InventoryViewProps {
   onBack: () => void;
@@ -139,7 +145,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [gigs, setGigs] = useState<KitGig[] | null>(null);
   /** The upcoming gigs couldn't be loaded: a delete can't tell what it affects. */
   const [gigsFailed, setGigsFailed] = useState(false);
-  const [kitsError, setKitsError] = useState<string | null>(null);
+  // Dec 20 feedback 316: a failed read says so in the app's words, never the server's.
+  const [kitsError, setKitsError] = useState(false);
   const [kitsLoading, setKitsLoading] = useState(true);
   const [openKitId, setOpenKitId] = useState<string | null>(null);
   const [kitEditor, setKitEditor] = useState<GearKit | 'new' | null>(null);
@@ -151,7 +158,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [useError, setUseError] = useState<string | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -159,10 +166,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Add / edit sheet: `editing` null = closed, 'new' = add, item = edit.
   const [editing, setEditing] = useState<InventoryItem | 'new' | null>(null);
   const [form, setForm] = useState<InventoryInput>(EMPTY_FORM);
+  /** The form as it was opened: changes ask before they are lost (Dec 20 feedback 23, 267). */
+  const [initialForm, setInitialForm] = useState<InventoryInput>(EMPTY_FORM);
   // "Custom" chip: the category is typed in a field instead of picked.
   const [customCategory, setCustomCategory] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
   // Item waiting for "Delete?" (the row's bin or the sheet's Delete item).
   /** The row whose Options ("…") are open. */
   const [rowOptions, setRowOptions] = useState<InventoryItem | null>(null);
@@ -176,7 +183,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const showPrivate = isNew || (!!editing && editing.private_loaded !== false);
   const showKits = tab === 'kits';
   // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
-  const gearCta = showKits ? canEdit && !kitsError : !loading && !loadError;
+  // Dec 20 feedback 313: no New kit while the gear itself didn't load.
+  const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
   // Display labels only; category ids and status values stay English (stored in the DB).
   const categoryLabel: Record<string, string> = {
     All: t('All'),
@@ -200,10 +208,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const alive = useAlive();
   const fetchItems = useCallback(async () => {
     setLoading(true);
-    setLoadError(null);
+    setLoadError(false);
     const { data, error } = await listInventory(bandId);
     if (!alive.current) return;
-    if (error) setLoadError(error.message);
+    if (error) setLoadError(true);
     else setItems(data || []);
     setLoading(false);
   }, [bandId]);
@@ -216,10 +224,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
   const fetchKits = useCallback(async () => {
     setKitsLoading(true);
-    setKitsError(null);
+    setKitsError(false);
     const [{ data, error }, gigRes] = await Promise.all([listBandKits(bandId), listKitGigs(bandId)]);
     if (!alive.current) return;
-    if (error) setKitsError(error.message);
+    if (error) setKitsError(true);
     else if (data) {
       setKits(data.kits);
       setLinks(data.links);
@@ -247,21 +255,22 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // iPhone Duo open (Figma "Duo Next / Gear – kits"): kits on the left, the
   // first kit's detail on the right.
   useEffect(() => {
-    if (tab === 'kits' && twoPane && !wide && !openKitId && kits.length > 0) setOpenKitId(kits[0].id);
-  }, [tab, twoPane, wide, openKitId, kits]);
+    if (tab === 'kits' && twoPane && !wide && !openKitId && kits.length > 0 && !loadError) setOpenKitId(kits[0].id);
+  }, [tab, twoPane, wide, openKitId, kits, loadError]);
   // Android Back and Escape close a kit first, then Inventory (not on the open
   // Duo, where a kit is always shown beside the list).
   useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
-  useSystemBack(!!hubShell && !!editing, () => closeSheet());
+  useSystemBack(!!hubShell && !!editing, () => requestClose());
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
     setKitEditor(kit);
   };
 
-  const saveKit = async ({ name, notes, itemIds }: KitEditorValue) => {
-    if (!kitEditor || kitSaving) return;
+  /** True when saved (the kit sheet's leave question waits for it). */
+  const saveKit = async ({ name, notes, itemIds }: KitEditorValue): Promise<boolean> => {
+    if (!kitEditor || kitSaving) return false;
     setKitSaving(true);
     setKitFormError(null);
     const res =
@@ -271,15 +280,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setKitSaving(false);
     if (res.data) setKits((prev) => [...prev.filter((k) => k.id !== res.data!.id), res.data!].sort((a, b) => a.name.localeCompare(b.name)));
     if (res.error) {
-      setKitFormError(res.error.message);
+      setKitFormError(userMessage(res.error, t('Not saved')));
       if (res.data) fetchKits();
-      return;
+      return false;
     }
     const kitId = res.data!.id;
     setLinks((prev) => [...prev.filter((l) => l.kit_id !== kitId), ...itemIds.map((inventory_id, position) => ({ kit_id: kitId, inventory_id, position }))]);
     setKitEditor(null);
     setTab('kits');
     setOpenKitId(kitId);
+    showAppToast(t('Saved'), 'success');
+    return true;
   };
 
   const removeKit = async () => {
@@ -290,7 +301,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     const { error } = await deleteKit(kitId);
     setKitDeleting(false);
     if (error) {
-      setKitFormError(error.message);
+      setKitFormError(userMessage(error, t('Could not delete the kit.')));
       return;
     }
     setKits((prev) => prev.filter((k) => k.id !== kitId));
@@ -309,51 +320,77 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     const { error } = linked ? await removeKitFromGig(kitId, gig.id) : await addKitToGig(kitId, gig.id);
     setUseBusyId(null);
     if (error) {
-      setUseError(error.message);
+      setUseError(userMessage(error, t('Not saved')));
       return;
     }
     setUses((prev) => (linked ? prev.filter((u) => !(u.kit_id === kitId && u.event_id === gig.id)) : [...prev, { kit_id: kitId, event_id: gig.id }]));
   };
 
+  /**
+   * Dec 20 feedback 270, 316: the save throws when nothing was saved (the
+   * services answer a quiet refusal with an error too), and does not close
+   * the form: the button closes it on success, the leave question proceeds.
+   */
+  const writeItem = async () => {
+    if (!editing) return;
+    const { data, error } = isNew
+      ? await createInventoryItem(bandId, form)
+      : await updateInventoryItem((editing as InventoryItem).id, form, showPrivate);
+    if (error || !data) throw error ?? new Error('Not saved');
+    setItems((prev) => {
+      const next = isNew ? [...prev, data] : prev.map((i) => (i.id === data.id ? { ...i, ...data } : i));
+      return next.sort((a, b) => a.name.localeCompare(b.name));
+    });
+  };
+  // "Saved" as the app toast as the form closes; a refusal stays by the button, with Try again.
+  const persist = useSaveAction(writeItem, { fallback: t('Not saved'), toast: true, onSaved: () => setEditing(null) });
+  const saving = persist.saving;
+
+  const formValid = !!form.name.trim() && !!form.category.trim();
+  const dirty = !!editing && JSON.stringify(form) !== JSON.stringify(initialForm);
+  // Dec 20 feedback 23, 267: every way out of the item form (X, a tap outside,
+  // Back, another row or kit beside it) asks first when something changed.
+  const guard = useLeaveGuard({
+    dirty,
+    onSave: formValid
+      ? async () => {
+          await writeItem();
+          showAppToast(t('Saved'), 'success');
+        }
+      : undefined,
+    title: editing && editing !== 'new' ? t('Save {name}?', { name: editing.name }) : undefined,
+    onLeave: () => setEditing(null),
+  });
+
+  const startForm = (next: InventoryInput, item: InventoryItem | 'new') => {
+    setForm(next);
+    setInitialForm(next);
+    setCustomCategory(false);
+    persist.reset();
+    setEditing(item);
+  };
+
   const openAdd = () => {
     // Members add their own gear; an admin adds the band's unless they pick "Mine".
-    setForm({ ...EMPTY_FORM, ownerId: canEdit ? null : myId });
-    setCustomCategory(false);
-    setFormError(null);
-    setEditing('new');
+    startForm({ ...EMPTY_FORM, ownerId: canEdit ? null : myId }, 'new');
   };
 
   const openEdit = (item: InventoryItem) => {
     if (!mayEdit(item)) return;
-    setForm(formFromItem(item));
-    setCustomCategory(false);
-    setFormError(null);
-    setEditing(item);
+    startForm(formFromItem(item), item);
   };
 
   const closeSheet = () => {
     if (saving) return;
     setEditing(null);
   };
+  /** Closing the form, asking first when something changed. */
+  const requestClose = () => guard.leave(closeSheet);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || saving || !editing) return;
-    setSaving(true);
-    setFormError(null);
-    const { data, error } = isNew
-      ? await createInventoryItem(bandId, form)
-      : await updateInventoryItem((editing as InventoryItem).id, form, showPrivate);
-    setSaving(false);
-    if (error || !data) {
-      setFormError(error?.message || t('Could not save the item.'));
-      return;
-    }
-    setItems((prev) => {
-      const next = isNew ? [...prev, data] : prev.map((i) => (i.id === data.id ? { ...i, ...data } : i));
-      return next.sort((a, b) => a.name.localeCompare(b.name));
-    });
-    setEditing(null);
+    void persist.run();
   };
 
   /**
@@ -381,7 +418,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setDeleting(false);
     setPendingDelete(null);
     if (error) {
-      setListError(t("Couldn't delete {name}. {error}", { name: item.name, error: error.message }));
+      setListError(userMessage(error, t('Could not delete the item.')));
       return;
     }
     setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -465,7 +502,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
     return (
           <form id={light ? 'gear-form-pane' : 'gear-form'} onSubmit={handleSubmit} className="flex flex-col gap-6">
-            {formError && <FormError>{formError}</FormError>}
 
             <PillField
               tone={light ? 'default' : 'sheet'}
@@ -622,7 +658,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   };
   const itemActions = (light: boolean) => (
           <div className="flex flex-col gap-2">
-            <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!form.name.trim() || !form.category.trim()}>
+            <SaveStatus save={persist} />
+            <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
               {isNew ? t('Save item') : t('Save changes')}
             </PillButton>
             {!isNew && (
@@ -655,7 +692,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             aria-label={isNew ? t('Add equipment') : t('Edit equipment')}
             data-testid="gear-item-detail"
           >
-            <ScreenHeader pane onBack={closeSheet} overline={t('Gear & inventory')} title={isNew ? t('Add equipment') : t('Edit equipment')} titleSize="h1" />
+            <ScreenHeader pane onBack={requestClose} overline={t('Gear & inventory')} title={isNew ? t('Add equipment') : t('Edit equipment')} titleSize="h1" />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{itemForm(true)}</div>
             <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {itemActions(true)}
@@ -669,21 +706,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     <>
         {showKits ? (
           <>
-            {kitsLoading && kits.length === 0 ? (
+            {/* Dec 20 feedback 313: kits without their gear would read "0 items, 0/0 READY". */}
+            {loadError ? (
+              <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
+            ) : (kitsLoading && kits.length === 0) || loading ? (
               <div className="flex items-center justify-center py-20">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
               </div>
             ) : kitsError ? (
-              <Card className="items-center text-center py-10 gap-4" role="alert">
-                <Box className="w-10 h-10 text-muted-foreground" />
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-h3">{t("Couldn't load your kits")}</h2>
-                  <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{kitsError}</p>
-                </div>
-                <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={fetchKits}>
-                  {t('Try again')}
-                </PillButton>
-              </Card>
+              <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
               <Card className="items-center text-center py-10 gap-4">
                 <Box className="w-10 h-10 text-muted-foreground" />
@@ -697,18 +728,30 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 {kits.map((kit) => {
                   const summary = kitSummaries.get(kit.id);
                   return summary ? (
-                    <KitCard key={kit.id} name={kit.name} summary={summary} selected={(twoPane || !!hubShell) && openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} />
+                    <KitCard
+                      key={kit.id}
+                      name={kit.name}
+                      summary={summary}
+                      selected={(twoPane || !!hubShell) && openKitId === kit.id}
+                      // Dec 20 feedback 267: an item form with changes beside the list asks first.
+                      onOpen={() =>
+                        guard.leave(() => {
+                          if (editing) closeSheet();
+                          setOpenKitId(kit.id);
+                        })
+                      }
+                    />
                   ) : null;
                 })}
               </ul>
             )}
-            {!kitsError && (
+            {!kitsError && !loadError && (
               <p className="flex gap-2 bw-body-sm text-muted-foreground px-1">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 {t('A kit bundles items from your inventory. Add it to a gig and the gig lists its items as the gear to bring. Items are not reserved for that date.')}
               </p>
             )}
-            {!hubShell && canEdit && !kitsError && (
+            {!hubShell && canEdit && !kitsError && !loadError && (
               <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
@@ -730,14 +773,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <Package className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t("Couldn't load your gear")}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={fetchItems}>
-              {t('Try again')}
+          <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
+        ) : filteredItems.length === 0 && items.length > 0 && searchQuery.trim() ? (
+          // Dec 20 feedback 269: a search with no match isn't an empty gear list.
+          <Card className="items-center text-center py-10 gap-4" role="status">
+            <p className="bw-body-md [overflow-wrap:anywhere]">{t('No match for “{query}”', { query: searchQuery.trim() })}</p>
+            <PillButton size="md" fullWidth={false} onClick={() => setSearchQuery('')}>
+              {t('Clear')}
             </PillButton>
           </Card>
         ) : filteredItems.length === 0 ? (
@@ -777,7 +819,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   {editable ? (
                     <button
                       type="button"
-                      onClick={() => openEdit(item)}
+                      // Dec 20 feedback 267: changes in the form beside the list ask first.
+                      onClick={() => guard.leave(() => openEdit(item))}
                       aria-label={t('Edit {name}', { name: item.name })}
                       aria-current={selected ? 'true' : undefined}
                       className="flex-1 min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
@@ -838,7 +881,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
         {!hubShell && !loading && !loadError && (
           <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => guard.leave(openAdd)}>
               {canEdit ? t('Add equipment') : t('Add my gear')}
             </PillButton>
           </div>
@@ -854,7 +897,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           under the trailing page that is already open (the profile editor, an event). */}
       {createPortal(
       <AnimatePresence>
-        {openKit && openSummary && (
+        {openKit && openSummary && !loadError && (
           <KitDetail
             key={openKit.id}
             kit={openKit}
@@ -889,6 +932,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onDelete={removeKit}
       />
 
+      {/* "Save PA speakers?" for the item form (sheet or the pane beside the list). */}
+      {guard.sheet}
+
       <UseKitSheet
         open={!!usingKitId}
         kitName={kits.find((k) => k.id === usingKitId)?.name ?? ''}
@@ -903,7 +949,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       {/* Add / edit item (Figma Sheet, Style=Dark) */}
       <BwSheet
         open={!hubShell && !!editing}
-        onClose={closeSheet}
+        onClose={requestClose}
         overline={t('Gear & inventory')}
         title={isNew ? t('Add equipment') : t('Edit equipment')}
         // Above an open kit (z-100), which it is opened from on the iPad.
@@ -924,7 +970,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         actions={
           rowOptions
             ? [
-                { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(rowOptions) },
+                { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => guard.leave(() => openEdit(rowOptions)) },
                 { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => requestDeleteItem(rowOptions) },
               ]
             : []
@@ -990,17 +1036,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   {t('New kit')}
                 </PillButton>
               ) : (
-                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => guard.leave(openAdd)}>
                   {canEdit ? t('Add equipment') : t('Add my gear')}
                 </PillButton>
               )
             ) : undefined
           }
           detailOpen={!!openKit || !!editing}
-          onCloseDetail={() => {
-            closeSheet();
-            setOpenKitId(null);
-          }}
+          onCloseDetail={() =>
+            guard.leave(() => {
+              closeSheet();
+              setOpenKitId(null);
+            })
+          }
           emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
         >
           {gearBody}

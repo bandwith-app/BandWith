@@ -6677,6 +6677,11 @@ const dict: Dictionary = {
   "Not created": "Nicht erstellt",
   "The date was not restored": "Der Termin wurde nicht wiederhergestellt",
   "The date was not cancelled": "Der Termin wurde nicht abgesagt",
+  "Couldn’t load your gear": "Dein Equipment konnte nicht geladen werden",
+  "Couldn’t load your kits": "Deine Kits konnten nicht geladen werden",
+  "Couldn’t load the gear": "Das Equipment konnte nicht geladen werden",
+  "No match for “{query}”": "Kein Treffer für „{query}“",
+  "Save {name}?": "{name} speichern?",
 };
 
 export default dict;
