@@ -33,6 +33,8 @@ export interface QueuedSong {
   byName?: string;
   /** Changed after it was queued: a send that meets the row already there writes these values on it. */
   edited?: boolean;
+  /** Sheet fields emptied in an edit of the waiting copy: cleared on the server if it was saved already. */
+  cleared?: string[];
 }
 
 export interface QueuedSetlistSong {
@@ -111,8 +113,8 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
     // Already on the server (a reply lost). Changed since it was first sent: those values go on it now.
     if (p.edited) {
       const { id: _id, band_id: _band, status: _status, ...given } = p.row as Record<string, unknown>;
-      // A field of the sheet left empty in the edit is cleared on the server too.
-      const cleared = Object.fromEntries(CLEARABLE.filter((k) => !(k in given)).map((k) => [k, null]));
+      // Only the fields this person emptied are cleared (a bandmate's work on the others stays).
+      const cleared = Object.fromEntries((p.cleared ?? []).filter((k) => CLEARABLE.includes(k) && !(k in given)).map((k) => [k, null]));
       const fields = { ...cleared, ...given };
       const res = await supabase.from('songs').update(fields as never).eq('id', p.clientId).select('id');
       if (res.error) return fail(res.error);

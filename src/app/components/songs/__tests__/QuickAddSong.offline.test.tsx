@@ -38,11 +38,13 @@ vi.mock('@/lib/appToast', async (importOriginal) => ({ ...(await importOriginal<
 
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+import { resetAddingNow } from '@/lib/services/quickAddSong';
 
 const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
 const queued = () => JSON.parse(localStorage.getItem('bw:offline_queue:u-admin') || '[]') as { type: string; payload: any }[];
 
 beforeEach(() => {
+  resetAddingNow();
   localStorage.clear();
   net.calls.length = 0;
   net.hang = false;
@@ -130,7 +132,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     net.hang = true;
     const onKept = vi.fn();
     render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />);
-    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby (take 2)' } });
+    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
     });
@@ -150,7 +152,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     const onKept = vi.fn();
     const el = (open: boolean) => <AddSongSheet open={open} onClose={onClose} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />;
     const { rerender } = render(el(true));
-    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby (take 3)' } });
+    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
     });

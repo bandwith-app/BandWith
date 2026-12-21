@@ -942,19 +942,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         run: async () => ({ error: null }),
         restore: () => {
           void (async () => {
-            // Every copy is tried; the row shows as waiting again only once all are back in the queue.
+            // Every copy is tried; any back in the queue shows the row again (it will be sent).
             let failed: unknown = null;
+            let back = 0;
             for (const m of taken) {
               try {
                 await enqueueMutation(m.type, m.payload, undefined, { owner: m.payload?.owner ?? user?.id ?? null });
+                back++;
               } catch (error) {
                 failed = failed ?? error;
               }
             }
-            if (failed) {
-              setNotice({ text: errorText(failed, t('Could not restore the setlist')), error: true });
-              return;
-            }
+            if (failed) setNotice({ text: errorText(failed, t('Could not restore the setlist')), error: true });
+            if (!back && taken.length) return;
             setHiddenWaiting((prev) => {
               const next = new Set(prev);
               next.delete(id);

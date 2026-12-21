@@ -129,6 +129,15 @@ describe('317: a song added with no signal', () => {
     expect(rows.every((x) => !x.id || !x.id.includes(':'))).toBe(true);
   });
 
+  it('editing a waiting song: only the fields emptied are named to clear (a bandmate\'s others stay)', async () => {
+    setOnline(false);
+    const added = await r.createSongOrQueue({ ...song('Pier Lights'), key: 'G', lyrics: 'Line one' } as never, { bandId: 'band-1', owner: USER });
+    await r.editQueuedSong(added.queued!.id, { title: 'Pier Lights', lyrics: 'Line one' } as never, USER);
+    const p = queued()[0].payload;
+    expect(p.cleared).toEqual(['key']);
+    expect(p.row.key).toBeUndefined();
+  });
+
   it('weak signal: no answer within 4 s, the song is kept on the phone', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.createSong.mockImplementation(() => new Promise(() => {}));

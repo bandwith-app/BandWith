@@ -43,6 +43,8 @@ export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'y
 const addingNow = new Map<string, { title: string; at: number }>();
 /** An add stuck longer than this (a file upload that never ends) no longer blocks the same song. */
 const ADDING_HOLD_MS = 30_000;
+/** Tests: forget the adds still running. */
+export const resetAddingNow = () => addingNow.clear();
 
 /** Title of a song with the same title and artist in the band's library, if any. */
 export async function findDuplicateSong(bandId: string, title: string, artist: string): Promise<string | null> {

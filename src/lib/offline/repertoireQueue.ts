@@ -129,7 +129,15 @@ export function editQueuedSong(id: string, row: Partial<Song> & { title: string 
       // Fields the sheet doesn't show (a link, its files, where it came from) stay as they were;
       // the ones it shows are as saved now (one left empty is cleared).
       const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !SHEET_FIELDS.has(k)));
-      return { ...(m.payload as QueuedSong), row: { ...kept, ...row, ...(before.source ? { source: before.source } : {}), id }, edited: true };
+      // The fields this person emptied (they had a value here and now have none): only these are cleared on the server.
+      const was = new Set([...Object.keys(before), ...((m.payload as QueuedSong).cleared ?? [])]);
+      const cleared = [...SHEET_FIELDS].filter((k) => k !== 'title' && k !== 'status' && was.has(k) && !(k in row));
+      return {
+        ...(m.payload as QueuedSong),
+        row: { ...kept, ...row, ...(before.source ? { source: before.source } : {}), id },
+        edited: true,
+        ...(cleared.length ? { cleared } : {}),
+      };
     },
     owner,
   );
