@@ -664,7 +664,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open a song that has voice parts: in the song reader, or in Live.",
+            "Open a song that has voice parts: in the song reader, or in Live. For a song with no voice parts yet, open it on its song page: **Who sings what** is under the last line.",
             "In the legend at the top of the lyrics, tap **Who sings what**. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
             "To add a singer, tap **Add a voice**, tap a member, type their part in **Their part**, for example “Harmony above”, and tap **Add**. A song can have as many voices as it needs.",
             "Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.",
