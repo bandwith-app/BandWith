@@ -370,6 +370,8 @@ for (const offline of [false, true]) {
     await sheet.locator('[data-action="edit"]').click();
     const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
     await expect(save).toBeVisible();
+    // Re-review 2 M1: the lineup stays closed, said, with Try again.
+    await expect(app.page.getByRole('alert').filter({ hasText: app.t('Couldn’t load the lineup. Saving leaves it as it is.') })).toBeVisible();
     await app.settle();
     // The connection answers again, and another admin has added Sam meanwhile.
     const before = await app.page.evaluate(
@@ -380,7 +382,8 @@ for (const offline of [false, true]) {
         const m = db.event_members.find((x) => x.event_id === id)!;
         db.event_members.push({ ...m, id: 'e2e-118-sam', user_id: sam, fee: 250, status: 'pending', responded_at: null });
         return {
-          people: db.event_members.filter((x) => x.event_id === id).map((x) => String(x.user_id)),
+          people: db.event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${x.fee} ${x.status}`),
+          fee: Number(db.events.find((e) => e.id === id)!.fee),
           stamp: String(db.events.find((e) => e.id === id)!.updated_at),
         };
       },
@@ -396,13 +399,44 @@ for (const offline of [false, true]) {
       .not.toBe(before.stamp);
     await app.page.waitForTimeout(1500);
     await app.settle();
-    const after = await app.page.evaluate(
-      (id) => (globalThis as unknown as { __bwDemoDb: () => { event_members: Record<string, unknown>[] } }).__bwDemoDb().event_members.filter((x) => x.event_id === id).map((x) => String(x.user_id)),
-      JAZZ,
-    );
-    expect(after.sort()).toEqual(before.people.sort());
+    const after = await app.page.evaluate((id) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
+      return {
+        people: db.event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${x.fee} ${x.status}`),
+        fee: Number(db.events.find((e) => e.id === id)!.fee),
+      };
+    }, JAZZ);
+    expect(after.people.sort()).toEqual(before.people.sort());
+    expect(after.fee).toBe(before.fee);
     // What was never read is not called a change made meanwhile (review L5).
     await expect(app.page.getByText(/meanwhile/)).toHaveCount(0);
     await shot(app, offline ? '118-unread-offline' : '118-unread');
   });
 }
+
+// Re-review 2 M1: only the money read fails. Everyone's fee used to become 0.
+test('#118 only the money read fails: no fee changes, and Try again shows them @smoke', async ({ app }) => {
+  const fees = () =>
+    app.page.evaluate(
+      (id) => (globalThis as unknown as { __bwDemoDb: () => { event_members: Record<string, unknown>[] } }).__bwDemoDb().event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${Number(x.fee)}`).sort(),
+      JAZZ,
+    );
+  await openEvent(app, SEED.tentativeGig);
+  const before = await fees();
+  expect(before.some((f) => !f.endsWith(' 0'))).toBe(true);
+  const sheet = await openEventOptions(app);
+  await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_event_member_money: 'fail' })));
+  await sheet.locator('[data-action="edit"]').click();
+  const failed = app.page.getByRole('alert').filter({ hasText: app.t('Couldn’t load the lineup. Saving leaves it as it is.') });
+  await expect(failed).toBeVisible();
+  await shot(app, '118-lineup-not-loaded');
+  await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
+  await failed.getByRole('button', { name: app.t('Try again') }).click();
+  await expect(failed).toBeHidden();
+  await shot(app, '118-lineup-loaded-again');
+  const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
+  await save.click();
+  await expect(save).toBeHidden();
+  await app.settle();
+  expect(await fees()).toEqual(before);
+});
