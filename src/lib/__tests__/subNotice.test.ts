@@ -99,6 +99,15 @@ describe('subNoticeVars', () => {
     }
   });
 
+  it('several dates of a series moved: every one is read to the end', () => {
+    const dates = Array.from({ length: 5 }, (_, i) => `Mon, Jan ${i + 4} is now Tue, Jan ${i + 5} · 8 PM · ${'The Old Warehouse Rehearsal Rooms, Long Island City, Queens'}`).join('; ');
+    const r = subNoticeVars(row({}, { gigs: [{ request_id: REQ, headline: 'Dates changed.', intro: `Velvet Static changed Monday Rehearsal: ${dates}. The other dates stay.`, when: dates }] }),
+      { [REQ]: { status: 'available', token: TOKEN } }, APP);
+    if (!('vars' in r)) throw new Error('skipped');
+    expect(r.vars.Intro).toMatch(/The other dates stay\.$/);
+    expect(r.vars.When.endsWith('Queens')).toBe(true);
+  });
+
   it('no place: no "Where" line', () => {
     const r = subNoticeVars(row({}, { gigs: [gig({ venue: null })] }), req('pending'), APP);
     if (!('vars' in r)) throw new Error('skipped');
@@ -144,6 +153,7 @@ describe('subNoticeVars', () => {
     const { subject, html } = renderEmail('sub-notice', r.vars);
     expect(subject).toBe('Gigs you were asked to play are cancelled');
     expect(html).toContain('Velvet Static cancelled these gigs.');
+    expect(r.vars.Kicker).toBe('Gigs'); // several, not "Gig changed"
     expect(html.indexOf('Night 1')).toBeLessThan(html.indexOf('Night 5'));
     expect(html).toContain('Feb 5 · 9 PM · Night 5 · The Roof, Brooklyn');
     expect(html).not.toContain('Night 6');

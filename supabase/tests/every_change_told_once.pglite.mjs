@@ -794,11 +794,39 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(sam.length === 1 && one(sam)?.intro.includes(`${w2} is now ${w3} · 8 PM`), `one date moved: the new day and time (${one(sam)?.intro})`);
   ok(!!sam.length && !/https?:|evil\.example/.test(JSON.stringify(sam[0]?.payload)), '… and no link typed as its place');
 
+  ok(one(sam)?.when === `${w3} · 8 PM` && !one(sam)?.venue, `… and When is the new day, not the old one (${one(sam)?.when} / ${one(sam)?.venue})`);
+
+  // Moved and put back before the email went; off (told), back, off again: nothing new to say.
+  await skips(c.ev, [], 'on');
+  ok((await queue(c.samReq)).length === 0, 'moved and put back within two minutes: no email');
+  const h = await weekly();
+  await skips(h.ev, [d1]);
+  await sent(h.samReq);
+  await skips(h.ev, [], 'on');
+  await skips(h.ev, [d1]);
+  ok((await queue(h.samReq)).filter((o) => !o.sent_at).length === 0, 'off (told), back, off again: no second "nothing on"');
+
+  // Several dates: each says what happened, When included.
+  const k = await weekly();
+  await skips(k.ev, [d1, d2]);
+  sam = await queue(k.samReq);
+  ok(one(sam)?.headline === `Nothing on ${w1}; nothing on ${w2}.` && one(sam)?.when === `Nothing on ${w1}; nothing on ${w2}`, `two dates off (${one(sam)?.headline} / ${one(sam)?.when})`);
+
   // The last date of a series skipped: told too, though nothing is left to play.
   const e = await weekly();
   await db.exec(`CREATE OR REPLACE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$ SELECT NULL::date $f$;`);
   await skips(e.ev, [d1]);
-  ok((await queue(e.samReq)).length === 1, 'the last date of a series skipped: one email');
+  sam = await queue(e.samReq);
+  ok(sam.length === 1 && one(sam)?.intro === `Velvet Static changed Monday Rehearsal: nothing on ${w1}.`, `the last date of a series skipped: one email, no "other dates" (${one(sam)?.intro})`);
+  // A new time waiting when the last dates go: the email still goes, about the dates.
+  await db.query('DELETE FROM sub_email_outbox');
+  await as(JONAH, `UPDATE events SET start_time = '18:00' WHERE id = $1`, [e.ev]);
+  await db.query(`UPDATE sub_email_outbox SET reason = NULL, event_day = $1::date`, [d1]);
+  await skips(e.ev, [d1, d2]);
+  await q('UPDATE sub_email_outbox SET send_after = now()');
+  sam = await queue(e.samReq);
+  ok(sam.length === 1 && one(sam)?.date === d2 && !/Jan 6|2020/.test(JSON.stringify(one(sam))) && (await q('SELECT 1 FROM bw_sub_email_claim($1)', [sam[0]?.id])).length === 1,
+     `a new time, then the last dates off: the email goes (${one(sam)?.date}: ${one(sam)?.intro})`);
   await db.exec(`CREATE OR REPLACE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$
     SELECT CASE WHEN p_from <= p_start THEN p_start ELSE p_start + (((p_from - p_start) + 6) / 7) * 7 END $f$;`);
 
@@ -832,9 +860,9 @@ await db.exec(readFileSync(MIG, 'utf8'));
 
 // Server only.
 {
-  const r = await q(`SELECT p.proname FROM pg_proc p WHERE p.proname IN ('bw_sub_email_enqueue', 'bw_sub_email_drop_waiting')
+  const r = await q(`SELECT p.proname FROM pg_proc p WHERE p.proname IN ('bw_sub_email_enqueue', 'bw_sub_email_drop_waiting', 'bw_b8_date_words', 'bw_trg_event_dates_sub_email')
                       AND NOT has_function_privilege('anon', p.oid, 'EXECUTE') AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')`);
-  ok(r.length === 2, `only the server queues or drops an email (${r.map((x) => x.proname ?? x.error).join(', ')})`);
+  ok(r.length === 4, `only the server queues or drops an email (${r.map((x) => x.proname ?? x.error).join(', ')})`);
   ok((await q(`SELECT 1 FROM pg_trigger WHERE tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')`)).length === 0, '292’s two triggers are gone');
 }
 

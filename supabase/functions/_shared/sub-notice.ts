@@ -96,7 +96,7 @@ export function subNoticeVars(
   const root = appUrl.replace(/\/+$/, "");
   const link = TOKEN_RE.test(token) && kind !== "cancelled" ? `${root}/deputy.html?t=${token}` : "";
   const list = gigs.slice(0, LISTED).map((g) =>
-    [line(g.when, 120), line(g.title, 80), line(g.venue, 120), kind === "changed" ? line(g.note, 120) : ""].filter(Boolean).join(" · ")
+    [line(g.when, 500), line(g.title, 80), line(g.venue, 120), kind === "changed" ? line(g.note, 500) : ""].filter(Boolean).join(" · ")
   );
   if (gigs.length > LISTED) list.push(line(c.many_more, 40).replace("{n}", String(gigs.length - LISTED)));
 
@@ -104,16 +104,16 @@ export function subNoticeVars(
     to,
     vars: {
       Subject: subject,
-      Kicker: line(c.kicker, 60),
+      Kicker: line(several ? c.many_label : c.kicker, 60),
       BandName: line(c.band, 60),
       Headline: headline,
-      Intro: line(several ? c.many_intro : first.intro, 400),
+      Intro: line(several ? c.many_intro : first.intro, 900),
       CtaLabel: line(c.button, 40),
       LinkURL: link,
       GigListLabel: line(c.many_label, 30),
       GigList: several ? list.join("\n") : "",
       WhenLabel: line(c.when_label, 30),
-      When: several ? "" : line(first.when, 120),
+      When: several ? "" : line(first.when, 500),
       WhereLabel: line(c.where_label, 30),
       Where: several ? "" : line(first.venue, 160),
       FooterReason: line(several ? c.many_why : first.why, 300),

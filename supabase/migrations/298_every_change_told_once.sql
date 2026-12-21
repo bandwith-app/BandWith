@@ -124,7 +124,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "A rehearsal you were asked to play is cancelled",
     "mail.rehearsal.cancelled.kicker": "Rehearsal cancelled",
     "mail.dates.headline": "Dates changed.",
-    "mail.dates.intro": "{band} changed {title}: {dates}. The other dates stay.",
+    "mail.dates.intro": "{band} changed {title}: {dates}.",
+    "mail.dates.rest": "The other dates stay.",
     "mail.date.off": "nothing on {day}",
     "mail.date.moved": "{day} is now {to}",
     "mail.date.back": "{day} is back on",
@@ -176,7 +177,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "Una prova per cui ti hanno chiesto di suonare è annullata",
     "mail.rehearsal.cancelled.kicker": "Prova annullata",
     "mail.dates.headline": "Date cambiate.",
-    "mail.dates.intro": "{band} ha cambiato {title}: {dates}. Le altre date restano.",
+    "mail.dates.intro": "{band} ha cambiato {title}: {dates}.",
+    "mail.dates.rest": "Le altre date restano.",
     "mail.date.off": "{day} non si suona",
     "mail.date.moved": "{day} diventa {to}",
     "mail.date.back": "{day} si suona di nuovo",
@@ -228,7 +230,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "Un ensayo en el que te pidieron tocar se ha cancelado",
     "mail.rehearsal.cancelled.kicker": "Ensayo cancelado",
     "mail.dates.headline": "Fechas cambiadas.",
-    "mail.dates.intro": "{band} cambió {title}: {dates}. Las demás fechas siguen.",
+    "mail.dates.intro": "{band} cambió {title}: {dates}.",
+    "mail.dates.rest": "Las demás fechas siguen.",
     "mail.date.off": "{day} no se toca",
     "mail.date.moved": "{day} pasa a {to}",
     "mail.date.back": "{day} vuelve a estar en pie",
@@ -280,7 +283,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "Une répétition où on t’a demandé de jouer est annulée",
     "mail.rehearsal.cancelled.kicker": "Répétition annulée",
     "mail.dates.headline": "Dates modifiées.",
-    "mail.dates.intro": "{band} a modifié {title} : {dates}. Les autres dates restent.",
+    "mail.dates.intro": "{band} a modifié {title} : {dates}.",
+    "mail.dates.rest": "Les autres dates restent.",
     "mail.date.off": "rien le {day}",
     "mail.date.moved": "{day} devient {to}",
     "mail.date.back": "{day} est maintenu, finalement",
@@ -332,7 +336,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "Eine Probe, für die du angefragt wurdest, ist abgesagt",
     "mail.rehearsal.cancelled.kicker": "Probe abgesagt",
     "mail.dates.headline": "Termine geändert.",
-    "mail.dates.intro": "{band} hat {title} geändert: {dates}. Die anderen Termine bleiben.",
+    "mail.dates.intro": "{band} hat {title} geändert: {dates}.",
+    "mail.dates.rest": "Die anderen Termine bleiben.",
     "mail.date.off": "{day} fällt aus",
     "mail.date.moved": "{day} wird zu {to}",
     "mail.date.back": "{day} findet doch statt",
@@ -384,7 +389,8 @@ DECLARE
     "mail.rehearsal.cancelled.subject": "Um ensaio em que pediram para você tocar foi cancelado",
     "mail.rehearsal.cancelled.kicker": "Ensaio cancelado",
     "mail.dates.headline": "Datas alteradas.",
-    "mail.dates.intro": "{band} alterou {title}: {dates}. As outras datas continuam.",
+    "mail.dates.intro": "{band} alterou {title}: {dates}.",
+    "mail.dates.rest": "As outras datas continuam.",
     "mail.date.off": "nada em {day}",
     "mail.date.moved": "{day} passa para {to}",
     "mail.date.back": "{day} está de pé de novo",
@@ -949,8 +955,9 @@ $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_date_words(jsonb, text) FROM PUBLIC, anon, authenticated;
 
 -- One email for a sub without an account (nothing when they have one, or the
--- request is closed). 292 may still say no (limits, no address, stopped): the
--- admin sees that in the app (292's bw_sub_email_results).
+-- request is closed). 292 may still say no (limits, no address, stopped); the
+-- refusal stays in its outbox, and no notice of it goes to the admins.
+DROP FUNCTION IF EXISTS public.bw_sub_email_enqueue(uuid, text, text[], date);
 CREATE OR REPLACE FUNCTION public.bw_sub_email_enqueue(p_request uuid, p_kind text, p_changes text[] DEFAULT NULL,
                                                         p_day date DEFAULT NULL, p_dates jsonb DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
@@ -984,6 +991,10 @@ BEGIN
                        THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),
                               (now() AT TIME ZONE public.bw_band_time_zone(e.band_id))::date) END,
                   e.event_date, e.date) AS day,
+         -- 284: a series with no date left.
+         coalesce(e.is_recurring, false) AND e.recurrence_rule IS NOT NULL AND coalesce(e.event_date, e.date) IS NOT NULL
+           AND public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),
+                 (now() AT TIME ZONE public.bw_band_time_zone(e.band_id))::date) IS NULL AS over,
          coalesce(e.start_time, e."time") AS start, e.load_in_time,
          concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')) AS place
     INTO r
@@ -1035,25 +1046,34 @@ BEGIN
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
     v_changes := public.bw_b8_change_union(CASE WHEN pass = 1 THEN v_before END, to_jsonb(coalesce(p_changes, '{}'::text[])));
-    -- 284: single dates of a series. Off, then back on before the email went: not named.
+    -- 284: single dates of a series. One undone before its email went is not named.
     SELECT coalesce(jsonb_object_agg(x.d, x.v), '{}'::jsonb) INTO v_dates
       FROM (SELECT coalesce(n.key, b.key) AS d, coalesce(n.value, b.value) AS v
               FROM jsonb_each(CASE WHEN pass = 1 AND jsonb_typeof(v_dates_before) = 'object' THEN v_dates_before ELSE '{}'::jsonb END) b
               FULL JOIN jsonb_each(coalesce(p_dates, '{}'::jsonb)) n ON n.key = b.key
-             WHERE NOT (coalesce(b.value ->> 'k', '') = 'off' AND coalesce(n.value ->> 'k', '') = 'back')) x;
+             WHERE NOT (coalesce(b.value ->> 'k', '') IN ('off', 'moved') AND coalesce(n.value ->> 'k', '') = 'back')
+               AND NOT (coalesce(b.value ->> 'k', '') = 'back' AND coalesce(n.value ->> 'k', '') = 'off')) x;
     IF pass = 1 AND p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
       IF public.bw_sub_email_drop_gig(p_request, 'changed') THEN RETURN; END IF;
       CONTINUE;
     END IF;
-    v_only_dates := v_dates <> '{}'::jsonb AND jsonb_array_length(v_changes) = 0;
+    -- No date left: a new time says nothing any more, the dates do.
+    v_only_dates := v_dates <> '{}'::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over);
     v_dates_text := public.bw_b8_date_words(v_dates, v_lang);
     v_dates_line := upper(left(v_dates_text, 1)) || substr(v_dates_text, 2) || '.';
+    IF v_dates <> '{}'::jsonb THEN
+      -- The email holds until the last day it names, also when the series has none left.
+      SELECT greatest(r.day, max(key)::date) INTO r.day FROM jsonb_each(v_dates);
+    END IF;
     IF v_only_dates THEN
-      -- The dates it is about, not the series' next one.
-      SELECT min(d)::date, string_agg(public.bw_series_date(d::date, v_lang), ', ' ORDER BY d) FILTER (WHERE n <= 5)
-             || coalesce(' · ' || public.bw_b8_time(r.start, v_lang), '')
-        INTO r.day, v_when
-        FROM (SELECT key AS d, row_number() OVER (ORDER BY key) AS n FROM jsonb_each(v_dates)) x;
+      -- When and Where: the day it is about, where it moved to, or what
+      -- happened to each; never the series' next one.
+      SELECT CASE WHEN count(*) > 1 THEN rtrim(v_dates_line, '.')
+                  WHEN max(value ->> 'k') = 'moved' THEN max(value ->> 'to')
+                  ELSE max(public.bw_series_date(key::date, v_lang)) || coalesce(' · ' || public.bw_b8_time(r.start, v_lang), '') END,
+             CASE WHEN count(*) > 1 OR max(value ->> 'k') = 'moved' THEN NULL ELSE v_place END
+        INTO v_when, v_place
+        FROM jsonb_each(v_dates);
     END IF;
     v_vars := jsonb_build_object('band', v_band, 'title', v_title, 'when', v_when, 'dates', v_dates_text,
       'changes', public.bw_b8_change_words(v_changes, v_lang),
@@ -1065,11 +1085,14 @@ BEGIN
       'headline', CASE WHEN NOT v_only_dates THEN public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars)
                        WHEN length(v_dates_line) <= 60 THEN v_dates_line
                        ELSE public.bw_b8_text('mail.dates.headline', v_lang) END,
-      'intro', CASE WHEN v_only_dates THEN public.bw_b8_text('mail.dates.intro', v_lang, v_vars)
+      'intro', CASE WHEN v_only_dates THEN concat_ws(' ', public.bw_b8_text('mail.dates.intro', v_lang, v_vars),
+                                                       CASE WHEN NOT r.over THEN public.bw_b8_text('mail.dates.rest', v_lang) END)
                     ELSE concat_ws(' ', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars), v_dates_line) END,
       'why', public.bw_b8_text('mail.why', v_lang, v_vars),
       'changes', v_changes, 'note', nullif(concat_ws(' · ',
-        CASE WHEN jsonb_array_length(v_changes) > 0 THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END, v_dates_text), ''))
+        CASE WHEN jsonb_array_length(v_changes) > 0 AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
+        -- Several dates: the line's day says it already.
+        CASE WHEN NOT v_only_dates OR (SELECT count(*) FROM jsonb_object_keys(v_dates)) = 1 THEN v_dates_text END), ''))
       || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
@@ -1103,7 +1126,9 @@ REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date, jso
 -- 284: one date of a repeating event skipped, moved ("only this date") or put
 -- back (195): the subs with no account, by email. The others have a push (291,
 -- for a rehearsal). A date put back only counts from 195's own step, and a
--- series moved to another day has its own notice.
+-- series moved to another day has its own notice. The new single date of a move
+-- is an event of its own with no sub asked (195): later changes to it are not
+-- told here.
 CREATE OR REPLACE FUNCTION public.bw_trg_event_dates_sub_email()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
   -- b8 12-20 #284: a date skipped, moved or put back reaches the subs with no account.
@@ -1149,7 +1174,7 @@ BEGIN
              WHEN v_restoring THEN '{"k":"back"}'::jsonb
              WHEN v_to_day IS NULL THEN '{"k":"off"}'::jsonb
              ELSE jsonb_build_object('k', 'moved', 'to', concat_ws(' · ', public.bw_series_date(v_to_day, v_lang), public.bw_b8_time(v_to_start, v_lang),
-                    CASE WHEN v_to_place IS DISTINCT FROM v_usual THEN nullif(public.bw_sub_email_text(v_to_place, 80), '') END)) END)
+                    CASE WHEN v_to_place IS DISTINCT FROM v_usual THEN nullif(public.bw_sub_email_text(v_to_place, 60), '') END)) END)
       INTO v_dates FROM unnest(v_days) AS x;
     PERFORM public.bw_sub_email_enqueue(r.id, 'changed', NULL, NULL, v_dates);
   END LOOP;
