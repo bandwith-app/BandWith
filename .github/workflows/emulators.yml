@@ -1,9 +1,11 @@
 name: Emulator check
-run-name: Emulator check ${{ inputs.ref || github.sha }}
+run-name: Emulator check ${{ inputs.ref }}
 
 # The emulator gate (scripts/emulator-check.sh) on GitHub's runners instead of
 # the Mac: the same demo build with the Maestro setup script, the same flows
-# and tags, the iPhone, the iPad and the Android emulator in parallel jobs.
+# and tags on the iPhone, the iPad and the Android emulator. Every device's
+# flows are split over parallel jobs (shards); each shard boots its own device
+# while one job per platform builds the app.
 # Manual for now:
 #   gh workflow run emulators.yml -f ref=<sha or branch>
 # A passing run becomes the release marker on the Mac with
@@ -19,12 +21,12 @@ on:
         default: main
 
 concurrency:
-  group: emulators-${{ inputs.ref || github.sha }}
+  group: emulators-${{ inputs.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  statuses: write # TEMPORARY: live load telemetry while tuning
+  actions: read # the device jobs fetch this run's app build (scripts/emulator-ci.sh wait-artifact)
 
 env:
   MAESTRO_VERSION: 2.12.1
@@ -35,6 +37,8 @@ env:
   LANG: en_US.UTF-8
   LC_ALL: en_US.UTF-8
   CI_SCRIPT: .ci/scripts/emulator-ci.sh
+  # Shards per device: keep in step with the matrices below and the Result job.
+  SHARDS: iphone=2,ipad=2,android=3
 
 jobs:
   web:
@@ -49,7 +53,7 @@ jobs:
         run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ inputs.ref }}
       # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
       # whatever the commit under test has.
       - uses: actions/checkout@v4
@@ -76,50 +80,27 @@ jobs:
           path: web-demo
           include-hidden-files: true
           retention-days: 3
-  ios:
-    name: ${{ matrix.device }}
+
+  ios-app:
+    name: iOS app
     needs: web
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iphone, ipad]
-    # Standard (free for public repos) macOS arm64 runner with Xcode 27 and
-    # the iOS 27.0 simulator runtime.
+    # Standard (free for public repos) macOS arm64 runner with Xcode 27.
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.web.outputs.sha }}
-      # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
-      # whatever the commit under test has.
       - uses: actions/checkout@v4
         with:
           path: .ci
           sparse-checkout: |
             scripts/emulator-ci.sh
-            scripts/emulator-cloud.mjs
           sparse-checkout-cone-mode: false
       - name: Xcode 27.3 (same build as the Mac, 27C47)
         run: |
-          sudo mdutil -a -i off >/dev/null 2>&1 || true
-          # Load snapshots for the artifact (the runner is small: 3 cores).
-          mkdir -p results/${{ matrix.device }}
-          df -h / ; sysctl hw.memsize hw.ncpu vm.swapusage
-          # TEMPORARY live telemetry (commit status on this workflow's commit).
-          GH_TOKEN="${{ github.token }}" DEV=${{ matrix.device }} nohup sh -c 'while :; do
-            d=$(df -h / | awk "NR==2{print \$4}"); sw=$(sysctl -n vm.swapusage | awk "{print \$6}")
-            mp=$(memory_pressure -Q 2>/dev/null | grep -o "[0-9]*%" | head -1)
-            t=$(top -l 2 -o cpu -n 2 -stats command,cpu | tail -2 | tr -s " " | tr "\n" ";")
-            gh api repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA -f state=pending -f context="diag-$DEV" \
-              -f description="$(echo "$(date +%H:%M:%S) free $d swap $sw memfree $mp $t" | cut -c1-139)" >/dev/null 2>&1
-            sleep 20; done' >/dev/null 2>&1 &
-          nohup sh -c 'while :; do date; top -l 1 -o cpu -n 6 -stats pid,command,cpu,mem,state | tail -8; sleep 30; done' \
-            > results/${{ matrix.device }}/load.log 2>&1 &
           sudo xcode-select -s /Applications/Xcode_27.3.app
           xcodebuild -version
-          # Warm the iOS runtime image in the background (see ios-prewarm).
-          nohup $CI_SCRIPT ios-prewarm "$RUNNER_TEMP/prewarm.done" > results/${{ matrix.device }}/prewarm.log 2>&1 &
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -141,112 +122,39 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData/bw-emulator-check
-          key: derived-xcode27.3-${{ matrix.device }}-${{ hashFiles('ios/App/Podfile.lock', 'pnpm-lock.yaml') }}
-          restore-keys: derived-xcode27.3-${{ matrix.device }}-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.maestro
-          key: maestro-${{ env.MAESTRO_VERSION }}-macos
-      - name: Install Maestro
-        run: |
-          if [ ! -x ~/.maestro/bin/maestro ]; then
-            curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
-            mkdir -p ~/.maestro && unzip -q /tmp/maestro.zip -d ~/.maestro && mv ~/.maestro/maestro/* ~/.maestro/ && rmdir ~/.maestro/maestro
-          fi
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+          key: derived-xcode27.3-${{ hashFiles('ios/App/Podfile.lock', 'pnpm-lock.yaml') }}
+          restore-keys: derived-xcode27.3-
       - name: Build the simulator App.app
-        run: $CI_SCRIPT ios-build web-demo build
-      # After the build, and waiting for it: a first boot alongside other
-      # work starved the 3-core runner (minutes per step).
-      - name: Boot the simulator
-        id: sim
-        timeout-minutes: 12
         run: |
-          while [ ! -f "$RUNNER_TEMP/prewarm.done" ]; do sleep 5; done
-          cat results/${{ matrix.device }}/prewarm.log
-          udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          top -l 2 -o cpu -n 8 -stats pid,command,cpu,mem | tail -9
-      - name: Install the app
-        timeout-minutes: 10
-        run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
-      - name: Maestro flows
-        timeout-minutes: 40
-        run: $CI_SCRIPT flows ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" results/${{ matrix.device }}
-      - name: Device info
-        if: always()
-        run: |
-          mkdir -p results/${{ matrix.device }}
-          node -e '
-            const { execFileSync } = require("child_process");
-            const [id, udid, out] = process.argv.slice(1);
-            let model = "", os = "";
-            try {
-              const d = JSON.parse(execFileSync("xcrun", ["simctl", "list", "devices", "-j"]).toString()).devices;
-              for (const [rt, list] of Object.entries(d)) for (const x of list) if (x.udid === udid) {
-                model = execFileSync("xcrun", ["simctl", "getenv", udid, "SIMULATOR_MODEL_IDENTIFIER"]).toString().trim();
-                os = rt.replace(/^.*SimRuntime\.iOS-(\d+)-(\d+)$/, "iOS $1.$2");
-              }
-            } catch {}
-            const names = { iphone: ["BW Check iPhone", "iPhone 17 Pro Max"], ipad: ["BW Check iPad", "iPad Pro 11-inch (M5)"] };
-            const xcode = execFileSync("xcodebuild", ["-version"]).toString().split("\n").join(" ").trim();
-            require("fs").writeFileSync(out, JSON.stringify({ id, name: names[id][0], platform: "ios", model: names[id][1], modelIdentifier: model, os, udid,
-              runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim(), xcode }, null, 2));
-          ' ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" results/${{ matrix.device }}/device.json
-          cat results/${{ matrix.device }}/device.json
-          cp build/*.log results/${{ matrix.device }}/ 2>/dev/null || true
+          $CI_SCRIPT ios-build web-demo build
+          ditto -c -k --keepParent build/App.app build/App.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-app
+          path: build/App.zip
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-${{ matrix.device }}
-          path: results/${{ matrix.device }}
-          retention-days: 14
+          name: ios-build-logs
+          path: build/*.log
+          retention-days: 7
 
-  android:
-    name: android
+  android-apk:
+    name: Android APK
     needs: web
-    # Standard Linux runner with KVM: an x86_64 Android 16 (API 36) image.
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      AVD_IMAGE: system-images;android-36;default;x86_64
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.web.outputs.sha }}
-      # This workflow's own scripts (scripts/emulator-ci.sh, emulator-cloud.mjs),
-      # whatever the commit under test has.
       - uses: actions/checkout@v4
         with:
           path: .ci
           sparse-checkout: |
             scripts/emulator-ci.sh
-            scripts/emulator-cloud.mjs
           sparse-checkout-cone-mode: false
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: actions/cache@v4
-        id: avd-cache
-        with:
-          path: |
-            /usr/local/lib/android/sdk/emulator
-            /usr/local/lib/android/sdk/system-images/android-36/default/x86_64
-          key: android-emulator-36-default-x86_64-v1
-      - name: Emulator and system image
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator "$AVD_IMAGE" >"$RUNNER_TEMP/sdk.log" 2>&1 || { tail -30 "$RUNNER_TEMP/sdk.log"; exit 1; }
-          ls "$ANDROID_HOME/system-images/android-36/default/x86_64" "$ANDROID_HOME/emulator" | head
-      - name: Boot BW_Check_API36 (while the APK builds)
-        run: |
-          $CI_SCRIPT avd-create
-          mkdir -p results/android
-          $CI_SCRIPT avd-boot "$RUNNER_TEMP/emulator.log"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -267,6 +175,147 @@ jobs:
       - run: test "$(cat web-demo/.bw-sha)" = "$(git rev-parse HEAD)"
       - name: Build the debug APK
         run: $CI_SCRIPT android-build web-demo build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app-debug.apk
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-build-logs
+          path: build/*.log
+          retention-days: 7
+
+  ios:
+    name: ${{ matrix.device }} ${{ matrix.shard }}/2
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+        shard: [1, 2]
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      OUT: results/${{ matrix.device }}-${{ matrix.shard }}
+      BW_SHARD: ${{ matrix.shard }}/2
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.web.outputs.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-ci.sh
+          sparse-checkout-cone-mode: false
+      - name: Xcode 27.3, load log
+        run: |
+          mkdir -p "$OUT"
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
+          # The runner is small (3 cores): load snapshots go in the artifact.
+          nohup sh -c 'while :; do date; top -l 1 -o cpu -n 6 -stats pid,command,cpu,mem,state | tail -8; sleep 30; done' \
+            > "$OUT/load.log" 2>&1 &
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
+      - uses: actions/cache@v4
+        with:
+          path: ~/.maestro
+          key: maestro-${{ env.MAESTRO_VERSION }}-macos
+      - name: Install Maestro
+        run: |
+          if [ ! -x ~/.maestro/bin/maestro ]; then
+            curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+            mkdir -p ~/.maestro && unzip -q /tmp/maestro.zip -d ~/.maestro && mv ~/.maestro/maestro/* ~/.maestro/ && rmdir ~/.maestro/maestro
+          fi
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Boot the simulator (while the app builds in its own job)
+        id: sim
+        timeout-minutes: 15
+        run: |
+          udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Take this run's App.app
+        timeout-minutes: 30
+        run: |
+          $CI_SCRIPT wait-artifact ios-app build "iOS app"
+          ditto -x -k build/App.zip build
+      - name: Install the app
+        timeout-minutes: 10
+        run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
+      - name: Maestro flows
+        timeout-minutes: 30
+        run: $CI_SCRIPT flows ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" "$OUT"
+      - name: Device info
+        if: always()
+        timeout-minutes: 2
+        run: |
+          mkdir -p "$OUT"
+          node -e '
+            const [id, udid, out, shard] = process.argv.slice(1);
+            const names = { iphone: ["BW Check iPhone", "iPhone 17 Pro Max"], ipad: ["BW Check iPad", "iPad Pro 11-inch (M5)"] };
+            const xcode = require("child_process").execFileSync("xcodebuild", ["-version"]).toString().split("\n").join(" ").trim();
+            require("fs").writeFileSync(out, JSON.stringify({ id, name: names[id][0], platform: "ios", model: names[id][1],
+              os: "iOS 27.0", udid, shard, runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim(), xcode }, null, 2));
+          ' ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" "$OUT/device.json" "$BW_SHARD"
+          cat "$OUT/device.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.device }}-${{ matrix.shard }}
+          path: ${{ env.OUT }}
+          retention-days: 14
+
+  android:
+    name: android ${{ matrix.shard }}/3
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    # Standard Linux runner with KVM: an x86_64 Android 16 (API 36) image.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      AVD_IMAGE: system-images;android-36;default;x86_64
+      OUT: results/android-${{ matrix.shard }}
+      BW_SHARD: ${{ matrix.shard }}/3
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.web.outputs.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: .ci
+          sparse-checkout: |
+            scripts/emulator-ci.sh
+          sparse-checkout-cone-mode: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-36/default/x86_64
+          key: android-emulator-36-default-x86_64-v1
+      - name: Emulator and system image
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator "$AVD_IMAGE" >"$RUNNER_TEMP/sdk.log" 2>&1 || { tail -30 "$RUNNER_TEMP/sdk.log"; exit 1; }
+      - name: Boot BW_Check_API36 (while the APK builds in its own job)
+        run: |
+          mkdir -p "$OUT"
+          $CI_SCRIPT avd-create
+          $CI_SCRIPT avd-boot "$RUNNER_TEMP/emulator.log"
       - uses: actions/cache@v4
         with:
           path: ~/.maestro
@@ -279,34 +328,40 @@ jobs:
           fi
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Take this run's APK
+        timeout-minutes: 25
+        run: $CI_SCRIPT wait-artifact android-apk build "Android APK"
       - name: Install the app
+        timeout-minutes: 10
         run: $CI_SCRIPT avd-install build/app-debug.apk
       - name: Maestro flows
-        timeout-minutes: 40
-        run: $CI_SCRIPT flows android emulator-5584 results/android
+        timeout-minutes: 30
+        run: $CI_SCRIPT flows android emulator-5584 "$OUT"
       - name: Device info
         if: always()
+        timeout-minutes: 2
         run: |
-          mkdir -p results/android
+          mkdir -p "$OUT"
           prop() { adb -s emulator-5584 shell getprop "$1" 2>/dev/null | tr -d '\r'; }
           node -e '
-            const [out, release, sdk, abi] = process.argv.slice(1);
+            const [out, release, sdk, abi, shard] = process.argv.slice(1);
             require("fs").writeFileSync(out, JSON.stringify({ id: "android", name: "BW_Check_API36", platform: "android",
               model: `Pixel 7 (AVD, ${abi || "x86_64"})`, os: `Android ${release || "?"} (API ${sdk || "?"})`, serial: "emulator-5584",
-              gpu: process.env.BW_AVD_GPU || "swiftshader_indirect", runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim() }, null, 2));
-          ' results/android/device.json "$(prop ro.build.version.release)" "$(prop ro.build.version.sdk)" "$(prop ro.product.cpu.abi)"
-          cat results/android/device.json
-          cp build/*.log "$RUNNER_TEMP/emulator.log" results/android/ 2>/dev/null || true
+              gpu: process.env.BW_AVD_GPU || "swiftshader_indirect", shard, runner: `${process.env.ImageOS || ""} ${process.env.ImageVersion || ""}`.trim() }, null, 2));
+          ' "$OUT/device.json" "$(prop ro.build.version.release)" "$(prop ro.build.version.sdk)" "$(prop ro.product.cpu.abi)" "$BW_SHARD"
+          cat "$OUT/device.json"
+          cp "$RUNNER_TEMP/emulator.log" "$OUT/" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-android
-          path: results/android
+          name: results-android-${{ matrix.shard }}
+          path: ${{ env.OUT }}
           retention-days: 14
 
   result:
     name: Result
-    needs: [web, ios, android]
+    needs: [web, ios-app, android-apk, ios, android]
     if: always() && needs.web.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -326,7 +381,7 @@ jobs:
         run: |
           set -o pipefail
           node .ci/scripts/emulator-cloud.mjs summarize --dir results --sha "${{ needs.web.outputs.sha }}" \
-            --maestro "$MAESTRO_VERSION" --run-id "${{ github.run_id }}" \
+            --shards "$SHARDS" --maestro "$MAESTRO_VERSION" --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --started "${{ needs.web.outputs.started }}" --out result.json | tee summary.txt
       - name: Job summary

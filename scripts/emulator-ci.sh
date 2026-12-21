@@ -12,6 +12,8 @@
 #   scripts/emulator-ci.sh android-build <web> <out>   debug APK (JDK 21)
 #   scripts/emulator-ci.sh avd-install <apk>           wait for boot, keyboard setting, install
 #   scripts/emulator-ci.sh flows <iphone|ipad|android> <device> <out>   run the flows (exit = Maestro's)
+#   scripts/emulator-ci.sh wait-artifact <name> <dir> <job>   wait for this run's build artifact
+#                                                    (GH_TOKEN), download it; fail if <job> failed
 #
 # Run from the root of the checkout being tested (its app, native projects and
 # maestro/ flows); the workflow runs its own copy of this script, so a commit
@@ -75,53 +77,33 @@ case "$cmd" in
     git rev-parse HEAD >"$out/.bw-sha"
     ;;
 
-  ios-prewarm)
-    # The runner's disk is fetched block by block on first read: a simulator
-    # booting from a cold runtime image crawls (minutes per step, the whole
-    # runner stalls on diskimagesiod). One sequential read first, while the
-    # app builds, makes the boot a normal one.
-    done_file="${1:?done file}"
-    path="$(xcrun simctl runtime list -j | node -e '
-      const rt = process.argv[1]; const all = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const x = Object.values(all).find((r) => r.runtimeIdentifier === rt);
-      if (x) console.log(x.path || "");' "$IOS_RUNTIME")"
-    start=$(date +%s)
-    if [ -n "$path" ] && [ -e "$path" ]; then
-      if [ -d "$path" ]; then find "$path" -type f -exec cat {} + >/dev/null 2>&1; else cat "$path" >/dev/null; fi
-      log "Read $(du -sh "$path" 2>/dev/null | cut -f1) of $IOS_RUNTIME ($path) in $(($(date +%s) - start)) s"
-    else
-      log "No image path for $IOS_RUNTIME"; xcrun simctl runtime list >&2 || true
-    fi
-    echo "$(($(date +%s) - start))" >"$done_file"
-    ;;
-
   ios-sim)
     case "${1:?iphone|ipad}" in
       iphone) name="BW Check iPhone"; type="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max" ;;
       ipad) name="BW Check iPad"; type="com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB" ;;
       *) echo "unknown device $1" >&2; exit 1 ;;
     esac
-    # A simulator the runner image already has for this model and runtime
-    # (set up when the image was made: its first boot is done), else a new one.
-    udid="$(xcrun simctl list devices -j | node -e '
-      const [type, rt] = process.argv.slice(1);
-      const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices[rt] || [];
-      const x = d.find((x) => x.deviceTypeIdentifier === type && x.isAvailable);
-      if (x) console.log(x.udid);' "$type" "$IOS_RUNTIME")"
-    if [ -n "$udid" ]; then
-      log "Using the image's $type simulator $udid"
-    elif ! udid="$(xcrun simctl create "$name" "$type" "$IOS_RUNTIME" 2>/tmp/simctl-create.err)"; then
+    if ! udid="$(xcrun simctl create "$name" "$type" "$IOS_RUNTIME" 2>/tmp/simctl-create.err)"; then
       cat /tmp/simctl-create.err >&2
       xcrun simctl list runtimes >&2
       xcrun simctl list devicetypes | grep -E 'iPhone 1[78]|iPad Pro 11' >&2
       exit 1
-    else
-      log "Created $name ($type) $udid"
     fi
+    log "Created $name ($type, $IOS_RUNTIME) $udid"
     start=$(date +%s)
     xcrun simctl boot "$udid" >/dev/null 2>&1 || true
     xcrun simctl bootstatus "$udid" -b >/dev/null
     log "Booted in $(($(date +%s) - start)) s"
+    # An iOS 27 boot starts hundreds of processes (load average 300+ on the
+    # 3-core runner) and keeps them busy for minutes after "booted": installing
+    # or driving the app then crawls and Maestro's driver times out. Wait for
+    # the load to come down (at most 12 minutes).
+    for _ in $(seq 1 72); do
+      load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+      [ "$load" -le "${BW_SETTLED_LOAD:-8}" ] && break
+      sleep 10
+    done
+    log "Settled after $(($(date +%s) - start)) s (load $(sysctl -n vm.loadavg))"
     echo "$udid"
     ;;
 
@@ -249,8 +231,27 @@ case "$cmd" in
     exit "$code"
     ;;
 
+  wait-artifact)
+    # The device jobs boot their device while one job builds the app; then
+    # they take that build (one App.app / APK per run, like the local check).
+    name="${1:?artifact}"; dir="${2:?dir}"; job="${3:?build job name}"
+    repo="${GITHUB_REPOSITORY:?}"; run="${GITHUB_RUN_ID:?}"
+    for _ in $(seq 1 240); do
+      if gh api "repos/$repo/actions/runs/$run/artifacts?name=$name" --jq '.artifacts[].name' 2>/dev/null | grep -qx "$name"; then
+        gh run download "$run" -R "$repo" -n "$name" -D "$dir"
+        log "Downloaded $name"
+        exit 0
+      fi
+      concl="$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$job\") | .conclusion" 2>/dev/null | head -1)"
+      case "$concl" in failure | cancelled | timed_out) echo "The build job \"$job\" ended: $concl." >&2; exit 1 ;; esac
+      sleep 10
+    done
+    echo "No $name after 40 minutes." >&2
+    exit 1
+    ;;
+
   *)
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 1
     ;;
 esac
