@@ -79,7 +79,8 @@ export const UnsavedChangesSheet: React.FC<{
       }}
       overline={t('Unsaved changes')}
       title={title}
-      closeLabel={t('Keep editing')}
+      // The X keeps editing too; named Close so "Keep editing" is one button.
+      closeLabel={t('Close')}
       tone="light"
       zIndex={zIndex}
       portal
