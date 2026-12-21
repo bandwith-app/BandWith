@@ -1,0 +1,169 @@
+/**
+ * 184 (Dec 20 feedback): a movement typed wrong in Home > Money can be fixed.
+ * Tapping a manual row opens it with the fields it was created with, Save
+ * writes the change, Delete asks first and then removes it.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+
+const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: null, error: null }));
+const updateTransaction = vi.fn(async (_id: string, _u: Record<string, unknown>) => ({ data: null, error: null }));
+const deleteTransaction = vi.fn(async (_id: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => ({ error: null }));
+vi.mock('@/lib/services/transactions', () => ({
+  createTransaction: (row: Record<string, unknown>) => createTransaction(row),
+  updateTransaction: (id: string, u: Record<string, unknown>) => updateTransaction(id, u),
+  deleteTransaction: (id: string) => deleteTransaction(id),
+}));
+
+// Rendering the sheet is slow on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
+
+import { FinanceExpanded } from '../FinanceExpanded';
+import type { Transaction } from '@/lib/services/transactions';
+
+const strings: Transaction = {
+  id: '00000000-0000-0000-0000-000000000184',
+  band_id: 'b1',
+  title: 'Strings',
+  amount: 4500,
+  type: 'expense',
+  category: 'EQUIPMENT' as Transaction['category'],
+  date: '2026-11-12',
+  created_at: '2026-11-12T10:00:00Z',
+  updated_at: '2026-11-12T10:00:00Z',
+};
+
+// A gig expense (plan F2) as Money lists it: it belongs to the gig.
+const van: Transaction = {
+  id: '00000000-0000-0000-0000-000000000185',
+  band_id: 'b1',
+  title: 'Van rental',
+  amount: 180,
+  type: 'expense',
+  category: 'RENTAL' as Transaction['category'],
+  event_id: 'evt-1',
+  date: '2026-11-14',
+  created_at: '2026-11-14T10:00:00Z',
+  updated_at: '2026-11-14T10:00:00Z',
+};
+
+const renderMoney = (onTransactionAdded = vi.fn(), rows: Transaction[] = [strings]) => {
+  render(
+    <FinanceExpanded
+      bandId="b1"
+      onClose={() => {}}
+      financialStats={{ totalIncome: 0, totalExpenses: 4500, netProfit: -4500 }}
+      transactions={rows}
+      onTransactionAdded={onTransactionAdded}
+    />,
+  );
+  return onTransactionAdded;
+};
+
+describe('Money: a manual movement can be edited and deleted (184)', () => {
+  beforeEach(() => {
+    createTransaction.mockClear();
+    updateTransaction.mockClear();
+    deleteTransaction.mockClear();
+  });
+
+  it('tapping the row opens it with its amount; Save updates that row', async () => {
+    const refetch = renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    const amount = within(sheet).getByLabelText(/^Amount/) as HTMLInputElement;
+    expect(amount.value).toBe('4500');
+    expect((within(sheet).getByLabelText('Description') as HTMLInputElement).value).toBe('Strings');
+    fireEvent.change(amount, { target: { value: '45' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(updateTransaction).toHaveBeenCalledWith(
+        strings.id,
+        expect.objectContaining({ amount: 45, title: 'Strings', type: 'expense', category: 'EQUIPMENT', date: '2026-11-12' }),
+      ),
+    );
+    expect(createTransaction).not.toHaveBeenCalled();
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+  });
+
+  it('Delete asks first, then removes the row', async () => {
+    const refetch = renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete this transaction?' });
+    expect(deleteTransaction).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(deleteTransaction).toHaveBeenCalledWith(strings.id));
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+  });
+
+  // Review L9: a refused delete ("…or it was already deleted") left a row already gone on the list.
+  it('a refused delete reads the list again', async () => {
+    deleteTransaction.mockResolvedValueOnce({
+      error: Object.assign(new Error('Not deleted: only band admins can delete this, or it was already deleted.'), { refused: true }),
+    });
+    const refetch = renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toContain('already deleted');
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+  });
+
+  // Review M1: closing (or deleting) an opened row left its fields in the form.
+  it('closing an opened row, then Add: the form is empty', async () => {
+    renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const add = await screen.findByRole('dialog', { name: 'Add transaction' });
+    expect((within(add).getByLabelText('Description') as HTMLInputElement).value).toBe('');
+    expect((within(add).getByLabelText(/^Amount/) as HTMLInputElement).value).toBe('');
+    expect(within(add).getByRole('button', { name: 'Income' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('deleting an opened row, then Add: the form is empty', async () => {
+    renderMoney();
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete this transaction?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const add = await screen.findByRole('dialog', { name: 'Add transaction' });
+    expect((within(add).getByLabelText('Description') as HTMLInputElement).value).toBe('');
+    expect((within(add).getByLabelText(/^Amount/) as HTMLInputElement).value).toBe('');
+  });
+
+  // Review L7: tapping the chip already on reset the category; a gig expense could become income.
+  it('a gig expense keeps its category on a tap of "Expense" and cannot become income', async () => {
+    renderMoney(vi.fn(), [van]);
+    fireEvent.click(screen.getByRole('button', { name: /Van rental/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    const type = within(sheet).getByRole('group', { name: 'Transaction type' });
+    expect(within(type).queryByRole('button', { name: 'Income' })).toBeNull();
+    const expense = within(type).queryByRole('button', { name: 'Expense' });
+    if (expense) fireEvent.click(expense);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(updateTransaction).toHaveBeenCalledWith(van.id, expect.objectContaining({ type: 'expense', category: 'RENTAL' })),
+    );
+  });
+
+  it('a manual row: tapping the type already on keeps the category', async () => {
+    const studio = { ...strings, title: 'Studio day', category: 'STUDIO' as Transaction['category'] };
+    renderMoney(vi.fn(), [studio]);
+    fireEvent.click(screen.getByRole('button', { name: /Studio day/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Expense' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(updateTransaction).toHaveBeenCalledWith(studio.id, expect.objectContaining({ type: 'expense', category: 'STUDIO' })),
+    );
+  });
+});

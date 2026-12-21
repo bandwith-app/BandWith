@@ -20,6 +20,8 @@ import { KeyField } from './KeyField';
 import { BpmField } from './BpmField';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
+import { useOnline } from '@/lib/offline/useOnline';
+import { showAppToast } from '@/lib/appToast';
 
 /*
  * Adding a song takes ten seconds (song editor redesign, 12-15): one short
@@ -34,20 +36,37 @@ import { DurationField } from './DurationField';
  * "New song" (useQuickAddSong + QuickAddSongFields), saved by quickAddSong.
  */
 
+/** How a song left the sheet (317): kept on the phone, and/or after the sheet was closed. */
+export type KeptHow = { late?: boolean; queued?: boolean };
+
 export interface QuickAddOptions {
   bandId: string;
   isAdmin: boolean;
   /** Called with the new song once it is saved. */
   onSaved: (song: Song) => void;
+  /**
+   * 317: the song is kept on the phone (no signal, or no answer in 4 s), or it
+   * was saved after the sheet was closed: it goes in the list, its page isn't opened.
+   */
+  onKept?: (song: Song, how?: KeptHow) => void;
   /** A title to start from (the picker's search). */
   initialTitle?: string;
   /** Layers opened from the form (the import sheet) sit above this. */
   zIndex?: number;
 }
 
-export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
+export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
   const t = useT();
   const { user, profile } = useAuth();
+  const online = useOnline();
+  /**
+   * 317: each opening of the sheet, counted. A save that ends in a later one (the
+   * sheet closed while saving, maybe opened again) only tells: it never closes
+   * the sheet now open nor opens a page.
+   */
+  const openingRef = React.useRef(0);
+  /** 317: a song waiting to be sent, opened to change it. */
+  const [waitingId, setWaitingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState(initialTitle);
   const startTitle = React.useRef(initialTitle);
   const [artist, setArtist] = React.useState('');
@@ -140,6 +159,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
   };
 
   const canSave = title.trim().length > 0 && !saving;
+  // 317: files need a connection; offline the song goes now and the file later.
+  const withoutFiles = isAdmin && !online && !!(recording || chartFile);
   // Work that closing would lose (the title the picker's search started with doesn't count).
   const dirty = !!((title.trim() && title.trim() !== startTitle.current.trim()) || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
 
@@ -149,6 +170,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
       return;
     }
     savingRef.current = true;
+    const opening = openingRef.current;
     setSaving(true);
     setError(null);
     const res = await quickAddSong({
@@ -158,13 +180,41 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
       byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
       title,
       artist,
-      ...(isAdmin ? { key, bpm, durationSeconds: duration, genre, status, lyrics, chordChart: chart, recording, chart: chartFile } : {}),
+      ...(isAdmin
+        ? { key, bpm, durationSeconds: duration, genre, status, lyrics, chordChart: chart, ...(withoutFiles ? {} : { recording, chart: chartFile }) }
+        : {}),
       link,
       catalog: picked ? { title: picked.title, artist: picked.artist } : null,
       allowDuplicate: duplicateOf !== null,
+      ...(waitingId ? { waitingId } : {}),
     });
-    savingRef.current = false;
-    setSaving(false);
+    const late = openingRef.current !== opening;
+    if (!late) {
+      savingRef.current = false;
+      setSaving(false);
+    }
+    if (res.queued) {
+      showAppToast(
+        res.timedOut
+          ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
+          : t('Saved on this phone, sent when you’re back online.'),
+        'info',
+      );
+      onKept?.(res.queued, { late, queued: true });
+      return;
+    }
+    // Closed while it was saving: said in a toast, in the list, without opening its page.
+    if (late) {
+      if (res.song) {
+        showAppToast(t('“{title}” added.', { title: res.song.title }), 'success');
+        onKept?.(res.song, { late });
+      } else if (res.duplicateOf) {
+        showAppToast(t('“{title}” wasn’t added: it’s already in your library.', { title: res.duplicateOf }), 'error');
+      } else {
+        showAppToast(userMessage(res.error, isAdmin ? t('Could not add the song.') : t('Could not send the suggestion.')), 'error');
+      }
+      return;
+    }
     if (res.duplicateOf) {
       setDuplicateOf(res.duplicateOf);
       return;
@@ -176,19 +226,24 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
     onSaved(res.song);
   };
 
-  const reset = (from = initialTitle) => {
-    startTitle.current = from;
-    setTitle(from);
-    setArtist('');
+  const reset = (from = initialTitle, waiting?: Song | null) => {
+    // A new opening: a save still running from the last one no longer acts on this one.
+    openingRef.current += 1;
+    savingRef.current = false;
+    setSaving(false);
+    startTitle.current = waiting ? waiting.title : from;
+    setWaitingId(waiting?.id ?? null);
+    setTitle(waiting ? waiting.title : from);
+    setArtist(waiting?.artist ?? '');
     setTypedIn(null);
     setPicked(null);
-    setKey('');
-    setBpm('');
-    setDuration(undefined);
-    setGenre(null);
-    setStatus('ready');
-    setLyrics('');
-    setChart(null);
+    setKey(waiting?.key ?? '');
+    setBpm(waiting?.bpm ? String(waiting.bpm) : '');
+    setDuration(waiting?.duration_seconds || undefined);
+    setGenre(waiting?.genre ?? null);
+    setStatus(waiting?.status === 'learning' ? 'learning' : 'ready');
+    setLyrics(waiting?.lyrics ?? '');
+    setChart((waiting?.chord_chart as SongChart | null | undefined) ?? null);
     setRecording(null);
     setChartFile(null);
     setLeftOut('');
@@ -331,12 +386,23 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
           {t('“{title}” is already in your library. Save again to add a second copy.', { title: duplicateOf })}
         </p>
       )}
+      {withoutFiles && (
+        <p className="bw-body-sm text-muted-foreground" role="status">
+          {t('Files need a connection. Add the song now and the file later.')}
+        </p>
+      )}
       {error && <FormError>{error}</FormError>}
       <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
     </div>
   );
 
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title };
+  /** Closed while saving: the add goes on, its result goes to the list (317). */
+  const leave = () => {
+    openingRef.current += 1;
+    savingRef.current = false;
+    setSaving(false);
+  };
+  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -389,23 +455,36 @@ export const AddSongSheet: React.FC<{
   zIndex?: number;
   /** A title to start from (the song picker's search). */
   initialTitle?: string;
-}> = ({ open, onClose, bandId, isAdmin, onSaved, zIndex = 110, initialTitle = '' }) => {
+  /** 317: kept on the phone (or saved after closing): into the list, its page isn't opened. */
+  onKept?: (song: Song, how?: KeptHow) => void;
+  /** 317: a song waiting to be sent, to change before it goes. */
+  waiting?: Song | null;
+}> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, waiting = null, zIndex = 110, initialTitle = '' }) => {
   const t = useT();
   const form = useQuickAddSong({
     bandId,
     isAdmin,
     zIndex,
     onSaved,
+    onKept: (song, how) => {
+      onKept?.(song, how);
+      if (!how?.late) onClose();
+    },
   });
-  // Each opening starts afresh, from the title given.
+  // Each opening starts afresh, from the title given (or the waiting song).
   React.useEffect(() => {
-    if (open) form.reset(initialTitle);
+    if (open) form.reset(initialTitle, waiting);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
   // The backdrop, a swipe, the X or Android Back with work in the sheet: ask first.
   const [asking, setAsking] = React.useState(false);
   const close = () => {
-    if (form.saving) return;
+    // 317: Add was tapped: closing never traps you (weak signal) and doesn't drop it.
+    if (form.saving) {
+      form.leave();
+      onClose();
+      return;
+    }
     if (form.dirty) setAsking(true);
     else onClose();
   };
@@ -416,10 +495,18 @@ export const AddSongSheet: React.FC<{
       onClose={close}
       tone="light"
       zIndex={zIndex}
-      title={isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
+      title={form.waitingId ? t('Edit song') : isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
       footer={
         <PillButton onClick={() => void form.save()} disabled={!form.canSave} loading={form.saving} icon={<Check className="w-[18px] h-[18px]" />}>
-          {form.duplicateOf ? t('Add a second copy') : isAdmin ? t('Add song') : t('Suggest a song')}
+          {form.waitingId
+            ? t('Save changes')
+            : form.duplicateOf
+              ? t('Add a second copy')
+              : form.withoutFiles
+                ? t('Add without the file')
+                : isAdmin
+                  ? t('Add song')
+                  : t('Suggest a song')}
         </PillButton>
       }
     >

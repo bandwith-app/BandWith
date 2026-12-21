@@ -666,7 +666,7 @@ const people: AreaText = {
             'Duas abas: **Itens** e **Kits** ([[gear-kits]]).',
             'Um campo de busca (**Buscar equipamento, microfones, cabos…**) e chips de categoria com contagens: **Tudo**, **Instrumentos**, **Cabos**, **Microfones**, **Caixas de som**, **Suportes**, **Iluminação**, **Cases**, as categorias próprias da banda e depois **Outro**.',
             'Cada item: nome, ponto de status e uma linha com “Pessoal · {name}” para o equipamento de alguém, a categoria, “qtd. {count}” e a localização.',
-            'Os itens que você pode mudar têm um menu **⋯** com **Editar** e **Excluir item**. Os que você não pode mudar mostram um cadeado, e uma nota abaixo da lista diz quem pode alterá-los.',
+            'Os itens que você pode mudar têm um menu **⋯** com **Editar** e **Excluir item**. Os que você não pode mudar mostram um cadeado: toque em um para ler (**Onde**, **Notas**, quantidade, status, de quem é). Uma nota abaixo da lista diz quem pode mudá-los.',
           ],
         },
         {
@@ -706,6 +706,7 @@ const people: AreaText = {
             'Nenhuma categoria serve? Toque em **Personalizada** e digite um **Nome da categoria** (até 40 caracteres). Ela aparece como chip para toda a banda.',
             'Se quiser, adicione **Número de série**, **Data da compra**, **Preço de compra** e **Notas**.',
             'Toque em **Salvar item**.',
+            'Com um chip de categoria escolhido, a folha começa nessa categoria. Se um chip ou a busca esconderia o novo item, a lista volta para **Tudo** e mostra ele selecionado, com “{name} adicionado”.',
           ],
         },
         {
@@ -767,6 +768,7 @@ const people: AreaText = {
             'Digite o **Nome do kit** (até 80 caracteres) e, se quiser, **Notas**, como a forma de embalar.',
             'Em **Itens do seu equipamento**, marque os itens. Use a busca quando a lista for longa.',
             'Toque em **Criar kit**.',
+            'Ainda sem equipamento? **Novo kit** avisa, com **Adicionar itens**, que abre **Adicionar equipamento**.',
           ],
         },
         {
@@ -775,7 +777,7 @@ const people: AreaText = {
           items: [
             'Toque no kit para abri-lo e depois em **Editar**.',
             'Mude o nome, as notas ou os itens e toque em **Salvar alterações**.',
-            'Para excluir, toque em **Excluir kit** e toque de novo (**Toque de novo para excluir o kit**). Os itens continuam no equipamento.',
+            'Para excluir, toque em **Excluir kit**. Se próximos shows usam o kit, **Excluir {name}?** lista antes os shows com as datas: toque em **Excluir**, ou em **Manter** para ficar com ele. O kit então sai da lista, com **Desfazer** por 10 segundos. Os itens continuam no inventário.',
           ],
         },
         {
@@ -813,6 +815,7 @@ const people: AreaText = {
             'Abra o show. Na seção **KIT DE EQUIPAMENTO**, toque em **ESCOLHER KIT** (ou **TROCAR** se já houver um).',
             'Em **Kit para este show**, toque em **Adicionar kit** ao lado de cada kit de que você precisa. Toque em **Kit adicionado** para tirar um.',
             'Toque em **Pronto**.',
+            'Ainda nenhum kit na banda? O **KIT DE EQUIPAMENTO** do show mostra **Nenhum kit ainda**: toque em **Criar um kit de equipamento**, marque os itens e toque em **Criar kit**. O novo kit vai para este show. Se a banda ainda não tem equipamento, ele diz para adicionar antes em **Equipamento**.',
           ],
         },
         {

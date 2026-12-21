@@ -672,7 +672,7 @@ const people: AreaModule = {
             'Two tabs: **Items** and **Kits** ([[gear-kits]]).',
             'A search field (**Search equipment, mics, cables…**) and category chips with counts: **All**, **Instruments**, **Cables**, **Microphones**, **Speakers**, **Stands**, **Lighting**, **Cases**, the band’s own categories, then **Other**.',
             'Each item: name, status dot, and a line with “Personal · {name}” for someone’s own gear, the category, “qty {count}” and the location.',
-            'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock instead, and a note under the list says who can change them.',
+            'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
           ],
         },
         {
@@ -712,6 +712,7 @@ const people: AreaModule = {
             'No category fits? Tap **Custom** and type a **Category name** (up to 40 characters). It then shows as a chip for the whole band.',
             'Optionally add **Serial number**, **Purchase date**, **Purchase price** and **Notes**.',
             'Tap **Save item**.',
+            'With a category chip picked, the sheet starts on that category. If a chip or the search would hide the new item, the list goes back to **All** and shows it selected, with “{name} added”.',
           ],
         },
         {
@@ -773,6 +774,7 @@ const people: AreaModule = {
             'Type the **Kit name** (up to 80 characters) and, if you like, **Notes** such as how it packs.',
             'Under **Items from your inventory**, tick the items. Search when the list is long.',
             'Tap **Create kit**.',
+            'No gear yet? **New kit** says so, with **Add items**, which opens **Add equipment**.',
           ],
         },
         {
@@ -781,7 +783,7 @@ const people: AreaModule = {
           items: [
             'Tap the kit to open it, then tap **Edit**.',
             'Change the name, notes or items and tap **Save changes**.',
-            'To delete, tap **Delete kit**, then tap again (**Tap again to delete the kit**). The items stay in the inventory.',
+            'To delete, tap **Delete kit**. When upcoming gigs use the kit, **Delete {name}?** lists them with their dates first: tap **Delete**, or **Keep** to leave it. The kit then leaves the list, with **Undo** for 10 seconds. The items stay in the inventory.',
           ],
         },
         {
@@ -819,6 +821,7 @@ const people: AreaModule = {
             'Open the gig. In the **GEAR KIT** section, tap **PICK A KIT** (or **CHANGE** if one is set).',
             'In **Kit for this gig**, tap **Add kit** next to each kit you need. Tap **Kit added** to take one off.',
             'Tap **Done**.',
+            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, tick the items and tap **Create kit**. The new kit goes on this gig. With no gear in the band yet, it says to add gear in **Gear & inventory** first.',
           ],
         },
         {

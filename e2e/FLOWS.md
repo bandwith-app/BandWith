@@ -23,6 +23,8 @@ check (`app.check`) on each screen it reaches.
 | Calendar link made before 182: asked once in the event (Keep my link) and in Settings → Calendar sync (Make a new link) | `calendar-link-review` | all |
 | Home in Spanish and German: translated, fits | `i18n` | all |
 | Calendar, a gig and the Account hub in Spanish and German | `i18n` | full |
+| Invitation from the inbox: your fee in the gig's saved currency (none saved: the band's) | `invite-gig-currency` | full |
+| Past events: Received and Still to collect for the year, other currencies apart | `past-events-received` | all |
 
 ## Gig and rehearsal overview (#178 card edits)
 
@@ -147,6 +149,9 @@ check (`app.check`) on each screen it reaches.
 | Gear as member: band and others' gear locked | `gear` | all |
 | Chat: list, band chat sends a message (admin and member) | `chat` | full |
 | Chat: event strip opens the gig; Back to chat, then list | `chat` | full |
+| Analytics › Clients who owe: a row opens the gig; with a quote, Ask for the balance (Set up payments with no bank details) | `money-owed-open-gig` | full |
+| Analytics: one total per currency (Booked in dollars, Booked in euros); a gig in euros reads its fee in euros | `money-one-total-per-currency` | all |
+| My money: every year with gigs; All bands or one band, a line per band | `my-money-years-bands` | all |
 
 ## Navigation and sign-in
 

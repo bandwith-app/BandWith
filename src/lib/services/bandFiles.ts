@@ -311,7 +311,19 @@ export async function deleteBandFile(file: Pick<BandFile, 'id' | 'ref'> & { band
   if (file.band_id) {
     const state = listState(userId, file.band_id);
     state.deleted.add(file.id);
-    noteListChange(state, (list) => list.filter((f) => f.id !== file.id));
+    const drop: ListChange = (list) => list.filter((f) => f.id !== file.id);
+    noteListChange(state, drop);
+    // 12-20 feedback case 253: the copy kept on this device drops it too, so a restart offline
+    // (or with the list read failing) never brings it back. In line with the list's own writes.
+    if (userId) {
+      const key = listKey(userId, file.band_id);
+      state.writing = state.writing
+        .then(async () => {
+          const kept = await getOfflineItem<BandFile[]>(key);
+          if (kept?.some((f) => f.id === file.id)) await setOfflineItem(key, drop(kept));
+        })
+        .catch(() => undefined);
+    }
   }
   return { error: null };
 }

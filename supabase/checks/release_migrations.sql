@@ -126,6 +126,10 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
+-- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
+-- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
+-- bw_undo_payout_received),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 172 (live before this release), 173 and 170
@@ -361,6 +365,21 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
+  ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
+  ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
+  ('280', 'bw_bandleader_sync', 'public.bw_founding_sole_admin(b.id, a.payer_user_id))'),
+  ('280', 'bw_bandleader_offer', 'public.bw_founding_sole_admin(b.id, v_uid)'),
+  ('280', 'bw_billing_apply', 'AND public.bw_founding_window_open(v_band, v_decide_at)'),
+  ('280', 'bw_billing_apply', 'AND e.payload ->> ''kind'' = ''record'' AND e.payload ->> ''subscription_id'' = v_sub'),
+  ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_window_open(v_band, v_at) THEN'),
+  ('280', 'bw_bandleader_offer', 'b.id = ANY (COALESCE(v_listed, ''{}''))'),
+  ('280', 'bw_billing_apply', 'v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR COALESCE(v_lapsed, false);'),
+  ('280', 'bw_billing_apply', 'WHEN v_end_reason = ''BILLING_ERROR'' THEN v_at > v_end_at + interval ''60 days'''),
+  ('280', 'bw_billing_apply', 'WHEN COALESCE(v_end_reason, ''UNKNOWN'') = ''UNKNOWN'' THEN false'),
+  ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
+  ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
+  ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
   ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
   ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
   ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
@@ -465,6 +484,8 @@ source(m, pr) AS (VALUES
   ('269', '#710'),
   ('270', '#718'),
   ('271', '#718'),
+  ('280', '#720'),
+  ('281', '#720'),
   ('292', '#736')
 ),
 marked(m, ok, fns) AS (
@@ -901,6 +922,20 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
+  ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_sole_admin')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, '280 (12-20 #174)') > 0)
+          -- The three helpers are SECURITY DEFINER: callable by no signed-in or anonymous user.
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_founding_window_open(uuid,timestamptz)'), ('public.bw_founding_grant_open(text,uuid,timestamptz)'),
+                                  ('public.bw_founding_sole_admin(uuid,uuid)')) AS h(sig), (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'bw_founding_window_open, bw_founding_grant_open, bw_founding_sole_admin (no one signed in can call them); bw_checkout_offer offers Pro and Bandleader over a founding band''s free months'),
+  -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
+  ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
   -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
   -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
   -- and 178's request open with its line, markers above).

@@ -89,6 +89,11 @@ describe('bandleader: one line per band', () => {
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'other', otherEndsAt: '2026-12-20T12:00:00Z' }), now)).toMatch(/^On Pro, paid by another admin\. It can join Bandleader on .*2026\.$/);
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'other' }), now)).toBe('On Pro, paid by another admin.');
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'me' }), now)).toBe('On Pro, paid by you. Bandleader covers it once that plan ends.');
+    // 12-20 #174 (migration 280): a Bandleader takes a band's founding months: said before paying.
+    expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'bandwith', grantUntil: '2027-03-01T12:00:00Z', foundingUntil: '2027-03-01T12:00:00Z' }), now))
+      .toMatch(/^Founding months until .*2027\. Bandleader covers it from the first payment, and they end then\.$/);
+    expect(parseBandleaderOffer({ eligible: true, bands: [{ band_id: 'b1', plan: 'pro', paid_by: 'bandwith', founding_until: '2027-03-01T12:00:00Z' }] })?.bands[0].foundingUntil)
+      .toBe('2027-03-01T12:00:00Z');
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'bandwith' }), now)).toBe('Offered by BandWith.');
     expect(bandleaderBandLine(band({ plan: 'pro' }), now)).toBe('On a Pro trial.');
     expect(bandleaderBandLine(band({ needsPro: true }), now)).toBe('On Free, at a Free limit.');
