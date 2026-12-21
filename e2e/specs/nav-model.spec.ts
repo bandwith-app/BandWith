@@ -370,6 +370,11 @@ test.describe('navigation model', () => {
       return !!hit?.closest('[aria-label="Notifications"]') && !!hit?.closest('[aria-label="Notifications"]')?.textContent?.includes('Vote on rehearsal dates') && !hit?.closest('.bw-pane-detail');
     });
     expect(inList).toBe(false);
+    // Never three columns (2): where the hub keeps its filter rail, the rail
+    // folds while the suggestion is open beside the songs.
+    if (test.info().project.name === 'ipad-landscape') {
+      await expect(app.page.locator('.bw-hub-shell[data-bw-hub-folded]')).toHaveCount(1);
+    }
     await shot(app.page, '18-inbox-page');
     // Back closes the suggestion, then the song list it came with, then the Inbox shows again.
     for (let i = 0; i < 3 && !(await inbox.first().isVisible()); i++) await systemBack(app);
