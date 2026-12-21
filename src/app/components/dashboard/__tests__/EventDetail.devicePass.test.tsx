@@ -165,7 +165,7 @@ describe('Overview edit sheets keep unsaved changes until the admin decides', ()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(await screen.findByText('Save your changes?')).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Save' }));
     });
     expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
   });

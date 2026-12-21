@@ -53,7 +53,8 @@ describe('gig edit: musicians taken off the lineup are told', () => {
 describe('gig invite text', () => {
   it('writes the date in English, like the rest of the English text (090 translates both)', async () => {
     await notifyEventMembersCreated('b1', 'e1', 'Wedding Rossi', '2026-12-12', '19:30', 'gig', 'admin', 'Leo', ['m1'], { memberFees: { m1: 300 } });
-    expect(db.inserted[0].body).toContain('for Sat, Dec 12 at 19:30');
+    // 309: and the time in the English clock.
+    expect(db.inserted[0].body).toContain('for Sat, Dec 12 at 7:30 PM');
     expect(db.inserted[0].data.member_fee).toBe(300);
   });
 });

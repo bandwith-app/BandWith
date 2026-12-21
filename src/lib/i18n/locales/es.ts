@@ -6667,6 +6667,25 @@ const dict: Dictionary = {
   "Not deleted: only band admins can delete this, or it was already deleted.": "No se eliminó: solo los admins de la banda pueden eliminarlo, o ya se había eliminado.",
   "The expense was not deleted. Check your connection and try again.": "El gasto no se eliminó. Revisa la conexión e inténtalo de nuevo.",
   "This band": "Esta banda",
+  "Leave without saving?": "¿Salir sin guardar?",
+  "Save as a draft?": "¿Guardar como borrador?",
+  "You have unsaved changes. If you leave now, they are lost.": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Guarda lo que escribiste como borrador y termínalo después, o descártalo.",
+  "Save to keep your changes, or discard them.": "Guarda para conservar los cambios, o descártalos.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "No guardado. Ya no puedes cambiar esto: pídeselo a un admin de la banda.",
+  "Couldn’t load": "No se pudo cargar",
+  "Couldn’t update. Saved copy from {when}.": "No se pudo actualizar. Copia guardada de {when}.",
+  "Couldn’t update. This is a saved copy.": "No se pudo actualizar. Es una copia guardada.",
+  "The expense was not saved": "El gasto no se guardó",
+  "Not saved. Try again.": "No guardado. Inténtalo de nuevo.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Hasta las {time}",
+  "1 song not saved yet": "1 canción aún sin guardar",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Ensayo confirmado, pero su canción no se guardó. Ábrelo para reintentar.",
+  "{count} songs not saved yet": "{count} canciones aún sin guardar",
+  "The songs weren’t saved. Try again.": "Las canciones no se guardaron. Inténtalo de nuevo.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Ensayo confirmado, pero sus {count} canciones no se guardaron. Ábrelo para reintentar.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Ensayo confirmado, pero no se pudo vincular la encuesta.",
 };
 
 export default dict;

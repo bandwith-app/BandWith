@@ -6667,6 +6667,25 @@ const dict: Dictionary = {
   "Not deleted: only band admins can delete this, or it was already deleted.": "Nicht gelöscht: Nur Band-Admins können das löschen, oder es wurde schon gelöscht.",
   "The expense was not deleted. Check your connection and try again.": "Die Ausgabe wurde nicht gelöscht. Prüfe die Verbindung und versuche es erneut.",
   "This band": "Diese Band",
+  "Leave without saving?": "Ohne Speichern verlassen?",
+  "Save as a draft?": "Als Entwurf speichern?",
+  "You have unsaved changes. If you leave now, they are lost.": "Du hast ungespeicherte Änderungen. Wenn du jetzt gehst, sind sie weg.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Behalte das Geschriebene als Entwurf und mach später weiter, oder verwirf es.",
+  "Save to keep your changes, or discard them.": "Speichere, um deine Änderungen zu behalten, oder verwirf sie.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "Nicht gespeichert. Du kannst das nicht mehr ändern: frag einen Admin der Band.",
+  "Couldn’t load": "Konnte nicht geladen werden",
+  "Couldn’t update. Saved copy from {when}.": "Aktualisierung nicht möglich. Gespeicherte Kopie von {when}.",
+  "Couldn’t update. This is a saved copy.": "Aktualisierung nicht möglich. Das ist eine gespeicherte Kopie.",
+  "The expense was not saved": "Die Ausgabe wurde nicht gespeichert",
+  "Not saved. Try again.": "Nicht gespeichert. Versuch es noch einmal.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Bis {time}",
+  "1 song not saved yet": "1 Song noch nicht gespeichert",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Probe bestätigt, aber ihr Song wurde nicht gespeichert. Öffne sie, um es erneut zu versuchen.",
+  "{count} songs not saved yet": "{count} Songs noch nicht gespeichert",
+  "The songs weren’t saved. Try again.": "Die Songs wurden nicht gespeichert. Versuch es erneut.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Probe bestätigt, aber ihre {count} Songs wurden nicht gespeichert. Öffne sie, um es erneut zu versuchen.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Probe bestätigt, aber die Umfrage konnte nicht mit ihr verknüpft werden.",
 };
 
 export default dict;

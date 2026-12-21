@@ -6667,6 +6667,25 @@ const dict: Dictionary = {
   "Not deleted: only band admins can delete this, or it was already deleted.": "Não excluído: só os admins da banda podem excluir isto, ou já foi excluído.",
   "The expense was not deleted. Check your connection and try again.": "A despesa não foi excluída. Verifique a conexão e tente de novo.",
   "This band": "Esta banda",
+  "Leave without saving?": "Sair sem salvar?",
+  "Save as a draft?": "Salvar como rascunho?",
+  "You have unsaved changes. If you leave now, they are lost.": "Você tem alterações não salvas. Se sair agora, elas se perdem.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Guarde o que você escreveu como rascunho e termine depois, ou descarte.",
+  "Save to keep your changes, or discard them.": "Salve para manter as alterações, ou descarte-as.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "Não salvo. Você não pode mais alterar isto: peça a um admin da banda.",
+  "Couldn’t load": "Não foi possível carregar",
+  "Couldn’t update. Saved copy from {when}.": "Não foi possível atualizar. Cópia salva de {when}.",
+  "Couldn’t update. This is a saved copy.": "Não foi possível atualizar. Esta é uma cópia salva.",
+  "The expense was not saved": "A despesa não foi salva",
+  "Not saved. Try again.": "Não salvo. Tente de novo.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Até {time}",
+  "1 song not saved yet": "1 música ainda não salva",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Ensaio confirmado, mas sua música não foi salva. Abra-o para tentar de novo.",
+  "{count} songs not saved yet": "{count} músicas ainda não salvas",
+  "The songs weren’t saved. Try again.": "As músicas não foram salvas. Tente de novo.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Ensaio confirmado, mas suas {count} músicas não foram salvas. Abra-o para tentar de novo.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Ensaio confirmado, mas não foi possível vincular a enquete a ele.",
 };
 
 export default dict;

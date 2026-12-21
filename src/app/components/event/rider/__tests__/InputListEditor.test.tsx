@@ -51,7 +51,7 @@ describe('Input list editor', () => {
     });
     expect(await screen.findByText('Save your changes?')).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     });
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].map((c: InputChannel) => c.source)).toEqual(['Kick', 'Bass']);

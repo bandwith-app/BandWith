@@ -80,7 +80,8 @@ describe('field → card coverage', () => {
 
   it('only leaves out the fields the Edit page never saved', () => {
     expect(EDIT_PAGE_FIELDS.filter((f) => f.card === null).map((f) => f.field).sort()).toEqual(
-      ['duration', 'gearChecklist', 'guests', 'sessionType'].sort(),
+      // 81: guests and length are corrected in Client & notes now.
+      ['gearChecklist', 'sessionType'].sort(),
     );
   });
 
@@ -88,7 +89,7 @@ describe('field → card coverage', () => {
     const gigCols = new Set([
       ...Object.keys(eventCardPatch('gig', eventCardValues(gig))),
       ...Object.keys(venueCardPatch('gig', venueCardValues('gig', gig))),
-      ...Object.keys(notesCardPatch('gig', { clientName: 'x', notes: 'y' })),
+      ...Object.keys(notesCardPatch('gig', { clientName: 'x', notes: 'y', guests: '1', minutes: '1', dressCode: 'x', clientPhone: 'x', clientEmail: 'x' })),
       ...Object.keys(gigFeePatch({ memberFees: [1], extra: 0, tbd: true, wasTbd: false })),
     ]);
     const rehCols = new Set([

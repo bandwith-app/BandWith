@@ -59,6 +59,7 @@ import {
   createEvent,
   updateEvent,
   deletePersonalGig,
+  getLineupRows,
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
@@ -74,6 +75,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
+import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
@@ -228,6 +230,8 @@ import { usePushNotifications } from "@/app/hooks/usePushNotifications";
 import { useTypingFocus } from "@/lib/focusTrap";
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { repeatDates } from '@/lib/recurrence';
+import { onePerEvent, stillOn } from '@/lib/upcomingList';
+import { conflictNoticeBody } from '@/lib/noticeText';
 import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
 import { personName, personFirstName, personInitials } from "@/lib/personName";
@@ -502,6 +506,25 @@ export default function AuthenticatedApp() {
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
   const [eventSearch, setEventSearch] = useState("");
   const [eventFilter, setEventFilter] = useState("All");
+  // 86: the Calendar opens complete (All). Only a Home count (Confirmed gigs,
+  // Upcoming rehearsals), a notification or the tour opens it filtered, for that visit.
+  const keepCalendarFilterRef = useRef(false);
+  const openCalendarFiltered = useCallback((filter: string) => {
+    keepCalendarFilterRef.current = true;
+    setEventFilter(filter);
+    setActiveTab("Events");
+  }, []);
+  useEffect(() => {
+    if (activeTab !== "Events") {
+      keepCalendarFilterRef.current = false;
+      return;
+    }
+    if (keepCalendarFilterRef.current) {
+      keepCalendarFilterRef.current = false;
+      return;
+    }
+    setEventFilter("ALL");
+  }, [activeTab]);
   const [localEvents, setLocalEvents] = useState<EventItem[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null);
   const [selectedEventMembership, setSelectedEventMembership] = useState<EventMember | null>(null);
@@ -592,7 +615,7 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+      if (d?.message) setSaveToast({ message: d.message, type: d.type, action: d.action, duration: d.type === 'error' ? 8000 : undefined });
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
     return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
@@ -1028,12 +1051,10 @@ export default function AuthenticatedApp() {
         return;
       }
 
-      // Simple query WITHOUT profile join to avoid FK/schema issues
-      const { data, error } = await supabase
-        .from('event_members')
-        // id and responded_at: the row an answer kept offline is for, as read (265, rev2 #4 #7).
-        .select('event_id, user_id, status, id, responded_at')
-        .in('event_id', dbEventIds);
+      // Simple query WITHOUT profile join to avoid FK/schema issues. Every page
+      // of it (88: past 1,000 rows a member's later gigs were missing).
+      // id and responded_at: the row an answer kept offline is for, as read (265, rev2 #4 #7).
+      const { data, error } = await getLineupRows(dbEventIds, 'event_id, user_id, status, id, responded_at');
 
       // Answers given with no signal show as given until they are sent (C-14): as they wait now.
       const waitingNow = async () => {
@@ -2072,10 +2093,7 @@ export default function AuthenticatedApp() {
     if (kind === 'create-gig') handleCreateEvent('gig');
     else if (kind === 'personal-gig') handleCreateEvent('personal');
     else if (kind === 'answer-request') focusFirstRequest();
-    else if (kind === 'my-gigs') {
-      setEventFilter('GIGS');
-      setActiveTab('Events');
-    }
+    else if (kind === 'my-gigs') openCalendarFiltered('GIGS');
   };
 
   // Usage analytics (src/lib/appAnalytics.ts), Android and iOS only: asked
@@ -2405,7 +2423,8 @@ export default function AuthenticatedApp() {
       if (realBand?.id && e.band_id && e.band_id !== realBand.id) return;
       const normDate = (e.date || '').includes('T') ? e.date.split('T')[0] : (e.date || '');
 
-      if ((!normDate || normDate >= todayStr) && !isSkippedOccurrence(e, normDate)) {
+      // Until it ends (85): one that runs past midnight stays.
+      if ((!normDate || normDate >= todayStr || stillOn(e, now)) && !isSkippedOccurrence(e, normDate)) {
         rehearsals.push(e);
       }
 
@@ -2448,19 +2467,8 @@ export default function AuthenticatedApp() {
       });
     }
 
-    // Deduplicate identical rehearsal instances
-    const seenReh = new Set<string>();
-    const uniqueRehearsals: EventItem[] = [];
-    result.forEach((r) => {
-      const normTitle = (r.title || '').trim().toLowerCase();
-      const normDate = (r.date || '').replace(/T.*$/, '');
-      const normTime = (r.time || '').trim().slice(0, 5);
-      const key = `${normTitle}::${normDate}::${normTime}`;
-      if (!seenReh.has(key)) {
-        seenReh.add(key);
-        uniqueRehearsals.push(r);
-      }
-    });
+    // The same rehearsal date once; two rehearsals alike in title, day and time are two (89).
+    const uniqueRehearsals: EventItem[] = onePerEvent(result);
 
     return uniqueRehearsals.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [events, eventMembersMap, user?.id, realBand?.id, isAdminOfBand]);
@@ -2818,7 +2826,7 @@ export default function AuthenticatedApp() {
     setTimeout(() => {
       if (actionType === "NAV_CHAT") setActiveTab("Chat");
       else if (actionType === "NAV_EVENTS") { setActiveTab("Events"); setEventFilter("All"); }
-      else if (actionType === "NAV_EVENTS_CONFIRMED") { setActiveTab("Events"); setEventFilter("Confirmed"); }
+      else if (actionType === "NAV_EVENTS_CONFIRMED") openCalendarFiltered("Confirmed");
       else if (actionType === "NAV_FINANCE") { closeLayersFor("card"); setExpandedCard("finance"); }
     }, 300);
   };
@@ -3798,9 +3806,9 @@ export default function AuthenticatedApp() {
           : { message: t('This date was already confirmed as a gig.'), type: 'info' },
       );
 
-      // If user was on the Quotes filter, switch to Gigs so the new gig is immediately visible
-      if (eventFilter === 'QUOTE') {
-        setEventFilter('GIGS');
+      // On the Quotes filter the new gig would vanish ("QUOTES 0", 86): back to All, where it shows.
+      if (['QUOTE', 'QUOTES'].includes(String(eventFilter).toUpperCase())) {
+        setEventFilter('ALL');
       }
 
       // Realign in background
@@ -4199,11 +4207,12 @@ export default function AuthenticatedApp() {
     if (!ids.length) throw new Error(t('This band has no other admin to notify.'));
     const bandEvent = events.find((e) => e.eventId === eventId);
     const who = personFirstName(profile, 'A member');
-    const when = bandEvent ? `${bandEvent.date}${bandEvent.time ? `, ${bandEvent.time}` : ''}` : '';
+    // 309: "Sun, Dec 13 at 9 PM", the app's clock, not "2026-12-13, 21:00".
+    const conflictEvent = bandEvent ? { date: bandEvent.date, time: bandEvent.timeSet === false ? null : bandEvent.time, title: bandEvent.title } : null;
     const results = await Promise.all(ids.map((id: string) => createNotification(id, {
       type: 'event_update',
       title: 'Schedule conflict',
-      body: `${who} is booked elsewhere${bandEvent ? ` on ${when}` : ''}${bandEvent ? ` (${bandEvent.title})` : ''}.`,
+      body: conflictNoticeBody(who, conflictEvent),
       band_id: bandId,
       data: { event_id: eventId, conflict_user_id: user?.id, kind: 'schedule_conflict' },
     })));
@@ -4981,7 +4990,8 @@ export default function AuthenticatedApp() {
         return;
       }
 
-      if (d && d >= todayStr && !isSkippedOccurrence(e as any, d)) {
+      // 85: until it ends (a show past midnight stays on Home with Live), not until its day ends.
+      if (d && (d >= todayStr || stillOn(e, now)) && !isSkippedOccurrence(e as any, d)) {
         liveUpcomingEvents.push(e);
       }
 
@@ -5009,19 +5019,9 @@ export default function AuthenticatedApp() {
       }
     });
 
-    // Deduplicate identical event instances
-    const seenLive = new Set<string>();
-    const uniqueLiveUpcomingEvents: any[] = [];
-    liveUpcomingEvents.forEach(e => {
-      const normDate = getNormDate(e.event_date);
-      const normTitle = (e.title || '').trim().toLowerCase();
-      const normTime = (e.start_time || '').trim().slice(0, 5);
-      const key = `${normTitle}::${normDate}::${normTime}`;
-      if (!seenLive.has(key)) {
-        seenLive.add(key);
-        uniqueLiveUpcomingEvents.push(e);
-      }
-    });
+    // The same event (or date of a series) once; two events with the same
+    // title, day and time are two (89).
+    const uniqueLiveUpcomingEvents: any[] = onePerEvent(liveUpcomingEvents);
 
     uniqueLiveUpcomingEvents.sort((a, b) => {
       const dateA = getNormDate(a.event_date);
@@ -5038,7 +5038,7 @@ export default function AuthenticatedApp() {
       const s = (e.status || '').toLowerCase();
       const type = (e.event_type || '').toLowerCase();
       const d = getNormDate(e.event_date);
-      if (d && d < todayStr) return false;
+      if (d && d < todayStr && !stillOn(e, now)) return false;
       if (s === 'cancelled') return false;
 
       const isRehearsal = type === 'rehearsal' || s === 'rehearsal';
@@ -5164,10 +5164,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={(filter) => {
-              setEventFilter(filter);
-              setActiveTab("Events");
-            }} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => setActiveTab(tab as TabName)} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -6248,8 +6245,13 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
+      {/* Toasts read aloud (case 311): the toast shows inside a live region
+          that is always there, so screen readers announce it as it appears;
+          errors at once. Its words are on screen once, not copied. */}
+      {(['status', 'alert'] as const).map((region) => (
+      <div key={region} role={region} aria-live={region === 'alert' ? 'assertive' : 'polite'} data-bw-toast-live={region}>
       <AnimatePresence>
-        {saveToast && (
+        {saveToast && (saveToast.type === 'error') === (region === 'alert') && (
           saveToast.minimal ? (
             <motion.div key="layer-1"
               initial={{ opacity: 0, y: 16 * toastRise, scale: 0.95 }}
@@ -6259,7 +6261,7 @@ export default function AuthenticatedApp() {
               className="bw-toast fixed -translate-x-1/2 z-[250] px-4 py-2 rounded-full bw-label-sm text-white/95 bg-black/65 dark:bg-zinc-900/75 backdrop-blur-md border border-white/10 shadow-lg text-center whitespace-nowrap pointer-events-none select-none max-w-[85vw]"
               style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)', left: 'var(--bw-toast-center, calc((100vw - var(--bw-rail-w, 0px)) / 2))' }}
             >
-              {saveToast.message}
+              <ToastText toast={saveToast} />
             </motion.div>
           ) : (
             <motion.div key="layer-2"
@@ -6285,7 +6287,7 @@ export default function AuthenticatedApp() {
               ) : (
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
               )}
-              <span className="flex-1 text-left line-clamp-3 [overflow-wrap:anywhere]">{saveToast.message}</span>
+              <ToastText toast={saveToast} className="flex-1 text-left line-clamp-3 [overflow-wrap:anywhere]" />
               {saveToast.action && (
                 <button
                   onClick={(e) => {
@@ -6312,6 +6314,8 @@ export default function AuthenticatedApp() {
           )
         )}
       </AnimatePresence>
+      </div>
+      ))}
     </div>
   );
 }

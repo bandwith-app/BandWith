@@ -49,6 +49,7 @@ import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { englishClockInText } from '@/lib/noticeText';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
@@ -290,7 +291,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
     if (n.type === 'event_invite' && Number(n.data?.member_fee) > 0 && residencyInviteAnswer(n.data, 'confirmed')) return '';
-    return withDeclineNote(n.body, n.data);
+    const shown = withDeclineNote(n.body, n.data);
+    // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM"); the musician's note is left as written.
+    return getLocale() === 'en' && n.body ? shown.replace(n.body, englishClockInText(n.body)) : shown;
   };
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
@@ -338,6 +341,15 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     : autoIndex !== null
       ? allNotifications[autoIndex]
       : notification;
+
+  // A notification opens at its top: the scroll left by the list (or the last card) never cuts the card's head off (Laptop pose, case 309).
+  const detailId = detailNotif?.id;
+  useEffect(() => {
+    if (!detailId) return;
+    document.querySelectorAll<HTMLElement>('[data-bw-notif-scroll]').forEach((el) => {
+      el.scrollTop = 0;
+    });
+  }, [detailId]);
 
   // Gig invitation: who else is on it so far (names, parts, answers; no fees).
   const { user: authUser } = useAuth();
@@ -804,7 +816,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 {conflicts.map((c, idx) => (
                                   <span key={String(c.eventId ?? c.id ?? idx)} className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                                     {c.title || t('Event')}
-                                    {c.time ? ` · ${c.time}` : ` · ${t('same day')}`}
+                                    {c.time ? ` · ${clockLabel(c.time) || c.time}` : ` · ${t('same day')}`}
                                   </span>
                                 ))}
                               </div>
@@ -944,7 +956,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
             </div>
@@ -993,7 +1005,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderListHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderList()}
             </div>
@@ -1016,7 +1028,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderDetail()}
             </div>

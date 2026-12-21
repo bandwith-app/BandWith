@@ -45,6 +45,8 @@ import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
+import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
+import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
@@ -508,6 +510,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Setlist state
   const laptopPose = useLaptopPose();
   const [setlistSongs, setSetlistSongs] = useState<LiveSong[]>([]);
+  // 119: songs a poll's lock-in could not save, kept for Try again.
+  const pollSongsLeft = usePollSongsWaiting(isRehearsal ? event.eventId : null);
   // The live pack (plan §3.1): this event's setlist kept on the device.
   const packRow = useMemo(() => packRowFromItem({ ...event, eventType }), [event, eventType]);
   const livePack = useLivePack(currentUserId, event.band_id, event.eventId);
@@ -2886,6 +2890,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                   ) : setlistUnloaded ? (
                     setlistLoadErrorCard
+                  ) : pollSongsLeft ? (
+                    // 119: the poll's songs the lock-in could not save, with Try again.
+                    <PollSongsNotSaved eventId={event.eventId} onSaved={() => onEventUpdated?.()} />
                   ) : (
                     <button
                       type="button"

@@ -1,4 +1,5 @@
 import { isFlagOn } from '@/lib/appFlags';
+import { englishClock } from '@/lib/noticeText';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol } from '@/lib/currency';
@@ -837,7 +838,9 @@ export const notifyEventMembersCreated = async (
     
     // Build per-member notification body (shows their personal fee, not total)
     const tentative = !!additionalData?.tentative;
-    const when = eventTime ? `${formattedDate} at ${eventTime}` : formattedDate;
+    // The English clock (309: "at 8 PM", as the app says it); data.event_time keeps HH:MM for 090.
+    const clock = englishClock(eventTime);
+    const when = clock ? `${formattedDate} at ${clock}` : formattedDate;
     const buildBody = (userId: string) => {
       let b = tentative
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`

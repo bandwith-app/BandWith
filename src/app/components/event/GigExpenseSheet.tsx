@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
 import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
@@ -50,6 +52,9 @@ const num = (v: string): number => {
 };
 
 /** The saved category as one of the chips (older rows: lowercase, or one of the ledger's). */
+/** The fields as one string, to tell an edited sheet from the one that opened. */
+const snapshot = (...fields: string[]) => JSON.stringify(fields.map((f) => f.trim()));
+
 const chipOf = (category: string | null | undefined): GigExpenseCategory => {
   const c = String(category || '').toUpperCase();
   return (GIG_EXPENSE_CATEGORIES as readonly string[]).includes(c) ? (c as GigExpenseCategory) : 'OTHER';
@@ -94,8 +99,8 @@ export const GigExpenseSheet: React.FC<{
   const [rate, setRate] = useState('');
   const [pct, setPct] = useState('');
   const [amount, setAmount] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // What the fields held when the sheet opened: anything else is unsaved (Dec 20 feedback 23).
+  const [initial, setInitial] = useState('');
   // 185: a travel expense saved as an amount (no distance) is edited as an amount.
   const [travelAsAmount, setTravelAsAmount] = useState(false);
   const mileage = category === 'TRAVEL' && !travelAsAmount;
@@ -107,7 +112,7 @@ export const GigExpenseSheet: React.FC<{
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
+    persist.reset();
     if (expense) {
       const c = chipOf(expense.category);
       const hasDistance = expense.distance != null && !!expense.distance_unit;
@@ -120,6 +125,9 @@ export const GigExpenseSheet: React.FC<{
       setAmount(String(expense.amount));
       setTravelAsAmount(c === 'TRAVEL' && !hasDistance);
       setPctTouched(false);
+      setInitial(snapshot(c, c === 'COMMISSION' && commissionAuto(expense.title || '') ? '' : expense.title || '', hasDistance ? String(expense.distance) : '',
+        hasDistance ? String(expense.distance_rate ?? '') : irsRate != null ? String(irsRate) : '',
+        c === 'COMMISSION' && fee > 0 ? String(Math.round((expense.amount * 10000) / fee) / 100) : '', String(expense.amount)));
       return;
     }
     setCategory('TRAVEL');
@@ -130,6 +138,7 @@ export const GigExpenseSheet: React.FC<{
     setAmount('');
     setTravelAsAmount(false);
     setPctTouched(false);
+    setInitial(snapshot('TRAVEL', '', '', irsRate != null ? String(irsRate) : '', '', ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, expense?.id]);
 
@@ -149,10 +158,10 @@ export const GigExpenseSheet: React.FC<{
 
   // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
   const online = useOnline();
-  const save = async () => {
-    if (total <= 0 || saving || !online) return;
-    setSaving(true);
-    setError(null);
+  // Something changed: every way out asks first (Dec 20 feedback 23).
+  const dirty = open && initial !== '' && snapshot(category, title, distance, rate, pct, amount) !== initial;
+  const write = async () => {
+    if (total <= 0) throw new Error('Nothing to save');
     const name = title.trim() || (commissionPct && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
     // An edited expense keeps its own date.
     const day = expense?.date ? String(expense.date).slice(0, 10) : date;
@@ -162,14 +171,21 @@ export const GigExpenseSheet: React.FC<{
     const { error: err } = expense
       ? await updateGigExpense(expense.id, row, expense.distance != null)
       : await addGigExpense(row);
-    setSaving(false);
-    if (err) {
-      setError(t('The expense was not saved. Check your connection and try again.'));
-      return;
-    }
+    if (err) throw err;
     onSaved();
-    onClose();
   };
+  // The sheet closes on save: "Saved" as the app toast; a failure stays by the button.
+  // Closing in onSaved: Try again closes the sheet too once it saves.
+  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, onSaved: () => onClose() });
+  const save = () => {
+    if (total <= 0 || !online || deleting) return;
+    void persist.run();
+  };
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetSave } = persist;
+  useEffect(() => {
+    resetSave();
+  }, [category, title, distance, rate, pct, amount, resetSave]);
 
   return (
     <BwSheet
@@ -177,19 +193,23 @@ export const GigExpenseSheet: React.FC<{
       onClose={onClose}
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
+      // The question's Save is the same save (one at a time, "Saved" or why not).
+      // While it saves or deletes (busy) the sheet stays: it closes on success, or shows why not.
+      leaveGuard={{ dirty, busy: persist.saving || deleting, onSave: total > 0 && online && !deleting ? () => persist.run() : undefined, saveError: persist.error }}
       overline={t('Admin only')}
       title={expense ? t('Edit expense') : t('Add expense')}
       footer={
         <div className="flex flex-col gap-2">
           {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
-          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online || deleting} loading={saving}>
+          <SaveStatus save={persist} />
+          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online || deleting} loading={persist.saving}>
             {expense ? t('Save') : total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
           </PillButton>
           {expense && onDelete && (
             <PillButton
               variant="danger"
               onClick={() => onDelete(expense.id)}
-              disabled={saving || !online}
+              disabled={persist.saving || !online}
               loading={deleting}
               icon={<Trash2 className="w-[18px] h-[18px]" />}
             >
@@ -260,7 +280,7 @@ export const GigExpenseSheet: React.FC<{
           <span className="bw-label-sm text-muted-foreground">{t('Expense')}</span>
           <span className="bw-h2 tabular-nums">{formatMoney(total)}</span>
         </div>
-        {(error || deleteError) && <FormError>{error || deleteError}</FormError>}
+        {deleteError && <FormError>{deleteError}</FormError>}
       </div>
     </BwSheet>
   );

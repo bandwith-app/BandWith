@@ -6667,6 +6667,25 @@ const dict: Dictionary = {
   "Not deleted: only band admins can delete this, or it was already deleted.": "Non eliminato: solo gli admin della band possono eliminarlo, oppure era già stato eliminato.",
   "The expense was not deleted. Check your connection and try again.": "La spesa non è stata eliminata. Controlla la connessione e riprova.",
   "This band": "Questa band",
+  "Leave without saving?": "Uscire senza salvare?",
+  "Save as a draft?": "Salvare come bozza?",
+  "You have unsaved changes. If you leave now, they are lost.": "Hai modifiche non salvate. Se esci ora, le perdi.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Tieni quello che hai scritto come bozza e finiscilo dopo, oppure scartalo.",
+  "Save to keep your changes, or discard them.": "Salva per tenere le modifiche, oppure scartale.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "Non salvato. Non puoi più modificarlo: chiedi a un admin della band.",
+  "Couldn’t load": "Impossibile caricare",
+  "Couldn’t update. Saved copy from {when}.": "Impossibile aggiornare. Copia salvata di {when}.",
+  "Couldn’t update. This is a saved copy.": "Impossibile aggiornare. Questa è una copia salvata.",
+  "The expense was not saved": "La spesa non è stata salvata",
+  "Not saved. Try again.": "Non salvato. Riprova.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Fino alle {time}",
+  "1 song not saved yet": "1 brano non ancora salvato",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Prova confermata, ma il suo brano non è stato salvato. Aprila per riprovare.",
+  "{count} songs not saved yet": "{count} brani non ancora salvati",
+  "The songs weren’t saved. Try again.": "I brani non sono stati salvati. Riprova.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Prova confermata, ma i suoi {count} brani non sono stati salvati. Aprila per riprovare.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Prova confermata, ma non è stato possibile collegarle il sondaggio.",
 };
 
 export default dict;

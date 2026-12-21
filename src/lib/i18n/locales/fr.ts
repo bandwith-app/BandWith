@@ -6667,6 +6667,25 @@ const dict: Dictionary = {
   "Not deleted: only band admins can delete this, or it was already deleted.": "Non supprimé : seuls les admins du groupe peuvent le supprimer, ou il a déjà été supprimé.",
   "The expense was not deleted. Check your connection and try again.": "La dépense n’a pas été supprimée. Vérifiez la connexion et réessayez.",
   "This band": "Ce groupe",
+  "Leave without saving?": "Quitter sans enregistrer ?",
+  "Save as a draft?": "Enregistrer comme brouillon ?",
+  "You have unsaved changes. If you leave now, they are lost.": "Tu as des modifications non enregistrées. Si tu quittes maintenant, elles sont perdues.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Garde ce que tu as écrit comme brouillon et termine-le plus tard, ou abandonne-le.",
+  "Save to keep your changes, or discard them.": "Enregistre pour garder tes modifications, ou abandonne-les.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "Non enregistré. Tu ne peux plus modifier ceci : demande à un admin du groupe.",
+  "Couldn’t load": "Chargement impossible",
+  "Couldn’t update. Saved copy from {when}.": "Mise à jour impossible. Copie enregistrée de {when}.",
+  "Couldn’t update. This is a saved copy.": "Mise à jour impossible. C’est une copie enregistrée.",
+  "The expense was not saved": "La dépense n’a pas été enregistrée",
+  "Not saved. Try again.": "Non enregistré. Réessaie.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Jusqu’à {time}",
+  "1 song not saved yet": "1 morceau pas encore enregistré",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Répétition confirmée, mais son morceau n’a pas été enregistré. Ouvre-la pour réessayer.",
+  "{count} songs not saved yet": "{count} morceaux pas encore enregistrés",
+  "The songs weren’t saved. Try again.": "Les morceaux n’ont pas été enregistrés. Réessaie.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Répétition confirmée, mais ses {count} morceaux n’ont pas été enregistrés. Ouvre-la pour réessayer.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Répétition confirmée, mais le sondage n’a pas pu y être lié.",
 };
 
 export default dict;
